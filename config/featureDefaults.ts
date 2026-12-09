@@ -1091,6 +1091,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Analysis',
     icon: ChartColumn,
     description: 'A private page of charts for what to reteach and who.',
+    previewWidgets: ['flashcards', 'writing', 'projects', 'miniApp'],
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',

@@ -9,6 +9,7 @@ import {
   type AttemptPolicy,
   type GradebookColumnConfig,
   type GradebookKind,
+  type GradebookTargetTag,
 } from '@/utils/gradebook/gradebookCore';
 import type { GradebookColumnRef } from '@/components/gradebook/popovers/types';
 
@@ -88,6 +89,51 @@ export async function saveAttemptPolicy(
     attemptPolicy,
     updatedAt: Date.now(),
   });
+}
+
+/** The standards tagged on a session's column; null when the read failed. */
+export async function loadColumnTargets(
+  sessionId: string
+): Promise<GradebookTargetTag[] | null> {
+  try {
+    return (await readColumn(sessionId))?.targets ?? [];
+  } catch {
+    return null;
+  }
+}
+
+/** Saves the Standards chosen in the Assign step onto the session's Gradebook column. */
+export async function saveColumnTargets(
+  uid: string,
+  sessionId: string,
+  kind: GradebookKind,
+  targets: GradebookTargetTag[]
+): Promise<void> {
+  const base =
+    (await readColumn(sessionId)) ??
+    defaultColumnConfig({ sessionId, kind }, uid);
+  await setDoc(doc(db, GRADEBOOK_COLLECTIONS.columns, sessionId), {
+    ...base,
+    targets,
+    updatedAt: Date.now(),
+  });
+}
+
+export const STANDARDS_NOT_SAVED =
+  'The assignment was created. Its standards could not be saved.';
+
+/** Saves an Assign step's standards on the new session; reports a failure without undoing the assignment. */
+export function saveAssignedStandards(
+  uid: string | undefined,
+  kind: GradebookKind,
+  sessionId: string,
+  targets: GradebookTargetTag[] | undefined,
+  onError: (message: string) => void
+): void {
+  if (!uid || !targets || targets.length === 0) return;
+  saveColumnTargets(uid, sessionId, kind, targets).catch(() =>
+    onError(STANDARDS_NOT_SAVED)
+  );
 }
 
 export function useGradebookColumnWrites() {

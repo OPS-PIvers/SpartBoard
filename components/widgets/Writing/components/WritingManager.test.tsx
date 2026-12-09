@@ -17,9 +17,39 @@ vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useWritingAssignmentLibrary');
 vi.mock('@/hooks/useFolders');
 vi.mock('@/hooks/useWritingAssignmentSessions');
+const saveAssignedStandards = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/gradebook/useGradebookColumnWrites', () => ({
+  saveAssignedStandards,
+}));
 vi.mock('./WritingAssignStepper', () => ({
-  WritingAssignStepper: ({ item }: { item: WritingAssignmentDefinition }) => (
-    <div role="dialog">{`Assigning ${item.id}`}</div>
+  WritingAssignStepper: ({
+    item,
+    onAssign,
+  }: {
+    item: WritingAssignmentDefinition;
+    onAssign: (submission: unknown) => Promise<boolean>;
+  }) => (
+    <div role="dialog">
+      {`Assigning ${item.id}`}
+      <button
+        type="button"
+        onClick={() =>
+          void onAssign({
+            input: { itemId: item.id },
+            rosterIds: [],
+            expandedTargeting: {
+              targetMode: 'all',
+              targetGroupIds: [],
+              overridesByKey: {},
+              targetStudents: [],
+            },
+            studentTargetClassIds: [],
+          })
+        }
+      >
+        Run assign
+      </button>
+    </div>
   ),
 }));
 vi.mock('@/context/useDialog', () => ({
@@ -129,6 +159,62 @@ describe('WritingManager', () => {
       moveItem: vi.fn(),
       setFolderColor: vi.fn(),
     });
+  });
+
+  it('copies the assignment learning targets to its column when assigned', async () => {
+    const targets = [
+      { id: 'std-1', kind: 'standard' as const, label: 'Standard A.1' },
+    ];
+    mockLibrary([item({ targets })]);
+    (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
+      user: { uid: 'teacher-1' },
+      canAccessFeature: (id: string) => id === 'analysis',
+    });
+    const assign = vi.fn().mockResolvedValue('session-9');
+    (
+      useWritingAssignmentSessions as unknown as ReturnType<typeof vi.fn>
+    ).mockReturnValue({
+      records: [],
+      loading: false,
+      assign,
+      end: endSession,
+      remove: vi.fn(),
+    });
+    render(<WritingManager widget={widget()} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Assign/ })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Run assign' }));
+    await waitFor(() =>
+      expect(saveAssignedStandards).toHaveBeenCalledWith(
+        'teacher-1',
+        'writing',
+        'session-9',
+        targets,
+        expect.any(Function)
+      )
+    );
+  });
+
+  it('leaves the column alone while the analysis flag is off', async () => {
+    mockLibrary([
+      item({
+        targets: [{ id: 'std-1', kind: 'standard', label: 'Standard A.1' }],
+      }),
+    ]);
+    const assign = vi.fn().mockResolvedValue('session-9');
+    (
+      useWritingAssignmentSessions as unknown as ReturnType<typeof vi.fn>
+    ).mockReturnValue({
+      records: [],
+      loading: false,
+      assign,
+      end: endSession,
+      remove: vi.fn(),
+    });
+    render(<WritingManager widget={widget()} />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Assign/ })[0]);
+    fireEvent.click(await screen.findByRole('button', { name: 'Run assign' }));
+    await waitFor(() => expect(assign).toHaveBeenCalled());
+    expect(saveAssignedStandards).not.toHaveBeenCalled();
   });
 
   it('shows the empty library', () => {
