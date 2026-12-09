@@ -10,6 +10,10 @@ import {
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
 import type { UseFoldersResult } from '@/hooks/useFolderTree';
+import {
+  shareIdFromUrl,
+  type FolderLinkAdapter,
+} from '@/components/common/library/folderLink';
 
 export interface QuizFolderShare {
   plcs: Plc[];
@@ -18,6 +22,8 @@ export interface QuizFolderShare {
     plcId: string,
     ownBanks?: readonly QuestionBankMetadata[]
   ) => Promise<void>;
+  /** Publishes the quiz's copy link (banks it draws from included); resolves to its URL. */
+  shareLink?: (meta: QuizMetadata) => Promise<string>;
   shareBank: (
     meta: QuestionBankMetadata,
     plcId: string
@@ -117,9 +123,31 @@ export function useQuizFolderShare(
   opts: Omit<Parameters<typeof useQuizFolderPlcAdapter>[0], 'share'>
 ) {
   const adapter = useQuizFolderPlcAdapter({ ...opts, share });
+  const { quizzes, isDistrictCopy } = opts;
+  const shareLink = share?.shareLink;
+  // Banks have no copy link; a quiz's link carries the banks it draws from.
+  const link = useMemo<FolderLinkAdapter | undefined>(() => {
+    if (!shareLink) return undefined;
+    const own = quizzes.filter((q) => !isDistrictCopy?.(q));
+    const byId = new Map(own.map((q) => [q.id, q]));
+    return {
+      library: 'quiz',
+      items: own.map((q) => ({
+        id: q.id,
+        title: q.title,
+        folderId: q.folderId ?? null,
+      })),
+      shareOne: async (id) => {
+        const quiz = byId.get(id);
+        if (!quiz) throw new Error('Quiz not found.');
+        return shareIdFromUrl(await shareLink(quiz));
+      },
+    };
+  }, [shareLink, quizzes, isDistrictCopy]);
   return useLibraryFolderShare({
     folders: folderState.folders,
     setFolderPlcSync: folderState.setFolderPlcSync,
     adapter,
+    link,
   });
 }

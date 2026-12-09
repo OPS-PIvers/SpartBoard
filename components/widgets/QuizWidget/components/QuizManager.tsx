@@ -2740,7 +2740,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
-        onShareFolder={folderShare.onShareFolder}
+        {...folderShare.sidebarProps}
         enableDrop
         extraNav={
           banksInLibrary

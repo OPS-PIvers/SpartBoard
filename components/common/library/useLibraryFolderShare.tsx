@@ -22,6 +22,8 @@ import {
   type FolderPlcShareAdapter,
   type FolderShareMode,
 } from './folderShare';
+import { publishFolderLink, type FolderLinkAdapter } from './folderLink';
+import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 
 export const FOLDER_SHARING_FEATURE = 'library-folder-sharing';
 // Waits for a burst of moves or edits to settle before a Sync pass.
@@ -35,11 +37,17 @@ interface Options {
   ) => Promise<void>;
   /** The library's own PLC share paths; omit where the library has none. */
   adapter?: FolderPlcShareAdapter;
+  /** The library's own item copy links; omit where items have none. */
+  link?: FolderLinkAdapter;
 }
 
 export interface LibraryFolderShare {
   /** Pass to FolderSidebar's `onShareFolder`; undefined hides the menu item. */
   onShareFolder?: (folder: LibraryFolder) => void;
+  /** Pass to FolderSidebar's `onCopyFolderLink`; undefined hides the menu item. */
+  onCopyFolderLink?: (folder: LibraryFolder) => void;
+  /** Both folder menu handlers, to spread onto FolderSidebar. */
+  sidebarProps: Pick<LibraryFolderShare, 'onShareFolder' | 'onCopyFolderLink'>;
   /** The Share with PLC dialog; render it once beside the library. */
   dialog: React.ReactNode;
 }
@@ -51,12 +59,13 @@ export function useLibraryFolderShare({
   folders,
   setFolderPlcSync,
   adapter,
+  link,
 }: Options): LibraryFolderShare {
   const auth = useContext(AuthContext);
-  const enabled =
-    adapter != null &&
-    auth?.user != null &&
-    auth.canAccessFeature?.(FOLDER_SHARING_FEATURE) === true;
+  const uid = auth?.user?.uid;
+  const flagOn =
+    uid != null && auth?.canAccessFeature?.(FOLDER_SHARING_FEATURE) === true;
+  const enabled = adapter != null && flagOn;
   // PLC pages render outside DashboardProvider, where there is nowhere to toast.
   const addToast =
     useContext(DashboardActionsContext)?.addToast ??
@@ -166,7 +175,50 @@ export function useLibraryFolderShare({
     return () => clearTimeout(timer);
   }, [syncKey, syncTick]);
 
-  if (!enabled || !adapter) return { dialog: null };
+  const linkBusy = useRef(false);
+  const onCopyFolderLink =
+    flagOn && link && uid
+      ? (folder: LibraryFolder) => {
+          if (linkBusy.current) return;
+          linkBusy.current = true;
+          addToast?.(`Creating a link to "${folder.name}".`, 'info');
+          void publishFolderLink(uid, link, folder, folders)
+            .then(async ({ url, failed }) => {
+              const copied = await copyLinkWithToast(
+                url,
+                (msg, type) => addToast?.(msg, type),
+                {
+                  success: `Link copied. It adds a copy of "${folder.name}" to their library.`,
+                  failure: 'Could not copy the link.',
+                  failureType: 'error',
+                }
+              );
+              if (copied && failed.length > 0) {
+                addToast?.(
+                  `The link leaves out ${failed.join(', ')}.`,
+                  'warning'
+                );
+              }
+            })
+            .catch((err: unknown) => {
+              logError('useLibraryFolderShare.link', err, {
+                folderId: folder.id,
+              });
+              addToast?.(errorText(err), 'error');
+            })
+            .finally(() => {
+              linkBusy.current = false;
+            });
+        }
+      : undefined;
+
+  if (!enabled || !adapter) {
+    return {
+      onCopyFolderLink,
+      sidebarProps: { onCopyFolderLink },
+      dialog: null,
+    };
+  }
 
   const onShareFolder = (folder: LibraryFolder) => {
     if (adapter.plcs.length === 0) {
@@ -255,5 +307,10 @@ export function useLibraryFolderShare({
     />
   ) : null;
 
-  return { onShareFolder, dialog };
+  return {
+    onShareFolder,
+    onCopyFolderLink,
+    sidebarProps: { onShareFolder, onCopyFolderLink },
+    dialog,
+  };
 }

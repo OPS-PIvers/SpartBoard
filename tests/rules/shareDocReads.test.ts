@@ -27,6 +27,7 @@ const COLLECTIONS = [
   'shared_assignments',
   'shared_video_activity_assignments',
   'shared_mini_apps',
+  'shared_folders',
 ] as const;
 
 let testEnv: RulesTestEnvironment;

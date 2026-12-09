@@ -252,7 +252,7 @@ export function useSandboxedQuiz(api: UseQuizResult): UseQuizResult {
         ? Promise.resolve(`${origin()}/share/${sandboxId()}`)
         : api.shareQuiz(meta, load),
     createQuizTemplate: () => Promise.resolve(`${origin()}/sandbox-sheet`),
-    importSharedQuiz: () => Promise.resolve(),
+    importSharedQuiz: () => Promise.resolve(''),
     attachSyncLinkage: (id, linkage) =>
       isSandboxed(id) ? Promise.resolve() : api.attachSyncLinkage(id, linkage),
     detachSyncLinkage: (id, groupId) =>

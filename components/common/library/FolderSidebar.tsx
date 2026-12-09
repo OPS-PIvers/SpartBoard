@@ -127,6 +127,8 @@ export interface FolderSidebarProps {
   folderDelete?: FolderDeleteConfig;
   /** Adds Share with PLC to each folder's menu (useLibraryFolderShare). */
   onShareFolder?: (folder: LibraryFolder) => void;
+  /** Adds Copy folder link to each folder's menu (useLibraryFolderShare). */
+  onCopyFolderLink?: (folder: LibraryFolder) => void;
 
   loading?: boolean;
   error?: string | null;
@@ -166,6 +168,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
   onReorderSiblings,
   folderDelete,
   onShareFolder,
+  onCopyFolderLink,
   loading = false,
   error = null,
   enableDrop = false,
@@ -535,6 +538,7 @@ export const FolderSidebar: React.FC<FolderSidebarProps> = ({
         onCancelRename={() => setRenamingId(null)}
         onRequestDelete={(folder) => requestDelete(folder.id)}
         onShare={onShareFolder}
+        onCopyLink={onCopyFolderLink}
         onSetColor={
           onSetFolderColor
             ? (folderId, color) => {

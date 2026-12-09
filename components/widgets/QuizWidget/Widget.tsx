@@ -1666,6 +1666,8 @@ const TeacherQuizWidget: React.FC<{
     shareAssignmentWithPlc,
     stopSharingAssignmentWithPlc,
     setSharePlcResultsTarget,
+    shareQuiz,
+    loadBankContentsForQuiz,
   });
 
   const setView = useCallback(
