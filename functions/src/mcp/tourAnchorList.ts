@@ -19114,6 +19114,28 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-results.students-levels",
+    "label": "Hide levels / Show levels option in Quiz results, by option",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "quiz.results",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-results.drill-students:quiz"
+        ],
+        "reveal": "quiz-results.drill-students:quiz",
+        "needs": [
+          "library-item",
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-results.student-delete-confirm",
     "label": "Yes button in the delete submission confirm in Quiz results",
     "scope": "widget type",

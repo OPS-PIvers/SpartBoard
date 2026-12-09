@@ -360,6 +360,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-results.students-select-all': 'quiz-results.drill-students:quiz',
       'quiz-results.students-sort': 'quiz-results.drill-students:quiz',
       'quiz-results.students-score-display': 'quiz-results.drill-students:quiz',
+      'quiz-results.students-levels': 'quiz-results.drill-students:quiz',
       'quiz-results.student-delete-confirm': 'quiz-results.drill-students:quiz',
       'quiz-results.student-delete-cancel': 'quiz-results.drill-students:quiz',
       'quiz-results.student-select': 'quiz-results.drill-students:quiz',

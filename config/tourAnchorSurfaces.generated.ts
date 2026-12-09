@@ -981,6 +981,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-results.students-select-all': ['quiz.results'],
     'quiz-results.students-sort': ['quiz.results'],
     'quiz-results.students-score-display': ['quiz.results'],
+    'quiz-results.students-levels': ['quiz.results'],
     'quiz-results.student-delete-confirm': ['quiz.results'],
     'quiz-results.student-delete-cancel': ['quiz.results'],
     'quiz-results.student-select': ['quiz.results'],

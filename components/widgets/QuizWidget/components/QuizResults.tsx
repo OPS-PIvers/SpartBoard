@@ -155,6 +155,11 @@ import {
   ScoreDistributionBars,
 } from './results/ResultsHome';
 import { SegmentedToggle } from './results/SegmentedToggle';
+import {
+  readStudentView,
+  writeStudentView,
+  type StudentView,
+} from './results/studentViewPrefs';
 import { FinalScoreRow } from './results/FinalScoreRow';
 import { saveAttemptPolicy } from '@/hooks/gradebook/useGradebookColumnWrites';
 import {
@@ -298,6 +303,7 @@ import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import { ModificationLevelBadge } from './results/ModificationLevelBadge';
+import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -491,40 +497,6 @@ const writeHideNames = (uid: string | undefined, on: boolean): void => {
     localStorage.setItem(`${HIDE_NAMES_KEY}.${uid ?? 'anon'}`, on ? '1' : '0');
   } catch {
     // Storage blocked: the toggle still works for this visit.
-  }
-};
-
-type StudentSort = 'score' | 'lastName';
-type ScoreDisplay = 'percent' | 'points';
-const STUDENT_VIEW_KEY = 'spartboard.quizResults.studentView';
-
-const readStudentView = (
-  uid: string | undefined
-): { sort: StudentSort; display: ScoreDisplay } => {
-  try {
-    const raw = localStorage.getItem(`${STUDENT_VIEW_KEY}.${uid ?? 'anon'}`);
-    const [sort, display] = (raw ?? '').split('|');
-    return {
-      sort: sort === 'lastName' ? 'lastName' : 'score',
-      display: display === 'points' ? 'points' : 'percent',
-    };
-  } catch {
-    return { sort: 'score', display: 'percent' };
-  }
-};
-
-const writeStudentView = (
-  uid: string | undefined,
-  sort: StudentSort,
-  display: ScoreDisplay
-): void => {
-  try {
-    localStorage.setItem(
-      `${STUDENT_VIEW_KEY}.${uid ?? 'anon'}`,
-      `${sort}|${display}`
-    );
-  } catch {
-    // Storage blocked: the choice still holds for this visit.
   }
 };
 
@@ -800,12 +772,9 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const [studentView, setStudentView] = useState(() =>
     readStudentView(user?.uid)
   );
-  const changeStudentView = (next: {
-    sort: StudentSort;
-    display: ScoreDisplay;
-  }) => {
+  const changeStudentView = (next: StudentView) => {
     setStudentView(next);
-    writeStudentView(user?.uid, next.sort, next.display);
+    writeStudentView(user?.uid, next);
   };
   const selection = useStudentResultsSelection();
   // In-widget screen navigation, mirroring the live monitor's calm-default
@@ -4946,8 +4915,8 @@ const StudentsScreen: React.FC<{
   finalPctFor?: (r: QuizResponse) => number | null;
   /** Last-name-first key for the name sort. */
   sortNameFor: (response: QuizResponse) => string;
-  view: { sort: StudentSort; display: ScoreDisplay };
-  onViewChange: (view: { sort: StudentSort; display: ScoreDisplay }) => void;
+  view: StudentView;
+  onViewChange: (view: StudentView) => void;
   /** Teacher-only Live view actions per response key; absent without the flag. */
   liveLogByKey?: ReadonlyMap<string, QuizLiveLogEntry[]>;
   paperCopyBatchIds?: readonly string[];
@@ -5004,6 +4973,9 @@ const StudentsScreen: React.FC<{
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
   const allKeys = responses.map((r) => getResponseDocKey(r) as string);
+  const hasLevels = responses.some(
+    (r) => modificationLevelForResponse(r, fibGrading) > 0
+  );
   const allSelected =
     allKeys.length > 0 &&
     allKeys.every((k) => selection?.selectedResponseKeys.has(k));
@@ -5113,7 +5085,7 @@ const StudentsScreen: React.FC<{
             </label>
           )}
           <div
-            className="ml-auto flex items-center"
+            className="ml-auto flex flex-wrap items-center justify-end"
             style={{ gap: 'min(8px, 2cqmin)' }}
           >
             <SegmentedToggle
@@ -5143,6 +5115,20 @@ const StudentsScreen: React.FC<{
                     'quiz',
                     v
                   )
+                }
+              />
+            )}
+            {levelsOn && hasLevels && (
+              <SegmentedToggle
+                label="Level tags"
+                value={view.levels ? 'on' : 'off'}
+                options={[
+                  ['off', 'Hide levels'],
+                  ['on', 'Show levels'],
+                ]}
+                onChange={(v) => onViewChange({ ...view, levels: v === 'on' })}
+                anchor={(v) =>
+                  tourFieldAttr('quiz-results.students-levels', 'quiz', v)
                 }
               />
             )}
@@ -5435,7 +5421,7 @@ const StudentsScreen: React.FC<{
                       </span>
                     ) : null;
                   })()}
-                  {levelsOn && (
+                  {levelsOn && view.levels && (
                     <ModificationLevelBadge response={r} source={fibGrading} />
                   )}
                   {servedVersionLabels(
