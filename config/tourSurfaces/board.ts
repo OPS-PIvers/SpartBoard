@@ -239,6 +239,7 @@ export const SURFACES: TourSurfaceMap = {
       'gradebook.analysis.filter-accommodations': 'gradebook.analysis.filters',
       'analysis.card-move': 'analysis.customize',
       'analysis.card-hide': 'analysis.customize',
+      'analysis.level-student': 'analysis.level-segment:analysis',
     },
   },
   'board.caseload': {

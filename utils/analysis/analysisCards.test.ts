@@ -31,7 +31,7 @@ describe('analysisCards', () => {
       (id) => !DEFAULT_ANALYSIS_LAYOUT.hidden.includes(id)
     );
     const moved = moveCard(DEFAULT_ANALYSIS_LAYOUT, visible, 'attention', -1);
-    expect(moved.order.slice(0, 2)).toEqual(['attention', 'heatmap']);
+    expect(moved.order.slice(1, 3)).toEqual(['attention', 'heatmap']);
     expect(toggleCard(moved, 'explore').hidden).not.toContain('explore');
     expect(toggleCard(moved, 'heatmap').hidden).toContain('heatmap');
   });

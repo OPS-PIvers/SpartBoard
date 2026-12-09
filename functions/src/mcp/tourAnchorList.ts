@@ -83835,8 +83835,73 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "analysis.level-standard",
+    "label": "Learning target button in the Levels by standard card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-level-standard",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.level-segment",
+    "label": "Level segment of a bar in the Levels by standard card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-level-segment",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.level-student",
+    "label": "Student button in an opened level of the Levels by standard card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-level-student",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "analysis.level-segment:analysis"
+        ],
+        "reveal": "analysis.level-segment:analysis",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "gradebook.analysis.heatmap-column",
-    "label": "Learning target column button in the standards heatmap",
+    "label": "Learning target column button in the Standards by student table",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "gradebook-analysis-heatmap-column",
@@ -83857,7 +83922,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.analysis.heatmap-row",
-    "label": "Student row button in the standards heatmap",
+    "label": "Student row button in the Standards by student table",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "gradebook-analysis-heatmap-row",

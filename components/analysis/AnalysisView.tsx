@@ -10,8 +10,9 @@ import { useAuth } from '@/context/useAuth';
 import { useAnalysisCardLayout } from '@/hooks/analysis/useAnalysisCardLayout';
 import {
   BarList,
-  ProficiencyHeatmap,
+  LevelBars,
   ScoreHistogram,
+  StandardsTable,
 } from '@/components/analysis/charts';
 import {
   topCutoff,
@@ -327,6 +328,15 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       </>
     ) : null;
 
+  const standardsProps = {
+    scale,
+    targets: shownTargets,
+    students,
+    value: (u: string, t: string) => proficiency.get(u)?.get(t) ?? null,
+    onSelectTarget: (target: string) => set({ target }),
+    onSelectStudent: openStudent,
+  };
+
   const card = (id: AnalysisCardId, n: number): React.ReactNode => {
     const shared = {
       controls: controls(id, n),
@@ -392,25 +402,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         );
       case 'heatmap':
         return (
-          <AnalysisCard {...shared} title="Standards heatmap" wide>
-            <ProficiencyHeatmap
-              scale={scale}
-              columns={shownTargets.map((t) => ({
-                id: t.id,
-                label: t.code,
-                title: t.label,
-              }))}
-              rows={students.map((s) => ({
-                id: s.uid,
-                label: <Private>{s.name}</Private>,
-                cells: shownTargets.map(
-                  (t) => proficiency.get(s.uid)?.get(t.id) ?? null
-                ),
-              }))}
-              footer
-              onSelectRow={openStudent}
-              wrapValue={(v) => <Private>{v}</Private>}
-            />
+          <AnalysisCard {...shared} title="Standards by student" wide>
+            <StandardsTable {...standardsProps} />
+          </AnalysisCard>
+        );
+      case 'levels':
+        return (
+          <AnalysisCard {...shared} title="Levels by standard" wide>
+            <LevelBars {...standardsProps} />
           </AnalysisCard>
         );
       case 'averages':

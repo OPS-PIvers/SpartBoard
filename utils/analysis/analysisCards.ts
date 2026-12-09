@@ -1,6 +1,7 @@
 // The Analysis card library: which cards exist and the Overview's default layout (ANALYSIS.md D14).
 
 export const ANALYSIS_CARD_IDS = [
+  'levels',
   'heatmap',
   'attention',
   'averages',
