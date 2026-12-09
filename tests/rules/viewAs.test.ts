@@ -28,8 +28,8 @@ import { deleteObject, getBytes, ref, uploadBytes } from 'firebase/storage';
 import { storageRulesWithTestStaff } from './storageStaffGate';
 import { seedDistrictStaff } from './districtStaffSeed';
 
-// Storage rules read Firestore under the emulator's own project, so the suite seeds that one.
-const PROJECT_ID = process.env.GCLOUD_PROJECT ?? 'demo-spartboard-rules';
+// The emulator's own project (test:rules --project): Storage rules read Firestore only there, so only this suite may use it.
+const PROJECT_ID = 'demo-spartboard-rules';
 const TEACHER_UID = 'jane-uid';
 const TEACHER_EMAIL = 'jane@orono.k12.mn.us';
 const ADMIN_UID = 'admin-target-uid';
@@ -65,7 +65,7 @@ const token = (
   email,
   email_verified: true,
   studentRole: false,
-  // Stands in for the staff member lookup the Storage emulator can't resolve.
+  // Stands in for the staff lookup storageRulesWithTestStaff swaps out of userFileUpload.
   testStaff: true,
   classIds: [],
   firebase: { sign_in_provider: viewAs ? 'custom' : 'google.com' },
@@ -97,6 +97,8 @@ const asBoss = () => testEnv.authenticatedContext(BOSS_UID, token(BOSS_EMAIL));
 const savedWidget = (uid = TEACHER_UID) => `users/${uid}/saved_widgets/w1`;
 
 beforeAll(async () => {
+  if (process.env.GCLOUD_PROJECT && process.env.GCLOUD_PROJECT !== PROJECT_ID)
+    throw new Error(`Run the emulators with --project ${PROJECT_ID}.`);
   const fs = hostPort(process.env.FIRESTORE_EMULATOR_HOST, 8080);
   const st = hostPort(process.env.FIREBASE_STORAGE_EMULATOR_HOST, 9199);
   testEnv = await initializeTestEnvironment({
