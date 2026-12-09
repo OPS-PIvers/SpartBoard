@@ -19548,19 +19548,19 @@ export const TOUR_ANCHORS = {
     rowList: 'gradebook-analysis-bar-row',
   },
   'analysis.level-standard': {
-    label: 'Learning target button in the Levels by standard card',
+    label: 'Learning target button in the Benchmarks by standard card',
     perField: true,
     rows: true,
     rowList: 'analysis-level-standard',
   },
   'analysis.level-segment': {
-    label: 'Level segment of a bar in the Levels by standard card',
+    label: 'Level segment of a bar in the Benchmarks by standard card',
     perField: true,
     rows: true,
     rowList: 'analysis-level-segment',
   },
   'analysis.level-student': {
-    label: 'Student button in an opened level of the Levels by standard card',
+    label: 'Student button in an opened level of the Benchmarks by standard card',
     perField: true,
     rows: true,
     rowList: 'analysis-level-student',

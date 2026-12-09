@@ -408,7 +408,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         );
       case 'levels':
         return (
-          <AnalysisCard {...shared} title="Levels by standard" wide>
+          <AnalysisCard {...shared} title="Benchmarks by standard" wide>
             <LevelBars {...standardsProps} />
           </AnalysisCard>
         );

@@ -83836,7 +83836,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "analysis.level-standard",
-    "label": "Learning target button in the Levels by standard card",
+    "label": "Learning target button in the Benchmarks by standard card",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "analysis-level-standard",
@@ -83857,7 +83857,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "analysis.level-segment",
-    "label": "Level segment of a bar in the Levels by standard card",
+    "label": "Level segment of a bar in the Benchmarks by standard card",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "analysis-level-segment",
@@ -83878,7 +83878,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "analysis.level-student",
-    "label": "Student button in an opened level of the Levels by standard card",
+    "label": "Student button in an opened level of the Benchmarks by standard card",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "analysis-level-student",
