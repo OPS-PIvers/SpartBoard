@@ -9,16 +9,17 @@ import {
 } from '@/components/common/library/folderShare';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 
-type BankSync = NonNullable<QuestionBankMetadata['sync']>;
-
 export interface QuizFolderPlcShare {
   plcs: Plc[];
   shareQuiz: (
     meta: QuizMetadata,
     plcId: string,
-    bankSyncs?: ReadonlyMap<string, BankSync>
+    ownBanks?: readonly QuestionBankMetadata[]
   ) => Promise<void>;
-  shareBank: (meta: QuestionBankMetadata, plcId: string) => Promise<BankSync>;
+  shareBank: (
+    meta: QuestionBankMetadata,
+    plcId: string
+  ) => Promise<QuestionBankMetadata>;
 }
 
 // Banks and quizzes share one folder tree, so bank ids carry a prefix.
@@ -79,23 +80,24 @@ export function useQuizFolderPlcAdapter({
       },
       // Banks first, so quizzes that draw from them pass the shared-bank check.
       share: async (itemIds, plc) => {
-        const bankSyncs = new Map<string, BankSync>();
+        const sharedBanks = new Map<string, QuestionBankMetadata>();
         const bankIds = itemIds.filter((id) => bankById.has(id));
         const failed = await shareEach(
           bankIds,
           async (id) => {
             const bank = bankById.get(id);
             if (!bank) return;
-            bankSyncs.set(bank.id, await share.shareBank(bank, plc.id));
+            sharedBanks.set(bank.id, await share.shareBank(bank, plc.id));
           },
           'QuizFolderShare.bank'
         );
+        const ownBanks = banks.map((b) => sharedBanks.get(b.id) ?? b);
         failed.push(
           ...(await shareEach(
             itemIds.filter((id) => quizById.has(id)),
             async (id) => {
               const quiz = quizById.get(id);
-              if (quiz) await share.shareQuiz(quiz, plc.id, bankSyncs);
+              if (quiz) await share.shareQuiz(quiz, plc.id, ownBanks);
             },
             'QuizFolderShare.quiz'
           ))

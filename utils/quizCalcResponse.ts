@@ -1,6 +1,6 @@
 // The question as one student was given it: their random numbers attached for grading and display.
 import {
-  modificationLevelOf,
+  servedLevelOf,
   withModificationLevel,
   type ServedModificationLevel,
 } from '@/utils/quizModificationLevels';
@@ -32,11 +32,12 @@ export interface ModifiedSource {
 
 /** The Modified version the teacher gave this student of each question; 0 for the original. */
 export function modificationLevelForResponse(
-  response: Pick<QuizResponse, 'studentUid'>,
+  response: Pick<QuizResponse, 'studentUid' | 'modificationLevel'>,
   source: ModifiedSource | null | undefined
 ): ServedModificationLevel {
   if (source?.sessionMode !== 'student') return 0;
-  return modificationLevelOf(
+  return servedLevelOf(
+    response,
     source.overridesByStudentUid?.[response.studentUid]
   );
 }

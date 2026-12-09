@@ -41,6 +41,17 @@ export function modificationLevelOf(
   return override.modificationLevel === 2 ? 2 : 1;
 }
 
+/** The level a response was served: saved on it when the student started, else the override's (older responses). */
+export function servedLevelOf(
+  response: { modificationLevel?: unknown } | null | undefined,
+  override: Parameters<typeof modificationLevelOf>[0]
+): ServedModificationLevel {
+  const saved = response?.modificationLevel;
+  return saved === 0 || saved === 1 || saved === 2
+    ? saved
+    : modificationLevelOf(override);
+}
+
 /** The override fields for a level; Level 2 keeps `modifiedQuestions` so an older reader serves Level 1. */
 export function modificationLevelFields(level: ServedModificationLevel): {
   modifiedQuestions?: true;

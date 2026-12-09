@@ -1642,8 +1642,8 @@ const TeacherQuizWidget: React.FC<{
     });
 
   const {
-    shareWithPlcTargets,
-    setShareWithPlcTargets,
+    shareWithPlcTitle,
+    clearShareWithPlcTargets,
     handleShareWithPlc,
     handleStopSharingPlc,
     onShareWithPlc,
@@ -1654,6 +1654,7 @@ const TeacherQuizWidget: React.FC<{
     user,
     plcs,
     banks,
+    shareBankWithPlc,
     sharedBankSources,
     loadQuizData,
     saveQuiz,
@@ -5041,16 +5042,12 @@ const TeacherQuizWidget: React.FC<{
           );
         })()}
       {sharePlcResultsModal}
-      {shareWithPlcTargets.length > 0 && (
+      {shareWithPlcTitle && (
         <PlcShareTargetModal
           plcs={plcs}
-          quizTitle={
-            shareWithPlcTargets.length === 1
-              ? shareWithPlcTargets[0].title
-              : `${shareWithPlcTargets.length} quizzes`
-          }
+          quizTitle={shareWithPlcTitle}
           onConfirm={onConfirmShareWithPlc}
-          onClose={() => setShareWithPlcTargets([])}
+          onClose={clearShareWithPlcTargets}
         />
       )}
       {shareBankTarget && (

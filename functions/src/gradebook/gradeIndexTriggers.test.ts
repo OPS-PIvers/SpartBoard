@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   stampTurnIn: vi.fn(),
+  stampModificationLevel: vi.fn(),
   applyAttemptWrite: vi.fn(),
   applyDocWrite: vi.fn(),
 }));
@@ -22,6 +23,9 @@ vi.mock('firebase-functions/logger', () => ({
   error: vi.fn(),
 }));
 vi.mock('../quizTurnIn', () => ({ stampTurnIn: mocks.stampTurnIn }));
+vi.mock('../quizModificationStamp', () => ({
+  stampModificationLevel: mocks.stampModificationLevel,
+}));
 vi.mock('../quizAttemptHistory', () => ({
   applyAttemptWrite: mocks.applyAttemptWrite,
   applyAttemptGradeWrite: vi.fn(),
@@ -66,6 +70,7 @@ describe('handleQuizResponseWrite', () => {
     mocks.applyDocWrite.mockReset();
     mocks.stampTurnIn.mockReset();
     mocks.stampTurnIn.mockImplementation((...a: unknown[]) => a[5]);
+    mocks.stampModificationLevel.mockImplementation((...a: unknown[]) => a[3]);
   });
 
   it('still runs the index step, then fails the event when the attempt copy fails', async () => {

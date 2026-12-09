@@ -19114,6 +19114,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-results.students-levels",
+    "label": "Mod button (level tags) in Quiz results Students",
+    "scope": "widget type",
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.results",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-results.drill-students:quiz"
+        ],
+        "reveal": "quiz-results.drill-students:quiz",
+        "needs": [
+          "library-item",
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-results.student-delete-confirm",
     "label": "Yes button in the delete submission confirm in Quiz results",
     "scope": "widget type",
@@ -23037,6 +23062,61 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-delete-attempt",
+    "label": "Delete attempt row in the Quiz monitor student menu; opens the attempts side menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-monitor.roster-row-actions:quiz"
+        ],
+        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-monitor.student-delete-attempt-pick",
+    "label": "One attempt in the Delete attempt side menu of the Quiz monitor",
+    "scope": "widget type",
+    "panel": true,
+    "destructive": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-monitor.roster-row-actions:quiz",
+          "quiz-monitor.student-delete-attempt:quiz"
+        ],
+        "reveal": "quiz-monitor.student-delete-attempt:quiz",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-monitor.student-remove",
     "label": "Remove student item in the Quiz monitor student menu",
     "scope": "widget type",
@@ -24216,6 +24296,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "quiz.select-mode"
         ],
         "reveal": "quiz.select-mode",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-banks.bulk-share-plc",
+    "label": "Share with PLC button in the Quiz banks bulk action bar",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.banks",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#banks",
+          "quiz-banks.select-mode:quiz"
+        ],
+        "reveal": "quiz-banks.select-mode:quiz",
         "needs": [
           "widget-on-stage"
         ]

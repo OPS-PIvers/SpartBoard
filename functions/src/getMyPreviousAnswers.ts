@@ -118,7 +118,7 @@ export async function handleGetMyPreviousAnswers(
   const ctx = await loadSessionContext(deps.db, 'quiz', data.sessionId);
   const byId = new Map((ctx?.quiz?.questions ?? []).map((q) => [q.id, q]));
   const fib = ctx?.quiz?.fibAnswersByStudent(callerUid) ?? {};
-  const level = ctx?.quiz?.modificationLevel?.(callerUid) ?? 0;
+  const level = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
   const attemptKey = calcAttemptKey(responseKey, {
     joinedAt: response.joinedAt,
     status: 'completed',

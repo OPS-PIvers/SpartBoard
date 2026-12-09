@@ -2,8 +2,8 @@
 
 import type { QuizModifiedLevel2, Rubric, StudentOverride } from '@/types';
 import {
-  modificationLevelOf,
   modifiedPartsFor,
+  servedLevelOf,
 } from '@/utils/quizModificationLevels';
 
 export interface ResolvedQuestionRubric {
@@ -32,7 +32,9 @@ export function resolveRubricForResponse(
   },
   responseStudentUid: string | null | undefined,
   overridesBySourcedId: Record<string, StudentOverride> | null | undefined,
-  targetRefKeyByStudentUid: Map<string, string> | null | undefined
+  targetRefKeyByStudentUid: Map<string, string> | null | undefined,
+  /** The level saved on the response when the student started. */
+  savedLevel?: unknown
 ): ResolvedQuestionRubric {
   const baseRubric = question.rubricSnapshot;
   const fallback: ResolvedQuestionRubric = {
@@ -53,7 +55,7 @@ export function resolveRubricForResponse(
   const questionOverride = override?.rubricOverrideByQuestion?.[question.id];
   if (questionOverride === undefined) {
     // A student-specific rubric wins; otherwise a modified-questions group gets their level's rubric.
-    const level = modificationLevelOf(override);
+    const level = servedLevelOf({ modificationLevel: savedLevel }, override);
     const levelRubric =
       level === 0
         ? undefined
@@ -103,13 +105,16 @@ export function stimulusIdsForResponse(
   },
   responseStudentUid: string | null | undefined,
   overridesBySourcedId: Record<string, StudentOverride> | null | undefined,
-  targetRefKeyByStudentUid: Map<string, string> | null | undefined
+  targetRefKeyByStudentUid: Map<string, string> | null | undefined,
+  /** The level saved on the response when the student started. */
+  savedLevel?: unknown
 ): string[] | undefined {
   if (!responseStudentUid) return question.stimulusIds;
   const targetRefKey = targetRefKeyByStudentUid?.get(responseStudentUid);
-  const level = targetRefKey
-    ? modificationLevelOf(overridesBySourcedId?.[targetRefKey])
-    : 0;
+  const level = servedLevelOf(
+    { modificationLevel: savedLevel },
+    targetRefKey ? overridesBySourcedId?.[targetRefKey] : undefined
+  );
   const modified =
     level === 0 ? undefined : modifiedPartsFor(question, level).stimulusIds;
   return modified?.length ? modified : question.stimulusIds;

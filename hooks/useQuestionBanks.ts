@@ -74,11 +74,11 @@ export interface UseQuestionBanksResult {
     bankId: string,
     folderId: string | null
   ) => Promise<void>;
-  /** Resolves to the bank's sync record after the share. */
+  /** Resolves with the bank's updated metadata. */
   shareBankWithPlc: (
     meta: QuestionBankMetadata,
     plcId: string
-  ) => Promise<NonNullable<QuestionBankMetadata['sync']>>;
+  ) => Promise<QuestionBankMetadata>;
   unshareBankFromPlc: (
     meta: QuestionBankMetadata,
     plcId: string
@@ -393,7 +393,7 @@ export const useQuestionBanks = (
     async (
       meta: QuestionBankMetadata,
       plcId: string
-    ): Promise<NonNullable<QuestionBankMetadata['sync']>> => {
+    ): Promise<QuestionBankMetadata> => {
       if (!userId) throw new Error('Not authenticated');
       const drive = getDriveService();
       const current = (await readMeta(userId, meta.id)) ?? meta;
@@ -412,10 +412,11 @@ export const useQuestionBanks = (
       });
       await setPlcContentDoc(plcId, BANKS_COLLECTION, header.id, header);
       const metaRef = bankMetaRef(userId, meta.id);
+      const next: QuestionBankMetadata = { ...current, sync, updatedAt: now };
       await viewAsDirectSave(metaRef, ['sync', 'updatedAt'], () =>
-        setDoc(metaRef, { ...current, sync, updatedAt: now })
+        setDoc(metaRef, next)
       );
-      return sync;
+      return next;
     },
     [userId, user, getDriveService, readMeta, publishSynced]
   );

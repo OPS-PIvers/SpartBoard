@@ -444,7 +444,10 @@ export interface QuizContext {
   fibAnswersByStudent: (studentUid: string) => Record<string, FibExtras>;
   overrideQuestionIds: (studentUid: string) => string[];
   /** The Modified version the teacher gave this student; 0 for the original. */
-  modificationLevel?: (studentUid: string) => ServedModificationLevel;
+  modificationLevel?: (
+    studentUid: string,
+    response?: Doc
+  ) => ServedModificationLevel;
   /** Stacks printed for modification groups. */
   paperCopyBatchIds?: ReadonlySet<string>;
 }
@@ -475,7 +478,7 @@ export function scoreQuizResponse(
     servedQuestionIds: served,
     manualGrades: parsed.manualGrades,
     fibAnswersByQuestion: ctx.fibAnswersByStudent(studentUid),
-    modificationLevel: ctx.modificationLevel?.(studentUid) ?? 0,
+    modificationLevel: ctx.modificationLevel?.(studentUid, response) ?? 0,
     sectionsRaw: session.sections,
     countedChoices: parsed.countedChoices,
     extraPickScoring: session.extraPickScoring === true,
