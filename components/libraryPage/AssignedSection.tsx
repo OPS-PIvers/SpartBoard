@@ -17,14 +17,15 @@ export const AssignedSection: React.FC<{
   pageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
 }> = ({ pageFixture }) => {
   const { t } = useTranslation();
-  const { user, canAccessWidget } = useAuth();
+  const { user, canAccessWidget, canAccessFeature } = useAuth();
   const { rosters } = useDashboard();
   const writingEnabled = canAccessWidget('writing');
   const { rows, loading, quizPlcActions, sources } = useUnifiedAssignments(
     user?.uid,
     rosters,
     writingEnabled,
-    true
+    true,
+    canAccessFeature('activity-wall-assign')
   );
   const [openId, setOpenId] = useLibraryPageItem<string>();
   const close = useCallback(() => setOpenId(null), [setOpenId]);

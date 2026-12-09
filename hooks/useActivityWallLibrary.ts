@@ -63,7 +63,8 @@ export interface UseActivityWallLibraryResult {
 }
 
 export const useActivityWallLibrary = (
-  userId: string | undefined
+  userId: string | undefined,
+  assignEnabled = true
 ): UseActivityWallLibraryResult => {
   const [activities, setActivities] = useState<ActivityWallLibraryEntry[]>([]);
   const [loading, setLoading] = useState(!!userId);
@@ -125,7 +126,7 @@ export const useActivityWallLibrary = (
       };
       await setDoc(doc(db, 'users', userId, COLLECTION, entry.id), payload);
       // Per-class walls copy the wall's settings; a failed copy leaves the wall itself saved.
-      if (isSandboxed(entry.id)) return;
+      if (isSandboxed(entry.id) || !assignEnabled) return;
       await mirrorClassWalls(userId, payload).catch((err: unknown) => {
         console.error(
           '[useActivityWallLibrary] Class wall mirror failed:',
@@ -133,7 +134,7 @@ export const useActivityWallLibrary = (
         );
       });
     },
-    [userId]
+    [userId, assignEnabled]
   );
 
   const clearThenRun = useCallback(
@@ -165,7 +166,15 @@ export const useActivityWallLibrary = (
       try {
         await clearWallSubmissions(sessionId);
         // Each class's own wall loses its posts too.
-        const assigned = await fetchWallAssignments(userId, activityId);
+        const assigned = await fetchWallAssignments(userId, activityId).catch(
+          (err: unknown) => {
+            console.error(
+              '[useActivityWallLibrary] Assignment lookup failed:',
+              err
+            );
+            return [];
+          }
+        );
         for (const a of assigned)
           if (a.wallMode === 'per-class')
             await clearWallSubmissions(a.sessionId);
@@ -188,10 +197,17 @@ export const useActivityWallLibrary = (
       clearThenRun(
         activityId,
         async () => {
-          await deleteWallAssignments(
+          const assigned = await fetchWallAssignments(
             userId ?? '',
-            await fetchWallAssignments(userId ?? '', activityId)
-          );
+            activityId
+          ).catch((err: unknown) => {
+            console.error(
+              '[useActivityWallLibrary] Assignment lookup failed:',
+              err
+            );
+            return [];
+          });
+          await deleteWallAssignments(userId ?? '', assigned);
           await deleteDoc(
             doc(db, 'users', userId ?? '', COLLECTION, activityId)
           );

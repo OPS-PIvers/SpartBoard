@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   orderBy,
   setDoc,
@@ -57,6 +58,7 @@ const mockSetDoc = setDoc as Mock;
 const mockDeleteDoc = deleteDoc as Mock;
 const mockUpdateDoc = updateDoc as Mock;
 const mockGetDoc = getDoc as Mock;
+const mockGetDocs = getDocs as Mock;
 const mockClear = clearWallSubmissions as Mock;
 const mockOrderBy = orderBy as Mock;
 
@@ -612,5 +614,40 @@ describe('useActivityWallLibrary — userId transitions', () => {
 
     expect(result.current.activities).toEqual([]);
     expect(result.current.loading).toBe(false);
+  });
+});
+
+describe('useActivityWallLibrary — assignment reads', () => {
+  it('skips the class-wall mirror on save when assignment is off', async () => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    mockGetDocs.mockClear();
+    const { result } = renderHook(() =>
+      useActivityWallLibrary(USER_UID, false)
+    );
+    await act(async () => {
+      await result.current.saveActivity(baseEntry());
+    });
+    expect(mockSetDoc).toHaveBeenCalled();
+    expect(mockGetDocs).not.toHaveBeenCalled();
+  });
+
+  it('still clears and deletes when the assignment lookup fails', async () => {
+    mockOnSnapshot.mockReturnValue(() => undefined);
+    mockGetDocs.mockRejectedValue(new Error('permission-denied'));
+    const errSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    const { result } = renderHook(() =>
+      useActivityWallLibrary(USER_UID, false)
+    );
+    await act(async () => {
+      await result.current.deleteActivity('act-1');
+    });
+    expect(mockDeleteDoc).toHaveBeenCalled();
+    await act(async () => {
+      await result.current.clearActivityPosts('act-1');
+    });
+    errSpy.mockRestore();
+    mockGetDocs.mockResolvedValue({ docs: [] });
   });
 });

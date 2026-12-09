@@ -32,11 +32,14 @@ export const ActivityWallsSection: React.FC<{
   onLeave: () => void;
   source?: ActivityWallsSource;
 }> = ({ onLeave, source }) => {
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
   const { addToast, addWidget, isActiveBoardReadOnly } = useDashboard();
   const { showConfirm } = useDialog();
   const claudeReview = useClaudeReview('activity_wall_activities');
-  const live = useActivityWallLibrary(source ? undefined : user?.uid);
+  const live = useActivityWallLibrary(
+    source ? undefined : user?.uid,
+    canAccessFeature('activity-wall-assign')
+  );
   const {
     activities,
     loading,

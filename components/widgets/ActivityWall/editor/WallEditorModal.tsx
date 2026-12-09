@@ -80,7 +80,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
     useAuth();
   // Assign owns a teacher's own wall's classes once it is on.
   const assignOwnsClasses = canAccessFeature('activity-wall-assign');
-  const { saveActivity } = useActivityWallLibrary(user?.uid);
+  const { saveActivity } = useActivityWallLibrary(user?.uid, assignOwnsClasses);
   const titleId = useId();
   const promptId = useId();
 
