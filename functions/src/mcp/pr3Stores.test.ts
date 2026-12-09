@@ -362,7 +362,8 @@ describe('mini-app limits', () => {
   it('rejects empty and oversized html', () => {
     expect(assertHtml('  <p>x</p> ')).toBe('<p>x</p>');
     expect(() => assertHtml('   ')).toThrow();
-    expect(() => assertHtml('x'.repeat(200_000))).toThrow();
+    expect(assertHtml('x'.repeat(200_000))).toHaveLength(200_000);
+    expect(() => assertHtml('x'.repeat(300_001))).toThrow();
   });
 });
 
