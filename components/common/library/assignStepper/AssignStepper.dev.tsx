@@ -43,6 +43,7 @@ const VALUES: Record<AssignStepId, string> = {
   written: 'On paper, 3 questions',
   writing: 'Paste off, spell check on',
   wall: 'Moderation',
+  standards: 'RL.5.1, RL.5.2',
   sharing: 'Not shared',
 };
 
@@ -67,7 +68,7 @@ const Preview: React.FC = () => {
   const [kind, setKind] = useState<AssignKind>('work');
   const [pacing, setPacing] = useState<AssignPacing>('student');
   const live = activity === 'video' && pacing === 'teacher';
-  const ctx = { kind, live, inPlc };
+  const ctx = { kind, live, inPlc, standards: true };
 
   const steps: AssignStepDef[] = getAssignSteps(activity, ctx).map((id) => ({
     id,

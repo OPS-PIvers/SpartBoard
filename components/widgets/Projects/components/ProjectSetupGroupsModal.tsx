@@ -28,6 +28,8 @@ import {
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { AssignStandardsStep } from '@/components/common/library/assignStepper/AssignStandardsStep';
+import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS. */
 const MAX_GROUPS = 32;
@@ -42,8 +44,11 @@ interface ProjectSetupGroupsModalProps {
   pendingImport: ProjectsPendingImport | null | undefined;
   /** Roster to preselect when there is no push to consume. */
   defaultRosterId?: string | null;
+  /** The standards the project already counts toward. */
+  initialStandards?: GradebookTargetTag[];
   onCommit: (
-    entries: ProjectGroupImportEntry[]
+    entries: ProjectGroupImportEntry[],
+    standards: GradebookTargetTag[]
   ) => Promise<{ groupsWritten: number; membersResolved: number }>;
   onClose: () => void;
 }
@@ -57,9 +62,12 @@ export const ProjectSetupGroupsModal: React.FC<
   existingGroups,
   pendingImport,
   defaultRosterId,
+  initialStandards = [],
   onCommit,
   onClose,
 }) => {
+  const [standards, setStandards] =
+    useState<GradebookTargetTag[]>(initialStandards);
   const [rosterId, setRosterId] = useState<string>(
     () => pendingImport?.rosterId ?? defaultRosterId ?? rosters[0]?.id ?? ''
   );
@@ -153,7 +161,7 @@ export const ProjectSetupGroupsModal: React.FC<
     setBusy(true);
     setError(null);
     try {
-      await onCommit(buildEntries());
+      await onCommit(buildEntries(), standards);
       onClose();
     } catch (commitError) {
       setError(
@@ -325,6 +333,19 @@ export const ProjectSetupGroupsModal: React.FC<
             )}
           </div>
         )}
+
+        <div>
+          <SectionLabel
+            size="xs"
+            tracking="wider"
+            tone="secondary"
+            space="xs"
+            htmlFor="assign-standards"
+          >
+            Standards
+          </SectionLabel>
+          <AssignStandardsStep value={standards} onChange={setStandards} />
+        </div>
 
         {wouldExceed && (
           <p className="flex items-start gap-1.5 text-xs font-semibold text-brand-red-primary">

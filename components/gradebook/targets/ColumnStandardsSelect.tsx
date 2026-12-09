@@ -1,5 +1,9 @@
 import React, { useMemo } from 'react';
-import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  tourAttr,
+  tourFieldAttr,
+  type TourAnchorAttrs,
+} from '@/config/tourAnchors';
 import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { useColumnTargetCatalog } from './useColumnTargetCatalog';
@@ -13,7 +17,22 @@ interface ColumnStandardsSelectProps {
   targets: GradebookTargetTag[];
   onChange: (next: GradebookTargetTag[]) => void;
   disabled?: boolean;
+  /** Stacking class for the open menu, for a select inside a dialog. */
+  menuZClass?: string;
+  /** Live-tour anchors; the Gradebook column popover's by default. */
+  anchors?: {
+    field: TourAnchorAttrs;
+    search: TourAnchorAttrs;
+    option: (tagId: string) => TourAnchorAttrs;
+  };
 }
+
+const COLUMN_ANCHORS = {
+  field: tourAttr('gradebook.column.standards'),
+  search: tourAttr('gradebook.column.standards-search'),
+  option: (tagId: string) =>
+    tourFieldAttr('gradebook.column.standard-option', 'gradebook', tagId),
+};
 
 /** D29 whole-column tags: a select-style button and a searchable checklist menu. */
 export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
@@ -21,6 +40,8 @@ export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
   targets,
   onChange,
   disabled,
+  menuZClass,
+  anchors = COLUMN_ANCHORS,
 }) => {
   const { entries } = useColumnTargetCatalog();
   // Picked tags first, including ones no longer in the catalog.
@@ -40,11 +61,7 @@ export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
         id: tag.id,
         code: tagCode(tag),
         label: tag.label,
-        anchor: tourFieldAttr(
-          'gradebook.column.standard-option',
-          'gradebook',
-          tag.id
-        ),
+        anchor: anchors.option(tag.id),
       }))}
       selected={targets.map((t) => t.id)}
       onToggle={(tagId, checked) => {
@@ -56,11 +73,12 @@ export const ColumnStandardsSelect: React.FC<ColumnStandardsSelectProps> = ({
       noMatchesText="No matches"
       title={targets.map((t) => `${tagCode(t)} ${t.label}`).join('\n')}
       disabled={disabled}
+      menuZClass={menuZClass}
       className="w-full"
-      anchor={tourAttr('gradebook.column.standards')}
+      anchor={anchors.field}
       searchFrom={0}
       searchPlaceholder={`Search ${entries.length} standards`}
-      searchAnchor={tourAttr('gradebook.column.standards-search')}
+      searchAnchor={anchors.search}
       showCount
       maxRows={MAX_ROWS}
     />

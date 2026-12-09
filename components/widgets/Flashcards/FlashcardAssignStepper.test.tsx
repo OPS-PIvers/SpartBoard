@@ -106,8 +106,10 @@ const renderStepper = ({
   plcs?: Plc[];
 } = {}) => {
   const onAssign = vi.fn(
-    (_submission: FlashcardAssignSubmission, _extras?: { sharePlc?: Plc }) =>
-      Promise.resolve(true)
+    (
+      _submission: FlashcardAssignSubmission,
+      _extras?: { sharePlc?: Plc; standards?: unknown[] }
+    ) => Promise.resolve(true)
   );
   const auth = {
     user: { uid: 'teacher-1' },
@@ -265,6 +267,40 @@ describe('FlashcardAssignStepper', () => {
         expect.objectContaining({ checkMode: 'write', strict: true })
       )
     );
+  });
+
+  it("starts a check's Standards from the set's own tags and sends them", async () => {
+    const tag = {
+      id: 'std-1',
+      kind: 'standard' as const,
+      code: 'RL.5.1',
+      label: 'Quote accurately',
+    };
+    const { onAssign } = renderStepper({
+      set: { ...makeSet(), targets: [tag] },
+    });
+    expect(screen.getByText('Standards')).toBeTruthy();
+    expect(screen.getByText('RL.5.1')).toBeTruthy();
+    assign();
+    await waitFor(() => expect(onAssign).toHaveBeenCalled());
+    expect(onAssign.mock.calls[0][1]).toEqual({ standards: [tag] });
+  });
+
+  it('sends no standards for an untagged check', async () => {
+    const { onAssign } = renderStepper();
+    expect(screen.getByText('Standards')).toBeTruthy();
+    assign();
+    await waitFor(() => expect(onAssign).toHaveBeenCalled());
+    expect(onAssign.mock.calls[0][1]).toBeUndefined();
+  });
+
+  it('has no Standards step on a study resource', () => {
+    const tagged = {
+      ...makeSet(),
+      targets: [{ id: 's', kind: 'standard' as const, label: 'Theme' }],
+    };
+    renderStepper({ resource: true, set: tagged });
+    expect(screen.queryByText('Standards')).toBeNull();
   });
 
   it('does not save rules when the assign fails', async () => {

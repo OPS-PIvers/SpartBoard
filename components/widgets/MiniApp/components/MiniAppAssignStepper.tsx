@@ -15,6 +15,9 @@ import {
   type AssignStepDef,
 } from '@/components/common/library/assignStepper/assignSteps';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
+import { AssignStandardsStep } from '@/components/common/library/assignStepper/AssignStandardsStep';
+import { formatStandardsValue } from '@/components/common/library/assignStepper/assignStandardsValue';
+import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import {
   ALREADY_ASSIGNED_REASON,
   useAssignOpenCheck,
@@ -125,6 +128,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
     EMPTY_ASSIGN_TARGETING_VALUE
   );
   const [showMods, setShowMods] = useState(false);
+  const [standards, setStandards] = useState<GradebookTargetTag[]>([]);
   const [results, setResults] = useState<MiniAppResultsChoice | undefined>(
     resultsDefault
   );
@@ -143,7 +147,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
     ? []
     : rosters.filter((r) => classes.classIds.includes(r.id));
   const variant = kind === 'resource' ? 'available' : 'when';
-  const ctx = { kind };
+  const ctx = { kind, standards: kind === 'work' && !staff };
   const nameMissing = assignmentName.trim().length === 0;
   const timedStudents = useStudentsToTime(classes, rosters, staff);
   const backwards = whenBackwards(
@@ -155,7 +159,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
     timedStudents
   );
 
-  const bodies = {
+  const bodies: Record<'classes' | 'when' | 'standards', React.ReactNode> = {
     classes: (
       <div className="space-y-3">
         <ClassChecklist
@@ -204,6 +208,9 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
         students={timedStudents}
       />
     ),
+    standards: (
+      <AssignStandardsStep value={standards} onChange={setStandards} />
+    ),
   };
   const values = {
     classes: formatClassesValue(classes, rosters),
@@ -214,9 +221,13 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
       students: timedStudents,
       t,
     }),
+    standards: formatStandardsValue(standards),
   };
   const steps: AssignStepDef[] = getAssignSteps('miniapp', ctx)
-    .filter((id): id is 'classes' | 'when' => id === 'classes' || id === 'when')
+    .filter(
+      (id): id is 'classes' | 'when' | 'standards' =>
+        id === 'classes' || id === 'when' || id === 'standards'
+    )
     .map((id) => {
       const step: AssignStepDef = {
         id,
@@ -226,13 +237,16 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
       };
       return id === 'classes' ? withAudienceSwitch(step, audienceState) : step;
     });
-  if (resultsStepOn && results)
-    steps.push({
+  if (resultsStepOn && results) {
+    // Standards stays last, after the rules.
+    const at = steps.findIndex((step) => step.id === 'standards');
+    steps.splice(at < 0 ? steps.length : at, 0, {
       id: 'attempts',
       title: 'Attempts and results',
       value: formatMiniAppResultsChoice(results),
       body: <MiniAppResultsStep value={results} onChange={setResults} />,
     });
+  }
 
   const topSwitch = (
     <div className="space-y-4">
@@ -298,7 +312,16 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
                 targeting: EMPTY_ASSIGN_TARGETING_VALUE,
                 audience: 'staff',
               }
-            : { kind, classes, when, targeting, students: timedStudents },
+            : {
+                kind,
+                classes,
+                when,
+                targeting,
+                students: timedStudents,
+                ...(kind === 'work' && standards.length > 0
+                  ? { standards }
+                  : {}),
+              },
           resultsStepOn ? results : undefined
         );
       }}

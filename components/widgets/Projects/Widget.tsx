@@ -9,7 +9,13 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useStartingRosterId } from '@/components/common/useWidgetRoster';
 import { useProjectLibrary } from '@/hooks/useProjectLibrary';
-import { useProjectRun } from '@/hooks/useProjectRun';
+import { runIdFor, useProjectRun } from '@/hooks/useProjectRun';
+import { useSavedStandards } from '@/hooks/gradebook/useSavedStandards';
+import {
+  STANDARDS_NOT_SAVED,
+  saveColumnTargets,
+} from '@/hooks/gradebook/useGradebookColumnWrites';
+import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import { useInSubShare } from '@/hooks/useShareContent';
 import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -152,12 +158,27 @@ const SetupGroupsHost: React.FC<{
   );
 
   const project = projects.find((p) => p.id === projectId);
-  if (!project) return null;
+  const savedStandards = useSavedStandards(
+    user?.uid ? runIdFor(user.uid, projectId) : null
+  );
+  if (!project || !savedStandards) return null;
 
   const handleCommit = async (
-    entries: ProjectGroupImportEntry[]
+    entries: ProjectGroupImportEntry[],
+    standards: GradebookTargetTag[]
   ): Promise<{ groupsWritten: number; membersResolved: number }> => {
     await ensureRun(project);
+    const same =
+      standards.length === savedStandards.length &&
+      standards.every((t) => savedStandards.some((s) => s.id === t.id));
+    if (!same && user?.uid) {
+      await saveColumnTargets(
+        user.uid,
+        runIdFor(user.uid, projectId),
+        'projects',
+        standards
+      ).catch(() => addToast(STANDARDS_NOT_SAVED, 'error'));
+    }
     const result = await importGroups(
       entries,
       undefined,
@@ -187,6 +208,7 @@ const SetupGroupsHost: React.FC<{
       defaultRosterId={
         rosterForClass(rosters, config.boardClassId)?.id ?? fallbackRosterId
       }
+      initialStandards={savedStandards}
       onCommit={handleCommit}
       onClose={onClose}
     />

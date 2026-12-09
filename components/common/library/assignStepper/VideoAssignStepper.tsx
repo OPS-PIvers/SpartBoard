@@ -201,6 +201,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
   const bodies: Record<AssignStepId, () => AssignStepDef | null> = {
     modifications: () => null,
     wall: () => null,
+    standards: () => null,
     classes: () => ({
       id: 'classes',
       title: getAssignStepTitle('classes', 'video', ctx),

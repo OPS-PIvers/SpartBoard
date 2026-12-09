@@ -20,6 +20,7 @@ const STEP_TOUR: Partial<Record<StepperStepId, ReturnType<typeof tourAttr>>> = {
   sheets: tourAttr('assign-step.sheets'),
   written: tourAttr('assign-step.written'),
   writing: tourAttr('assign-step.writing'),
+  standards: tourAttr('assign-step.standards'),
   sharing: tourAttr('assign-step.sharing'),
 };
 

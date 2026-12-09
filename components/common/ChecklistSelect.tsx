@@ -58,6 +58,8 @@ export interface ChecklistSelectProps {
   showCount?: boolean;
   /** Caps the rows rendered for very long lists. */
   maxRows?: number;
+  /** Stacking class for the open menu; raise it when the select sits in a dialog-level surface. */
+  menuZClass?: string;
   /** Tells a parent dialog the menu is open, e.g. so its own Escape waits. */
   onOpenChange?: (open: boolean) => void;
 }
@@ -83,6 +85,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
   searchAnchor,
   showCount = false,
   maxRows,
+  menuZClass = 'z-popover',
   onOpenChange,
 }) => {
   const [open, setOpenState] = useState(false);
@@ -271,7 +274,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
                 minWidth: Math.max(pos?.minWidth ?? 0, 260),
                 maxHeight: pos?.maxHeight,
               }}
-              className="z-popover flex max-w-[min(360px,calc(100vw-16px))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg"
+              className={`${menuZClass} flex max-w-[min(360px,calc(100vw-16px))] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-lg`}
             >
               {searchable && (
                 <div className="shrink-0 p-1">

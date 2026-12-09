@@ -8,6 +8,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
+import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
 import type { useMiniAppSessionTeacher } from '@/hooks/useMiniAppSession';
 import type { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
@@ -396,6 +397,13 @@ export function useMiniAppAssignFlow({
       // intentionally no longer written — submissions/view-only is now an
       // org-wide admin setting (see GlobalPermissionsManager).
       rememberRosters?.(assigningApp.id, derived.rosterIds);
+      saveAssignedStandards(
+        user.uid,
+        'mini-app',
+        sessionId,
+        stepper?.standards,
+        (message) => addToast(message, 'error')
+      );
       setCreatedSessionId(sessionId);
       if (assignmentMode !== 'view-only' && !joinCodeAllowed) {
         addToast('Assignment created.', 'success');

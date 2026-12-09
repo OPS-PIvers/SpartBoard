@@ -5,13 +5,47 @@ import type { ProjectDefinition, WidgetData } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { useProjectLibrary } from '@/hooks/useProjectLibrary';
-import { useProjectRun } from '@/hooks/useProjectRun';
+import { runIdFor, useProjectRun } from '@/hooks/useProjectRun';
 import { ProjectsWidget } from '@/components/widgets/Projects/Widget';
 
 vi.mock('@/context/useAuth');
 vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useProjectLibrary');
 vi.mock('@/hooks/useProjectRun');
+const savedStandards = vi.hoisted(() => ({
+  current: [] as { id: string; kind: 'standard'; label: string }[],
+}));
+const saveColumnTargets = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/gradebook/useSavedStandards', () => ({
+  useSavedStandards: () => savedStandards.current,
+}));
+vi.mock('@/hooks/gradebook/useGradebookColumnWrites', () => ({
+  saveColumnTargets,
+  STANDARDS_NOT_SAVED: 'Standards could not be saved.',
+}));
+vi.mock(
+  '@/components/common/library/assignStepper/AssignStandardsStep',
+  () => ({
+    AssignStandardsStep: ({
+      onChange,
+    }: {
+      onChange: (
+        next: { id: string; kind: 'standard'; label: string }[]
+      ) => void;
+    }) => (
+      <button
+        type="button"
+        onClick={() =>
+          onChange([
+            { id: 'std-1', kind: 'standard', label: 'Quote accurately' },
+          ])
+        }
+      >
+        Pick standard
+      </button>
+    ),
+  })
+);
 
 // Stands in for a library card's "Set up groups" click.
 vi.mock('@/components/widgets/Projects/components/ProjectsManager', () => ({
@@ -59,6 +93,21 @@ const importGroups = vi.fn();
 const addToast = vi.fn();
 const updateWidget = vi.fn();
 
+const pushedWidget = {
+  ...widget,
+  config: {
+    view: 'manager',
+    pendingImport: {
+      rosterId: 'roster-1',
+      at: 1,
+      groups: [
+        { name: 'A', studentIds: [] },
+        { name: 'B', studentIds: [] },
+      ],
+    },
+  },
+} as unknown as WidgetData;
+
 const openSetupAndCommit = async (): Promise<void> => {
   render(<ProjectsWidget widget={widget} />);
   fireEvent.click(screen.getByRole('button', { name: 'Set up groups' }));
@@ -92,6 +141,9 @@ const importPushAndCommit = async (): Promise<void> => {
 describe('Projects — setting up groups', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    savedStandards.current = [];
+    saveColumnTargets.mockResolvedValue(undefined);
+    (runIdFor as unknown as ReturnType<typeof vi.fn>).mockReturnValue('run-1');
     importGroups.mockResolvedValue({ groupsWritten: 2, membersResolved: 4 });
     (useAuth as unknown as ReturnType<typeof vi.fn>).mockReturnValue({
       user: { uid: 'teacher-1' },
@@ -187,5 +239,55 @@ describe('Projects — setting up groups', () => {
     expect(message).not.toContain('0 students');
     expect(message).toContain('you track them yourself');
     expect(tone).toBe('info');
+  });
+
+  it('tags the project run with the standards picked in the dialog', async () => {
+    render(<ProjectsWidget widget={pushedWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up groups' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Pick standard' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 groups' }));
+
+    await waitFor(() => expect(saveColumnTargets).toHaveBeenCalled());
+    expect(saveColumnTargets).toHaveBeenCalledWith(
+      'teacher-1',
+      'run-1',
+      'projects',
+      [{ id: 'std-1', kind: 'standard', label: 'Quote accurately' }]
+    );
+    expect(ensureRun.mock.invocationCallOrder[0]).toBeLessThan(
+      saveColumnTargets.mock.invocationCallOrder[0]
+    );
+  });
+
+  it('leaves the column alone when the standards did not change', async () => {
+    savedStandards.current = [
+      { id: 'std-1', kind: 'standard', label: 'Quote accurately' },
+    ];
+    render(<ProjectsWidget widget={pushedWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up groups' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Add 2 groups' })
+    );
+
+    await waitFor(() => expect(importGroups).toHaveBeenCalled());
+    expect(saveColumnTargets).not.toHaveBeenCalled();
+  });
+
+  it('keeps the groups and says so when the standards cannot be saved', async () => {
+    saveColumnTargets.mockRejectedValue(new Error('denied'));
+    render(<ProjectsWidget widget={pushedWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Set up groups' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Pick standard' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add 2 groups' }));
+
+    await waitFor(() => expect(importGroups).toHaveBeenCalled());
+    expect(addToast).toHaveBeenCalledWith(
+      'Standards could not be saved.',
+      'error'
+    );
   });
 });

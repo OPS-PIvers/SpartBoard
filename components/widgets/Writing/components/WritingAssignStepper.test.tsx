@@ -56,6 +56,15 @@ const renderStepper = () => {
 };
 
 describe('WritingAssignStepper', () => {
+  it('ends with a Standards step that sends nothing until standards are picked', async () => {
+    const { onAssign } = renderStepper();
+    expect(screen.getByText('Standards')).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox', { name: /Period 1/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
+    await waitFor(() => expect(onAssign).toHaveBeenCalledOnce());
+    expect(onAssign.mock.calls[0][0].standards).toBeUndefined();
+  });
+
   it('shows the Writing steps and waits for a ClassLink class', () => {
     renderStepper();
     for (const title of ['Classes', 'When', 'Writing rules', 'Integrity'])

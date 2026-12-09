@@ -8,6 +8,7 @@ import {
   type AvailabilityStudent,
   type BellWindowFn,
 } from '@/utils/assignAvailability';
+import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 import { buildPeriodGate } from '@/utils/periodPlan';
 import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import {
@@ -29,6 +30,8 @@ export interface MiniAppStepperChoices {
   audience?: AssignmentAudience;
   /** The picked students the When step offered a time each. */
   students?: readonly AvailabilityStudent[];
+  /** Standards the whole assignment counts toward; work only. */
+  standards?: GradebookTargetTag[];
 }
 
 export interface MiniAppStepperAssignPlan {

@@ -100,6 +100,7 @@ export default {
         toast: Z_INDEX.toast.toString(),
         tour: Z_INDEX.tour.toString(),
         dialog: Z_INDEX.dialog.toString(),
+        'dialog-menu': Z_INDEX.dialogMenu.toString(),
         critical: Z_INDEX.critical.toString(),
         'quiz-lock': Z_INDEX.quizLockOverlay.toString(),
         'quiz-lock-top': Z_INDEX.quizLockTop.toString(),

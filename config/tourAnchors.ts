@@ -1603,6 +1603,27 @@ export const TOUR_ANCHORS = {
     label: 'Writing rules step header in the Writing Assign dialog',
     panel: true,
   },
+  'assign-step.standards': {
+    label: 'Standards step header in the Assign dialog',
+    panel: true,
+  },
+  'assign-step.standards-field': {
+    label: 'Standards dropdown in the Assign dialog',
+    persists: true,
+    panel: true,
+  },
+  'assign-step.standards-search': {
+    label: 'Search box in the Assign dialog standards menu',
+    panel: true,
+  },
+  'assign-step.standard-option': {
+    label: 'Standard option in the Assign dialog standards menu',
+    perField: true,
+    persists: true,
+    panel: true,
+    rows: true,
+    rowList: 'assign-step-standard-option',
+  },
   'assign-step.sharing': {
     label:
       'Sharing step header in the Assign dialog (Additional settings and sharing in Quiz)',

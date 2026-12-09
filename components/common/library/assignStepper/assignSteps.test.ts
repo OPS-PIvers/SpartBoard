@@ -1,6 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import { getAssignSteps, getAssignStepTitle } from './assignSteps';
 
+describe('getAssignSteps standards step', () => {
+  it('ends Flashcards, Mini App and Writing work with Standards when asked', () => {
+    expect(
+      getAssignSteps('flashcards', { kind: 'work', standards: true }).at(-1)
+    ).toBe('standards');
+    expect(
+      getAssignSteps('miniapp', { kind: 'work', standards: true })
+    ).toEqual(['classes', 'when', 'standards']);
+    expect(
+      getAssignSteps('writing', { kind: 'work', standards: true })
+    ).toEqual(['classes', 'when', 'writing', 'integrity', 'standards']);
+  });
+
+  it('keeps Standards ahead of Sharing in a PLC', () => {
+    expect(
+      getAssignSteps('flashcards', {
+        kind: 'work',
+        inPlc: true,
+        standards: true,
+      }).slice(-2)
+    ).toEqual(['standards', 'sharing']);
+  });
+
+  it('leaves Standards out of study resources, Quiz, Video and unasked steppers', () => {
+    expect(
+      getAssignSteps('flashcards', { kind: 'resource', standards: true })
+    ).not.toContain('standards');
+    expect(
+      getAssignSteps('miniapp', { kind: 'resource', standards: true })
+    ).not.toContain('standards');
+    expect(
+      getAssignSteps('quiz', { kind: 'work', standards: true })
+    ).not.toContain('standards');
+    expect(
+      getAssignSteps('video', { kind: 'work', standards: true })
+    ).not.toContain('standards');
+    expect(getAssignSteps('writing', { kind: 'work' })).not.toContain(
+      'standards'
+    );
+  });
+});
+
 describe('getAssignSteps (D4)', () => {
   it('gives Quiz the three rule steps and never a study resource', () => {
     expect(getAssignSteps('quiz', { kind: 'work' })).toEqual([

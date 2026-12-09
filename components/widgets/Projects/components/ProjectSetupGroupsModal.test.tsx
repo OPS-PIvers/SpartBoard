@@ -9,6 +9,33 @@ import type {
 import { ProjectSetupGroupsModal } from './ProjectSetupGroupsModal';
 import { defaultGroupColor } from '../projectSteps';
 
+// The real picker reads the standards catalog from Firestore.
+vi.mock(
+  '@/components/common/library/assignStepper/AssignStandardsStep',
+  () => ({
+    AssignStandardsStep: ({
+      value,
+      onChange,
+    }: {
+      value: { id: string }[];
+      onChange: (
+        next: { id: string; kind: 'standard'; label: string }[]
+      ) => void;
+    }) => (
+      <button
+        type="button"
+        onClick={() =>
+          onChange([
+            { id: 'std-1', kind: 'standard', label: 'Quote accurately' },
+          ])
+        }
+      >
+        Standards picker ({value.length})
+      </button>
+    ),
+  })
+);
+
 const project: ProjectDefinition = {
   id: 'project-1',
   title: 'Ecosystem poster',
@@ -235,5 +262,30 @@ describe('ProjectSetupGroupsModal', () => {
     });
     expect(screen.getByRole('button', { name: 'Add 4 groups' })).toBeDisabled();
     expect(screen.getByText(/over 32 groups/)).toBeInTheDocument();
+  });
+
+  it('hands the picked standards to the commit', async () => {
+    const onCommit = renderModal();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Standards picker (0)' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Add 6 groups' }));
+
+    await waitFor(() => expect(onCommit).toHaveBeenCalledOnce());
+    expect(onCommit.mock.calls[0][1]).toEqual([
+      { id: 'std-1', kind: 'standard', label: 'Quote accurately' },
+    ]);
+  });
+
+  it('starts from the standards the project already counts toward', async () => {
+    const saved = [{ id: 'std-9', kind: 'standard' as const, label: 'Theme' }];
+    const onCommit = renderModal({ initialStandards: saved });
+    expect(
+      screen.getByRole('button', { name: 'Standards picker (1)' })
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add 6 groups' }));
+
+    await waitFor(() => expect(onCommit).toHaveBeenCalledOnce());
+    expect(onCommit.mock.calls[0][1]).toEqual(saved);
   });
 });
