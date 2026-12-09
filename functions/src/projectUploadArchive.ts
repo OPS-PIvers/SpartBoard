@@ -192,6 +192,10 @@ export async function archiveProjectUploadCore(
         {
           archiveStatus: status,
           archiveError: message.slice(0, 300),
+          // Lets the sweep back a teacher-side consent failure off for a day.
+          archiveErrorReason: needsConsent
+            ? 'needs-consent'
+            : admin.firestore.FieldValue.delete(),
           attemptCount,
           lastAttemptAt: deps.now(),
           archiveStartedAt: admin.firestore.FieldValue.delete(),
@@ -315,6 +319,7 @@ export async function archiveProjectUploadCore(
           storagePath: admin.firestore.FieldValue.delete(),
           archiveStartedAt: admin.firestore.FieldValue.delete(),
           archiveError: admin.firestore.FieldValue.delete(),
+          archiveErrorReason: admin.firestore.FieldValue.delete(),
         },
         { merge: true }
       );
