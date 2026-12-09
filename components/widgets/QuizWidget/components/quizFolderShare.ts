@@ -8,8 +8,10 @@ import {
   type FolderShareItem,
 } from '@/components/common/library/folderShare';
 import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
+import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import type { UseFoldersResult } from '@/hooks/useFolderTree';
 
-export interface QuizFolderPlcShare {
+export interface QuizFolderShare {
   plcs: Plc[];
   shareQuiz: (
     meta: QuizMetadata,
@@ -25,7 +27,7 @@ export interface QuizFolderPlcShare {
 // Banks and quizzes share one folder tree, so bank ids carry a prefix.
 const BANK = 'bank:';
 
-export function useQuizFolderPlcAdapter({
+function useQuizFolderPlcAdapter({
   share,
   userId,
   quizzes,
@@ -33,7 +35,7 @@ export function useQuizFolderPlcAdapter({
   bankFolderOf,
   isDistrictCopy,
 }: {
-  share?: QuizFolderPlcShare;
+  share?: QuizFolderShare;
   userId?: string;
   quizzes: QuizMetadata[];
   banks: QuestionBankMetadata[];
@@ -106,4 +108,18 @@ export function useQuizFolderPlcAdapter({
       },
     };
   }, [share, userId, quizzes, banks, bankFolderOf, isDistrictCopy]);
+}
+
+/** Share with PLC for whole Quiz library folders (quizzes and banks). */
+export function useQuizFolderShare(
+  share: QuizFolderShare | undefined,
+  folderState: Pick<UseFoldersResult, 'folders' | 'setFolderPlcSync'>,
+  opts: Omit<Parameters<typeof useQuizFolderPlcAdapter>[0], 'share'>
+) {
+  const adapter = useQuizFolderPlcAdapter({ ...opts, share });
+  return useLibraryFolderShare({
+    folders: folderState.folders,
+    setFolderPlcSync: folderState.setFolderPlcSync,
+    adapter,
+  });
 }

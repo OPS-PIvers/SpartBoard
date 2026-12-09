@@ -1644,7 +1644,7 @@ const TeacherQuizWidget: React.FC<{
   const {
     shareWithPlcTitle,
     clearShareWithPlcTargets,
-    handleShareWithPlc,
+    folderPlcShare,
     handleStopSharingPlc,
     onShareWithPlc,
     onBulkShareWithPlc,
@@ -1667,17 +1667,6 @@ const TeacherQuizWidget: React.FC<{
     stopSharingAssignmentWithPlc,
     setSharePlcResultsTarget,
   });
-  const folderPlcShare = useMemo(
-    () =>
-      user
-        ? {
-            plcs,
-            shareQuiz: handleShareWithPlc,
-            shareBank: shareBankWithPlc,
-          }
-        : undefined,
-    [user, plcs, handleShareWithPlc, shareBankWithPlc]
-  );
 
   const setView = useCallback(
     (view: QuizConfig['view']) => {

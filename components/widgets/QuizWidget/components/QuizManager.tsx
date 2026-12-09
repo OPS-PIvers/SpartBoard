@@ -199,11 +199,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { QuizAssignedTab } from './QuizAssignedTab';
-import {
-  useQuizFolderPlcAdapter,
-  type QuizFolderPlcShare,
-} from './useQuizFolderPlcAdapter';
-import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import { useQuizFolderShare, type QuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { libraryLinkText } from '@/components/common/library/assigned';
@@ -497,7 +493,7 @@ interface QuizManagerProps {
     banks: QuestionBankMetadata[]
   ) => void;
   /** Share with PLC for whole folders of quizzes and banks. */
-  folderPlcShare?: QuizFolderPlcShare;
+  folderPlcShare?: QuizFolderShare;
   /**
    * Bulk-select "Merge": combines the selected quizzes into a brand-new quiz
    * (sources untouched). Resolves `true` when a merge was performed (caller
@@ -1391,20 +1387,13 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     ...folderDeleteActions,
   });
 
-  const folderPlcAdapter = useQuizFolderPlcAdapter({
-    share: folderPlcShare,
+  const folderShare = useQuizFolderShare(folderPlcShare, folderState, {
     userId,
     quizzes,
     banks: libraryBanks,
     bankFolderOf,
     isDistrictCopy,
   });
-  const folderShare = useLibraryFolderShare({
-    folders: folderState.folders,
-    setFolderPlcSync: folderState.setFolderPlcSync,
-    adapter: folderPlcAdapter,
-  });
-
   const lastAssignedAt = useMemo(
     () => latestAssignedAt(assignments, (a) => a.quizId),
     [assignments]
