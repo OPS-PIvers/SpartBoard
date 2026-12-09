@@ -65,7 +65,10 @@ export const CourseImportHost: React.FC<{
   const { quizzes, saveQuiz } = useQuiz(uid);
   const { banks, saveBank } = useQuestionBanks(uid);
   const { saveSet } = useFlashcardSets(uid);
-  const { saveActivity } = useActivityWallLibrary(uid);
+  const { saveActivity } = useActivityWallLibrary(
+    uid,
+    canAccessFeature('activity-wall-assign')
+  );
   const { uploadAndRegisterPdf } = useStorage();
   const outward = useViewAsOutward();
   const conversion = useImportConversionSettings();

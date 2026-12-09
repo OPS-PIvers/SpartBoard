@@ -184,7 +184,10 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     deleteActivity,
     clearActivityPosts,
     reorderActivities,
-  } = useActivityWallLibrary(inSubShare ? undefined : user?.uid);
+  } = useActivityWallLibrary(
+    inSubShare ? undefined : user?.uid,
+    canAccessFeature('activity-wall-assign')
+  );
 
   const ownEntry = useMemo(
     () => entries.find((entry) => entry.id === config.activeActivityId) ?? null,

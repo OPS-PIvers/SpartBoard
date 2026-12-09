@@ -148,7 +148,8 @@ export const useUnifiedAssignments = (
   userId: string | undefined,
   rosters: ClassRoster[],
   writingEnabled = true,
-  assignedTabOn = false
+  assignedTabOn = false,
+  wallAssignOn = true
 ): {
   rows: UnifiedAssignmentRow[];
   loading: boolean;
@@ -165,7 +166,7 @@ export const useUnifiedAssignments = (
   const liveWriting = useWritingAssignmentSessions(
     writingEnabled ? uid : undefined
   );
-  const liveWall = useActivityWallAssignments(uid);
+  const liveWall = useActivityWallAssignments(wallAssignOn ? uid : undefined);
   const quiz = fixture?.quiz ?? liveQuiz;
   const va = fixture?.videoActivity ?? liveVa;
   const gl = fixture?.guidedLearning ?? liveGl;
