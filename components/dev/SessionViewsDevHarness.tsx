@@ -465,7 +465,13 @@ export const SessionView: React.FC<{
               ? withPaperScan(makeQuizResponses())
               : written
                 ? makeWrittenQuizResponses()
-                : makeQuizResponses();
+                : state === 'retake'
+                  ? makeQuizResponses().map((r) =>
+                      r._responseKey === 'pin-Period 3-1004'
+                        ? { ...r, completedAttempts: 1 }
+                        : r
+                    )
+                  : makeQuizResponses();
     const pastDue = state === 'past-due';
     const perPeriod = state === 'per-period' || pastDue;
     const pageState = state === 'assignment-page';
@@ -529,7 +535,9 @@ export const SessionView: React.FC<{
                   }
                 : state === 'review'
                   ? makeReviewSession(status)
-                  : makeQuizSession(status);
+                  : state === 'retake'
+                    ? { ...makeQuizSession(status), attemptLimit: 3 }
+                    : makeQuizSession(status);
     // Same kind rule as QuizWidget, so a Quiz fixture never shows the Review monitor.
     const quizKind = getAssignmentWidgetKind(session) === 'quiz';
     if (pageState && pageView === 'results')
@@ -567,6 +575,7 @@ export const SessionView: React.FC<{
         onRemoveStudent={noop}
         onUnlockStudent={noop}
         onReopenStudent={noop}
+        onDeleteAttempt={noop}
         onSubmitForStudent={noop}
         onUnlockResultsForStudent={noop}
         onRevealAnswer={noop}

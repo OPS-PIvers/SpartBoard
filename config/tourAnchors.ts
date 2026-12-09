@@ -5714,6 +5714,20 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-monitor.student-delete-attempt': {
+    label:
+      'Delete attempt row in the Quiz monitor student menu; opens the attempts side menu',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+    sideMenu: true,
+  },
+  'quiz-monitor.student-delete-attempt-pick': {
+    label: 'One attempt in the Delete attempt side menu of the Quiz monitor',
+    perWidgetType: true,
+    destructive: true,
+    panel: true,
+  },
   'quiz-monitor.student-remove': {
     label: 'Remove student item in the Quiz monitor student menu',
     perWidgetType: true,

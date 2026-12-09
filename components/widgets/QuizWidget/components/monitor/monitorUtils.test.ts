@@ -9,6 +9,7 @@ import {
   studentFlags,
   proficiencyBand,
   isClaimedPaperRow,
+  monitorAttemptCount,
 } from './monitorUtils';
 import { buildDistribution } from '@/utils/answerDistribution';
 
@@ -278,5 +279,18 @@ describe('isClaimedPaperRow', () => {
     expect(
       isClaimedPaperRow('uid-1', { paperWrittenBatchId: 'b1', studentUid: 'x' })
     ).toBe(false);
+  });
+});
+
+describe('monitorAttemptCount', () => {
+  it('counts a retake in progress as an attempt', () => {
+    expect(
+      monitorAttemptCount({ status: 'joined', completedAttempts: 1 })
+    ).toBe(2);
+    expect(
+      monitorAttemptCount({ status: 'completed', completedAttempts: 2 })
+    ).toBe(2);
+    expect(monitorAttemptCount({ status: 'completed' })).toBe(1);
+    expect(monitorAttemptCount({ status: 'in-progress' })).toBe(1);
   });
 });

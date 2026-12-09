@@ -275,6 +275,7 @@ import {
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
 import { AnswerKeyFillModal } from './components/AnswerKeyFill';
 import { httpsCallable } from 'firebase/functions';
+import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
 import type {
   ImportPaperResponsesResult,
   ImportPaperSheetPayload,
@@ -4021,6 +4022,12 @@ const TeacherQuizWidget: React.FC<{
           onRemoveStudent={removeStudent}
           onUnlockStudent={unlockStudentAttempt}
           onReopenStudent={reopenWithCurrentKey}
+          onDeleteAttempt={
+            canAccessFeature('delete-attempt')
+              ? (key, attempt) =>
+                  deleteQuizAttempt(liveSession.id, key, attempt)
+              : undefined
+          }
           onSubmitForStudent={submitForStudent}
           onReleasePaperRow={(key) => releasePaperRow(liveSession.id, key)}
           onPrintPaperCopy={

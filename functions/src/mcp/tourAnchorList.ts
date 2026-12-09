@@ -22907,6 +22907,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-delete-attempt",
+    "label": "Delete attempt row in the Quiz monitor student menu; opens the attempts side menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
+    "id": "quiz-monitor.student-delete-attempt-pick",
+    "label": "One attempt in the Delete attempt side menu of the Quiz monitor",
+    "scope": "widget type",
+    "panel": true,
+    "destructive": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
     "id": "quiz-monitor.student-remove",
     "label": "Remove student item in the Quiz monitor student menu",
     "scope": "widget type",
