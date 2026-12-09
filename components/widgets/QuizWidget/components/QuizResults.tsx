@@ -55,7 +55,6 @@ import {
   Send,
   Eye,
   EyeOff,
-  Layers,
   MinusCircle,
   History,
   Monitor,
@@ -303,7 +302,10 @@ import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
-import { ModificationLevelBadge } from './results/ModificationLevelBadge';
+import {
+  ModificationLevelBadge,
+  ModToggle,
+} from './results/ModificationLevelBadge';
 import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
@@ -2663,35 +2665,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             />
           </button>
         )}
-        {effectiveScreen === 'students' &&
-          levelsOn &&
-          filteredResponses.some(
-            (r) => modificationLevelForResponse(r, fibGrading) > 0
-          ) && (
-            <button
-              type="button"
-              onClick={() =>
-                changeStudentView({
-                  ...studentView,
-                  levels: !studentView.levels,
-                })
-              }
-              aria-pressed={studentView.levels}
-              aria-label="Show levels"
-              {...tourTypeAttr('quiz-results.students-levels', 'quiz')}
-              title={studentView.levels ? 'Hide levels' : 'Show levels'}
-              className={`shrink-0 rounded-md transition-colors ${studentView.levels ? 'bg-white/25' : 'hover:bg-white/15'}`}
-              style={{ padding: 'min(4px, 1cqmin)' }}
-            >
-              <Layers
-                aria-hidden
-                style={{
-                  width: 'min(16px, 5cqmin)',
-                  height: 'min(16px, 5cqmin)',
-                }}
-              />
-            </button>
-          )}
         <button
           type="button"
           onClick={toggleHideNames}
@@ -2981,7 +2954,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           )}
           {effectiveScreen === 'students' && (
             <StudentsScreen
-              levelsOn={levelsOn && studentView.levels}
+              levelsOn={levelsOn}
               rubricFor={printRubric}
               liveLogByKey={liveLogByKey}
               paperCopyBatchIds={paperCopyBatchIds}
@@ -5004,6 +4977,9 @@ const StudentsScreen: React.FC<{
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
   const allKeys = responses.map((r) => getResponseDocKey(r) as string);
+  const hasLevels =
+    levelsOn &&
+    responses.some((r) => modificationLevelForResponse(r, fibGrading) > 0);
   const allSelected =
     allKeys.length > 0 &&
     allKeys.every((k) => selection?.selectedResponseKeys.has(k));
@@ -5116,6 +5092,13 @@ const StudentsScreen: React.FC<{
             className="ml-auto flex flex-wrap items-center justify-end"
             style={{ gap: 'min(8px, 2cqmin)' }}
           >
+            {hasLevels && (
+              <ModToggle
+                on={view.levels}
+                onChange={(levels) => onViewChange({ ...view, levels })}
+                anchor={tourTypeAttr('quiz-results.students-levels', 'quiz')}
+              />
+            )}
             <SegmentedToggle
               label="Sort students"
               value={view.sort}
@@ -5435,7 +5418,7 @@ const StudentsScreen: React.FC<{
                       </span>
                     ) : null;
                   })()}
-                  {levelsOn && (
+                  {levelsOn && view.levels && (
                     <ModificationLevelBadge response={r} source={fibGrading} />
                   )}
                   {servedVersionLabels(

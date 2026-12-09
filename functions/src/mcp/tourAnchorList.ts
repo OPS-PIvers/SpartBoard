@@ -19115,7 +19115,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-results.students-levels",
-    "label": "Show levels toggle in Quiz results Students",
+    "label": "Mod button (level tags) in Quiz results Students",
     "scope": "widget type",
     "keys": [
       "quiz"

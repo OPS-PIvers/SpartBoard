@@ -4754,7 +4754,7 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'quiz-results.students-levels': {
-    label: 'Show levels toggle in Quiz results Students',
+    label: 'Mod button (level tags) in Quiz results Students',
     perWidgetType: true,
   },
   'quiz-results.student-delete-confirm': {
