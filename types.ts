@@ -3962,6 +3962,8 @@ export interface MiniAppItem {
   manifest?: MiniAppManifest;
   /** Whether the HTML calls `SpartBoard.submit`, checked at save against an HTML of length `len`. */
   submitCheck?: { len: number; submits: boolean };
+  /** Learning targets in Quiz's tag shape; copied to the gradebook column when assigned. */
+  targets?: QuestionTargetTag[];
 }
 
 export type MiniAppQuestionType =
@@ -11025,6 +11027,8 @@ export interface ProjectDefinition {
   rubric?: Rubric;
   rubricMaxPoints?: number;
   dueAt?: number;
+  /** Learning targets in Quiz's tag shape; copied to the gradebook column when the run starts. */
+  targets?: QuestionTargetTag[];
   /** Library folder this project sits in. Absent/null means the root. */
   folderId?: string | null;
   /** Manual library ordering; absent sorts after everything ordered. */
@@ -11247,6 +11251,8 @@ export interface WritingAssignmentDefinition {
   /** Turn in is refused outside the word limits. */
   enforceWordLimit?: boolean;
   grading: WritingGrading;
+  /** Learning targets in Quiz's tag shape; copied to the gradebook column when assigned. */
+  targets?: QuestionTargetTag[];
   /** Library folder; absent or null means the root. */
   folderId?: string | null;
   /** Manual library order; absent sorts after everything ordered. */

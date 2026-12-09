@@ -33,6 +33,9 @@ import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 import { MAX_STEPS, parseStepLines } from '../projectSteps';
 import { tourAttr } from '@/config/tourAnchors';
+import { TargetsField } from '@/components/quiz/targets/TargetsField';
+import { labelClass } from '@/components/widgets/QuizWidget/components/quizEditorFieldStyles';
+import { useAuth } from '@/context/useAuth';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -86,6 +89,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   onClose,
   asPage,
 }) => {
+  const { canAccessFeature } = useAuth();
   const [draft, setDraft] = useState<ProjectDefinition | null>(project);
   const [selectedStepId, setSelectedStepId] = useState<string | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -111,6 +115,8 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       draft.title !== project.title ||
       (draft.description ?? '') !== (project.description ?? '') ||
       draft.dueAt !== project.dueAt ||
+      JSON.stringify(draft.targets ?? null) !==
+        JSON.stringify(project.targets ?? null) ||
       (draft.folderId ?? null) !== (project.folderId ?? null) ||
       draft.rubric?.id !== project.rubric?.id ||
       draft.rubric?.updatedAt !== project.rubric?.updatedAt ||
@@ -300,6 +306,14 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             </div>
           </div>
         </div>
+
+        {canAccessFeature('analysis') && (
+          <TargetsField
+            targets={draft.targets}
+            onChange={(targets) => patch({ targets })}
+            labelClassName={labelClass}
+          />
+        )}
       </div>
 
       <div className="flex items-center justify-between px-4 py-2.5">

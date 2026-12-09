@@ -21,6 +21,21 @@ vi.mock('@/utils/ai', async (importOriginal) => ({
   generateMiniAppCode: vi.fn(),
 }));
 
+vi.mock('@/components/quiz/targets/TargetPicker', () => ({
+  TargetPicker: ({ onApply }: { onApply: (next: unknown[]) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onApply([
+          { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+        ])
+      }
+    >
+      Apply tag
+    </button>
+  ),
+}));
+
 const app: MiniAppItem = {
   id: 'app-1',
   title: 'Fractions',
@@ -39,15 +54,17 @@ function setup(flags: string[], resultsOn = false) {
     addToast: vi.fn(),
     activeDashboard: null,
   } as unknown as ReturnType<typeof useDashboard>);
+  const onSave = vi.fn((_next: MiniAppItem) => Promise.resolve());
   render(
     <MiniAppEditorModal
       isOpen
       app={app}
       onClose={vi.fn()}
-      onSave={vi.fn(() => Promise.resolve())}
+      onSave={onSave}
       resultsOn={resultsOn}
     />
   );
+  return onSave;
 }
 
 const codeBox = () => {
@@ -161,5 +178,25 @@ describe('MiniAppEditorModal autosave on open', () => {
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1), {
       timeout: 3000,
     });
+  });
+});
+
+describe('MiniAppEditorModal learning targets', () => {
+  it('saves learning targets with the app', async () => {
+    const onSave = setup([...AI, 'analysis']);
+    fireEvent.click(screen.getByRole('button', { name: /Learning targets/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply tag' }));
+    fireEvent.click(
+      screen.getAllByRole('button', { name: 'Close' }).slice(-1)[0]
+    );
+    await waitFor(() => expect(onSave).toHaveBeenCalled());
+    expect(onSave.mock.calls[0][0].targets).toEqual([
+      { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+    ]);
+  });
+
+  it('hides learning targets without the analysis flag', () => {
+    setup(AI);
+    expect(screen.queryByText('Learning targets')).toBeNull();
   });
 });

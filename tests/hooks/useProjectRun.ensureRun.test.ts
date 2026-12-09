@@ -22,6 +22,11 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: vi.fn(),
 }));
 
+const saveColumnTargets = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/gradebook/useGradebookColumnWrites', () => ({
+  saveColumnTargets,
+}));
+
 vi.mock('firebase/functions', () => ({
   httpsCallable: vi.fn(),
 }));
@@ -319,5 +324,71 @@ describe('useProjectRun — ensureRun clearing an already-imported rubric/dueAt'
       const payload = mockSetDoc.mock.calls[0][1] as Record<string, unknown>;
       expect(payload.studentSubmit).toBe(true);
     });
+  });
+});
+
+describe('useProjectRun - ensureRun copying the project standards', () => {
+  const targets = [
+    { id: 'std-1', kind: 'standard' as const, label: 'Standard A.1' },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockDoc.mockImplementation((_db: unknown, ...segs: string[]) =>
+      segs.join('/')
+    );
+    mockCollection.mockImplementation((_db: unknown, ...segs: string[]) =>
+      segs.join('/')
+    );
+    mockOnSnapshot.mockImplementation(() => () => undefined);
+    mockSetDoc.mockResolvedValue(undefined);
+    saveColumnTargets.mockResolvedValue(undefined);
+  });
+
+  it('tags the column when the run is created', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun({ ...baseProject, targets });
+    });
+    expect(saveColumnTargets).toHaveBeenCalledWith(
+      TEACHER_UID,
+      RUN_ID,
+      'projects',
+      targets
+    );
+  });
+
+  it('leaves the column alone when the run already exists', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ id: RUN_ID, classIds: [], createdAt: 42 }),
+    });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun({ ...baseProject, targets });
+    });
+    expect(saveColumnTargets).not.toHaveBeenCalled();
+  });
+
+  it('writes no column for an untagged project', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
+      await result.current.ensureRun(baseProject);
+    });
+    expect(saveColumnTargets).not.toHaveBeenCalled();
   });
 });
