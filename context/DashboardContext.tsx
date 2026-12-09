@@ -481,6 +481,7 @@ const seedNeedMaterials = (
           source.config as Partial<MaterialsConfig>,
           sync.mapFor(source)
         ),
+        materialsSynced: true,
       },
     };
   }
@@ -8402,8 +8403,18 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
           d.widgets.forEach((w) => {
             if (idSet.has(w.id) && w.groupId) affectedGroupIds.add(w.groupId);
           });
+          // Closing a Materials widget leaves its list in the Need columns.
+          const before =
+            needMaterialsSyncRef.current.on &&
+            d.widgets.some((w) => idSet.has(w.id) && w.type === 'materials')
+              ? syncNeedFromMaterials(
+                  d.widgets,
+                  d.connections,
+                  needMaterialsSyncRef.current.mapFor
+                )
+              : d.widgets;
           // Cascade-delete blooms-detail companions whose config points back at a removed widget.
-          const widgets = d.widgets.filter(
+          const widgets = before.filter(
             (w) =>
               !idSet.has(w.id) &&
               !(
@@ -8508,11 +8519,19 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
         needMaterialsSyncRef.current.on &&
         dashboardsRef.current
           .find((d) => d.id === activeIdRef.current)
-          ?.widgets.some((w) => w.id === id && w.type === 'materials');
+          ?.widgets.some(
+            (w) => w.id === id && w.type === 'materials' && !w.transient
+          );
       if (syncNeed) {
         const board = dashboardsRef.current.find(
           (d) => d.id === activeIdRef.current
         );
+        const source = board
+          ? boardMaterialsSource(board.widgets, board.connections)
+          : null;
+        if (source && source.id !== id) {
+          writes.push({ id: source.id, configKeys: 'all' });
+        }
         for (const w of board?.widgets ?? []) {
           if (w.type === 'need-do-put-then') {
             writes.push({ id: w.id, configKeys: ['needItems'] });

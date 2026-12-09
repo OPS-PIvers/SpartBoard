@@ -127,7 +127,10 @@ describe('syncNeedFromMaterials', () => {
     );
     expect(
       next.filter((x) => x.type === 'need-do-put-then').map((x) => x.config)
-    ).toEqual([{ needItems: expected }, { needItems: expected }]);
+    ).toEqual([
+      { needItems: expected, materialsSynced: true },
+      { needItems: expected, materialsSynced: true },
+    ]);
     expect(next[0]).toBe(widgets[0]);
   });
 
@@ -140,5 +143,71 @@ describe('syncNeedFromMaterials', () => {
       mapFor
     );
     expect(syncNeedFromMaterials(synced, undefined, mapFor)).toBe(synced);
+  });
+});
+
+describe('syncNeedFromMaterials edge cases', () => {
+  const mapFor = (source: WidgetData) => {
+    const snaps =
+      (source.config as { customMaterialSnapshots?: MaterialDefinition[] })
+        .customMaterialSnapshots ?? [];
+    return new Map([...map, ...snaps.map((m) => [m.id, m] as const)]);
+  };
+  const ruler = { id: 'r1', label: 'Ruler', icon: 'Ruler', color: '#222' };
+
+  it('moves a never-synced custom Need item into the Materials list', () => {
+    const widgets = [
+      w('m', 'materials', {
+        selectedItems: ['pencil'],
+        activeItems: ['pencil'],
+      }),
+      w('n', 'need-do-put-then', {
+        needItems: [
+          { id: 'pencil', label: 'Pencil', icon: 'Pencil', color: '#fff' },
+          ruler,
+        ],
+      }),
+    ];
+    const next = syncNeedFromMaterials(widgets, undefined, mapFor);
+    expect(next[0].config).toMatchObject({
+      selectedItems: ['pencil', 'r1'],
+      activeItems: ['pencil', 'r1'],
+      customMaterialSnapshots: [ruler],
+    });
+    expect(next[1].config).toMatchObject({
+      materialsSynced: true,
+      needItems: [
+        { id: 'pencil', label: 'Pencil', icon: 'Pencil', color: '#fff' },
+        ruler,
+      ],
+    });
+  });
+
+  it('does not bring back an item removed after the first sync', () => {
+    const widgets = [
+      w('m', 'materials', {
+        selectedItems: ['pencil'],
+        activeItems: ['pencil'],
+      }),
+      w('n', 'need-do-put-then', { needItems: [ruler], materialsSynced: true }),
+    ];
+    const next = syncNeedFromMaterials(widgets, undefined, mapFor);
+    expect(next[0]).toBe(widgets[0]);
+    expect((next[1].config as { needItems: unknown[] }).needItems).toEqual([
+      { id: 'pencil', label: 'Pencil', icon: 'Pencil', color: '#fff' },
+    ]);
+  });
+
+  it('ignores a tour Materials widget', () => {
+    const tour = {
+      ...w('t', 'materials', {
+        selectedItems: ['glue'],
+        activeItems: ['glue'],
+      }),
+      transient: true,
+    };
+    const widgets = [tour, w('n', 'need-do-put-then', { needItems: [] })];
+    expect(boardMaterialsSource(widgets, undefined)).toBeNull();
+    expect(syncNeedFromMaterials(widgets, undefined, mapFor)).toBe(widgets);
   });
 });

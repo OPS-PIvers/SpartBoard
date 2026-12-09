@@ -263,6 +263,18 @@ describe('Need column matches the Materials widget', () => {
     expect(needOf(stateRef)).toEqual(['notebook', '-pencil']);
   });
 
+  it('keeps the latest list when the Materials widget closes with others', async () => {
+    const stateRef = setup();
+    await load(
+      stateRef,
+      board([ndpt([]), materials(['pencil', 'notebook'], ['notebook'])])
+    );
+    act(() => {
+      stateRef.current?.removeWidgets(['m']);
+    });
+    expect(needOf(stateRef)).toEqual(['notebook', '-pencil']);
+  });
+
   it('starts a new Materials widget with the Need list', async () => {
     const stateRef = setup();
     await load(
