@@ -83999,6 +83999,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "analysis.print",
+    "label": "Print button on the Analysis page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "analysis.progress-standard",
     "label": "Learning target button in the Progress over time card",
     "scope": "field",

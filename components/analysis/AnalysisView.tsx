@@ -568,7 +568,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 print:hidden">
         {scope && (
           <AnalysisSelect
             aria-label="Class"
@@ -728,8 +728,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        {scope && (
+          <b className="hidden text-sm text-slate-900 print:inline">
+            {scope.options.find((o) => o.id === scope.value)?.label}
+          </b>
+        )}
         {compare && (
-          <span className="inline-flex items-center gap-2 text-[13px] text-slate-700">
+          <span className="inline-flex items-center gap-2 text-[13px] text-slate-700 print:hidden">
             <Toggle
               size="xs"
               showLabels={false}
@@ -770,8 +775,9 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         <span className="text-xs text-slate-500">
           {students.length} students · {columns.length} assignments
         </span>
-        {actions}
+        <span className="contents print:hidden">{actions}</span>
         <Button
+          className="print:hidden"
           variant={customize ? 'secondary' : 'quiet'}
           size="sm"
           textCase="sentence"
