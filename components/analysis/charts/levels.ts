@@ -1,23 +1,28 @@
+import { SCALE_COLOR_STYLES } from '@/utils/gradebook/scaleColors';
 import {
   proficiencyLevel,
   type ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
 
-const TOP = [45, 63, 137];
-const LIGHT = [154, 168, 220];
-
-/** One-hue brand blue ramp, top level darkest; every step clears 2:1 on white. */
-export function levelRamp(n: number): string[] {
-  return Array.from({ length: n }, (_, i) => {
-    const t = n === 1 ? 0 : i / (n - 1);
-    const c = TOP.map((v, k) => Math.round(v + (LIGHT[k] - v) * t));
-    return `rgb(${c.join(',')})`;
-  });
+/** Each level's own scale color, top level first, as the teacher set it on the scale. */
+export function levelColors(scale: ProficiencyScale): string[] {
+  return scale.levels.map((l) => SCALE_COLOR_STYLES[l.color].hex);
 }
 
-/** White text reads on the darker half of the ramp, slate on the lighter half. */
-export const levelTextOnFill = (level: number, n: number): string =>
-  level < n / 2 ? 'text-white' : 'text-slate-900';
+const channel = (v: number): number => {
+  const c = v / 255;
+  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+};
+
+/** White text where it clears 4.5:1 on the fill, otherwise dark text. */
+export function textOnFill(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const l =
+    0.2126 * channel((n >> 16) & 255) +
+    0.7152 * channel((n >> 8) & 255) +
+    0.0722 * channel(n & 255);
+  return 1.05 / (l + 0.05) >= 4.5 ? 'text-white' : 'text-slate-900';
+}
 
 export interface StandardsStudent {
   uid: string;

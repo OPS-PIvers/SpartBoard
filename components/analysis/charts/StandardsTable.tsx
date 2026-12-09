@@ -7,7 +7,11 @@ import {
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Private } from '@/components/gradebook/Private';
 import { LevelGlyph, LevelLegend } from './LevelLegend';
-import type { StandardsStudent, StandardsTarget } from './levels';
+import {
+  levelColors,
+  type StandardsStudent,
+  type StandardsTarget,
+} from './levels';
 
 interface StandardsTableProps {
   scale: ProficiencyScale;
@@ -33,6 +37,7 @@ export const StandardsTable: React.FC<StandardsTableProps> = ({
     return <div className="text-xs text-slate-500">{empty}</div>;
   }
   const n = scale.levels.length;
+  const colors = levelColors(scale);
   const cut = topCutoff(scale);
   const top = scale.levels[0].name;
   return (
@@ -120,7 +125,11 @@ export const StandardsTable: React.FC<StandardsTableProps> = ({
                           className={`inline-flex items-center gap-1.5 ${v >= cut ? 'text-slate-500' : 'font-semibold text-slate-900'}`}
                         >
                           <Private>{Math.round(v)}</Private>
-                          <LevelGlyph level={level} count={n} />
+                          <LevelGlyph
+                            level={level}
+                            count={n}
+                            color={colors[level]}
+                          />
                           <span className="sr-only">
                             {scale.levels[level].name}
                           </span>

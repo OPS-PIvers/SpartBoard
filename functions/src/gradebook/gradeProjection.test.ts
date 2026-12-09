@@ -25,6 +25,7 @@ import { __resetGradeIndexEnabledCache } from './gradeIndex';
 import {
   __setClassEnrollmentCheck,
   configPathFor,
+  loadClassSettings,
   parseMark,
   parseSettings,
   projectRow,
@@ -38,6 +39,7 @@ import {
   handleRowWrite,
   handlePointerWrite,
   handleSharedConfigWrite,
+  handleClassSettingsWrite,
   handleSideDocWrite,
   handleStudentDocWrite,
 } from './gradeIndexTriggers';
@@ -703,6 +705,39 @@ describe('triggers', () => {
     expect(entryOf(stub)).toMatchObject({ status: 'hidden', pct: null });
   });
 
+  it('re-projects a class when only its Course proficiency changes', async () => {
+    const cls = { configRef: { source: 'personal', configId: 'cfg' } };
+    const prof = {
+      ...cls,
+      proficiency: {
+        scale: { source: 'district' },
+        method: 'mean',
+        updatedAt: 1,
+      },
+    };
+    const stub = makeStubFirestore({
+      'admin_settings/gradebook_index': { enabled: true },
+      'grade_index/qs1__u1': row() as unknown as StubData,
+      'users/t1/gradebook_settings/cfg': {
+        studentVisibility: { scores: false },
+      },
+      'users/t1/gradebook_classes/r1': prof,
+      [PATH]: { entries: { qs1: { status: 'scored', pct: 80 } } },
+    });
+    vi.mocked(admin.firestore).mockReturnValue(stub.db as never);
+    const event = (before: StubData, after: StubData) => ({
+      params: { uid: 't1', rosterId: 'r1' },
+      data: {
+        before: { exists: true, data: () => before },
+        after: { exists: true, data: () => after },
+      },
+    });
+    await handleClassSettingsWrite(event(prof, { ...prof, sort: 'x' }));
+    expect(entryOf(stub)).toMatchObject({ status: 'scored', pct: 80 });
+    await handleClassSettingsWrite(event(cls, prof));
+    expect(entryOf(stub)).toMatchObject({ status: 'hidden', pct: null });
+  });
+
   it('queues the session when a student write fails', async () => {
     const stub = makeStubFirestore({
       'admin_settings/gradebook_index': { enabled: true },
@@ -808,6 +843,41 @@ describe('parsing', () => {
       standards: true,
     });
     expect(s.flags.map((f) => f.id)).toContain('missing');
+  });
+
+  it('lets the Course setting on the class win over its configuration (ANALYSIS.md D12)', async () => {
+    const stub = makeStubFirestore({
+      'users/t1/gradebook_settings/cfg': {
+        studentVisibility: { standards: true },
+        method: 'highest',
+      },
+      'users/t1/gradebook_classes/r1': {
+        configRef: { source: 'personal', configId: 'cfg' },
+        proficiency: {
+          scale: {
+            source: 'custom',
+            scale: {
+              levels: [
+                { name: 'Meets', min: 90, color: 'emerald' },
+                { name: 'Not yet', min: 0, color: 'rose' },
+              ],
+            },
+          },
+          method: 'mean',
+          updatedAt: 1,
+        },
+      },
+      'users/t1/gradebook_classes/r2': {
+        configRef: { source: 'personal', configId: 'cfg' },
+        proficiency: { scale: { source: 'nope' }, method: 'mean' },
+      },
+    });
+    const db = stub.db as unknown as Db;
+    const saved = await loadClassSettings(db, 't1', 'r1');
+    expect(saved.settings.method).toBe('mean');
+    expect(saved.scale.levels.map((l) => l.min)).toEqual([90, 0]);
+    const seeded = await loadClassSettings(db, 't1', 'r2');
+    expect(seeded.settings.method).toBe('highest');
   });
 
   it('drops a malformed publish override', () => {

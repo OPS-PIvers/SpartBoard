@@ -83269,6 +83269,107 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "gradebook.settings.proficiency-analysis",
+    "label": "Change in Analysis button in the gradebook settings window",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "guidedLearning.gradebook.settings",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.gradebook",
+          "gradebook.settings"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency",
+    "label": "Proficiency button on the Analysis page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency-close",
+    "label": "Close button in the Analysis proficiency window",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency-scale",
+    "label": "Scale dropdown in the Analysis proficiency window",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency-method",
+    "label": "Combine evidence dropdown in the Analysis proficiency window",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "analysis.filter-class",
     "label": "Class dropdown on the Analysis page",
     "scope": "board",

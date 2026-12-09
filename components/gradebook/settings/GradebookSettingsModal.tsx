@@ -12,6 +12,11 @@ import {
   type GradebookScaleOption,
 } from '@/hooks/useGradebookSettings';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
+import {
+  buildAnalysisPath,
+  courseProficiencyFor,
+} from '@/utils/analysis/courseProficiency';
+import type { ProficiencyValue } from './ProficiencyFields';
 import type {
   GradebookConfigRef,
   GradebookSettingsBody,
@@ -49,6 +54,8 @@ export interface GradebookSettingsModalViewProps extends Omit<
   scaleOptions: GradebookScaleOption[];
   configForClass: (rosterId: string) => GradebookConfigEntry;
   actions: GradebookSettingsActions;
+  /** ANALYSIS.md D12: the current class's Course setting, read-only here. */
+  courseProficiency?: ProficiencyValue & { onOpen: () => void };
 }
 
 const ICON_BTN =
@@ -69,6 +76,7 @@ export const GradebookSettingsModalView: React.FC<
   scaleOptions,
   configForClass,
   actions,
+  courseProficiency,
 }) => {
   const [pickedKey, setPickedKey] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -416,6 +424,11 @@ export const GradebookSettingsModalView: React.FC<
             body={shown.body}
             readOnly={ro}
             scaleOptions={scaleOptions}
+            courseProficiency={
+              currentClassId && shown.key === configForClass(currentClassId).key
+                ? courseProficiency
+                : undefined
+            }
             onChange={onBodyChange}
             onNotice={(m) => notify(m)}
           />
@@ -435,7 +448,13 @@ export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
   ...rest
 }) => {
   const s = useGradebookSettings(isOpen);
+  const { canAccessFeature } = useAuth();
   if (!isOpen) return null;
+  const classId = rest.currentClassId;
+  const course =
+    classId && (canAccessFeature('analysis') || s.classProficiency.has(classId))
+      ? courseProficiencyFor(classId, s.classProficiency, s.configForClass)
+      : null;
   return (
     <GradebookSettingsModalView
       {...rest}
@@ -444,6 +463,14 @@ export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
       scaleOptions={s.scaleOptions}
       configForClass={s.configForClass}
       actions={s}
+      courseProficiency={
+        course && classId
+          ? {
+              ...course,
+              onOpen: () => spaNavigate(buildAnalysisPath(classId)),
+            }
+          : undefined
+      }
     />
   );
 };
