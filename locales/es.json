@@ -2360,7 +2360,9 @@
       "next": "SIGUIENTE",
       "nextQuestion": "SIGUIENTE PREGUNTA",
       "submitAnswer": "Entregar respuesta",
-      "submitResponse": "Entregar respuesta"
+      "submitResponse": "Entregar respuesta",
+      "questionOf": "Pregunta {{n}} de {{total}}",
+      "nextQuestionLabel": "Ir a la siguiente pregunta"
     },
     "unlock": {
       "reopenedTitle": "Tu maestro volvió a abrir tu quiz",

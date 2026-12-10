@@ -2359,7 +2359,9 @@
       "next": "SUIVANT",
       "nextQuestion": "QUESTION SUIVANTE",
       "submitAnswer": "Rendre la réponse",
-      "submitResponse": "Rendre la réponse"
+      "submitResponse": "Rendre la réponse",
+      "questionOf": "Question {{n}} sur {{total}}",
+      "nextQuestionLabel": "Aller à la question suivante"
     },
     "unlock": {
       "reopenedTitle": "Ton enseignant a rouvert ton quiz",

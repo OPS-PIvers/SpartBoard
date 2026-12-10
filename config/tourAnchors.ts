@@ -21323,10 +21323,16 @@ export const TOUR_ANCHORS = {
     label: 'Dismiss on the leaving-the-tab warning during a quiz',
   },
   'student.quiz.previous': {
-    label: 'Previous question arrow',
+    label: 'Previous question arrow at the top of a quiz',
   },
   'student.quiz.next': {
     label: 'Next question button',
+  },
+  'student.quiz.forward': {
+    label: 'Next question arrow at the top of a quiz',
+  },
+  'student.quiz.question-list': {
+    label: 'Question list at the top of a quiz, to go to any question',
   },
   'student.quiz.submit': {
     label: 'Submit or Review button on the last question',
