@@ -104,6 +104,8 @@ export interface StimulusRendererProps {
   cqScaled?: boolean;
   /** Builds a selectable text layer on PDF pages, for passage quotes. */
   selectableText?: boolean;
+  /** Draws a Doc or Slides file as a PDF so its text can be highlighted. */
+  docAsPdf?: boolean;
   /** In the side panel: an image fits the panel's width and scrolls inside its height. */
   fill?: boolean;
   /** Text, PDFs, Docs and pictures offer the guide bar. */
@@ -1172,10 +1174,12 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   const readerAvailable =
     props.lineReader === true && READER_TYPES.has(stimulus.type);
   const [readerOn, setReaderOn] = useState(false);
-  // With highlights or quotes on, a Doc or Slides file is drawn as a PDF so its text can be selected; private files keep the embed.
+  // With highlights on, a Doc or Slides file is drawn as a PDF so its text can be selected; private files keep the embed.
   const [docEmbedOnly, setDocEmbedOnly] = useState(false);
   const docId =
-    props.selectableText && !docEmbedOnly ? stimulusDocFileId(stimulus) : null;
+    props.selectableText && props.docAsPdf && !docEmbedOnly
+      ? stimulusDocFileId(stimulus)
+      : null;
   const docPdfSrc = docId ? drivePdfExportUrl(docId) : null;
   const handleDocFallback = useCallback(() => setDocEmbedOnly(true), []);
   const selectable =
