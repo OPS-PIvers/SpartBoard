@@ -3349,6 +3349,12 @@
   ],
   "widgetNotes": [
     {
+      "id": "quiz-select-banks-2026-12-10",
+      "widget": "quiz",
+      "date": "2026-12-10",
+      "text": "Question banks can be selected along with quizzes. Move, share or delete them together."
+    },
+    {
       "id": "video-activity-notes-2026-12-08",
       "widget": "video-activity",
       "date": "2026-12-08",
