@@ -1140,6 +1140,32 @@ describe('activity_wall_sessions/submissions — classIds list gate', () => {
     );
   });
 
+  it('a classId-only padlet wall lets another class read approved posts', async () => {
+    const PADLET = 'session-legacy-padlet';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `${col}/${PADLET}`), {
+        teacherUid: TEACHER_UID,
+        classId: CLASS_B,
+        layout: 'wall',
+        status: 'active',
+      });
+      await setDoc(doc(db, `${col}/${PADLET}/submissions/sub-x`), {
+        ...validSub(),
+        id: 'sub-x',
+        authorUid: 'someone-else',
+      });
+    });
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(asStudentA(), `${col}/${PADLET}/submissions`),
+          where('status', '==', 'approved')
+        )
+      )
+    );
+  });
+
   it('student in class-A can submit to a classIds-list session-A', async () => {
     await assertSucceeds(
       addWallSub(

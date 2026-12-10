@@ -5092,10 +5092,10 @@ service cloud.firestore {
 
         // Any authed user (incl. anon) can create a submission (photo subs may carry storage
         // metadata for Drive archiving). studentRole users must be enrolled (classIds list
-        // gate). hasOnly() closes an
-        // unbounded-field-injection gap: without it a caller could smuggle arbitrary extra
-        // keys - incl. a large junk string toward the 1MB cap - past every per-field check,
-        // and every gallery viewer's onSnapshot would pay to download it on each emission.
+        // gate). hasOnly() closes an unbounded-field-injection gap: without it a caller
+        // could smuggle arbitrary extra keys - incl. a large junk string toward the 1MB
+        // cap - past every per-field check, and every gallery viewer's onSnapshot would
+        // pay to download it on each emission.
         // authorRole first: a teacher post fails here before viewAsOk() and the class gate spend the 1,000-expression budget.
         allow create: if signedIn() &&
           !('authorRole' in incoming()) &&

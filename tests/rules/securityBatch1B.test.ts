@@ -492,6 +492,35 @@ describe('uploaders cannot pull or swap media on a written post (Storage)', () =
   });
 });
 
+describe('wall uploads gate students on classIds only (Storage)', () => {
+  const asOtherClassStudent = () =>
+    testEnv.authenticatedContext(OTHER_STUDENT_UID, {
+      ...studentToken,
+      classIds: ['class-2'],
+    });
+  const upload = () =>
+    uploadBytes(
+      ref(
+        asOtherClassStudent().storage(),
+        mediaPath(`${OTHER_STUDENT_UID}__abc12345`)
+      ),
+      new Uint8Array(8),
+      { contentType: 'image/jpeg' }
+    );
+
+  it('a student outside the classIds list cannot upload', async () => {
+    await assertFails(upload());
+  });
+
+  it('a classId-only wall is untargeted, so another class can upload', async () => {
+    await seed(
+      `activity_wall_sessions/${SESSION_ID}`,
+      session({ classIds: [], classId: 'class-1' })
+    );
+    await assertSucceeds(upload());
+  });
+});
+
 describe('padlet posts name their type', () => {
   it('a guest post with no type is denied on a padlet wall', async () => {
     await seed(
