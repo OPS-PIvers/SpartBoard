@@ -1,4 +1,5 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { testMemberName } from './testClassNames';
 import * as admin from './firebaseAdmin';
 import axios from 'axios';
 import { OAuth2Client } from 'google-auth-library';
@@ -1126,6 +1127,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
 
         const testClassData = (testClassSnap.data() ?? {}) as {
           memberEmails?: unknown;
+          memberNames?: unknown;
         };
         const memberEmails = Array.isArray(testClassData.memberEmails)
           ? testClassData.memberEmails.filter(
@@ -1151,11 +1153,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
             `test:${emailLower}`,
             hmacSecret
           );
-          // Display name = email local-part. This matches what the import
-          // dialog already shows (`materializeTestClassStudents` line 66:
-          // `firstName: email.split('@')[0]`), so the monitor view stays
-          // consistent with the roster.
-          const localPart = emailLower.split('@')[0] || emailLower;
+          const name = testMemberName(testClassData.memberNames, emailLower);
           // Key by the lowercased email (no `sourcedId` exists for test
           // students). The client-side hook only iterates `Object.values`
           // and re-keys by `studentUid`, so the key choice is internal.
@@ -1170,8 +1168,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
               assignmentId,
               hmacSecret
             ),
-            givenName: localPart,
-            familyName: '',
+            ...name,
           };
         }
         return { pseudonyms };
