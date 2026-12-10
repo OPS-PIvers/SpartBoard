@@ -19106,6 +19106,10 @@ export const TOUR_ANCHORS = {
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",
   },
+  'caseload.accommodations-class-settings': {
+    label:
+      "Class name that opens its own settings in a student's accommodations on Caseload",
+  },
   'caseload.accommodations-save': {
     label: "Save button for a student's accommodations on Caseload",
   },
