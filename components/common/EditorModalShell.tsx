@@ -156,6 +156,8 @@ interface EditorModalShellProps {
   saveErrorMessage?: string | false;
   /** Offers the "View full screen" toggle. */
   allowFullscreen?: boolean;
+  /** Offers "Open in new window", so the editor can sit on a second screen. */
+  allowPopOut?: boolean;
   /** Widget type that scopes the title and Close live-tour anchors; omit to leave them untagged. */
   tourScope?: string;
   /** Live-tour anchor for the Save button. */
@@ -208,6 +210,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   bodyClassName = 'px-6 py-5',
   saveErrorMessage = 'Could not save your changes. Please try again.',
   allowFullscreen = true,
+  allowPopOut = false,
   tourScope,
   saveAnchor,
   headerAccent,
@@ -215,7 +218,8 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
   children,
 }) => {
   const [fullscreen, setFullscreen] = useState(false);
-  const isFullscreen = allowFullscreen && fullscreen;
+  const [poppedOut, setPoppedOut] = useState(false);
+  const isFullscreen = (allowFullscreen && fullscreen) || poppedOut;
   const { showConfirm, showAlert } = useDialog();
   // Optional: LMS iframes (Classroom add-on, Schoology) mount editors with no DashboardProvider.
   const addToast = useContext(DashboardContext)?.addToast;
@@ -386,9 +390,13 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         }
         fullscreen={isFullscreen}
         onFullscreenToggle={
-          allowFullscreen && !asPage
+          allowFullscreen && !asPage && !poppedOut
             ? () => setFullscreen((v) => !v)
             : undefined
+        }
+        poppedOut={poppedOut}
+        onPopOutToggle={
+          allowPopOut && !asPage ? () => setPoppedOut((v) => !v) : undefined
         }
         onClose={
           hideHeaderClose || asPage ? undefined : () => void requestClose()
@@ -414,6 +422,8 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       requestClose,
       allowFullscreen,
       isFullscreen,
+      allowPopOut,
+      poppedOut,
       tourScope,
       headerAccent,
       asPage,
@@ -541,6 +551,13 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
       ariaLabelledby="editor-modal-shell-title"
       fullscreen={isFullscreen}
       onFullscreenChange={setFullscreen}
+      {...(allowPopOut
+        ? {
+            poppedOut,
+            onPopOutChange: setPoppedOut,
+            windowTitle: typeof title === 'string' ? title : undefined,
+          }
+        : {})}
     >
       {body}
     </Modal>

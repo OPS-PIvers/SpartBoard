@@ -1,6 +1,7 @@
 import React from 'react';
 import { X } from 'lucide-react';
 import { FullscreenToggleButton } from './FullscreenToggleButton';
+import { PopOutToggleButton } from './PopOutToggleButton';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface ModalHeaderProps {
@@ -18,6 +19,9 @@ interface ModalHeaderProps {
   closeDisabled?: boolean;
   fullscreen?: boolean;
   onFullscreenToggle?: () => void;
+  poppedOut?: boolean;
+  /** Shows the "Open in new window" button. */
+  onPopOutToggle?: () => void;
   /** Left of the title, e.g. a page's back arrow. */
   leading?: React.ReactNode;
   /** Square top corners, e.g. in full screen. */
@@ -38,6 +42,8 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   closeDisabled,
   fullscreen = false,
   onFullscreenToggle,
+  poppedOut = false,
+  onPopOutToggle,
   square = false,
   leading,
   className = '',
@@ -71,6 +77,9 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
     </div>
     {actions && (
       <div className="flex items-center gap-2 shrink-0">{actions}</div>
+    )}
+    {onPopOutToggle && (
+      <PopOutToggleButton poppedOut={poppedOut} onToggle={onPopOutToggle} />
     )}
     {onFullscreenToggle && (
       <FullscreenToggleButton

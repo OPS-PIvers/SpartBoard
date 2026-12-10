@@ -2206,6 +2206,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'guidedLearning.studio.shortcuts',
       'quiz.student-results-control',
     ],
+    'modal.pop-out': ['board.shared-shells'],
+    'modal.popped-out-return': ['board.shared-shells'],
     'library-shell.tab': ['library.shell'],
     'library-shell.secondary-menu-item': ['library.shell'],
     'library-shell.new-menu-item': ['library.shell'],

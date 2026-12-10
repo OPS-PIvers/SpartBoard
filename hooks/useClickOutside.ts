@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, RefObject } from 'react';
+import { useAllWindows } from '@/components/common/portalRoot';
+import { isElementNode } from '@/utils/domHelpers';
 
 type Handler = (event: PointerEvent) => void;
 
@@ -20,6 +22,7 @@ export const useClickOutside = <T extends HTMLElement = HTMLElement>(
   // the document listeners on every render of the consuming component.
   // Using useLayoutEffect ensures the ref is updated before any subsequent
   // event listener invocation can read a stale value.
+  const windows = useAllWindows();
   const ignoreRefsRef = useRef(ignoreRefs);
   // Same for the handler, which callers usually pass as an inline closure.
   const handlerRef = useRef(handler);
@@ -46,11 +49,8 @@ export const useClickOutside = <T extends HTMLElement = HTMLElement>(
 
       // Do nothing if clicking inside a portal with data-click-outside-ignore
       let node: Node | null = target;
-      while (node && node !== document) {
-        if (
-          node instanceof HTMLElement &&
-          node.dataset.clickOutsideIgnore === 'true'
-        ) {
+      while (node && node.nodeType !== Node.DOCUMENT_NODE) {
+        if (isElementNode(node) && node.dataset.clickOutsideIgnore === 'true') {
           return;
         }
         node = node.parentNode;
@@ -68,10 +68,13 @@ export const useClickOutside = <T extends HTMLElement = HTMLElement>(
     // any popover whose host widget started a drag. Listening on
     // `pointerdown` itself avoids that compatibility-event gap and also
     // unifies mouse/touch/pen handling under one listener.
-    document.addEventListener('pointerdown', listener);
+    // A popped-out window is its own document, so every open window listens.
+    for (const win of windows)
+      win.document.addEventListener('pointerdown', listener);
 
     return () => {
-      document.removeEventListener('pointerdown', listener);
+      for (const win of windows)
+        win.document.removeEventListener('pointerdown', listener);
     };
-  }, [ref]);
+  }, [ref, windows]);
 };

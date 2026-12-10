@@ -1122,6 +1122,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
   AbsentButton: 'Reads the live roster and absences.',
   AbsentStudentsModal: 'A whole dialog.',
+  PopOutToggleButton: 'Moves a live dialog into another browser window.',
+  PoppedOutNotice: 'Shown only while a dialog sits in another browser window.',
   FieldShell: 'The label and hint wrapper TextField and its siblings draw.',
   AccentColorSettings: 'A settings drawer section bound to widget config.',
   ActiveClassChip: 'Reads the board roster.',

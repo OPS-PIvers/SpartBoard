@@ -185,6 +185,8 @@ export const SURFACES: TourSurfaceMap = {
       'components/common/Modal.tsx',
       'components/common/EditorModalShell.tsx',
       'components/common/PenColorSwatches.tsx',
+      'components/common/PopOutToggleButton.tsx',
+      'components/common/PoppedOutNotice.tsx',
     ],
   },
   'board.shared-image-picker': {
