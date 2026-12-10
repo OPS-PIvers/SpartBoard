@@ -1,4 +1,4 @@
-// Lookups shared by the Playground's component Pieces and the canvas Pieces panel.
+// Lookups shared by the Playground's component Pieces, the canvas Pieces panel and text editing.
 import type React from 'react';
 import { icons, type LucideIcon } from 'lucide-react';
 import {
@@ -6,6 +6,7 @@ import {
   type PieceName,
   type PiecePropValue,
 } from '@/config/pieceManifest';
+import type { TextPiece } from '@/types/sketch';
 
 export const LUCIDE_ICON_NAMES = Object.keys(icons);
 
@@ -35,4 +36,10 @@ export const moveRadioFocus = (e: React.KeyboardEvent<HTMLElement>) => {
   const next = radios[(at + step + radios.length) % radios.length];
   next.focus();
   next.click();
+};
+
+/** A text Piece with new words: copied runs drop and the copy counts as new. */
+export const withNewText = (p: TextPiece, text: string): TextPiece => {
+  const { runs: _runs, ...rest } = p;
+  return { ...rest, text, copy: { source: 'new' } };
 };
