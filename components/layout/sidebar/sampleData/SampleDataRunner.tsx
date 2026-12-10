@@ -1,0 +1,363 @@
+// Dev-only: runs one Sample data job through the real library, assign and teacher-action code, then unmounts.
+import React, {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from 'react';
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '@/config/firebase';
+import { useAuth } from '@/context/useAuth';
+import { useDashboard } from '@/context/useDashboard';
+import { useQuiz } from '@/hooks/useQuiz';
+import { useBankSources } from '@/hooks/useBankSources';
+import { useQuizAssignments } from '@/hooks/useQuizAssignments';
+import { useSetAssignmentTargets } from '@/hooks/useSetAssignmentTargets';
+import { useVideoActivity } from '@/hooks/useVideoActivity';
+import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
+import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
+import { assignFromCourse } from '@/hooks/quizAssign/assignFromCourse';
+import {
+  assignVideoActivity,
+  DEFAULT_VIDEO_PLAYER_SETTINGS,
+} from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
+import {
+  DEFAULT_QUIZ_BEHAVIOR,
+  toAssessmentBehavior,
+} from '@/utils/quizBehavior';
+import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
+import { setQuizStudentPaused } from '@/utils/quizStudentPause';
+import type { ClassRoster, Student } from '@/types';
+import {
+  missingStudents,
+  openQuizAssignments,
+  openVideoAssignments,
+  quizKey,
+  rosterExtras,
+  sampleTargeting,
+  toQuizData,
+  toVideoActivityData,
+  type CreatedItem,
+  type FillKeyQuestion,
+  type SampleClass,
+  type SampleItem,
+  type SampleKind,
+} from './sampleDataPlan';
+
+export type SampleJob = 'seed' | 'fill' | 'remove';
+
+export interface SampleJobResult {
+  job: SampleJob;
+  /** Assignments that got new student work, for Fill in. */
+  filled?: number;
+}
+
+type DemoRequest =
+  | { action: 'prepare' | 'finish' | 'remove' }
+  | { action: 'seed'; created: CreatedItem[] }
+  | {
+      action: 'fill';
+      kind: SampleKind;
+      sessionId: string;
+      key?: FillKeyQuestion[];
+    };
+
+interface PrepareResponse {
+  classes: SampleClass[];
+  items: SampleItem[];
+  existing: CreatedItem[];
+}
+interface SeedResponse {
+  end: { kind: SampleKind; sessionId: string }[];
+  pause: string[];
+  studentPauses: { sessionId: string; keys: string[] }[];
+}
+interface FillResponse {
+  written: number;
+  inProgressKeys: string[];
+}
+interface RemoveResponse {
+  rosterIds: string[];
+  library: { kind: SampleKind; libraryId: string; driveFileId: string }[];
+}
+
+const call = <T,>(req: DemoRequest): Promise<T> =>
+  httpsCallable<DemoRequest, T>(functions, 'gradebookDemoV1', {
+    timeout: 540_000,
+  })(req).then((r) => r.data);
+
+const ROSTER_WAIT_MS = 20_000;
+const LIST_WAIT_MS = 15_000;
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Polls until `ready` returns a value or the time runs out. */
+async function until<T>(read: () => T | null, ms: number): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = read();
+    if (v !== null) return v;
+    if (Date.now() > end) throw new Error('Timed out waiting for data.');
+    await wait(150);
+  }
+}
+
+export const SampleDataRunner: React.FC<{
+  job: SampleJob;
+  onDone: (result: SampleJobResult | Error) => void;
+}> = ({ job, onDone }) => {
+  const { user, getAssignmentMode, canAccessFeature } = useAuth();
+  const uid = user?.uid;
+  const { rosters, addRoster, updateRoster, deleteRoster, addToast } =
+    useDashboard();
+  const quiz = useQuiz(uid);
+  const { loadBankContentsForQuiz } = useBankSources(uid);
+  const quizAssignments = useQuizAssignments(uid);
+  const { setAssignmentTargets } = useSetAssignmentTargets();
+  const va = useVideoActivity(uid);
+  const vaAssignments = useVideoActivityAssignments(uid);
+  const { createSession } = useVideoActivitySessionTeacher();
+
+  // Latest values for the async job, which outlives many renders.
+  const live = useRef({ rosters, quizAssignments, vaAssignments });
+  useLayoutEffect(() => {
+    live.current = { rosters, quizAssignments, vaAssignments };
+  });
+
+  const sampleRosters = (slugs: readonly string[]): ClassRoster[] =>
+    live.current.rosters.filter(
+      (r) => !!r.testClassId && slugs.includes(r.testClassId)
+    );
+
+  /** Adds each sample class as a roster, or tops an older one up to its full size. */
+  const importClasses = async (classes: SampleClass[]): Promise<void> => {
+    const slugs = classes.map((c) => c.slug);
+    for (const cls of classes) {
+      const existing = live.current.rosters.find(
+        (r) => r.testClassId === cls.slug
+      );
+      if (existing) {
+        const added = missingStudents(cls, existing.students, () =>
+          crypto.randomUUID()
+        );
+        const students = [...existing.students, ...added];
+        if (added.length > 0)
+          await updateRoster(existing.id, {
+            students,
+            ...rosterExtras(cls, students),
+          });
+        continue;
+      }
+      const students: Student[] = missingStudents(cls, [], () =>
+        crypto.randomUUID()
+      );
+      await addRoster(
+        cls.title,
+        students,
+        { testClassId: cls.slug },
+        rosterExtras(cls, students)
+      );
+    }
+    // The dashboard's roster list catches up from its listener.
+    await until(() => {
+      const list = sampleRosters(slugs);
+      const full = classes.every((c) => {
+        const r = list.find((x) => x.testClassId === c.slug);
+        return !!r && r.students.length >= c.students.length;
+      });
+      return full ? list : null;
+    }, ROSTER_WAIT_MS);
+  };
+
+  const assignQuiz = async (
+    item: SampleItem,
+    classes: ClassRoster[]
+  ): Promise<CreatedItem> => {
+    const data = toQuizData(item, crypto.randomUUID(), Date.now());
+    const meta = await quiz.saveQuiz(data);
+    const derived = deriveSessionTargetsFromRosters(classes);
+    const { assignmentId } = await assignFromCourse({
+      uid,
+      meta,
+      data,
+      behavior: toAssessmentBehavior({
+        ...structuredClone(DEFAULT_QUIZ_BEHAVIOR),
+        attemptLimit: item.attemptLimit,
+      }),
+      targeting: sampleTargeting(item, classes),
+      dueAt: item.dueAt,
+      rosters: live.current.rosters,
+      linkedRosterIds: derived.rosterIds,
+      course: {
+        className: 'Science 8',
+        classIds: derived.classIds,
+        rosterIds: derived.rosterIds,
+        periodNames: derived.periodNames,
+        classPeriodByClassId: derived.classPeriodByClassId,
+      },
+      teacherName: user?.displayName ?? undefined,
+      plc: undefined,
+      plcLibrary: [],
+      deps: {
+        loadBankContentsForQuiz,
+        saveDriveSnapshot: quiz.saveDriveSnapshot,
+        createAssignment: quizAssignments.createAssignment,
+        setAssignmentTargets,
+        setAssignmentTargetSkippedCount:
+          quizAssignments.setAssignmentTargetSkippedCount,
+        attachSyncLinkage: quiz.attachSyncLinkage,
+        loadSyncedTranslations: quiz.loadSyncedTranslations,
+      },
+      notify: (message) => console.warn('[SampleData]', message),
+      logScope: 'SampleDataRunner',
+    });
+    return {
+      key: item.key,
+      kind: 'quiz',
+      sessionId: assignmentId,
+      libraryId: meta.id,
+      driveFileId: meta.driveFileId,
+    };
+  };
+
+  const assignVideo = async (
+    item: SampleItem,
+    classes: ClassRoster[]
+  ): Promise<CreatedItem> => {
+    if (!user) throw new Error('Not signed in.');
+    const data = toVideoActivityData(item, crypto.randomUUID(), Date.now());
+    const meta = await va.saveActivity(data);
+    const sessionId = await assignVideoActivity(
+      {
+        user,
+        createSession,
+        loadActivityData: va.loadActivityData,
+        rosters: live.current.rosters,
+        vaAssignmentMode: getAssignmentMode('videoActivity'),
+        defaultSessionSettings: DEFAULT_VIDEO_PLAYER_SETTINGS,
+        addToast,
+      },
+      meta,
+      classes.map((r) => r.id),
+      item.dueAt
+    );
+    return {
+      key: item.key,
+      kind: 'video-activity',
+      sessionId,
+      libraryId: meta.id,
+      driveFileId: meta.driveFileId,
+    };
+  };
+
+  const pauseStudents = async (sessionId: string, keys: string[]) => {
+    if (!canAccessFeature('student-pause')) return;
+    for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
+  };
+
+  const seed = async (): Promise<SampleJobResult> => {
+    const prep = await call<PrepareResponse>({ action: 'prepare' });
+    await importClasses(prep.classes);
+    const classes = sampleRosters(prep.classes.map((c) => c.slug));
+    const created = [...prep.existing];
+    for (const item of prep.items) {
+      if (created.some((c) => c.key === item.key)) continue;
+      created.push(
+        item.kind === 'quiz'
+          ? await assignQuiz(item, classes)
+          : await assignVideo(item, classes)
+      );
+    }
+    const seeded = await call<SeedResponse>({ action: 'seed', created });
+    for (const e of seeded.end) {
+      if (e.kind === 'quiz')
+        await quizAssignments.deactivateAssignment(e.sessionId);
+      else await vaAssignments.deactivateAssignment(e.sessionId);
+    }
+    for (const id of seeded.pause) await quizAssignments.pauseAssignment(id);
+    for (const p of seeded.studentPauses)
+      await pauseStudents(p.sessionId, p.keys);
+    await call({ action: 'finish' });
+    return { job: 'seed' };
+  };
+
+  const fill = async (): Promise<SampleJobResult> => {
+    const sampleIds = new Set(
+      live.current.rosters.filter((r) => !!r.testClassId).map((r) => r.id)
+    );
+    // Lists load from their listeners; wait for both before reading them.
+    await until(
+      () =>
+        live.current.quizAssignments.loading ||
+        live.current.vaAssignments.loading
+          ? null
+          : true,
+      LIST_WAIT_MS
+    );
+    let filled = 0;
+    for (const a of openQuizAssignments(
+      live.current.quizAssignments.assignments,
+      sampleIds
+    )) {
+      const fileId =
+        a.frozenDriveFileId ?? a.resolvedDriveFileId ?? a.quizDriveFileId;
+      const data = await quiz.loadQuizData(fileId);
+      const res = await call<FillResponse>({
+        action: 'fill',
+        kind: 'quiz',
+        sessionId: a.id,
+        key: quizKey(data.questions),
+      });
+      if (res.written > 0) filled++;
+      await pauseStudents(a.id, res.inProgressKeys.slice(0, 1));
+    }
+    for (const a of openVideoAssignments(
+      live.current.vaAssignments.assignments,
+      sampleIds
+    )) {
+      const res = await call<FillResponse>({
+        action: 'fill',
+        kind: 'video-activity',
+        sessionId: a.id,
+      });
+      if (res.written > 0) filled++;
+    }
+    return { job: 'fill', filled };
+  };
+
+  const remove = async (): Promise<SampleJobResult> => {
+    const res = await call<RemoveResponse>({ action: 'remove' });
+    for (const item of res.library) {
+      if (item.kind === 'quiz')
+        await quiz.deleteQuiz(item.libraryId, item.driveFileId);
+      else await va.deleteActivity(item.libraryId, item.driveFileId);
+    }
+    for (const id of res.rosterIds) await deleteRoster(id);
+    return { job: 'remove' };
+  };
+
+  const run = useEffectEvent(async () => {
+    try {
+      onDone(
+        job === 'seed'
+          ? await seed()
+          : job === 'fill'
+            ? await fill()
+            : await remove()
+      );
+    } catch (err) {
+      console.error('[SampleData] failed', err);
+      onDone(err instanceof Error ? err : new Error(String(err)));
+    }
+  });
+
+  // Starts the job once, when the runner mounts; Strict Mode's second mount keeps the ref.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    void run();
+  }, []);
+
+  return null;
+};
