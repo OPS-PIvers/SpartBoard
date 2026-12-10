@@ -26,7 +26,8 @@ import type {
   UnrespondedReason,
   WrittenAnswerRubricScore,
 } from '@/types';
-import { NOT_CHOSEN } from '@/types';
+import { NOT_CHOSEN, isFreeResponseType } from '@/types';
+import { richTextToPlainText } from '@/utils/richTextPlainText';
 import { resolvePinName } from '@/components/widgets/QuizWidget/utils/quizScoreboard';
 import { logError } from '@/utils/logError';
 import { compareNameText, lastFirst } from '@/utils/studentName';
@@ -192,6 +193,8 @@ export function formatQuizAnswerText(
     text = raw.split('|').filter(Boolean).join('; ');
   } else if (raw && question.type === 'FIB') {
     text = displayFibAnswer(raw);
+  } else if (raw && isFreeResponseType(question.type)) {
+    text = richTextToPlainText(raw);
   }
   const parts = [text.trim()];
   for (const art of answer.artifacts ?? []) {
