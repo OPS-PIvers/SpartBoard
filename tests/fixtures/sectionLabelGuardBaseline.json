@@ -30,7 +30,6 @@
   "components/widgets/InstructionalRoutines/LibraryManager.tsx": 1,
   "components/widgets/MiniApp/components/MiniAppResultsView.tsx": 1,
   "components/widgets/QRWidget/Widget.tsx": 1,
-  "components/widgets/QuizWidget/components/AnnotatedResponseView.tsx": 1,
   "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": 1,
   "components/widgets/QuizWidget/components/PaperImportModal.tsx": 1,
   "components/widgets/QuizWidget/components/QuizPreview.tsx": 2,
