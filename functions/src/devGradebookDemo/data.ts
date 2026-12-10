@@ -4,6 +4,9 @@ export const PREFIX = 'gbdemo-';
 
 export type DemoName = [string, string];
 
+export const demoEmail = ([first, last]: DemoName): string =>
+  `${first}.${last}@gradebook-demo.invalid`.toLowerCase();
+
 /** A standing accommodation from the class editor; Analysis filters on it. */
 export interface DemoAccommodation {
   timeMultiplier?: 1.5 | 2;
@@ -14,16 +17,27 @@ export interface DemoAccommodation {
 export interface DemoClass {
   slug: string;
   title: string;
+  /** Class size once filled; the named students come first. */
+  size: number;
   names: DemoName[];
   /** Student teams, for the Analysis student filter and Reteach. */
   teams: { name: string; members: DemoName[] }[];
   accommodations: [DemoName, DemoAccommodation][];
 }
 
-export const CLASSES: DemoClass[] = [
+const NAMED_CLASSES: DemoClass[] = [
+  {
+    slug: `${PREFIX}science-p1`,
+    title: 'Science 8 Period 1',
+    size: 24,
+    names: [],
+    teams: [],
+    accommodations: [],
+  },
   {
     slug: `${PREFIX}science-p2`,
     title: 'Science 8 Period 2',
+    size: 28,
     names: [
       ['Sofia', 'Aguilar'],
       ['Liam', 'Bennett'],
@@ -77,6 +91,7 @@ export const CLASSES: DemoClass[] = [
   {
     slug: `${PREFIX}science-p5`,
     title: 'Science 8 Period 5',
+    size: 20,
     names: [
       ['Mateo', 'Ortiz'],
       ['Harper', 'Quinn'],
@@ -114,10 +129,226 @@ export const CLASSES: DemoClass[] = [
       [['Marcus', 'Young'], { readAloud: true }],
     ],
   },
+  {
+    slug: `${PREFIX}science-p3`,
+    title: 'Science 8 Period 3',
+    size: 34,
+    names: [],
+    teams: [],
+    accommodations: [],
+  },
+  {
+    slug: `${PREFIX}science-p6`,
+    title: 'Science 8 Period 6',
+    size: 31,
+    names: [],
+    teams: [],
+    accommodations: [],
+  },
 ];
 
-export const demoEmail = ([first, last]: DemoName): string =>
-  `${first}.${last}@gradebook-demo.invalid`.toLowerCase();
+const FIRST_NAMES = [
+  'Aaliyah',
+  'Abdi',
+  'Adrian',
+  'Alejandro',
+  'Amara',
+  'Anders',
+  'Anika',
+  'Arjun',
+  'Aubrey',
+  'Bao',
+  'Beatriz',
+  'Brooks',
+  'Camila',
+  'Carter',
+  'Cora',
+  'Dalia',
+  'Declan',
+  'Delilah',
+  'Diego',
+  'Eli',
+  'Emeka',
+  'Esme',
+  'Evelyn',
+  'Ezra',
+  'Farhan',
+  'Finn',
+  'Gabriel',
+  'Gemma',
+  'Hailey',
+  'Hamza',
+  'Hana',
+  'Henry',
+  'Hudson',
+  'Ingrid',
+  'Isaiah',
+  'Ivy',
+  'Jada',
+  'Jasper',
+  'Jia',
+  'Josiah',
+  'Juniper',
+  'Kai',
+  'Keira',
+  'Khadija',
+  'Leo',
+  'Lila',
+  'Lucas',
+  'Luna',
+  'Malik',
+  'Mariam',
+  'Mason',
+  'Mei',
+  'Miles',
+  'Mira',
+  'Nadia',
+  'Nico',
+  'Olivia',
+  'Omar',
+  'Paige',
+  'Paolo',
+  'Quinn',
+  'Rahul',
+  'Rosa',
+  'Ruby',
+  'Sage',
+  'Santiago',
+  'Sienna',
+  'Silas',
+  'Tariq',
+  'Tessa',
+  'Theo',
+  'Uma',
+  'Valentina',
+  'Vivian',
+  'Wesley',
+  'Willa',
+  'Xavier',
+  'Yara',
+  'Zain',
+  'Zara',
+];
+
+const LAST_NAMES = [
+  'Abdullahi',
+  'Andersen',
+  'Arnold',
+  'Baker',
+  'Becker',
+  'Bjork',
+  'Brooks',
+  'Carlson',
+  'Castillo',
+  'Cha',
+  'Christensen',
+  'Cruz',
+  'Diaz',
+  'Dougherty',
+  'Erickson',
+  'Evans',
+  'Flores',
+  'Fischer',
+  'Garcia',
+  'Gustafson',
+  'Haddad',
+  'Her',
+  'Hoang',
+  'Holm',
+  'Jama',
+  'Jensen',
+  'Kaur',
+  'Keller',
+  'Kim',
+  'Lane',
+  'Larson',
+  'Lee',
+  'Lopez',
+  'Lor',
+  'Martinez',
+  'Meyer',
+  'Mohamed',
+  'Morales',
+  'Nelson',
+  'Nguyen',
+  'Novak',
+  'Olson',
+  'Osei',
+  'Park',
+  'Patel',
+  'Pham',
+  'Peterson',
+  'Ramirez',
+  'Rasmussen',
+  'Rivera',
+  'Rossi',
+  'Schmidt',
+  'Shah',
+  'Sorensen',
+  'Swanson',
+  'Tran',
+  'Vang',
+  'Vasquez',
+  'Walker',
+  'Warsame',
+  'Weber',
+  'Wright',
+  'Yusuf',
+  'Zimmerman',
+];
+
+/** Fills each class to its size with names no other class uses, the same every run. */
+function fillClasses(classes: DemoClass[]): DemoClass[] {
+  const used = new Set(classes.flatMap((c) => c.names.map(demoEmail)));
+  let seed = 0x2f6b9a3d;
+  const next = (n: number): number => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return (seed >>> 11) % n;
+  };
+  return classes
+    .map((cls) => {
+      const names = [...cls.names];
+      const lastUsed = new Set(names.map((n) => n[1]));
+      while (names.length < cls.size) {
+        const name: DemoName = [
+          FIRST_NAMES[next(FIRST_NAMES.length)],
+          LAST_NAMES[next(LAST_NAMES.length)],
+        ];
+        if (used.has(demoEmail(name)) || lastUsed.has(name[1])) {
+          if (lastUsed.size < LAST_NAMES.length) continue;
+          if (used.has(demoEmail(name))) continue;
+        }
+        used.add(demoEmail(name));
+        lastUsed.add(name[1]);
+        names.push(name);
+      }
+      // Generated classes get teams and accommodations from their own names.
+      const teams =
+        cls.teams.length > 0
+          ? cls.teams
+          : [0, 1, 2].map((t) => ({
+              name: `Table ${t + 1}`,
+              members: names.filter((_, i) => i % 6 === t),
+            }));
+      const accommodations: [DemoName, DemoAccommodation][] =
+        cls.accommodations.length > 0
+          ? cls.accommodations
+          : [
+              [names[3], { timeMultiplier: 1.5 }],
+              [names[8], { timeMultiplier: 2, readAloud: true }],
+              [names[14], { speechToText: true }],
+              [names[19], { readAloud: true }],
+            ];
+      return { ...cls, names, teams, accommodations };
+    })
+    .sort((a, b) => a.slug.localeCompare(b.slug));
+}
+
+export const CLASSES: DemoClass[] = fillClasses(NAMED_CLASSES);
+
+/** The real mock SSO student; sits in every sample class with no work, so Paul can sign in as a student. */
+export const MOCK_STUDENT_EMAIL = 'sstudent25@orono.k12.mn.us';
+export const MOCK_STUDENT_NAME: DemoName = ['sstudent25', 'Test'];
 
 export interface DemoTarget {
   id: string;
@@ -166,6 +397,10 @@ export interface DemoAssignment {
   attemptPolicy?: 'latest' | 'highest' | 'average';
   unpublished?: boolean;
   freeResponse?: { text: string; points: number; target: string };
+  /** Still running today: open now, paused for everyone, or opening later. */
+  live?: 'active' | 'paused' | 'scheduled';
+  /** Scheduled only: opens this many days from today. */
+  opens?: number;
 }
 
 export const ASSIGNMENTS: DemoAssignment[] = [
@@ -635,6 +870,7 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     points: 1,
     unpublished: true,
+    live: 'active',
     questions: [
       [
         'Raising temperature usually makes a reaction:',
@@ -672,14 +908,84 @@ export const ASSIGNMENTS: DemoAssignment[] = [
       ],
     ],
   },
-];
-
-export const FR_ANSWERS = [
-  'Toasting is a chemical change because the bread turns brown and smells different, so a new substance formed.',
-  'It is chemical. You cannot un-toast bread and the color change shows a reaction.',
-  'Chemical change because heat makes the sugars react and it turns brown.',
-  'I think physical because it just gets hot and hard.',
-  'Chemical, the bread changes color and gives off a smell which are signs of a new substance.',
+  {
+    key: 'a13',
+    kind: 'quiz',
+    title: 'Balancing Equations Practice',
+    due: 3,
+    category: 'practice',
+    points: 1,
+    unpublished: true,
+    live: 'paused',
+    questions: [
+      [
+        'A balanced equation has the same number of each:',
+        'Atom on both sides',
+        [
+          'Molecule on both sides',
+          'Color on both sides',
+          'Phase on both sides',
+        ],
+        'LT7',
+      ],
+      [
+        'To balance an equation you change the:',
+        'Coefficients',
+        ['Subscripts', 'Elements', 'Arrow'],
+        'LT7',
+      ],
+      [
+        'H2 + O2 makes H2O. The balanced coefficients are:',
+        '2, 1, 2',
+        ['1, 1, 1', '1, 2, 1', '2, 2, 1'],
+        'LT7',
+      ],
+      [
+        'Balancing an equation shows:',
+        'Conservation of mass',
+        ['A phase change', 'Density', 'Reaction rate'],
+        'LT7',
+      ],
+      [
+        'The substances on the left of the arrow are the:',
+        'Reactants',
+        ['Products', 'Catalysts', 'Solutions'],
+        'LT6',
+      ],
+    ],
+  },
+  {
+    key: 'a14',
+    kind: 'quiz',
+    title: 'Unit 2 Pretest',
+    due: 7,
+    opens: 3,
+    category: 'practice',
+    counts: false,
+    points: 1,
+    unpublished: true,
+    live: 'scheduled',
+    questions: [
+      [
+        'Energy that is stored is called:',
+        'Potential energy',
+        ['Kinetic energy', 'Thermal energy', 'Sound energy'],
+        'LT4',
+      ],
+      [
+        'A moving bike has:',
+        'Kinetic energy',
+        ['Only potential energy', 'No energy', 'Chemical energy only'],
+        'LT4',
+      ],
+      [
+        'Heat moves from:',
+        'Warmer objects to cooler ones',
+        ['Cooler objects to warmer ones', 'Only liquids to solids', 'Nowhere'],
+        'LT3',
+      ],
+    ],
+  },
 ];
 
 export type WorkState = 'none' | 'progress' | 'late' | 'done';
