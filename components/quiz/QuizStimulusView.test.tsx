@@ -360,6 +360,7 @@ describe('StimulusRenderer Google Doc with passage tools', () => {
       <StimulusRenderer
         stimulus={doc}
         selectableText
+        docAsPdf
         lineReader
         onLoadError={onLoadError}
       />
@@ -380,6 +381,16 @@ describe('StimulusRenderer Google Doc with passage tools', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     const { container } = render(<StimulusRenderer stimulus={doc} />);
+    expect(container.querySelector('iframe')).not.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the plain embed when only quotes are on', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(
+      <StimulusRenderer stimulus={doc} selectableText />
+    );
     expect(container.querySelector('iframe')).not.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });

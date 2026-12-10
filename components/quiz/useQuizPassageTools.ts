@@ -41,6 +41,7 @@ export function useQuizPassageTools(
     annotations: highlightsOn ? annotations : undefined,
     stimulusProps: {
       selectableText: session.allowStimulusQuotes === true || highlightsOn,
+      docAsPdf: highlightsOn,
       lineReader: session.allowLineReader === true,
     },
   };

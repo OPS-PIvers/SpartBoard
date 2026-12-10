@@ -21,6 +21,7 @@ import {
   updateDoc,
   writeBatch,
   increment,
+  serverTimestamp,
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
 
@@ -294,15 +295,28 @@ describe('one student paused (supportRun.pausedAt)', () => {
     await assertFails(
       updateDoc(resp(), {
         status: 'completed',
-        submittedAt: 5,
+        submittedAt: Date.now(),
         completedAttempts: increment(1),
       })
     );
   });
 
-  it('keeps answering for a classmate who is not paused', async () => {
+  it('keeps answering and finishing for a classmate who is not paused', async () => {
     await assertSucceeds(
       updateDoc(resp(OTHER_UID), { answers: [answer], status: 'in-progress' })
+    );
+    await assertSucceeds(
+      updateDoc(resp(OTHER_UID), {
+        status: 'completed',
+        submittedAt: Date.now(),
+        completedAttempts: increment(1),
+      })
+    );
+  });
+
+  it('still takes a raised hand while paused', async () => {
+    await assertSucceeds(
+      updateDoc(resp(), { handRaisedAt: serverTimestamp() })
     );
   });
 
