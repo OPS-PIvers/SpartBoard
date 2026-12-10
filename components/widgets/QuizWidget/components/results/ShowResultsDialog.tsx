@@ -21,6 +21,7 @@ import {
   type ResultsExpiryPreset,
 } from '@/utils/quizResultsVisibility';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -110,16 +111,17 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close"
             {...tourAttr('modal.close')}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-50"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       }
     >

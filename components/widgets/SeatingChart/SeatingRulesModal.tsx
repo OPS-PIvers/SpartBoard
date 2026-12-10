@@ -4,6 +4,7 @@ import type { SeatingChartRules } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SeatingRulesModalProps {
   widgetId: string;
@@ -84,19 +85,18 @@ export const SeatingRulesModal: React.FC<SeatingRulesModalProps> = ({
                   <span className="min-w-0">
                     {labelById.get(p.a)} and {labelById.get(p.b)}
                   </span>
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<X className="w-4 h-4" />}
+                    label={`Remove ${labelById.get(p.a)} and ${labelById.get(p.b)}`}
+                    size="xs"
+                    shape="rounded"
                     {...tourAttr(
                       'seating.rules-remove-pair',
                       widgetId,
                       'seating-chart'
                     )}
                     onClick={() => removePair(i)}
-                    className="p-1 rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                    aria-label={`Remove ${labelById.get(p.a)} and ${labelById.get(p.b)}`}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>
