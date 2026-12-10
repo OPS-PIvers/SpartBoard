@@ -1,6 +1,7 @@
 // Dev-only: writes mock student work onto a real assignment session, in the shapes the student app and its server write.
 import * as admin from '../firebaseAdmin';
 import { STUDENT_SUBCOLLECTION } from '../gradebook/gradeIndex';
+import { testMemberName } from '../testClassNames';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -15,7 +16,8 @@ export type FillKind =
   | 'guided-learning'
   | 'flashcards'
   | 'mini-app'
-  | 'writing';
+  | 'writing'
+  | 'activity-wall';
 
 /** One answer-key row; formats match `QuizQuestion.correctAnswer` for each type. */
 export interface FillKeyQuestion {
@@ -34,6 +36,8 @@ export interface FillStudent {
   classId: string;
   /** Period label the student app stamps from `classPeriodByClassId`. */
   classPeriod?: string;
+  /** First and last name, as the test class lists them. */
+  name?: string;
 }
 
 /** Where the run is, which decides the mix of work. */
@@ -48,6 +52,7 @@ const COLLECTION: Record<FillKind, string> = {
   flashcards: 'flashcard_sessions',
   'mini-app': 'mini_app_sessions',
   writing: 'writing_assignment_sessions',
+  'activity-wall': 'activity_wall_sessions',
 };
 
 const WRITTEN_ANSWERS = [
@@ -252,6 +257,26 @@ export function planWork(input: {
       ...(st.classPeriod ? { classPeriod: st.classPeriod } : {}),
     };
     const inProgress = state === 'progress';
+    if (kind === 'activity-wall') {
+      // A post is there or it isn't; the doc id stands in as the post id when it is written.
+      if (inProgress) continue;
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          activityId: session.activityId ?? '',
+          type: 'text',
+          content: WRITTEN_ANSWERS[Math.floor(r() * WRITTEN_ANSWERS.length)],
+          authorUid: st.uid,
+          isGuest: false,
+          participantLabel:
+            session.showNames === true && st.name ? st.name : 'Anonymous',
+          submittedAt: doneAt,
+          status: 'approved',
+        },
+      });
+      continue;
+    }
     if (kind === 'writing') {
       out.push(
         writingWork(
@@ -582,13 +607,16 @@ export async function sessionStudents(
       .get();
     const emails: unknown = snap.get('memberEmails');
     if (!Array.isArray(emails)) continue;
+    const names: unknown = snap.get('memberNames');
     const period = periods[classId];
     for (const e of emails) {
       if (typeof e !== 'string' || e.toLowerCase() === skipEmail) continue;
+      const name = testMemberName(names, e.toLowerCase());
       out.push({
         uid: uidFor(e.toLowerCase()),
         email: e.toLowerCase(),
         classId,
+        name: `${name.givenName} ${name.familyName}`.trim(),
         ...(typeof period === 'string' && period
           ? { classPeriod: period }
           : {}),
@@ -675,7 +703,10 @@ export async function fillSession(
   for (const w of plan) {
     const studentRef = docOf(w.uid);
     if (existing.has(studentRef.id)) continue;
-    batch.set(studentRef, w.data);
+    batch.set(
+      studentRef,
+      input.kind === 'activity-wall' ? { ...w.data, id: studentRef.id } : w.data
+    );
     for (const [path, child] of Object.entries(w.children ?? {})) {
       batch.set(
         studentRef.collection(path.split('/')[0]).doc(path.split('/')[1]),

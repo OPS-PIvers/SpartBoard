@@ -1,5 +1,7 @@
 // Pure builders for the dev Sample data: library items in their real shapes, and the sample class targets.
 import type {
+  ActivityWallAssignment,
+  ActivityWallLibraryEntry,
   ClassRoster,
   FlashcardAssignment,
   FlashcardSet,
@@ -25,6 +27,7 @@ import {
   EMPTY_ASSIGN_TARGETING_VALUE,
   type AssignTargetingValue,
 } from '@/utils/studentTargetRef';
+import { buildDefaultWall } from '@/utils/activityWallNormalize';
 
 export type SampleKind =
   | 'quiz'
@@ -32,7 +35,8 @@ export type SampleKind =
   | 'guided-learning'
   | 'flashcards'
   | 'mini-app'
-  | 'writing';
+  | 'writing'
+  | 'activity-wall';
 
 export interface SampleClass {
   slug: string;
@@ -459,6 +463,34 @@ export function toWritingAssignment(
     createdAt: now,
     updatedAt: now,
   };
+}
+
+/** A text wall that shows names, prompted by the item's one written question. */
+export function toActivityWall(
+  item: SampleItem,
+  id: string,
+  now: number
+): ActivityWallLibraryEntry {
+  return {
+    ...buildDefaultWall({ identificationMode: 'name' }),
+    id,
+    title: item.title,
+    prompt: item.questions[0]?.text ?? '',
+    showNames: true,
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/** Open walls on the sample classes. */
+export function openWallAssignments(
+  assignments: readonly ActivityWallAssignment[],
+  sampleRosterIds: ReadonlySet<string>
+): ActivityWallAssignment[] {
+  return assignments.filter(
+    (a) =>
+      a.status === 'active' && reachesSampleClass(a.rosterIds, sampleRosterIds)
+  );
 }
 
 export function openWritingRecords(

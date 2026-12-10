@@ -389,7 +389,8 @@ export interface DemoAssignment {
     | 'guided-learning'
     | 'flashcards'
     | 'mini-app'
-    | 'writing';
+    | 'writing'
+    | 'activity-wall';
   title: string;
   /** Due date in days from today. */
   due: number;
@@ -1202,6 +1203,20 @@ export const ASSIGNMENTS: DemoAssignment[] = [
       text: 'Pick one phase change you have seen at home. Explain what happens to the particles and the energy.',
       points: 8,
       target: 'LT4',
+    },
+  },
+  {
+    key: 'a21',
+    kind: 'activity-wall',
+    title: 'Where Do You See Density?',
+    due: 5,
+    category: 'practice',
+    counts: false,
+    live: 'active',
+    freeResponse: {
+      text: 'Post one place you see density at work outside of school.',
+      points: 1,
+      target: 'LT2',
     },
   },
 ];

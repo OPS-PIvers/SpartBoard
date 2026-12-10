@@ -5,6 +5,7 @@ import {
   openFlashcardChecks,
   openQuizAssignments,
   sampleTargeting,
+  toActivityWall,
   toFlashcardSet,
   toGuidedLearningSet,
   toMiniApp,
@@ -297,5 +298,38 @@ describe('toWritingAssignment', () => {
     );
     expect(w.prompt).toBe('Write a lab report.');
     expect(w.grading).toEqual({ mode: 'points', points: 10 });
+  });
+});
+
+describe('toActivityWall', () => {
+  it('makes a named text wall with the written question as its prompt', () => {
+    const wall = toActivityWall(
+      {
+        key: 'a21',
+        kind: 'activity-wall',
+        title: 'Density',
+        questions: [
+          {
+            id: 'a21-fr',
+            type: 'free-response',
+            text: 'Post one place.',
+            correctAnswer: '',
+            incorrectAnswers: [],
+            points: 1,
+            targets: [],
+          },
+        ],
+        attemptLimit: 1,
+        dueAt: 0,
+      },
+      'wall-1',
+      0
+    );
+    expect(wall).toMatchObject({
+      id: 'wall-1',
+      title: 'Density',
+      prompt: 'Post one place.',
+      showNames: true,
+    });
   });
 });

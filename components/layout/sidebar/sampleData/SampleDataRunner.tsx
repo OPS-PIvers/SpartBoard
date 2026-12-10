@@ -41,6 +41,10 @@ import { useWritingAssignmentLibrary } from '@/hooks/useWritingAssignmentLibrary
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
 import { buildWritingAssignSubmission } from '@/utils/writingAssign';
 import { submitWritingAssignment } from '@/components/widgets/Writing/writingAssignSubmit';
+import { useActivityWallLibrary } from '@/hooks/useActivityWallLibrary';
+import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
+import { assignWall } from '@/utils/activityWallAssign';
+import { writeSessionMirror } from '@/components/widgets/ActivityWall/hooks/useActivityWallSession';
 import {
   assignVideoActivity,
   DEFAULT_VIDEO_PLAYER_SETTINGS,
@@ -58,6 +62,7 @@ import {
   openFlashcardChecks,
   openGuidedLearningAssignments,
   openMiniAppAssignments,
+  openWallAssignments,
   openWritingRecords,
   openQuizAssignments,
   openVideoAssignments,
@@ -67,6 +72,7 @@ import {
   toFlashcardSet,
   toGuidedLearningSet,
   toMiniApp,
+  toActivityWall,
   toWritingAssignment,
   toQuizData,
   toVideoActivityData,
@@ -161,6 +167,8 @@ export const SampleDataRunner: React.FC<{
   const fcAssignments = useFlashcardAssignments(uid);
   const maSessions = useMiniAppSessionTeacher();
   const maAssignments = useMiniAppAssignments(uid);
+  const walls = useActivityWallLibrary(uid);
+  const wallAssignments = useActivityWallAssignments(uid);
   const writingLibrary = useWritingAssignmentLibrary(uid);
   const writingSessions = useWritingAssignmentSessions(uid);
   // No toast per sample app: the job reports once when it ends.
@@ -179,6 +187,7 @@ export const SampleDataRunner: React.FC<{
     fcAssignments,
     maAssignments,
     writingSessions,
+    wallAssignments,
   });
   useLayoutEffect(() => {
     live.current = {
@@ -189,6 +198,7 @@ export const SampleDataRunner: React.FC<{
       fcAssignments,
       maAssignments,
       writingSessions,
+      wallAssignments,
     };
   });
 
@@ -480,6 +490,32 @@ export const SampleDataRunner: React.FC<{
     };
   };
 
+  const assignWallItem = async (
+    item: SampleItem,
+    classes: ClassRoster[]
+  ): Promise<CreatedItem> => {
+    if (!uid) throw new Error('Not signed in.');
+    const entry = toActivityWall(item, crypto.randomUUID(), Date.now());
+    const plan = await assignWall({
+      uid,
+      entry,
+      mode: 'shared',
+      picked: classes,
+      existing: live.current.wallAssignments.assignments,
+      saveEntry: walls.saveActivity,
+      writeMirror: (e) => writeSessionMirror(uid, e),
+    });
+    const sessionId = plan.assignments[0]?.sessionId;
+    if (!sessionId) throw new Error('Activity Wall assign failed.');
+    return {
+      key: item.key,
+      kind: 'activity-wall',
+      sessionId,
+      libraryId: entry.id,
+      driveFileId: '',
+    };
+  };
+
   const pauseStudents = async (sessionId: string, keys: string[]) => {
     if (!canAccessFeature('student-pause')) return;
     for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
@@ -499,6 +535,7 @@ export const SampleDataRunner: React.FC<{
         flashcards: assignFlashcards,
         'mini-app': assignApp,
         writing: assignWriting,
+        'activity-wall': assignWallItem,
       }[item.kind];
       created.push(await assign(item, classes));
     }
@@ -532,7 +569,8 @@ export const SampleDataRunner: React.FC<{
         live.current.glAssignments.loading ||
         live.current.fcAssignments.loading ||
         live.current.maAssignments.loading ||
-        live.current.writingSessions.loading
+        live.current.writingSessions.loading ||
+        live.current.wallAssignments.loading
           ? null
           : true,
       LIST_WAIT_MS
@@ -609,6 +647,17 @@ export const SampleDataRunner: React.FC<{
       });
       if (res.written > 0) filled++;
     }
+    for (const a of openWallAssignments(
+      live.current.wallAssignments.assignments,
+      sampleIds
+    )) {
+      const res = await call<FillResponse>({
+        action: 'fill',
+        kind: 'activity-wall',
+        sessionId: a.sessionId,
+      });
+      if (res.written > 0) filled++;
+    }
     return { job: 'fill', filled };
   };
 
@@ -622,6 +671,8 @@ export const SampleDataRunner: React.FC<{
       else if (item.kind === 'flashcards') await fc.deleteSet(item.libraryId);
       else if (item.kind === 'writing')
         await writingLibrary.deleteAssignment(item.libraryId);
+      else if (item.kind === 'activity-wall')
+        await walls.deleteActivity(item.libraryId);
       else if (item.kind === 'mini-app' && uid) {
         await deleteDoc(doc(db, 'users', uid, 'miniapps', item.libraryId));
         await deleteDoc(doc(db, 'users', uid, 'mini_app_keys', item.libraryId));

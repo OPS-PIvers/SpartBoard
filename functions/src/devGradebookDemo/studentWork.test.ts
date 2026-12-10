@@ -246,6 +246,27 @@ describe('planWork', () => {
       );
   });
 
+  it('writes one approved Activity Wall post per posting student, named when the wall shows names', () => {
+    const work = planWork({
+      kind: 'activity-wall',
+      sessionId: 'aw1',
+      session: { activityId: 'wall-1', showNames: true },
+      key: [],
+      students: students.map((s) => ({ ...s, name: 'Ana Diaz' })),
+      teacherUid: 't1',
+      now: NOW,
+    });
+    expect(work.length).toBeGreaterThan(0);
+    for (const w of work) {
+      expect(w.data).toMatchObject({
+        activityId: 'wall-1',
+        authorUid: w.uid,
+        participantLabel: 'Ana Diaz',
+        status: 'approved',
+      });
+    }
+  });
+
   it('is the same every run', () => {
     expect(pickState('live', 'uid-3', 's1')).toBe(
       pickState('live', 'uid-3', 's1')
