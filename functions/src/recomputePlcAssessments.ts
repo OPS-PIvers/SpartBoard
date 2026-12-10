@@ -106,6 +106,34 @@ export function parseCompletedResponse(
   };
 }
 
+/** A live video response's answers cut to the first per question that the check callable recorded; untouched when none were recorded. */
+export function liveVideoResponseData(
+  data: Record<string, unknown>
+): Record<string, unknown> {
+  const checked = data.checkedAnswers;
+  if (typeof checked !== 'object' || checked === null) return data;
+  const first = new Set<string>();
+  const answers = Array.isArray(data.answers) ? data.answers : [];
+  return {
+    ...data,
+    answers: answers.filter((a: unknown) => {
+      const r = (typeof a === 'object' && a !== null ? a : {}) as Record<
+        string,
+        unknown
+      >;
+      const id = asString(r.questionId);
+      if (first.has(id)) return false;
+      first.add(id);
+      const rec = (checked as Record<string, unknown>)[id];
+      return (
+        typeof rec === 'object' &&
+        rec !== null &&
+        (rec as Record<string, unknown>).answer === r.answer
+      );
+    }),
+  };
+}
+
 /** VA marks minus any whose `answeredAt` no longer matches an answer, so a retake starts unmarked. */
 export function currentShortAnswerGrading(
   grading: unknown,
@@ -142,6 +170,7 @@ export function parseManualGrades(
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (key.includes('::') || typeof value !== 'object' || value === null)
       continue;
+    if ((value as Record<string, unknown>).excused === true) continue;
     const points = (value as Record<string, unknown>).pointsAwarded;
     if (typeof points !== 'number' || !Number.isFinite(points)) continue;
     const scores = (value as Record<string, unknown>).rubricScores;
@@ -496,20 +525,35 @@ export async function recomputeOnePlcAssessment(
     const assignmentData: Record<string, unknown> | undefined =
       assignmentSnap?.data();
     const keepClass = sessionClassPredicate(s);
+    // A board-paced video run scores only what the class was asked, on server-checked answers.
+    const live = isVideo && s.sessionMode === 'teacher';
+    const asked = new Set(
+      Array.isArray(
+        (s.live as Record<string, unknown> | undefined)?.askedQuestionIds
+      )
+        ? ((s.live as Record<string, unknown>).askedQuestionIds as unknown[])
+        : []
+    );
     const questionSnapshot = assignmentData?.questionSnapshot;
     sessions.push({
       id: sessionDoc.id,
       teacherUid,
       teacherName: teacherNames.get(teacherUid) ?? '',
-      publicQuestions: Array.isArray(s.publicQuestions)
+      publicQuestions: (Array.isArray(s.publicQuestions)
         ? s.publicQuestions
-        : [],
+        : []
+      ).filter(
+        (q: unknown) =>
+          !live || asked.has((q as Record<string, unknown> | null)?.id ?? '')
+      ),
       questionSnapshot: Array.isArray(questionSnapshot) ? questionSnapshot : [],
       // A class the teacher removed from the quiz leaves the team totals; its responses stay.
       responses: responsesSnap.docs
         .filter((d) => keepClass(d.data()))
         .map((d) => ({
-          ...parseCompletedResponse(d.data()),
+          ...parseCompletedResponse(
+            live ? liveVideoResponseData(d.data()) : d.data()
+          ),
           responseKey: calcAttemptKey(d.id, d.data()),
         })),
       scorePublishedAt:

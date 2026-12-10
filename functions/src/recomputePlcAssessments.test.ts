@@ -19,6 +19,7 @@ vi.mock('firebase-functions/logger', () => ({
 
 import {
   isSingleDocId,
+  liveVideoResponseData,
   parseCompletedResponse,
   parseLocalizedFibAnswers,
   parseServedLanguages,
@@ -258,6 +259,21 @@ describe('parseCompletedResponse manual grades', () => {
       parseCompletedResponse({ answers: [] }).manualGrades
     ).toBeUndefined();
   });
+  it('skips excused marks for quiz and video responses', () => {
+    const grading = {
+      q1: { pointsAwarded: 0, excused: true },
+      q2: { pointsAwarded: 1 },
+    };
+    expect(
+      parseCompletedResponse({ status: 'completed', answers: [], grading })
+        .manualGrades
+    ).toEqual({ q2: { pointsAwarded: 1, scoredCriterionIds: [] } });
+    expect(
+      parseCompletedResponse({ completedAt: 1, answers: [], grading })
+        .manualGrades
+    ).toEqual({ q2: { pointsAwarded: 1, scoredCriterionIds: [] } });
+  });
+
   it('drops a video short-answer mark left from an earlier attempt', () => {
     const parsed = parseCompletedResponse({
       answers: [
@@ -690,6 +706,131 @@ describe('recomputeOnePlcAssessment for a video activity', () => {
       graded: 0,
       pointsEarned: 0,
     });
+  });
+
+  it('grades video fill-in-the-blank without accents and quiz fill-in-the-blank with them', async () => {
+    const stub = seedVideo();
+    stub.store.set('synced_video_activities/grp-v', {
+      plcId: 'plc-1',
+      participants: { tA: { joinedAt: 1 } },
+      questions: [
+        { id: 'v2', type: 'FIB', text: 'Verb?', correctAnswer: 'está' },
+      ],
+    });
+    stub.store.set('video_activity_sessions/va-a/responses/r1', {
+      studentUid: 'stu-1',
+      completedAt: 1,
+      score: null,
+      answers: [{ questionId: 'v2', answer: 'esta', answeredAt: 1 }],
+    });
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-v');
+    const row = (
+      stub.get('plcs/plc-1/aggregates/grp-v')!.perQuestion as Array<
+        Record<string, unknown>
+      >
+    ).find((q) => q.questionId === 'v2');
+    expect(row).toMatchObject({ correct: 1 });
+  });
+
+  it('scores video choose-all partial credit as right picks minus wrong picks', async () => {
+    const stub = seedVideo();
+    stub.store.set('synced_video_activities/grp-v', {
+      plcId: 'plc-1',
+      participants: { tA: { joinedAt: 1 } },
+      questions: [
+        {
+          id: 'v4',
+          type: 'MA',
+          text: 'Pick',
+          correctAnswer: 'a|b',
+          incorrectAnswers: ['c', 'd'],
+          allowPartialCredit: true,
+          points: 4,
+        },
+      ],
+    });
+    stub.store.set('video_activity_sessions/va-a', {
+      ...stub.get('video_activity_sessions/va-a')!,
+      publicQuestions: [
+        { id: 'v4', type: 'MA', text: 'Pick', options: ['a', 'b', 'c', 'd'] },
+      ],
+    });
+    stub.store.set('video_activity_sessions/va-a/responses/r1', {
+      studentUid: 'stu-1',
+      completedAt: 1,
+      score: null,
+      answers: [{ questionId: 'v4', answer: 'a|c|d', answeredAt: 1 }],
+    });
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-v');
+    const row = (
+      stub.get('plcs/plc-1/aggregates/grp-v')!.perQuestion as Array<
+        Record<string, unknown>
+      >
+    ).find((q) => q.questionId === 'v4');
+    // (1 right - 2 wrong) / 2 floors at 0; the quiz rule would give partial credit.
+    expect(row).toMatchObject({ pointsEarned: 0, pointsPossible: 4 });
+    stub.store.set('video_activity_sessions/va-a/responses/r1', {
+      studentUid: 'stu-1',
+      completedAt: 1,
+      score: null,
+      answers: [{ questionId: 'v4', answer: 'a|b|c', answeredAt: 1 }],
+    });
+    stub.store.set('plcs/plc-1/assessments/grp-v', {
+      syncGroupId: 'grp-v',
+      kind: 'video-activity',
+      dirtyAt: 5,
+    });
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-v');
+    const again = (
+      stub.get('plcs/plc-1/aggregates/grp-v')!.perQuestion as Array<
+        Record<string, unknown>
+      >
+    ).find((q) => q.questionId === 'v4');
+    expect(again).toMatchObject({ pointsEarned: 2 });
+  });
+
+  it('scores a live run only on asked questions and server-checked answers', async () => {
+    const stub = seedVideo();
+    stub.store.set('video_activity_sessions/va-a', {
+      ...stub.get('video_activity_sessions/va-a')!,
+      sessionMode: 'teacher',
+      live: { askedQuestionIds: ['v1'] },
+    });
+    stub.store.set('video_activity_sessions/va-a/responses/r1', {
+      studentUid: 'stu-1',
+      completedAt: 1,
+      score: null,
+      answers: [
+        { questionId: 'v1', answer: 'St. Paul', answeredAt: 1 },
+        { questionId: 'v2', answer: 'gray', answeredAt: 2 },
+      ],
+      checkedAnswers: { v1: { answer: 'Duluth' }, v2: { answer: 'gray' } },
+    });
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-v');
+    const perQuestion = stub.get('plcs/plc-1/aggregates/grp-v')!
+      .perQuestion as Array<Record<string, unknown>>;
+    // v1's answer differs from the checked one, so it is not scored; v2 was never asked.
+    expect(perQuestion.find((q) => q.questionId === 'v1')).toMatchObject({
+      correct: 0,
+    });
+    expect(perQuestion.find((q) => q.questionId === 'v2')).toMatchObject({
+      servedCount: 0,
+      correct: 0,
+    });
+  });
+
+  it('cuts a live response to the first answer the server checked', () => {
+    const data = liveVideoResponseData({
+      answers: [
+        { questionId: 'a', answer: 'x' },
+        { questionId: 'a', answer: 'y' },
+        { questionId: 'b', answer: 'z' },
+      ],
+      checkedAnswers: { a: { answer: 'x' } },
+    });
+    expect(data.answers).toEqual([{ questionId: 'a', answer: 'x' }]);
+    const plain = { answers: [{ questionId: 'a', answer: 'x' }] };
+    expect(liveVideoResponseData(plain)).toBe(plain);
   });
 
   it('grades from the session key when the synced group has none', async () => {

@@ -1,6 +1,7 @@
 // Pure math for the PLC pooled-assessment aggregate (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §5.3).
 // Local mirrors of the root `types.ts` shapes; functions cannot import across the repo root.
 
+import { gradeVaPoints } from './videoActivityGrade';
 import {
   calcAnswerAccepted,
   calcModifiedNeedsAnswer,
@@ -90,6 +91,8 @@ export interface GroupQuestion {
   calcValues?: Record<string, number>;
   /** Set on a copy graded for an assignment using the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
+  /** Video activity question: graded with the video rules (accent-insensitive, own choose-all credit). */
+  video?: boolean;
 }
 
 function parseDok(raw: unknown): number | undefined {
@@ -628,7 +631,11 @@ export function resolveGroupQuestions(
   }
   const all = Array.from(questions.values());
   return va
-    ? all.map((q) => (q.type === 'SA' ? { ...q, type: 'free-response' } : q))
+    ? all.map((q) => ({
+        ...q,
+        video: true,
+        ...(q.type === 'SA' ? { type: 'free-response' } : {}),
+      }))
     : all;
 }
 
@@ -964,6 +971,24 @@ export function gradeGroupAnswer(
     };
   }
   const state: LocalGradeState = attempted ? 'scored' : 'not-attempted';
+  if (question.video) {
+    const graded = gradeVaPoints(
+      {
+        id: question.id,
+        type: question.type,
+        correctAnswer: question.correctAnswer,
+        acceptableVariants: question.alternateAnswers,
+      },
+      studentAnswer,
+      question.allowPartialCredit
+    );
+    return {
+      isCorrect: graded.isCorrect,
+      pointsEarned: graded.fraction * max,
+      pointsMax: max,
+      state,
+    };
+  }
   const correct = normalizeAnswer(question.correctAnswer);
   const given = normalizeAnswer(studentAnswer);
   const partial = question.allowPartialCredit;
