@@ -539,7 +539,12 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
             </button>
           );
         }
-        const names = namesOf(group);
+        const listNames = group.studentKeys
+          .map((k) => {
+            const row = rowByKey.get(k);
+            return row ? (row.listName ?? row.name) : undefined;
+          })
+          .filter((n): n is string => !!n);
         return (
           <div
             key={group.id}
@@ -561,7 +566,7 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
                   }
                 />
               </ModificationRow>
-              <StudentNameList names={names} className="text-xs" />
+              <StudentNameList names={listNames} className="text-xs" />
               {unresolvableCount > 0 && (
                 <p className="pt-1 text-xs text-slate-500">
                   {t(

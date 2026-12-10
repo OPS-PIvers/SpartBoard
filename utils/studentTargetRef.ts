@@ -11,6 +11,7 @@ import type {
 } from '@/types';
 import { isEmptyStudentOverride } from '@/utils/rosterDefaultOverrides';
 import { stableStringify } from '@/utils/stableStringify';
+import { lastFirst } from '@/utils/studentName';
 
 /** Default 'class'-mode value for `AssignTargetingSection` (spec §5 B3). */
 export interface AssignTargetingValue {
@@ -88,6 +89,8 @@ export interface ClassStudentRow {
   ref: StudentTargetRef;
   studentId: string;
   name: string;
+  /** "Last, First", for name lists. */
+  listName?: string;
   /** Sort key for the per-class list. */
   lastName: string;
   rosterId: string;
@@ -133,6 +136,7 @@ export function classStudentRows(
         ref,
         studentId: student.id,
         name: `${student.firstName} ${student.lastName}`.trim(),
+        listName: lastFirst(student),
         lastName: student.lastName ?? '',
         rosterId: roster.id,
         rosterName: roster.name,
