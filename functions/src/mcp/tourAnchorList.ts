@@ -23062,6 +23062,50 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-pause",
+    "label": "Pause button on a working student in the Quiz monitor roster",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "quiz-monitor-roster",
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-monitor.student-resume",
+    "label": "Resume button on a paused student in the Quiz monitor roster",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "quiz-monitor-roster",
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-monitor.student-delete-attempt",
     "label": "Delete attempt row in the Quiz monitor student menu; opens the attempts side menu",
     "scope": "widget type",

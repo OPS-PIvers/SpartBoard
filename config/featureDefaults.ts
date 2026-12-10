@@ -76,6 +76,7 @@ import {
   ListTodo,
   UserX,
   Trash2,
+  PauseCircle,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -2054,6 +2055,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Trash2,
     description:
       "Teachers delete one of a student's attempts from the monitor. Deleting the latest attempt brings back the one before it.",
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'student-pause': {
+    label: 'Pause one student',
+    icon: PauseCircle,
+    description:
+      "Teachers pause and resume one student from the Quiz monitor. The student's answers stay saved.",
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',

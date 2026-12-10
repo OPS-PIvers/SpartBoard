@@ -282,9 +282,29 @@ const QuizMonitorDev: React.FC<
   >
 > = (props) => {
   const [config, setConfig] = useState(makeQuizConfig);
+  const [pausedAt, setPausedAt] = useState<ReadonlyMap<string, number>>(
+    () => new Map()
+  );
+  const responses = props.responses.map((r) => {
+    const at = pausedAt.get(r._responseKey ?? r.studentUid);
+    return at === undefined
+      ? r
+      : { ...r, supportRun: { extraMs: 0, pausedAt: at } };
+  });
   return (
     <QuizLiveMonitor
       {...props}
+      responses={responses}
+      onPauseStudent={(key, paused) => {
+        const at = Date.now();
+        setPausedAt((cur) => {
+          const next = new Map(cur);
+          if (paused) next.set(key, at);
+          else next.delete(key);
+          return next;
+        });
+        return Promise.resolve();
+      }}
       config={config}
       onUpdateConfig={(updates) => setConfig((c) => ({ ...c, ...updates }))}
       assignmentSettings={
