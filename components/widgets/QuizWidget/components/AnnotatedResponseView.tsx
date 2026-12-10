@@ -37,7 +37,6 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Trash2, X } from 'lucide-react';
 import type { Rubric, WrittenAnswerAnnotation } from '@/types';
 import { RubricStrandChips, RubricStrandPills } from './RubricStrandChips';
 import { CopyTextButton } from './CopyTextButton';
@@ -54,15 +53,9 @@ import {
   renderAnnotatedSnapshot,
 } from '@/utils/writtenAnnotations';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { AnnotationPopover } from '@/components/common/annotations/AnnotationPopover';
 
 type Color = NonNullable<WrittenAnswerAnnotation['highlightColor']>;
-
-const COLORS: { id: Color; label: string; swatch: string }[] = [
-  { id: 'yellow', label: 'Yellow highlight', swatch: 'bg-amber-300' },
-  { id: 'green', label: 'Green highlight', swatch: 'bg-emerald-300' },
-  { id: 'pink', label: 'Pink highlight', swatch: 'bg-pink-300' },
-  { id: 'blue', label: 'Blue highlight', swatch: 'bg-sky-300' },
-];
 
 const preventEdit = (e: React.SyntheticEvent) => e.preventDefault();
 
@@ -484,6 +477,8 @@ const EditView: React.FC<EditProps> = ({
   // annotation when the teacher commits a color. Cleared when the
   // popover dismisses or after a successful commit.
   const [pendingComment, setPendingComment] = useState('');
+  // The highlight last opened by clicking it, which shows its saved note first.
+  const [openedFromMarkId, setOpenedFromMarkId] = useState<string | null>(null);
 
   // Same memoization split as ReadOnlyView: parse once per snapshot,
   // re-walk on annotation changes. Critical in edit mode because the
@@ -536,7 +531,7 @@ const EditView: React.FC<EditProps> = ({
 
   const handleMouseUp = useCallback(() => {
     if (!articleRef.current || !containerRef.current) return;
-    const selection = window.getSelection();
+    const selection = articleRef.current.ownerDocument.getSelection();
     if (!selection || selection.isCollapsed) return;
     const range = selection.getRangeAt(0);
     const offsets = getPlainTextOffsetFromRange(articleRef.current, range);
@@ -605,7 +600,9 @@ const EditView: React.FC<EditProps> = ({
       onActiveIdChange(id);
       setPendingSelection(null);
       setPendingComment('');
-      window.getSelection()?.removeAllRanges();
+      (articleRef.current?.ownerDocument ?? document)
+        .getSelection()
+        ?.removeAllRanges();
     },
     [
       pendingSelection,
@@ -619,10 +616,21 @@ const EditView: React.FC<EditProps> = ({
   );
 
   const closePopover = useCallback(() => {
+    // A note typed before a color is kept as a yellow highlight.
+    if (pendingSelection && pendingComment.trim()) {
+      commitPending({ color: 'yellow', criteria: singleStrandTags });
+    }
     setPendingSelection(null);
     setPendingComment('');
+    setOpenedFromMarkId(null);
     onActiveIdChange(null);
-  }, [onActiveIdChange]);
+  }, [
+    pendingSelection,
+    pendingComment,
+    commitPending,
+    singleStrandTags,
+    onActiveIdChange,
+  ]);
 
   // Dismiss the popover on Escape. Listener is scoped to the container
   // so an Escape pressed inside the grading sidebar (Points input,
@@ -663,16 +671,21 @@ const EditView: React.FC<EditProps> = ({
         if (!id || id === PREVIEW_ANNOTATION_ID) return;
         setPendingSelection(null);
         setPendingComment('');
+        setOpenedFromMarkId(id);
         onActiveIdChange(id);
         // Clear any selection so a stray mouseup doesn't immediately
         // open the pending-selection popover.
-        window.getSelection()?.removeAllRanges();
+        (articleRef.current?.ownerDocument ?? document)
+          .getSelection()
+          ?.removeAllRanges();
         return;
       }
       // Bare-text click — only dismiss if a popover is open and the
       // user isn't mid-selection.
       if (!activeId && !pendingSelection) return;
-      const sel = window.getSelection();
+      const sel = (
+        articleRef.current?.ownerDocument ?? document
+      ).getSelection();
       if (sel && !sel.isCollapsed) return;
       closePopover();
     },
@@ -873,6 +886,9 @@ const EditView: React.FC<EditProps> = ({
             });
           }}
           onDelete={deleteActive}
+          startInView={
+            popover.kind === 'active' && active?.id === openedFromMarkId
+          }
           onClose={closePopover}
         />
       )}
@@ -894,31 +910,11 @@ function clampPopoverX(x: number, containerWidth: number): number {
   );
 }
 
-/**
- * Editor popover for annotations. Two modes:
- *
- *  - **Pending** (`annotation === null`): renders for an in-progress text
- *    selection that hasn't been committed yet. No color is selected
- *    initially; clicking any color commits the highlight (carrying any
- *    text already typed into the textarea, via the parent's
- *    `pendingCommentDraft` / `onPendingCommentChange`). Delete is
- *    hidden.
- *  - **Active** (`annotation !== null`): renders for an existing
- *    annotation; current color is highlighted, comment textarea is
- *    hydrated, delete is available.
- *
- * Auto-focuses the textarea on mount; parent uses `key` to remount on
- * transitions so the internal draft resets cleanly. `role="group"`
- * communicates "non-modal inline editor" — no focus trap, document
- * under it is still interactive, parent scopes the Escape handler.
- *
- * Ctrl/Cmd+Enter inside the textarea dismisses the popover so the
- * teacher can rapid-fire highlights without reaching for the X.
- */
+/** Positions the shared annotation popover beside a selection or highlight in the grader. */
 const AnchoredAnnotationEditor: React.FC<{
   /** Existing annotation in edit mode; `null` in pending-selection mode. */
   annotation: WrittenAnswerAnnotation | null;
-  /** Parent-owned textarea state for pending mode (so it survives commit). */
+  /** Parent-owned note draft for pending mode (so it survives commit). */
   pendingCommentDraft?: string;
   onPendingCommentChange?: (v: string) => void;
   /** Plain text under the selection or highlight, for the copy button. */
@@ -926,19 +922,16 @@ const AnchoredAnnotationEditor: React.FC<{
   x: number;
   y: number;
   placement: 'below' | 'above';
-  /** Edit-mode only — committed comment writes pass through here. */
   onCommentChange: (v: string) => void;
   /** Color click. In pending mode this commits; in active mode it updates. */
   onColorChange: (c: Color) => void;
-  /** Effective rubric; the strand chip row is hidden without one. */
   rubric?: Rubric;
-  /** Tags a pending highlight will get on commit, shown pre-selected. */
   pendingStrandTags?: RubricStrandTag[];
-  /** Strand chip click. In pending mode this commits in yellow. */
   onToggleStrand: (criterionId: string) => void;
-  /** Edit-mode only. Not rendered in pending mode. */
   onDelete: () => void;
   onClose: () => void;
+  /** Opened by clicking the highlight: a saved note shows as text first. */
+  startInView?: boolean;
 }> = ({
   annotation,
   pendingCommentDraft,
@@ -954,121 +947,84 @@ const AnchoredAnnotationEditor: React.FC<{
   onToggleStrand,
   onDelete,
   onClose,
+  startInView = false,
 }) => {
-  const labelId = useId();
   const isPending = annotation === null;
-  // Edit-mode local draft. Pending mode uses the parent-owned draft via
-  // `pendingCommentDraft` so the value survives the commit transition
-  // (parent remounts this component with `key='pending' → key=<newId>`).
   const [editDraft, setEditDraft] = useState<string>(annotation?.comment ?? '');
-  const commentValue = isPending ? (pendingCommentDraft ?? '') : editDraft;
-  return (
-    <div
-      role="group"
-      aria-labelledby={labelId}
-      className={`absolute z-popover -translate-x-1/2 ${
-        placement === 'above' ? '-translate-y-full' : ''
-      } w-72 rounded-xl border border-violet-300 bg-white p-3 shadow-xl flex flex-col gap-2`}
-      style={{ left: x, top: y }}
-      // Block clicks inside the popover from bubbling to the article
-      // (which would close it via `handleArticleClick`).
-      onClick={(e) => e.stopPropagation()}
-      onMouseUp={(e) => e.stopPropagation()}
-    >
-      {/* Visible so typing here never reads as editing the response. */}
-      <span
-        id={labelId}
-        className="text-xxs font-bold uppercase tracking-wider text-violet-700"
-      >
-        {isPending ? 'Choose highlight color' : 'Edit annotation'}
-      </span>
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1">
-          {COLORS.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              aria-label={c.label}
-              title={c.label}
-              onClick={() => onColorChange(c.id)}
-              {...tourFieldAttr('quiz-grading.annotate-color', 'quiz', c.id)}
-              className={`w-5 h-5 rounded-full ${c.swatch} ${
-                !isPending && annotation.highlightColor === c.id
-                  ? 'ring-2 ring-violet-600'
-                  : 'ring-1 ring-slate-300 hover:ring-2 hover:ring-violet-400'
-              } transition`}
-            />
-          ))}
-        </div>
-        <div className="flex items-center gap-0.5">
-          <CopyTextButton
-            text={selectedText}
-            label={isPending ? 'Copy selected text' : 'Copy highlighted text'}
-            copiedLabel="Copied"
-            anchor={tourTypeAttr('quiz-grading.annotate-copy', 'quiz')}
-            className="p-1 rounded-sm text-slate-500 hover:bg-slate-200 transition-colors"
-            iconClassName="w-4 h-4"
-          />
-          {!isPending && (
-            <button
-              type="button"
-              aria-label="Delete annotation"
-              title="Delete"
-              onClick={onDelete}
-              {...tourTypeAttr('quiz-grading.annotate-delete', 'quiz')}
-              className="p-1 rounded-sm text-slate-500 hover:bg-brand-red-lighter/40 hover:text-brand-red-dark transition-colors"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
-          )}
-          <button
-            type="button"
-            aria-label="Close annotation editor"
-            title="Close"
-            onClick={onClose}
-            {...tourTypeAttr('quiz-grading.annotate-close', 'quiz')}
-            className="p-1 rounded-sm text-slate-500 hover:bg-slate-200 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-      <RubricStrandChips
-        rubric={rubric}
-        value={isPending ? pendingStrandTags : annotation.rubricCriteria}
-        onToggle={onToggleStrand}
-      />
-      <textarea
-        autoFocus
-        value={commentValue}
-        onChange={(e) => {
-          const next = e.target.value;
-          if (isPending) {
-            onPendingCommentChange?.(next);
-          } else {
-            setEditDraft(next);
-            onCommentChange(next);
-          }
-        }}
-        onKeyDown={(e) => {
-          // Ctrl/Cmd+Enter dismisses the popover so the teacher can
-          // rapid-fire highlights without reaching for the X.
-          if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-            e.preventDefault();
-            onClose();
-          }
-        }}
-        rows={3}
-        aria-label="Comment on this highlight"
-        {...tourTypeAttr('quiz-grading.annotate-comment', 'quiz')}
-        placeholder={
-          isPending
-            ? 'Margin comment (optional) — pick a color to commit'
-            : 'Margin comment (optional)'
+  // A saved note opens as plain text first, with Edit and Delete.
+  const [editing, setEditing] = useState(
+    () => !startInView || isPending || !annotation?.comment?.trim()
+  );
+  const shell = {
+    label: 'Edit annotation',
+    className: `absolute z-popover -translate-x-1/2 ${
+      placement === 'above' ? '-translate-y-full' : ''
+    }`,
+    style: { left: x, top: y },
+    rootProps: {
+      // Clicks inside must not reach the article, which would close the popover.
+      onClick: (e: React.MouseEvent) => e.stopPropagation(),
+      onMouseUp: (e: React.MouseEvent) => e.stopPropagation(),
+    },
+    anchors: {
+      color: (c: Color) =>
+        tourFieldAttr('quiz-grading.annotate-color', 'quiz', c),
+      note: tourTypeAttr('quiz-grading.annotate-comment', 'quiz'),
+      edit: tourTypeAttr('quiz-grading.annotate-edit', 'quiz'),
+      delete: tourTypeAttr('quiz-grading.annotate-delete', 'quiz'),
+      close: tourTypeAttr('quiz-grading.annotate-close', 'quiz'),
+    },
+  };
+  if (!editing && annotation) {
+    return (
+      <AnnotationPopover
+        {...shell}
+        view="note"
+        note={annotation.comment ?? ''}
+        beforeNote={
+          <RubricStrandPills tags={annotation.rubricCriteria} tone="light" />
         }
-        className="w-full px-2 py-1.5 bg-violet-50/60 border border-violet-200 rounded-sm text-sm text-slate-800 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-violet-400/40 focus:border-violet-400 resize-none"
+        onEdit={() => setEditing(true)}
+        onDelete={onDelete}
       />
-    </div>
+    );
+  }
+  return (
+    <AnnotationPopover
+      {...shell}
+      view="edit"
+      color={annotation?.highlightColor}
+      onColor={onColorChange}
+      note={isPending ? (pendingCommentDraft ?? '') : editDraft}
+      onNoteChange={(next) => {
+        if (isPending) {
+          onPendingCommentChange?.(next);
+        } else {
+          setEditDraft(next);
+          onCommentChange(next);
+        }
+      }}
+      autoFocusNote
+      onDelete={isPending ? undefined : onDelete}
+      onClose={onClose}
+      tools={
+        <CopyTextButton
+          text={selectedText}
+          label={isPending ? 'Copy selected text' : 'Copy highlighted text'}
+          copiedLabel="Copied"
+          anchor={tourTypeAttr('quiz-grading.annotate-copy', 'quiz')}
+          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
+          iconClassName="w-4 h-4"
+        />
+      }
+      beforeNote={
+        <RubricStrandChips
+          rubric={rubric}
+          value={isPending ? pendingStrandTags : annotation.rubricCriteria}
+          onToggle={onToggleStrand}
+        />
+      }
+    />
   );
 };
 

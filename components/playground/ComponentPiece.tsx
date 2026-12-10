@@ -66,6 +66,7 @@ import { ViewCountBadge } from '@/components/common/library/ViewCountBadge';
 import { ActionButton } from '@/components/common/sessionViews/ActionButton';
 import {
   StepNumberField,
+  StepSubRows,
   StepToggleRow,
 } from '@/components/common/library/assignStepper/QuizStepRows';
 import {
@@ -665,18 +666,22 @@ const RENDERERS: Record<
       onClick={() => set('active', !bool(p.active))}
     />
   ),
-  StepToggleRow: (p, set) => (
-    <div className="w-full">
+  StepToggleRow: (p, set) => {
+    const row = (
       <StepToggleRow
         label={str(p.label)}
         hint={str(p.hint) || undefined}
         checked={bool(p.checked)}
         onChange={(v) => set('checked', v)}
-        sub={bool(p.sub)}
         disabled={bool(p.disabled)}
       />
-    </div>
-  ),
+    );
+    return (
+      <div className="w-full">
+        {bool(p.sub) ? <StepSubRows>{row}</StepSubRows> : row}
+      </div>
+    );
+  },
   StepNumberField: (p, set) => (
     <StepNumberField
       value={num(p.value, 0)}

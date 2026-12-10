@@ -1,14 +1,12 @@
 import { Button } from '@/components/common/Button';
-import { IconButton } from '@/components/common/IconButton';
-import { TextAreaField } from '@/components/common/TextField';
+import { AnnotationPopover } from '@/components/common/annotations/AnnotationPopover';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Quote, StickyNote, Trash2 } from 'lucide-react';
+import { Quote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cleanQuoteText } from '@/utils/quizQuotes';
 import {
   ANNOTATE_ROOT_ATTR,
-  HIGHLIGHT_COLORS,
   NOTE_MAX_LENGTH,
   annotationAt,
   spansFromRange,
@@ -21,7 +19,7 @@ import type { StimulusAnnotations } from './useStimulusAnnotations';
 import { rangeForAnnotation } from './useStimulusHighlightPainter';
 
 const QUOTABLE_SELECTOR = '[data-stimulus-quotable="true"]';
-const POPOVER_GAP_PX = 8;
+const POPOVER_GAP_PX = 4;
 
 type Rect = { top: number; bottom: number; left: number; width: number };
 
@@ -34,14 +32,8 @@ type SelectionTarget = {
 
 type Mode =
   | { kind: 'selection'; target: SelectionTarget }
-  | { kind: 'existing'; id: string }
-  | { kind: 'note'; id: string };
-
-const SWATCH_CLS: Record<HighlightColor, string> = {
-  yellow: 'bg-yellow-300',
-  blue: 'bg-sky-300',
-  pink: 'bg-pink-300',
-};
+  | { kind: 'edit'; id: string; focus: boolean }
+  | { kind: 'view'; id: string };
 
 const toRect = (r: DOMRect): Rect => ({
   top: r.top,
@@ -91,7 +83,7 @@ function caretAt(x: number, y: number): { node: Node; offset: number } | null {
   return r ? { node: r.startContainer, offset: r.startOffset } : null;
 }
 
-/** Floating tools over text a student selects in a passage or PDF: highlight, note, and quote. */
+/** Highlight, note and quote tools over text a student selects in a stimulus. */
 export const StimulusSelectionToolbar: React.FC<{
   /** Present when the current question takes a written answer with passage quotes. */
   onQuote?: (quote: { stimulusId: string; text: string }) => void;
@@ -131,7 +123,12 @@ export const StimulusSelectionToolbar: React.FC<{
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const current = modeRef.current;
-        if (current?.kind === 'note') return;
+        // Typing a note never closes the tools.
+        if (
+          current?.kind !== 'selection' &&
+          panelRef.current?.contains(document.activeElement)
+        )
+          return;
         const target = readSelection(latest.current.highlightsOn);
         if (target) setMode({ kind: 'selection', target });
         else if (current?.kind === 'selection') setMode(null);
@@ -164,7 +161,12 @@ export const StimulusSelectionToolbar: React.FC<{
           const offset = textOffsetIn(root, caret.node, caret.offset);
           const hit = annotationAt(api.list, stimulusId, part, offset);
           if (hit) {
-            setMode({ kind: 'existing', id: hit.id });
+            setDraft(hit.note ?? '');
+            setMode(
+              hit.note
+                ? { kind: 'view', id: hit.id }
+                : { kind: 'edit', id: hit.id, focus: false }
+            );
             return;
           }
         }
@@ -201,7 +203,7 @@ export const StimulusSelectionToolbar: React.FC<{
     mode.kind === 'selection'
       ? undefined
       : annotations?.list.find((a) => a.id === mode.id);
-  if (mode.kind !== 'selection' && !annotation) return null;
+  if (mode.kind !== 'selection' && (!annotation || !annotations)) return null;
 
   let rect: Rect | null = null;
   if (mode.kind === 'selection') rect = mode.target.rect;
@@ -215,7 +217,8 @@ export const StimulusSelectionToolbar: React.FC<{
   const coarse =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse)').matches;
-  const panelHeight = Math.max(panelH, mode.kind === 'note' ? 210 : 52);
+  // The real height once measured; a guess only decides the side on first paint.
+  const panelHeight = panelH || (mode.kind === 'view' ? 120 : 160);
   const fitsAbove = rect.top - panelHeight - POPOVER_GAP_PX >= 8;
   const fitsBelow =
     rect.bottom + POPOVER_GAP_PX + panelHeight <= window.innerHeight - 8;
@@ -223,17 +226,27 @@ export const StimulusSelectionToolbar: React.FC<{
   const below = coarse
     ? fitsBelow || !fitsAbove
     : !fitsAbove && (fitsBelow || window.innerHeight - rect.bottom > rect.top);
-  const top = below
-    ? Math.min(
-        rect.bottom + POPOVER_GAP_PX,
-        window.innerHeight - panelHeight - 8
-      )
-    : rect.top - panelHeight - POPOVER_GAP_PX;
-  const half = mode.kind === 'note' ? 160 : 150;
+  const half = 144;
   const left = Math.min(
     Math.max(rect.left + rect.width / 2, half + 8),
     window.innerWidth - half - 8
   );
+  // Above pins the panel's bottom edge to the text, so its height never opens a gap.
+  const position: React.CSSProperties = below
+    ? {
+        left,
+        top: Math.max(
+          8,
+          Math.min(
+            rect.bottom + POPOVER_GAP_PX,
+            window.innerHeight - panelHeight - 8
+          )
+        ),
+      }
+    : {
+        left,
+        bottom: Math.max(8, window.innerHeight - rect.top + POPOVER_GAP_PX),
+      };
 
   // Keep the passage selection alive through a press on the tools.
   const holdSelection = {
@@ -248,6 +261,10 @@ export const StimulusSelectionToolbar: React.FC<{
     onPointerLeave: () => {
       pressingRef.current = false;
     },
+    // Every press ends in a click, so the hold never outlives a button.
+    onClick: () => {
+      pressingRef.current = false;
+    },
     onMouseDown: (e: React.MouseEvent) => {
       if ((e.target as HTMLElement).closest('textarea')) return;
       e.preventDefault();
@@ -259,187 +276,138 @@ export const StimulusSelectionToolbar: React.FC<{
     document.getSelection()?.removeAllRanges();
   };
 
-  const colorLabel = (c: HighlightColor) =>
-    ({
-      yellow: t('quizHighlights.yellow', 'Yellow highlight'),
-      blue: t('quizHighlights.blue', 'Blue highlight'),
-      pink: t('quizHighlights.pink', 'Pink highlight'),
-    })[c];
-
-  const openNote = (id: string | undefined, current = '') => {
-    if (!id) return;
-    setDraft(current);
-    setMode({ kind: 'note', id });
+  const anchors = {
+    color: () => tourAttr('student.quiz.highlight-color'),
+    note: tourAttr('student.quiz.highlight-note-field'),
+    edit: tourAttr('student.quiz.highlight-note'),
+    delete: tourAttr('student.quiz.highlight-remove'),
+    close: tourAttr('student.quiz.highlight-close'),
+  };
+  const shell = {
+    label: t('quizHighlights.tools', 'Stimulus tools'),
+    anchors,
+    className: 'fixed z-1000 -translate-x-1/2',
+    style: position,
+    rootProps: {
+      ...holdSelection,
+      'data-testid': 'stimulus-selection-toolbar',
+    } as React.HTMLAttributes<HTMLDivElement>,
+  };
+  const close = () => {
+    done();
+    setMode(null);
   };
 
-  const swatches = annotations &&
-    (mode.kind !== 'selection' || mode.target.spans.length > 0) && (
-      <div className="flex items-center gap-1.5">
-        {HIGHLIGHT_COLORS.map((c) => {
-          const active = annotation?.color === c;
-          return (
-            <button
-              {...tourAttr('student.quiz.highlight-color')}
-              key={c}
-              type="button"
-              aria-label={colorLabel(c)}
-              aria-pressed={active}
-              title={colorLabel(c)}
-              onClick={() => {
-                if (mode.kind === 'selection') {
-                  annotations.highlight(mode.target.spans, c);
-                  done();
-                  setMode(null);
-                } else if (annotation) {
-                  annotations.setColor(annotation.id, c);
-                }
-              }}
-              className={`relative touch-target-expand flex h-8 w-8 items-center justify-center rounded-full ring-1 ring-black/15 transition-transform enabled:active:scale-95 [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary ${SWATCH_CLS[c]}`}
-            >
-              {active && (
-                <Check className="h-4 w-4 text-slate-900" aria-hidden />
-              )}
-            </button>
-          );
-        })}
-      </div>
-    );
-
-  let body: React.ReactNode;
-  if (mode.kind === 'note' && annotation && annotations) {
-    body = (
-      <form
-        className="flex w-[300px] max-w-[calc(100vw-16px)] flex-col gap-2 p-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          annotations.setNote(annotation.id, draft);
-          setMode({ kind: 'existing', id: annotation.id });
+  if (mode.kind === 'view' && annotation && annotations) {
+    return createPortal(
+      <AnnotationPopover
+        {...shell}
+        panelRef={panelRef}
+        view="note"
+        note={annotation.note ?? ''}
+        onEdit={() => {
+          setDraft(annotation.note ?? '');
+          setMode({ kind: 'edit', id: annotation.id, focus: true });
         }}
-      >
-        <TextAreaField
-          anchor={tourAttr('student.quiz.highlight-note-field')}
-          label={t('quizHighlights.note', 'Note')}
-          labelHidden
-          placeholder={t('quizHighlights.notePlaceholder', 'Type a note')}
-          value={draft}
-          maxLength={NOTE_MAX_LENGTH}
-          rows={3}
-          autoFocus
-          onChange={setDraft}
-          resize="none"
-        />
-        <div className="flex justify-end gap-2">
-          <Button
-            {...tourAttr('student.quiz.highlight-note-cancel')}
-            variant="quiet"
-            size="sm"
-            textCase="sentence"
-            onClick={() => setMode({ kind: 'existing', id: annotation.id })}
-          >
-            {t('common.cancel', 'Cancel')}
-          </Button>
-          <Button
-            {...tourAttr('student.quiz.highlight-note-save')}
-            type="submit"
-            size="sm"
-            textCase="sentence"
-          >
-            {t('quizHighlights.saveNote', 'Save note')}
-          </Button>
-        </div>
-      </form>
-    );
-  } else {
-    const quoteTarget = mode.kind === 'selection' ? mode.target : undefined;
-    body = (
-      <div className="flex flex-col">
-        {annotation?.note && (
-          <p
-            data-testid="stimulus-highlight-note"
-            className="max-w-[300px] whitespace-pre-wrap break-words border-b border-slate-200 px-3 py-2 text-sm text-slate-800"
-          >
-            {annotation.note}
-          </p>
-        )}
-        <div className="flex items-center gap-2 px-2 py-1.5">
-          {swatches}
-          {annotations &&
-            (mode.kind !== 'selection' || mode.target.spans.length > 0) && (
-              <IconButton
-                {...tourAttr('student.quiz.highlight-note')}
-                icon={<StickyNote className="h-4 w-4" />}
-                label={
-                  annotation?.note
-                    ? t('quizHighlights.editNote', 'Edit note')
-                    : t('quizHighlights.addNote', 'Add note')
-                }
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  if (mode.kind === 'selection') {
-                    const id = annotations.highlight(
-                      mode.target.spans,
-                      'yellow'
-                    );
-                    done();
-                    openNote(id);
-                  } else if (annotation) {
-                    openNote(annotation.id, annotation.note);
-                  }
-                }}
-              />
-            )}
-          {annotation && annotations && (
-            <IconButton
-              {...tourAttr('student.quiz.highlight-remove')}
-              icon={<Trash2 className="h-4 w-4" />}
-              label={t('quizHighlights.remove', 'Remove highlight')}
-              variant="danger"
-              size="sm"
-              onClick={() => {
-                annotations.remove(annotation.id);
-                setMode(null);
-              }}
-            />
-          )}
-          {quoteTarget && onQuote && (
-            <Button
-              {...tourAttr('student.quiz.quote-selection')}
-              data-testid="stimulus-quote-button"
-              textCase="sentence"
-              shape="pill"
-              size="sm"
-              className="h-9 [-webkit-tap-highlight-color:transparent]"
-              onClick={() => {
-                done();
-                setMode(null);
-                onQuote({
-                  stimulusId: quoteTarget.stimulusId,
-                  text: quoteTarget.text,
-                });
-              }}
-            >
-              <Quote className="w-4 h-4" aria-hidden />
-              {t('quizQuotes.addToResponse', 'Add to response')}
-            </Button>
-          )}
-        </div>
-      </div>
+        onDelete={() => {
+          annotations.remove(annotation.id);
+          setMode(null);
+        }}
+      />,
+      document.body
     );
   }
 
-  return createPortal(
-    <div
-      ref={panelRef}
-      role="toolbar"
-      aria-label={t('quizHighlights.tools', 'Passage tools')}
-      data-testid="stimulus-selection-toolbar"
-      style={{ top, left }}
-      className="fixed z-1000 -translate-x-1/2 rounded-2xl bg-white text-slate-800 shadow-lg ring-1 ring-black/10"
-      {...holdSelection}
+  const canHighlight =
+    !!annotations &&
+    (mode.kind !== 'selection' || mode.target.spans.length > 0);
+  const quoteTarget = mode.kind === 'selection' ? mode.target : undefined;
+  const quoteButton = quoteTarget && onQuote && (
+    <Button
+      {...tourAttr('student.quiz.quote-selection')}
+      data-testid="stimulus-quote-button"
+      textCase="sentence"
+      size="sm"
+      variant="outline"
+      fullWidth
+      className="[-webkit-tap-highlight-color:transparent]"
+      icon={<Quote className="w-4 h-4" aria-hidden />}
+      onClick={() => {
+        close();
+        onQuote({
+          stimulusId: quoteTarget.stimulusId,
+          text: quoteTarget.text,
+        });
+      }}
     >
-      {body}
-    </div>,
+      {t('quizQuotes.addToResponse', 'Add to response')}
+    </Button>
+  );
+
+  // Quote only: no highlight tools on this text.
+  if (!canHighlight || !annotations) {
+    return createPortal(
+      <div
+        {...shell.rootProps}
+        ref={panelRef}
+        role="toolbar"
+        aria-label={shell.label}
+        style={position}
+        className="fixed z-1000 -translate-x-1/2 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/10"
+      >
+        {quoteButton}
+      </div>,
+      document.body
+    );
+  }
+
+  // A selection becomes a highlight on the first color or on starting a note.
+  const ensureHighlight = (color: HighlightColor): string | undefined => {
+    if (mode.kind !== 'selection') return annotation?.id;
+    const id = annotations.highlight(mode.target.spans, color);
+    done();
+    return id;
+  };
+
+  return createPortal(
+    <AnnotationPopover
+      {...shell}
+      panelRef={panelRef}
+      view="edit"
+      color={annotation?.color}
+      onColor={(c) => {
+        if (annotation) {
+          annotations.setColor(annotation.id, c);
+          return;
+        }
+        const id = ensureHighlight(c);
+        setDraft('');
+        if (id) setMode({ kind: 'edit', id, focus: false });
+      }}
+      note={mode.kind === 'selection' ? '' : draft}
+      noteMaxLength={NOTE_MAX_LENGTH}
+      autoFocusNote={mode.kind === 'edit' && mode.focus}
+      onNoteFocus={() => {
+        if (mode.kind !== 'selection') return;
+        const id = ensureHighlight('yellow');
+        setDraft('');
+        if (id) setMode({ kind: 'edit', id, focus: true });
+      }}
+      onNoteChange={(v) => {
+        setDraft(v);
+        if (annotation) annotations.setNote(annotation.id, v);
+      }}
+      onDelete={
+        annotation
+          ? () => {
+              annotations.remove(annotation.id);
+              setMode(null);
+            }
+          : undefined
+      }
+      onClose={close}
+      footer={quoteButton}
+    />,
     document.body
   );
 };

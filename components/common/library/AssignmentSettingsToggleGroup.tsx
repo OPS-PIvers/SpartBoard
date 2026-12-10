@@ -66,7 +66,7 @@ export const AttemptLimitRow: React.FC<AttemptLimitRowProps> = ({
   const infoId = useId();
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <span className="inline-flex items-center gap-1.5">
           <span
             className="text-sm font-bold text-brand-blue-dark"

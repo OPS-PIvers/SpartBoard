@@ -579,3 +579,32 @@ describe('attempt counts for the Courses tab', () => {
     });
   });
 });
+
+describe('questionOrderOf', () => {
+  it('sends ids and stimuli only, and shuffles only student-paced shuffled quizzes', async () => {
+    const { questionOrderOf } = await import('./caseload');
+    const order = questionOrderOf({
+      sessionMode: 'student',
+      shuffleQuestions: true,
+      sections: [{ id: 's1', questionIds: ['a'] }],
+      publicQuestions: [
+        { id: 'a', text: 'A', choices: ['x'], stimulusIds: ['p1'] },
+        { id: 'b', modifiedLevel2: { text: 'B2', stimulusIds: ['p2'] } },
+        { text: 'no id' },
+      ],
+    });
+    expect(order).toEqual({
+      questions: [
+        { id: 'a', stimulusIds: ['p1'] },
+        { id: 'b', modifiedLevel2: { stimulusIds: ['p2'] } },
+      ],
+      shuffle: true,
+      sections: [{ id: 's1', questionIds: ['a'] }],
+    });
+    expect(
+      questionOrderOf({ sessionMode: 'teacher', shuffleQuestions: true })
+        .shuffle
+    ).toBe(false);
+    expect(questionOrderOf({ sessionMode: 'student' }).shuffle).toBe(false);
+  });
+});

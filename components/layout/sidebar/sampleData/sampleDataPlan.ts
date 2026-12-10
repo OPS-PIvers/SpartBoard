@@ -1,0 +1,254 @@
+// Pure builders for the dev Sample data: library items in their real shapes, and the sample class targets.
+import type {
+  ClassRoster,
+  QuizAssignment,
+  QuizData,
+  QuizQuestion,
+  RosterGroup,
+  Student,
+  StudentOverride,
+  VideoActivityAssignment,
+  VideoActivityData,
+  VideoActivityQuestion,
+} from '@/types';
+import {
+  EMPTY_ASSIGN_TARGETING_VALUE,
+  type AssignTargetingValue,
+} from '@/utils/studentTargetRef';
+
+export type SampleKind = 'quiz' | 'video-activity';
+
+export interface SampleClass {
+  slug: string;
+  title: string;
+  students: { firstName: string; lastName: string; email: string }[];
+  teams?: { name: string; emails: string[] }[];
+  accommodations?: Record<string, StudentOverride>;
+}
+
+export interface SampleQuestion {
+  id: string;
+  type: 'MC' | 'free-response';
+  text: string;
+  correctAnswer: string;
+  incorrectAnswers: string[];
+  points: number;
+  targets: NonNullable<QuizQuestion['targets']>;
+  timestamp?: number;
+}
+
+export interface SampleItem {
+  key: string;
+  kind: SampleKind;
+  title: string;
+  questions: SampleQuestion[];
+  attemptLimit: number;
+  dueAt: number;
+  openAt?: number;
+  modifications?: boolean;
+  youtubeUrl?: string;
+}
+
+export interface CreatedItem {
+  key: string;
+  kind: SampleKind;
+  sessionId: string;
+  libraryId: string;
+  driveFileId: string;
+}
+
+/** One answer-key row the server answers from. */
+export interface FillKeyQuestion {
+  id: string;
+  type: string;
+  correctAnswer: string;
+  incorrectAnswers: string[];
+  points?: number;
+}
+
+/** Student teams and accommodations for a sample class, keyed by this roster's student ids. */
+export function rosterExtras(
+  cls: SampleClass,
+  students: readonly Pick<Student, 'id' | 'email'>[]
+): {
+  groups: RosterGroup[];
+  defaultOverridesByStudentId: Record<string, StudentOverride>;
+} {
+  const idByEmail = new Map(
+    students.flatMap((s) => (s.email ? [[s.email.toLowerCase(), s.id]] : []))
+  );
+  const ids = (emails: readonly string[]) =>
+    emails.flatMap((e) => idByEmail.get(e) ?? []);
+  return {
+    groups: (cls.teams ?? []).map((t) => ({
+      id: `${cls.slug}-${t.name.toLowerCase().replace(/\W+/g, '-')}`,
+      name: t.name,
+      studentIds: ids(t.emails),
+      inGroupMaker: true,
+    })),
+    defaultOverridesByStudentId: Object.fromEntries(
+      Object.entries(cls.accommodations ?? {}).flatMap(([email, o]) => {
+        const id = idByEmail.get(email);
+        return id ? [[id, o]] : [];
+      })
+    ),
+  };
+}
+
+/** Sample students a roster is still missing, numbered after the ones it has. */
+export function missingStudents(
+  cls: SampleClass,
+  existing: readonly Student[],
+  newId: () => string
+): Student[] {
+  const have = new Set(
+    existing.flatMap((s) => (s.email ? [s.email.toLowerCase()] : []))
+  );
+  return cls.students
+    .filter((s) => !have.has(s.email))
+    .map((s, i) => ({
+      id: newId(),
+      firstName: s.firstName,
+      lastName: s.lastName,
+      pin: String(existing.length + i + 1).padStart(2, '0'),
+      email: s.email,
+    }));
+}
+
+export function toQuizData(
+  item: SampleItem,
+  id: string,
+  now: number
+): QuizData {
+  return {
+    id,
+    title: item.title,
+    questions: item.questions.map((q): QuizQuestion => ({
+      id: q.id,
+      timeLimit: 0,
+      text: q.text,
+      type: q.type,
+      correctAnswer: q.correctAnswer,
+      incorrectAnswers: q.incorrectAnswers,
+      points: q.points,
+      targets: q.targets,
+    })),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function toVideoActivityData(
+  item: SampleItem,
+  id: string,
+  now: number
+): VideoActivityData {
+  return {
+    id,
+    title: item.title,
+    youtubeUrl: item.youtubeUrl ?? '',
+    questions: item.questions.map((q, i): VideoActivityQuestion => ({
+      id: q.id,
+      timeLimit: 0,
+      text: q.text,
+      type: q.type === 'free-response' ? 'SA' : 'MC',
+      correctAnswer: q.correctAnswer,
+      incorrectAnswers: q.incorrectAnswers,
+      points: q.points,
+      targets: q.targets,
+      timestamp: q.timestamp ?? 30 + i * 45,
+    })),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+/**
+ * The live sample quiz's modifications: each roster's standing accommodations,
+ * plus fewer answer choices for some students and fewer questions for one.
+ */
+export function sampleTargeting(
+  item: SampleItem,
+  rosters: readonly ClassRoster[]
+): AssignTargetingValue {
+  const base: AssignTargetingValue = {
+    ...EMPTY_ASSIGN_TARGETING_VALUE,
+    dueAt: item.dueAt,
+    ...(item.openAt ? { openAt: item.openAt } : {}),
+  };
+  if (!item.modifications) return base;
+  const overridesByKey: Record<string, StudentOverride> = {};
+  const mc = item.questions.filter((q) => q.type === 'MC');
+  for (const roster of rosters) {
+    const byId = new Map(roster.students.map((s) => [s.id, s]));
+    for (const [id, o] of Object.entries(
+      roster.defaultOverridesByStudentId ?? {}
+    )) {
+      const email = byId.get(id)?.email;
+      if (email) overridesByKey[`test:${email.toLowerCase()}`] = { ...o };
+    }
+    const plain = roster.students.filter(
+      (s) =>
+        s.email &&
+        !s.email.endsWith('@orono.k12.mn.us') &&
+        !roster.defaultOverridesByStudentId?.[s.id]
+    );
+    for (const s of plain.slice(0, 2)) {
+      overridesByKey[`test:${(s.email ?? '').toLowerCase()}`] = {
+        hiddenOptionIdsByQuestion: Object.fromEntries(
+          mc.map((q) => [q.id, q.incorrectAnswers.slice(0, 1)])
+        ),
+      };
+    }
+    const fewer = plain[2];
+    if (fewer?.email)
+      overridesByKey[`test:${fewer.email.toLowerCase()}`] = {
+        questionIds: mc.slice(0, Math.max(1, mc.length - 2)).map((q) => q.id),
+      };
+  }
+  return { ...base, overridesByKey };
+}
+
+/** True when an assignment reaches at least one sample class. */
+export function reachesSampleClass(
+  rosterIds: readonly string[] | undefined,
+  sampleRosterIds: ReadonlySet<string>
+): boolean {
+  return (rosterIds ?? []).some((id) => sampleRosterIds.has(id));
+}
+
+/** Open quiz assignments on the sample classes, still taking work. */
+export function openQuizAssignments(
+  assignments: readonly QuizAssignment[],
+  sampleRosterIds: ReadonlySet<string>
+): QuizAssignment[] {
+  return assignments.filter(
+    (a) =>
+      a.status !== 'inactive' &&
+      a.mode !== 'view-only' &&
+      reachesSampleClass(a.rosterIds, sampleRosterIds)
+  );
+}
+
+export function openVideoAssignments(
+  assignments: readonly VideoActivityAssignment[],
+  sampleRosterIds: ReadonlySet<string>
+): VideoActivityAssignment[] {
+  return assignments.filter(
+    (a) =>
+      a.status !== 'inactive' &&
+      a.mode !== 'view-only' &&
+      reachesSampleClass(a.rosterIds, sampleRosterIds)
+  );
+}
+
+/** A quiz's answer key, in the shape the server answers from. */
+export function quizKey(questions: readonly QuizQuestion[]): FillKeyQuestion[] {
+  return questions.map((q) => ({
+    id: q.id,
+    type: q.type,
+    correctAnswer: q.correctAnswer,
+    incorrectAnswers: q.incorrectAnswers,
+    points: q.points ?? 1,
+  }));
+}

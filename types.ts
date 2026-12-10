@@ -12546,6 +12546,10 @@ export type GlobalFeature =
   | 'delete-attempt'
   /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
   | 'student-pause'
+  /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */
+  | 'grade-from-monitor'
+  /** Assignment grader: Open in new window, for a second screen. */
+  | 'grader-pop-out'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */

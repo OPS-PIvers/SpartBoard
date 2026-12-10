@@ -5233,5 +5233,20 @@
     "hide": "Masquer les tentatives précédentes",
     "heading": "Ta dernière réponse",
     "copy": "Copier dans ma réponse"
+  },
+  "highlightNotes": {
+    "yellow": "Surlignage jaune",
+    "green": "Surlignage vert",
+    "pink": "Surlignage rose",
+    "blue": "Surlignage bleu",
+    "note": "Note",
+    "notePlaceholder": "Écris une note",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "deleteHighlight": "Supprimer le surlignage",
+    "close": "Fermer"
+  },
+  "quizHighlights": {
+    "tools": "Outils du texte"
   }
 }

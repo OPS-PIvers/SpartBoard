@@ -401,6 +401,7 @@ export const SessionView: React.FC<{
   showNames: boolean;
 }> = ({ view, state, showNames }) => {
   const [pageView, setPageView] = useState<AssignmentPageView>('students');
+  const [grading, setGrading] = useState(false);
   const pageViewsFor = (v: AssignmentPageView) => (
     <AssignmentPageViews
       view={v}
@@ -476,9 +477,21 @@ export const SessionView: React.FC<{
       state === 'paused' ? 'paused' : state === 'ended' ? 'ended' : 'active';
     const timed = state === 'timed';
     const paperCopies = state === 'paper-copies';
-    const written = state === 'ungraded-written';
-    const responses =
-      state === 'waiting'
+    const gradeOpen = state === 'grade-while-open';
+    const written = state === 'ungraded-written' || gradeOpen;
+    const responses = gradeOpen
+      ? makeWrittenQuizResponses().map((r, i) =>
+          i < 2
+            ? r
+            : {
+                ...r,
+                status: 'in-progress' as const,
+                completedAttempts: 0,
+                answers: r.answers.slice(0, 1),
+                grading: undefined,
+              }
+        )
+      : state === 'waiting'
         ? []
         : timed
           ? makeTimedQuizResponses()
@@ -549,20 +562,36 @@ export const SessionView: React.FC<{
             }
           : state === 'stop'
             ? makeStopQuizSession(status)
-            : written
-              ? makeQuizSession('ended')
-              : state === 'multi-class'
-                ? {
-                    ...makeQuizSession(status),
-                    periodNames: ['Period 1', 'Period 3'],
-                  }
-                : state === 'review'
-                  ? makeReviewSession(status)
-                  : state === 'retake'
-                    ? { ...makeQuizSession(status), attemptLimit: 3 }
-                    : makeQuizSession(status);
+            : gradeOpen
+              ? makeQuizSession('paused')
+              : written
+                ? makeQuizSession('ended')
+                : state === 'multi-class'
+                  ? {
+                      ...makeQuizSession(status),
+                      periodNames: ['Period 1', 'Period 3'],
+                    }
+                  : state === 'review'
+                    ? makeReviewSession(status)
+                    : state === 'retake'
+                      ? { ...makeQuizSession(status), attemptLimit: 3 }
+                      : makeQuizSession(status);
     // Same kind rule as QuizWidget, so a Quiz fixture never shows the Review monitor.
     const quizKind = getAssignmentWidgetKind(session) === 'quiz';
+    if (gradeOpen && grading)
+      return (
+        <QuizResults
+          quiz={makeWrittenQuizData()}
+          responses={responses}
+          config={makeQuizConfig()}
+          session={session}
+          onBack={() => undefined}
+          onSubmitStudent={noop}
+          studentResultsActions={HARNESS_RESULTS_ACTIONS}
+          openGraderOnEnter
+          onGraderClose={() => setGrading(false)}
+        />
+      );
     if (pageState && pageView === 'results')
       return (
         <QuizResults
@@ -580,6 +609,7 @@ export const SessionView: React.FC<{
     return (
       <QuizMonitorDev
         pageViews={pageState ? pageViewsFor('students') : undefined}
+        onGrade={gradeOpen ? () => setGrading(true) : undefined}
         session={{ ...session, rosterIds: ['roster-p3'] }}
         assessmentOnly={quizKind}
         hideLiveScoreboard={quizKind}

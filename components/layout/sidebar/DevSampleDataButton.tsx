@@ -1,138 +1,76 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { httpsCallable } from 'firebase/functions';
-import { ChevronDown, GraduationCap, Plus, Trash2 } from 'lucide-react';
-import { functions } from '@/config/firebase';
+import {
+  ChevronDown,
+  GraduationCap,
+  PencilLine,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
-import type { RosterGroup, Student, StudentOverride } from '@/types';
 import { isDevProject } from './DevSyncFromProdButton';
+import {
+  SampleDataRunner,
+  type SampleJob,
+  type SampleJobResult,
+} from './sampleData/SampleDataRunner';
 
-type DemoClass = {
-  slug: string;
-  title: string;
-  students: { firstName: string; lastName: string; email: string }[];
-  teams?: { name: string; emails: string[] }[];
-  accommodations?: Record<string, StudentOverride>;
-};
-type DemoRequest = { action: 'prepare' | 'seed' | 'remove' };
-type DemoResponse = {
-  classes?: DemoClass[];
-  assignments?: number;
-  rosterIds?: string[];
-};
+type Action = SampleJob;
 
-const callDemo = (action: DemoRequest['action']) =>
-  httpsCallable<DemoRequest, DemoResponse>(functions, 'gradebookDemoV1', {
-    timeout: 540_000,
-  })({ action }).then((r) => r.data);
-
-/** Student teams and accommodations for a demo class, keyed by this roster's student ids. */
-function rosterExtras(
-  cls: DemoClass,
-  students: readonly Pick<Student, 'id' | 'email'>[]
-): {
-  groups: RosterGroup[];
-  defaultOverridesByStudentId: Record<string, StudentOverride>;
-} {
-  const idByEmail = new Map(
-    students.flatMap((s) => (s.email ? [[s.email.toLowerCase(), s.id]] : []))
-  );
-  const ids = (emails: readonly string[]) =>
-    emails.flatMap((e) => idByEmail.get(e) ?? []);
-  return {
-    groups: (cls.teams ?? []).map((t) => ({
-      id: `${cls.slug}-${t.name.toLowerCase().replace(/\W+/g, '-')}`,
-      name: t.name,
-      studentIds: ids(t.emails),
-      inGroupMaker: true,
-    })),
-    defaultOverridesByStudentId: Object.fromEntries(
-      Object.entries(cls.accommodations ?? {}).flatMap(([email, o]) => {
-        const id = idByEmail.get(email);
-        return id ? [[id, o]] : [];
-      })
-    ),
-  };
-}
-
-type Action = 'seed' | 'remove';
-
-/** Dev-only sample classes, assignments and marks, shared by the Gradebook and Analysis pages. */
+/** Dev-only sample classes, assignments and student work, shared by the Gradebook and Analysis pages. */
 function useSampleData() {
   const { t } = useTranslation();
   const { isAdmin } = useAuth();
-  const { rosters, addRoster, updateRoster, deleteRoster, addToast } =
-    useDashboard();
+  const { addToast } = useDashboard();
   const [busy, setBusy] = useState<Action | null>(null);
 
-  const run = async (action: Action) => {
-    setBusy(action);
-    try {
-      if (action === 'seed') {
-        const { classes = [] } = await callDemo('prepare');
-        for (const cls of classes) {
-          const existing = rosters.find((r) => r.testClassId === cls.slug);
-          if (existing) {
-            // Classes added before teams and accommodations were part of the sample get them now.
-            const fresh =
-              !existing.groups?.length &&
-              !Object.keys(existing.defaultOverridesByStudentId ?? {}).length;
-            if (fresh && existing.students.length > 0)
-              await updateRoster(
-                existing.id,
-                rosterExtras(cls, existing.students)
-              );
-            continue;
-          }
-          const students: Student[] = cls.students.map((s, i) => ({
-            id: crypto.randomUUID(),
-            firstName: s.firstName,
-            lastName: s.lastName,
-            pin: String(i + 1).padStart(2, '0'),
-            email: s.email,
-          }));
-          await addRoster(
-            cls.title,
-            students,
-            { testClassId: cls.slug },
-            rosterExtras(cls, students)
-          );
-        }
-        await callDemo('seed');
-        addToast(
-          t('sidebar.sampleData.added', { defaultValue: 'Sample data added.' }),
-          'success'
-        );
-      } else {
-        const { rosterIds = [] } = await callDemo('remove');
-        for (const id of rosterIds) await deleteRoster(id);
-        addToast(
-          t('sidebar.sampleData.removed', {
-            defaultValue: 'Sample data removed.',
-          }),
-          'success'
-        );
-      }
-    } catch (err) {
-      console.error('[SampleData] failed', err);
+  const done = (result: SampleJobResult | Error) => {
+    setBusy(null);
+    if (result instanceof Error) {
       addToast(
         t('sidebar.sampleData.failed', {
           defaultValue: 'Sample data failed. Check the console.',
         }),
         'error'
       );
-    } finally {
-      setBusy(null);
+      return;
     }
+    if (result.job === 'seed')
+      addToast(
+        t('sidebar.sampleData.added', { defaultValue: 'Sample data added.' }),
+        'success'
+      );
+    else if (result.job === 'remove')
+      addToast(
+        t('sidebar.sampleData.removed', {
+          defaultValue: 'Sample data removed.',
+        }),
+        'success'
+      );
+    else
+      addToast(
+        result.filled
+          ? t('sidebar.sampleData.filled', {
+              count: result.filled,
+              defaultValue: 'Student work added to {{count}} assignment.',
+              defaultValue_other:
+                'Student work added to {{count}} assignments.',
+            })
+          : t('sidebar.sampleData.nothingToFill', {
+              defaultValue: 'No open assignments need student work.',
+            }),
+        'success'
+      );
   };
 
   return {
     available: isDevProject && isAdmin === true,
     busy,
-    run,
+    run: (action: Action) => setBusy(action),
+    runner: busy ? <SampleDataRunner job={busy} onDone={done} /> : null,
   };
 }
 
@@ -141,7 +79,7 @@ export const DevSampleDataButton: React.FC<{
   variant?: 'footer' | 'page';
 }> = ({ variant = 'footer' }) => {
   const { t } = useTranslation();
-  const { available, busy, run } = useSampleData();
+  const { available, busy, run, runner } = useSampleData();
   const [confirming, setConfirming] = useState(false);
 
   if (!available) return null;
@@ -151,11 +89,17 @@ export const DevSampleDataButton: React.FC<{
       ? t('sidebar.sampleData.adding', { defaultValue: 'Adding…' })
       : busy === 'remove'
         ? t('sidebar.sampleData.removing', { defaultValue: 'Removing…' })
-        : t('sidebar.sampleData.button', { defaultValue: 'Sample data' });
+        : busy === 'fill'
+          ? t('sidebar.sampleData.filling', { defaultValue: 'Filling in…' })
+          : t('sidebar.sampleData.button', { defaultValue: 'Sample data' });
   const choices: { action: Action | null; label: string }[] = [
     {
       action: 'seed',
       label: t('sidebar.sampleData.add', { defaultValue: 'Add' }),
+    },
+    {
+      action: 'fill',
+      label: t('sidebar.sampleData.fill', { defaultValue: 'Fill in work' }),
     },
     {
       action: 'remove',
@@ -165,11 +109,12 @@ export const DevSampleDataButton: React.FC<{
   ];
   const pick = (action: Action | null) => {
     setConfirming(false);
-    if (action) void run(action);
+    if (action) run(action);
   };
 
-  if (variant === 'page') {
-    return (
+  // The runner keeps one place in the tree, so switching views never restarts a job.
+  const body =
+    variant === 'page' ? (
       // no-tour-anchor: dev-site only tool
       <OverflowMenu
         ariaLabel={t('sidebar.sampleData.button', {
@@ -190,7 +135,15 @@ export const DevSampleDataButton: React.FC<{
             }),
             icon: Plus,
             disabled: busy !== null,
-            onClick: () => void run('seed'),
+            onClick: () => run('seed'),
+          },
+          {
+            label: t('sidebar.sampleData.fillMenu', {
+              defaultValue: 'Fill in student work',
+            }),
+            icon: PencilLine,
+            disabled: busy !== null,
+            onClick: () => run('fill'),
           },
           {
             label: t('sidebar.sampleData.removeMenu', {
@@ -199,15 +152,11 @@ export const DevSampleDataButton: React.FC<{
             icon: Trash2,
             destructive: true,
             disabled: busy !== null,
-            onClick: () => void run('remove'),
+            onClick: () => run('remove'),
           },
         ]}
       />
-    );
-  }
-
-  if (confirming) {
-    return (
+    ) : confirming ? (
       <div className="flex items-center gap-2">
         {choices.map((c) => (
           <TextLinkButton
@@ -223,20 +172,24 @@ export const DevSampleDataButton: React.FC<{
           </TextLinkButton>
         ))}
       </div>
+    ) : (
+      <TextLinkButton
+        anchor={undefined} // no-tour-anchor: dev-site only tool
+        size="xxs"
+        tone="brand"
+        underline
+        icon={GraduationCap}
+        disabled={busy !== null}
+        onClick={() => setConfirming(true)}
+      >
+        {label}
+      </TextLinkButton>
     );
-  }
 
   return (
-    <TextLinkButton
-      anchor={undefined} // no-tour-anchor: dev-site only tool
-      size="xxs"
-      tone="brand"
-      underline
-      icon={GraduationCap}
-      disabled={busy !== null}
-      onClick={() => setConfirming(true)}
-    >
-      {label}
-    </TextLinkButton>
+    <>
+      {runner}
+      {body}
+    </>
   );
 };

@@ -108,6 +108,8 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'absent-blocks-assignment',
   'delete-attempt',
   'student-pause',
+  'grade-from-monitor',
+  'grader-pop-out',
   'modification-levels',
   'checklist-face-edit',
   'support-staff',

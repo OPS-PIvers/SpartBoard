@@ -29,7 +29,6 @@ import {
   type QuestionGradeFn,
 } from '@/utils/quizQuestionStats';
 import type { StudentOutcome } from '@/utils/quizQuestionDrilldown';
-import { htmlToPlainText } from '@/utils/writtenAnnotations';
 import {
   formatRevealedAnswer,
   revealValueFor,
@@ -136,16 +135,6 @@ export interface StudentDrilldown {
 function isServed(response: QuizResponse, questionId: string): boolean {
   const served = response.servedQuestionIds;
   return !served || served.length === 0 || served.includes(questionId);
-}
-
-function readableAnswer(
-  question: QuizQuestion,
-  entry: Parameters<typeof formatQuizAnswerText>[1]
-): string {
-  const text = formatQuizAnswerText(question, entry);
-  return isFreeResponseType(question.type) && /<[a-z][\s\S]*>/i.test(text)
-    ? htmlToPlainText(text).trim()
-    : text;
 }
 
 const same = (a: string, b: string) =>
@@ -367,7 +356,7 @@ export function computeStudentDrilldown(
         options.showExtraAnswers &&
         entry &&
         (!entry.unresponded || entry.unresponded === 'passed')
-          ? readableAnswer(q, { ...entry, unresponded: undefined })
+          ? formatQuizAnswerText(q, { ...entry, unresponded: undefined })
           : '';
       lines.push({
         ...base,
@@ -384,7 +373,7 @@ export function computeStudentDrilldown(
         mark: 'excused',
         pointsEarned: 0,
         pointsMax: 0,
-        answerText: entry ? readableAnswer(q, entry) : '',
+        answerText: entry ? formatQuizAnswerText(q, entry) : '',
       });
       return;
     }
@@ -416,7 +405,7 @@ export function computeStudentDrilldown(
       ...(grade.autoPointsEarned !== undefined
         ? { autoPointsEarned: grade.autoPointsEarned }
         : {}),
-      answerText: readableAnswer(q, entry),
+      answerText: formatQuizAnswerText(q, entry),
     });
   });
 

@@ -2,7 +2,6 @@
 import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import React, { useContext } from 'react';
 import {
-  ChevronDown,
   LifeBuoy,
   ListChecks,
   ShieldCheck,
@@ -35,7 +34,7 @@ import {
 } from '@/components/common/library/assignStepper/modificationGroups';
 import { SupportsEditor } from '@/components/common/library/assignStepper/SupportsEditor';
 import { StepNumberField } from '@/components/common/library/assignStepper/QuizStepRows';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import { AccommodationLanguageSelect } from '@/components/common/library/assignStepper/AccommodationLanguageSelect';
 
 export interface StandingAccommodationRulesProps {
   override: StudentOverride;
@@ -44,8 +43,6 @@ export interface StandingAccommodationRulesProps {
   readAloudAvailable: boolean;
   speechToTextAvailable: boolean;
   onSharingChange?: (sharing: boolean) => void;
-  /** Marks each setting that differs from the class, and colors the group headings. */
-  emphasizeSet?: boolean;
   /** Shows one group without its heading, for a stepper step. */
   only?: 'Questions' | 'Time' | 'Help' | 'Focus';
 }
@@ -64,16 +61,7 @@ const HEADING_ICONS: Record<string, LucideIcon> = {
   Focus: ShieldCheck,
 };
 
-const Heading: React.FC<{ text: string; colored: boolean }> = ({
-  text,
-  colored,
-}) => {
-  if (!colored)
-    return (
-      <SectionLabel as="div" tone="faint" space="none" className="pb-0.5 pt-1">
-        {text}
-      </SectionLabel>
-    );
+const Heading: React.FC<{ text: string }> = ({ text }) => {
   const Icon = HEADING_ICONS[text];
   return (
     <div className="mb-1 flex items-center gap-2 pt-2 text-sm font-bold text-brand-blue-primary">
@@ -91,7 +79,6 @@ export const StandingAccommodationRules: React.FC<
   readAloudAvailable,
   speechToTextAvailable,
   onSharingChange,
-  emphasizeSet = false,
   only,
 }) => {
   const auth = useContext(AuthContext);
@@ -130,7 +117,7 @@ export const StandingAccommodationRules: React.FC<
     tabs: tabWarnings !== undefined,
     away: tabAway !== undefined,
   };
-  const em = (key: string) => emphasizeSet && isSet[key] === true;
+  const em = (key: string) => isSet[key] === true;
 
   const blocks: Array<{ heading: string; rows: React.ReactNode[] }> = [
     {
@@ -282,34 +269,13 @@ export const StandingAccommodationRules: React.FC<
         ),
         translationOn && languageOptions.length > 0 && (
           <ModificationRow key="lang" label="Language" emphasized={em('lang')}>
-            <span className="relative">
-              <select
-                value={override.language ?? ''}
-                onChange={(e) =>
-                  patch({ language: e.target.value || undefined })
-                }
-                aria-label="Language"
-                {...tourAttr('override-row.language')}
-                className={`h-8 w-44 rounded-lg border bg-white px-2.5 text-sm touch:h-11 ${
-                  emphasizeSet
-                    ? 'appearance-none border-brand-blue-primary/40 pr-8 font-semibold text-brand-blue-dark'
-                    : 'border-slate-300 text-slate-700'
-                }`}
-              >
-                <option value="">English</option>
-                {languageOptions.map((l) => (
-                  <option key={l.code} value={l.code}>
-                    {languageDisplayLabel(l.code)}
-                  </option>
-                ))}
-              </select>
-              {emphasizeSet && (
-                <ChevronDown
-                  className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-blue-primary"
-                  aria-hidden
-                />
-              )}
-            </span>
+            <AccommodationLanguageSelect
+              value={override.language}
+              onChange={(language) => patch({ language })}
+              languages={languageOptions.map((l) => l.code)}
+              emptyLabel="English"
+              anchor={tourAttr('override-row.language')}
+            />
           </ModificationRow>
         ),
         <SupportsEditor
@@ -461,7 +427,7 @@ export const StandingAccommodationRules: React.FC<
   ];
 
   const mark = (row: React.ReactNode) => {
-    if (!emphasizeSet || !React.isValidElement(row)) return row;
+    if (!React.isValidElement(row)) return row;
     const on = isSet[String(row.key)] === true;
     return (
       <div
@@ -480,7 +446,7 @@ export const StandingAccommodationRules: React.FC<
         if (rows.length === 0 || (only && block.heading !== only)) return null;
         return (
           <div key={block.heading} className="pt-2 first:pt-0">
-            {!only && <Heading text={block.heading} colored={emphasizeSet} />}
+            {!only && <Heading text={block.heading} />}
             <div className="divide-y divide-slate-100">{rows.map(mark)}</div>
           </div>
         );

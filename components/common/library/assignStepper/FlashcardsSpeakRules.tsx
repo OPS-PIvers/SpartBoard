@@ -6,13 +6,13 @@ import type {
   SpeakLanguage,
   SpeakPreset,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
 import { SPEAK_PRESET_IDS } from '@/config/pronunciationGroups';
 import {
   SPEAK_ATTEMPTS_MAX,
   SPEAK_ATTEMPTS_MIN,
 } from '@/config/flashcardsSpeakAdmin';
 import { tourAttr } from '@/config/tourAnchors';
+import { StepRow, StepToggleRow } from './QuizStepRows';
 import {
   applySpeakPreset,
   setSpeakStrict,
@@ -26,8 +26,6 @@ export interface FlashcardsSpeakRulesProps {
   placement?: 'speak-step' | 'check-step';
 }
 
-const ROW_CLASS = 'flex min-h-8 items-center justify-between gap-3';
-const LABEL_CLASS = 'text-sm font-bold text-brand-blue-dark';
 const SELECT_CLASS =
   'h-8 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
@@ -67,11 +65,11 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
   const exampleLabel = t('flashcards.speak.editor.example', 'Hear it button');
 
   return (
-    <div className="space-y-2">
-      <div className={ROW_CLASS}>
-        <label htmlFor={levelId} className={LABEL_CLASS}>
-          {t('flashcards.speak.editor.level', 'Level')}
-        </label>
+    <div className="space-y-1.5">
+      <StepRow
+        label={t('flashcards.speak.editor.level', 'Level')}
+        htmlFor={levelId}
+      >
         <select
           id={levelId}
           value={value.preset}
@@ -98,11 +96,11 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
             </option>
           ))}
         </select>
-      </div>
-      <div className={ROW_CLASS}>
-        <label htmlFor={attemptsId} className={LABEL_CLASS}>
-          {t('flashcards.speak.editor.attempts', 'Attempts per card')}
-        </label>
+      </StepRow>
+      <StepRow
+        label={t('flashcards.speak.editor.attempts', 'Attempts per card')}
+        htmlFor={attemptsId}
+      >
         <select
           id={attemptsId}
           value={value.attempts}
@@ -118,27 +116,19 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
             </option>
           ))}
         </select>
-      </div>
-      <div className={ROW_CLASS}>
-        <span className={LABEL_CLASS}>{strictLabel}</span>
-        <Toggle
-          size="sm"
-          label={strictLabel}
-          anchor={anchors.strict}
-          checked={value.strict}
-          onChange={(strict) => onChange(setSpeakStrict(value, strict))}
-        />
-      </div>
-      <div className={ROW_CLASS}>
-        <span className={LABEL_CLASS}>{exampleLabel}</span>
-        <Toggle
-          size="sm"
-          label={exampleLabel}
-          anchor={anchors.example}
-          checked={value.example}
-          onChange={(example) => onChange({ ...value, example })}
-        />
-      </div>
+      </StepRow>
+      <StepToggleRow
+        label={strictLabel}
+        anchor={anchors.strict}
+        checked={value.strict}
+        onChange={(strict) => onChange(setSpeakStrict(value, strict))}
+      />
+      <StepToggleRow
+        label={exampleLabel}
+        anchor={anchors.example}
+        checked={value.example}
+        onChange={(example) => onChange({ ...value, example })}
+      />
     </div>
   );
 };

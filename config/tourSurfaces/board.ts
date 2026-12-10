@@ -185,6 +185,8 @@ export const SURFACES: TourSurfaceMap = {
       'components/common/Modal.tsx',
       'components/common/EditorModalShell.tsx',
       'components/common/PenColorSwatches.tsx',
+      'components/common/PopOutToggleButton.tsx',
+      'components/common/PoppedOutNotice.tsx',
     ],
   },
   'board.shared-image-picker': {
@@ -286,6 +288,8 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.accommodations-start-hold':
         'caseload.tab:caseload#accommodations',
       'caseload.accommodations-scope': 'caseload.tab:caseload#accommodations',
+      'caseload.accommodations-class-settings':
+        'caseload.tab:caseload#accommodations',
       'caseload.accommodations-save': 'caseload.tab:caseload#accommodations',
       'caseload.accommodations-retry': 'caseload.tab:caseload#accommodations',
     },

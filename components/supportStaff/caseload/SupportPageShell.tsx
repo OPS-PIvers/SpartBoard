@@ -7,6 +7,7 @@ import {
   PageNavButton,
   PageNavRail,
   PageNavSeparator,
+  type PageNavStatus,
 } from '@/components/common/PageNavRail';
 import { CaseloadMessage } from './CaseloadMessage';
 
@@ -15,6 +16,8 @@ export interface SupportRailStudent {
   /** "Last, First". */
   name: string;
   hasNew: boolean;
+  /** What the student is doing now. */
+  status?: PageNavStatus;
 }
 
 export interface SupportTab<T extends string> {
@@ -206,6 +209,7 @@ export function SupportPageShell<T extends string>({
               anchor={anchors.student(i)}
               dot={s.hasNew}
               nowrapOnPhone={false}
+              status={s.status}
             />
           ))}
           {shown.length === 0 && (

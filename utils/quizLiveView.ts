@@ -94,9 +94,23 @@ export function studentQuestionOrder(
     : serveQuestionSubset(session.publicQuestions, override?.questionIds);
   if (session.sessionMode !== 'student' || session.shuffleQuestions !== true)
     return served;
+  return shuffleForStudent(served, response, session.sections);
+}
+
+/** A student's served questions in their device's shuffled order, sections kept together. */
+export function shuffleForStudent<
+  T extends Pick<
+    QuizPublicQuestion,
+    'id' | 'stimulusIds' | 'modifiedStimulusIds' | 'modifiedLevel2'
+  >,
+>(
+  served: readonly T[],
+  response: Pick<QuizResponse, 'studentUid' | 'completedAttempts'>,
+  sections: QuizSession['sections']
+): T[] {
   const seed = `${response.studentUid}:attempt-${response.completedAttempts ?? 0}`;
-  return session.sections?.length
-    ? shuffleWithinSections(served, session.sections, (items, key) =>
+  return sections?.length
+    ? shuffleWithinSections(served, sections, (items, key) =>
         shufflePublicQuestions(items, `${seed}:${key}`)
       )
     : shufflePublicQuestions(served, seed);

@@ -1,36 +1,56 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { isImeComposing } from '@/utils/imeComposing';
 import { Toggle } from '@/components/common/Toggle';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 
-export const StepRowLabel: React.FC<{ text: string; sub?: boolean }> = ({
-  text,
-  sub = false,
-}) => (
-  <span
-    className={
-      sub
-        ? 'min-w-0 text-sm font-medium text-slate-700'
-        : 'min-w-0 text-sm font-bold text-brand-blue-dark'
-    }
-  >
-    {text}
-  </span>
-);
+/** The one label style for every assign step row; nested rows show their parent through StepSubRows. */
+export const STEP_LABEL_CLASS =
+  'min-w-0 text-sm font-bold text-brand-blue-dark';
+const STEP_LABEL_UNAVAILABLE_CLASS = 'min-w-0 text-sm font-bold text-slate-400';
+
+export const StepRowLabel: React.FC<{
+  text: string;
+  htmlFor?: string;
+  unavailable?: boolean;
+}> = ({ text, htmlFor, unavailable = false }) => {
+  const className = unavailable
+    ? STEP_LABEL_UNAVAILABLE_CLASS
+    : STEP_LABEL_CLASS;
+  return htmlFor ? (
+    <label htmlFor={htmlFor} className={className}>
+      {text}
+    </label>
+  ) : (
+    <span className={className}>{text}</span>
+  );
+};
 
 export const StepRow: React.FC<{
   label: string;
-  sub?: boolean;
   hint?: string;
-  children: React.ReactNode;
-}> = ({ label, sub, hint, children }) => (
-  <div>
-    <div className="flex min-h-8 items-center justify-between gap-3">
-      <StepRowLabel text={label} sub={sub} />
+  hintId?: string;
+  /** Id of the control the label names, for a select or input. */
+  htmlFor?: string;
+  title?: string;
+  /** Greys the label for an option this item can't use. */
+  unavailable?: boolean;
+  /** Drops a wide control (a segmented choice) under the label when the row is narrow. */
+  wrap?: boolean;
+  children?: React.ReactNode;
+}> = ({ label, hint, hintId, htmlFor, title, unavailable, wrap, children }) => (
+  <div title={title}>
+    <div
+      className={`flex min-h-8 items-center justify-between gap-x-3 ${wrap ? 'flex-wrap gap-y-1' : ''}`}
+    >
+      <StepRowLabel text={label} htmlFor={htmlFor} unavailable={unavailable} />
       {children}
     </div>
-    {hint && <p className="pr-16 text-xxs text-slate-500">{hint}</p>}
+    {hint && (
+      <p id={hintId} className="pr-16 text-xxs text-slate-500">
+        {hint}
+      </p>
+    )}
   </div>
 );
 
@@ -38,28 +58,49 @@ export const StepToggleRow: React.FC<{
   label: string;
   checked: boolean;
   onChange: (next: boolean) => void;
-  sub?: boolean;
   disabled?: boolean;
+  unavailable?: boolean;
   hint?: string;
+  title?: string;
   /** Rendered left of the toggle (a number field while the setting is on). */
   field?: React.ReactNode;
   anchor?: TourAnchorAttrs;
-}> = ({ label, checked, onChange, sub, disabled, hint, field, anchor }) => (
-  <StepRow label={label} sub={sub} hint={hint}>
-    <span className="flex shrink-0 items-center gap-2">
-      {field}
-      <Toggle
-        checked={checked}
-        onChange={onChange}
-        size="sm"
-        showLabels
-        label={label}
-        disabled={disabled}
-        anchor={anchor}
-      />
-    </span>
-  </StepRow>
-);
+}> = ({
+  label,
+  checked,
+  onChange,
+  disabled,
+  unavailable,
+  hint,
+  title,
+  field,
+  anchor,
+}) => {
+  const hintId = useId();
+  return (
+    <StepRow
+      label={label}
+      hint={hint}
+      hintId={hintId}
+      title={title}
+      unavailable={unavailable}
+    >
+      <span className="flex shrink-0 items-center gap-2">
+        {field}
+        <Toggle
+          checked={checked}
+          onChange={onChange}
+          size="sm"
+          showLabels
+          label={label}
+          disabled={disabled}
+          anchor={anchor}
+          describedBy={hint ? hintId : undefined}
+        />
+      </span>
+    </StepRow>
+  );
+};
 
 /** Whole-number input that clamps and commits on blur or Enter. */
 export const StepNumberField: React.FC<{

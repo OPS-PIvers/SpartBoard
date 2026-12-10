@@ -12,6 +12,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
+import { inStudentOrder } from '@/utils/supportStaff/caseloadQuestionOrder';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { useCaseloadLive } from '@/hooks/supportStaff/useCaseload';
 import {
@@ -40,10 +41,16 @@ const QuizAnswers: React.FC<{ live: CaseloadRunLive }> = ({ live }) => {
   const lines = useMemo(
     () =>
       live.questions && response
-        ? computeStudentDrilldown(live.questions, response as QuizResponse)
-            .lines
+        ? computeStudentDrilldown(
+            inStudentOrder(
+              live.questions,
+              response as QuizResponse,
+              live.questionOrder
+            ),
+            response as QuizResponse
+          ).lines
         : [],
-    [live.questions, response]
+    [live.questions, live.questionOrder, response]
   );
   if (!live.questions)
     return (
@@ -216,10 +223,7 @@ const LiveRow: React.FC<{
           </span>
         )}
         {live.paused && (
-          <span
-            className="font-sans font-semibold text-amber-700"
-            style={small}
-          >
+          <span className="font-sans text-amber-800" style={small}>
             Paused
           </span>
         )}
@@ -238,11 +242,8 @@ const LiveRow: React.FC<{
         )}
         {live.waitingForStart && (
           <>
-            <span
-              className="font-sans font-semibold text-amber-700"
-              style={small}
-            >
-              Waiting for Start
+            <span className="font-sans text-amber-800" style={small}>
+              Waiting to start
             </span>
             <Button
               type="button"

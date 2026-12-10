@@ -4966,6 +4966,11 @@ export const TOUR_ANCHORS = {
     destructive: true,
     panel: true,
   },
+  'quiz-grading.annotate-edit': {
+    label: 'Edit on a saved annotation note in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.annotate-copy': {
     label: 'Copy selected or highlighted text in the Quiz grader',
     perWidgetType: true,
@@ -4977,7 +4982,7 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'quiz-grading.annotate-comment': {
-    label: 'Margin comment textarea in the Quiz grader',
+    label: 'Note box on an annotation in the Quiz grader',
     perWidgetType: true,
     panel: true,
   },
@@ -5649,6 +5654,10 @@ export const TOUR_ANCHORS = {
   },
   'quiz-monitor.menu-question-results': {
     label: 'Question results button in the Quiz monitor',
+    perWidget: true,
+  },
+  'quiz-monitor.grade': {
+    label: 'Grade button in the Quiz monitor',
     perWidget: true,
   },
   'quiz-monitor.menu-settings': {
@@ -10210,6 +10219,13 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'modal.close': { label: 'Close button in a dialog header', panel: true },
+  'modal.pop-out': {
+    label: 'Open in new window button in a dialog header',
+    panel: true,
+  },
+  'modal.popped-out-return': {
+    label: 'Move back here button left on the page by a popped-out dialog',
+  },
   'library-shell.tab': {
     label:
       'Library header tab: library (Library), active (In Progress), archive (Archive, Completed in Quiz), banks',
@@ -19106,6 +19122,10 @@ export const TOUR_ANCHORS = {
   'caseload.accommodations-scope': {
     label: "Applies to class picker for a student's accommodations on Caseload",
   },
+  'caseload.accommodations-class-settings': {
+    label:
+      "Class name that opens its own settings in a student's accommodations on Caseload",
+  },
   'caseload.accommodations-save': {
     label: "Save button for a student's accommodations on Caseload",
   },
@@ -20924,22 +20944,19 @@ export const TOUR_ANCHORS = {
     label: 'Quote button over selected passage text',
   },
   'student.quiz.highlight-color': {
-    label: 'Highlight color over selected passage text',
+    label: 'Highlight color over selected stimulus text',
   },
   'student.quiz.highlight-note': {
-    label: 'Add note or Edit note on a passage highlight',
+    label: 'Edit on a saved stimulus note',
   },
   'student.quiz.highlight-remove': {
-    label: 'Remove highlight on a passage highlight',
+    label: 'Delete on a stimulus highlight',
   },
   'student.quiz.highlight-note-field': {
-    label: 'Note box on a passage highlight',
+    label: 'Note box on a stimulus highlight',
   },
-  'student.quiz.highlight-note-cancel': {
-    label: 'Cancel in the passage note box',
-  },
-  'student.quiz.highlight-note-save': {
-    label: 'Save note in the passage note box',
+  'student.quiz.highlight-close': {
+    label: 'Close the stimulus highlight tools',
   },
   'student.quiz.line-reader': {
     label: 'Guide bar button on a stimulus',

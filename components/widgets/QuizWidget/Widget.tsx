@@ -69,6 +69,7 @@ import {
   type SharedBoardQuizPayload,
 } from '@/utils/sharedBoardItems';
 import { useAuth } from '@/context/useAuth';
+import { useGradeFromMonitor } from './useGradeFromMonitor';
 import { useDialog } from '@/context/useDialog';
 import { useQuiz, SyncedQuizVersionConflictError } from '@/hooks/useQuiz';
 import { useBankSources, type BankSource } from '@/hooks/useBankSources';
@@ -1009,6 +1010,9 @@ const TeacherQuizWidget: React.FC<{
   // `responses` — guarantees aggregate stats recompute after a mid-view
   // submission delete even if the upstream snapshot state lagged.
   const [resultsEnterToken, setResultsEnterToken] = useState(0);
+  const gradeFlow = useGradeFromMonitor(config.view, isReview, (view) =>
+    updateWidget(widget.id, { config: { ...config, view } })
+  );
   const [prevView, setPrevView] = useState(config.view);
   if (config.view !== prevView) {
     setPrevView(config.view);
@@ -3740,6 +3744,7 @@ const TeacherQuizWidget: React.FC<{
           config={config}
           onBack={backToLibrary}
           pageViews={pageViews('results')}
+          {...gradeFlow.results}
           tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
           session={liveSession}
           paperRosterIds={paperRosterIds}
@@ -4049,6 +4054,7 @@ const TeacherQuizWidget: React.FC<{
           onAllowAnyBrowser={allowAnyBrowserForStudent}
           onRevealAnswer={revealAnswer}
           onHideAnswer={hideAnswer}
+          {...gradeFlow.monitor(loadedQuizData)}
           onBack={() => {
             // Navigate back to the In Progress tab without ending the quiz.
             // The assignment stays active/paused — students are unaffected.

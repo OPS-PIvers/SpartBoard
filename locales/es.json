@@ -5234,5 +5234,20 @@
     "hide": "Ocultar intentos anteriores",
     "heading": "Tu última respuesta",
     "copy": "Copiar a mi respuesta"
+  },
+  "highlightNotes": {
+    "yellow": "Resaltado amarillo",
+    "green": "Resaltado verde",
+    "pink": "Resaltado rosa",
+    "blue": "Resaltado azul",
+    "note": "Nota",
+    "notePlaceholder": "Escribe una nota",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "deleteHighlight": "Eliminar resaltado",
+    "close": "Cerrar"
+  },
+  "quizHighlights": {
+    "tools": "Herramientas del texto"
   }
 }

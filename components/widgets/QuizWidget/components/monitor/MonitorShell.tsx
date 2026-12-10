@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import {
   BarChart3,
+  PenLine,
   Eye,
   EyeOff,
   Hash,
@@ -199,6 +200,8 @@ export interface QuizLiveMonitorProps {
   onPrintPaperCopy?: (seat: PrintSeat) => void;
   onRevealAnswer?: (questionId: string, correctAnswer: string) => Promise<void>;
   onHideAnswer?: (questionId: string) => Promise<void>;
+  /** Opens the shared grader while the assignment is still open (flag `grade-from-monitor`). */
+  onGrade?: () => void;
   /** Navigate back to the manager view without ending the quiz. */
   onBack?: () => void;
   /** Hide the scoreboard-sync setting (contexts with no board behind). */
@@ -312,6 +315,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     onPrintPaperCopy,
     onRevealAnswer,
     onHideAnswer,
+    onGrade,
     onBack,
     hideLiveScoreboard = false,
     liveScoreboardLink,
@@ -2018,6 +2022,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   tourType
                 )}
                 onClick={() => setScreen({ name: 'code' })}
+              />
+            )}
+            {onGrade && (
+              <FooterNavButton
+                icon={PenLine}
+                label="Grade"
+                tour={tourAttr('quiz-monitor.grade', widgetId, tourType)}
+                onClick={onGrade}
               />
             )}
             <FooterNavButton

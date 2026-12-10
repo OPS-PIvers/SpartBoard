@@ -2,6 +2,7 @@ import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import {
   buildResultsSheetData,
   formatExportPoints,
+  formatQuizAnswerPlain,
   formatQuizAnswerText,
   headersHaveAnswerColumns,
   type ExportableQuestion,
@@ -745,6 +746,36 @@ describe('formatQuizAnswerText', () => {
         }
       )
     ).toBe('[audio]');
+  });
+
+  it('exports a typed rich-text answer as plain text, with no HTML or entities', () => {
+    expect(
+      formatQuizAnswerText(
+        { type: 'free-response' },
+        { answer: 'Here is my response.&nbsp;' }
+      )
+    ).toBe('Here is my response.');
+    expect(
+      formatQuizAnswerText(
+        { type: 'free-response' },
+        {
+          answer:
+            '<p>Salt &amp; pepper&nbsp;is &lt;fine&gt;</p><ul><li>one</li><li>two</li></ul>',
+        }
+      )
+    ).toBe('Salt & pepper is <fine>\n• one\n• two');
+    expect(
+      formatQuizAnswerPlain(
+        { type: 'free-response' },
+        { answer: '<p>Solve&nbsp;⟦x+1⟧</p>' }
+      )
+    ).toBe('Solve x+1');
+  });
+
+  it('leaves choice answers with an ampersand or angle bracket as written', () => {
+    expect(
+      formatQuizAnswerText({ type: 'MC' }, { answer: 'a <b> & c&amp;' })
+    ).toBe('a <b> & c&amp;');
   });
 
   it('exports a handwritten transcript without the crop, and marks pending', () => {

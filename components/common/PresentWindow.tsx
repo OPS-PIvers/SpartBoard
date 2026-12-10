@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useBlockReload } from '@/utils/reloadBlockers';
+import { cloneStyles } from './usePopOutWindow';
 
 interface PresentWindowProps {
   /** Popup document title. */
@@ -12,14 +13,6 @@ interface PresentWindowProps {
   /** Receives the popup window so the teacher panel can drive its media. */
   onWindowReady?: (win: Window | null) => void;
   children: React.ReactNode;
-}
-
-// The popup has no bundler, so the parent document's styles are cloned in.
-function cloneStyles(target: Document): void {
-  if (target === document) return;
-  document
-    .querySelectorAll('link[rel="stylesheet"], style')
-    .forEach((node) => target.head.appendChild(node.cloneNode(true)));
 }
 
 /**
