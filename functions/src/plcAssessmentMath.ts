@@ -975,7 +975,7 @@ export function gradeGroupAnswer(
     const graded = gradeVaPoints(
       {
         id: question.id,
-        type: question.type,
+        type: question.type || 'MC',
         correctAnswer: question.correctAnswer,
         acceptableVariants: question.alternateAnswers,
       },
@@ -1408,7 +1408,10 @@ export function computeAssessmentAggregate(
       });
       // An ungraded answer leaves earned and possible until graded; nothing graded yet sits out.
       const gradable =
-        !unmapped && !total.noKey && !(total.awaiting && total.gradedMax === 0);
+        !unmapped &&
+        !total.noKey &&
+        !(total.awaiting && total.gradedMax === 0) &&
+        !(input.kind === 'video-activity' && servedSet.size === 0);
       const earned = total.earned;
       const max = total.gradedMax;
       const scoredGrades = new Map<string, LocalGrade>();

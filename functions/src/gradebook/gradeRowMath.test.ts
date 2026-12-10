@@ -190,6 +190,27 @@ describe('scoreQuizResponse', () => {
     });
   });
 
+  it('keeps a written answer awaiting when its mark is excused', () => {
+    const r = scoreQuizResponse(
+      {},
+      {
+        status: 'completed',
+        studentUid: 's1',
+        answers,
+        grading: Object.fromEntries(
+          answers.map((a) => [
+            a.questionId,
+            { pointsAwarded: 0, excused: true },
+          ])
+        ),
+        completedAttempts: 1,
+        submittedAt: 5,
+      },
+      quizCtx()
+    );
+    expect(r).toMatchObject({ state: 'awaiting-grade', rawPct: null });
+  });
+
   it('computes live with manual grades and records target evidence', () => {
     const r = scoreQuizResponse(
       {},

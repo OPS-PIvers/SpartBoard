@@ -819,6 +819,48 @@ describe('recomputeOnePlcAssessment for a video activity', () => {
     });
   });
 
+  it('grades a typeless video question as multiple choice', async () => {
+    const stub = seedVideo();
+    stub.store.set('synced_video_activities/grp-v', {
+      plcId: 'plc-1',
+      participants: { tA: { joinedAt: 1 } },
+      questions: [{ id: 'v1', text: 'Capital?', correctAnswer: 'St. Paul' }],
+    });
+    stub.store.set('video_activity_sessions/va-a/responses/r1', {
+      studentUid: 'stu-1',
+      completedAt: 1,
+      score: null,
+      answers: [{ questionId: 'v1', answer: 'St. Paul', answeredAt: 1 }],
+    });
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-v');
+    const row = (
+      stub.get('plcs/plc-1/aggregates/grp-v')!.perQuestion as Array<
+        Record<string, unknown>
+      >
+    ).find((q) => q.questionId === 'v1');
+    expect(row).toMatchObject({ correct: 1 });
+  });
+
+  it('leaves a live response with no asked questions out of the averages', async () => {
+    const stub = seedVideo();
+    stub.store.set('video_activity_sessions/va-a', {
+      ...stub.get('video_activity_sessions/va-a')!,
+      sessionMode: 'teacher',
+      live: { askedQuestionIds: [] },
+    });
+    stub.store.set('video_activity_sessions/va-a/responses/r1', {
+      studentUid: 'stu-1',
+      completedAt: 1,
+      score: null,
+      answers: [],
+    });
+    await recomputeOnePlcAssessment(stub.db as unknown as Db, 'plc-1', 'grp-v');
+    expect(stub.get('plcs/plc-1/aggregates/grp-v')).toMatchObject({
+      studentCount: 1,
+      scoredStudentCount: 0,
+    });
+  });
+
   it('cuts a live response to the first answer the server checked', () => {
     const data = liveVideoResponseData({
       answers: [
