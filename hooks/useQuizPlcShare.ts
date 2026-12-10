@@ -364,7 +364,8 @@ export const useQuizPlcShare = ({
     shareTargetCount === 0
       ? null
       : shareTargetCount === 1
-        ? [...shareWithPlcTargets, ...shareWithPlcBankTargets][0].title
+        ? [...shareWithPlcTargets, ...shareWithPlcBankTargets][0].title ||
+          'Untitled'
         : `${shareTargetCount} ${shareTargetNoun(shareWithPlcTargets.length, shareWithPlcBankTargets.length)}`;
 
   // Whole-folder Share with PLC reuses the per-item quiz and bank paths.
