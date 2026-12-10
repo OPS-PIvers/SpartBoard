@@ -75,6 +75,7 @@ import {
   type SaveComponentResult,
 } from './SaveComponentButton';
 import { IconSearch } from './IconSearch';
+import { withNewText } from './pieceHelpers';
 import { pieceLabel, SHAPE_LABEL } from './pieceStyle';
 import { DEFAULT_SHAPE_THICKNESS, isStrokeShape } from './shapeGeometry';
 import { SHAPE_DIRECTIONS, SHAPE_KINDS } from '@/types/sketch';
@@ -82,7 +83,6 @@ import { SHAPE_DIRECTIONS, SHAPE_KINDS } from '@/types/sketch';
 interface Props {
   sketch: Sketch;
   selection: Selection;
-  focusTextSignal: number;
   commit: (fn: (s: Sketch) => Sketch) => void;
   onDelete: () => void;
   onDuplicate: () => void;
@@ -511,7 +511,7 @@ const PieceRow: React.FC<{
   piece: SketchPiece;
   props: Props;
 }> = ({ sketch, piece, props }) => {
-  const { commit, onDelete, onDuplicate, onAlign, focusTextSignal } = props;
+  const { commit, onDelete, onDuplicate, onAlign } = props;
   const [iconOpen, setIconOpen] = useState(false);
   const parent = piece.parentId
     ? sketch.pieces.find((p) => p.id === piece.parentId)
@@ -553,7 +553,6 @@ const PieceRow: React.FC<{
         anchor={tourAttr('playground.piece-settings')}
         icon={Settings2}
         width={320}
-        openSignal={piece.kind === 'text' ? focusTextSignal : 0}
       >
         <div className="flex flex-col gap-3">
           <label className="flex flex-col gap-1">
@@ -576,22 +575,14 @@ const PieceRow: React.FC<{
               <textarea
                 {...tourAttr('playground.piece-text')}
                 aria-label="Text"
-                autoFocus={focusTextSignal > 0}
                 key={piece.text}
                 defaultValue={piece.text}
                 rows={3}
                 onBlur={(e) => {
                   if (e.target.value !== piece.text)
-                    set((p) => {
-                      if (p.kind !== 'text') return p;
-                      // Edited words drop the copied runs.
-                      const { runs: _runs, ...rest } = p;
-                      return {
-                        ...rest,
-                        text: e.target.value,
-                        copy: { source: 'new' },
-                      };
-                    });
+                    set((p) =>
+                      p.kind === 'text' ? withNewText(p, e.target.value) : p
+                    );
                 }}
                 className={`${fieldClass} resize-y`}
               />
