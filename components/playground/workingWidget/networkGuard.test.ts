@@ -341,6 +341,80 @@ describe('installNetworkGuard', () => {
     }
   });
 
+  describe('same-origin child frames', () => {
+    const frames: HTMLIFrameElement[] = [];
+    const addFrame = (into: Document = document, srcdoc?: string) => {
+      const frame = into.createElement('iframe');
+      if (srcdoc) frame.srcdoc = srcdoc;
+      into.body.appendChild(frame);
+      if (into === document) frames.push(frame);
+      return frame;
+    };
+    const socketOf = (w: Window | null) =>
+      (w as unknown as { WebSocket: new (url: string) => unknown }).WebSocket;
+    const xhrBlocked = (w: Window | null) => {
+      const Xhr = (w as unknown as typeof globalThis).XMLHttpRequest;
+      const xhr = new Xhr();
+      xhr.open('POST', 'https://firestore.googleapis.com/v1/save');
+      const failed = new Promise<void>((resolve) => {
+        xhr.onerror = () => resolve();
+      });
+      xhr.send('{}');
+      return failed;
+    };
+    afterEach(() => {
+      frames.splice(0).forEach((f) => f.remove());
+    });
+
+    it('guards a frame reached through contentWindow and contentDocument', async () => {
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      const frame = addFrame();
+      await xhrBlocked(frame.contentWindow);
+      expect(onBlocked).toHaveBeenCalledOnce();
+      const viaDoc = addFrame().contentDocument?.defaultView ?? null;
+      expect(() => new (socketOf(viaDoc))('wss://example.com/save')).toThrow(
+        DOMException
+      );
+      expect(onBlocked).toHaveBeenCalledTimes(2);
+    });
+
+    it('guards a new frame before anything reaches its window', async () => {
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      addFrame(document, '<p>Hi</p>');
+      await Promise.resolve();
+      const child = window.frames[window.frames.length - 1];
+      expect(() => new (socketOf(child))('wss://example.com/save')).toThrow(
+        DOMException
+      );
+      expect(onBlocked).toHaveBeenCalledOnce();
+    });
+
+    it('guards frames inside a guarded frame, and undoes them all', () => {
+      const getter = () =>
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        Object.getOwnPropertyDescriptor(
+          HTMLIFrameElement.prototype,
+          'contentWindow'
+        )?.get;
+      const realGetter = getter();
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      const outer = addFrame();
+      const innerDoc = outer.contentDocument;
+      if (!innerDoc) throw new Error('no frame document');
+      const inner = addFrame(innerDoc);
+      const Inner = socketOf(inner.contentWindow);
+      expect(() => new Inner('wss://example.com/save')).toThrow(DOMException);
+      expect(onBlocked).toHaveBeenCalledOnce();
+      undo();
+      undo = null;
+      expect(socketOf(inner.contentWindow)).not.toBe(Inner);
+      expect(getter()).toBe(realGetter);
+    });
+  });
+
   it('treats only reads as safe', () => {
     expect(isBlockedRequest('get')).toBe(false);
     expect(isBlockedRequest('HEAD')).toBe(false);
