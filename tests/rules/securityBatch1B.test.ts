@@ -23,7 +23,8 @@ import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
 import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 
-const PROJECT_ID = 'spartboard-security-batch-1b';
+// Storage rules' firestore.get reads the emulator's own project, so Storage cases need it.
+const PROJECT_ID = 'demo-spartboard-rules';
 const TEACHER_UID = 'teacher-uid';
 const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
 const ACTIVITY_ID = 'activity-1';
@@ -507,6 +508,16 @@ describe('wall uploads gate students on classIds only (Storage)', () => {
       new Uint8Array(8),
       { contentType: 'image/jpeg' }
     );
+
+  it('a student in the classIds list can upload', async () => {
+    await assertSucceeds(
+      uploadBytes(
+        ref(asStudent().storage(), mediaPath(`${STUDENT_UID}__abc12345`)),
+        new Uint8Array(8),
+        { contentType: 'image/jpeg' }
+      )
+    );
+  });
 
   it('a student outside the classIds list cannot upload', async () => {
     await assertFails(upload());
