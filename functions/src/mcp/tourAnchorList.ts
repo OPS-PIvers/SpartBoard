@@ -81711,6 +81711,88 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.now-class",
+    "label": "A student's Class menu in the Caseload All students table",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-class-item",
+    "label": "A class in a student's Class menu on Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview",
+          "caseload.now-class:caseload#row-1"
+        ],
+        "reveal": "caseload.now-class:caseload#row-1",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-work",
+    "label": "A student's Assignment menu in the Caseload All students table",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-work-item",
+    "label": "An assignment in a student's Assignment menu on Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview",
+          "caseload.now-work:caseload#row-1"
+        ],
+        "reveal": "caseload.now-work:caseload#row-1",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.now-time",
     "label": "Time left and Add time in the Caseload All students table",
     "scope": "field",
