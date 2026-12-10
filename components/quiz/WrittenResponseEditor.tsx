@@ -61,7 +61,12 @@ import {
 import { toggleList } from '@/utils/contentEditableLists';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
 import { countWords } from '@/utils/wordCount';
-import { QUOTE_ATTR, buildQuoteNodes } from '@/utils/quizQuotes';
+import {
+  QUOTE_ATTR,
+  buildQuoteNodes,
+  cleanQuoteText,
+  findPassageSource,
+} from '@/utils/quizQuotes';
 import { wordCounterLabel, wordLimitStatus } from '@/utils/wordLimit';
 import { MATH_ATTR } from '@/utils/mathAnswer';
 import {
@@ -105,6 +110,8 @@ interface WrittenResponseEditorProps {
    * and copy/cut from the editor are prevented. Default false.
    */
   blockClipboard?: boolean;
+  /** With blockClipboard, a paste of passage or PDF text still goes in, as a quote. */
+  allowPassagePaste?: boolean;
   /**
    * Stable identity for the current question. Changing this remounts the
    * inner editor so a fresh `value` is loaded — used for cross-question
@@ -174,6 +181,7 @@ const WrittenResponseEditorInner: React.FC<
   spellCheck = true,
   disabled,
   blockClipboard,
+  allowPassagePaste = false,
   light = false,
   mathEnabled = false,
   allowInsert,
@@ -679,7 +687,15 @@ const WrittenResponseEditorInner: React.FC<
   // paste is suppressed entirely — preventDefault and bail before inserting.
   const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
     e.preventDefault();
-    if (blockClipboard) return;
+    if (blockClipboard) {
+      const text = allowPassagePaste
+        ? cleanQuoteText(e.clipboardData.getData('text/plain'))
+        : '';
+      const stimulusId = text ? findPassageSource(text) : null;
+      if (stimulusId)
+        placeNodes(buildQuoteNodes(document, { stimulusId, text }));
+      return;
+    }
     const text = e.clipboardData.getData('text/plain');
     if (!text) return;
     if (allowInsert && !allowInsert(text, 'paste')) return;

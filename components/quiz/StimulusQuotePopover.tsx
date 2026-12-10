@@ -3,10 +3,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Quote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { cleanQuoteText } from '@/utils/quizQuotes';
+import { cleanQuoteText, QUOTABLE_SELECTOR } from '@/utils/quizQuotes';
 import { tourAttr } from '@/config/tourAnchors';
 
-const QUOTABLE_SELECTOR = '[data-stimulus-quotable="true"]';
 const POPOVER_GAP_PX = 8;
 
 type QuoteTarget = {

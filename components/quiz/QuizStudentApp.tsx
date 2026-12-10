@@ -275,6 +275,7 @@ import {
 import { formatScore } from '@/utils/formatScore';
 import type { WrittenResponseEditorHandle } from './WrittenResponseEditor';
 import { StimulusQuotePopover } from './StimulusQuotePopover';
+import { selectionInPassage } from '@/utils/quizQuotes';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitStatus } from '@/utils/wordLimit';
 import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
@@ -2429,13 +2430,18 @@ export const ActiveQuiz: React.FC<{
     () => dictationLanguages(override?.language),
     [override?.language]
   );
+  const passagePaste = session.allowStimulusQuotes === true;
   const handleBlockedClipboard = (e: React.ClipboardEvent<HTMLDivElement>) =>
     e.preventDefault();
+  // Passage text may be copied out when quotes are on; the editor pastes it as a quote.
+  const handleBlockedCopy = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (!(passagePaste && selectionInPassage())) e.preventDefault();
+  };
   const handleBlockedDrop = (e: React.DragEvent<HTMLDivElement>) =>
     e.preventDefault();
   const clipboardGuards = blockCopyPaste
     ? {
-        onCopy: handleBlockedClipboard,
+        onCopy: handleBlockedCopy,
         onCut: handleBlockedClipboard,
         onPaste: handleBlockedClipboard,
         onDrop: handleBlockedDrop,
@@ -5951,6 +5957,7 @@ export const ActiveQuiz: React.FC<{
                               spellCheck={currentQuestion.noSpellCheck !== true}
                               disabled={answerLocked}
                               blockClipboard={blockCopyPaste}
+                              allowPassagePaste={passagePaste}
                               light={light}
                               mathEnabled={mathKeyboardOn}
                               dictation={dictation}

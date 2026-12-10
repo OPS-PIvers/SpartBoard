@@ -4,6 +4,7 @@ import {
   QUOTE_TEXT_ATTR,
   buildQuoteNodes,
   cleanQuoteText,
+  findPassageSource,
   isQuoteEdited,
 } from './quizQuotes';
 
@@ -34,5 +35,25 @@ describe('buildQuoteNodes', () => {
     expect(host.innerHTML).toBe(
       `“<span ${QUOTE_ATTR}="s1" ${QUOTE_TEXT_ATTR}="not large">not large</span>”&nbsp;`
     );
+  });
+});
+
+describe('findPassageSource', () => {
+  const page = () => {
+    const root = document.createElement('div');
+    root.innerHTML =
+      '<div data-stimulus-id="pdf1" data-stimulus-quotable="true"><span>the group that re-</span><br><span>ceived group</span></div>' +
+      '<div data-stimulus-id="img1"><span>caption words</span></div>';
+    return root;
+  };
+
+  it('finds PDF text copied across a line break and hyphen', () => {
+    expect(findPassageSource('that re-\nceived  group', page())).toBe('pdf1');
+  });
+
+  it('ignores text from anywhere else', () => {
+    expect(findPassageSource('caption words', page())).toBeNull();
+    expect(findPassageSource('an essay from a website', page())).toBeNull();
+    expect(findPassageSource('   ', page())).toBeNull();
   });
 });

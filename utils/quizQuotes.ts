@@ -30,3 +30,32 @@ export function buildQuoteNodes(
 /** True when a response snapshot contains a passage quote. */
 export const hasPassageQuotes = (snapshot: string): boolean =>
   snapshot.includes(`${QUOTE_ATTR}=`);
+
+/** Passage and PDF stimuli a student can quote from. */
+export const QUOTABLE_SELECTOR = '[data-stimulus-quotable="true"]';
+
+// Spacing and line-break hyphens differ between a PDF's text layer and its copied text.
+const squash = (s: string) => s.replace(/[\s\u00ad-]+/g, '');
+
+/** The stimulus id of the on-page passage or PDF that holds this text, or null. */
+export function findPassageSource(
+  text: string,
+  root: ParentNode = document
+): string | null {
+  const needle = squash(cleanQuoteText(text));
+  if (!needle) return null;
+  for (const host of root.querySelectorAll<HTMLElement>(QUOTABLE_SELECTOR)) {
+    const id = host.dataset.stimulusId;
+    if (id && squash(host.textContent ?? '').includes(needle)) return id;
+  }
+  return null;
+}
+
+/** True when the page selection sits inside a passage or PDF. */
+export function selectionInPassage(): boolean {
+  const sel = document.getSelection();
+  if (!sel || sel.isCollapsed || sel.rangeCount === 0) return false;
+  const node = sel.getRangeAt(0).commonAncestorContainer;
+  const el = node instanceof Element ? node : node.parentElement;
+  return el?.closest(QUOTABLE_SELECTOR) != null;
+}
