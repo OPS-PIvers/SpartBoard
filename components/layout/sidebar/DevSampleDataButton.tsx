@@ -30,10 +30,16 @@ function useSampleData() {
   const done = (result: SampleJobResult | Error) => {
     setBusy(null);
     if (result instanceof Error) {
+      const busyElsewhere =
+        (result as { code?: unknown }).code === 'functions/already-exists';
       addToast(
-        t('sidebar.sampleData.failed', {
-          defaultValue: 'Sample data failed. Check the console.',
-        }),
+        busyElsewhere
+          ? t('sidebar.sampleData.alreadyRunning', {
+              defaultValue: 'Sample data is already being added.',
+            })
+          : t('sidebar.sampleData.failed', {
+              defaultValue: 'Sample data failed. Check the console.',
+            }),
         'error'
       );
       return;
@@ -82,7 +88,8 @@ export const DevSampleDataButton: React.FC<{
   const { available, busy, run, runner } = useSampleData();
   const [confirming, setConfirming] = useState(false);
 
-  if (!available) return null;
+  // The runner stays mounted while a job runs, even if `available` blinks during an auth refresh.
+  if (!available && !runner) return null;
 
   const label =
     busy === 'seed'
@@ -189,7 +196,7 @@ export const DevSampleDataButton: React.FC<{
   return (
     <>
       {runner}
-      {body}
+      {available ? body : null}
     </>
   );
 };
