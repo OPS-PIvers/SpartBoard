@@ -12,6 +12,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
+import { inStudentOrder } from '@/utils/supportStaff/caseloadQuestionOrder';
 import { sanitizeQuizResponse } from '@/utils/security';
 import { useCaseloadLive } from '@/hooks/supportStaff/useCaseload';
 import {
@@ -40,10 +41,16 @@ const QuizAnswers: React.FC<{ live: CaseloadRunLive }> = ({ live }) => {
   const lines = useMemo(
     () =>
       live.questions && response
-        ? computeStudentDrilldown(live.questions, response as QuizResponse)
-            .lines
+        ? computeStudentDrilldown(
+            inStudentOrder(
+              live.questions,
+              response as QuizResponse,
+              live.questionOrder
+            ),
+            response as QuizResponse
+          ).lines
         : [],
-    [live.questions, response]
+    [live.questions, live.questionOrder, response]
   );
   if (!live.questions)
     return (

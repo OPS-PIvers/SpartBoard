@@ -282,6 +282,11 @@ export const getCaseloadWorkV1 = onCall(
       studentUid: (sid) => computeStudentUid(sid, secret),
       quizQuestions: (teacherUid, sessionId, session) =>
         frozenQuizQuestions(db, teacherUid, sessionId, session),
+      sessionContent: async (ref, session) => {
+        const { withQuizSessionContent } =
+          await import('../quizSessionContent');
+        return withQuizSessionContent(ref, session);
+      },
       scorer: (kind, sessionId) => sessionScorer(db, kind, sessionId),
     });
     const opening = (request.data as { opening?: unknown } | null)?.opening;
