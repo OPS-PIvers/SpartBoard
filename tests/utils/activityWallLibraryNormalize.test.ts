@@ -77,9 +77,7 @@ describe('normalizeActivityWallLibraryEntry — optional field preservation', ()
   });
 
   it('omits classId when it is an empty string', () => {
-    // Empty-string classId must never reach the output — Firestore's
-    // passesStudentClassGate rule treats the field's presence as a
-    // class-restriction signal; an empty value blocks all students.
+    // Empty-string classId must never reach the output.
     const result = normalizeActivityWallLibraryEntry(DOC_ID, {
       ...MINIMAL_INPUT,
       classId: '',

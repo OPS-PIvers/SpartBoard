@@ -3277,7 +3277,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         // the deterministic-key collision path where another anon UID
         // already wrote a response at the same `pin-{period}-{pin}` key.
         // The class gate doesn't apply to anon (anon tokens lack the
-        // studentRole claim, so passesStudentClassGate short-circuits to
+        // studentRole claim, so passesStudentClassGateList short-circuits to
         // true), so this is the only common cause.
         //
         // Non-anonymous joiners (custom-token studentRole users from

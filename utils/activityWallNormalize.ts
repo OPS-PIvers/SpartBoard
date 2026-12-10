@@ -84,9 +84,8 @@ const allowedTypesFromLegacyMode = (
  *   - `identificationMode` falls back to `'anonymous'`
  *   - `createdAt`         falls back to `0`
  *   - `updatedAt`         falls back to `0`
- *   - `classId`           omitted when absent or empty string (preserves the
- *                         Firestore rule invariant: an empty string must not
- *                         be stored in `passesStudentClassGate`)
+ *   - `classId`           omitted when absent or empty string (a blank legacy
+ *                         class id is never stored)
  *
  * All other optional fields (e.g. `classIds`, `rosterIds`, and any future
  * additions) are preserved via `...restData` so the hook never silently
@@ -152,10 +151,7 @@ export function normalizeActivityWallLibraryEntry(
       typeof acceptingResponses === 'boolean' ? acceptingResponses : true,
   };
 
-  // Only include `classId` when it is a non-empty string. An empty string must
-  // not reach Firestore because the `passesStudentClassGate` security rule
-  // treats its presence as a class-restriction signal; an empty value would
-  // block all students from joining.
+  // Only include `classId` when it is a non-empty string, so a blank legacy id never reaches Firestore.
   if (typeof classId === 'string' && classId.length > 0) {
     entry.classId = classId;
   }
