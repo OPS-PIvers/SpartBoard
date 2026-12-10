@@ -155,11 +155,16 @@ describe('AnnotatedResponseView — edit mode', () => {
     const mark = document.querySelector('mark[data-annotation-id="a1"]');
     if (!mark) throw new Error('Expected a <mark> for the annotation');
     fireEvent.click(mark);
-    // Popover renders with the comment pre-filled.
+    // A saved note shows as text first, with Edit and Delete.
     expect(
       screen.getByRole('group', { name: /edit annotation/i })
     ).toBeInTheDocument();
-    expect(screen.getByPlaceholderText(/margin comment/i)).toHaveValue('note');
+    expect(screen.getByTestId('annotation-note-text')).toHaveTextContent(
+      'note'
+    );
+    expect(screen.queryByPlaceholderText(/type a note/i)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(screen.getByPlaceholderText(/type a note/i)).toHaveValue('note');
   });
 
   it('updates the annotation list when the popover textarea changes', () => {
@@ -172,7 +177,7 @@ describe('AnnotatedResponseView — edit mode', () => {
         initialActiveId="a1"
       />
     );
-    const ta = screen.getByPlaceholderText(/margin comment/i);
+    const ta = screen.getByPlaceholderText(/type a note/i);
     fireEvent.change(ta, { target: { value: 'edited' } });
     const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
     expect(last[0].comment).toBe('edited');
@@ -188,7 +193,7 @@ describe('AnnotatedResponseView — edit mode', () => {
         initialActiveId="a1"
       />
     );
-    fireEvent.click(screen.getByRole('button', { name: /delete annotation/i }));
+    fireEvent.click(screen.getByRole('button', { name: /delete highlight/i }));
     const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
     expect(last).toEqual([]);
   });
@@ -354,7 +359,7 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
     selection?.addRange(range);
     fireEvent.mouseUp(article);
 
-    fireEvent.change(screen.getByPlaceholderText(/margin comment/i), {
+    fireEvent.change(screen.getByPlaceholderText(/type a note/i), {
       target: { value: 'strong opening' },
     });
     fireEvent.click(
@@ -451,7 +456,7 @@ describe('AnnotatedResponseView — jumping to a tagged passage', () => {
   it('does not re-scroll while the teacher types in the popover', () => {
     render(<StatefulHarness />);
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
-    fireEvent.change(screen.getByPlaceholderText(/margin comment/i), {
+    fireEvent.change(screen.getByPlaceholderText(/type a note/i), {
       target: { value: 'still here' },
     });
     expect(scrollIntoView).toHaveBeenCalledTimes(1);

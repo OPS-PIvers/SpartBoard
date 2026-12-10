@@ -6718,5 +6718,20 @@
     "hide": "Hide past attempts",
     "heading": "Your last answer",
     "copy": "Copy to my answer"
+  },
+  "highlightNotes": {
+    "yellow": "Yellow highlight",
+    "green": "Green highlight",
+    "pink": "Pink highlight",
+    "blue": "Blue highlight",
+    "note": "Note",
+    "notePlaceholder": "Type a note",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteHighlight": "Delete highlight",
+    "close": "Close"
+  },
+  "quizHighlights": {
+    "tools": "Stimulus tools"
   }
 }
