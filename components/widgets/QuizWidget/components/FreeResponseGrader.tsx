@@ -13,6 +13,7 @@ import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
+import { useAllWindows } from '@/components/common/portalRoot';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { PromptText } from '@/components/common/PromptText';
@@ -815,6 +816,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const { t } = useTranslation();
   const auth = useContext(AuthContext);
   const { showConfirm, showAlert } = useDialog();
+  // The grader can be popped out into its own window, so shortcuts listen there too.
+  const windows = useAllWindows();
   useForgetOpenCriteriaOnUnmount();
   const whiteboardEnabled = auth
     ? canAccessQuizWhiteboardResponse(auth)
@@ -1976,9 +1979,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         advance(1);
       }
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [advance]);
+    for (const win of windows) win.addEventListener('keydown', handler);
+    return () => {
+      for (const win of windows) win.removeEventListener('keydown', handler);
+    };
+  }, [advance, windows]);
 
   const handlePointsKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -2535,6 +2540,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   return (
     <EditorModalShell
       isOpen
+      allowPopOut={!!auth?.canAccessFeature('grader-pop-out')}
       title={title ?? tg('title')}
       headerExtras={headerExtras}
       isDirty={false}

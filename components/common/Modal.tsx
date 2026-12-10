@@ -1,4 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 import {
   decrementOpenModalCount,
@@ -11,6 +17,9 @@ import { acquireBodyScrollLock, releaseBodyScrollLock } from './bodyScrollLock';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { useBackdropDismiss } from '@/hooks/useBackdropDismiss';
 import { ModalHeader } from './ModalHeader';
+import { PortalRootContext, usePortalRoot } from './portalRoot';
+import { usePopOutWindow } from './usePopOutWindow';
+import { PoppedOutNotice } from './PoppedOutNotice';
 import { useWidgetAccent, widgetAccentVars } from './widgetAccentContext';
 import {
   tourAttr,
@@ -53,6 +62,13 @@ interface ModalProps {
   /** Controlled full-screen state, for callers that render their own header toggle. */
   fullscreen?: boolean;
   onFullscreenChange?: (next: boolean) => void;
+  /** Shows an "Open in new window" button in the default header. */
+  allowPopOut?: boolean;
+  /** Controlled pop-out state, for callers that render their own header button. */
+  poppedOut?: boolean;
+  onPopOutChange?: (next: boolean) => void;
+  /** Names the popped-out window and the note left on this page. */
+  windowTitle?: string;
   /**
    * Anchor id for the header close button. Defaults to the shared `modal.close`
    * id — usually only one modal is open at a time, so a plain shared id is
@@ -96,6 +112,10 @@ export const Modal: React.FC<ModalProps> = ({
   allowFullscreen = false,
   fullscreen: fullscreenProp,
   onFullscreenChange,
+  allowPopOut = false,
+  poppedOut: poppedOutProp,
+  onPopOutChange,
+  windowTitle,
   closeTourId = 'modal.close',
   tourScope,
   dismissible = true,
@@ -106,12 +126,50 @@ export const Modal: React.FC<ModalProps> = ({
   animateIn = true,
 }) => {
   const [fullscreenState, setFullscreenState] = useState(false);
+  const [poppedOutState, setPoppedOutState] = useState(false);
+  const popOutCapable = allowPopOut || onPopOutChange !== undefined;
+  const poppedOut = popOutCapable && (poppedOutProp ?? poppedOutState);
+  const setPoppedOut = onPopOutChange ?? setPoppedOutState;
+  const parentRoot = usePortalRoot();
+  const [popWin, setPopWin] = useState<Window | null>(null);
+  const [popOutBlocked, setPopOutBlocked] = useState(false);
+  // A pop-out modal portals into one host that moves between windows, so its state survives the move.
+  const [host] = useState(() =>
+    popOutCapable && typeof document !== 'undefined'
+      ? document.createElement('div')
+      : null
+  );
+  const shownTitle = windowTitle ?? title ?? ariaLabel ?? '';
+  usePopOutWindow({
+    open: isOpen && poppedOut,
+    host,
+    title: shownTitle,
+    onClosed: (blocked) => {
+      setPoppedOut(false);
+      setPopOutBlocked(blocked);
+    },
+    onWindow: setPopWin,
+  });
+  useLayoutEffect(() => {
+    if (!host) return undefined;
+    document.body.appendChild(host);
+    return () => host.remove();
+  }, [host]);
+  const root = useMemo(
+    () =>
+      poppedOut && popWin ? { doc: popWin.document, win: popWin } : parentRoot,
+    [poppedOut, popWin, parentRoot]
+  );
+  const keyWin = root.win;
   // Inside a widget (flag on), its accent recolors the header and brand-blue controls.
   const widgetAccent = useWidgetAccent();
   const themeAccent = widgetAccent ? (accent ?? widgetAccent) : undefined;
-  const isFullscreen = fullscreenProp ?? (allowFullscreen && fullscreenState);
+  const isFullscreen =
+    poppedOut || (fullscreenProp ?? (allowFullscreen && fullscreenState));
   const setFullscreen = onFullscreenChange ?? setFullscreenState;
-  const showHeaderToggle = allowFullscreen && fullscreenProp === undefined;
+  const showHeaderToggle =
+    allowFullscreen && fullscreenProp === undefined && !poppedOut;
+  const showPopOutButton = allowPopOut && poppedOutProp === undefined;
 
   // Dismiss only when the press and the release both land on the backdrop, so
   // a select-drag out of the panel doesn't read as a backdrop click.
@@ -166,7 +224,7 @@ export const Modal: React.FC<ModalProps> = ({
 
     acquireBodyScrollLock();
     incrementOpenModalCount();
-    window.addEventListener(
+    keyWin.addEventListener(
       'keydown',
       handleEscape,
       captureEscape ? { capture: true } : undefined
@@ -176,7 +234,7 @@ export const Modal: React.FC<ModalProps> = ({
       popModalLayer(layer);
       decrementOpenModalCount();
       releaseBodyScrollLock();
-      window.removeEventListener(
+      keyWin.removeEventListener(
         'keydown',
         handleEscape,
         captureEscape ? { capture: true } : undefined
@@ -186,14 +244,14 @@ export const Modal: React.FC<ModalProps> = ({
     // a new inline arrow from the parent never triggers a cleanup + re-run that
     // would momentarily release the body scroll-lock. Only isOpen and
     // captureEscape need to re-subscribe the listener.
-  }, [isOpen, captureEscape]);
+  }, [isOpen, captureEscape, keyWin]);
 
   if (!isOpen) return null;
 
   // Ensure we are in a browser environment
   if (typeof document === 'undefined') return null;
 
-  return createPortal(
+  const tree = (
     <div
       className={`fixed inset-0 ${zIndex} flex justify-center ${placement === 'sheet' ? 'items-end sm:items-center' : 'items-center'} ${isFullscreen ? 'p-0' : `${fullBleedOnPhone || placement === 'sheet' ? 'p-0' : 'p-4'} ${fullBleedOnPhone ? 'md:p-4' : placement === 'sheet' ? 'sm:p-4' : ''}`} bg-slate-900/50 backdrop-blur-xs ${animateIn ? 'animate-in fade-in duration-200' : ''}`}
       ref={rootRef}
@@ -222,6 +280,10 @@ export const Modal: React.FC<ModalProps> = ({
                 showHeaderToggle
                   ? () => setFullscreen(!isFullscreen)
                   : undefined
+              }
+              poppedOut={poppedOut}
+              onPopOutToggle={
+                showPopOutButton ? () => setPoppedOut(!poppedOut) : undefined
               }
               onClose={onClose}
               closeAttrs={
@@ -253,7 +315,36 @@ export const Modal: React.FC<ModalProps> = ({
 
         {overlay}
       </div>
-    </div>,
-    document.body
+    </div>
+  );
+
+  if (!host) return createPortal(tree, root.doc.body);
+  return (
+    <>
+      {createPortal(
+        <PortalRootContext.Provider value={root}>
+          {tree}
+        </PortalRootContext.Provider>,
+        host
+      )}
+      {poppedOut &&
+        createPortal(
+          <PoppedOutNotice
+            title={shownTitle}
+            onBringBack={() => setPoppedOut(false)}
+          />,
+          document.body
+        )}
+      {popOutBlocked &&
+        !poppedOut &&
+        createPortal(
+          <PoppedOutNotice
+            blocked
+            title={shownTitle}
+            onBringBack={() => setPopOutBlocked(false)}
+          />,
+          document.body
+        )}
+    </>
   );
 };

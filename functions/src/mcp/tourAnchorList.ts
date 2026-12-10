@@ -41877,6 +41877,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "modal.pop-out",
+    "label": "Open in new window button in a dialog header",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.shared-shells",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "modal.popped-out-return",
+    "label": "Move back here button left on the page by a popped-out dialog",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.shared-shells",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "library-shell.tab",
     "label": "Library header tab: library (Library), active (In Progress), archive (Archive, Completed in Quiz), banks",
     "scope": "field",

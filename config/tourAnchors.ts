@@ -10214,6 +10214,13 @@ export const TOUR_ANCHORS = {
     perWidget: true,
   },
   'modal.close': { label: 'Close button in a dialog header', panel: true },
+  'modal.pop-out': {
+    label: 'Open in new window button in a dialog header',
+    panel: true,
+  },
+  'modal.popped-out-return': {
+    label: 'Move back here button left on the page by a popped-out dialog',
+  },
   'library-shell.tab': {
     label:
       'Library header tab: library (Library), active (In Progress), archive (Archive, Completed in Quiz), banks',

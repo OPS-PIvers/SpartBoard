@@ -536,7 +536,7 @@ const EditView: React.FC<EditProps> = ({
 
   const handleMouseUp = useCallback(() => {
     if (!articleRef.current || !containerRef.current) return;
-    const selection = window.getSelection();
+    const selection = articleRef.current.ownerDocument.getSelection();
     if (!selection || selection.isCollapsed) return;
     const range = selection.getRangeAt(0);
     const offsets = getPlainTextOffsetFromRange(articleRef.current, range);
@@ -605,7 +605,9 @@ const EditView: React.FC<EditProps> = ({
       onActiveIdChange(id);
       setPendingSelection(null);
       setPendingComment('');
-      window.getSelection()?.removeAllRanges();
+      (articleRef.current?.ownerDocument ?? document)
+        .getSelection()
+        ?.removeAllRanges();
     },
     [
       pendingSelection,
@@ -666,13 +668,17 @@ const EditView: React.FC<EditProps> = ({
         onActiveIdChange(id);
         // Clear any selection so a stray mouseup doesn't immediately
         // open the pending-selection popover.
-        window.getSelection()?.removeAllRanges();
+        (articleRef.current?.ownerDocument ?? document)
+          .getSelection()
+          ?.removeAllRanges();
         return;
       }
       // Bare-text click — only dismiss if a popover is open and the
       // user isn't mid-selection.
       if (!activeId && !pendingSelection) return;
-      const sel = window.getSelection();
+      const sel = (
+        articleRef.current?.ownerDocument ?? document
+      ).getSelection();
       if (sel && !sel.isCollapsed) return;
       closePopover();
     },
