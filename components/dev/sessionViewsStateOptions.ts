@@ -68,6 +68,7 @@ export type StateKey =
   | 'translated-fib'
   | 'modification-levels'
   | 'ungraded-written'
+  | 'grade-while-open'
   | 'frq-attempts'
   | 'recording-upload'
   | 'recording-uploaded'
@@ -143,6 +144,7 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'translated-fib': 'Spanish fill-in-the-blank answers (results)',
   'modification-levels': 'Level 1 and Level 2 students (results)',
   'ungraded-written': 'Written answers half graded (monitor, results)',
+  'grade-while-open': 'Grade button on an open quiz (monitor)',
   'frq-attempts': 'Written answers over two attempts (results)',
   'recording-upload': 'Recording question, Upload audio (results)',
   'recording-uploaded': 'Recording question, audio uploaded (results)',

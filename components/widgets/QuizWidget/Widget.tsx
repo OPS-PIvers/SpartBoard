@@ -23,6 +23,7 @@ import {
   QuizWidgetKind,
   Plc,
   StudentOverride,
+  isFreeResponseType,
 } from '@/types';
 import {
   previousRosterIdsFor,
@@ -1009,11 +1010,15 @@ const TeacherQuizWidget: React.FC<{
   // `responses` — guarantees aggregate stats recompute after a mid-view
   // submission delete even if the upstream snapshot state lagged.
   const [resultsEnterToken, setResultsEnterToken] = useState(0);
+  // The monitor's Grade button opens results straight into the grader, and closing it returns to the monitor.
+  const [gradeFromMonitor, setGradeFromMonitor] = useState(false);
   const [prevView, setPrevView] = useState(config.view);
   if (config.view !== prevView) {
     setPrevView(config.view);
     if (config.view === 'results') {
       setResultsEnterToken((n) => n + 1);
+    } else if (gradeFromMonitor) {
+      setGradeFromMonitor(false);
     }
   }
 
@@ -3740,6 +3745,15 @@ const TeacherQuizWidget: React.FC<{
           config={config}
           onBack={backToLibrary}
           pageViews={pageViews('results')}
+          openGraderOnEnter={gradeFromMonitor}
+          onGraderClose={
+            gradeFromMonitor
+              ? () =>
+                  updateWidget(widget.id, {
+                    config: { ...config, view: 'monitor' },
+                  })
+              : undefined
+          }
           tabWarningsEnabled={liveSession?.tabWarningsEnabled ?? true}
           session={liveSession}
           paperRosterIds={paperRosterIds}
@@ -4049,6 +4063,19 @@ const TeacherQuizWidget: React.FC<{
           onAllowAnyBrowser={allowAnyBrowserForStudent}
           onRevealAnswer={revealAnswer}
           onHideAnswer={hideAnswer}
+          onGrade={
+            canAccessFeature('grade-from-monitor') &&
+            !isReview &&
+            (loadedQuizData.questions.some((q) => isFreeResponseType(q.type)) ||
+              canAccessFeature('quiz-roster-grading'))
+              ? () => {
+                  setGradeFromMonitor(true);
+                  updateWidget(widget.id, {
+                    config: { ...config, view: 'results' },
+                  });
+                }
+              : undefined
+          }
           onBack={() => {
             // Navigate back to the In Progress tab without ending the quiz.
             // The assignment stays active/paused — students are unaffected.

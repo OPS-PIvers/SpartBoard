@@ -5651,6 +5651,10 @@ export const TOUR_ANCHORS = {
     label: 'Question results button in the Quiz monitor',
     perWidget: true,
   },
+  'quiz-monitor.grade': {
+    label: 'Grade button in the Quiz monitor',
+    perWidget: true,
+  },
   'quiz-monitor.menu-settings': {
     label: 'Quiz settings button in the Quiz monitor',
     perWidget: true,

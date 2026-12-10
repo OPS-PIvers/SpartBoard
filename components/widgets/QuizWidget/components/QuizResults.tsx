@@ -359,6 +359,10 @@ function buildSchemaMismatchMessage(
 interface QuizResultsProps {
   /** Assignment page (flag `assignment-page`): the Students / Results switch and ⋯ under the header. */
   pageViews?: React.ReactNode;
+  /** Opens straight into the grader, as the monitor's Grade button does. */
+  openGraderOnEnter?: boolean;
+  /** Called when the grader closes, so the monitor's Grade button can return there. */
+  onGraderClose?: () => void;
   quiz: QuizData;
   responses: QuizResponse[];
   config: QuizConfig;
@@ -531,6 +535,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   config,
   onBack,
   pageViews,
+  openGraderOnEnter,
+  onGraderClose,
   tabWarningsEnabled,
   session,
   onDeleteResponse,
@@ -764,7 +770,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   }
   const [updatingSheet, setUpdatingSheet] = useState(false);
   const [exportError, setExportError] = useState<ExportErrorState | null>(null);
-  const [showGrader, setShowGrader] = useState(false);
+  const [showGrader, setShowGrader] = useState(!!openGraderOnEnter);
   const [graderTarget, setGraderTarget] = useState<GraderTarget | undefined>();
   const [hideNames, setHideNames] = useState(() => readHideNames(user?.uid));
   const toggleHideNames = () => {
@@ -3411,6 +3417,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           onClose={() => {
             setShowGrader(false);
             setGraderTarget(undefined);
+            onGraderClose?.();
           }}
         />
       )}
