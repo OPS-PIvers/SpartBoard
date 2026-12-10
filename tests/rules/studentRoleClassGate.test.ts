@@ -4,7 +4,7 @@
 //   pnpm run test:rules
 // which wraps the suite in `firebase emulators:exec --only firestore`.
 //
-// Covers the five session collections where passesStudentClassGate() is applied:
+// Covers the five session collections where the student class gate is applied:
 //   quiz_sessions, video_activity_sessions, guided_learning_sessions,
 //   mini_app_sessions, activity_wall_sessions
 //
@@ -166,16 +166,13 @@ afterAll(async () => {
 // Seeding helpers
 // ---------------------------------------------------------------------------
 
-// Activity walls keep the legacy single-classId shape (prod still has some, PT-175); the rest write classIds.
-function sessionDoc(classId: string, legacyShape = false) {
-  return legacyShape
-    ? { teacherUid: TEACHER_UID, classId, status: 'active' }
-    : {
-        teacherUid: TEACHER_UID,
-        classIds: [classId],
-        classId,
-        status: 'active',
-      };
+function sessionDoc(classId: string) {
+  return {
+    teacherUid: TEACHER_UID,
+    classIds: [classId],
+    classId,
+    status: 'active',
+  };
 }
 
 function vaFields(sessionId: string, classId: string) {
@@ -205,14 +202,13 @@ async function seedSessions(cols: string[], opts: SeedOptions = {}) {
 
     for (const col of cols) {
       const isVa = col === 'video_activity_sessions';
-      const legacy = col === 'activity_wall_sessions';
       await setDoc(
         doc(db, `${col}/${SESSION_A}`),
-        isVa ? vaFields(SESSION_A, CLASS_A) : sessionDoc(CLASS_A, legacy)
+        isVa ? vaFields(SESSION_A, CLASS_A) : sessionDoc(CLASS_A)
       );
       await setDoc(
         doc(db, `${col}/${SESSION_B}`),
-        isVa ? vaFields(SESSION_B, CLASS_B) : sessionDoc(CLASS_B, legacy)
+        isVa ? vaFields(SESSION_B, CLASS_B) : sessionDoc(CLASS_B)
       );
 
       if (opts.withResponses) {
@@ -406,8 +402,8 @@ describe('quiz_sessions/responses — student-role gate', () => {
 
   // Covers the test-class-bypass path (and the equivalent real-SSO case): a
   // studentRole user joining a session whose creator did not pick a class.
-  // Such sessions omit `classId`/`classIds` entirely, so the compat wrapper
-  // falls through to `passesStudentClassGate('')`. Before the untargeted-open
+  // Such sessions omit `classId`/`classIds` entirely, so the list gate sees
+  // an empty list. Before the untargeted-open
   // branch was added, this denied any studentRole token — breaking the
   // super-admin "log in as test student" workflow and any real SSO student
   // PIN-joining a quiz that wasn't targeted to a ClassLink class.
@@ -654,7 +650,7 @@ describe('quiz_sessions/responses — student-role gate', () => {
   //   1. `getDoc(responseRef)` — traverses `allow read`. Guards
   //      `isStudentRoleUser()` (now `.get()`-safe).
   //   2. `setDoc(responseRef, …)` on a non-existent doc — traverses
-  //      `allow create`. Guards `passesStudentClassGate` →
+  //      `allow create`. Guards `passesStudentClassGateList` →
   //      `isStudentRoleUser()`.
   //   3. `setDoc(responseRef, …)` on the existing doc to submit an
   //      answer — traverses `allow update`. In that OR chain
@@ -1095,15 +1091,12 @@ describe('activity_wall_sessions/submissions — student-role gate', () => {
 });
 
 // ---------------------------------------------------------------------------
-// activity_wall_sessions/submissions — Phase-5A compat gate (LO10)
+// activity_wall_sessions/submissions — classIds list gate
 // ---------------------------------------------------------------------------
-// Mirrors the quiz/VA/GL/miniapp compat-gate coverage: activity_wall_sessions
-// now uses passesStudentClassGateCompat(classIds, classId), so a session
-// migrated to the multi-value `classIds` list gates on the list while pre-5A
-// sessions carrying only `classId` keep working (see the legacy-shape block
-// above, which seeds `classId` and still passes unchanged).
-describe('activity_wall_sessions/submissions — Phase-5A compat (classIds list)', () => {
+// The wall gate reads only `classIds`; a legacy single `classId` no longer targets a class.
+describe('activity_wall_sessions/submissions — classIds list gate', () => {
   const col = 'activity_wall_sessions';
+  const LEGACY_SESSION = 'session-legacy';
   // No moderationEnabled field seeded → rules default false → 'approved'.
   const validSub = () => ({
     id: 'sub-1',
@@ -1128,7 +1121,23 @@ describe('activity_wall_sessions/submissions — Phase-5A compat (classIds list)
         classIds: [CLASS_B],
         status: 'active',
       });
+      // Legacy shape: single classId only, which the gate no longer reads.
+      await setDoc(doc(db, `${col}/${LEGACY_SESSION}`), {
+        teacherUid: TEACHER_UID,
+        classId: CLASS_B,
+        status: 'active',
+      });
     });
+  });
+
+  // PT-203 left no classId-only walls on prod, so the legacy field no longer gates (it used to deny class-A here).
+  it('a classId-only wall session is treated as untargeted (legacy gate removed)', async () => {
+    await assertSucceeds(
+      addWallSub(
+        collection(asStudentA(), `${col}/${LEGACY_SESSION}/submissions`),
+        validSub()
+      )
+    );
   });
 
   it('student in class-A can submit to a classIds-list session-A', async () => {
@@ -1193,13 +1202,13 @@ describe('activity_wall_sessions/submissions — moderation status gate', () => 
       const db = ctx.firestore();
       await setDoc(doc(db, `${col}/${MODERATED_SESSION}`), {
         teacherUid: TEACHER_UID,
-        classId: CLASS_A,
+        classIds: [CLASS_A],
         status: 'active',
         moderationEnabled: true,
       });
       await setDoc(doc(db, `${col}/${OPEN_SESSION}`), {
         teacherUid: TEACHER_UID,
-        classId: CLASS_A,
+        classIds: [CLASS_A],
         status: 'active',
         moderationEnabled: false,
       });
@@ -1267,7 +1276,7 @@ describe('activity_wall_sessions/submissions — field-injection whitelist', () 
       const db = ctx.firestore();
       await setDoc(doc(db, `${col}/${OPEN_SESSION}`), {
         teacherUid: TEACHER_UID,
-        classId: CLASS_A,
+        classIds: [CLASS_A],
         status: 'active',
         moderationEnabled: false,
       });
@@ -1816,7 +1825,7 @@ describe('PR #1391 regression — teacher create + single-doc read on all sessio
     await assertSucceeds(
       setDoc(doc(asTeacher(), `activity_wall_sessions/${awSessionId}`), {
         teacherUid: TEACHER_UID,
-        classId: CLASS_A,
+        classIds: [CLASS_A],
         status: 'active',
       })
     );

@@ -183,7 +183,7 @@ export interface ClassRosterMeta {
   /**
    * ClassLink class `sourcedId`. Present iff the roster was imported or merged
    * from a ClassLink class. Drives session `classIds[]` derivation so the
-   * student-side ClassLink SSO gate (firestore.rules `passesStudentClassGate`)
+   * student-side ClassLink SSO gate (firestore.rules `passesStudentClassGateList`)
    * resolves without the assignment layer having to know about ClassLink.
    */
   classlinkClassId?: string;
@@ -2756,8 +2756,8 @@ export interface ActivityWallActivity {
    * (Phase 3D). When present, the value is mirrored onto the
    * `activity_wall_sessions/{sessionId}` document so that students who
    * signed in via ClassLink see the activity on their `/my-assignments`
-   * page, and Firestore rules (`passesStudentClassGate`) enforce that
-   * only students enrolled in this class can read the session doc.
+   * page. Firestore rules gate on the session's `classIds` list
+   * (`passesStudentClassGateList`), not this single id.
    * Empty/undefined means no class gate.
    */
   classId?: string;
@@ -7592,7 +7592,7 @@ export interface RosterPinIndexEntry {
   /**
    * The student's ClassLink class `sourcedId`. Written into the minted
    * custom token's `classIds` claim so the student passes
-   * `passesStudentClassGate` on the session's responses.
+   * `passesStudentClassGateList` on the session's responses.
    */
   classId: string;
   /**

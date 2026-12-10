@@ -292,7 +292,7 @@ service cloud.firestore {
 
     // token.get('studentRole', false) (not direct access): the engine throws on
     // a missing claim (anon PIN tokens) even behind a != null guard, which would
-    // make every passesStudentClassGate() callsite deny anon PIN students.
+    // make every passesStudentClassGateList() callsite deny anon PIN students.
     // shorthands: off (written out for compile time)
     function isStudentRoleUser() {
       return request.auth != null && request.auth.token.get('studentRole', false) == true;
@@ -315,21 +315,9 @@ service cloud.firestore {
              classId in request.auth.token.classIds;
     }
 
-    // Session gate: passes when the caller is NOT a studentRole user, the
-    // session has no class targeting (empty/missing classId — open to any
-    // studentRole holder with the PIN, which is the secret in that path), or the
-    // session's classId is in their classIds claim.
-    function passesStudentClassGate(sessionClassId) {
-      return !isStudentRoleUser() ||
-             !(sessionClassId is string) ||
-             sessionClassId.size() == 0 ||
-             studentRoleCanAccessClass(sessionClassId);
-    }
-
-    // List-aware variant (used by mini_app_sessions): passes for non-studentRole
-    // users, for sessions with no class targeting (empty/missing list — open to
-    // any studentRole user with the link), or when any session classId is in the
-    // caller's classIds claim.
+    // Session class gate: passes for non-studentRole users, for sessions with no
+    // class targeting (empty/missing list — open to any studentRole user with the
+    // link), or when any session classId is in the caller's classIds claim.
     function passesStudentClassGateList(sessionClassIds) {
       return !isStudentRoleUser() ||
              !(sessionClassIds is list) ||
@@ -502,13 +490,6 @@ service cloud.firestore {
       return incoming().get('subMonitorUids', []) == existing().get('subMonitorUids', []) &&
              incoming().get('subMonitorUntil', 0) == existing().get('subMonitorUntil', 0) &&
              incoming().get('launchedBy', {}) == existing().get('launchedBy', {});
-    }
-
-    // Activity Wall only: prod still has walls with a single `classId` and no `classIds` list (PT-175).
-    function passesStudentClassGateCompat(sessionClassIds, sessionClassId) {
-      return sessionClassIds is list && sessionClassIds.size() > 0
-             ? passesStudentClassGateList(sessionClassIds)
-             : passesStudentClassGate(sessionClassId);
     }
 
     // `list` scoping for the session collections (video activity / guided
@@ -4922,10 +4903,7 @@ service cloud.firestore {
       // teacher opted into guests. Legacy sessions (no layout) never match.
       function awStudentAudienceOk() {
         return 'layout' in awParentSession() &&
-               passesStudentClassGateCompat(
-                 awParentSession().get('classIds', []),
-                 awParentSession().get('classId', '')
-               ) &&
+               passesStudentClassGateList(awParentSession().get('classIds', [])) &&
                (isStudentRoleUser() || awParentSession().get('allowGuests', false) == true);
       }
       // Session-level twin of the submissions block's awAcceptingResponses():
@@ -5113,8 +5091,8 @@ service cloud.firestore {
         }
 
         // Any authed user (incl. anon) can create a submission (photo subs may carry storage
-        // metadata for Drive archiving). studentRole users must be enrolled; uses the
-        // Phase-5A compat gate (classIds ?? legacy classId). hasOnly() closes an
+        // metadata for Drive archiving). studentRole users must be enrolled (classIds list
+        // gate). hasOnly() closes an
         // unbounded-field-injection gap: without it a caller could smuggle arbitrary extra
         // keys - incl. a large junk string toward the 1MB cap - past every per-field check,
         // and every gallery viewer's onSnapshot would pay to download it on each emission.
@@ -5123,7 +5101,7 @@ service cloud.firestore {
           !('authorRole' in incoming()) &&
           viewAsOk() &&
           exists(/databases/$(database)/documents/activity_wall_sessions/$(sessionId)) &&
-          passesStudentClassGateCompat(awSession().get('classIds', []), awSession().get('classId', '')) &&
+          passesStudentClassGateList(awSession().get('classIds', [])) &&
           awStudentPostOk(incoming(), authUid());
         // `d` is the incoming doc, bound once: both post rules run close to the 1,000-expression limit.
         // authorUid is an ownership claim on every session shape, not just padlet ones.

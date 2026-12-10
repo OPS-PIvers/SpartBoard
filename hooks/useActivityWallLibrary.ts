@@ -116,9 +116,7 @@ export const useActivityWallLibrary = (
       if (!userId) throw new Error('Not signed in');
       // Spread the full entry so all optional fields (including classIds,
       // rosterIds, and any future additions) are persisted. Strip `classId`
-      // when empty so Firestore doesn't store an empty string that breaks
-      // the `passesStudentClassGate` rule, which expects either a real
-      // sourcedId or an absent field.
+      // when empty so Firestore never stores a blank legacy class id.
       const { classId, ...rest } = withoutClaudeReview(entry);
       const payload: ActivityWallLibraryEntry = {
         ...rest,
