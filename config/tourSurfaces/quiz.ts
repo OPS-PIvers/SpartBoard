@@ -495,8 +495,6 @@ export const SURFACES: TourSurfaceMap = {
         'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-print-copy': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-remove': 'quiz-monitor.roster-row-actions:quiz',
-      'quiz-monitor.student-pause': 'quiz-monitor.roster-row-actions:quiz',
-      'quiz-monitor.student-resume': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-delete-attempt':
         'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-delete-attempt-pick':

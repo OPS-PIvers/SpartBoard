@@ -23063,22 +23063,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-monitor.student-pause",
-    "label": "Pause item in the Quiz monitor student menu",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
+    "label": "Pause button on a working student in the Quiz monitor roster",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "quiz-monitor-roster",
     "routes": [
       {
         "surface": "quiz.monitor",
         "kind": "panel",
         "path": [
           "library-shell.tab:quiz#active",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "library-shell.archive-primary-action:quiz#row-1"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -23089,22 +23085,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-monitor.student-resume",
-    "label": "Resume item in the Quiz monitor student menu",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
+    "label": "Resume button on a paused student in the Quiz monitor roster",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "quiz-monitor-roster",
     "routes": [
       {
         "surface": "quiz.monitor",
         "kind": "panel",
         "path": [
           "library-shell.tab:quiz#active",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.roster-row-actions:quiz"
+          "library-shell.archive-primary-action:quiz#row-1"
         ],
-        "reveal": "quiz-monitor.roster-row-actions:quiz",
         "needs": [
           "widget-on-stage",
           "library-item",

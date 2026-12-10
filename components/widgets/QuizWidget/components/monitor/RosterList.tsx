@@ -12,7 +12,8 @@ import {
   Unlock,
   FileScan,
   CalendarClock,
-  PauseCircle,
+  Pause,
+  Play,
 } from 'lucide-react';
 import {
   QuizSession,
@@ -175,7 +176,6 @@ const RowMenu: React.FC<{
   onAllowAnyBrowser?: (key: string) => void;
   onLetIn?: (studentUid: string) => void;
   onSetTime?: (studentUid: string, name: string) => void;
-  onPauseStudent?: (key: string, paused: boolean) => void;
   onOpenPart?: (response: QuizResponse, part: number) => void;
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
@@ -197,7 +197,6 @@ const RowMenu: React.FC<{
   onAllowAnyBrowser,
   onLetIn,
   onSetTime,
-  onPauseStudent,
   onOpenPart,
   onPrintCopy,
   overridesBySourcedId,
@@ -254,17 +253,6 @@ const RowMenu: React.FC<{
       closes: true,
       tour: tourTypeAttr('quiz-monitor.student-set-time', 'quiz'),
       onClick: () => onSetTime(uid, student.name),
-    });
-  }
-  if (onPauseStudent && r.status !== 'completed') {
-    const paused = isStudentPaused(r);
-    items.push({
-      label: paused ? 'Resume' : 'Pause',
-      closes: true,
-      tour: paused
-        ? tourTypeAttr('quiz-monitor.student-resume', 'quiz')
-        : tourTypeAttr('quiz-monitor.student-pause', 'quiz'),
-      onClick: () => onPauseStudent(student.key, !paused),
     });
   }
   if (onOpenPart && isResponseWaiting(session, r)) {
@@ -607,14 +595,12 @@ export const RosterList: React.FC<RosterListProps> = ({
             )}
             {isStudentPaused(r) && r.supportAction?.action !== 'pause' && (
               <span
-                className="inline-flex items-center font-sans font-semibold text-brand-blue-dark"
+                className="font-sans font-semibold text-brand-blue-dark"
                 style={{
-                  gap: 'min(2px, 0.5cqmin)',
                   fontSize:
                     'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                 }}
               >
-                <PauseCircle aria-hidden style={iconSize} />
                 Paused
               </span>
             )}
@@ -776,6 +762,45 @@ export const RosterList: React.FC<RosterListProps> = ({
                 points={s.points}
               />
             )}
+            {onPauseStudent && r.status !== 'completed' && (
+              <button
+                type="button"
+                {...(isStudentPaused(r)
+                  ? tourFieldAttr(
+                      'quiz-monitor.student-resume',
+                      'quiz',
+                      `row-${restIndex + 1}`
+                    )
+                  : tourFieldAttr(
+                      'quiz-monitor.student-pause',
+                      'quiz',
+                      `row-${restIndex + 1}`
+                    ))}
+                onClick={() => onPauseStudent(s.key, !isStudentPaused(r))}
+                title={isStudentPaused(r) ? 'Resume' : 'Pause'}
+                aria-label={`${isStudentPaused(r) ? 'Resume' : 'Pause'} ${s.name}`}
+                className="touch-target-expand relative inline-flex shrink-0 items-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
+                style={{ padding: 'min(3px, 1cqmin)' }}
+              >
+                {isStudentPaused(r) ? (
+                  <Play
+                    aria-hidden
+                    style={{
+                      width: 'min(14px, 4.5cqmin)',
+                      height: 'min(14px, 4.5cqmin)',
+                    }}
+                  />
+                ) : (
+                  <Pause
+                    aria-hidden
+                    style={{
+                      width: 'min(14px, 4.5cqmin)',
+                      height: 'min(14px, 4.5cqmin)',
+                    }}
+                  />
+                )}
+              </button>
+            )}
             {onLiveView && bucket === 'inProgress' && (
               <button
                 type="button"
@@ -806,7 +831,6 @@ export const RosterList: React.FC<RosterListProps> = ({
               now={now}
               onLetIn={onLetIn}
               onSetTime={onSetTime}
-              onPauseStudent={onPauseStudent}
               onOpenPart={onOpenPart}
               onPrintCopy={
                 onPrintCopy && printCopyKeys?.has(s.key)
