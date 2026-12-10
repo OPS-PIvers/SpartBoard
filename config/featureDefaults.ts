@@ -1088,7 +1088,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Analysis page, apart from the gradebook (docs/plans/ANALYSIS.md D4).
+  // Analysis page, apart from the gradebook (docs/plans/shipped/ANALYSIS.md D4).
   analysis: {
     label: 'Analysis',
     icon: ChartColumn,
