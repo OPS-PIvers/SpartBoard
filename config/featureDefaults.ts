@@ -648,6 +648,20 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Passage highlights, notes and line reader. Admin-only until Paul has tested it in prod.
+  'quiz-passage-tools': {
+    label: 'Passage highlights and line reader',
+    icon: Highlighter,
+    description:
+      'Students highlight passage or PDF text, add notes and read with a line reader.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Cross out answer choices. Admin-only until Paul has tested it in prod.
   'quiz-cross-out': {
     label: 'Cross out answer choices',

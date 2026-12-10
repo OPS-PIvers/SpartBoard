@@ -122,6 +122,7 @@ export function buildStudentViewSession(
     /** Teacher has quiz-read-aloud, which every read aloud needs. */
     readAloud?: boolean;
     stimulusQuotes?: boolean;
+    passageTools?: boolean;
   } = {}
 ): QuizSession {
   const opts = behavior.sessionOptions;
@@ -176,6 +177,12 @@ export function buildStudentViewSession(
       : {}),
     ...(flags.stimulusQuotes
       ? { allowStimulusQuotes: opts.allowStimulusQuotes ?? true }
+      : {}),
+    ...(flags.passageTools && opts.allowStimulusHighlights === true
+      ? { allowStimulusHighlights: true }
+      : {}),
+    ...(flags.passageTools && opts.allowLineReader === true
+      ? { allowLineReader: true }
       : {}),
     ...(opts.handRaiseEnabled ? { handRaiseEnabled: true } : {}),
     orderingList: true,

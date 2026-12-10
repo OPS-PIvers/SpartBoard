@@ -35,6 +35,8 @@ type SessionGates = {
   timeLimitOn: boolean;
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn: boolean;
+  /** Flag quiz-passage-tools; absent reads as off. */
+  passageToolsOn?: boolean;
   pageProtectionsOn: boolean;
   /** Flag previous-attempt-answers; absent reads as off. */
   previousAnswersOn?: boolean;
@@ -46,7 +48,11 @@ type SessionGates = {
 const MIRRORED_OPTIONS: ReadonlyArray<{
   key: keyof QuizSessionOptions;
   gate?:
-    'stimulusQuotesOn' | 'scoreOnSubmitOn' | 'previousAnswersOn' | 'reviewGame';
+    | 'stimulusQuotesOn'
+    | 'passageToolsOn'
+    | 'scoreOnSubmitOn'
+    | 'previousAnswersOn'
+    | 'reviewGame';
 }> = [
   { key: 'tabWarningsEnabled' },
   { key: 'tabWarningThreshold' },
@@ -54,6 +60,8 @@ const MIRRORED_OPTIONS: ReadonlyArray<{
   { key: 'tabAwayAutoSubmit' },
   { key: 'blockCopyPaste' },
   { key: 'allowStimulusQuotes', gate: 'stimulusQuotesOn' },
+  { key: 'allowStimulusHighlights', gate: 'passageToolsOn' },
+  { key: 'allowLineReader', gate: 'passageToolsOn' },
   { key: 'showResultToStudent' },
   { key: 'showCorrectAnswerToStudent' },
   { key: 'showCorrectOnBoard' },

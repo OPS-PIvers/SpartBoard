@@ -44,3 +44,37 @@ describe('QuizIntegrityStep passage quotes', () => {
     );
   });
 });
+
+const HIGHLIGHTS = 'Let students highlight passages and add notes';
+const LINE_READER = 'Let students use a line reader on passages';
+
+describe('QuizIntegrityStep passage tools', () => {
+  it('hides both switches without the flag', () => {
+    render(
+      withFlags(
+        ['quiz-stimulus-quotes'],
+        <QuizIntegrityStep value={DEFAULT_QUIZ_BEHAVIOR} onChange={vi.fn()} />
+      )
+    );
+    expect(screen.queryByRole('switch', { name: HIGHLIGHTS })).toBeNull();
+    expect(screen.queryByRole('switch', { name: LINE_READER })).toBeNull();
+  });
+
+  it('starts both off and turns each on by itself', () => {
+    const onChange = vi.fn<(next: QuizBehaviorSettings) => void>();
+    render(
+      withFlags(
+        ['quiz-passage-tools'],
+        <QuizIntegrityStep value={DEFAULT_QUIZ_BEHAVIOR} onChange={onChange} />
+      )
+    );
+    const highlights = screen.getByRole('switch', { name: HIGHLIGHTS });
+    const reader = screen.getByRole('switch', { name: LINE_READER });
+    expect(highlights.getAttribute('aria-checked')).toBe('false');
+    expect(reader.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(reader);
+    const opts = onChange.mock.lastCall?.[0].sessionOptions;
+    expect(opts?.allowLineReader).toBe(true);
+    expect(opts?.allowStimulusHighlights).toBeUndefined();
+  });
+});

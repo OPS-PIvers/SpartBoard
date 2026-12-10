@@ -17,6 +17,7 @@ export const useQuizRuleGates = (): QuizRuleGates => {
     tabAwayTimerOn: can('tab-away-timer'),
     scoreOnSubmitOn: can('quiz-score-on-submit'),
     stimulusQuotesOn: can('quiz-stimulus-quotes'),
+    passageToolsOn: can('quiz-passage-tools'),
     pageProtectionsOn: can(PAGE_PROTECTIONS_FEATURE),
     schoolProfileOn: can(SCHOOL_PROFILE_FEATURE),
     previousAnswersOn: can('previous-attempt-answers'),

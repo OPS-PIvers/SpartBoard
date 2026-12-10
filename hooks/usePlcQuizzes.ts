@@ -27,6 +27,8 @@ const SESSION_OPTION_KEYS: readonly (keyof QuizSessionOptions)[] = [
   'tabWarningsEnabled',
   'blockCopyPaste',
   'allowStimulusQuotes',
+  'allowStimulusHighlights',
+  'allowLineReader',
   'showResultToStudent',
   'showCorrectAnswerToStudent',
   'showCorrectOnBoard',

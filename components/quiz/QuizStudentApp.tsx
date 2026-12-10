@@ -274,7 +274,10 @@ import {
 } from '@/utils/rubricPoints';
 import { formatScore } from '@/utils/formatScore';
 import type { WrittenResponseEditorHandle } from './WrittenResponseEditor';
-import { StimulusQuotePopover } from './StimulusQuotePopover';
+import { StimulusSelectionToolbar } from './StimulusSelectionToolbar';
+import { useStimulusAnnotations } from './useStimulusAnnotations';
+import { useStimulusHighlightPainter } from './useStimulusHighlightPainter';
+import { highlightStorageKey } from '@/utils/stimulusAnnotations';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitStatus } from '@/utils/wordLimit';
 import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
@@ -2754,6 +2757,22 @@ export const ActiveQuiz: React.FC<{
         )
       : null
   );
+  // Highlights wait for the response doc too, so they never land under a placeholder key.
+  const highlightsOn = session.allowStimulusHighlights === true;
+  const highlightUid = highlightsOn ? myResponse?.studentUid : undefined;
+  const annotations = useStimulusAnnotations(
+    highlightUid && session.id !== STUDENT_VIEW_SESSION_ID
+      ? highlightStorageKey(
+          session.id,
+          highlightUid,
+          `${myResponse?.completedAttempts ?? 0}-${myResponse?.joinedAt ?? 0}`
+        )
+      : null
+  );
+  useStimulusHighlightPainter(annotations.list, highlightsOn);
+  const passageSelectable =
+    session.allowStimulusQuotes === true || highlightsOn;
+  const lineReaderOn = session.allowLineReader === true;
   // Speaker + text pane only for image/pdf stimuli with reviewed text (plan §6.2).
   const stimulusReadAloudFor = (
     s: QuizStimulus
@@ -4138,6 +4157,14 @@ export const ActiveQuiz: React.FC<{
   const splitPanel = stimulusTabsOn && sideStimuli.length > 0;
   const questionGap = whiteboardConfig ? 'mb-4' : 'mb-8';
   const aboveStimuli = whiteboardConfig ? [] : inlineStimuli;
+  // "Add to response" only while a written answer is open on screen.
+  const quoteReady =
+    session.allowStimulusQuotes === true &&
+    !!currentQuestion &&
+    !recordingConfig &&
+    isFreeResponseType(currentQuestion.type) &&
+    !answerOnPaper &&
+    !answerLocked;
   const answersForQuestion = currentQuestion
     ? (myResponse?.answers ?? []).filter(
         (a) => a.questionId === currentQuestion.id
@@ -4716,6 +4743,18 @@ export const ActiveQuiz: React.FC<{
           />
         )}
 
+        {(highlightsOn || quoteReady) &&
+          currentStimuli.some((s) => s.type === 'text' || s.type === 'pdf') && (
+            <StimulusSelectionToolbar
+              onQuote={
+                quoteReady
+                  ? (quote) => quoteEditorRef.current?.insertQuote(quote)
+                  : undefined
+              }
+              annotations={highlightsOn ? annotations : undefined}
+            />
+          )}
+
         {whiteboardConfig && currentStimuli.length > 0 && (
           <StimulusDrawer
             open={stimulusDrawerOpen}
@@ -4730,7 +4769,8 @@ export const ActiveQuiz: React.FC<{
                 onPlayCompleted={handleStimulusPlayCompleted}
                 onLoadError={handleStimulusLoadError}
                 readAloud={stimulusReadAloudFor(s)}
-                selectableText={session.allowStimulusQuotes === true}
+                selectableText={passageSelectable}
+                lineReader={lineReaderOn}
               />
             ))}
           </StimulusDrawer>
@@ -4803,7 +4843,8 @@ export const ActiveQuiz: React.FC<{
                           light={light}
                           onLoadError={handleStimulusLoadError}
                           readAloud={stimulusReadAloudFor(s)}
-                          selectableText={session.allowStimulusQuotes === true}
+                          selectableText={passageSelectable}
+                          lineReader={lineReaderOn}
                           fill
                         />
                       )}
@@ -4819,7 +4860,8 @@ export const ActiveQuiz: React.FC<{
                           light={light}
                           onLoadError={handleStimulusLoadError}
                           readAloud={stimulusReadAloudFor(s)}
-                          selectableText={session.allowStimulusQuotes === true}
+                          selectableText={passageSelectable}
+                          lineReader={lineReaderOn}
                         />
                       </div>
                     ))
@@ -5959,18 +6001,6 @@ export const ActiveQuiz: React.FC<{
                           </React.Suspense>
                         </AccentKeysArea>
                       )}
-                      {session.allowStimulusQuotes === true &&
-                        !answerOnPaper &&
-                        !answerLocked &&
-                        currentStimuli.some(
-                          (s) => s.type === 'text' || s.type === 'pdf'
-                        ) && (
-                          <StimulusQuotePopover
-                            onQuote={(quote) =>
-                              quoteEditorRef.current?.insertQuote(quote)
-                            }
-                          />
-                        )}
 
                       {/*
             Sticky CTA: the editor can grow up to ~70vh tall, so without

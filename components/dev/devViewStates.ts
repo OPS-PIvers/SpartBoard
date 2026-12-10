@@ -107,6 +107,7 @@ export const STUDENT_QUIZ_STATES = [
   'sq-fullscreen',
   'sq-school-profile',
   'sq-cross-out',
+  'sq-passage-tools',
   'sq-supports',
   'sq-supports-stimuli',
   'sq-modified',

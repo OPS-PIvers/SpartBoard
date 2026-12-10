@@ -5,16 +5,27 @@ import { tourAttr } from '@/config/tourAnchors';
 
 const mm = (px: number, cqmin: number) => `min(${px}px, ${cqmin}cqmin)`;
 
-/** − / % / + strip shared by image and PDF stimuli; the % resets to 100. */
+/** Tool strip over a stimulus: its label, any tools, then − / % / + when it zooms (the % resets to 100). */
 export const StimulusZoomBar: React.FC<{
-  zoom: number;
-  onZoomIn: () => void;
-  onZoomOut: () => void;
-  onReset: () => void;
+  zoom?: number;
+  onZoomIn?: () => void;
+  onZoomOut?: () => void;
+  onReset?: () => void;
   light: boolean;
   cqScaled?: boolean;
+  /** Buttons such as the line reader, just before the zoom controls. */
+  tools?: React.ReactNode;
   children?: React.ReactNode;
-}> = ({ zoom, onZoomIn, onZoomOut, onReset, light, cqScaled, children }) => {
+}> = ({
+  zoom,
+  onZoomIn,
+  onZoomOut,
+  onReset,
+  light,
+  cqScaled,
+  tools,
+  children,
+}) => {
   const iconStyle = cqScaled
     ? { width: mm(14, 3.5), height: mm(14, 3.5) }
     : undefined;
@@ -41,45 +52,50 @@ export const StimulusZoomBar: React.FC<{
       >
         {children}
       </div>
-      <button
-        {...tourAttr('student.quiz.source-zoom-out')}
-        type="button"
-        aria-label="Zoom out"
-        disabled={zoom <= MIN_ZOOM + 0.001}
-        onClick={onZoomOut}
-        className={btnCls}
-        style={btnStyle}
-      >
-        <Minus
-          className={cqScaled ? undefined : 'w-3.5 h-3.5'}
-          style={iconStyle}
-        />
-      </button>
-      <button
-        {...tourAttr('student.quiz.source-zoom-reset')}
-        type="button"
-        aria-label="Reset zoom"
-        title="Reset zoom"
-        onClick={onReset}
-        className={`tabular-nums text-center rounded hover:bg-slate-500/20 ${cqScaled ? '' : 'w-10'}`}
-        style={cqScaled ? { width: mm(40, 10) } : undefined}
-      >
-        {Math.round(zoom * 100)}%
-      </button>
-      <button
-        {...tourAttr('student.quiz.source-zoom-in')}
-        type="button"
-        aria-label="Zoom in"
-        disabled={zoom >= MAX_ZOOM - 0.001}
-        onClick={onZoomIn}
-        className={btnCls}
-        style={btnStyle}
-      >
-        <Plus
-          className={cqScaled ? undefined : 'w-3.5 h-3.5'}
-          style={iconStyle}
-        />
-      </button>
+      {tools}
+      {zoom !== undefined && (
+        <>
+          <button
+            {...tourAttr('student.quiz.source-zoom-out')}
+            type="button"
+            aria-label="Zoom out"
+            disabled={zoom <= MIN_ZOOM + 0.001}
+            onClick={onZoomOut}
+            className={btnCls}
+            style={btnStyle}
+          >
+            <Minus
+              className={cqScaled ? undefined : 'w-3.5 h-3.5'}
+              style={iconStyle}
+            />
+          </button>
+          <button
+            {...tourAttr('student.quiz.source-zoom-reset')}
+            type="button"
+            aria-label="Reset zoom"
+            title="Reset zoom"
+            onClick={onReset}
+            className={`tabular-nums text-center rounded hover:bg-slate-500/20 ${cqScaled ? '' : 'w-10'}`}
+            style={cqScaled ? { width: mm(40, 10) } : undefined}
+          >
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            {...tourAttr('student.quiz.source-zoom-in')}
+            type="button"
+            aria-label="Zoom in"
+            disabled={zoom >= MAX_ZOOM - 0.001}
+            onClick={onZoomIn}
+            className={btnCls}
+            style={btnStyle}
+          >
+            <Plus
+              className={cqScaled ? undefined : 'w-3.5 h-3.5'}
+              style={iconStyle}
+            />
+          </button>
+        </>
+      )}
     </div>
   );
 };

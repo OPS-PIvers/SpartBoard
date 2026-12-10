@@ -8,6 +8,8 @@ export interface QuizRuleGates {
   tabAwayTimerOn: boolean;
   scoreOnSubmitOn: boolean;
   stimulusQuotesOn?: boolean;
+  /** Flag quiz-passage-tools: highlights, notes and line reader. */
+  passageToolsOn?: boolean;
   pageProtectionsOn?: boolean;
   schoolProfileOn?: boolean;
   /** Flag previous-attempt-answers. */

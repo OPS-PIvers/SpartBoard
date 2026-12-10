@@ -733,6 +733,31 @@ export function makeStimulusQuizSession(): QuizSession {
   };
 }
 
+/** Passage and PDF with highlights, notes, line reader and quoting all on. */
+export function makePassageToolsQuizSession(): QuizSession {
+  const base = makeStimulusQuizSession();
+  const passage = [
+    'Researchers pooled results from 24 studies of group therapy for chronic pain. Each study compared adults who met weekly in a therapy group with adults who received usual care.',
+    'Across the studies, the group therapy participants reported slightly less pain after twelve weeks. The difference in the means between the two groups was small. The authors reported an effect size of 0.21, with a 95% confidence interval from 0.08 to 0.34.',
+    'The researchers noted that most studies were short. Only six of them followed participants for longer than six months. Studies with larger samples tended to report smaller effects than studies with fewer than 50 participants.',
+    'The authors concluded that group therapy may offer a modest benefit. They recommended longer trials with larger samples before schools or clinics change their programs.',
+  ].join('\n\n');
+  return {
+    ...base,
+    stimuli: (base.stimuli ?? [])
+      .filter((s) => s.type !== 'image')
+      .map((s) =>
+        s.type === 'text' ? { ...s, label: 'Study summary', text: passage } : s
+      ),
+    allowStimulusHighlights: true,
+    allowLineReader: true,
+    stimulusTabs: true,
+    publicQuestions: base.publicQuestions.map((q, i) =>
+      i === 0 ? { ...q, stimulusIds: ['dev-stim-passage', 'dev-stim-pdf'] } : q
+    ),
+  };
+}
+
 function sampleFigureDataUrl(
   width: number,
   height: number,

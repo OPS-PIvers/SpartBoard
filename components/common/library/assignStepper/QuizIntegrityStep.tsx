@@ -176,7 +176,9 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
   onChange,
   flashcards = false,
 }) => {
-  const stimulusQuotesOn = useQuizRuleGates().stimulusQuotesOn && !flashcards;
+  const gates = useQuizRuleGates();
+  const stimulusQuotesOn = gates.stimulusQuotesOn && !flashcards;
+  const passageToolsOn = gates.passageToolsOn === true && !flashcards;
   const o = value.sessionOptions;
   const patch = (next: Parameters<typeof patchQuizSessionOptions>[1]) =>
     onChange(patchQuizSessionOptions(value, next));
@@ -196,6 +198,32 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
           checked={o.allowStimulusQuotes ?? true}
           onChange={(allowStimulusQuotes) => patch({ allowStimulusQuotes })}
         />
+      )}
+      {passageToolsOn && (
+        <>
+          <StepToggleRow
+            label="Let students highlight passages and add notes"
+            anchor={tourFieldAttr(
+              'assign-rule.toggle',
+              'assign',
+              'stimulus-highlights'
+            )}
+            checked={o.allowStimulusHighlights ?? false}
+            onChange={(allowStimulusHighlights) =>
+              patch({ allowStimulusHighlights })
+            }
+          />
+          <StepToggleRow
+            label="Let students use a line reader on passages"
+            anchor={tourFieldAttr(
+              'assign-rule.toggle',
+              'assign',
+              'line-reader'
+            )}
+            checked={o.allowLineReader ?? false}
+            onChange={(allowLineReader) => patch({ allowLineReader })}
+          />
+        </>
       )}
     </div>
   );

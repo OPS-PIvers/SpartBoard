@@ -65,6 +65,8 @@ const VIEW_ONLY_OPTIONS = {
   blockCopyPaste: false,
   blockPrint: false,
   allowStimulusQuotes: false,
+  allowStimulusHighlights: false,
+  allowLineReader: false,
   showResultToStudent: false,
   showCorrectAnswerToStudent: false,
   showCorrectOnBoard: false,

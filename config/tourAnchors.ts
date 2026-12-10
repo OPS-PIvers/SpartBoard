@@ -20911,6 +20911,33 @@ export const TOUR_ANCHORS = {
   'student.quiz.quote-selection': {
     label: 'Quote button over selected passage text',
   },
+  'student.quiz.highlight-color': {
+    label: 'Highlight color over selected passage text',
+  },
+  'student.quiz.highlight-note': {
+    label: 'Add note or Edit note on a passage highlight',
+  },
+  'student.quiz.highlight-remove': {
+    label: 'Remove highlight on a passage highlight',
+  },
+  'student.quiz.highlight-note-field': {
+    label: 'Note box on a passage highlight',
+  },
+  'student.quiz.highlight-note-cancel': {
+    label: 'Cancel in the passage note box',
+  },
+  'student.quiz.highlight-note-save': {
+    label: 'Save note in the passage note box',
+  },
+  'student.quiz.line-reader': {
+    label: 'Line reader button on a passage or PDF',
+  },
+  'student.quiz.line-reader-move': {
+    label: 'Handle that moves the line reader',
+  },
+  'student.quiz.line-reader-resize': {
+    label: 'Handle that resizes the line reader',
+  },
   'student.quiz.ordering-empty-slot': {
     label: 'Empty slot in an ordering answer',
   },

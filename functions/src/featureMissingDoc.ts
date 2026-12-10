@@ -54,6 +54,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'embed-reload',
   'mini-app-results',
   'quiz-stimulus-quotes',
+  'quiz-passage-tools',
   'quiz-cross-out',
   'quiz-blank-types',
   'quiz-calculator-stimulus',
