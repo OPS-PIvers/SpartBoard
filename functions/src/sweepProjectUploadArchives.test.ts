@@ -56,8 +56,12 @@ import {
   ORPHAN_OBJECT_AGE_MS,
   type WallArchiveDeps,
 } from './activityWallArchive';
-import { archiveProjectUploadCore } from './projectUploadArchive';
 import {
+  archiveProjectUploadCore,
+  type ArchiveProjectUploadRequest,
+} from './projectUploadArchive';
+import {
+  MAX_PRE_CLAIM_SWEEPS,
   MAX_UPLOADS_PER_RUN,
   PROJECT_BACKFILL_CURSOR_DOC,
   PROJECT_CONSENT_BACKOFF_MS,
@@ -412,6 +416,85 @@ describe('runSweepProjectUploadArchives', () => {
       sweepDeps({ archiveOne, now: () => NOW + 2 * PROJECT_RETRY_BASE_MS })
     );
     expect(archiveOne).toHaveBeenCalledTimes(2);
+  });
+
+  it('settles an upload whose run is gone as lost through the real core, so the orphan phase frees it', async () => {
+    const { db, docs } = makeFakeDb({
+      [uploadPath('orphan-run')]: upload('orphan-run'),
+    });
+    const core = coreDeps(db);
+    const archiveOne = vi.fn(async (input: ArchiveProjectUploadRequest) => {
+      await archiveProjectUploadCore(core, input);
+    });
+    const deleteObject = vi.fn(() => Promise.resolve());
+    const summary = await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({
+        archiveOne,
+        deleteObject,
+        listObjects: vi.fn(() =>
+          Promise.resolve([
+            {
+              name: objectPath('orphan-run'),
+              createdAt: NOW - ORPHAN_OBJECT_AGE_MS - 1,
+            },
+          ])
+        ),
+      })
+    );
+    expect(summary.settledLost).toBe(1);
+    expect(docs.get(uploadPath('orphan-run'))).toMatchObject({
+      archiveStatus: 'lost',
+      archiveError: 'Project run not found.',
+    });
+    expect(deleteObject).toHaveBeenCalledWith(objectPath('orphan-run'));
+    await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({ archiveOne, now: () => NOW + PROJECT_RETRY_MAX_BACKOFF_MS })
+    );
+    expect(archiveOne).toHaveBeenCalledTimes(1);
+  });
+
+  it('settles a pre-claim failure as lost after the last allowed sweep', async () => {
+    const failing = (sweepAttempts: number, extra: Bag = {}) =>
+      upload('x', {
+        uploadedAt: 1,
+        sweepAttempts,
+        sweepAttemptedAt: NOW - PROJECT_RETRY_MAX_BACKOFF_MS,
+        ...extra,
+      });
+    const { db, docs } = makeFakeDb({
+      ...runAndGroup,
+      [uploadPath('last')]: failing(MAX_PRE_CLAIM_SWEEPS - 1),
+      [uploadPath('early')]: failing(MAX_PRE_CLAIM_SWEEPS - 2),
+      [uploadPath('consent')]: failing(MAX_PRE_CLAIM_SWEEPS - 1, {
+        archiveStatus: 'failed',
+        archiveErrorReason: 'needs-consent',
+        lastAttemptAt: NOW - PROJECT_CONSENT_BACKOFF_MS,
+        sweepAttemptedAt: NOW - PROJECT_CONSENT_BACKOFF_MS,
+      }),
+      [uploadPath('claimed')]: failing(MAX_PRE_CLAIM_SWEEPS - 1, {
+        archiveStatus: 'failed',
+        attemptCount: 1,
+        lastAttemptAt: NOW - PROJECT_RETRY_MAX_BACKOFF_MS,
+      }),
+    });
+    const archiveOne = vi.fn(() =>
+      Promise.reject(new Error('Upload path is not its own.'))
+    );
+    const summary = await runSweepProjectUploadArchives(
+      db as never,
+      sweepDeps({ archiveOne })
+    );
+    expect(archiveOne).toHaveBeenCalledTimes(4);
+    expect(summary.settledLost).toBe(1);
+    expect(docs.get(uploadPath('last'))).toMatchObject({
+      archiveStatus: 'lost',
+      sweepAttempts: MAX_PRE_CLAIM_SWEEPS,
+    });
+    expect(docs.get(uploadPath('early'))?.archiveStatus).toBe('firebase');
+    expect(docs.get(uploadPath('consent'))?.archiveStatus).toBe('failed');
+    expect(docs.get(uploadPath('claimed'))?.archiveStatus).toBe('failed');
   });
 
   it('stops retrying once the wall-clock budget is spent', async () => {
