@@ -5233,5 +5233,20 @@
     "hide": "Vorherige Versuche ausblenden",
     "heading": "Deine letzte Antwort",
     "copy": "In meine Antwort kopieren"
+  },
+  "highlightNotes": {
+    "yellow": "Gelbe Markierung",
+    "green": "Grüne Markierung",
+    "pink": "Rosa Markierung",
+    "blue": "Blaue Markierung",
+    "note": "Notiz",
+    "notePlaceholder": "Notiz eingeben",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "deleteHighlight": "Markierung löschen",
+    "close": "Schließen"
+  },
+  "quizHighlights": {
+    "tools": "Textwerkzeuge"
   }
 }

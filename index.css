@@ -607,6 +607,10 @@ body:has([data-testid='live-tour']) [data-max-bar] {
   background-color: rgb(253 224 71 / 0.75);
   color: #0f172a;
 }
+::highlight(sb-hl-green) {
+  background-color: rgb(110 231 183 / 0.75);
+  color: #0f172a;
+}
 ::highlight(sb-hl-blue) {
   background-color: rgb(125 211 252 / 0.75);
   color: #0f172a;
@@ -621,6 +625,10 @@ body:has([data-testid='live-tour']) [data-max-bar] {
 }
 .quiz-pdf-page .textLayer ::highlight(sb-hl-yellow) {
   background-color: rgb(250 204 21 / 0.4);
+  color: transparent;
+}
+.quiz-pdf-page .textLayer ::highlight(sb-hl-green) {
+  background-color: rgb(52 211 153 / 0.35);
   color: transparent;
 }
 .quiz-pdf-page .textLayer ::highlight(sb-hl-blue) {

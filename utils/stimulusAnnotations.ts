@@ -1,7 +1,12 @@
 // Student highlights and notes on passage and PDF text; kept on the device, never sent to the server.
 
-export const HIGHLIGHT_COLORS = ['yellow', 'blue', 'pink'] as const;
-export type HighlightColor = (typeof HIGHLIGHT_COLORS)[number];
+import {
+  ANNOTATION_COLORS,
+  type AnnotationColor,
+} from '@/utils/annotationColors';
+
+export const HIGHLIGHT_COLORS = ANNOTATION_COLORS;
+export type HighlightColor = AnnotationColor;
 
 /** Marks an element whose text offsets anchor highlights: `text` for a passage, `p<n>` for a PDF page. */
 export const ANNOTATE_ROOT_ATTR = 'data-annotate-root';

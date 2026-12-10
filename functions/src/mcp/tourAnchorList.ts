@@ -19918,6 +19918,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-grading.annotate-edit",
+    "label": "Edit on a saved annotation note in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.grader",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-grading.annotate-copy",
     "label": "Copy selected or highlighted text in the Quiz grader",
     "scope": "widget type",
@@ -19969,7 +19994,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-grading.annotate-comment",
-    "label": "Margin comment textarea in the Quiz grader",
+    "label": "Note box on an annotation in the Quiz grader",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -89646,7 +89671,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.highlight-color",
-    "label": "Highlight color over selected passage text",
+    "label": "Highlight color over selected stimulus text",
     "scope": "board",
     "routes": [
       {
@@ -89659,7 +89684,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.highlight-note",
-    "label": "Add note or Edit note on a passage highlight",
+    "label": "Edit on a saved stimulus note",
     "scope": "board",
     "routes": [
       {
@@ -89672,7 +89697,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.highlight-remove",
-    "label": "Remove highlight on a passage highlight",
+    "label": "Delete on a stimulus highlight",
     "scope": "board",
     "routes": [
       {
@@ -89685,7 +89710,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.highlight-note-field",
-    "label": "Note box on a passage highlight",
+    "label": "Note box on a stimulus highlight",
     "scope": "board",
     "routes": [
       {
@@ -89697,21 +89722,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "student.quiz.highlight-note-cancel",
-    "label": "Cancel in the passage note box",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "student-quiz.page",
-        "kind": "page",
-        "url": "/quiz",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "student.quiz.highlight-note-save",
-    "label": "Save note in the passage note box",
+    "id": "student.quiz.highlight-close",
+    "label": "Close the stimulus highlight tools",
     "scope": "board",
     "routes": [
       {

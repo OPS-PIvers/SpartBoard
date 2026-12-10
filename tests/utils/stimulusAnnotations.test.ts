@@ -80,7 +80,7 @@ describe('parseAnnotations', () => {
     const out = parseAnnotations([
       hl('a', 0, 4, { note: 'x'.repeat(400) }),
       { ...hl('b', 5, 5) },
-      { ...hl('c', 0, 3), color: 'green' },
+      { ...hl('c', 0, 3), color: 'purple' },
       'junk',
     ]);
     expect(out).toHaveLength(1);
