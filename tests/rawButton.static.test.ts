@@ -26,10 +26,11 @@ const USE: Record<string, string> = {
   quiet: 'Button (variant "quiet")',
   solid: 'Button (variant "danger-solid" or "success")',
   ai: 'AiActionButton (Wand2, outline or solid)',
+  icon: 'IconButton (variant ghost, muted or on-dark; size xs to xl)',
 };
 
 const BG = (c: string) => new RegExp(String.raw`(?<![:\w-])bg-(?:${c})\b`);
-const LOOKS: [string, (cls: string) => boolean][] = [
+const LOOKS: [string, (cls: string, iconOnly: boolean) => boolean][] = [
   [
     'primary',
     (c) => BG('brand-blue-primary').test(c) && /\btext-white\b/.test(c),
@@ -64,6 +65,15 @@ const LOOKS: [string, (cls: string) => boolean][] = [
       /\bhover:bg-slate-[12]00\b/.test(c) &&
       /\bpx-[2-9]/.test(c) &&
       /\btext-(xs|sm)\b/.test(c),
+  ],
+  [
+    'icon',
+    (c, iconOnly) =>
+      iconOnly &&
+      !/(?<![:\w-])bg-/.test(c) &&
+      /\bp-(1|1\.5|2)\b/.test(c) &&
+      /\brounded(-(sm|md|lg|full))?\b/.test(c) &&
+      /\btext-(slate-[3-6]00|white)\b/.test(c),
   ],
 ];
 
@@ -154,7 +164,17 @@ const scanFile = (abs: string): Record<string, number> => {
   );
   const consts = new Map<string, ts.Expression>();
   const counts: Record<string, number> = {};
+  const lucide = new Set<string>();
   const collect = (n: ts.Node) => {
+    if (
+      ts.isImportDeclaration(n) &&
+      ts.isStringLiteral(n.moduleSpecifier) &&
+      n.moduleSpecifier.text === 'lucide-react'
+    ) {
+      const bindings = n.importClause?.namedBindings;
+      if (bindings && ts.isNamedImports(bindings))
+        for (const e of bindings.elements) lucide.add(e.name.text);
+    }
     if (ts.isVariableDeclaration(n) && ts.isIdentifier(n.name) && n.initializer)
       consts.set(n.name.text, n.initializer);
     n.forEachChild(collect);
@@ -178,8 +198,16 @@ const scanFile = (abs: string): Record<string, number> => {
       }
       let look: string | undefined;
       if (ts.isJsxElement(n) && isAiButton(n)) look = 'ai';
-      else if (!toggle && cls !== null && !NOT_A_BUTTON.test(cls))
-        look = LOOKS.find(([, test]) => test(cls))?.[0];
+      else if (!toggle && cls !== null && !NOT_A_BUTTON.test(cls)) {
+        const kids = ts.isJsxElement(n)
+          ? n.children.filter((c) => !(ts.isJsxText(c) && !c.text.trim()))
+          : [];
+        const iconOnly =
+          kids.length === 1 &&
+          ts.isJsxSelfClosingElement(kids[0]) &&
+          lucide.has(kids[0].tagName.getText());
+        look = LOOKS.find(([, test]) => test(cls, iconOnly))?.[0];
+      }
       if (look) counts[look] = (counts[look] ?? 0) + 1;
     }
     n.forEachChild(visit);
@@ -237,7 +265,8 @@ describe('raw button guard', () => {
   }, 60_000);
 
   it('catches each look', () => {
-    const look = (cls: string) => LOOKS.find(([, t]) => t(cls))?.[0];
+    const look = (cls: string, iconOnly = false) =>
+      LOOKS.find(([, t]) => t(cls, iconOnly))?.[0];
     expect(
       look(
         'rounded-lg bg-brand-blue-primary px-4 py-2 text-sm text-white hover:bg-brand-blue-dark'
@@ -254,6 +283,14 @@ describe('raw button guard', () => {
       look('bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 text-xs')
     ).toBe('secondary');
     expect(look('p-1.5 text-slate-400 hover:text-red-500')).toBeUndefined();
+    expect(
+      look('p-1.5 rounded-lg text-slate-400 hover:bg-slate-100', true)
+    ).toBe('icon');
+    expect(look('p-1 rounded-sm text-white/80', true)).toBe('icon');
+    expect(look('p-1.5 rounded-lg text-slate-400', false)).toBeUndefined();
+    expect(
+      look('p-2 rounded-lg bg-slate-100 text-slate-600', true)
+    ).toBeUndefined();
     expect(
       look('hover:bg-brand-blue-primary hover:text-white')
     ).toBeUndefined();

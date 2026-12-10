@@ -229,8 +229,12 @@ const RENDERERS: Record<
       icon={iconNode(p.icon) ?? iconNode('Square')}
       label={str(p.label, 'Button')}
       variant={oneOf(p.variant, ICON_BUTTON_VARIANT_OPTIONS, 'ghost')}
-      size={oneOf(p.size, ['sm', 'md', 'lg', 'xl'] as const, 'md')}
-      shape={oneOf(p.shape, ['circle', 'square'] as const, 'circle')}
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg', 'xl'] as const, 'md')}
+      shape={oneOf(
+        p.shape,
+        ['circle', 'square', 'rounded', 'tight'] as const,
+        'circle'
+      )}
       active={bool(p.active)}
       disabled={bool(p.disabled)}
       onClick={() => set('active', !bool(p.active))}
