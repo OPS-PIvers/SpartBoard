@@ -81734,6 +81734,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.accommodations-class-settings",
+    "label": "Class name that opens its own settings in a student's accommodations on Caseload",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.student-row:caseload#row-0",
+          "caseload.tab:caseload#accommodations"
+        ],
+        "reveal": "caseload.tab:caseload#accommodations",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.accommodations-save",
     "label": "Save button for a student's accommodations on Caseload",
     "scope": "board",

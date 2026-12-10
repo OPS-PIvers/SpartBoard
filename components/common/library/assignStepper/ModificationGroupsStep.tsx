@@ -1,4 +1,5 @@
 // Modifications step body: groups of students, each with one set of shared rules.
+import { AccommodationLanguageSelect } from './AccommodationLanguageSelect';
 import { Button } from '@/components/common/Button';
 import React, {
   useContext,
@@ -684,22 +685,13 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
               )}
             {translationOn && languageOptions.length > 0 && (
               <ModificationRow label="Language">
-                <select
-                  value={group.language ?? ''}
-                  onChange={(e) =>
-                    set(group.id, { language: e.target.value || undefined })
-                  }
-                  aria-label="Language"
-                  {...tourAttr('assign-mods.language')}
-                  className="h-8 w-44 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-700 touch:h-11"
-                >
-                  <option value="">Each student’s own</option>
-                  {languageOptions.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {languageDisplayLabel(l.code)}
-                    </option>
-                  ))}
-                </select>
+                <AccommodationLanguageSelect
+                  value={group.language}
+                  onChange={(language) => set(group.id, { language })}
+                  languages={languageOptions.map((l) => l.code)}
+                  emptyLabel="Each student’s own"
+                  anchor={tourAttr('assign-mods.language')}
+                />
               </ModificationRow>
             )}
             {printedAvailable && (

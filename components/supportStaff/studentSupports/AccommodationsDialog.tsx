@@ -124,7 +124,6 @@ export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
             onUpdate={draft.update}
             readAloudAvailable={readAloudAvailable}
             speechToTextAvailable={speechToTextAvailable}
-            emphasizeSet
             only={section}
           />
           {section === 'Focus' && draft.canHold && (

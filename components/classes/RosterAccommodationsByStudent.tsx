@@ -2,7 +2,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, Pencil } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import type { RosterGroup, Student, StudentOverride } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { summarizeOverride } from '@/utils/studentOverrideSummary';
@@ -12,7 +12,7 @@ import {
   studentAccommodationSources,
   type StudentAccommodationSources,
 } from '@/utils/rosterAccommodationSources';
-import { StandingAccommodationRules } from './StandingAccommodationRules';
+import { AccommodationsPanel } from './AccommodationsPanel';
 import { ROW_BUTTON, lastFirst, sortByLastName } from './rosterGroupsShared';
 import { AccommodationChanges } from './AccommodationChanges';
 import type { ChangesByKey } from '@/utils/supportStaff/sharedAccommodations';
@@ -129,39 +129,23 @@ export const RosterAccommodationsByStudent: React.FC<
     const update = (fn: (prev: StudentOverride) => StudentOverride) =>
       onChange((cur) => setRosterDefaultOverride(cur, id, fn(cur[id] ?? {})));
     return (
-      <div className="flex-1 min-h-0 flex flex-col border border-slate-200 rounded-xl bg-white">
-        <div className="flex items-center px-3 py-2 border-b border-slate-200 bg-slate-50 rounded-t-xl">
-          <button
-            onClick={() => setOpenId(null)}
-            {...tourAttr('roster-accommodations.back')}
-            className="flex items-center gap-1 min-h-9 px-2 text-sm font-semibold text-slate-600 hover:text-brand-blue-primary rounded-lg transition-colors"
-          >
-            <ChevronLeft size={16} aria-hidden="true" />
-            {t('sidebar.classes.allStudents', {
-              defaultValue: 'All students',
-            })}
-          </button>
-        </div>
-        <div className="flex-1 min-h-0 overflow-y-auto scroll-inset pb-6">
-          <div className="px-4 py-2 bg-slate-100 border-b border-slate-200">
-            <h3 className="text-sm font-bold text-slate-800">
-              {lastFirst(open)}
-            </h3>
-          </div>
-          <div className="px-4 py-3">
-            <StandingAccommodationRules
-              override={overrides[open.id] ?? {}}
-              onUpdate={update}
-              readAloudAvailable={readAloudAvailable}
-              speechToTextAvailable={speechToTextAvailable}
-              onSharingChange={onSharingChange}
-            />
-            {changesByStudent?.[open.id] && (
-              <AccommodationChanges changes={changesByStudent[open.id]} />
-            )}
-          </div>
-        </div>
-        <div className="flex justify-center px-3 py-3 border-t border-slate-200">
+      <AccommodationsPanel
+        title={lastFirst(open)}
+        back={{
+          label: t('sidebar.classes.allStudents', {
+            defaultValue: 'All students',
+          }),
+          onClick: () => setOpenId(null),
+          anchor: tourAttr('roster-accommodations.back'),
+        }}
+        rules={{
+          override: overrides[open.id] ?? {},
+          onUpdate: update,
+          readAloudAvailable,
+          speechToTextAvailable,
+          onSharingChange,
+        }}
+        footer={
           <Button
             onClick={() => setOpenId(null)}
             {...tourAttr('roster-accommodations.done')}
@@ -171,8 +155,12 @@ export const RosterAccommodationsByStudent: React.FC<
           >
             {t('common.done', { defaultValue: 'Done' })}
           </Button>
-        </div>
-      </div>
+        }
+      >
+        {changesByStudent?.[open.id] && (
+          <AccommodationChanges changes={changesByStudent[open.id]} />
+        )}
+      </AccommodationsPanel>
     );
   }
 

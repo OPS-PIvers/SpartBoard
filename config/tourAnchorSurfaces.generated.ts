@@ -4417,6 +4417,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'board.student-supports',
     ],
     'caseload.accommodations-scope': ['board.caseload'],
+    'caseload.accommodations-class-settings': ['board.caseload'],
     'caseload.accommodations-save': [
       'board.caseload',
       'board.student-supports',
