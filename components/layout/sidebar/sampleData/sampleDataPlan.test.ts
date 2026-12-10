@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { ClassRoster } from '@/types';
 import {
   missingStudents,
+  openFlashcardChecks,
   openQuizAssignments,
   sampleTargeting,
+  toFlashcardSet,
   toGuidedLearningSet,
   toQuizData,
   toVideoActivityData,
@@ -183,5 +185,54 @@ describe('toGuidedLearningSet', () => {
     expect(questions.map((s) => s.id)).toEqual(['a02-q1', 'a02-q2']);
     expect(questions[1].question?.choices).toEqual(['100', '10', '1,000']);
     expect(questions[1].question?.correctAnswer).toBe('1,000');
+  });
+});
+
+describe('toFlashcardSet', () => {
+  it('makes term and definition cards with the questions ids and one copy of each target', () => {
+    const target = {
+      id: 'gbdemo-lt3',
+      kind: 'personal' as const,
+      label: 'LT3',
+    };
+    const set = toFlashcardSet(
+      {
+        key: 'a15',
+        kind: 'flashcards',
+        title: 'States of Matter Vocabulary',
+        questions: ['Solid', 'Gas'].map((text, i) => ({
+          id: `a15-q${i + 1}`,
+          type: 'MC' as const,
+          text,
+          correctAnswer: `${text} definition`,
+          incorrectAnswers: [],
+          points: 1,
+          targets: [target],
+        })),
+        attemptLimit: 1,
+        dueAt: 0,
+      },
+      'set-1',
+      0
+    );
+    expect(set.cards).toEqual([
+      { id: 'a15-q1', term: 'Solid', definition: 'Solid definition' },
+      { id: 'a15-q2', term: 'Gas', definition: 'Gas definition' },
+    ]);
+    expect(set.targets).toEqual([target]);
+  });
+});
+
+describe('openFlashcardChecks', () => {
+  it('keeps open Checks on a sample class only', () => {
+    const list = [
+      { id: '1', kind: 'check', status: 'active', rosterIds: ['r1'] },
+      { id: '2', kind: 'study', status: 'active', rosterIds: ['r1'] },
+      { id: '3', kind: 'check', status: 'ended', rosterIds: ['r1'] },
+      { id: '4', kind: 'check', status: 'active', rosterIds: ['r9'] },
+    ] as unknown as Parameters<typeof openFlashcardChecks>[0];
+    expect(openFlashcardChecks(list, new Set(['r1'])).map((a) => a.id)).toEqual(
+      ['1']
+    );
   });
 });

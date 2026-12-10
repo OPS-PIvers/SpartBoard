@@ -1,5 +1,6 @@
-// Dev-only: writes mock student work onto a real Quiz, Video Activity or Guided Learning session, in the shapes the student app writes.
+// Dev-only: writes mock student work onto a real assignment session, in the shapes the student app and its server write.
 import * as admin from '../firebaseAdmin';
+import { STUDENT_SUBCOLLECTION } from '../gradebook/gradeIndex';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -8,7 +9,8 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export type FillKind = 'quiz' | 'video-activity' | 'guided-learning';
+export type FillKind =
+  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards';
 
 /** One answer-key row; formats match `QuizQuestion.correctAnswer` for each type. */
 export interface FillKeyQuestion {
@@ -38,6 +40,7 @@ const COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
   'guided-learning': 'guided_learning_sessions',
+  flashcards: 'flashcard_sessions',
 };
 
 const WRITTEN_ANSWERS = [
@@ -240,6 +243,57 @@ export function planWork(input: {
       ...(st.classPeriod ? { classPeriod: st.classPeriod } : {}),
     };
     const inProgress = state === 'progress';
+    if (kind === 'flashcards') {
+      // A Check taken as a multiple choice test; the server grades on submit, so done work carries its grade.
+      const at = (i: number) => answers[i]?.answeredAt ?? doneAt;
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          classId: st.classId,
+          cards: Object.fromEntries(
+            answers.map((a, i) => [
+              a.questionId,
+              {
+                s: a.isCorrect ? 1 : 0,
+                due: at(i),
+                c: a.isCorrect ? 1 : 0,
+                w: a.isCorrect ? 0 : 1,
+              },
+            ])
+          ),
+          starred: [],
+          round: 1,
+          studyMs: Math.max(MINUTE, doneAt - joinedAt),
+          modesUsed: ['test'],
+          tests: [],
+          lastActiveAt: doneAt,
+          attemptStartedAt: joinedAt,
+          ...(inProgress
+            ? {
+                checkLog: Object.fromEntries(
+                  answers.map((a) => [
+                    a.questionId,
+                    { response: a.answer, attempts: 1, done: false },
+                  ])
+                ),
+              }
+            : {
+                submittedAt: doneAt,
+                score: answers.filter((a) => a.isCorrect).length,
+                total: key.length,
+                answerLog: answers.map((a) => ({
+                  cardId: a.questionId,
+                  response: a.answer,
+                  type: 'mc',
+                  correct: a.isCorrect,
+                })),
+                completedAttempts: 1,
+              }),
+        },
+      });
+      continue;
+    }
     if (kind === 'guided-learning') {
       out.push({
         uid: st.uid,
@@ -419,7 +473,7 @@ export async function fillSession(
     teacherUid: input.teacherUid,
     now: input.now,
   });
-  const responses = ref.collection('responses');
+  const responses = ref.collection(STUDENT_SUBCOLLECTION[input.kind]);
   const existing = new Set(
     plan.length > 0 && !input.overwrite
       ? (await db.getAll(...plan.map((w) => responses.doc(w.uid))))

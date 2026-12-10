@@ -3,7 +3,7 @@ import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { useClaudeReview } from '@/hooks/useClaudeReview';
-import { deleteField, doc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteField, doc, updateDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import {
   RESULTS_PROTECTION_DEFAULTS,
@@ -11,8 +11,6 @@ import {
   type FlashcardCard,
   type FlashcardSet,
   type Plc,
-  type StudentOverride,
-  type StudentTargetRef,
 } from '@/types';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
 import {
@@ -37,13 +35,7 @@ import {
   useFlashcardAssignments,
   type FlashcardAssignmentSettingsPatch,
 } from '@/hooks/useFlashcardAssignments';
-import {
-  buildSetAssignmentTargetsPayload,
-  hasStudentPointers,
-  payloadRequiresCall,
-} from '@/utils/studentTargetRef';
-import { buildMixedTargetsPayload } from '@/utils/assignTargets';
-import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
+import { hasStudentPointers } from '@/utils/studentTargetRef';
 import {
   FlashcardAssignStepper,
   type FlashcardAssignExtras,
@@ -81,7 +73,11 @@ import { flashcardAssignmentUrl } from '@/utils/staffAudience';
 import { DriveSession } from '@/utils/driveRequest';
 import { FlashcardShareModal } from '@/components/flashcards';
 import type { FlashcardLibrary } from './FlashcardLibrary';
-import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
+import {
+  submitFlashcardAssignment,
+  type SetAssignmentTargetsCallableInput,
+  type SetAssignmentTargetsCallableResult,
+} from './utils/flashcardAssignSubmit';
 
 const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 
@@ -101,29 +97,6 @@ export const makeFlashcardSet = (cards: FlashcardCard[] = []): FlashcardSet => {
 };
 
 // Mirrors functions/src/studentAssignmentTargets.ts input/result shapes.
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'flashcards';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
-
 const extractSheetId = (url: string): string | null => {
   const match = url.match(/\/spreadsheets(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)/);
   return match?.[1] ?? null;
@@ -433,72 +406,29 @@ export const useFlashcardLibraryController = ({
     const { set } = input;
     const sharePlc = extras?.sharePlc;
     try {
-      const sessionId = await createAssignment(
-        sharePlc && input.kind === 'check' && input.audience !== 'staff'
-          ? {
-              ...input,
-              plcLink: {
-                plcId: sharePlc.id,
-                syncGroupId: plcSyncGroupId(set, set.id, sharePlc.id),
-              },
-            }
-          : input
-      );
-      const payload = studentTargetClassIds
-        ? buildMixedTargetsPayload(undefined, {
-            targeting: expandedTargeting,
-            studentTargetClassIds,
-          })
-        : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);
-      if (payloadRequiresCall(payload)) {
-        try {
-          const callable = httpsCallable<
-            SetAssignmentTargetsCallableInput,
-            SetAssignmentTargetsCallableResult
-          >(functions, 'setAssignmentTargetsV1');
-          const res = await callable({
-            assignmentId: sessionId,
-            kind: 'flashcards',
-            sessionId,
-            ...payload,
-          });
-          const skippedCount = res.data.skipped?.length ?? 0;
-          if (skippedCount > 0) {
-            addToast(
-              skippedTargetsToastMessage(
-                skippedCount,
-                res.data.skippedExclusions?.length ?? 0
-              ),
-              'error'
-            );
-            if (user?.uid) {
-              await setDoc(
-                doc(db, 'users', user.uid, 'flashcard_assignments', sessionId),
-                { targetSkippedCount: skippedCount },
-                { merge: true }
-              );
-            }
-          }
-        } catch (err) {
-          console.warn(
-            '[Flashcards] Failed to apply individual targeting:',
-            err
-          );
-          addToast(
-            'Could not apply individual targeting. Try editing the assignment again.',
-            'error'
-          );
+      const sessionId = await submitFlashcardAssignment(
+        {
+          uid: user?.uid,
+          createAssignment,
+          saveStandards: canAccessFeature('analysis'),
+          addToast,
+        },
+        {
+          input:
+            sharePlc && input.kind === 'check' && input.audience !== 'staff'
+              ? {
+                  ...input,
+                  plcLink: {
+                    plcId: sharePlc.id,
+                    syncGroupId: plcSyncGroupId(set, set.id, sharePlc.id),
+                  },
+                }
+              : input,
+          rosterIds,
+          expandedTargeting,
+          studentTargetClassIds,
         }
-      }
-
-      if (canAccessFeature('analysis'))
-        saveAssignedStandards(
-          user?.uid,
-          'flashcards',
-          sessionId,
-          set.targets,
-          (message) => addToast(message, 'error')
-        );
+      );
 
       onAssigned?.(set, rosterIds, assignedOn);
       setAssigningSet(null);
