@@ -114,7 +114,6 @@ export const WritingIntegrityStep: React.FC<{
       {value.tabWarningsEnabled && pageProtectionsOn && (
         <StepSubRows>
           <StepToggleRow
-            sub
             label="Require fullscreen"
             anchor={tourFieldAttr(
               'assign-rule.toggle',

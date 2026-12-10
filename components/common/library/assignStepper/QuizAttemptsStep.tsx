@@ -10,7 +10,13 @@ import {
 import { AttemptLimitRow } from '../AssignmentSettingsToggleGroup';
 import { useQuizRuleGates } from './QuizRuleStepGates';
 import { patchQuizSessionOptions } from './QuizRuleStepValues';
-import { StepNumberField, StepToggleRow, StepSegmented } from './QuizStepRows';
+import {
+  StepNumberField,
+  StepRow,
+  StepSegmented,
+  StepSubRows,
+  StepToggleRow,
+} from './QuizStepRows';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 export interface QuizRuleStepProps {
@@ -57,10 +63,7 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
         />
       </div>
       {!flashcards && value.attemptLimit !== 1 && (
-        <div className="flex min-h-8 items-center justify-between gap-3">
-          <span className="text-sm font-bold text-brand-blue-dark">
-            Final score
-          </span>
+        <StepRow label="Final score" wrap>
           <StepSegmented
             label="Final score"
             options={FINAL_SCORE_OPTIONS}
@@ -70,7 +73,7 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
               tourFieldAttr('assign-rule.final-score', 'assign', finalScore)
             }
           />
-        </div>
+        </StepRow>
       )}
       {previousRows && (
         <StepToggleRow
@@ -105,50 +108,48 @@ export const QuizAttemptsStep: React.FC<QuizRuleStepProps> = ({
         />
       )}
       {previousRows && previousOn && (
-        <StepToggleRow
-          label={t(
-            'quizPreviousAnswers.marksLabel',
-            'Include correct or incorrect marks'
-          )}
-          hint={t(
-            'quizPreviousAnswers.marksHint',
-            'Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.'
-          )}
-          anchor={tourFieldAttr(
-            'assign-rule.toggle',
-            'assign',
-            'previous-answer-marks'
-          )}
-          sub
-          checked={o.showPreviousVerdicts === true}
-          onChange={(showPreviousVerdicts) =>
-            onChange(patchQuizSessionOptions(value, { showPreviousVerdicts }))
-          }
-        />
-      )}
-      {previousRows && previousOn && (
-        <StepToggleRow
-          label={t(
-            'quizPreviousAnswers.copyLabel',
-            'Let students copy their previous responses'
-          )}
-          hint={t(
-            'quizPreviousAnswers.copyHint',
-            'Students can copy their last response even when copy and paste is blocked.'
-          )}
-          anchor={tourFieldAttr(
-            'assign-rule.toggle',
-            'assign',
-            'previous-answer-copy'
-          )}
-          sub
-          checked={o.allowPreviousAnswerCopy === true}
-          onChange={(allowPreviousAnswerCopy) =>
-            onChange(
-              patchQuizSessionOptions(value, { allowPreviousAnswerCopy })
-            )
-          }
-        />
+        <StepSubRows>
+          <StepToggleRow
+            label={t(
+              'quizPreviousAnswers.marksLabel',
+              'Include correct or incorrect marks'
+            )}
+            hint={t(
+              'quizPreviousAnswers.marksHint',
+              'Students can see if their response to this question was right or wrong when viewing previous attempts. Typed answers show a score once graded.'
+            )}
+            anchor={tourFieldAttr(
+              'assign-rule.toggle',
+              'assign',
+              'previous-answer-marks'
+            )}
+            checked={o.showPreviousVerdicts === true}
+            onChange={(showPreviousVerdicts) =>
+              onChange(patchQuizSessionOptions(value, { showPreviousVerdicts }))
+            }
+          />
+          <StepToggleRow
+            label={t(
+              'quizPreviousAnswers.copyLabel',
+              'Let students copy their previous responses'
+            )}
+            hint={t(
+              'quizPreviousAnswers.copyHint',
+              'Students can copy their last response even when copy and paste is blocked.'
+            )}
+            anchor={tourFieldAttr(
+              'assign-rule.toggle',
+              'assign',
+              'previous-answer-copy'
+            )}
+            checked={o.allowPreviousAnswerCopy === true}
+            onChange={(allowPreviousAnswerCopy) =>
+              onChange(
+                patchQuizSessionOptions(value, { allowPreviousAnswerCopy })
+              )
+            }
+          />
+        </StepSubRows>
       )}
       {timeLimitOn && (
         <StepToggleRow

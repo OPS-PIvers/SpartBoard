@@ -79,7 +79,7 @@ export const WrittenAnswersStep: React.FC<{
   };
   return (
     <div className="space-y-1.5">
-      <StepRow label="Students write answers">
+      <StepRow label="Students write answers" wrap>
         <StepSegmented
           label="Students write answers"
           options={OPTIONS}
@@ -141,7 +141,6 @@ export const WrittenAnswersStep: React.FC<{
       {value.where === 'paper' && (
         <StepRow
           label="Spare sheets"
-          sub
           hint={`${count} written question${count === 1 ? '' : 's'} print on a sheet for each student. Multiple choice stays on the device.`}
         >
           <StepNumberField

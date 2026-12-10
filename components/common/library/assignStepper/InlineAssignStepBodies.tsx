@@ -3,7 +3,7 @@ import React, { useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ClassRoster, QuizBehaviorSettings } from '@/types';
 import { useQuizHandRaiseMode } from '@/hooks/useQuizHandRaiseMode';
-import { Toggle } from '@/components/common/Toggle';
+import { StepToggleRow } from './QuizStepRows';
 import { AssignWhenStep } from './AssignWhenStep';
 import type { AssignWhenValue } from './assignWhenValue';
 import { getAssignStepTitle } from './assignSteps';
@@ -85,18 +85,12 @@ export const InlineAssignStepBodies: React.FC<InlineAssignStepBodiesProps> = ({
     >
       <Section title={getAssignStepTitle('when', activity, { kind: 'work' })}>
         {onWindowOnChange && (
-          <div className="flex min-h-8 items-center justify-between gap-3">
-            <span className="text-sm font-medium text-slate-700">
-              {scheduleLabel}
-            </span>
-            <Toggle
-              size="sm"
-              checked={windowOn}
-              onChange={onWindowOnChange}
-              label={scheduleLabel}
-              anchor={tourAttr('assign-when.window')}
-            />
-          </div>
+          <StepToggleRow
+            label={scheduleLabel}
+            checked={windowOn}
+            onChange={onWindowOnChange}
+            anchor={tourAttr('assign-when.window')}
+          />
         )}
         {windowOn && (
           <AssignWhenStep
