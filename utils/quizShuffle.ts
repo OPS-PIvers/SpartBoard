@@ -175,10 +175,12 @@ export function groupIntoStimulusUnits<
  * unit (see `groupIntoStimulusUnits`). With no stimuli every unit is a
  * singleton, so the result is identical to the pre-stimulus behavior.
  */
-export function shufflePublicQuestions(
-  questions: readonly QuizPublicQuestion[],
-  attemptSeed: string
-): QuizPublicQuestion[] {
+export function shufflePublicQuestions<
+  T extends Pick<
+    QuizPublicQuestion,
+    'id' | 'stimulusIds' | 'modifiedStimulusIds' | 'modifiedLevel2'
+  >,
+>(questions: readonly T[], attemptSeed: string): T[] {
   const units = groupIntoStimulusUnits(questions);
   return seededShuffle(units, `${attemptSeed}:question-order`).flat();
 }

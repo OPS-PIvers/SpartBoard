@@ -17,6 +17,7 @@ import type {
   CaseloadNow,
   CaseloadNowRow,
   CaseloadRunInput,
+  CaseloadQuestionOrder,
   CaseloadRunLive,
   CaseloadRunSource,
   CaseloadSource,
@@ -67,6 +68,13 @@ const QUESTIONS: QuizQuestion[] = [
     points: 1,
   },
 ] as QuizQuestion[];
+
+// `?shuffled`: the quiz shuffles questions, so each student's numbers follow their own order.
+const QUESTION_ORDER: CaseloadQuestionOrder | null = new URLSearchParams(
+  window.location.search
+).has('shuffled')
+  ? { questions: QUESTIONS.map((q) => ({ id: q.id })), shuffle: true }
+  : null;
 
 const response = (
   uid: string,
@@ -532,6 +540,7 @@ WORK['quiz-2'] = {
   dueAt: NOW - DAY,
   answersShown: true,
   questions: QUESTIONS,
+  questionOrder: QUESTION_ORDER,
   rows: [
     {
       ...WORK['quiz-1'].rows[0],
@@ -810,6 +819,7 @@ function fixtureRun(): CaseloadRunSource {
           ? row.response
           : { status: 'writing', html: PIECE, summary: { wordCount: 17 } },
       questions: input.kind === 'quiz' ? QUESTIONS : null,
+      questionOrder: input.kind === 'quiz' ? QUESTION_ORDER : null,
     } as CaseloadRunLive;
     held.set(id, made);
     return made;

@@ -11,6 +11,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import { computeStudentDrilldown } from '@/utils/quizStudentDrilldown';
+import { inStudentOrder } from '@/utils/supportStaff/caseloadQuestionOrder';
 import { useCaseloadWork } from '@/hooks/supportStaff/useCaseload';
 import {
   caseloadStudentName,
@@ -36,9 +37,16 @@ const StudentAnswers: React.FC<{
   const lines = useMemo(
     () =>
       result.questions && row.response
-        ? computeStudentDrilldown(result.questions, row.response).lines
+        ? computeStudentDrilldown(
+            inStudentOrder(
+              result.questions,
+              row.response,
+              result.questionOrder
+            ),
+            row.response
+          ).lines
         : [],
-    [result.questions, row.response]
+    [result.questions, result.questionOrder, row.response]
   );
   if (!result.answersShown)
     return (

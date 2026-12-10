@@ -30,11 +30,13 @@ import {
   pick,
   plain,
   pointerKey,
+  questionOrderOf,
   schoolYearStart,
   studentDoc,
   titleOf,
   toMillis,
   workRow,
+  type CaseloadQuestionOrder,
   type CaseloadWorkRow,
   type ClassLive,
   type WorkDeps,
@@ -577,9 +579,12 @@ export interface RunLiveResult {
   response: Doc | null;
   /** Quiz: the questions frozen at assign time, sent once when asked for. */
   questions: unknown[] | null;
+  /** Quiz: the student's question order inputs, sent with `questions`. */
+  questionOrder?: CaseloadQuestionOrder | null;
 }
 
-export type RunLiveDeps = RunDeps & Pick<WorkDeps, 'quizQuestions' | 'scorer'>;
+export type RunLiveDeps = RunDeps &
+  Pick<WorkDeps, 'quizQuestions' | 'scorer' | 'sessionContent'>;
 
 /** C11: one student's row, polled while the work is open (the fallback in "Live view"). */
 export async function handleRunLive(
@@ -623,18 +628,23 @@ export async function handleRunLive(
       questions: null,
     };
   const wantsQuestions = (raw as Doc | null)?.withQuestions === true;
+  const questions = wantsQuestions
+    ? keyFor(
+        await deps.quizQuestions(input.teacherUid, input.sessionId, session),
+        row.status === 'done',
+        r
+      )
+    : null;
   return {
     ...base,
     tabWarnings:
       typeof r.tabSwitchWarnings === 'number' ? r.tabSwitchWarnings : 0,
     response: found ? (plain(pick(r, LIVE_FIELDS)) as Doc) : null,
-    questions: wantsQuestions
-      ? keyFor(
-          await deps.quizQuestions(input.teacherUid, input.sessionId, session),
-          row.status === 'done',
-          r
-        )
-      : null,
+    questions,
+    questionOrder:
+      questions && deps.sessionContent
+        ? questionOrderOf(await deps.sessionContent(target.sessionRef, session))
+        : null,
   };
 }
 

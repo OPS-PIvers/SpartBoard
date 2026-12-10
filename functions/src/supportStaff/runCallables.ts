@@ -235,6 +235,11 @@ export const getCaseloadLiveV1 = onCall(
       ...depsFor(db, caller, false),
       quizQuestions: (teacherUid, sessionId, session) =>
         frozenQuizQuestions(db, teacherUid, sessionId, session),
+      sessionContent: async (ref, session) => {
+        const { withQuizSessionContent } =
+          await import('../quizSessionContent');
+        return withQuizSessionContent(ref, session);
+      },
       scorer: async (kind, sessionId) => {
         const { loadSessionContext } = await import('../gradebook/gradeIndex');
         const ctx = await loadSessionContext(db, kind, sessionId).catch(
