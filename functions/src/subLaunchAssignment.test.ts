@@ -655,6 +655,8 @@ describe('the payload allowlist', () => {
     'showLearningTargets',
     'allowStimulusQuotes',
     'allowCrossOut',
+    'allowStimulusHighlights',
+    'allowLineReader',
     'orderingList',
     'inputSignals',
     'liveLeaderboard',
@@ -1045,6 +1047,30 @@ describe('the content the session carries', () => {
     await run();
 
     expect(written[0].data).not.toHaveProperty('allowCrossOut');
+  });
+
+  it('turns on highlights and the guide bar when the host has the flag', async () => {
+    const hostHasFeature = vi.fn((_db: unknown, _uid: string, id: string) =>
+      Promise.resolve(id === 'quiz-passage-tools')
+    );
+    const { run, written } = launch({}, SUB, input(), {
+      ...deps,
+      hostHasFeature,
+    });
+
+    await run();
+
+    expect(written[0].data.allowStimulusHighlights).toBe(true);
+    expect(written[0].data.allowLineReader).toBe(true);
+  });
+
+  it('leaves highlights and the guide bar off without the host’s flag', async () => {
+    const { run, written } = launch();
+
+    await run();
+
+    expect(written[0].data).not.toHaveProperty('allowStimulusHighlights');
+    expect(written[0].data).not.toHaveProperty('allowLineReader');
   });
 
   it('always stamps the one-list Ordering layout', async () => {
