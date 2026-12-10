@@ -41,6 +41,8 @@ const useRowsThatFit = (
     const list = listRef.current;
     const scroller = list && scrollerOf(list);
     if (!scroller || !list || typeof ResizeObserver === 'undefined') return;
+    // Room where every row was rendered and did not fit; stops growing back into it.
+    let tooSmallAt = -1;
     const measure = () => {
       const rows = list.querySelectorAll(':scope > ul > li');
       if (!rows.length) return;
@@ -48,12 +50,22 @@ const useRowsThatFit = (
       rows.forEach((r) => (height += r.getBoundingClientRect().height));
       const rowHeight = height / rows.length;
       if (rowHeight <= 0) return;
+      const all = rows.length >= workCount;
       const box = scroller.getBoundingClientRect();
       const top =
         list.getBoundingClientRect().top - box.top + scroller.scrollTop;
       const pad = parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
-      const room = scroller.clientHeight - pad - top - SEE_ALL_ROOM;
-      const next = Math.max(0, Math.floor(room / rowHeight));
+      const room = scroller.clientHeight - pad - top;
+      const fitsAll = all
+        ? height <= room
+        : room > tooSmallAt && rowHeight * workCount <= room;
+      if (all && !fitsAll) tooSmallAt = Math.max(tooSmallAt, room);
+      const next = fitsAll
+        ? workCount
+        : Math.min(
+            workCount - 1,
+            Math.max(0, Math.floor((room - SEE_ALL_ROOM) / rowHeight))
+          );
       setFit((prev) => (prev === next ? prev : next));
     };
     measure();

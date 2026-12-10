@@ -71,6 +71,8 @@ interface RowProps {
   /** Teacher names by class, to tell apart classes that share a name. */
   teacherOf: (classKey: string) => string | undefined;
   onPick: (rowKey: string) => void;
+  /** Holds the row on its assignment once staff act on it, so a poll doesn't swap it. */
+  pin: () => void;
   index: number;
   run: CaseloadRunSource | undefined;
   refresh: () => void;
@@ -199,15 +201,15 @@ const usePickers = (p: RowProps) => {
   const rowKey = `row-${index + 1}`;
   const current = row ? caseloadClassKey(row) : undefined;
   const cls = choices.find((c) => c.key === current);
-  const classItems: LibraryMenuAction[] = choices.map((c) => ({
-    id: c.key,
+  const classItems: LibraryMenuAction[] = choices.map((c, i) => ({
+    id: String(i + 1),
     label: c.className,
     description: teacherOf(c.key),
     checked: c.key === current,
     onClick: () => onPick(caseloadRowKey(c.rows[0])),
   }));
-  const workItems: LibraryMenuAction[] = (cls?.rows ?? []).map((r) => ({
-    id: caseloadRowKey(r),
+  const workItems: LibraryMenuAction[] = (cls?.rows ?? []).map((r, i) => ({
+    id: String(i + 1),
     label: workLabel(r),
     description: `${GRADEBOOK_KIND_META[r.kind].label} · ${statusOf(r).label}`,
     checked: row !== undefined && caseloadRowKey(r) === caseloadRowKey(row),
@@ -256,7 +258,12 @@ const usePickers = (p: RowProps) => {
       }
     />
   );
-  return { classCell, workCell };
+  return {
+    classCell,
+    workCell,
+    classMenu: classItems.length > 1,
+    workMenu: workItems.length > 1,
+  };
 };
 
 /** One student: name, what they're on, where they are, and time left. */
@@ -281,7 +288,7 @@ const Row: React.FC<
   onOpenWork,
   ...rest
 }) => {
-  const { classCell, workCell } = usePickers({
+  const { classCell, workCell, classMenu, workMenu } = usePickers({
     name,
     row,
     index,
@@ -289,6 +296,7 @@ const Row: React.FC<
     onOpenWork,
     ...rest,
   });
+  const { pin } = rest;
   const open = () =>
     row ? onOpenWork(caseloadCompositeId(row)) : onOpenStudent();
   const deadline =
@@ -299,6 +307,7 @@ const Row: React.FC<
     <>
       <tr
         onClick={open}
+        onPointerDownCapture={pin}
         aria-busy={busy || undefined}
         className="group cursor-pointer border-t border-slate-200/70 hover:bg-slate-50"
       >
@@ -315,13 +324,13 @@ const Row: React.FC<
             {name}
           </button>
           <span
-            onClick={stop}
+            onClick={workMenu ? stop : undefined}
             className="block text-slate-500 [@container(min-width:36rem)]:hidden"
           >
             {workCell(false)}
           </span>
           <span
-            onClick={stop}
+            onClick={classMenu ? stop : undefined}
             className="hidden text-slate-500 [@container(min-width:36rem)]:block [@container(min-width:60rem)]:hidden"
           >
             {classCell(false)}
@@ -329,11 +338,14 @@ const Row: React.FC<
         </td>
         <td
           className={`${CELL} ${WIDEST} whitespace-nowrap text-slate-700`}
-          onClick={stop}
+          onClick={classMenu ? stop : undefined}
         >
           {classCell(true)}
         </td>
-        <td className={`${CELL} ${WIDE} text-slate-700`} onClick={stop}>
+        <td
+          className={`${CELL} ${WIDE} text-slate-700`}
+          onClick={workMenu ? stop : undefined}
+        >
           {workCell(true)}
         </td>
         <td className={CELL} onClick={stop}>
@@ -362,7 +374,7 @@ const Row: React.FC<
         </td>
       </tr>
       {below && (
-        <tr>
+        <tr onPointerDownCapture={pin}>
           <td colSpan={6} className="px-3 pb-3">
             {below}
           </td>
@@ -478,12 +490,20 @@ const RunRow: React.FC<
 
 /** One student's row, showing the open assignment picked in its Class and Assignment menus. */
 const StudentRow: React.FC<
-  Omit<RowProps, 'row' | 'choices' | 'onPick'> & { rows: CaseloadNowRow[] }
+  Omit<RowProps, 'row' | 'choices' | 'onPick' | 'pin'> & {
+    rows: CaseloadNowRow[];
+  }
 > = ({ rows, ...rest }) => {
   const [picked, setPicked] = useState<string | null>(null);
-  const row = rows.find((r) => caseloadRowKey(r) === picked) ?? rows[0];
+  const row =
+    rows.find((r) => caseloadRowKey(r) === picked) ??
+    rows.find((r) => picked?.startsWith(`${caseloadClassKey(r)}|`)) ??
+    rows[0];
   const choices = caseloadClassChoices(rows);
-  const p: RowProps = { ...rest, row, choices, onPick: setPicked };
+  const pin = () => {
+    if (row && picked !== caseloadRowKey(row)) setPicked(caseloadRowKey(row));
+  };
+  const p: RowProps = { ...rest, row, choices, onPick: setPicked, pin };
   return p.run && row && (row.kind === 'quiz' || row.kind === 'writing') ? (
     <RunRow
       key={caseloadRowKey(row)}
