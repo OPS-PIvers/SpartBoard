@@ -13,7 +13,7 @@ interface HeldForStartBadgeProps {
   iconStyle?: React.CSSProperties;
 }
 
-/** C25: a held student's "Waiting for Start" opens why they wait, with Start now beside it. */
+/** C25: a Support staff icon on a held student opens why they wait, with Start now. */
 export const HeldForStartBadge: React.FC<HeldForStartBadgeProps> = ({
   studentName,
   tourRowKey,
@@ -22,7 +22,7 @@ export const HeldForStartBadge: React.FC<HeldForStartBadgeProps> = ({
   iconStyle,
 }) => (
   <BadgePopover
-    triggerLabel={`Why ${studentName} is waiting for Start`}
+    triggerLabel={`${studentName} takes tests with Support staff`}
     dialogLabel={`${studentName} takes tests with Support staff`}
     triggerAttrs={tourFieldAttr(
       'quiz-monitor.student-held',
@@ -57,11 +57,10 @@ export const HeldForStartBadge: React.FC<HeldForStartBadgeProps> = ({
     )}
   >
     <span
-      className="inline-flex items-center font-sans font-medium text-brand-blue-primary"
-      style={{ gap: 'min(3px, 0.8cqmin)', ...style }}
+      className="inline-flex items-center text-brand-blue-primary"
+      style={style}
     >
       <HeartHandshake aria-hidden className="shrink-0" style={iconStyle} />
-      Waiting for Start
     </span>
   </BadgePopover>
 );

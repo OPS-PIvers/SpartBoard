@@ -946,11 +946,7 @@ export const RosterList: React.FC<RosterListProps> = ({
                       'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
                   }}
                 >
-                  {s.onPaper
-                    ? 'On paper'
-                    : held
-                      ? 'Waiting for Start'
-                      : 'Not joined'}
+                  {s.onPaper ? 'On paper' : 'Not joined'}
                 </span>
               )
             )}

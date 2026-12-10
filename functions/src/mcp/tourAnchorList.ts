@@ -22779,7 +22779,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-monitor.student-held",
-    "label": "Waiting for Start on a student who takes tests with Support staff, in the Quiz monitor roster",
+    "label": "Support staff icon on a student who takes tests with Support staff, in the Quiz monitor roster",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "quiz-monitor-roster",
@@ -22801,7 +22801,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-monitor.student-start-now",
-    "label": "Start now button in the Waiting for Start popover, in the Quiz monitor roster",
+    "label": "Start now button in the Support staff popover, in the Quiz monitor roster",
     "scope": "widget type",
     "panel": true,
     "persists": true,

@@ -47,12 +47,13 @@ describe('RosterList student held for Start', () => {
     renderRow(true, onStartHeld);
     fireEvent.click(
       screen.getByRole('button', {
-        name: 'Why Casey Kid is waiting for Start',
+        name: 'Casey Kid takes tests with Support staff',
       })
     );
     expect(
       screen.getByText('Casey Kid takes tests with Support staff.')
     ).toBeInTheDocument();
+    expect(screen.queryByText(/Waiting for Start/)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Start now' }));
     expect(onStartHeld).toHaveBeenCalledWith('uid-9');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -63,7 +64,7 @@ describe('RosterList student held for Start', () => {
     expect(screen.getByText('Not joined')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', {
-        name: 'Why Casey Kid is waiting for Start',
+        name: 'Casey Kid takes tests with Support staff',
       })
     ).not.toBeInTheDocument();
   });
