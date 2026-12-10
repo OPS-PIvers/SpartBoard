@@ -7,6 +7,7 @@
  */
 
 import { Button } from '@/components/common/Button';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import { promptLabel } from '@/utils/quizPromptText';
 import {
   choicePictureFields,
@@ -2010,9 +2011,11 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Who gets a sheet
           </SectionLabel>
-          <p className="mt-1 text-sm text-slate-700">
-            {groupStudentNames.join('; ')}
-          </p>
+          <StudentNameList
+            names={groupStudentNames}
+            aria-label="Who gets a sheet"
+            className="mt-1 text-sm"
+          />
         </div>
       )}
 

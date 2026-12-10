@@ -1,0 +1,142 @@
+import { describe, expect, it } from 'vitest';
+import type { ClassRoster } from '@/types';
+import {
+  missingStudents,
+  openQuizAssignments,
+  sampleTargeting,
+  toQuizData,
+  toVideoActivityData,
+  type SampleClass,
+  type SampleItem,
+} from './sampleDataPlan';
+
+const cls: SampleClass = {
+  slug: 'gbdemo-science-p1',
+  title: 'Science 8 Period 1',
+  students: [
+    { firstName: 'Ana', lastName: 'Diaz', email: 'ana.diaz@x.invalid' },
+    { firstName: 'Bo', lastName: 'Lee', email: 'bo.lee@x.invalid' },
+    { firstName: 'Cy', lastName: 'Park', email: 'cy.park@x.invalid' },
+  ],
+};
+
+const item: SampleItem = {
+  key: 'a12',
+  kind: 'quiz',
+  title: 'Exit Ticket',
+  attemptLimit: 1,
+  dueAt: 1_000,
+  modifications: true,
+  questions: ['q1', 'q2', 'q3', 'q4'].map((id) => ({
+    id,
+    type: 'MC' as const,
+    text: id,
+    correctAnswer: 'right',
+    incorrectAnswers: ['w1', 'w2', 'w3'],
+    points: 1,
+    targets: [],
+  })),
+};
+
+const roster = (emails: string[]): ClassRoster =>
+  ({
+    id: 'r1',
+    name: 'Science 8 Period 1',
+    testClassId: 'gbdemo-science-p1',
+    students: emails.map((email, i) => ({
+      id: `s${i}`,
+      firstName: email,
+      lastName: '',
+      pin: '',
+      email,
+    })),
+    defaultOverridesByStudentId: { s0: { timeMultiplier: 1.5 } },
+  }) as unknown as ClassRoster;
+
+describe('missingStudents', () => {
+  it('adds only the students a roster lacks, numbered after it', () => {
+    const added = missingStudents(
+      cls,
+      [
+        {
+          id: 'x',
+          firstName: 'Ana',
+          lastName: 'Diaz',
+          pin: '01',
+          email: 'ana.diaz@x.invalid',
+        },
+      ],
+      () => 'id'
+    );
+    expect(added.map((s) => s.email)).toEqual([
+      'bo.lee@x.invalid',
+      'cy.park@x.invalid',
+    ]);
+    expect(added.map((s) => s.pin)).toEqual(['02', '03']);
+  });
+});
+
+describe('sampleTargeting', () => {
+  it('keeps accommodations and adds fewer choices and fewer questions', () => {
+    const t = sampleTargeting(item, [
+      roster([
+        'a@x.invalid',
+        'b@x.invalid',
+        'c@x.invalid',
+        'd@x.invalid',
+        'sstudent25@orono.k12.mn.us',
+      ]),
+    ]);
+    expect(t.dueAt).toBe(1_000);
+    expect(t.overridesByKey['test:a@x.invalid']).toEqual({
+      timeMultiplier: 1.5,
+    });
+    expect(
+      t.overridesByKey['test:b@x.invalid'].hiddenOptionIdsByQuestion?.q1
+    ).toEqual(['w1']);
+    expect(t.overridesByKey['test:d@x.invalid'].questionIds).toEqual([
+      'q1',
+      'q2',
+    ]);
+    expect(t.overridesByKey['test:sstudent25@orono.k12.mn.us']).toBeUndefined();
+  });
+
+  it('adds nothing when the item has no modifications', () => {
+    const t = sampleTargeting({ ...item, modifications: false }, [
+      roster(['a@x.invalid']),
+    ]);
+    expect(t.overridesByKey).toEqual({});
+  });
+});
+
+describe('library shapes', () => {
+  it('keeps the stable question ids the server answers from', () => {
+    expect(toQuizData(item, 'quiz-1', 5).questions.map((q) => q.id)).toEqual([
+      'q1',
+      'q2',
+      'q3',
+      'q4',
+    ]);
+    const va = toVideoActivityData(
+      { ...item, kind: 'video-activity', youtubeUrl: 'https://y' },
+      'va-1',
+      5
+    );
+    expect(va.youtubeUrl).toBe('https://y');
+    expect(va.questions[1].timestamp).toBe(75);
+  });
+});
+
+describe('openQuizAssignments', () => {
+  it('keeps open runs on a sample class only', () => {
+    const list = [
+      { id: '1', status: 'active', mode: 'submissions', rosterIds: ['r1'] },
+      { id: '2', status: 'inactive', mode: 'submissions', rosterIds: ['r1'] },
+      { id: '3', status: 'active', mode: 'submissions', rosterIds: ['r9'] },
+      { id: '4', status: 'paused', mode: 'view-only', rosterIds: ['r1'] },
+    ] as unknown as Parameters<typeof openQuizAssignments>[0];
+    expect(openQuizAssignments(list, new Set(['r1'])).map((a) => a.id)).toEqual(
+      ['1']
+    );
+  });
+});

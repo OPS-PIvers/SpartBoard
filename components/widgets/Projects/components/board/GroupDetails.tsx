@@ -3,10 +3,9 @@ import { CheckCircle2, History, Link2, Paperclip, Users } from 'lucide-react';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
 import { useAuth } from '@/context/useAuth';
-import {
-  formatStudentName,
-  useAssignmentPseudonymsMulti,
-} from '@/hooks/useAssignmentPseudonyms';
+import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
+import { lastFirst } from '@/utils/studentName';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import { useProjectGroupEvents } from '@/hooks/useProjectGroupEvents';
 import { sortUploads, uploadArchiveLabel } from '../../projectUploads';
 import { describeEvent, relativeTime } from '../../boardHelpers';
@@ -99,7 +98,7 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
   const [now] = useState(() => Date.now());
 
   const nameOf = (uid: string): string | undefined =>
-    formatStudentName(byStudentUid.get(uid)) || undefined;
+    lastFirst(byStudentUid.get(uid)) || undefined;
   const names = memberUids.map(nameOf).filter((n): n is string => Boolean(n));
   const namesPending = memberUids.length > 0 && byStudentUid.size === 0;
 
@@ -150,12 +149,10 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
           <Quiet>No students have joined.</Quiet>
         ) : namesPending ? (
           <Quiet>Loading names…</Quiet>
+        ) : names.length > 0 ? (
+          <StudentNameList names={names} aria-label="Members" />
         ) : (
-          <p className="leading-snug" data-pii="true">
-            {names.length > 0
-              ? names.join(', ')
-              : `${memberUids.length} students`}
-          </p>
+          <p className="leading-snug">{`${memberUids.length} students`}</p>
         )}
       </Section>
 

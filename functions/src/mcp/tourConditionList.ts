@@ -96,6 +96,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'import-video-activity',
   'input-signals',
   'instructional-routine',
+  'levels-rubric-scale',
   'library-folder-sharing',
   'library-page',
   'live-session',

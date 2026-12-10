@@ -7535,7 +7535,7 @@ export interface Rubric {
   criteria: RubricCriterion[];
   /** What the rubric is worth: a whole number of 1 or more. Absent means the criteria total. */
   totalPoints?: number;
-  /** Scoring guides only: `scale[n]` is the percent a Rubric score of `n` is worth (ADR 0016). */
+  /** `scale[n]` is the percent a Rubric score of `n` is worth (ADR 0016, ADR 0023). */
   scale?: number[];
   createdAt: number;
   updatedAt: number;
@@ -12394,6 +12394,8 @@ export type GlobalFeature =
   | 'lunch-count-server-send'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
+  /** A Scale on a Levels rubric, not only a scoring guide (ADR 0023). */
+  | 'levels-rubric-scale'
   /** Read a rubric from a PDF, Word file, picture or page with AI (Library page Rubrics, Import, rubric builder). */
   | 'rubric-ai-import'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */

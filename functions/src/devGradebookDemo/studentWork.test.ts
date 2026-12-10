@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import {
+  answerFor,
+  pickState,
+  planWork,
+  sessionPhase,
+  wrongAnswer,
+  type FillKeyQuestion,
+  type FillStudent,
+} from './studentWork';
+import { CLASSES, MOCK_STUDENT_EMAIL, demoEmail } from './data';
+
+const NOW = Date.UTC(2026, 11, 10, 18);
+const DAY = 86_400_000;
+
+const key: FillKeyQuestion[] = [
+  { id: 'q1', type: 'MC', correctAnswer: 'A', incorrectAnswers: ['B', 'C'] },
+  {
+    id: 'q2',
+    type: 'MA',
+    correctAnswer: 'A|B',
+    incorrectAnswers: ['C', 'D'],
+  },
+  {
+    id: 'q3',
+    type: 'Ordering',
+    correctAnswer: 'one|two|three',
+    incorrectAnswers: [],
+  },
+  {
+    id: 'q4',
+    type: 'free-response',
+    correctAnswer: '',
+    incorrectAnswers: [],
+    points: 4,
+  },
+];
+
+const students: FillStudent[] = Array.from({ length: 30 }, (_, i) => ({
+  uid: `uid-${i}`,
+  email: `s${i}@x.invalid`,
+  classId: 'gbdemo-science-p1',
+  classPeriod: 'Science 8 Period 1',
+}));
+
+describe('sample classes', () => {
+  it('has five classes of 20 to 34 students with unique emails', () => {
+    expect(CLASSES).toHaveLength(5);
+    for (const c of CLASSES) {
+      expect(c.names.length).toBeGreaterThanOrEqual(20);
+      expect(c.names.length).toBeLessThanOrEqual(34);
+    }
+    const emails = CLASSES.flatMap((c) => c.names.map(demoEmail));
+    expect(new Set(emails).size).toBe(emails.length);
+    expect(emails).not.toContain(MOCK_STUDENT_EMAIL);
+  });
+});
+
+describe('sessionPhase', () => {
+  it('reads the run the way the teacher sees it', () => {
+    expect(sessionPhase({ status: 'ended' }, NOW)).toBe('ended');
+    expect(sessionPhase({ status: 'active', openAt: NOW + DAY }, NOW)).toBe(
+      'scheduled'
+    );
+    expect(sessionPhase({ status: 'paused' }, NOW)).toBe('paused');
+    expect(sessionPhase({ status: 'active', dueAt: NOW - DAY }, NOW)).toBe(
+      'ended'
+    );
+    expect(sessionPhase({ status: 'active', dueAt: NOW + DAY }, NOW)).toBe(
+      'live'
+    );
+  });
+});
+
+describe('answers', () => {
+  it('keeps each type in its own answer format', () => {
+    const r = () => 0.1;
+    expect(wrongAnswer(key[0], r)).toBe('B');
+    expect(wrongAnswer(key[1], r)).toBe('A|C');
+    expect(wrongAnswer(key[2], r)).toBe('two|one|three');
+    expect(answerFor(key[0], 1, () => 0.5)).toEqual({
+      answer: 'A',
+      isCorrect: true,
+    });
+    expect(answerFor(key[3], 1, () => 0.5).answer.length).toBeGreaterThan(0);
+  });
+});
+
+describe('planWork', () => {
+  const plan = (session: Record<string, unknown>) =>
+    planWork({
+      kind: 'quiz',
+      sessionId: 's1',
+      session,
+      key,
+      students,
+      teacherUid: 't1',
+      now: NOW,
+    });
+
+  it('writes nothing for a scheduled run', () => {
+    expect(plan({ status: 'active', openAt: NOW + DAY })).toHaveLength(0);
+  });
+
+  it('gives a live run a mix of not started, in progress and submitted', () => {
+    const work = plan({ status: 'active', dueAt: NOW + 2 * DAY });
+    const states = new Set(work.map((w) => w.state));
+    expect(states.has('progress')).toBe(true);
+    expect(states.has('done')).toBe(true);
+    expect(work.length).toBeLessThan(students.length);
+    for (const w of work) {
+      expect(w.data.studentUid).toBe(w.uid);
+      expect(w.data.classId).toBe('gbdemo-science-p1');
+      expect(w.data.status).toBe(
+        w.state === 'progress' ? 'in-progress' : 'completed'
+      );
+      expect(w.data.grading).toBeUndefined();
+    }
+  });
+
+  it('grades most written answers on a past run and leaves some waiting', () => {
+    const work = plan({ status: 'ended', dueAt: NOW - 3 * DAY });
+    const done = work.filter((w) => w.state !== 'progress');
+    const graded = done.filter((w) => w.data.grading);
+    expect(graded.length).toBeGreaterThan(0);
+    expect(graded.length).toBeLessThan(done.length);
+    for (const w of done) expect(Number(w.data.submittedAt)).toBeLessThan(NOW);
+  });
+
+  it('is the same every run', () => {
+    expect(pickState('live', 'uid-3', 's1')).toBe(
+      pickState('live', 'uid-3', 's1')
+    );
+    expect(plan({ status: 'ended', dueAt: NOW - DAY })).toEqual(
+      plan({ status: 'ended', dueAt: NOW - DAY })
+    );
+  });
+});

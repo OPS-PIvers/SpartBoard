@@ -27,6 +27,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import { AnswerDistributionBars } from '@/components/common/AnswerDistributionBars';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import { StepSlider } from '@/components/common/StepSlider';
 import { FontSelect } from '@/components/common/FontSelect';
 import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButton';
@@ -373,6 +374,9 @@ const RENDERERS: Record<
         onClose={noop}
       />
     </div>
+  ),
+  StudentNameList: (p) => (
+    <StudentNameList names={lines(p.names)} className="w-full text-sm" />
   ),
   AnswerDistributionBars: (p) => {
     const rows = parseBarRows(p.rows);

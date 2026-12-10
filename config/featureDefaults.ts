@@ -912,6 +912,21 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // The rubric editor's Add scale on a Levels rubric (ADR 0023); needs rubric-score-scaling too.
+  'levels-rubric-scale': {
+    label: 'Scale on Levels rubrics',
+    icon: ClipboardCheck,
+    description:
+      'A Levels rubric can use a scale, like a scoring guide. Teachers also need Rubric total points and scale.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Scale on Levels rubrics',
+    group: 'questions',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Web tours played on other websites by the Chrome extension (CHROME_EXTENSION.md T12); will gate authoring and /tour/{setId}.
   'web-tours': {
     label: 'Web tours',

@@ -57,6 +57,24 @@ const guide = (extra: Partial<Rubric> = {}): Rubric => ({
 
 const DBQ_SCALE = [60, 75, 80, 85, 90, 95, 100];
 
+/** One 1-to-4 proficiency category: a Levels rubric with no 0 level. */
+const proficiency = (extra: Partial<Rubric> = {}): Rubric => ({
+  id: 'p1',
+  title: 'Proficiency',
+  criteria: [
+    {
+      id: 'c',
+      name: 'Claim',
+      levels: [1, 2, 3, 4].map((n) => level(`c${n}`, n)),
+    },
+  ],
+  createdAt: 1,
+  updatedAt: 1,
+  ...extra,
+});
+
+const PROFICIENCY_SCALE = [0, 50, 75, 85, 100];
+
 const grade = (
   pointsAwarded: number,
   picks: Array<[string, string, number]>
@@ -130,9 +148,22 @@ describe('Scale', () => {
     expect(rubricScoresToScore(r, undefined)).toBe(0);
   });
 
-  it('is ignored on a levels rubric or when its length is wrong', () => {
+  it('is ignored when its length is wrong', () => {
     expect(rubricScoreToScore(levelsRubric({ scale: DBQ_SCALE }), 34)).toBe(34);
     expect(rubricScoreToScore(guide({ scale: [0, 100] }), 3)).toBe(3);
+  });
+
+  it('converts a Levels rubric the same way as a scoring guide', () => {
+    const r = proficiency({ scale: PROFICIENCY_SCALE, totalPoints: 10 });
+    expect(rubricConverts(r)).toBe(true);
+    expect(rubricScoreToScore(r, 2)).toBe(7.5);
+    expect(rubricScoreToScore(r, 4)).toBe(10);
+    expect(rubricScoreToScore(r, 3.5)).toBe(9.25);
+    expect(rubricScoresToScore(r, [])).toBe(0);
+    // Without Total points the Score is out of the criteria total.
+    expect(
+      rubricScoreToScore(proficiency({ scale: PROFICIENCY_SCALE }), 1)
+    ).toBe(2);
   });
 });
 
@@ -167,13 +198,27 @@ describe('Scale upkeep', () => {
     );
   });
 
-  it('is removed on a switch to levels', () => {
+  it('is removed on a switch to levels unless Levels may keep it', () => {
     const switched = convertRubricTemplate(guide({ scale: DBQ_SCALE }), false);
     expect(switched).not.toHaveProperty('scale');
-    expect(
-      withFittedScale(levelsRubric({ scale: DBQ_SCALE }))
-    ).not.toHaveProperty('scale');
-    expect(fitScale(DBQ_SCALE, levelsRubric().criteria)).toBeUndefined();
+    const kept = convertRubricTemplate(
+      guide({ scale: DBQ_SCALE }),
+      false,
+      true
+    );
+    expect(kept.scale).toEqual(DBQ_SCALE);
+    expect(rubricScoreToScore(kept, 5)).toBe(5.7);
+  });
+
+  it('fits a Levels rubric the same way on client and server', () => {
+    const fitted = withFittedScale(levelsRubric({ scale: DBQ_SCALE }));
+    expect(fitted.scale).toHaveLength(41);
+    expect(fitted.scale?.slice(0, 7)).toEqual(DBQ_SCALE);
+    expect(fitted.scale?.[40]).toBe(100);
+    expect(fitScale(DBQ_SCALE, levelsRubric().criteria)).toEqual(fitted.scale);
+    expect(validateRubric(fitted)).toContain(
+      "Scale: 7 of 40 can't be worth less than 6 of 40."
+    );
   });
 
   it('names the row that breaks a rule', () => {
@@ -197,6 +242,14 @@ describe('Scale upkeep', () => {
     expect(buildRubricPrintDocument(guide(), 'high-first').body).not.toContain(
       'class="scale"'
     );
+  });
+
+  it('prints with a Levels rubric', () => {
+    const doc = buildRubricPrintDocument(
+      proficiency({ scale: PROFICIENCY_SCALE, totalPoints: 10 }),
+      'high-first'
+    );
+    expect(doc.body).toContain('<td>2 / 4</td><td>75%</td><td>7.5 / 10</td>');
   });
 });
 
@@ -258,6 +311,9 @@ describe('server mirror', () => {
       guide({ scale: DBQ_SCALE }),
       guide({ scale: DBQ_SCALE, totalPoints: 20 }),
       guide({ scale: [0, 100], totalPoints: 7 }),
+      proficiency({ scale: PROFICIENCY_SCALE }),
+      proficiency({ scale: PROFICIENCY_SCALE, totalPoints: 10 }),
+      levelsRubric({ scale: plainScale(40).map((p) => Math.min(100, p + 10)) }),
     ];
     for (const r of rubrics) {
       expect(rubricTotalPointsOf(r)).toBe(rubricTotalPoints(r));

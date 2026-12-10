@@ -578,7 +578,7 @@ describe('ProjectsWidget', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Show members and work for Group 1' })
     );
-    expect(await screen.findByText('Ada Lovelace')).toBeInTheDocument();
+    expect(await screen.findByText('Lovelace, Ada')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Poster doc' })).toHaveAttribute(
       'href',
       'https://docs.example.com/poster'

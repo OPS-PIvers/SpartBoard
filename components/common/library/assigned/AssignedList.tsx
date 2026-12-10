@@ -165,7 +165,7 @@ const SECTION_STYLE: React.CSSProperties = {
   padding: 'min(10px, 2.4cqmin) min(6px, 1.4cqmin) min(4px, 1cqmin)',
 };
 
-/** The Assigned tab body: an Active section and a collapsed Finished section (ASSIGNED_TAB.md D12, D13). */
+/** The Assigned tab body: an Active section and a Finished section, open until the teacher folds it (ASSIGNED_TAB.md D12, D13). */
 export function AssignedList<T extends AssignedListItem>({
   items,
   loading,
@@ -181,7 +181,7 @@ export function AssignedList<T extends AssignedListItem>({
   bulk,
 }: AssignedListProps<T>): React.ReactElement {
   const { canAccessFeature } = useAuth();
-  const [doneOpen, setDoneOpen] = useState(false);
+  const [doneOpen, setDoneOpen] = useState(true);
   const [selectingOn, setSelecting] = useState(false);
   const selecting = !!bulk && selectingOn;
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
