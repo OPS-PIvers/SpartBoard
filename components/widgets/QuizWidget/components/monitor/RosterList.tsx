@@ -70,6 +70,7 @@ import {
   resolveStudentTabWarningThreshold,
 } from '@/utils/tabWarningThreshold';
 import { partsDoneOf } from '@/utils/quizParts';
+import { HeldForStartBadge } from './HeldForStartBadge';
 import { isResponseWaiting } from './openPart';
 import type { NotJoinedStudent } from './rosterNotJoined';
 
@@ -925,6 +926,17 @@ export const RosterList: React.FC<RosterListProps> = ({
                 />
                 Schedule
               </button>
+            ) : held && !s.absent && !s.onPaper && s.studentUid ? (
+              <HeldForStartBadge
+                studentName={s.name}
+                tourRowKey={tourRowKey}
+                onStart={() => s.studentUid && onStartHeld?.(s.studentUid)}
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
+                iconStyle={iconSize}
+              />
             ) : (
               !s.absent && (
                 <span

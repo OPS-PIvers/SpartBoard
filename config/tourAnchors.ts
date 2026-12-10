@@ -5687,6 +5687,20 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'quiz-monitor.student-held': {
+    label:
+      'Waiting for Start on a student who takes tests with Support staff, in the Quiz monitor roster',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-monitor-roster',
+  },
+  'quiz-monitor.student-start-now': {
+    label:
+      'Start now button in the Waiting for Start popover, in the Quiz monitor roster',
+    perWidgetType: true,
+    persists: true,
+    panel: true,
+  },
   'quiz-monitor.student-let-in': {
     label: 'Let in now item in the Quiz monitor student menu',
     perWidgetType: true,
