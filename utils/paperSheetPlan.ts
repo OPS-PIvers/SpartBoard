@@ -93,10 +93,10 @@ export function paperChoiceOrder(
       >
     >
 ): string[] {
-  const choices = [
-    question.correctAnswer,
-    ...(question.incorrectAnswers ?? []),
-  ].slice(0, MAX_CHOICE_COUNT);
+  // A blank option prints nothing to letter, and a staff copy's save check drops it too.
+  const choices = [question.correctAnswer, ...(question.incorrectAnswers ?? [])]
+    .filter((c) => c.trim().length > 0)
+    .slice(0, MAX_CHOICE_COUNT);
   // Shuffled letters would print "A. C" and bubble A would mean option C.
   if (isPlaceholderLetterChoices(choices)) {
     return [...choices].sort((a, b) => a.trim().localeCompare(b.trim()));

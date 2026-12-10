@@ -44,6 +44,8 @@ const MAX_BACKFILL_PAGES = 5;
 export const PROJECT_BACKFILL_BUDGET_MS = 120 * 1000;
 /** Queue doc holding the backfill position; it has no attemptedAt, so the wall sweep's retry query skips it. */
 export const PROJECT_BACKFILL_CURSOR_DOC = '_backfill_cursor_project';
+/** Failed sweeps that never reached the claim before the upload is given up as lost. */
+export const MAX_PRE_CLAIM_SWEEPS = 8;
 
 export interface ProjectSweepDeps {
   archiveOne: (input: ArchiveProjectUploadRequest) => Promise<void>;
@@ -57,6 +59,7 @@ export interface ProjectSweepSummary {
   retried: number;
   recovered: number;
   stillStuck: number;
+  settledLost: number;
   cleanupQueued: number;
   objectsScanned: number;
   objectsDeleted: number;
@@ -131,6 +134,67 @@ function projectUploadIds(
   return { runId: runRef.id, groupId: groupRef.id, uploadId: ref.id };
 }
 
+function errorCode(err: unknown): string {
+  const code: unknown =
+    typeof err === 'object' && err !== null
+      ? (err as { code?: unknown }).code
+      : undefined;
+  return typeof code === 'string' ? code : '';
+}
+
+/** Settles 'lost' when the run, group or file is gone, or the retry keeps failing before the claim. */
+export async function settleIfUnrecoverable(
+  db: Firestore,
+  ref: admin.firestore.DocumentReference,
+  err: unknown,
+  now: number
+): Promise<boolean> {
+  const notFound = errorCode(err) === 'not-found';
+  try {
+    return await db.runTransaction(async (tx) => {
+      const fresh = await tx.get(ref);
+      if (!fresh.exists) return false;
+      const data = (fresh.data() ?? {}) as Record<string, unknown>;
+      const status = effectiveArchiveStatus(data);
+      if (
+        status !== 'firebase' &&
+        status !== 'failed' &&
+        status !== 'syncing'
+      ) {
+        return false;
+      }
+      if (!notFound) {
+        const attempts =
+          typeof data.attemptCount === 'number' ? data.attemptCount : 0;
+        const sweeps =
+          typeof data.sweepAttempts === 'number' ? data.sweepAttempts : 0;
+        // A consent failure keeps attemptCount at 0 by design, so it never counts here.
+        if (attempts > 0 || data.archiveErrorReason === 'needs-consent') {
+          return false;
+        }
+        if (sweeps < MAX_PRE_CLAIM_SWEEPS) return false;
+      }
+      const message = err instanceof Error ? err.message : String(err);
+      tx.set(
+        ref,
+        {
+          archiveStatus: 'lost',
+          archiveError: (message || 'Upload could not be archived').slice(
+            0,
+            300
+          ),
+          lastAttemptAt: now,
+          archiveStartedAt: admin.firestore.FieldValue.delete(),
+        },
+        { merge: true }
+      );
+      return true;
+    });
+  } catch {
+    return false;
+  }
+}
+
 async function retryStuckUploads(
   db: Firestore,
   deps: ProjectSweepDeps,
@@ -177,8 +241,11 @@ async function retryStuckUploads(
         // The core's transactional claim makes this safe against a live trigger or a second sweep.
         await deps.archiveOne(ids);
         summary.recovered++;
-      } catch {
+      } catch (err) {
         summary.stillStuck++;
+        if (await settleIfUnrecoverable(db, docSnap.ref, err, now)) {
+          summary.settledLost++;
+        }
       }
     }
 
@@ -288,6 +355,7 @@ export async function runSweepProjectUploadArchives(
     retried: 0,
     recovered: 0,
     stillStuck: 0,
+    settledLost: 0,
     cleanupQueued: 0,
     objectsScanned: 0,
     objectsDeleted: 0,

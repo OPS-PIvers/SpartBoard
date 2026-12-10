@@ -181,6 +181,8 @@ describe('client/server paper batch plan parity', () => {
       'Rennin',
       'mRNA',
     ]);
+    const blank = question('q8', 'Paris', ['', 'Lyon', '  ']);
+    expect(serverChoiceOrder(blank)).toEqual(clientChoiceOrder(blank));
   });
 
   it('picks the same printable rows out of a mixed quiz', () => {

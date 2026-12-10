@@ -645,6 +645,26 @@ describe('saving a staff paper copy', () => {
     });
   });
 
+  it.each([
+    ['without', ['2', '1']],
+    ['with', ['2', '', '1']],
+  ])(
+    'keeps a copy of a question with a blank option, %s the blank in its order',
+    async (_label, order) => {
+      const stub = store();
+      stub.store.set('quiz_sessions/q1', {
+        ...stub.store.get('quiz_sessions/q1'),
+        publicQuestions: [{ id: 'a', text: 'One?', choices: ['1', '', '2'] }],
+      });
+      await save(
+        stub,
+        's1',
+        batch({ questionCount: 1, choiceOrder: { a: order } })
+      );
+      expect(stub.store.has(`users/${T}/paper_batches/batch-1`)).toBe(true);
+    }
+  );
+
   it('refuses an order that leaves out one of the options', async () => {
     const stub = store();
     await expect(

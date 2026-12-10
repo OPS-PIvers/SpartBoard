@@ -120,7 +120,9 @@ function isServedOrder(order: unknown, lists: readonly string[][]): boolean {
     order.length > MAX_ORDER_LENGTH
   )
     return false;
-  const texts = order.map(norm);
+  // An older client lettered a blank option too; it carries no served text, so it is ignored.
+  const texts = order.map(norm).filter((t) => t.length > 0);
+  if (texts.length === 0) return false;
   const wanted = countsOf(texts);
   return lists.some((list) => {
     const have = countsOf(list);

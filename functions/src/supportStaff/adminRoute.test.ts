@@ -677,6 +677,50 @@ describe('runCaseloadSync at scale', () => {
   });
 });
 
+describe('runCaseloadSync orphan sweep paging', () => {
+  const grant = (caseloadId: string) => ({
+    route: 'admin',
+    caseloadId,
+    addedAt: NOW - 1000,
+    schoolYear: YEAR,
+  });
+  const liveGrants = (n: number) =>
+    Object.fromEntries(
+      Array.from({ length: n }, (_, i) => [
+        `support_staff_grants/a${String(i).padStart(4, '0')}`,
+        grant(CASELOAD),
+      ])
+    );
+
+  it('pages through every admin grant to find an orphan past the first page', async () => {
+    const orphan = 'support_staff_grants/z-orphan';
+    const stub = makeStubFirestore({
+      [`support_staff_caseload/${CASELOAD}`]: { ...entry },
+      ...liveGrants(650),
+      [orphan]: grant('gone'),
+    });
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
+    expect(summary.orphanSweepCut).toBe(false);
+    expect(stub.has(orphan)).toBe(false);
+  });
+
+  it('stops the orphan sweep at its deadline instead of running into the timeout', async () => {
+    const orphan = 'support_staff_grants/z-orphan';
+    const stub = makeStubFirestore({
+      ...liveGrants(5),
+      [orphan]: grant('gone'),
+    });
+    let t = NOW;
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => {
+      const v = t;
+      t += 2 * 60 * 1000;
+      return v;
+    });
+    expect(summary.orphanSweepCut).toBe(true);
+    expect(stub.has(orphan)).toBe(true);
+  });
+});
+
 describe('readCaseloadPage', () => {
   const many = (n: number, grade: (i: number) => string) => {
     const data: Record<string, Record<string, unknown>> = {};
