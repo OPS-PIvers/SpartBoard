@@ -42,6 +42,7 @@ import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcRubricLibraryBodyProps {
   plc: Plc;
@@ -361,19 +362,19 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
                     })}
                   </button>
                   {canEdit && (
-                    <button
-                      {...tourFieldAttr('plc-rubrics.unshare', 'plc', entry.id)}
-                      type="button"
-                      onClick={() => void handleUnshare(entry.id, entry.title)}
-                      disabled={isBusy}
-                      aria-label={t('plcDashboard.rubricLibrary.unshareLabel', {
+                    <IconButton
+                      icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+                      label={t('plcDashboard.rubricLibrary.unshareLabel', {
                         title: entry.title,
                         defaultValue: 'Unshare {{title}}',
                       })}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      {...tourFieldAttr('plc-rubrics.unshare', 'plc', entry.id)}
+                      onClick={() => void handleUnshare(entry.id, entry.title)}
+                      disabled={isBusy}
+                    />
                   )}
                 </div>
               </div>

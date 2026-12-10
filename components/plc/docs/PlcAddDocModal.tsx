@@ -19,6 +19,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcAddDocModalProps {
   plc: Plc;
@@ -118,15 +119,14 @@ export const PlcAddDocModal: React.FC<PlcAddDocModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('common.close', { defaultValue: 'Close' })}
+            size="sm"
+            shape="square"
             {...tourAttr('plc-docs.add-close')}
-            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
-            aria-label={t('common.close', { defaultValue: 'Close' })}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
 
         {/* Body */}
