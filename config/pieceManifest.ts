@@ -1237,6 +1237,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'A whole Assign settings section bound to its assignment.',
   AssignmentArchiveCard: 'Needs a saved assignment.',
   AssignmentClassNames: 'Reads the teacher rosters.',
+  AssignedMergeDialog: 'A whole dialog.',
   AssignmentClassesModal: 'A whole dialog.',
   AttemptLimitRow:
     'An Assign setting row bound to its assignment; use Assign setting row.',
