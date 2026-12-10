@@ -5753,6 +5753,16 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-monitor.student-pause': {
+    label: 'Pause item in the Quiz monitor student menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-monitor.student-resume': {
+    label: 'Resume item in the Quiz monitor student menu',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-monitor.student-delete-attempt': {
     label:
       'Delete attempt row in the Quiz monitor student menu; opens the attempts side menu',

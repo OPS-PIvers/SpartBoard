@@ -1726,7 +1726,14 @@ const QuizJoinFlow: React.FC<{
 
       // The teacher paused the session; submissions are blocked until Resume.
       case 'paused':
-        return <QuizPausedPlaceholder session={session} pin={pin} />;
+        // A one-student pause leaves the session running: "Stopped for now", never a stale class message.
+        return (
+          <QuizPausedPlaceholder
+            session={session}
+            pin={pin}
+            periodClosed={session.status !== 'paused'}
+          />
+        );
 
       case 'waiting':
         return (

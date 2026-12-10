@@ -1163,6 +1163,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-monitor.student-allow-any-browser': ['quiz.monitor'],
     'quiz-monitor.student-unlock-results': ['quiz.monitor'],
     'quiz-monitor.student-print-copy': ['quiz.monitor'],
+    'quiz-monitor.student-pause': ['quiz.monitor'],
+    'quiz-monitor.student-resume': ['quiz.monitor'],
     'quiz-monitor.student-delete-attempt': ['quiz.monitor'],
     'quiz-monitor.student-delete-attempt-pick': ['quiz.monitor'],
     'quiz-monitor.student-remove': ['quiz.monitor'],
