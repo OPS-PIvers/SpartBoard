@@ -353,6 +353,8 @@ export const useQuizAssignments = (
   const stimulusQuotesOn =
     authContext?.canAccessFeature?.('quiz-stimulus-quotes') === true;
   const crossOutOn = authContext?.canAccessFeature?.('quiz-cross-out') === true;
+  const passageToolsOn =
+    authContext?.canAccessFeature?.('quiz-passage-tools') === true;
   const inputSignalsOn =
     authContext?.canAccessFeature?.(INPUT_SIGNALS_FEATURE) === true;
   const pageProtectionsOn =
@@ -808,6 +810,9 @@ export const useQuizAssignments = (
           ? { allowStimulusQuotes: opts.allowStimulusQuotes ?? true }
           : {}),
         ...(crossOutOn ? { allowCrossOut: true } : {}),
+        ...(passageToolsOn
+          ? { allowStimulusHighlights: true, allowLineReader: true }
+          : {}),
         recapAllOptions: true,
         ...(submitPublishOn ? { answerPoints: true } : {}),
         ...(extraPicksOn ? { extraPickScoring: true } : {}),
@@ -1073,6 +1078,7 @@ export const useQuizAssignments = (
       timeLimitOn,
       stimulusQuotesOn,
       crossOutOn,
+      passageToolsOn,
       inputSignalsOn,
       pageProtectionsOn,
       schoolProfileOn,

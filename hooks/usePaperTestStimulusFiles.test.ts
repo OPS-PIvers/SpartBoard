@@ -29,7 +29,8 @@ vi.mock('@/utils/paperSheetPdfPage', () => ({
       close: () => undefined,
     }),
 }));
-vi.mock('@/utils/quizStimuli', () => ({
+vi.mock('@/utils/quizStimuli', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/quizStimuli')>()),
   driveMediaUrl: (id: string) => `https://media/${id}`,
   drivePdfExportUrl: (id: string) => `https://export/${id}`,
 }));

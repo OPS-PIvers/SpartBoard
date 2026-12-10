@@ -89604,6 +89604,123 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.quiz.highlight-color",
+    "label": "Highlight color over selected passage text",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note",
+    "label": "Add note or Edit note on a passage highlight",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-remove",
+    "label": "Remove highlight on a passage highlight",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note-field",
+    "label": "Note box on a passage highlight",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note-cancel",
+    "label": "Cancel in the passage note box",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note-save",
+    "label": "Save note in the passage note box",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.line-reader",
+    "label": "Guide bar button on a stimulus",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.line-reader-move",
+    "label": "Handle that moves the guide bar",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.line-reader-resize",
+    "label": "Handle that resizes the guide bar",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "student.quiz.ordering-empty-slot",
     "label": "Empty slot in an ordering answer",
     "scope": "board",

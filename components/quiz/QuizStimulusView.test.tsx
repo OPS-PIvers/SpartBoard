@@ -337,3 +337,50 @@ describe('StimulusRenderer image retries', () => {
     expect(onLoadError).not.toHaveBeenCalled();
   });
 });
+
+describe('StimulusRenderer Google Doc with passage tools', () => {
+  const doc: QuizStimulus = {
+    id: 'stim-doc',
+    type: 'gdoc-embed',
+    url: 'https://docs.google.com/document/d/abcdefghijkl123/edit',
+    label: '',
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('draws the Doc as a PDF export so its text can be selected', async () => {
+    vi.stubEnv('VITE_FIREBASE_API_KEY', 'test-key');
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 403 });
+    vi.stubGlobal('fetch', fetchMock);
+    const onLoadError = vi.fn();
+    const { container } = render(
+      <StimulusRenderer
+        stimulus={doc}
+        selectableText
+        lineReader
+        onLoadError={onLoadError}
+      />
+    );
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
+      '/files/abcdefghijkl123/export?mimeType=application%2Fpdf'
+    );
+    // A private Doc falls back to the embed, still with the guide bar.
+    await waitFor(() =>
+      expect(container.querySelector('iframe')).not.toBeNull()
+    );
+    expect(onLoadError).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /guide bar/i })).toBeTruthy();
+  });
+
+  it('keeps the plain embed when no passage tool needs the text', () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { container } = render(<StimulusRenderer stimulus={doc} />);
+    expect(container.querySelector('iframe')).not.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

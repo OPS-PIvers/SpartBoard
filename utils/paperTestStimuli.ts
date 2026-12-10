@@ -8,6 +8,9 @@ import type {
 import { parseWordBank, wordBankColumns } from './quizWordBank';
 import { withPaperBlankStimuli } from './paperBlankChoices';
 import { paperPrintWords, type PaperPrintWords } from './paperPrintWords';
+import { stimulusDocFileId } from './quizStimuli';
+
+export { stimulusDocFileId };
 
 /** One stimulus as the test paper prints it. */
 export type PaperTestStimulus =
@@ -45,15 +48,6 @@ export interface PaperTestStimulusFiles {
 }
 
 const GDOC_KIND = /docs\.google\.com\/(document|presentation|spreadsheets)\//i;
-// A published-to-web link (`/d/e/2PACX…`) carries no Drive file id.
-const GDOC_FILE_ID =
-  /docs\.google\.com\/(?:a\/[^/]+\/)?(?:document|presentation|spreadsheets)\/(?:u\/\d+\/)?d\/(?!e\/)([\w-]{10,})/i;
-
-/** The Drive file behind a Doc, Slides or Sheets stimulus, so its pages can print. */
-export function stimulusDocFileId(s: QuizStimulus): string | null {
-  if (s.type !== 'gdoc-embed') return null;
-  return s.driveFileId ?? GDOC_FILE_ID.exec(s.url)?.[1] ?? null;
-}
 
 /** Stimuli whose content has to be fetched and drawn before printing. */
 export function isFetchedStimulus(s: QuizStimulus): boolean {

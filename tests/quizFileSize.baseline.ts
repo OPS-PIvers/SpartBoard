@@ -2,18 +2,21 @@
 export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   // AB-461: +2 for the bulk publish confirm hook (import and call).
   // Folder link: +1 to hand the quiz copy link to the folder share (shareQuiz and the bank loader).
-  'components/widgets/QuizWidget/Widget.tsx': 5441,
+  // Passage tools: +1 to pass the quiz-passage-tools flag into Student View.
+  'components/widgets/QuizWidget/Widget.tsx': 5442,
 
   'components/widgets/QuizWidget/components/QuizManager.tsx': 4195,
 
   // PR 7587: +20 for the Absent hold on a first join (state lives in useAbsentHold).
   'hooks/useQuizSession.ts': 4465,
 
-  'hooks/useQuizAssignments.ts': 3467,
+  // Passage tools: +5 to read the quiz-passage-tools flag and stamp the tools on new sessions.
+  'hooks/useQuizAssignments.ts': 3472,
 
   // Shared components: +41 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   // PR 7587: +3 for the shared Absent screen while the join waits.
-  'components/quiz/QuizStudentApp.tsx': 8423,
+  // Passage tools: +13 for the shared selection toolbar (state lives in useQuizPassageTools).
+  'components/quiz/QuizStudentApp.tsx': 8436,
 
   // Shared components: +46 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   'components/widgets/QuizWidget/components/QuizResults.tsx': 5862,

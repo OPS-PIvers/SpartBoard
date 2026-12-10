@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { StimulusQuotePopover } from '@/components/quiz/StimulusQuotePopover';
+import { StimulusSelectionToolbar } from '@/components/quiz/StimulusSelectionToolbar';
 
 const rect = { top: 100, bottom: 120, left: 50, width: 80, height: 20 };
 
@@ -21,7 +21,7 @@ const selectPassage = async () => {
   await flush();
 };
 
-describe('StimulusQuotePopover', () => {
+describe('StimulusSelectionToolbar', () => {
   beforeEach(() => {
     Range.prototype.getBoundingClientRect = () => rect as DOMRect;
     document.body.innerHTML =
@@ -33,7 +33,7 @@ describe('StimulusQuotePopover', () => {
 
   it('quotes the selection even when a tap clears it before the click', async () => {
     const onQuote = vi.fn();
-    render(<StimulusQuotePopover onQuote={onQuote} />);
+    render(<StimulusSelectionToolbar onQuote={onQuote} />);
     await selectPassage();
     const button = screen.getByTestId('stimulus-quote-button');
 
@@ -51,11 +51,49 @@ describe('StimulusQuotePopover', () => {
   });
 
   it('hides when the selection clears without a press', async () => {
-    render(<StimulusQuotePopover onQuote={vi.fn()} />);
+    render(<StimulusSelectionToolbar onQuote={vi.fn()} />);
     await selectPassage();
     document.getSelection()?.removeAllRanges();
     document.dispatchEvent(new Event('selectionchange'));
     await flush();
     expect(screen.queryByTestId('stimulus-quote-button')).toBeNull();
+  });
+});
+
+describe('StimulusSelectionToolbar highlights', () => {
+  beforeEach(() => {
+    Range.prototype.getBoundingClientRect = () => rect as DOMRect;
+    document.body.innerHTML =
+      '<div data-stimulus-quotable="true" data-stimulus-id="s1"><p id="passage" data-annotate-root="text">The effect was not large.</p></div>';
+  });
+  afterEach(() => {
+    document.getSelection()?.removeAllRanges();
+  });
+
+  const api = () => ({
+    list: [],
+    highlight: vi.fn(() => 'h1'),
+    setColor: vi.fn(),
+    setNote: vi.fn(),
+    remove: vi.fn(),
+  });
+
+  it('highlights the selected words in the picked color without a quote button', async () => {
+    const annotations = api();
+    render(<StimulusSelectionToolbar annotations={annotations} />);
+    await selectPassage();
+    expect(screen.queryByTestId('stimulus-quote-button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Blue highlight' }));
+    expect(annotations.highlight).toHaveBeenCalledWith(
+      [{ stimulusId: 's1', part: 'text', start: 4, end: 13 }],
+      'blue'
+    );
+  });
+
+  it('offers highlights and the quote together', async () => {
+    render(<StimulusSelectionToolbar onQuote={vi.fn()} annotations={api()} />);
+    await selectPassage();
+    expect(screen.getByTestId('stimulus-quote-button')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add note' })).toBeTruthy();
   });
 });

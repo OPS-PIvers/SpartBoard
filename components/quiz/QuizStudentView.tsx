@@ -66,6 +66,8 @@ interface LibraryStudentViewProps {
   readAloudOn?: boolean;
   /** Teacher has passage quotes, so they run as Assign stamps them. */
   stimulusQuotesOn?: boolean;
+  /** Teacher has passage highlights and guide bar, so they run as Assign stamps them. */
+  passageToolsOn?: boolean;
   assigned?: undefined;
 }
 
@@ -78,6 +80,7 @@ interface AssignedStudentViewProps {
   timeLimitOn?: undefined;
   readAloudOn?: undefined;
   stimulusQuotesOn?: undefined;
+  passageToolsOn?: undefined;
 }
 
 type QuizStudentViewProps = (
@@ -133,6 +136,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
   timeLimitOn = false,
   readAloudOn = false,
   stimulusQuotesOn = false,
+  passageToolsOn = false,
   versions,
   initialVersionId,
   levelsOn = false,
@@ -165,6 +169,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
             timeLimit: timeLimitOn,
             readAloud: readAloudOn,
             stimulusQuotes: stimulusQuotesOn,
+            passageTools: passageToolsOn,
           }),
     [
       assigned,
@@ -175,6 +180,7 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
       timeLimitOn,
       readAloudOn,
       stimulusQuotesOn,
+      passageToolsOn,
     ]
   );
   const saved = useMemo(

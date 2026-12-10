@@ -18,7 +18,7 @@ const withFlags = (flags: string[], ui: React.ReactElement) => (
   </AuthContext.Provider>
 );
 
-const LABEL = 'Let students quote from passages';
+const LABEL = 'Allow quoting from stimuli';
 
 describe('QuizIntegrityStep passage quotes', () => {
   it('hides the quote toggle without the flag', () => {
@@ -42,5 +42,17 @@ describe('QuizIntegrityStep passage quotes', () => {
     expect(onChange.mock.lastCall?.[0].sessionOptions.allowStimulusQuotes).toBe(
       false
     );
+  });
+});
+
+describe('QuizIntegrityStep passage tools', () => {
+  it('adds no switch: highlights, notes and the guide bar are always on', () => {
+    render(
+      withFlags(
+        ['quiz-stimulus-quotes', 'quiz-passage-tools'],
+        <QuizIntegrityStep value={DEFAULT_QUIZ_BEHAVIOR} onChange={vi.fn()} />
+      )
+    );
+    expect(screen.queryByText(/highlight|guide bar/i)).toBeNull();
   });
 });
