@@ -28,6 +28,16 @@ export function monthlySpeechToTextUsageDocId(date: Date = new Date()): string {
   return `global_speech_to_text_${y}-${m}`;
 }
 
+/** How many docs one month's usage is split across. Mirrors functions/src/speechToText.ts. */
+export const SPEECH_USAGE_SHARDS = 10;
+
+/** Every doc holding part of the month whose unsharded id is `monthDocId`; the first is that id itself. */
+export function speechToTextUsageShardIds(monthDocId: string): string[] {
+  return Array.from({ length: SPEECH_USAGE_SHARDS }, (_, i) =>
+    i === 0 ? monthDocId : `${monthDocId}_${i}`
+  );
+}
+
 /** Flags for the two paid extras; each is a Previews row with its limits in the row's config. */
 export const SPEECH_AI_TRANSCRIPTION_FEATURE =
   'speech-to-text-ai-transcription' as const;

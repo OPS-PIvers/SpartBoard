@@ -690,19 +690,26 @@ export function useWritingPiece(args: {
   }, [runSave, storeCopy]);
 
   /** Speech to text (D13, D14): Dictate is about to insert `text`; the change that follows is logged as dictated. */
-  const onDictationInsert = useCallback((text: string) => {
+  const onDictationInsert = useCallback((text: string, replacing = false) => {
     const el = editableIn(editorRootRef.current);
     const rec = recorderRef.current;
     if (!el || !rec || !holdingRef.current) return;
     const tracker = dictationRef.current;
-    tracker.announce(text, editorPlainText(el), Date.now());
+    tracker.announce(text, editorPlainText(el), Date.now(), replacing);
     // The editor inserts in this same turn, so by the microtask the whole passage is in.
     queueMicrotask(() => {
       const now = editableIn(editorRootRef.current);
       const edit = now ? tracker.settle(editorPlainText(now)) : null;
       if (!edit || !holdingRef.current) return;
       primeRef.current = null;
-      rec.edit(edit.prev, edit.next, performance.now(), 'dictated', Date.now());
+      rec.edit(
+        edit.prev,
+        edit.next,
+        performance.now(),
+        'dictated',
+        Date.now(),
+        edit.replacing
+      );
     });
   }, []);
 
@@ -750,8 +757,16 @@ export function useWritingPiece(args: {
       const rec = recorderRef.current;
       if (el && rec) {
         const text = editorPlainText(el);
+        const replacing = tracker.replacing;
         if (tracker.claim(rec.text, text, Date.now()))
-          rec.edit(rec.text, text, performance.now(), 'dictated', Date.now());
+          rec.edit(
+            rec.text,
+            text,
+            performance.now(),
+            'dictated',
+            Date.now(),
+            replacing
+          );
       }
       htmlRef.current = next;
       setHtml(next);
@@ -799,9 +814,10 @@ export function useWritingPiece(args: {
       const next = editorPlainText(el);
       const prev = primeRef.current ?? rec.text;
       primeRef.current = null;
+      const replacing = dictationRef.current.replacing;
       if (dictationRef.current.claim(prev, next, Date.now())) {
         pendingKindRef.current = null;
-        rec.edit(prev, next, e.timeStamp, 'dictated', Date.now());
+        rec.edit(prev, next, e.timeStamp, 'dictated', Date.now(), replacing);
         return;
       }
       const pending = pendingKindRef.current;

@@ -33,7 +33,7 @@ interface Harness {
   engine: SpeechEngine;
   transcribe: ReturnType<typeof vi.fn<TranscribeSpeechCall>>;
   onInterim: ReturnType<typeof vi.fn<(text: string) => void>>;
-  onFinal: ReturnType<typeof vi.fn<(text: string) => void>>;
+  onFinal: ReturnType<typeof vi.fn<(text: string) => boolean | void>>;
   onRevise: ReturnType<typeof vi.fn<(phrase: number, text: string) => void>>;
   onEnd: ReturnType<typeof vi.fn<() => void>>;
 }
@@ -55,7 +55,7 @@ function listen(
     engine,
     transcribe,
     onInterim: vi.fn<(text: string) => void>(),
-    onFinal: vi.fn<(text: string) => void>(),
+    onFinal: vi.fn<(text: string) => boolean | void>(),
     onRevise: vi.fn<(phrase: number, text: string) => void>(),
     onEnd: vi.fn<() => void>(),
   };
@@ -251,6 +251,32 @@ describe('hybrid engine', () => {
     expect(h.onEnd).toHaveBeenCalledTimes(1);
     expect(h.onRevise).toHaveBeenCalledWith(0, 'The cat sat.');
     expect(mic.tracks.every((track) => track.stopped)).toBe(true);
+  });
+
+  it('never sends a phrase the caller dropped', async () => {
+    const h = listen();
+    await flush();
+    h.onFinal.mockReturnValue(false);
+    await say('undo that');
+    expect(h.onFinal).toHaveBeenCalledWith('undo that');
+    expect(h.transcribe).not.toHaveBeenCalled();
+    h.onFinal.mockReturnValue(true);
+    await say('the cat sat');
+    expect(h.transcribe).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing once aborted after the student stopped', async () => {
+    const h = listen();
+    await flush();
+    rec().emit([['the cat sat', false]]);
+    h.engine.stop();
+    expect(h.onEnd).toHaveBeenCalledTimes(1);
+    // The page unmounts before the stopped session's last clip goes out.
+    h.engine.abort();
+    await flush();
+    expect(h.onFinal).toHaveBeenCalledWith('the cat sat');
+    expect(h.transcribe).not.toHaveBeenCalled();
+    expect(h.onRevise).not.toHaveBeenCalled();
   });
 
   it('runs as the browser engine when the microphone cannot be opened twice', async () => {

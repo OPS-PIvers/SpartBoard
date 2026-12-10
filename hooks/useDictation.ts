@@ -158,7 +158,7 @@ export function useDictation(
             },
             onFinal: (raw) => {
               const slot = finals.push(null) - 1;
-              if (!live() || finished) return;
+              if (!live() || finished) return false;
               const current = latest.current;
               const before = current.textBefore
                 ? current.textBefore()
@@ -171,12 +171,13 @@ export function useDictation(
               setInterim('');
               if (phrase.kind === 'undo') {
                 const last = committed.pop();
-                if (last === undefined) return;
-                last.undone = true;
-                current.onUndo?.(last.text);
-                return;
+                if (last !== undefined) {
+                  last.undone = true;
+                  current.onUndo?.(last.text);
+                }
+                return false;
               }
-              if (phrase.kind !== 'text') return;
+              if (phrase.kind !== 'text') return false;
               const entry = { text: phrase.text, before, undone: false };
               committed.push(entry);
               finals[slot] = entry;
@@ -185,6 +186,7 @@ export function useDictation(
                 finished = true;
                 engine.stop();
               }
+              return true;
             },
             // May arrive after listening stopped; the phrase is still worth fixing.
             onRevise: (slot, raw) => {
@@ -286,6 +288,8 @@ export function useDictation(
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       halt();
+      // Also cancels clips a stopped session still has on their way.
+      engineRef.current?.engine.abort();
     };
   }, [supported, halt]);
 

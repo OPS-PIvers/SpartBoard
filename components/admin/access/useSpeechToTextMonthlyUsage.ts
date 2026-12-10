@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
-import { monthlySpeechToTextUsageDocId } from '@/config/speechToText';
+import {
+  monthlySpeechToTextUsageDocId,
+  speechToTextUsageShardIds,
+} from '@/config/speechToText';
 import type { SpeechToTextUsage } from '@/types';
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
@@ -42,18 +45,38 @@ export const useSpeechToTextMonthlyUsage =
 
     useEffect(() => {
       if (isAuthBypass) return;
-      return onSnapshot(
-        doc(db, 'ai_usage', docId),
-        (snap) => {
-          const d = snap.data() ?? {};
-          setUsage({
-            seconds: num(d.seconds),
-            clips: num(d.clips),
-            tidyCalls: num(d.tidyCalls),
-          });
-        },
-        () => setUsage(NONE)
+      // The month is split across shard docs; the total is their sum.
+      const ids = speechToTextUsageShardIds(docId);
+      const parts = new Map<string, Required<SpeechToTextUsage>>();
+      const publish = () => {
+        if (parts.size < ids.length) return;
+        const total = { ...NONE };
+        for (const part of parts.values()) {
+          total.seconds += part.seconds;
+          total.clips += part.clips;
+          total.tidyCalls += part.tidyCalls;
+        }
+        setUsage(total);
+      };
+      const stops = ids.map((id) =>
+        onSnapshot(
+          doc(db, 'ai_usage', id),
+          (snap) => {
+            const d = snap.data() ?? {};
+            parts.set(id, {
+              seconds: num(d.seconds),
+              clips: num(d.clips),
+              tidyCalls: num(d.tidyCalls),
+            });
+            publish();
+          },
+          () => {
+            parts.set(id, NONE);
+            publish();
+          }
+        )
       );
+      return () => stops.forEach((stop) => stop());
     }, [docId]);
 
     return usage;

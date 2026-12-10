@@ -22,7 +22,7 @@ import {
 } from './aiIntegrations';
 import {
   AUDIO_ONLY_MODEL_IDS,
-  TRANSCRIPT_INTEGRATIONS,
+  modelSupportsInputs,
   providerOf,
   type AiProvider,
   type AiTier,
@@ -120,11 +120,14 @@ export function chooseModels(
     config.integrationModels[req.integration] ??
     normalizeModelName(req.legacyModel) ??
     allowedPreset;
-  // A transcription-only model can't return JSON or follow instructions, so other integrations skip it.
+  // A model that can't read this integration's inputs (Claude and audio, a transcriber and JSON) is skipped for the tier's.
   const model =
     picked &&
-    AUDIO_ONLY_MODEL_IDS.includes(picked) &&
-    !TRANSCRIPT_INTEGRATIONS.includes(req.integration)
+    !modelSupportsInputs(
+      picked,
+      AI_INTEGRATIONS[req.integration].inputs,
+      req.integration
+    )
       ? undefined
       : picked;
   return {

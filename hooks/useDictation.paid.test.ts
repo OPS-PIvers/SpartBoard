@@ -180,6 +180,31 @@ describe('useDictation with the paid engine', () => {
     expect(onRevise).toHaveBeenCalledWith('Blue wail', 'Blue whale.');
   });
 
+  it('never sends the clip for a spoken command', async () => {
+    mocks.callable.mockResolvedValue({ data: { text: 'The cat sat.' } });
+    const { result } = setup();
+    act(() => result.current.start());
+    await flush();
+    await say('the cat sat');
+    await say('undo that');
+    expect(mocks.callable).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends nothing more once the box unmounts after the student stopped', async () => {
+    mocks.callable.mockResolvedValue({ data: { text: 'The cat sat.' } });
+    const { result, unmount } = setup();
+    act(() => result.current.start());
+    await flush();
+    act(() => {
+      rec().emit([['the cat sat', false]]);
+      result.current.stop();
+    });
+    expect(result.current.status).toBe('idle');
+    unmount();
+    await flush();
+    expect(mocks.callable).not.toHaveBeenCalled();
+  });
+
   it('stays on the free engine after a fallback, with no error shown', async () => {
     mocks.callable.mockResolvedValue({ data: { fallback: 'off' } });
     const { result, onCommit, onRevise } = setup();

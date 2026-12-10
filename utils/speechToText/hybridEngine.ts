@@ -216,8 +216,8 @@ interface HybridSession {
   tape: Tape | null;
   opening: boolean;
   ended: boolean;
-  /** Aborted: answers still on their way are dropped. */
-  cancelled: boolean;
+  /** The `aborts` count when the session started; a later abort cancels its clips. */
+  epoch: number;
 }
 
 /** The paid engine (D8): the browser's words live, then each phrase heard again by the AI transcriber. */
@@ -228,6 +228,10 @@ export function createHybridEngine(
   const transcribe = options.transcribe ?? callTranscribeSpeech;
   const timeoutMs = options.timeoutMs ?? TRANSCRIBE_TIMEOUT_MS;
   let session: HybridSession | null = null;
+  // Abort cancels every session, an ended one with clips still on their way included.
+  let aborts = 0;
+  const cancelled = (current: HybridSession): boolean =>
+    current.epoch !== aborts;
 
   const closeTape = (current: HybridSession): void => {
     current.tape?.close();
@@ -263,10 +267,11 @@ export function createHybridEngine(
   ): Promise<void> => {
     try {
       const clip = await pending;
-      if (!clip || current.cancelled || isPaidTranscribeOff()) return;
+      if (!clip || cancelled(current) || isPaidTranscribeOff()) return;
       const audioBase64 = await toBase64(clip.blob);
       if (!audioBase64 || audioBase64.length > SPEECH_CLIP_MAX_BASE64_CHARS)
         return;
+      if (cancelled(current) || isPaidTranscribeOff()) return;
       const response = await withTimeout(
         transcribe({
           assignmentId: options.assignmentId,
@@ -285,7 +290,7 @@ export function createHybridEngine(
         closeTape(current);
         return;
       }
-      if (current.cancelled) return;
+      if (cancelled(current)) return;
       const text = response.text.replace(/\s+/g, ' ').trim();
       if (!plausibleRevision(heard, text)) return;
       current.callbacks.onRevise?.(phrase, text);
@@ -309,7 +314,7 @@ export function createHybridEngine(
       tape: null,
       opening: false,
       ended: false,
-      cancelled: false,
+      epoch: aborts,
     };
     session = current;
     base.start(startOptions, {
@@ -326,8 +331,10 @@ export function createHybridEngine(
         if (isPaidTranscribeOff()) closeTape(current);
         // Cut before handing the text on: the caller may stop the engine from inside onFinal.
         const pending = current.tape?.cut();
-        callbacks.onFinal(text);
-        if (pending) void revise(current, phrase, text, pending);
+        // A phrase the caller dropped is never sent, so it spends none of the student's limits.
+        const kept = callbacks.onFinal(text);
+        if (pending && kept !== false)
+          void revise(current, phrase, text, pending);
       },
       onError: callbacks.onError,
       onEnd: () => {
@@ -344,7 +351,7 @@ export function createHybridEngine(
     start,
     stop: () => base.stop(),
     abort: () => {
-      if (session) session.cancelled = true;
+      aborts++;
       base.abort();
     },
   };
