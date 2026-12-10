@@ -29,8 +29,8 @@ importers:
   .:
     dependencies:
       '@anthropic-ai/sdk':
-        specifier: ^1.18.0
-        version: 1.18.0(zod@4.6.7)
+        specifier: ^1.19.0
+        version: 1.19.0(zod@4.6.7)
       '@echogarden/espeak-ng-emscripten':
         specifier: 0.3.5
         version: 0.3.5
@@ -41,8 +41,8 @@ importers:
         specifier: ^7.3.0
         version: 7.3.0
       '@google/genai':
-        specifier: ^3.8.0
-        version: 3.8.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
+        specifier: ^3.9.0
+        version: 3.9.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))
       '@modelcontextprotocol/sdk':
         specifier: ^1.32.2
         version: 1.32.2(zod@4.6.7)
@@ -116,8 +116,8 @@ importers:
 
 packages:
 
-  '@anthropic-ai/sdk@1.18.0':
-    resolution: {integrity: sha512-cnCZvaAgQy/Z4TPemno9sLqdt0MN9BEdEUx53ULrerYNpqtIWjGe+32f772zL+hJryxV18T4eK8MFXHc5qqNeQ==}
+  '@anthropic-ai/sdk@1.19.0':
+    resolution: {integrity: sha512-k+5pHVjumxh3IXSOjs9CK50q5S2CESgFyKkB+XtHegXMtdjh8Z3CsgYjZ3kOz6U93e5albZyRk4e7pgUqtoibw==}
     hasBin: true
     peerDependencies:
       zod: ^3.25.0 || ^4.0.0
@@ -220,8 +220,8 @@ packages:
     resolution: {integrity: sha512-JTrfdZkZfoqmEHF3xnndDMwTvYHptZQV7NIGr/cMgfX91uoCBHsFZE7kU46vJL4xlOHccicKyVB0phX6WVX84g==}
     engines: {node: '>=22'}
 
-  '@google/genai@3.8.0':
-    resolution: {integrity: sha512-W5LDN0KLrC4XFePDBPhPh0VbWlL2NmoIWWgV85N9kUFyQ++WjwA3+lFphbk23y0159Auckn4vbPU1EcWcUUYWg==}
+  '@google/genai@3.9.0':
+    resolution: {integrity: sha512-IJmV+iCOjuV41C96fj/liWrCoFNH0rb894MP05fHitAfTBOrGGlt3hNSW1wQiTDHwmBDN+XyQzd66eGzFtub2A==}
     engines: {node: '>=22.0.0'}
     peerDependencies:
       '@modelcontextprotocol/sdk': ^1.25.2
@@ -2025,7 +2025,7 @@ packages:
 
 snapshots:
 
-  '@anthropic-ai/sdk@1.18.0(zod@4.6.7)':
+  '@anthropic-ai/sdk@1.19.0(zod@4.6.7)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       json-schema-to-ts: 3.1.1
@@ -2167,7 +2167,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@google/genai@3.8.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))':
+  '@google/genai@3.9.0(@modelcontextprotocol/sdk@1.32.2(zod@4.6.7))':
     dependencies:
       google-auth-library: 10.9.1
       p-retry: 4.6.2

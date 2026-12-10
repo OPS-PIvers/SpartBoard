@@ -19,11 +19,11 @@
   },
   "main": "lib/index.js",
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.18.0",
+    "@anthropic-ai/sdk": "^1.19.0",
     "@echogarden/espeak-ng-emscripten": "0.3.5",
     "@google-cloud/functions-framework": "^5.0.5",
     "@google-cloud/text-to-speech": "^7.3.0",
-    "@google/genai": "^3.8.0",
+    "@google/genai": "^3.9.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "ajv": "^8.20.0",
     "axios": "^1.22.0",
