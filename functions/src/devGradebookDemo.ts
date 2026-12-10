@@ -473,6 +473,19 @@ export async function claimRunLock(
   });
 }
 
+/** Frees the run lock when Add finishes or fails. */
+export async function releaseRunLock(
+  db: Firestore,
+  uid: string
+): Promise<void> {
+  await db
+    .doc(MANIFEST(uid))
+    .set(
+      { runningSince: admin.firestore.FieldValue.delete() },
+      { merge: true }
+    );
+}
+
 async function readManifest(
   db: Firestore,
   uid: string
@@ -535,6 +548,7 @@ export async function prepareGradebookDemo(
   teacherEmail: string,
   now: number
 ): Promise<PrepareResult> {
+  await claimRunLock(db, uid, now);
   const w = new Writer(db);
   for (const cls of CLASSES) {
     await w.set(db.doc(`organizations/${orgId}/testClasses/${cls.slug}`), {
@@ -546,7 +560,6 @@ export async function prepareGradebookDemo(
     });
   }
   await w.flush();
-  await claimRunLock(db, uid, now);
   await ensureFlagRow(db, 'gradebook');
   await ensureFlagRow(db, 'student-gradebook');
   await dropPerClassSessions(db, uid);
@@ -1021,12 +1034,7 @@ export async function finishGradebookDemo(
     rowsBuilt += snap.size;
     for (const d of snap.docs) await projectRow(db, d.data() as IndexRow, null);
   }
-  await db
-    .doc(MANIFEST(uid))
-    .set(
-      { runningSince: admin.firestore.FieldValue.delete() },
-      { merge: true }
-    );
+  await releaseRunLock(db, uid);
   return { rowsBuilt, retakes };
 }
 
@@ -1290,6 +1298,9 @@ export const gradebookDemoV1 = onCall(
         );
       case 'finish':
         return finishGradebookDemo(db, uid, now);
+      case 'release':
+        await releaseRunLock(db, uid);
+        return { released: true };
       case 'fill': {
         if (
           !isKind(data.kind) ||

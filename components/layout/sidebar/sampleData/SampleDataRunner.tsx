@@ -53,7 +53,7 @@ export interface SampleJobResult {
 }
 
 type DemoRequest =
-  | { action: 'prepare' | 'finish' | 'remove' }
+  | { action: 'prepare' | 'finish' | 'remove' | 'release' }
   | { action: 'seed'; created: CreatedItem[] }
   | {
       action: 'fill';
@@ -342,7 +342,16 @@ export const SampleDataRunner: React.FC<{
   const run = useEffectEvent(async () => {
     // A remounted runner joins the job already running instead of starting a second one.
     activeJob ??= (
-      job === 'seed' ? seed() : job === 'fill' ? fill() : remove()
+      job === 'seed'
+        ? seed().catch(async (err: unknown) => {
+            // Free the server's run lock so a retry can start; a lock held by another tab stays.
+            if ((err as { code?: unknown }).code !== 'functions/already-exists')
+              await call({ action: 'release' }).catch(() => undefined);
+            throw err;
+          })
+        : job === 'fill'
+          ? fill()
+          : remove()
     ).finally(() => {
       activeJob = null;
     });
