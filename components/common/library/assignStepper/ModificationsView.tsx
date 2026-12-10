@@ -41,6 +41,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const StudentVersionDialog = lazy(() =>
   import('../StudentVersionEditor').then((m) => ({
@@ -804,15 +805,15 @@ export const ModificationsView: React.FC<ModificationsViewProps> = ({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
         <div className="flex min-w-0 items-center gap-3">
-          <button
-            type="button"
+          <IconButton
+            icon={<ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+            label={t('assignTargeting.back', 'Back')}
+            variant="muted"
+            size="sm"
+            shape="square"
             onClick={onBack}
             {...tourAttr('assign-mods.back')}
-            aria-label={t('assignTargeting.back', 'Back')}
-            className="rounded-lg p-1.5 text-slate-500 transition-colors hover:bg-slate-100"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
+          />
           <div className="min-w-0">
             <SectionLabel
               as="div"

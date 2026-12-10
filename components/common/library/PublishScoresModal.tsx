@@ -41,6 +41,7 @@ import {
 } from '@/types';
 import { DEFAULT_WRITTEN_RETURN_MODE } from '@/utils/paperWritten';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 /** Quiz-only: how handwritten paper answers return to students (D37). */
 export interface PublishWrittenReturnConfig {
@@ -176,16 +177,17 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close"
             {...tourAttr('publish-scores.close')}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-50"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       }
     >

@@ -37,6 +37,7 @@ import type { CourseImportApi, ReadCourse } from './courseImportApi';
 import { readCourseExport } from './readCourse';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -367,16 +368,15 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
       <h3 id="course-import-title" className="font-black text-lg text-white">
         Import a Schoology course
       </h3>
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={20} />}
+        label="Close"
+        variant="on-dark"
+        size="sm"
         onClick={close}
         disabled={busy}
-        aria-label="Close"
         {...tourAttr('import-course.close')}
-        className="relative touch-target-expand p-1.5 hover:bg-white/15 rounded-full text-white/80 hover:text-white transition-colors disabled:opacity-40"
-      >
-        <X size={20} />
-      </button>
+      />
     </div>
   );
 

@@ -29,6 +29,7 @@ import {
 import { usePasteFiles } from '@/components/common/fileAdd/usePasteFiles';
 import { usePickMenu } from './usePickMenu';
 import { MAX_SUPPORTS } from './modificationGroups';
+import { IconButton } from '@/components/common/IconButton';
 
 const TITLE_MAX = 80;
 const TEXT_MAX = 1000;
@@ -345,8 +346,11 @@ export const SupportsEditor: React.FC<{
                     {detailOf(s)}
                   </span>
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="h-4 w-4" aria-hidden />}
+                  label={`Remove ${s.title}`}
+                  size="xs"
+                  shape="rounded"
                   onClick={() => {
                     onChange((prev) => prev.filter((p) => p !== s));
                     // The Drive file is our own shared copy, so it goes too.
@@ -355,16 +359,12 @@ export const SupportsEditor: React.FC<{
                         ?.deleteFile(s.fileId)
                         .catch(() => undefined);
                   }}
-                  aria-label={`Remove ${s.title}`}
                   {...tourFieldAttr(
                     'assign-mods.support-remove',
                     'assign',
                     `support-${i + 1}`
                   )}
-                  className="touch-target-expand rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </button>
+                />
               </li>
             );
           })}

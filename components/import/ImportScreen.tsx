@@ -27,6 +27,7 @@ import { AI_CONVERSION_LIMIT_NOTE } from '@/utils/import/aiConversion';
 import { sourceFromInboxItem } from './sourceFromInbox';
 import { ReferenceEmbedStep } from './reference/ReferenceEmbedStep';
 import type { ReferenceWidget } from './reference/referenceLanding';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ImportScreenProps {
   isOpen: boolean;
@@ -199,15 +200,14 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({
           >
             Add to board
           </h3>
-          <button
-            type="button"
+          <IconButton
+            icon={<X size={20} />}
+            label="Close"
+            variant="on-dark"
+            size="sm"
             onClick={onClose}
-            className="relative touch-target-expand p-1.5 hover:bg-white/15 rounded-full text-white/80 hover:text-white transition-colors"
-            aria-label="Close"
             {...tourAttr('import-screen.close')}
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       }
       maxWidth="max-w-lg"
@@ -343,15 +343,13 @@ const SourceRow: React.FC<{
               </span>
             </span>
             {onRemove && (
-              <button
-                type="button"
+              <IconButton
+                icon={<X className="h-4 w-4" />}
+                label={`Remove ${described.title}`}
+                size="sm"
                 onClick={onRemove}
-                aria-label={`Remove ${described.title}`}
                 {...tourAttr('import-screen.sent-remove')}
-                className="relative touch-target-expand rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              />
             )}
           </div>
           {targets.length === 0 && !courseFile ? (
