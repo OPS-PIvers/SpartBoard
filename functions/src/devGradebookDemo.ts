@@ -446,6 +446,10 @@ const ASSIGNMENT_COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_assignments',
   'video-activity': 'video_activity_assignments',
 };
+const LIBRARY_COLLECTION: Record<FillKind, string> = {
+  quiz: 'quizzes',
+  'video-activity': 'video_activities',
+};
 const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
 
 /** One Add run at a time per teacher; a run that died frees the lock after this long. */
@@ -804,6 +808,10 @@ export async function seedGradebookDemo(
     });
     await db
       .doc(`users/${uid}/${ASSIGNMENT_COLLECTION[item.kind]}/${item.sessionId}`)
+      .set({ createdAt, updatedAt: createdAt }, { merge: true });
+    // The library item predates its backdated assignment, or the row reads "Edited since assigned".
+    await db
+      .doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`)
       .set({ createdAt, updatedAt: createdAt }, { merge: true });
     const filled: FillResult = await fillSession(db, {
       kind: item.kind,
