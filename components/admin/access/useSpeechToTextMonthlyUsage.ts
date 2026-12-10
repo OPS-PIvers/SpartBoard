@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
-import { monthlySpeechToTextUsageDocId } from '@/config/speechToText';
+import {
+  monthlySpeechToTextUsageDocId,
+  speechToTextUsageShardIds,
+} from '@/config/speechToText';
 import type { SpeechToTextUsage } from '@/types';
 
 const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
@@ -15,7 +18,7 @@ const NONE: Required<SpeechToTextUsage> = {
   tidyCalls: 0,
 };
 
-/** This month's paid Speech to text use across the district; null until read. */
+/** This month's paid Speech to text use across the district; null until read, or when a shard can't be read. */
 export const useSpeechToTextMonthlyUsage =
   (): Required<SpeechToTextUsage> | null => {
     const [usage, setUsage] = useState<Required<SpeechToTextUsage> | null>(
@@ -42,18 +45,40 @@ export const useSpeechToTextMonthlyUsage =
 
     useEffect(() => {
       if (isAuthBypass) return;
-      return onSnapshot(
-        doc(db, 'ai_usage', docId),
-        (snap) => {
-          const d = snap.data() ?? {};
-          setUsage({
-            seconds: num(d.seconds),
-            clips: num(d.clips),
-            tidyCalls: num(d.tidyCalls),
-          });
-        },
-        () => setUsage(NONE)
+      // The month is split across shard docs; the total is their sum.
+      const ids = speechToTextUsageShardIds(docId);
+      const parts = new Map<string, Required<SpeechToTextUsage>>();
+      let failed = false;
+      const publish = () => {
+        if (failed || parts.size < ids.length) return;
+        const total = { ...NONE };
+        for (const part of parts.values()) {
+          total.seconds += part.seconds;
+          total.clips += part.clips;
+          total.tidyCalls += part.tidyCalls;
+        }
+        setUsage(total);
+      };
+      const stops = ids.map((id) =>
+        onSnapshot(
+          doc(db, 'ai_usage', id),
+          (snap) => {
+            const d = snap.data() ?? {};
+            parts.set(id, {
+              seconds: num(d.seconds),
+              clips: num(d.clips),
+              tidyCalls: num(d.tidyCalls),
+            });
+            publish();
+          },
+          // A shard that can't be read hides the figure rather than showing a low total.
+          () => {
+            failed = true;
+            setUsage(null);
+          }
+        )
       );
+      return () => stops.forEach((stop) => stop());
     }, [docId]);
 
     return usage;

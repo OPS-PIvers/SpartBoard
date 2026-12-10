@@ -137,6 +137,8 @@ interface PendingDictation {
   before: string;
   /** The turn that announced it has ended. */
   settled: boolean;
+  /** It swaps dictated text for a revision or Tidy up, not a new passage. */
+  replacing: boolean;
 }
 
 /** Labels the edit Dictate announces (SPEECH_TO_TEXT.md D13, D14), however the editor puts the text in. */
@@ -144,8 +146,13 @@ export class DictationTracker {
   private pending: PendingDictation | null = null;
 
   /** Dictate is about to insert `text`; `before` is the box's plain text now. */
-  announce(text: string, before: string, now: number): void {
-    this.pending = { text, at: now, before, settled: false };
+  announce(text: string, before: string, now: number, replacing = false): void {
+    this.pending = { text, at: now, before, settled: false, replacing };
+  }
+
+  /** The announced passage replaces dictated text rather than adding a new passage. */
+  get replacing(): boolean {
+    return this.pending?.replacing ?? false;
   }
 
   /** An announced passage may still land, so the paste guard stands down. */
@@ -161,13 +168,15 @@ export class DictationTracker {
   }
 
   /** End of the announcing turn: the change since the announcement is the dictated edit, or null when nothing landed yet. */
-  settle(next: string): { prev: string; next: string } | null {
+  settle(
+    next: string
+  ): { prev: string; next: string; replacing: boolean } | null {
     const p = this.pending;
     if (!p) return null;
     p.settled = true;
     if (next === p.before) return null;
     this.pending = null;
-    return { prev: p.before, next };
+    return { prev: p.before, next, replacing: p.replacing };
   }
 
   /** A later edit: true, once, when it inserts the announced passage. */

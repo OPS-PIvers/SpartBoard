@@ -123,7 +123,8 @@ export class WritingRecorder {
       WritingEditKind,
       'typed' | 'pasted' | 'dictated' | 'restored' | 'peer'
     >,
-    wall: number
+    wall: number,
+    replacing = false
   ): void {
     const d = diffText(prev, next);
     if (!d) return;
@@ -141,9 +142,9 @@ export class WritingRecorder {
       c.pasteCount += 1;
       c.pastedChars += d.ins.length;
     }
-    // Speech to text: its own count, written only once a student has dictated.
+    // Speech to text: its own count, written only once a student has dictated; a revision or Tidy up is no new passage.
     if (kind === 'dictated') {
-      c.dictatedCount = num(c.dictatedCount) + 1;
+      c.dictatedCount = num(c.dictatedCount) + (replacing ? 0 : 1);
       c.dictatedChars = num(c.dictatedChars) + d.ins.length;
     }
     if (this.lastT !== null)

@@ -177,4 +177,23 @@ describe('useWritingPiece dictation', () => {
     expect(edits.map((e) => e.kind)).toEqual(['dictated']);
     expect(summary).toMatchObject({ dictatedCount: 1, untypedCount: 0 });
   });
+
+  it('counts a revision or Tidy up as dictated text but not as a new passage', async () => {
+    const { hook, el } = await holdPiece(true);
+    await act(async () => {
+      hook.result.current.onDictationInsert('the cat sat');
+      el.textContent = 'the cat sat';
+      hook.result.current.onEditorChange('the cat sat');
+      await Promise.resolve();
+    });
+    await act(async () => {
+      hook.result.current.onDictationInsert('The cat sat down.', true);
+      el.textContent = 'The cat sat down.';
+      hook.result.current.onEditorChange('The cat sat down.');
+      await Promise.resolve();
+    });
+    const { summary, edits } = recorded();
+    expect(edits.map((e) => e.kind)).toEqual(['dictated', 'dictated']);
+    expect(summary).toMatchObject({ dictatedCount: 1, untypedCount: 0 });
+  });
 });

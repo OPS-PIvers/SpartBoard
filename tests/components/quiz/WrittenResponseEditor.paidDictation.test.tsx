@@ -246,7 +246,7 @@ describe('WrittenResponseEditor: Tidy up', () => {
     expect(getEditor().textContent).toBe(
       'Yesterday. I went home. Then I slept.'
     );
-    expect(onInsert).toHaveBeenCalledWith(' I went home. Then I slept.');
+    expect(onInsert).toHaveBeenCalledWith(' I went home. Then I slept.', true);
     expect(last(onChange)).toBe('<p>Yesterday. I went home. Then I slept.</p>');
     expect(screen.queryByTestId('tidy-after')).toBeNull();
 

@@ -68,7 +68,7 @@ export const FibDictateMic: React.FC<{
       const phrase = blankPhrase(next);
       const field = blankField();
       if (!phrase || !field || field.value !== blankPhrase(previous)) return;
-      dictation.onInsert?.(phrase);
+      dictation.onInsert?.(phrase, true);
       onPhrase(phrase);
       dispatchDictation(field, 'after', 0);
     },

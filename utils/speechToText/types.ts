@@ -9,8 +9,8 @@ export type DictationErrorCode =
 export interface SpeechEngineCallbacks {
   /** Words heard so far for the phrase in progress; replaces the last interim text. */
   onInterim: (text: string) => void;
-  /** A finished phrase, raw from the engine. */
-  onFinal: (text: string) => void;
+  /** A finished phrase, raw from the engine; false means it was dropped, so the paid engine doesn't send it. */
+  onFinal: (text: string) => boolean | void;
   /** The microphone is live. */
   onStart?: () => void;
   /** Paid engine: a better transcript for the phrase sent by the `phrase`-th `onFinal` (zero-based). */
@@ -39,6 +39,8 @@ export interface SpeechEngine {
   stop: () => void;
   /** End now and drop the phrase in progress. */
   abort: () => void;
+  /** The box is going away: abort, and drop clips earlier sessions still have on their way. */
+  dispose?: () => void;
 }
 
 export interface UseDictationOptions {
@@ -80,8 +82,8 @@ export interface DictationController {
 export interface EditorDictation {
   /** App language codes, default first. */
   languages: readonly string[];
-  /** Called just before dictated text goes into the box, so the caller can label the edit. */
-  onInsert?: (text: string) => void;
+  /** Called just before dictated text goes into the box, so the caller can label the edit; `replacing` for a revision or Tidy up. */
+  onInsert?: (text: string, replacing?: boolean) => void;
   /** Signed-in students only: lets the paid engine and Tidy up run when an admin has them on. */
   paid?: PaidDictation;
 }
