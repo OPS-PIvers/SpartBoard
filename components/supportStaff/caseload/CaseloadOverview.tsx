@@ -6,7 +6,13 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from '@/components/common/library/libraryMenuProps';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { RosterTimeLeft } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
-import { useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
+import type { useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
+import {
+  CASELOAD_STATUS_LABEL,
+  caseloadStatusKind,
+  caseloadTopRow,
+  type CaseloadStatusKind,
+} from '@/utils/supportStaff/caseloadStatus';
 import { caseloadCompositeId } from '@/utils/supportStaff/caseloadLanding';
 import {
   caseloadStudentName,
@@ -20,32 +26,26 @@ import { AddTimeForm } from './AddTimeForm';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
 
-/** Lower comes first: the work a student most likely needs an adult for. */
-const needRank = (r: CaseloadNowRow): number => {
-  if (r.handRaised) return 0;
-  if (r.waitingForStart) return 1;
-  if (r.paused) return 2;
-  if (r.status === 'inProgress') return 3;
-  if (r.status === 'notStarted') return 4;
-  return 5;
+type Tone = 'alert' | 'success' | 'warn' | 'muted' | 'plain';
+
+const KIND_TONE: Record<CaseloadStatusKind, Tone> = {
+  hand: 'alert',
+  waiting: 'alert',
+  paused: 'warn',
+  working: 'success',
+  done: 'plain',
+  notStarted: 'plain',
 };
 
-type Tone = 'info' | 'success' | 'warn' | 'muted' | 'plain';
-
 const statusOf = (r: CaseloadNowRow): { label: string; tone: Tone } => {
-  if (r.handRaised) return { label: 'Hand raised', tone: 'info' };
-  if (r.waitingForStart) return { label: 'Waiting for Start', tone: 'info' };
-  if (r.status === 'inProgress' && r.paused)
-    return { label: 'Paused', tone: 'warn' };
-  if (r.status === 'inProgress') return { label: 'Working', tone: 'success' };
-  if (r.status === 'done') return { label: 'Submitted', tone: 'plain' };
-  return { label: 'Not started', tone: 'plain' };
+  const kind = caseloadStatusKind(r);
+  return { label: CASELOAD_STATUS_LABEL[kind], tone: KIND_TONE[kind] };
 };
 
 const TONE: Record<Tone, string> = {
-  info: 'font-semibold text-brand-blue-primary',
+  alert: 'font-semibold text-amber-800',
   success: 'font-semibold text-emerald-700',
-  warn: 'font-semibold text-amber-700',
+  warn: 'font-semibold text-slate-600',
   plain: 'text-slate-700',
   muted: 'text-slate-400',
 };
@@ -358,8 +358,10 @@ export const CaseloadOverview: React.FC<{
   students: CaseloadRailStudent[];
   onOpenStudent: (sourcedId: string) => void;
   onOpenWork: (sourcedId: string, compositeId: string) => void;
-}> = ({ source, students, onOpenStudent, onOpenWork }) => {
-  const { state, reload, refresh } = useCaseloadNow(source, true);
+  /** The page's open-work poll, shared with the student rail. */
+  now: ReturnType<typeof useCaseloadNow>;
+}> = ({ source, students, onOpenStudent, onOpenWork, now }) => {
+  const { state, reload, refresh } = now;
   const list = useMemo(() => {
     if (state.status !== 'ready') return [];
     const { rows } = state.data;
@@ -367,9 +369,7 @@ export const CaseloadOverview: React.FC<{
       .map((s) => ({
         s,
         name: caseloadStudentName(s),
-        row: rows
-          .filter((r) => r.studentSourcedId === s.sourcedId)
-          .sort((a, b) => needRank(a) - needRank(b))[0],
+        row: caseloadTopRow(rows, s.sourcedId),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [state, students]);

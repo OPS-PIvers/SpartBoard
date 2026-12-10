@@ -7,6 +7,8 @@ import {
   PageNavButton,
   PageNavRail,
   PageNavSeparator,
+  type PageNavStatus,
+  type PageNavStatusStyle,
 } from '@/components/common/PageNavRail';
 import { CaseloadMessage } from './CaseloadMessage';
 
@@ -15,7 +17,12 @@ export interface SupportRailStudent {
   /** "Last, First". */
   name: string;
   hasNew: boolean;
+  /** What the student is doing now; lower rank needs an adult sooner. */
+  status?: PageNavStatus & { rank: number };
 }
+
+/** How the rail shows status: a line under the name, a tag at the end, or rows grouped by status. */
+export type SupportRailLayout = 'line' | 'badge' | 'grouped';
 
 export interface SupportTab<T extends string> {
   id: T;
@@ -61,9 +68,45 @@ interface SupportPageShellProps<T extends string> {
     onSelect: () => void;
     content: React.ReactNode;
   };
+  railLayout?: SupportRailLayout;
   /** The selected tab's panel. */
   children: React.ReactNode;
 }
+
+interface RailGroup {
+  label: string;
+  tone: PageNavStatus['tone'] | null;
+  students: SupportRailStudent[];
+}
+
+/** Students grouped by status, the ones that need an adult first; the rest keep A to Z. */
+const groupByStatus = (students: SupportRailStudent[]): RailGroup[] => {
+  const groups = new Map<string, RailGroup & { rank: number }>();
+  for (const s of students) {
+    const key = s.status?.label ?? '';
+    const g = groups.get(key) ?? {
+      label: s.status?.label ?? 'Other students',
+      tone: s.status?.tone ?? null,
+      rank: s.status?.rank ?? Number.MAX_SAFE_INTEGER,
+      students: [],
+    };
+    g.students.push(s);
+    groups.set(key, g);
+  }
+  return [...groups.values()].sort((a, b) => a.rank - b.rank);
+};
+
+const RAIL_STATUS_STYLE: Record<SupportRailLayout, PageNavStatusStyle> = {
+  line: 'line',
+  badge: 'badge',
+  grouped: 'icon',
+};
+
+const GROUP_TONE: Record<PageNavStatus['tone'], string> = {
+  alert: 'text-amber-800',
+  live: 'text-emerald-700',
+  quiet: 'text-slate-500',
+};
 
 const PHONE = '(max-width: 767px)';
 
@@ -116,6 +159,7 @@ export function SupportPageShell<T extends string>({
   fillPanel = false,
   anchors,
   home,
+  railLayout = 'line',
   children,
 }: SupportPageShellProps<T>) {
   const [query, setQuery] = useState('');
@@ -194,20 +238,45 @@ export function SupportPageShell<T extends string>({
               <PageNavSeparator />
             </>
           )}
-          {shown.map((s, i) => (
-            <PageNavButton
-              key={s.id}
-              label={s.name}
-              selected={s.id === selected?.id}
-              onClick={() => {
-                onSelect(s.id);
-                setOnStudent(true);
-              }}
-              anchor={anchors.student(i)}
-              dot={s.hasNew}
-              nowrapOnPhone={false}
-            />
-          ))}
+          {(() => {
+            const row = (s: SupportRailStudent, i: number) => (
+              <PageNavButton
+                key={s.id}
+                label={s.name}
+                selected={s.id === selected?.id}
+                onClick={() => {
+                  onSelect(s.id);
+                  setOnStudent(true);
+                }}
+                anchor={anchors.student(i)}
+                dot={s.hasNew}
+                nowrapOnPhone={false}
+                status={s.status}
+                statusStyle={RAIL_STATUS_STYLE[railLayout]}
+              />
+            );
+            if (railLayout !== 'grouped' || !shown.some((s) => s.status))
+              return shown.map(row);
+            let i = 0;
+            return groupByStatus(shown).map((g) => (
+              <div
+                key={g.label}
+                role="group"
+                aria-label={g.label}
+                className="flex flex-col gap-0.5 pb-2"
+              >
+                <p
+                  className={`flex items-center justify-between px-3 pb-1 pt-1 text-xs font-bold ${
+                    g.tone ? GROUP_TONE[g.tone] : 'text-slate-500'
+                  }`}
+                >
+                  <span>{g.label}</span>
+                  <span className="tabular-nums">{g.students.length}</span>
+                </p>
+                {g.students.map((s) => row(s, i++))}
+              </div>
+            ));
+          })()}
           {shown.length === 0 && (
             <p className="px-3 py-2 text-sm text-slate-500">
               No students match.
