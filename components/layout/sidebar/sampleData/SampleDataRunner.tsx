@@ -37,6 +37,10 @@ import {
   miniAppResultsOn,
 } from '@/utils/miniAppResults';
 import { deleteDoc, doc, setDoc } from 'firebase/firestore';
+import { useWritingAssignmentLibrary } from '@/hooks/useWritingAssignmentLibrary';
+import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
+import { buildWritingAssignSubmission } from '@/utils/writingAssign';
+import { submitWritingAssignment } from '@/components/widgets/Writing/writingAssignSubmit';
 import {
   assignVideoActivity,
   DEFAULT_VIDEO_PLAYER_SETTINGS,
@@ -54,6 +58,7 @@ import {
   openFlashcardChecks,
   openGuidedLearningAssignments,
   openMiniAppAssignments,
+  openWritingRecords,
   openQuizAssignments,
   openVideoAssignments,
   quizKey,
@@ -62,6 +67,7 @@ import {
   toFlashcardSet,
   toGuidedLearningSet,
   toMiniApp,
+  toWritingAssignment,
   toQuizData,
   toVideoActivityData,
   type CreatedItem,
@@ -155,6 +161,8 @@ export const SampleDataRunner: React.FC<{
   const fcAssignments = useFlashcardAssignments(uid);
   const maSessions = useMiniAppSessionTeacher();
   const maAssignments = useMiniAppAssignments(uid);
+  const writingLibrary = useWritingAssignmentLibrary(uid);
+  const writingSessions = useWritingAssignmentSessions(uid);
   // No toast per sample app: the job reports once when it ends.
   const maLibrary = useMiniAppLibrary({
     library: [],
@@ -170,6 +178,7 @@ export const SampleDataRunner: React.FC<{
     glAssignments,
     fcAssignments,
     maAssignments,
+    writingSessions,
   });
   useLayoutEffect(() => {
     live.current = {
@@ -179,6 +188,7 @@ export const SampleDataRunner: React.FC<{
       glAssignments,
       fcAssignments,
       maAssignments,
+      writingSessions,
     };
   });
 
@@ -424,6 +434,52 @@ export const SampleDataRunner: React.FC<{
     };
   };
 
+  const assignWriting = async (
+    item: SampleItem,
+    classes: ClassRoster[]
+  ): Promise<CreatedItem> => {
+    const definition = toWritingAssignment(
+      item,
+      crypto.randomUUID(),
+      Date.now()
+    );
+    await writingLibrary.saveAssignment(definition);
+    const sessionId = await submitWritingAssignment(
+      {
+        uid,
+        assign: writingSessions.assign,
+        saveStandards: canAccessFeature('analysis'),
+        targets: definition.targets,
+        addToast,
+      },
+      buildWritingAssignSubmission({
+        itemId: definition.id,
+        rosters: live.current.rosters,
+        classes: {
+          classIds: classes.map((r) => r.id),
+          studentsByClass: {},
+        },
+        targeting: sampleTargeting(item, classes),
+        settings: {
+          allowPaste: false,
+          recordingNotice: true,
+          studentCanViewRecord: false,
+          spellCheck: true,
+          timeLimitMinutes: null,
+          tabWarningsEnabled: false,
+          blockPrint: false,
+        },
+      })
+    );
+    return {
+      key: item.key,
+      kind: 'writing',
+      sessionId,
+      libraryId: definition.id,
+      driveFileId: '',
+    };
+  };
+
   const pauseStudents = async (sessionId: string, keys: string[]) => {
     if (!canAccessFeature('student-pause')) return;
     for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
@@ -442,6 +498,7 @@ export const SampleDataRunner: React.FC<{
         'guided-learning': assignGl,
         flashcards: assignFlashcards,
         'mini-app': assignApp,
+        writing: assignWriting,
       }[item.kind];
       created.push(await assign(item, classes));
     }
@@ -453,6 +510,7 @@ export const SampleDataRunner: React.FC<{
         await fcAssignments.endAssignment(e.sessionId);
       else if (e.kind === 'mini-app')
         await maAssignments.endAssignment(e.sessionId);
+      else if (e.kind === 'writing') await writingSessions.end(e.sessionId);
       else await vaAssignments.deactivateAssignment(e.sessionId);
     }
     for (const id of seeded.pause) await quizAssignments.pauseAssignment(id);
@@ -473,7 +531,8 @@ export const SampleDataRunner: React.FC<{
         live.current.vaAssignments.loading ||
         live.current.glAssignments.loading ||
         live.current.fcAssignments.loading ||
-        live.current.maAssignments.loading
+        live.current.maAssignments.loading ||
+        live.current.writingSessions.loading
           ? null
           : true,
       LIST_WAIT_MS
@@ -539,6 +598,17 @@ export const SampleDataRunner: React.FC<{
       });
       if (res.written > 0) filled++;
     }
+    for (const r of openWritingRecords(
+      live.current.writingSessions.records,
+      sampleIds
+    )) {
+      const res = await call<FillResponse>({
+        action: 'fill',
+        kind: 'writing',
+        sessionId: r.id,
+      });
+      if (res.written > 0) filled++;
+    }
     return { job: 'fill', filled };
   };
 
@@ -550,6 +620,8 @@ export const SampleDataRunner: React.FC<{
       else if (item.kind === 'guided-learning')
         await gl.deleteSet(item.libraryId, item.driveFileId);
       else if (item.kind === 'flashcards') await fc.deleteSet(item.libraryId);
+      else if (item.kind === 'writing')
+        await writingLibrary.deleteAssignment(item.libraryId);
       else if (item.kind === 'mini-app' && uid) {
         await deleteDoc(doc(db, 'users', uid, 'miniapps', item.libraryId));
         await deleteDoc(doc(db, 'users', uid, 'mini_app_keys', item.libraryId));

@@ -384,7 +384,12 @@ export type DemoQuestion = [string, string, string[], string];
 export interface DemoAssignment {
   key: string;
   kind:
-    'quiz' | 'video-activity' | 'guided-learning' | 'flashcards' | 'mini-app';
+    | 'quiz'
+    | 'video-activity'
+    | 'guided-learning'
+    | 'flashcards'
+    | 'mini-app'
+    | 'writing';
   title: string;
   /** Due date in days from today. */
   due: number;
@@ -1171,6 +1176,33 @@ export const ASSIGNMENTS: DemoAssignment[] = [
         'LT3',
       ],
     ],
+  },
+  {
+    key: 'a19',
+    kind: 'writing',
+    title: 'Lab Report: The Density Mystery',
+    due: -4,
+    category: 'achievement',
+    columnTargets: ['LT2'],
+    freeResponse: {
+      text: 'Write a lab report on how you identified the mystery liquid. Use your density data as evidence.',
+      points: 10,
+      target: 'LT2',
+    },
+  },
+  {
+    key: 'a20',
+    kind: 'writing',
+    title: 'Explain a Phase Change',
+    due: 4,
+    category: 'practice',
+    columnTargets: ['LT4'],
+    live: 'active',
+    freeResponse: {
+      text: 'Pick one phase change you have seen at home. Explain what happens to the particles and the energy.',
+      points: 8,
+      target: 'LT4',
+    },
   },
 ];
 

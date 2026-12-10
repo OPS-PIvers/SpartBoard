@@ -18,6 +18,8 @@ import type {
   VideoActivityAssignment,
   VideoActivityData,
   VideoActivityQuestion,
+  WritingAssignmentDefinition,
+  WritingAssignmentRecord,
 } from '@/types';
 import {
   EMPTY_ASSIGN_TARGETING_VALUE,
@@ -25,7 +27,12 @@ import {
 } from '@/utils/studentTargetRef';
 
 export type SampleKind =
-  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards' | 'mini-app';
+  | 'quiz'
+  | 'video-activity'
+  | 'guided-learning'
+  | 'flashcards'
+  | 'mini-app'
+  | 'writing';
 
 export interface SampleClass {
   slug: string;
@@ -433,6 +440,34 @@ export function openFlashcardChecks(
       a.status === 'active' &&
       a.kind === 'check' &&
       reachesSampleClass(a.rosterIds, sampleRosterIds)
+  );
+}
+
+/** A points-graded Writing assignment from the item's one written question. */
+export function toWritingAssignment(
+  item: SampleItem,
+  id: string,
+  now: number
+): WritingAssignmentDefinition {
+  const q = item.questions[0];
+  return {
+    id,
+    title: item.title,
+    prompt: q?.text ?? '',
+    grading: { mode: 'points', points: q?.points ?? 10 },
+    ...(q && q.targets.length > 0 ? { targets: q.targets } : {}),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
+export function openWritingRecords(
+  records: readonly WritingAssignmentRecord[],
+  sampleRosterIds: ReadonlySet<string>
+): WritingAssignmentRecord[] {
+  return records.filter(
+    (r) =>
+      r.status === 'active' && reachesSampleClass(r.rosterIds, sampleRosterIds)
   );
 }
 

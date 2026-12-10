@@ -32,6 +32,7 @@ import {
 } from './devGradebookDemo/studentWork';
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
+import { writingGradingMax } from './writingResponseState';
 import { projectRow } from './gradebook/gradeProjection';
 import type { IndexRow } from './gradebook/types';
 
@@ -49,6 +50,7 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   'guided-learning': 'guided_learning_sessions',
   flashcards: 'flashcard_sessions',
   'mini-app': 'mini_app_sessions',
+  writing: 'writing_assignment_sessions',
 };
 
 // ── Deterministic randomness, so a rerun rewrites the same data ──────────
@@ -172,7 +174,8 @@ const isRealKind = (
   a.kind === 'video-activity' ||
   a.kind === 'guided-learning' ||
   a.kind === 'flashcards' ||
-  a.kind === 'mini-app';
+  a.kind === 'mini-app' ||
+  a.kind === 'writing';
 
 function sampleDates(
   a: DemoAssignment,
@@ -308,6 +311,7 @@ const ASSIGNMENT_COLLECTION: Record<FillKind, string> = {
   'guided-learning': 'guided_learning_assignments',
   flashcards: 'flashcard_assignments',
   'mini-app': 'miniapp_assignments',
+  writing: 'writing_assignment_records',
 };
 const LIBRARY_COLLECTION: Record<FillKind, string> = {
   quiz: 'quizzes',
@@ -315,6 +319,7 @@ const LIBRARY_COLLECTION: Record<FillKind, string> = {
   'guided-learning': 'guided_learning',
   flashcards: 'flashcard_sets',
   'mini-app': 'miniapps',
+  writing: 'writing_assignments',
 };
 const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
 /** Kinds whose library item is a Drive file. */
@@ -1032,6 +1037,21 @@ export async function fillAssignment(
   if (!key && input.kind === 'mini-app') {
     key = await miniAppKey(db, input.sessionId);
   }
+  if (!key && input.kind === 'writing') {
+    // One written piece, worth what the session's grading is worth.
+    const grading: unknown = (
+      await db.collection(COLLECTION.writing).doc(input.sessionId).get()
+    ).get('grading');
+    key = [
+      {
+        id: 'piece',
+        type: 'free-response',
+        correctAnswer: '',
+        incorrectAnswers: [],
+        points: writingGradingMax(grading) ?? 0,
+      },
+    ];
+  }
   if (!key || key.length === 0) {
     throw new HttpsError('failed-precondition', 'No questions to answer.');
   }
@@ -1105,7 +1125,7 @@ export async function removeGradebookDemo(
         );
         const a = (await ref.get()).data() ?? {};
         const libraryId: unknown =
-          a.quizId ?? a.activityId ?? a.setId ?? a.appId;
+          a.quizId ?? a.activityId ?? a.setId ?? a.appId ?? a.itemId;
         const driveFileId: unknown =
           a.quizDriveFileId ?? a.activityDriveFileId ?? a.setDriveFileId ?? '';
         // Flashcard sets and Mini Apps live in Firestore only, so they have no Drive file.
@@ -1209,7 +1229,8 @@ const isKind = (k: unknown): k is FillKind =>
   k === 'video-activity' ||
   k === 'guided-learning' ||
   k === 'flashcards' ||
-  k === 'mini-app';
+  k === 'mini-app' ||
+  k === 'writing';
 
 function readCreated(raw: unknown): CreatedItem[] {
   if (!Array.isArray(raw) || raw.length > ASSIGNMENTS.length) {

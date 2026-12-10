@@ -10,7 +10,12 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 export type FillKind =
-  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards' | 'mini-app';
+  | 'quiz'
+  | 'video-activity'
+  | 'guided-learning'
+  | 'flashcards'
+  | 'mini-app'
+  | 'writing';
 
 /** One answer-key row; formats match `QuizQuestion.correctAnswer` for each type. */
 export interface FillKeyQuestion {
@@ -42,6 +47,7 @@ const COLLECTION: Record<FillKind, string> = {
   'guided-learning': 'guided_learning_sessions',
   flashcards: 'flashcard_sessions',
   'mini-app': 'mini_app_sessions',
+  writing: 'writing_assignment_sessions',
 };
 
 const WRITTEN_ANSWERS = [
@@ -246,6 +252,17 @@ export function planWork(input: {
       ...(st.classPeriod ? { classPeriod: st.classPeriod } : {}),
     };
     const inProgress = state === 'progress';
+    if (kind === 'writing') {
+      out.push(
+        writingWork(
+          st,
+          state,
+          { joinedAt, doneAt, live, key, teacherUid, now },
+          r
+        )
+      );
+      continue;
+    }
     if (kind === 'mini-app') {
       // An app has no saved progress: a student has submitted once or not at all.
       if (inProgress) continue;
@@ -429,6 +446,116 @@ export function planWork(input: {
     out.push({ uid: st.uid, state, data });
   }
   return out;
+}
+
+/** One student's Writing piece: a draft in progress, or a submitted copy that past runs mostly grade and return. */
+function writingWork(
+  st: FillStudent,
+  state: WorkState,
+  t: {
+    joinedAt: number;
+    doneAt: number;
+    live: boolean;
+    key: FillKeyQuestion[];
+    teacherUid: string;
+    now: number;
+  },
+  r: Rand
+): PlannedWork {
+  const inProgress = state === 'progress';
+  const sentences = Array.from(
+    { length: inProgress ? 2 : 4 + Math.floor(r() * 3) },
+    () => WRITTEN_ANSWERS[Math.floor(r() * WRITTEN_ANSWERS.length)]
+  );
+  const html = sentences.map((x) => `<p>${x}</p>`).join('');
+  const wordCount = sentences.join(' ').split(/\s+/).length;
+  const summary = {
+    wordCount,
+    savedAt: t.doneAt,
+    writingMs: Math.max(MINUTE, t.doneAt - t.joinedAt),
+    sessions: 1,
+    pasteCount: 0,
+    pastedChars: 0,
+    untypedCount: 0,
+    untypedChars: 0,
+    awayMs: 0,
+    awayCount: 0,
+  };
+  const base: Doc = {
+    studentUid: st.uid,
+    classId: st.classId,
+    html,
+    summary,
+    saveCount: sentences.length,
+    tabId: 'sample',
+    logChunk: 0,
+    startedAt: t.joinedAt,
+    updatedAt: t.doneAt,
+  };
+  if (inProgress)
+    return {
+      uid: st.uid,
+      state,
+      data: { ...base, status: 'draft', draftCount: 0, draftSeq: 0 },
+    };
+  const max = t.key[0]?.points ?? 0;
+  const draft: Doc = {
+    number: 1,
+    seq: 1,
+    html,
+    summary,
+    turnedInAt: t.doneAt,
+    turnedInBy: 'student',
+    logMark: { chunk: 0, length: 0 },
+  };
+  const submitted: Doc = {
+    ...base,
+    status: 'turned-in',
+    draftCount: 1,
+    draftSeq: 1,
+    latestDraftId: '1',
+    turnedInAt: t.doneAt,
+    turnedInBy: 'student',
+  };
+  // Past pieces are mostly scored and returned; a few wait so the grader has work.
+  if (!t.live && max > 0 && r() < 0.8) {
+    const gradedAt = Math.min(t.now - 30 * MINUTE, t.doneAt + DAY);
+    const pointsAwarded = clamp(
+      Math.round(
+        studentAbility(st.uid, t.key[0]?.target) * max + (r() - 0.5) * 2
+      ),
+      0,
+      max
+    );
+    const grade = {
+      draftId: '1',
+      draftNumber: 1,
+      pointsAwarded,
+      maxPoints: max,
+      gradedAt,
+    };
+    return {
+      uid: st.uid,
+      state,
+      data: { ...submitted, status: 'returned', returnedAt: gradedAt, grade },
+      children: {
+        'drafts/1': {
+          ...draft,
+          feedback: { pointsAwarded, gradedBy: t.teacherUid, gradedAt },
+          feedbackAt: gradedAt,
+          grade,
+          returnedAt: gradedAt,
+          returnKind: 'return',
+        },
+      },
+    };
+  }
+  return {
+    uid: st.uid,
+    state,
+    data: submitted,
+    children: { 'drafts/1': draft },
+  };
 }
 
 /** Students the session reaches in the sample classes, minus the real mock student. */
