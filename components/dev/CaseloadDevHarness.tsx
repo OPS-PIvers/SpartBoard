@@ -1,11 +1,10 @@
-// DEV-ONLY: Caseload against fixtures (/caseload-dev, auth bypass): `?empty=1` empty, `?norun=1` no run controls, `?page=supports` Student supports, `?drive=off` Notes before Drive, `?rail=line|badge|grouped` rail status style.
+// DEV-ONLY: Caseload against fixtures (/caseload-dev, auth bypass): `?empty=1` empty, `?norun=1` no run controls, `?page=supports` Student supports, `?drive=off` Notes before Drive.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
 import type { StaffSharedSets } from '@/utils/supportStaff/sharedAccommodations';
 import type { QuizQuestion, QuizResponse } from '@/types';
 import { CaseloadPage } from '@/components/supportStaff/caseload/CaseloadPage';
-import type { SupportRailLayout } from '@/components/supportStaff/caseload/SupportPageShell';
 import { StudentSupportsPage } from '@/components/supportStaff/studentSupports/StudentSupportsPage';
 import {
   teacherSetsForStudent,
@@ -71,11 +70,6 @@ const QUESTIONS: QuizQuestion[] = [
 ] as QuizQuestion[];
 
 // `?shuffled`: the quiz shuffles questions, so each student's numbers follow their own order.
-const RAIL_PARAM = new URLSearchParams(window.location.search).get('rail');
-const RAIL_LAYOUT: SupportRailLayout | undefined =
-  RAIL_PARAM === 'badge' || RAIL_PARAM === 'grouped' || RAIL_PARAM === 'line'
-    ? RAIL_PARAM
-    : undefined;
 const QUESTION_ORDER: CaseloadQuestionOrder | null = new URLSearchParams(
   window.location.search
 ).has('shuffled')
@@ -1307,12 +1301,6 @@ const Harness: React.FC = () => {
       />
     );
   return (
-    <CaseloadPage
-      source={source}
-      enabled
-      now={NOW}
-      onClose={() => undefined}
-      railLayout={RAIL_LAYOUT}
-    />
+    <CaseloadPage source={source} enabled now={NOW} onClose={() => undefined} />
   );
 };

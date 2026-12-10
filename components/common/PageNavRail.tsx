@@ -59,9 +59,6 @@ export interface PageNavStatus {
   icon?: React.ComponentType<{ className?: string }>;
 }
 
-/** line: a second line under the label. badge: a tag at the row's end. icon: only the icon at the end, for rows already grouped by status. */
-export type PageNavStatusStyle = 'line' | 'badge' | 'icon';
-
 const LiveDot: React.FC<{ selected: boolean }> = ({ selected }) => (
   <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
     <span
@@ -81,12 +78,6 @@ const LINE_TONE: Record<PageNavStatusTone, string> = {
   alert: 'text-amber-800',
   live: 'text-emerald-700',
   quiet: 'text-slate-500',
-};
-
-const BADGE_TONE: Record<PageNavStatusTone, string> = {
-  alert: 'bg-amber-400 text-amber-950',
-  live: 'bg-emerald-50 text-emerald-800 ring-1 ring-inset ring-emerald-200',
-  quiet: 'bg-slate-100 text-slate-600',
 };
 
 const StatusIcon: React.FC<{ status: PageNavStatus; selected: boolean }> = ({
@@ -109,8 +100,8 @@ interface PageNavButtonProps {
   dot?: boolean;
   /** Keeps the label on one line in a phone strip. */
   nowrapOnPhone?: boolean;
+  /** A second line under the label. */
   status?: PageNavStatus;
-  statusStyle?: PageNavStatusStyle;
 }
 
 export const PageNavButton: React.FC<PageNavButtonProps> = ({
@@ -123,10 +114,9 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
   dot = false,
   nowrapOnPhone = true,
   status,
-  statusStyle = 'line',
 }) => {
   // Something that needs an adult fills the row, so it can't be missed.
-  const alertRow = status?.tone === 'alert' && statusStyle !== 'badge';
+  const alertRow = status?.tone === 'alert';
   let tone = 'text-slate-700 hover:bg-slate-100';
   if (selected) tone = 'bg-brand-blue-primary text-white';
   else if (alertRow)
@@ -134,7 +124,7 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
       'bg-amber-50 text-slate-900 ring-1 ring-inset ring-amber-300 hover:bg-amber-100';
   const text = (
     <span
-      className={`min-w-0 ${status && statusStyle === 'line' ? '' : 'flex-1'} ${
+      className={`min-w-0 ${status ? '' : 'flex-1'} ${
         nowrapOnPhone ? 'whitespace-nowrap md:whitespace-normal' : ''
       } break-words`}
     >
@@ -150,11 +140,11 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
       className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${tone}`}
     >
       {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
-      {status && statusStyle === 'line' ? (
+      {status ? (
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {text}
           <span
-            className={`flex items-center gap-1.5 text-xs font-bold ${
+            className={`flex items-center gap-1.5 text-xs font-normal ${
               selected ? 'text-white/90' : LINE_TONE[status.tone]
             }`}
           >
@@ -164,27 +154,6 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
         </span>
       ) : (
         text
-      )}
-      {status && statusStyle === 'icon' && (
-        <span
-          className={`inline-flex shrink-0 ${
-            selected ? 'text-white' : LINE_TONE[status.tone]
-          }`}
-          role="img"
-          aria-label={status.label}
-        >
-          <StatusIcon status={status} selected={selected} />
-        </span>
-      )}
-      {status && statusStyle === 'badge' && (
-        <span
-          className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-bold ${
-            selected ? 'bg-white/20 text-white' : BADGE_TONE[status.tone]
-          }`}
-        >
-          <StatusIcon status={status} selected={selected} />
-          {status.label}
-        </span>
       )}
       {count !== undefined && (
         <span

@@ -31,7 +31,6 @@ import { CaseloadOverview } from './CaseloadOverview';
 import {
   SupportPageShell,
   type SupportPageAnchors,
-  type SupportRailLayout,
   type SupportRailStudent,
   type SupportTab,
 } from './SupportPageShell';
@@ -76,10 +75,10 @@ const RAIL_STATUS: Record<
   CaseloadRailStatus,
   Omit<NonNullable<SupportRailStudent['status']>, 'label'>
 > = {
-  hand: { tone: 'alert', icon: Hand, rank: 0 },
-  waiting: { tone: 'alert', icon: CirclePlay, rank: 1 },
-  working: { tone: 'live', rank: 2 },
-  paused: { tone: 'quiet', icon: Pause, rank: 3 },
+  hand: { tone: 'alert', icon: Hand },
+  waiting: { tone: 'alert', icon: CirclePlay },
+  working: { tone: 'live' },
+  paused: { tone: 'quiet', icon: Pause },
 };
 
 /** Full page for Support staff: a rail of their students, and each student's work, accommodations and activity log (CASELOAD_REDESIGN.md C1 to C6). */
@@ -89,8 +88,7 @@ export const CaseloadPage: React.FC<{
   onClose: () => void;
   /** Fixed clock for fixtures; defaults to the time the page opened. */
   now?: number;
-  railLayout?: SupportRailLayout;
-}> = ({ source, enabled, onClose, now: fixedNow, railLayout }) => {
+}> = ({ source, enabled, onClose, now: fixedNow }) => {
   const { canAccessFeature } = useAuth();
   const { state, reload } = useCaseload(source, enabled);
   // One open-work poll feeds All students and the rail's status on every tab.
@@ -218,7 +216,6 @@ export const CaseloadPage: React.FC<{
           }),
         };
       })}
-      railLayout={railLayout}
       selectedId={student?.sourcedId ?? null}
       onSelect={(id) => {
         setPicked(id);

@@ -43,9 +43,9 @@ const statusOf = (r: CaseloadNowRow): { label: string; tone: Tone } => {
 };
 
 const TONE: Record<Tone, string> = {
-  alert: 'font-semibold text-amber-800',
-  success: 'font-semibold text-emerald-700',
-  warn: 'font-semibold text-slate-600',
+  alert: 'text-amber-800',
+  success: 'text-emerald-700',
+  warn: 'text-slate-600',
   plain: 'text-slate-700',
   muted: 'text-slate-400',
 };

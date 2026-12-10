@@ -25,7 +25,7 @@ export const caseloadStatusKind = (r: CaseloadNowRow): CaseloadStatusKind => {
 
 export const CASELOAD_STATUS_LABEL: Record<CaseloadStatusKind, string> = {
   hand: 'Hand raised',
-  waiting: 'Waiting for Start',
+  waiting: 'Waiting to start',
   paused: 'Paused',
   working: 'Working',
   done: 'Submitted',
