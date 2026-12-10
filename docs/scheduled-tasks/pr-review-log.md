@@ -5353,3 +5353,12 @@ rather than "no data") is also still open.
 - Reviews posted: 13
   - Ready: #7513, #7512, #7511, #7510, #7509, #7506, #7425, #7359
   - Ready with minor notes: #7497 and #7494 (identical Writing tour-surface change in both; merge one first), #7496 / #7495 / #7494 (each appends the last row of `docs/routines/tour-anchor-mapper.md`, so later merges conflict on that line), #7203 (run the mirror backfill at release)
+
+## 2026-12-10
+
+- PRs reviewed: #7628 Analysis plan shipped, flag test row; #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 1 bot summary on #7628 ("no issues found"), no open inline threads; #7203 has no new comments since the Dec 9 reply. 0 fixed, 0 replies.
+- Fixes pushed: none
+- Reviews posted: 2
+  - Ready: #7628 (docs-only move, no stale `plans/ANALYSIS.md` links, PT-437 unused elsewhere)
+  - Needs changes (release sequencing): #7203 (code unchanged since 695e28fb; Paul still has to choose between opening `lunch-count-server-send` on prod first and splitting the release)
