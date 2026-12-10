@@ -19111,6 +19111,23 @@ export const TOUR_ANCHORS = {
     label: "An action in a student's status menu on Caseload All students",
     perField: true,
   },
+  'caseload.now-class': {
+    label: "A student's Class menu in the Caseload All students table",
+    perField: true,
+  },
+  'caseload.now-class-item': {
+    label: "A class in a student's Class menu on Caseload All students",
+    perField: true,
+  },
+  'caseload.now-work': {
+    label: "A student's Assignment menu in the Caseload All students table",
+    perField: true,
+  },
+  'caseload.now-work-item': {
+    label:
+      "An assignment in a student's Assignment menu on Caseload All students",
+    perField: true,
+  },
   'caseload.now-time': {
     label: 'Time left and Add time in the Caseload All students table',
     perField: true,

@@ -1,6 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChevronDown, Loader2, Pause, Plus } from 'lucide-react';
-import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  tourAttr,
+  tourFieldAttr,
+  type TourAnchorAttrs,
+} from '@/config/tourAnchors';
 import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { libraryMenuProps } from '@/components/common/library/libraryMenuProps';
@@ -9,13 +13,18 @@ import { RosterTimeLeft } from '@/components/widgets/QuizWidget/components/monit
 import type { useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
 import {
   CASELOAD_STATUS_LABEL,
+  caseloadClassChoices,
+  caseloadClassKey,
+  caseloadRowKey,
   caseloadStatusKind,
-  caseloadTopRow,
+  caseloadStudentRows,
+  type CaseloadClassChoice,
   type CaseloadStatusKind,
 } from '@/utils/supportStaff/caseloadStatus';
 import { caseloadCompositeId } from '@/utils/supportStaff/caseloadLanding';
 import {
   caseloadStudentName,
+  type CaseloadClass,
   type CaseloadNowRow,
   type CaseloadRailStudent,
   type CaseloadRunSource,
@@ -57,6 +66,11 @@ const WIDEST = 'hidden [@container(min-width:60rem)]:table-cell';
 interface RowProps {
   name: string;
   row: CaseloadNowRow | undefined;
+  /** The student's classes with open work, for the Class and Assignment menus. */
+  choices: CaseloadClassChoice[];
+  /** Teacher names by class, to tell apart classes that share a name. */
+  teacherOf: (classKey: string) => string | undefined;
+  onPick: (rowKey: string) => void;
   index: number;
   run: CaseloadRunSource | undefined;
   refresh: () => void;
@@ -145,6 +159,106 @@ const TimeCell: React.FC<{
   );
 };
 
+const workLabel = (r: CaseloadNowRow): string =>
+  r.title || GRADEBOOK_KIND_META[r.kind].label;
+
+/** A cell's value, as a menu of the other open choices when there are any. */
+const PickCell: React.FC<{
+  label: string;
+  items: LibraryMenuAction[];
+  ariaLabel: string;
+  anchor?: TourAnchorAttrs;
+  itemAnchor?: (path: string) => TourAnchorAttrs | undefined;
+}> = ({ label, items, ariaLabel, anchor, itemAnchor }) =>
+  items.length < 2 ? (
+    <>{label}</>
+  ) : (
+    <OverflowMenu
+      items={items}
+      ariaLabel={ariaLabel}
+      placement="bottom-start"
+      destructiveLast={false}
+      triggerContent={
+        <span className="inline-flex items-center gap-1 text-left [overflow-wrap:anywhere]">
+          {label}
+          <ChevronDown
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 text-slate-400"
+          />
+        </span>
+      }
+      triggerClassName="-mx-2 rounded-lg px-2 py-1 hover:bg-slate-100"
+      triggerAnchor={anchor}
+      itemAnchor={itemAnchor}
+    />
+  );
+
+/** The Class and Assignment menus for one student's row. */
+const usePickers = (p: RowProps) => {
+  const { row, choices, teacherOf, onPick, name, index } = p;
+  const rowKey = `row-${index + 1}`;
+  const current = row ? caseloadClassKey(row) : undefined;
+  const cls = choices.find((c) => c.key === current);
+  const classItems: LibraryMenuAction[] = choices.map((c) => ({
+    id: c.key,
+    label: c.className,
+    description: teacherOf(c.key),
+    checked: c.key === current,
+    onClick: () => onPick(caseloadRowKey(c.rows[0])),
+  }));
+  const workItems: LibraryMenuAction[] = (cls?.rows ?? []).map((r) => ({
+    id: caseloadRowKey(r),
+    label: workLabel(r),
+    description: `${GRADEBOOK_KIND_META[r.kind].label} · ${statusOf(r).label}`,
+    checked: row !== undefined && caseloadRowKey(r) === caseloadRowKey(row),
+    onClick: () => onPick(caseloadRowKey(r)),
+  }));
+  // The narrow layout repeats a cell under the name; only the wide one carries the tour anchors.
+  const classCell = (tagged: boolean) => (
+    <PickCell
+      label={row?.className ?? ''}
+      items={classItems}
+      ariaLabel={`${row?.className ?? ''}: select a class for ${name}`}
+      anchor={
+        tagged
+          ? tourFieldAttr('caseload.now-class', 'caseload', rowKey)
+          : undefined
+      }
+      itemAnchor={(path) =>
+        tagged
+          ? tourFieldAttr(
+              'caseload.now-class-item',
+              'caseload',
+              `${rowKey}-${path}`
+            )
+          : undefined
+      }
+    />
+  );
+  const workCell = (tagged: boolean) => (
+    <PickCell
+      label={row ? workLabel(row) : ''}
+      items={workItems}
+      ariaLabel={`${row ? workLabel(row) : ''}: select an assignment for ${name}`}
+      anchor={
+        tagged
+          ? tourFieldAttr('caseload.now-work', 'caseload', rowKey)
+          : undefined
+      }
+      itemAnchor={(path) =>
+        tagged
+          ? tourFieldAttr(
+              'caseload.now-work-item',
+              'caseload',
+              `${rowKey}-${path}`
+            )
+          : undefined
+      }
+    />
+  );
+  return { classCell, workCell };
+};
+
 /** One student: name, what they're on, where they are, and time left. */
 const Row: React.FC<
   RowProps & {
@@ -165,8 +279,16 @@ const Row: React.FC<
   below,
   onOpenStudent,
   onOpenWork,
+  ...rest
 }) => {
-  const work = row ? row.title || GRADEBOOK_KIND_META[row.kind].label : '';
+  const { classCell, workCell } = usePickers({
+    name,
+    row,
+    index,
+    onOpenStudent,
+    onOpenWork,
+    ...rest,
+  });
   const open = () =>
     row ? onOpenWork(caseloadCompositeId(row)) : onOpenStudent();
   const deadline =
@@ -192,17 +314,28 @@ const Row: React.FC<
           >
             {name}
           </button>
-          <span className="block text-slate-500 [@container(min-width:36rem)]:hidden">
-            {work}
+          <span
+            onClick={stop}
+            className="block text-slate-500 [@container(min-width:36rem)]:hidden"
+          >
+            {workCell(false)}
           </span>
-          <span className="hidden text-slate-500 [@container(min-width:36rem)]:block [@container(min-width:60rem)]:hidden">
-            {row?.className}
+          <span
+            onClick={stop}
+            className="hidden text-slate-500 [@container(min-width:36rem)]:block [@container(min-width:60rem)]:hidden"
+          >
+            {classCell(false)}
           </span>
         </td>
-        <td className={`${CELL} ${WIDEST} whitespace-nowrap text-slate-700`}>
-          {row?.className}
+        <td
+          className={`${CELL} ${WIDEST} whitespace-nowrap text-slate-700`}
+          onClick={stop}
+        >
+          {classCell(true)}
         </td>
-        <td className={`${CELL} ${WIDE} text-slate-700`}>{work}</td>
+        <td className={`${CELL} ${WIDE} text-slate-700`} onClick={stop}>
+          {workCell(true)}
+        </td>
         <td className={CELL} onClick={stop}>
           <StatusCell
             row={row}
@@ -343,12 +476,29 @@ const RunRow: React.FC<
   );
 };
 
-const StudentRow: React.FC<RowProps> = (p) =>
-  p.run && p.row && (p.row.kind === 'quiz' || p.row.kind === 'writing') ? (
-    <RunRow {...p} row={p.row} run={p.run} kind={p.row.kind} />
+/** One student's row, showing the open assignment picked in its Class and Assignment menus. */
+const StudentRow: React.FC<
+  Omit<RowProps, 'row' | 'choices' | 'onPick'> & { rows: CaseloadNowRow[] }
+> = ({ rows, ...rest }) => {
+  const [picked, setPicked] = useState<string | null>(null);
+  const row = rows.find((r) => caseloadRowKey(r) === picked) ?? rows[0];
+  const choices = caseloadClassChoices(rows);
+  const p: RowProps = { ...rest, row, choices, onPick: setPicked };
+  return p.run && row && (row.kind === 'quiz' || row.kind === 'writing') ? (
+    <RunRow
+      key={caseloadRowKey(row)}
+      {...p}
+      row={row}
+      run={p.run}
+      kind={row.kind}
+    />
   ) : (
-    <Row {...p} menu={baseMenu(p)} />
+    <Row key={row ? caseloadRowKey(row) : 'none'} {...p} menu={baseMenu(p)} />
   );
+};
+
+const teacherNames = (classes: readonly CaseloadClass[]) =>
+  new Map(classes.map((c) => [caseloadClassKey(c), c.teacherName]));
 
 const HEAD = 'px-3 pb-2 text-left text-xs font-semibold text-slate-500';
 
@@ -369,7 +519,8 @@ export const CaseloadOverview: React.FC<{
       .map((s) => ({
         s,
         name: caseloadStudentName(s),
-        row: caseloadTopRow(rows, s.sourcedId),
+        rows: caseloadStudentRows(rows, s.sourcedId),
+        teachers: teacherNames(s.classes),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [state, students]);
@@ -411,11 +562,12 @@ export const CaseloadOverview: React.FC<{
           </tr>
         </thead>
         <tbody>
-          {list.map(({ s, name, row }, i) => (
+          {list.map(({ s, name, rows, teachers }, i) => (
             <StudentRow
               key={s.sourcedId}
               name={name}
-              row={row}
+              rows={rows}
+              teacherOf={(key) => teachers.get(key)}
               index={i}
               run={source.run}
               refresh={refresh}

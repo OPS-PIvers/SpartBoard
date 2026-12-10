@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import { upNextRows, type LandingPartition } from '@/utils/studentLanding';
 import {
@@ -22,6 +22,50 @@ interface LandingOverviewProps {
 const greetingFor = (hour: number): string =>
   hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
 
+const SEE_ALL_ROOM = 32;
+
+const scrollerOf = (el: HTMLElement): HTMLElement | null => {
+  for (let at = el.parentElement; at; at = at.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(at).overflowY)) return at;
+  }
+  return null;
+};
+
+/** How many Up next rows fit above the bottom of the page's scroller; null until measured. */
+const useRowsThatFit = (
+  listRef: React.RefObject<HTMLDivElement | null>,
+  workCount: number
+): number | null => {
+  const [fit, setFit] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const scroller = list && scrollerOf(list);
+    if (!scroller || !list || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const rows = list.querySelectorAll(':scope > ul > li');
+      if (!rows.length) return;
+      let height = 0;
+      rows.forEach((r) => (height += r.getBoundingClientRect().height));
+      const rowHeight = height / rows.length;
+      if (rowHeight <= 0) return;
+      const box = scroller.getBoundingClientRect();
+      const top =
+        list.getBoundingClientRect().top - box.top + scroller.scrollTop;
+      const pad = parseFloat(getComputedStyle(scroller).paddingBottom) || 0;
+      const room = scroller.clientHeight - pad - top - SEE_ALL_ROOM;
+      const next = Math.max(0, Math.floor(room / rowHeight));
+      setFit((prev) => (prev === next ? prev : next));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(scroller);
+    if (scroller.firstElementChild)
+      observer.observe(scroller.firstElementChild);
+    return () => observer.disconnect();
+  }, [listRef, workCount]);
+  return fit;
+};
+
 /** D19: Live only when something is live, then Up next across classes. */
 export const LandingOverview: React.FC<LandingOverviewProps> = ({
   partition: p,
@@ -34,8 +78,16 @@ export const LandingOverview: React.FC<LandingOverviewProps> = ({
   const [seeAllRes, setSeeAllRes] = useState(false);
   const resShown = seeAllRes ? p.resources : p.resources.slice(0, 3);
   const now = new Date(nowMs);
-  const { shown: firstRows, total } = upNextRows(p.work, nowMs);
-  const shown = seeAll ? p.work : firstRows;
+  const listRef = useRef<HTMLDivElement>(null);
+  const fit = useRowsThatFit(listRef, p.work.length);
+  const roomy = fit !== null && fit >= p.work.length;
+  const pinned = upNextRows(p.work, nowMs, 0).shown.length;
+  const { shown: firstRows, total } = upNextRows(
+    p.work,
+    nowMs,
+    fit === null ? undefined : Math.max(3, fit - pinned)
+  );
+  const shown = seeAll || roomy ? p.work : firstRows;
   const greeting = greetingFor(now.getHours());
   return (
     <>
@@ -64,21 +116,23 @@ export const LandingOverview: React.FC<LandingOverviewProps> = ({
             Up next
           </h2>
           {shown.length ? (
-            <ListBox>
-              {shown.map((row) => (
-                <WorkRow
-                  key={row.assignment.compositeId}
-                  row={row}
-                  nowMs={nowMs}
-                  pseudonymUid={pseudonymUid}
-                  cls={classOf(row.assignment)}
-                />
-              ))}
-            </ListBox>
+            <div ref={listRef}>
+              <ListBox>
+                {shown.map((row) => (
+                  <WorkRow
+                    key={row.assignment.compositeId}
+                    row={row}
+                    nowMs={nowMs}
+                    pseudonymUid={pseudonymUid}
+                    cls={classOf(row.assignment)}
+                  />
+                ))}
+              </ListBox>
+            </div>
           ) : (
             <EmptyBox text="You're all caught up." />
           )}
-          {(seeAll || total > firstRows.length) && (
+          {!roomy && (seeAll || total > firstRows.length) && (
             <button
               type="button"
               onClick={() => setSeeAll((v) => !v)}

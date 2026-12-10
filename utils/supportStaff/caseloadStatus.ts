@@ -32,14 +32,49 @@ export const CASELOAD_STATUS_LABEL: Record<CaseloadStatusKind, string> = {
   notStarted: 'Not started',
 };
 
+/** One student's open work, the work that needs an adult most first. */
+export const caseloadStudentRows = (
+  rows: readonly CaseloadNowRow[],
+  studentSourcedId: string
+): CaseloadNowRow[] =>
+  rows
+    .filter((r) => r.studentSourcedId === studentSourcedId)
+    .sort((a, b) => caseloadNeedRank(a) - caseloadNeedRank(b));
+
 /** The row that needs an adult most, for one student. */
 export const caseloadTopRow = (
   rows: readonly CaseloadNowRow[],
   studentSourcedId: string
-): CaseloadNowRow | undefined =>
-  rows
-    .filter((r) => r.studentSourcedId === studentSourcedId)
-    .sort((a, b) => caseloadNeedRank(a) - caseloadNeedRank(b))[0];
+): CaseloadNowRow | undefined => caseloadStudentRows(rows, studentSourcedId)[0];
+
+/** Which class a row belongs to; two teachers' classes can share a name. */
+export const caseloadClassKey = (
+  r: Pick<CaseloadNowRow, 'teacherUid' | 'rosterId'>
+): string => `${r.teacherUid}|${r.rosterId}`;
+
+/** One open assignment row, unique across classes. */
+export const caseloadRowKey = (r: CaseloadNowRow): string =>
+  `${caseloadClassKey(r)}|${r.kind}:${r.sessionId}`;
+
+export interface CaseloadClassChoice {
+  key: string;
+  className: string;
+  rows: CaseloadNowRow[];
+}
+
+/** A student's rows grouped by class, classes in the order of their neediest row. */
+export const caseloadClassChoices = (
+  sorted: readonly CaseloadNowRow[]
+): CaseloadClassChoice[] => {
+  const byKey = new Map<string, CaseloadClassChoice>();
+  for (const r of sorted) {
+    const key = caseloadClassKey(r);
+    const c = byKey.get(key) ?? { key, className: r.className, rows: [] };
+    c.rows.push(r);
+    byKey.set(key, c);
+  }
+  return [...byKey.values()];
+};
 
 /** What the rail shows for a student; null when nothing is going on. */
 export type CaseloadRailStatus = Extract<

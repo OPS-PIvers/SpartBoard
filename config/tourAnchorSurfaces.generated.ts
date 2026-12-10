@@ -4414,6 +4414,10 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'caseload.now-row': ['board.caseload'],
     'caseload.now-status': ['board.caseload'],
     'caseload.now-status-item': ['board.caseload'],
+    'caseload.now-class': ['board.caseload'],
+    'caseload.now-class-item': ['board.caseload'],
+    'caseload.now-work': ['board.caseload'],
+    'caseload.now-work-item': ['board.caseload'],
     'caseload.now-time': ['board.caseload'],
     'caseload.accommodations-start-hold': [
       'board.caseload',
