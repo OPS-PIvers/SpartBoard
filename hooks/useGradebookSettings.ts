@@ -403,6 +403,10 @@ export function useGradebookSettings(
             rosterId,
             ownerUid: uid,
             editorUids: [],
+            // A new class doc keeps the configuration the class resolves to now, not the built-in one.
+            ...(refs.has(rosterId)
+              ? {}
+              : { configRef: configForClass(rosterId).ref }),
             proficiency: { ...value, updatedAt: now },
             updatedAt: now,
           },
@@ -410,7 +414,7 @@ export function useGradebookSettings(
         );
       await batch.commit();
     },
-    [uid]
+    [uid, refs, configForClass]
   );
 
   const newConfigId = useCallback(

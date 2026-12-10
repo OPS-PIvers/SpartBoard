@@ -136,6 +136,11 @@ export async function handleDeleteQuizAttempt(
       tx.update(liveRef, {
         ...restorePatch(back.data, back.n),
         unlockKind: admin.firestore.FieldValue.delete(),
+        // The redo of the deleted attempt reuses its number, so it can be scored on submit again.
+        ...(typeof live.scoredOnSubmitAttempt === 'number' &&
+        live.scoredOnSubmitAttempt > back.n
+          ? { scoredOnSubmitAttempt: back.n }
+          : {}),
       });
       // The copy is the live attempt's again, so later grades follow it.
       tx.update(back.ref, {

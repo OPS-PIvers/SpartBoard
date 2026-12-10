@@ -172,6 +172,23 @@ describe('handleDeleteQuizAttempt', () => {
     expect(stub.store.has(COPY(2))).toBe(false);
   });
 
+  it('lets the redo of a deleted latest attempt be scored on submit again', async () => {
+    const stub = seed(
+      {
+        studentUid: 'u1',
+        classId: 'c1',
+        status: 'completed',
+        completedAttempts: 2,
+        answers: second.answers,
+        submittedAt: T + 10,
+        scoredOnSubmitAttempt: 2,
+      },
+      { [COPY(2)]: second }
+    );
+    await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+    expect(stub.store.get(RESPONSE)?.scoredOnSubmitAttempt).toBe(1);
+  });
+
   it('deleting an earlier attempt keeps the latest and its number', async () => {
     const live: StubData = {
       studentUid: 'u1',
