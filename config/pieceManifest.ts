@@ -1314,6 +1314,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   SharingStep: 'Part of the Assign stepper, bound to its draft.',
   StudentPickMenu: 'Reads the teacher rosters.',
   SupportsEditor: 'Needs the class modification groups.',
+  AccommodationLanguageSelect:
+    'Reads the admin quiz language list; a part of accommodations rows.',
   VideoAssignStepper: 'Part of the Assign stepper, bound to its draft.',
   VideoAttemptsStep:
     'A whole Assign step bound to its draft; use Assign setting row.',
