@@ -30090,6 +30090,75 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-merge",
+    "label": "Merge in an Assigned row menu, for finished assignments of the same quiz",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.face",
+        "kind": "widget",
+        "widget_type": "quiz",
+        "path": [
+          "library-shell.archive-menu:quiz#row-1"
+        ],
+        "reveal": "library-shell.archive-menu:quiz#row-1",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "assigned-merge.pick",
+    "label": "A result to keep for one student, in the Merge dialog of the Assigned tab",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.assigned-bulk-action"
+        ],
+        "reveal": "library-shell.assigned-bulk-action"
+      }
+    ]
+  },
+  {
+    "id": "assigned-merge.cancel",
+    "label": "Cancel or Close button in the Merge dialog of the Assigned tab",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.assigned-bulk-action"
+        ],
+        "reveal": "library-shell.assigned-bulk-action"
+      }
+    ]
+  },
+  {
+    "id": "assigned-merge.confirm",
+    "label": "Merge button in the Merge dialog of the Assigned tab",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.assigned-bulk-action"
+        ],
+        "reveal": "library-shell.assigned-bulk-action"
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-results",
     "label": "Results in an expanded Assigned row",
     "scope": "field",
