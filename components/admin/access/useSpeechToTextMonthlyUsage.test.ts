@@ -5,14 +5,17 @@ import { useSpeechToTextMonthlyUsage } from './useSpeechToTextMonthlyUsage';
 const paths: string[] = [];
 const shardData: Record<string, Record<string, unknown>> = {};
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
+const failing = new Set<string>();
 vi.mock('firebase/firestore', () => ({
   doc: (_db: unknown, ...path: string[]) => path.join('/'),
   onSnapshot: (
     path: string,
-    next: (snap: { data: () => Record<string, unknown> | undefined }) => void
+    next: (snap: { data: () => Record<string, unknown> | undefined }) => void,
+    fail: () => void
   ) => {
     paths.push(path);
-    next({ data: () => shardData[path] });
+    if (failing.has(path)) fail();
+    else next({ data: () => shardData[path] });
     return () => undefined;
   },
 }));
@@ -22,6 +25,7 @@ describe('useSpeechToTextMonthlyUsage', () => {
     vi.useRealTimers();
     paths.length = 0;
     for (const key of Object.keys(shardData)) delete shardData[key];
+    failing.clear();
   });
 
   it('switches to the new month doc when the month rolls over while mounted', () => {
@@ -51,5 +55,14 @@ describe('useSpeechToTextMonthlyUsage', () => {
     const { result } = renderHook(() => useSpeechToTextMonthlyUsage());
     expect(paths).toHaveLength(10);
     expect(result.current).toEqual({ seconds: 120, clips: 12, tidyCalls: 5 });
+  });
+
+  it('shows no figure when any shard cannot be read', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-10T12:00:00Z'));
+    shardData['ai_usage/global_speech_to_text_2026-12'] = { seconds: 100 };
+    failing.add('ai_usage/global_speech_to_text_2026-12_5');
+    const { result } = renderHook(() => useSpeechToTextMonthlyUsage());
+    expect(result.current).toBeNull();
   });
 });

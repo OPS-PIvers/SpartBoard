@@ -265,14 +265,25 @@ describe('hybrid engine', () => {
     expect(h.transcribe).toHaveBeenCalledTimes(1);
   });
 
-  it('sends nothing once aborted after the student stopped', async () => {
+  it('still sends a stopped session’s clip after a later abort', async () => {
+    const h = listen();
+    await flush();
+    rec().emit([['the cat sat', false]]);
+    h.engine.stop();
+    h.engine.abort();
+    await flush();
+    expect(h.transcribe).toHaveBeenCalledTimes(1);
+    expect(h.onRevise).toHaveBeenCalledWith(0, 'The cat sat.');
+  });
+
+  it('sends nothing once disposed after the student stopped', async () => {
     const h = listen();
     await flush();
     rec().emit([['the cat sat', false]]);
     h.engine.stop();
     expect(h.onEnd).toHaveBeenCalledTimes(1);
     // The page unmounts before the stopped session's last clip goes out.
-    h.engine.abort();
+    h.engine.dispose?.();
     await flush();
     expect(h.onFinal).toHaveBeenCalledWith('the cat sat');
     expect(h.transcribe).not.toHaveBeenCalled();

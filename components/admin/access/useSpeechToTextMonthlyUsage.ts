@@ -18,7 +18,7 @@ const NONE: Required<SpeechToTextUsage> = {
   tidyCalls: 0,
 };
 
-/** This month's paid Speech to text use across the district; null until read. */
+/** This month's paid Speech to text use across the district; null until read, or when a shard can't be read. */
 export const useSpeechToTextMonthlyUsage =
   (): Required<SpeechToTextUsage> | null => {
     const [usage, setUsage] = useState<Required<SpeechToTextUsage> | null>(
@@ -48,8 +48,9 @@ export const useSpeechToTextMonthlyUsage =
       // The month is split across shard docs; the total is their sum.
       const ids = speechToTextUsageShardIds(docId);
       const parts = new Map<string, Required<SpeechToTextUsage>>();
+      let failed = false;
       const publish = () => {
-        if (parts.size < ids.length) return;
+        if (failed || parts.size < ids.length) return;
         const total = { ...NONE };
         for (const part of parts.values()) {
           total.seconds += part.seconds;
@@ -70,9 +71,10 @@ export const useSpeechToTextMonthlyUsage =
             });
             publish();
           },
+          // A shard that can't be read hides the figure rather than showing a low total.
           () => {
-            parts.set(id, NONE);
-            publish();
+            failed = true;
+            setUsage(null);
           }
         )
       );

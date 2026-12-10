@@ -93,7 +93,46 @@ const OPEN_POINTER = {
   teacherUid: 't-1',
   override: { speechToText: true },
 };
-const AUDIO = 'QUJDREVGR0hJSktMTU5PUA==';
+const sizeVint = (n: number): number[] =>
+  n < 0x7f ? [0x80 | n] : [0x40 | (n >> 8), n & 0xff];
+const element = (id: number[], body: number[]): number[] => [
+  ...id,
+  ...sizeVint(body.length),
+  ...body,
+];
+const UNKNOWN_SIZE = [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
+
+/** A WebM clip laid out as MediaRecorder writes one: unknown-size segment and clusters. */
+function webmClip(clusters: { at: number; blocks: number[] }[]): string {
+  const bytes = [
+    ...element(
+      [0x1a, 0x45, 0xdf, 0xa3],
+      element([0x42, 0x82], [...Buffer.from('webm')])
+    ),
+    ...[0x18, 0x53, 0x80, 0x67, ...UNKNOWN_SIZE],
+    ...element(
+      [0x15, 0x49, 0xa9, 0x66],
+      element([0x2a, 0xd7, 0xb1], [0x0f, 0x42, 0x40])
+    ),
+    ...element([0x16, 0x54, 0xae, 0x6b], [0xae, 0x80]),
+  ];
+  for (const cluster of clusters) {
+    bytes.push(0x1f, 0x43, 0xb6, 0x75, ...UNKNOWN_SIZE);
+    bytes.push(...element([0xe7], [cluster.at >> 8, cluster.at & 0xff]));
+    for (const rel of cluster.blocks)
+      bytes.push(
+        ...element(
+          [0xa3],
+          [0x81, (rel >> 8) & 0xff, rel & 0xff, 0x80, 1, 2, 3, 4]
+        )
+      );
+  }
+  return Buffer.from(bytes).toString('base64');
+}
+
+// A 4.2 s WebM clip.
+const AUDIO = webmClip([{ at: 0, blocks: [0, 4200] }]);
+const NOT_WEBM = 'QUJDREVGR0hJSktMTU5PUA==';
 
 function makeDb(docs: Record<string, Doc>) {
   const writes: { path: string; patch: Doc }[] = [];
@@ -202,43 +241,6 @@ const PASSAGE = {
   text: 'hello there how are you',
   language: 'en',
 };
-
-const sizeVint = (n: number): number[] =>
-  n < 0x7f ? [0x80 | n] : [0x40 | (n >> 8), n & 0xff];
-const element = (id: number[], body: number[]): number[] => [
-  ...id,
-  ...sizeVint(body.length),
-  ...body,
-];
-const UNKNOWN_SIZE = [0x01, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff];
-
-/** A WebM clip laid out as MediaRecorder writes one: unknown-size segment and clusters. */
-function webmClip(clusters: { at: number; blocks: number[] }[]): string {
-  const bytes = [
-    ...element(
-      [0x1a, 0x45, 0xdf, 0xa3],
-      element([0x42, 0x82], [...Buffer.from('webm')])
-    ),
-    ...[0x18, 0x53, 0x80, 0x67, ...UNKNOWN_SIZE],
-    ...element(
-      [0x15, 0x49, 0xa9, 0x66],
-      element([0x2a, 0xd7, 0xb1], [0x0f, 0x42, 0x40])
-    ),
-    ...element([0x16, 0x54, 0xae, 0x6b], [0xae, 0x80]),
-  ];
-  for (const cluster of clusters) {
-    bytes.push(0x1f, 0x43, 0xb6, 0x75, ...UNKNOWN_SIZE);
-    bytes.push(...element([0xe7], [cluster.at >> 8, cluster.at & 0xff]));
-    for (const rel of cluster.blocks)
-      bytes.push(
-        ...element(
-          [0xa3],
-          [0x81, (rel >> 8) & 0xff, rel & 0xff, 0x80, 1, 2, 3, 4]
-        )
-      );
-  }
-  return Buffer.from(bytes).toString('base64');
-}
 
 const logs = ['log', 'info', 'warn', 'error'] as const;
 
@@ -382,10 +384,15 @@ describe('request validation', () => {
     expect(parseTranscribeRequest(CLIP)).toEqual(CLIP);
   });
 
-  it('rejects a non-audio type', () => {
-    expect(bad({ mimeType: 'video/webm' })).toThrow(
-      expect.objectContaining({ code: 'invalid-argument' })
-    );
+  it('rejects a type other than WebM or MP4 audio', () => {
+    for (const mimeType of ['video/webm', 'audio/ogg', 'audio/wav'])
+      expect(bad({ mimeType })).toThrow(
+        expect.objectContaining({ code: 'invalid-argument' })
+      );
+    expect(parseTranscribeRequest({ ...CLIP, mimeType: 'audio/mp4' })).toEqual({
+      ...CLIP,
+      mimeType: 'audio/mp4',
+    });
   });
 
   it('rejects an oversized or malformed clip', () => {
@@ -443,7 +450,7 @@ describe('webmDurationMs', () => {
   });
 
   it('is null for bytes that are not WebM', () => {
-    expect(webmDurationMs(Buffer.from(AUDIO, 'base64'))).toBeNull();
+    expect(webmDurationMs(Buffer.from(NOT_WEBM, 'base64'))).toBeNull();
     expect(webmDurationMs(new Uint8Array(0))).toBeNull();
   });
 });
@@ -501,9 +508,34 @@ describe('transcribeSpeech', () => {
     expect(writes).toEqual([]);
   });
 
+  it('refuses a WebM clip with no readable length, and bills MP4 by its stated length', async () => {
+    const webm = setup();
+    await expect(
+      transcribeSpeech({ ...CLIP, audioBase64: NOT_WEBM }, STUDENT, webm.deps)
+    ).resolves.toEqual({ fallback: 'error' });
+    expect(webm.generate).not.toHaveBeenCalled();
+    expect(webm.writes).toEqual([]);
+    const mp4 = setup();
+    await expect(
+      transcribeSpeech(
+        { ...CLIP, audioBase64: NOT_WEBM, mimeType: 'audio/mp4' },
+        STUDENT,
+        mp4.deps
+      )
+    ).resolves.toEqual({ text: 'Hello there.' });
+    expect(mp4.docs[USAGE]).toMatchObject({ seconds: 5 });
+  });
+
   it('refuses once the assignment is closed, skipped or gone', async () => {
     for (const over of [
-      { [POINTER]: { ...OPEN_POINTER, closeAt: NOW } },
+      { [POINTER]: { ...OPEN_POINTER, closeAt: NOW - 120_000 } },
+      {
+        [SESSION]: {
+          status: 'ended',
+          endedAt: NOW - 120_000,
+          teacherUid: 't-1',
+        },
+      },
       { [POINTER]: { ...OPEN_POINTER, excluded: true } },
       { [SESSION]: { status: 'ended', teacherUid: 't-1' } },
       { [SESSION]: undefined },
@@ -516,12 +548,69 @@ describe('transcribeSpeech', () => {
       });
       expect(generate).not.toHaveBeenCalled();
     }
-    const open = setup({
-      [POINTER]: { ...OPEN_POINTER, closeAt: NOW + 60_000 },
-    });
-    await expect(transcribeSpeech(CLIP, STUDENT, open.deps)).resolves.toEqual({
-      text: 'Hello there.',
-    });
+    for (const over of [
+      { [POINTER]: { ...OPEN_POINTER, closeAt: NOW + 60_000 } },
+      // Inside the rules' two-minute grace.
+      { [POINTER]: { ...OPEN_POINTER, closeAt: NOW - 60_000 } },
+      {
+        [SESSION]: {
+          status: 'ended',
+          endedAt: NOW - 60_000,
+          teacherUid: 't-1',
+        },
+      },
+    ]) {
+      const open = setup(over);
+      await expect(transcribeSpeech(CLIP, STUDENT, open.deps)).resolves.toEqual(
+        { text: 'Hello there.' }
+      );
+    }
+  });
+
+  it('keeps serving a student the monitor let in or gave more time', async () => {
+    const closed = { ...OPEN_POINTER, closeAt: NOW - 3_600_000 };
+    for (const session of [
+      {
+        status: 'active',
+        teacherUid: 't-1',
+        studentAccess: { 'stu-1': NOW + 600_000 },
+      },
+      {
+        status: 'ended',
+        endedAt: NOW - 3_600_000,
+        teacherUid: 't-1',
+        studentAccess: { 'stu-1': NOW + 600_000 },
+        studentAccessFrom: { 'stu-1': NOW + 60_000 },
+      },
+    ]) {
+      const { deps } = setup({ [POINTER]: closed, [SESSION]: session });
+      await expect(transcribeSpeech(CLIP, STUDENT, deps)).resolves.toEqual({
+        text: 'Hello there.',
+      });
+    }
+    for (const session of [
+      {
+        status: 'active',
+        teacherUid: 't-1',
+        studentAccess: { 'stu-1': NOW - 1 },
+      },
+      {
+        status: 'active',
+        teacherUid: 't-1',
+        studentAccess: { 'stu-2': NOW + 600_000 },
+      },
+      {
+        status: 'active',
+        teacherUid: 't-1',
+        studentAccess: { 'stu-1': NOW + 600_000 },
+        studentAccessFrom: { 'stu-1': NOW + 300_000 },
+      },
+    ]) {
+      const { deps } = setup({ [POINTER]: closed, [SESSION]: session });
+      await expect(transcribeSpeech(CLIP, STUDENT, deps)).resolves.toEqual({
+        fallback: 'ineligible',
+      });
+    }
   });
 
   it('refuses when the pointer is missing or lacks the accommodation', async () => {
@@ -839,7 +928,11 @@ describe('transcribeSpeech', () => {
       setup({}, new Error(`failed on ${audio}`)),
     ];
     for (const { deps } of runs)
-      await transcribeSpeech({ ...CLIP, audioBase64: audio }, STUDENT, deps);
+      await transcribeSpeech(
+        { ...CLIP, audioBase64: audio, mimeType: 'audio/mp4' },
+        STUDENT,
+        deps
+      );
     const logged = JSON.stringify(logSpies.flatMap((spy) => spy.mock.calls));
     const written = JSON.stringify(runs.flatMap((run) => run.writes));
     for (const secret of [audio, spoken]) {
@@ -1075,7 +1168,7 @@ describe('speechToTextAccess', () => {
 
   it('allows neither once the assignment is closed', async () => {
     const { deps } = setup({
-      [POINTER]: { ...OPEN_POINTER, closeAt: NOW - 1 },
+      [POINTER]: { ...OPEN_POINTER, closeAt: NOW - 120_000 },
     });
     await expect(speechToTextAccess(ASK, STUDENT, deps)).resolves.toEqual({
       transcription: false,

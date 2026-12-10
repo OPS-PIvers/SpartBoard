@@ -288,8 +288,10 @@ export function useDictation(
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       halt();
-      // Also cancels clips a stopped session still has on their way.
-      engineRef.current?.engine.abort();
+      // Unmount also cancels clips a stopped session still has on their way; a hidden tab does not.
+      const engine = engineRef.current?.engine;
+      if (engine?.dispose) engine.dispose();
+      else engine?.abort();
     };
   }, [supported, halt]);
 

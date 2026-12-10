@@ -216,7 +216,9 @@ interface HybridSession {
   tape: Tape | null;
   opening: boolean;
   ended: boolean;
-  /** The `aborts` count when the session started; a later abort cancels its clips. */
+  /** Aborted: answers still on their way are dropped. */
+  cancelled: boolean;
+  /** The `disposals` count when the session started; a later dispose cancels its clips. */
   epoch: number;
 }
 
@@ -228,10 +230,10 @@ export function createHybridEngine(
   const transcribe = options.transcribe ?? callTranscribeSpeech;
   const timeoutMs = options.timeoutMs ?? TRANSCRIBE_TIMEOUT_MS;
   let session: HybridSession | null = null;
-  // Abort cancels every session, an ended one with clips still on their way included.
-  let aborts = 0;
+  // Dispose cancels every session, an ended one with clips still on their way included.
+  let disposals = 0;
   const cancelled = (current: HybridSession): boolean =>
-    current.epoch !== aborts;
+    current.cancelled || current.epoch !== disposals;
 
   const closeTape = (current: HybridSession): void => {
     current.tape?.close();
@@ -314,7 +316,8 @@ export function createHybridEngine(
       tape: null,
       opening: false,
       ended: false,
-      epoch: aborts,
+      cancelled: false,
+      epoch: disposals,
     };
     session = current;
     base.start(startOptions, {
@@ -351,7 +354,11 @@ export function createHybridEngine(
     start,
     stop: () => base.stop(),
     abort: () => {
-      aborts++;
+      if (session) session.cancelled = true;
+      base.abort();
+    },
+    dispose: () => {
+      disposals++;
       base.abort();
     },
   };

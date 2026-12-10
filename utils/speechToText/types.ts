@@ -39,6 +39,8 @@ export interface SpeechEngine {
   stop: () => void;
   /** End now and drop the phrase in progress. */
   abort: () => void;
+  /** The box is going away: abort, and drop clips earlier sessions still have on their way. */
+  dispose?: () => void;
 }
 
 export interface UseDictationOptions {

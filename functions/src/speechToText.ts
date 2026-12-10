@@ -252,7 +252,7 @@ export function parseTranscribeRequest(data: unknown): TranscribeSpeechRequest {
   const { audioBase64, mimeType, durationMs } = src;
   if (
     typeof mimeType !== 'string' ||
-    !/^audio\/[a-z0-9.+-]+(;[\w=,. "+-]*)*$/i.test(mimeType) ||
+    !/^audio\/(webm|mp4)(;[\w=,. "+-]*)*$/i.test(mimeType) ||
     mimeType.length > 100
   )
     return invalid('mimeType must be an audio type.');
@@ -285,6 +285,38 @@ export function parseTidyRequest(data: unknown): TidyDictationRequest {
   return { assignmentId, text, language };
 }
 
+// The rules' grace after a close (beforeClose, runOpen, studentLetInU in firestore.rules).
+const CLOSE_GRACE_MS = 120_000;
+
+const millisOf = (value: unknown): number | null => {
+  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { toMillis?: unknown }).toMillis === 'function'
+  )
+    return (value as { toMillis: () => number }).toMillis();
+  return null;
+};
+
+/** The student's own pass on the session (studentLetInU in firestore.rules). */
+function hasStudentPass(
+  session: Record<string, unknown>,
+  uid: string,
+  nowMs: number
+): boolean {
+  const entry = (map: unknown): number | null =>
+    typeof map === 'object' && map !== null
+      ? millisOf((map as Record<string, unknown>)[uid])
+      : null;
+  const until = entry(session.studentAccess);
+  return (
+    until !== null &&
+    until > nowMs &&
+    (entry(session.studentAccessFrom) ?? 0) <= nowMs + CLOSE_GRACE_MS
+  );
+}
+
 const isSessionKind = (
   kind: unknown
 ): kind is keyof typeof SESSION_COLLECTION_BY_KIND =>
@@ -311,8 +343,6 @@ async function assigningTeacher(
   const teacherUid: unknown = pointer.teacherUid;
   if (typeof teacherUid !== 'string' || !teacherUid) return null;
   if (pointer.excluded === true) return null;
-  const closeAt: unknown = pointer.closeAt;
-  if (typeof closeAt === 'number' && closeAt <= nowMs) return null;
   if (!isSessionKind(pointer.kind)) return null;
   const sessionId: unknown = pointer.sessionId;
   const session = await db
@@ -321,8 +351,17 @@ async function assigningTeacher(
     .get();
   if (!session.exists) return null;
   const data = session.data() ?? {};
-  if (data.status === 'ended') return null;
   if (typeof data.teacherUid === 'string' && data.teacherUid !== teacherUid)
+    return null;
+  // A monitor Let in or Set a time keeps the student working past the close, as the rules allow.
+  if (hasStudentPass(data, uid, nowMs)) return teacherUid;
+  const closeAt: unknown = pointer.closeAt;
+  if (typeof closeAt === 'number' && nowMs >= closeAt + CLOSE_GRACE_MS)
+    return null;
+  if (
+    data.status === 'ended' &&
+    nowMs >= (millisOf(data.endedAt) ?? 0) + CLOSE_GRACE_MS
+  )
     return null;
   return teacherUid;
 }
@@ -653,6 +692,8 @@ export function webmDurationMs(buf: Uint8Array): number | null {
   return endMs;
 }
 
+const isWebm = (mimeType: string): boolean => /^audio\/webm\b/i.test(mimeType);
+
 const decodedBytes = (audioBase64: string): number =>
   Math.floor((audioBase64.length * 3) / 4);
 
@@ -660,7 +701,7 @@ const decodedBytes = (audioBase64: string): number =>
 export function speechClipContainerMs(
   request: Pick<TranscribeSpeechRequest, 'audioBase64' | 'mimeType'>
 ): number | null {
-  if (!/^audio\/webm\b/i.test(request.mimeType)) return null;
+  if (!isWebm(request.mimeType)) return null;
   return webmDurationMs(Buffer.from(request.audioBase64, 'base64'));
 }
 
@@ -703,11 +744,13 @@ export async function transcribeSpeech(
       )
     )
       return fallback('error');
-    const containerMs = speechClipContainerMs(request);
-    // A clip longer than the limit would be billed at the limit, so it is not sent.
+    const webm = isWebm(request.mimeType);
+    const containerMs = webm ? speechClipContainerMs(request) : null;
+    // A WebM clip with no readable length, or one longer than the limit, is not sent.
     if (
-      containerMs !== null &&
-      containerMs > SPEECH_CLIP_MAX_SECONDS * 1000 + SPEECH_CLIP_SLACK_MS
+      (webm && containerMs === null) ||
+      (containerMs !== null &&
+        containerMs > SPEECH_CLIP_MAX_SECONDS * 1000 + SPEECH_CLIP_SLACK_MS)
     )
       return fallback('error');
     const seconds = speechChargeSeconds(request, containerMs);
