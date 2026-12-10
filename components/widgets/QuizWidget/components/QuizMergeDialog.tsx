@@ -7,6 +7,7 @@ import {
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
+import { useDialog } from '@/context/useDialog';
 import { fetchAssignmentStudentNames } from '@/hooks/useAssignmentPseudonyms';
 import type { QuizAssignment } from '@/types';
 import { logError } from '@/utils/logError';
@@ -96,6 +97,7 @@ export const QuizMergeDialog: React.FC<{
   const { orgId, user } = useAuth();
   const teacherUid = user?.uid ?? '';
   const { addToast } = useDashboard();
+  const { showConfirm } = useDialog();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
   const [picks, setPicks] = useState<Record<string, string>>({});
@@ -162,6 +164,12 @@ export const QuizMergeDialog: React.FC<{
 
   const merge = async () => {
     if (!loaded) return;
+    const ok = await showConfirm('Merging cannot be undone. Continue?', {
+      title: 'Merge assignments',
+      variant: 'warning',
+      confirmLabel: 'Merge',
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const out = await applyQuizMerge(ids, loaded.preview.targetId, picks);

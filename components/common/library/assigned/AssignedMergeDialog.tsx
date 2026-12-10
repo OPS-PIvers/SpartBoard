@@ -139,9 +139,6 @@ export const AssignedMergeDialog: React.FC<AssignedMergeDialogProps> = ({
               onPick={onPick}
             />
           )}
-          <p className="mt-3 text-sm font-semibold text-slate-800">
-            You cannot undo this.
-          </p>
         </>
       )}
     </Modal>
