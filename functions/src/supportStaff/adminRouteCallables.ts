@@ -77,9 +77,13 @@ const SYNC_CHECKPOINT_EVERY = 50;
 const MAX_RESPOND = 200;
 // Leaves the rest of the 540 s timeout for the orphan sweep and saving the cursor.
 const SYNC_BUDGET_MS = 7 * 60 * 1000;
+// The orphan sweep stops here, 30 s before the timeout; the next night resumes after its last grant.
+const ORPHAN_SWEEP_DEADLINE_MS = 510 * 1000;
+const ORPHAN_SWEEP_PAGE = 300;
 // Server-only: where the nightly refresh stopped, so the next night starts there.
 const SYNC_RUNS_COLLECTION = 'support_staff_sync_runs';
 const SYNC_CURSOR_DOC = 'caseload';
+const ORPHAN_CURSOR_DOC = 'caseload-orphans';
 
 let depsOverride: AdminRouteDeps | null = null;
 /** Tests swap in fake ClassLink and Auth lookups. */
@@ -681,6 +685,7 @@ export interface CaseloadSyncSummary {
   removed: number;
   errors: number;
   budgetExhausted: boolean;
+  orphanSweepCut: boolean;
 }
 
 /** S8: re-expands every caseload entry of this school year against ClassLink, going on from where the last run stopped. */
@@ -697,6 +702,7 @@ export async function runCaseloadSync(
     removed: 0,
     errors: 0,
     budgetExhausted: false,
+    orphanSweepCut: false,
   };
   const cursorRef = db.collection(SYNC_RUNS_COLLECTION).doc(SYNC_CURSOR_DOC);
   const [snap, notice, cursorSnap] = await Promise.all([
@@ -767,37 +773,57 @@ export async function runCaseloadSync(
   }
   // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion). Runs every night.
   const live = new Set(snap.docs.map((d) => d.id));
-  const admins = await db
-    .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
-    .where('route', '==', 'admin')
-    .get();
-  const orphans = new Set<string>();
-  for (const g of admins.docs) {
-    const caseloadId: unknown = g.get('caseloadId');
-    const addedAt: unknown = g.get('addedAt');
-    if (
-      typeof caseloadId === 'string' &&
-      !live.has(caseloadId) &&
-      typeof addedAt === 'number' &&
-      addedAt < started
-    )
-      orphans.add(caseloadId);
+  const orphanCursorRef = db
+    .collection(SYNC_RUNS_COLLECTION)
+    .doc(ORPHAN_CURSOR_DOC);
+  const savedGrant: unknown = (await orphanCursorRef.get()).get('after');
+  const resumed = typeof savedGrant === 'string' ? savedGrant : null;
+  const checked = new Set<string>();
+  let grantCursor: string | null = resumed;
+  for (;;) {
+    let q = db
+      .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
+      .where('route', '==', 'admin')
+      .orderBy('__name__')
+      .limit(ORPHAN_SWEEP_PAGE);
+    if (grantCursor) q = q.startAfter(grantCursor);
+    const page = await q.get();
+    for (const g of page.docs) {
+      if (now() - started > ORPHAN_SWEEP_DEADLINE_MS) {
+        summary.orphanSweepCut = true;
+        if (grantCursor !== null)
+          await orphanCursorRef.set({ after: grantCursor, updatedAt: now() });
+        return summary;
+      }
+      grantCursor = g.id;
+      const caseloadId: unknown = g.get('caseloadId');
+      const addedAt: unknown = g.get('addedAt');
+      if (
+        typeof caseloadId !== 'string' ||
+        live.has(caseloadId) ||
+        checked.has(caseloadId) ||
+        typeof addedAt !== 'number' ||
+        addedAt >= started
+      )
+        continue;
+      checked.add(caseloadId);
+      // A just-created entry isn't in this run's snapshot; re-check before deleting.
+      const entry = await db
+        .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
+        .doc(caseloadId)
+        .get();
+      if (entry.exists) continue;
+      summary.removed += await deleteCaseloadGrants(
+        db,
+        caseloadId,
+        'classlink-sync',
+        now(),
+        'caseload-missing'
+      );
+    }
+    if (page.size < ORPHAN_SWEEP_PAGE) break;
   }
-  for (const id of orphans) {
-    // A just-created entry isn't in this run's snapshot; re-check before deleting.
-    const entry = await db
-      .collection(SUPPORT_STAFF_CASELOAD_COLLECTION)
-      .doc(id)
-      .get();
-    if (entry.exists) continue;
-    summary.removed += await deleteCaseloadGrants(
-      db,
-      id,
-      'classlink-sync',
-      now(),
-      'caseload-missing'
-    );
-  }
+  if (resumed !== null) await orphanCursorRef.delete();
   return summary;
 }
 

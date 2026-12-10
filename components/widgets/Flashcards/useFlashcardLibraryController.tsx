@@ -10,6 +10,7 @@ import {
   type FlashcardAssignment,
   type FlashcardCard,
   type FlashcardSet,
+  type Plc,
   type StudentOverride,
   type StudentTargetRef,
 } from '@/types';
@@ -80,6 +81,7 @@ import { flashcardAssignmentUrl } from '@/utils/staffAudience';
 import { DriveSession } from '@/utils/driveRequest';
 import { FlashcardShareModal } from '@/components/flashcards';
 import type { FlashcardLibrary } from './FlashcardLibrary';
+import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 
 const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 
@@ -489,6 +491,15 @@ export const useFlashcardLibraryController = ({
         }
       }
 
+      if (canAccessFeature('analysis'))
+        saveAssignedStandards(
+          user?.uid,
+          'flashcards',
+          sessionId,
+          set.targets,
+          (message) => addToast(message, 'error')
+        );
+
       onAssigned?.(set, rosterIds, assignedOn);
       setAssigningSet(null);
 
@@ -719,6 +730,15 @@ export const useFlashcardLibraryController = ({
       void handleAssignmentDelete(a),
     onAssignmentDeleteMany: handleAssignmentDeleteMany,
     onShareWithPlc: plcSharing.enabled ? plcSharing.shareSet : undefined,
+    folderPlcShare: plcSharing.enabled
+      ? {
+          plcs: plcSharing.editablePlcs,
+          shareOne: (set: FlashcardSet, plc: Plc) =>
+            plcSharing.writeSet(set, plc, false),
+          updateOne: (set: FlashcardSet, plc: Plc) =>
+            plcSharing.writeSet(set, plc, true),
+        }
+      : undefined,
     onAssignmentStopSharingWithPlc: plcSharing.enabled
       ? (a: FlashcardAssignment) => void plcSharing.stopSharingResults(a)
       : undefined,

@@ -341,6 +341,132 @@ describe('installNetworkGuard', () => {
     }
   });
 
+  describe('same-origin child frames', () => {
+    const frames: HTMLIFrameElement[] = [];
+    const addFrame = (into: Document = document, srcdoc?: string) => {
+      const frame = into.createElement('iframe');
+      if (srcdoc) frame.srcdoc = srcdoc;
+      into.body.appendChild(frame);
+      if (into === document) frames.push(frame);
+      return frame;
+    };
+    const socketOf = (w: Window | null) =>
+      (w as unknown as { WebSocket: new (url: string) => unknown }).WebSocket;
+    const xhrBlocked = (w: Window | null) => {
+      const Xhr = (w as unknown as typeof globalThis).XMLHttpRequest;
+      const xhr = new Xhr();
+      xhr.open('POST', 'https://firestore.googleapis.com/v1/save');
+      const failed = new Promise<void>((resolve) => {
+        xhr.onerror = () => resolve();
+      });
+      xhr.send('{}');
+      return failed;
+    };
+    afterEach(() => {
+      frames.splice(0).forEach((f) => f.remove());
+    });
+
+    it('guards a frame reached through contentWindow and contentDocument', async () => {
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      const frame = addFrame();
+      await xhrBlocked(frame.contentWindow);
+      expect(onBlocked).toHaveBeenCalledOnce();
+      const viaDoc = addFrame().contentDocument?.defaultView ?? null;
+      expect(() => new (socketOf(viaDoc))('wss://example.com/save')).toThrow(
+        DOMException
+      );
+      expect(onBlocked).toHaveBeenCalledTimes(2);
+    });
+
+    it('guards an added frame through the page observer, without its getters', async () => {
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      addFrame(document, '<p>Hi</p>');
+      await Promise.resolve();
+      const child = window.frames[window.frames.length - 1];
+      expect(() => new (socketOf(child))('wss://example.com/save')).toThrow(
+        DOMException
+      );
+      expect(onBlocked).toHaveBeenCalledOnce();
+    });
+
+    it('guards the new realm a frame gets on another page, and undoes only that one', () => {
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      const frame = addFrame();
+      const child = frame.contentWindow as unknown as Record<string, unknown>;
+      // Model a navigation: same window object, fresh realm globals.
+      const FreshXhr = vi.fn() as unknown as { prototype: object };
+      FreshXhr.prototype = { open: vi.fn(), send: vi.fn() };
+      const FreshSocket = vi.fn();
+      child.XMLHttpRequest = FreshXhr;
+      child.WebSocket = FreshSocket;
+      frame.dispatchEvent(new Event('load'));
+      expect(
+        () => new (socketOf(frame.contentWindow))('wss://example.com/save')
+      ).toThrow(DOMException);
+      expect(onBlocked).toHaveBeenCalledOnce();
+      undo();
+      undo = null;
+      expect(child.WebSocket).toBe(FreshSocket);
+    });
+
+    it('guards the new realm a popup gets on another page', () => {
+      vi.useFakeTimers();
+      // A frame window stands in for the popup; no load event reaches the opener here.
+      const popup = addFrame().contentWindow;
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      const realOpen = window.open;
+      window.open = () => popup;
+      try {
+        const onBlocked = vi.fn();
+        undo = installNetworkGuard(window, onBlocked);
+        expect(window.open()).toBe(popup);
+        const child = popup as unknown as Record<string, unknown>;
+        const FreshXhr = vi.fn() as unknown as { prototype: object };
+        FreshXhr.prototype = { open: vi.fn(), send: vi.fn() };
+        const FreshSocket = vi.fn();
+        child.XMLHttpRequest = FreshXhr;
+        child.WebSocket = FreshSocket;
+        vi.advanceTimersByTime(100);
+        expect(() => new (socketOf(popup))('wss://example.com/save')).toThrow(
+          DOMException
+        );
+        expect(onBlocked).toHaveBeenCalledOnce();
+        undo();
+        undo = null;
+        expect(child.WebSocket).toBe(FreshSocket);
+      } finally {
+        window.open = realOpen;
+        vi.useRealTimers();
+      }
+    });
+
+    it('guards frames inside a guarded frame, and undoes them all', () => {
+      const getter = () =>
+        // eslint-disable-next-line @typescript-eslint/unbound-method
+        Object.getOwnPropertyDescriptor(
+          HTMLIFrameElement.prototype,
+          'contentWindow'
+        )?.get;
+      const realGetter = getter();
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      const outer = addFrame();
+      const innerDoc = outer.contentDocument;
+      if (!innerDoc) throw new Error('no frame document');
+      const inner = addFrame(innerDoc);
+      const Inner = socketOf(inner.contentWindow);
+      expect(() => new Inner('wss://example.com/save')).toThrow(DOMException);
+      expect(onBlocked).toHaveBeenCalledOnce();
+      undo();
+      undo = null;
+      expect(socketOf(inner.contentWindow)).not.toBe(Inner);
+      expect(getter()).toBe(realGetter);
+    });
+  });
+
   it('treats only reads as safe', () => {
     expect(isBlockedRequest('get')).toBe(false);
     expect(isBlockedRequest('HEAD')).toBe(false);

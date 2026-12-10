@@ -13,6 +13,7 @@
 
 import { isFreeResponseType, type QuizQuestion } from '@/types';
 import type { OverrideEditorQuestion } from './OverrideEditorRow';
+import { modifiedTextFor } from '@/utils/quizModificationLevels';
 
 export function toOverrideEditorQuestions(
   data: { questions: QuizQuestion[] } | null | undefined
@@ -20,6 +21,10 @@ export function toOverrideEditorQuestions(
   if (!data || !Array.isArray(data.questions)) return [];
   return data.questions.map((q, index) => ({
     id: q.id,
+    levelText: {
+      1: modifiedTextFor(q, 1),
+      2: modifiedTextFor(q, 2),
+    },
     label: q.text || `Question ${index + 1}`,
     options:
       q.type === 'MC'

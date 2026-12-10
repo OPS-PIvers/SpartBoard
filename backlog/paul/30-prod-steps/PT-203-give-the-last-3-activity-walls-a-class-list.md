@@ -1,2 +1,0 @@
-- [ ] **PT-203 🤖 Give the last 3 Activity Walls a class list** (optional, prod write). The PT-175 count (2026-11-14) found 3 live Activity Walls and 2 ended mini apps on prod with a single `classId` and no `classIds` list; every other legacy shape is gone. Once they carry a list, firestore.rules can drop `passesStudentClassGateCompat` (AB-219). In a cloud SpartBoard thread:
-  > On prod, set `classIds: [classId]` on the activity_wall_sessions and mini_app_sessions docs that have a `classId` but no `classIds` list: dry run first and show me the list, then apply after I say go.

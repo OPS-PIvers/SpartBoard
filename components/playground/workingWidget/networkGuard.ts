@@ -148,8 +148,138 @@ let channels = 0;
 
 type ServiceWorkers = { register: (...args: unknown[]) => Promise<unknown> };
 
+type Guarded = Window & typeof globalThis;
+const FRAME_TYPES = [
+  'HTMLIFrameElement',
+  'HTMLFrameElement',
+  'HTMLObjectElement',
+] as const;
+
+/** A same-origin window this page can patch, else null (cross-origin children never see our credentials). */
+const sameOriginWindow = (child: Window | null | undefined): Guarded | null => {
+  try {
+    const w = child as Guarded | null | undefined;
+    return w && typeof w.XMLHttpRequest === 'function' ? w : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Guards every same-origin child frame and popup of win as it appears; returns the undo. */
+const guardChildWindows = (
+  win: Guarded,
+  onBlocked: () => void
+): (() => void) => {
+  // A frame keeps its window object across pages but gets a new realm, so realms are tracked by their own XMLHttpRequest.
+  const seen = new WeakSet<object>();
+  const undos: { w: Guarded; realm: object; undo: () => void }[] = [];
+  const guard = (child: Window | null | undefined) => {
+    const w = sameOriginWindow(child);
+    if (!w || w === win) return;
+    const realm = w.XMLHttpRequest;
+    if (seen.has(realm)) return;
+    seen.add(realm);
+    undos.push({ w, realm, undo: installNetworkGuard(w, onBlocked) });
+  };
+
+  const restores: (() => void)[] = [];
+  const getters = new Map<string, () => unknown>();
+  const scope = win as unknown as Record<string, unknown>;
+  for (const type of FRAME_TYPES) {
+    const proto = (scope[type] as { prototype?: object } | undefined)
+      ?.prototype;
+    if (!proto) continue;
+    for (const key of ['contentWindow', 'contentDocument'] as const) {
+      const desc = Object.getOwnPropertyDescriptor(proto, key);
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      const get = desc?.get;
+      if (!desc || !get || !desc.configurable) continue;
+      getters.set(`${type}.${key}`, get);
+      Object.defineProperty(proto, key, {
+        ...desc,
+        get(this: Element) {
+          const value = get.call(this) as Window | Document | null;
+          guard(
+            key === 'contentWindow'
+              ? (value as Window | null)
+              : (value as Document | null)?.defaultView
+          );
+          return value;
+        },
+      });
+      restores.push(() => Object.defineProperty(proto, key, desc));
+    }
+  }
+  const guardFrame = (el: Element) => {
+    for (const type of FRAME_TYPES) {
+      const get = getters.get(`${type}.contentWindow`);
+      const ctor = scope[type] as (new () => Element) | undefined;
+      if (get && ctor && el instanceof ctor)
+        guard(get.call(el) as Window | null);
+    }
+  };
+  const guardTree = (node: Node) => {
+    if (!(node instanceof win.Element)) return;
+    guardFrame(node);
+    node.querySelectorAll('iframe, frame, object').forEach(guardFrame);
+  };
+
+  // Guards a new frame's first window; a frame that later moves to another page is guarded again at load.
+  const doc = win.document;
+  guardTree(doc.documentElement);
+  if (typeof win.MutationObserver === 'function') {
+    const observer = new win.MutationObserver((records) => {
+      for (const r of records) r.addedNodes.forEach(guardTree);
+    });
+    observer.observe(doc, { childList: true, subtree: true });
+    restores.push(() => observer.disconnect());
+  }
+  // A frame that later moves to another page gets a new realm.
+  const onLoad = (e: Event) => {
+    if (e.target instanceof win.Element) guardFrame(e.target);
+  };
+  doc.addEventListener('load', onLoad, true);
+  restores.push(() => doc.removeEventListener('load', onLoad, true));
+
+  // eslint-disable-next-line @typescript-eslint/unbound-method
+  const originalOpen = win.open;
+  if (typeof originalOpen === 'function') {
+    // A popup's listeners die with its page, so the opener re-checks its realm until it closes.
+    const timers = new Set<number>();
+    win.open = (...args: Parameters<Window['open']>) => {
+      const popup = originalOpen.apply(win, args);
+      guard(popup);
+      if (!popup) return popup;
+      const timer = win.setInterval(() => {
+        if (popup.closed) {
+          win.clearInterval(timer);
+          timers.delete(timer);
+        } else guard(popup);
+      }, 50);
+      timers.add(timer);
+      return popup;
+    };
+    restores.push(() => {
+      win.open = originalOpen;
+      timers.forEach((t) => win.clearInterval(t));
+    });
+  }
+
+  return () => {
+    restores.forEach((restore) => restore());
+    for (const { w, realm, undo } of undos) {
+      try {
+        // A frame that moved on has a new realm; the old one's undo would write stale functions onto it.
+        if (sameOriginWindow(w)?.XMLHttpRequest === realm) undo();
+      } catch {
+        // A closed frame has nothing left to restore.
+      }
+    }
+  };
+};
+
 /**
- * Patches fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon and workers in this window so a write fails like a network error.
+ * Patches fetch, XMLHttpRequest, WebSocket, EventSource, sendBeacon and workers in this window and its same-origin child frames so a write fails like a network error.
  * Reads still go through: chunks, fonts and pictures load as usual. Returns the undo.
  */
 export const installNetworkGuard = (
@@ -190,20 +320,22 @@ export const installNetworkGuard = (
       : null;
   if (channel) channel.onmessage = () => onBlocked();
 
-  win.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
-    if (isBlockedRequest(methodOf(input, init))) {
-      const answer = answered(urlOf(input), init?.body);
-      if (answer) return Promise.resolve(answer);
-      if (!isQuiet(urlOf(input))) onBlocked();
-      return Promise.reject(new TypeError(BLOCKED_MESSAGE));
-    }
-    if (isDriveRequest(urlOf(input))) {
-      const file = driveAnswer(urlOf(input));
-      if (file) return Promise.resolve(file);
-      return Promise.reject(new TypeError(BLOCKED_MESSAGE));
-    }
-    return originalFetch.call(win, input, init);
-  };
+  const patchFetch = typeof originalFetch === 'function';
+  if (patchFetch)
+    win.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+      if (isBlockedRequest(methodOf(input, init))) {
+        const answer = answered(urlOf(input), init?.body);
+        if (answer) return Promise.resolve(answer);
+        if (!isQuiet(urlOf(input))) onBlocked();
+        return Promise.reject(new TypeError(BLOCKED_MESSAGE));
+      }
+      if (isDriveRequest(urlOf(input))) {
+        const file = driveAnswer(urlOf(input));
+        if (file) return Promise.resolve(file);
+        return Promise.reject(new TypeError(BLOCKED_MESSAGE));
+      }
+      return originalFetch.call(win, input, init);
+    };
 
   proto.open = function open(
     this: XMLHttpRequest,
@@ -317,13 +449,16 @@ export const installNetworkGuard = (
       Promise.reject(new DOMException(BLOCKED_MESSAGE, 'SecurityError'));
   }
 
+  const undoChildren = guardChildWindows(win, onBlocked);
+
   return () => {
+    undoChildren();
     if (OriginalWorker) scope.Worker = OriginalWorker;
     if (OriginalSharedWorker) scope.SharedWorker = OriginalSharedWorker;
     if (serviceWorkers && originalRegister)
       serviceWorkers.register = originalRegister;
     channel?.close();
-    win.fetch = originalFetch;
+    if (patchFetch) win.fetch = originalFetch;
     proto.open = originalOpen;
     proto.send = originalSend;
     if (OriginalWebSocket) win.WebSocket = OriginalWebSocket;

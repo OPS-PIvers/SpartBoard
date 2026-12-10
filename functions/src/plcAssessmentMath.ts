@@ -1,12 +1,19 @@
 // Pure math for the PLC pooled-assessment aggregate (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §5.3).
 // Local mirrors of the root `types.ts` shapes; functions cannot import across the repo root.
 
+import { gradeVaPoints } from './videoActivityGrade';
 import {
   calcAnswerAccepted,
+  calcModifiedNeedsAnswer,
   parseCalcSpec,
   withCalcValues,
   type CalcSpec,
 } from './quizCalculated';
+import {
+  calcForLevel,
+  servedLevelOf,
+  modifiedPartsFor,
+} from './quizModificationLevels.gen';
 import { notChosenIds, type ChooseSection } from './quizSectionsChosen';
 import { scoreResponseTotal } from './quizResponseTotal';
 import {
@@ -72,6 +79,8 @@ export interface GroupQuestion {
   rubricCriterionIds: string[];
   /** Criterion ids of the modified-group rubric; a grade complete on either rubric is final. */
   modifiedRubricCriterionIds?: string[];
+  /** Criterion ids of the Level 2 rubric, when it has its own. */
+  level2RubricCriterionIds?: string[];
   /** Frozen tag snapshots used for target and standard rollups. */
   targets: QuestionTargetSnapshot[];
   /** Depth of Knowledge level 1-4 from the synced quiz or the assignment snapshot. */
@@ -82,6 +91,8 @@ export interface GroupQuestion {
   calcValues?: Record<string, number>;
   /** Set on a copy graded for an assignment using the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
+  /** Video activity question: graded with the video rules (accent-insensitive, own choose-all credit). */
+  video?: boolean;
 }
 
 function parseDok(raw: unknown): number | undefined {
@@ -153,6 +164,8 @@ export interface CompletedResponse {
   countedChoices?: Record<string, string[]>;
   /** The response doc id; fixes the student's random numbers. */
   responseKey?: string;
+  /** The modified level the server saved when the student started. */
+  modificationLevel?: unknown;
 }
 
 export interface SessionInput {
@@ -164,6 +177,8 @@ export interface SessionInput {
   questionSnapshot?: unknown[];
   /** Only `status === 'completed'` responses belong here. */
   responses: CompletedResponse[];
+  /** False when the session's pace hides modified wording. */
+  modifiedWording?: boolean;
   /** ms when the teacher published scores; null while unpublished. */
   scorePublishedAt: number | null;
   /** Assignment-doc FIB answer keys, `{ [questionId]: { [locale]: string[] } }`. */
@@ -173,7 +188,7 @@ export interface SessionInput {
   /** Assignment-doc per-student overrides; only the served `language` is used here. */
   overridesByStudentUid?: Record<
     string,
-    { language?: string; modifiedQuestions?: boolean }
+    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
   >;
   /** Assignment-doc record of each student's override language, kept after the override is cleared. */
   servedLanguageByStudentUid?: Record<string, string>;
@@ -455,12 +470,43 @@ export function parseSyncedQuestion(raw: unknown): GroupQuestion | null {
           ),
         }
       : {}),
+    ...(isRecord(r.modifiedLevel2) && r.modifiedLevel2.rubricSnapshot
+      ? {
+          level2RubricCriterionIds: parseRubricCriterionIds(
+            r.modifiedLevel2.rubricSnapshot
+          ),
+        }
+      : {}),
     targets: parseTargets(r.targets),
     ...(parseDok(r.dok) ? { dok: parseDok(r.dok) } : {}),
     ...(type === 'FIB' && parseCalcSpec(r.calc)
-      ? { calc: parseCalcSpec(r.calc) }
+      ? { calc: syncedCalc(parseCalcSpec(r.calc) as CalcSpec, r) }
       : {}),
   };
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** A full synced question carries its Level 2 version; its typed answer goes on the calc as a stored key would. */
+function syncedCalc(calc: CalcSpec, r: Record<string, unknown>): CalcSpec {
+  if (calc.level2Answer) return calc;
+  const level2 = modifiedPartsFor(
+    {
+      ...(typeof r.modifiedText === 'string'
+        ? { modifiedText: r.modifiedText }
+        : {}),
+      calc,
+      ...(isRecord(r.modifiedLevel2)
+        ? { modifiedLevel2: r.modifiedLevel2 }
+        : {}),
+    },
+    2
+  );
+  return level2.answer &&
+    calcModifiedNeedsAnswer(level2.text, calc, asString(r.text))
+    ? { ...calc, level2Answer: level2.answer }
+    : calc;
 }
 
 /** Parse one session `publicQuestions[]` entry; the public payload carries no answer key. */
@@ -475,7 +521,10 @@ export function parsePublicQuestion(raw: unknown): GroupQuestion | null {
     text: asString(r.text),
     type,
     points: asFiniteNumber(r.points) ?? 1,
-    choices: type === 'MC' || type === 'MA' ? asStringArray(r.choices) : [],
+    choices:
+      type === 'MC' || type === 'MA'
+        ? asStringArray(Array.isArray(r.choices) ? r.choices : r.options)
+        : [],
     correctAnswer: null,
     allowPartialCredit: false,
     rubricCriterionIds: [],
@@ -532,12 +581,14 @@ export function resolveGroupQuestions(
   synced: SyncedQuestions | null,
   publicQuestions: unknown[],
   questionSnapshot: unknown[] = [],
-  assignmentKeys: unknown[] = []
+  assignmentKeys: unknown[] = [],
+  kind: 'quiz' | 'video-activity' = 'quiz'
 ): GroupQuestion[] {
+  const va = kind === 'video-activity';
   const questions = new Map<string, GroupQuestion>();
   if (synced && Array.isArray(synced.questions)) {
     for (const raw of synced.questions) {
-      const parsed = parseSyncedQuestion(raw);
+      const parsed = parseSyncedQuestion(va ? vaQuestionRaw(raw) : raw);
       if (parsed) questions.set(parsed.id, parsed);
     }
   }
@@ -562,7 +613,7 @@ export function resolveGroupQuestions(
   }
   // A teacher-written assignment key stands in for a question the synced group does not key.
   for (const raw of assignmentKeys) {
-    const keyed = parseSyncedQuestion(raw);
+    const keyed = parseSyncedQuestion(va ? vaQuestionRaw(raw) : raw);
     const question = keyed ? questions.get(keyed.id) : undefined;
     if (keyed && question && question.correctAnswer === null) {
       if (keyed.correctAnswer === null) continue;
@@ -578,7 +629,22 @@ export function resolveGroupQuestions(
       });
     }
   }
-  return Array.from(questions.values());
+  const all = Array.from(questions.values());
+  return va
+    ? all.map((q) => ({
+        ...q,
+        video: true,
+        ...(q.type === 'SA' ? { type: 'free-response' } : {}),
+      }))
+    : all;
+}
+
+/** A VA question's accepted spellings live in `acceptableVariants`; the quiz parser reads `alternateAnswers`. */
+function vaQuestionRaw(raw: unknown): unknown {
+  if (!isRecord(raw) || raw.alternateAnswers !== undefined) return raw;
+  return Array.isArray(raw.acceptableVariants)
+    ? { ...raw, alternateAnswers: raw.acceptableVariants }
+    : raw;
 }
 
 export interface Alignment {
@@ -867,7 +933,8 @@ export function gradeGroupAnswer(
       question.rubricCriterionIds.length > 0 &&
       scored.size > 0 &&
       !covers(question.rubricCriterionIds) &&
-      !covers(question.modifiedRubricCriterionIds);
+      !covers(question.modifiedRubricCriterionIds) &&
+      !covers(question.level2RubricCriterionIds);
     return {
       isCorrect: awarded === max && max > 0,
       pointsEarned: awarded,
@@ -904,6 +971,24 @@ export function gradeGroupAnswer(
     };
   }
   const state: LocalGradeState = attempted ? 'scored' : 'not-attempted';
+  if (question.video) {
+    const graded = gradeVaPoints(
+      {
+        id: question.id,
+        type: question.type || 'MC',
+        correctAnswer: question.correctAnswer,
+        acceptableVariants: question.alternateAnswers,
+      },
+      studentAnswer,
+      question.allowPartialCredit
+    );
+    return {
+      isCorrect: graded.isCorrect,
+      pointsEarned: graded.fraction * max,
+      pointsMax: max,
+      state,
+    };
+  }
   const correct = normalizeAnswer(question.correctAnswer);
   const given = normalizeAnswer(studentAnswer);
   const partial = question.allowPartialCredit;
@@ -1286,9 +1371,10 @@ export function computeAssessmentAggregate(
         if (question) keyed.push({ ...question, id: sessionQid });
         else unmapped = true;
       }
-      const modified =
-        session.overridesByStudentUid?.[r.studentUid]?.modifiedQuestions ===
-        true;
+      const level =
+        session.modifiedWording === false
+          ? 0
+          : servedLevelOf(r, session.overridesByStudentUid?.[r.studentUid]);
       const total = scoreResponseTotal({
         questions: keyed,
         answers:
@@ -1309,17 +1395,23 @@ export function computeAssessmentAggregate(
           const own = withCalcValues(
             {
               ...q,
-              calc: { ...q.calc, seed: servedSeeds.get(q.id) ?? q.calc.seed },
+              calc: calcForLevel(
+                { ...q.calc, seed: servedSeeds.get(q.id) ?? q.calc.seed },
+                level
+              ),
             },
             r.responseKey,
-            modified
+            level > 0
           );
           return { ...q, calc: own.calc, calcValues: own.calcValues };
         },
       });
       // An ungraded answer leaves earned and possible until graded; nothing graded yet sits out.
       const gradable =
-        !unmapped && !total.noKey && !(total.awaiting && total.gradedMax === 0);
+        !unmapped &&
+        !total.noKey &&
+        !(total.awaiting && total.gradedMax === 0) &&
+        !(input.kind === 'video-activity' && servedSet.size === 0);
       const earned = total.earned;
       const max = total.gradedMax;
       const scoredGrades = new Map<string, LocalGrade>();

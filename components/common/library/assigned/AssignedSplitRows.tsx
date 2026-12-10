@@ -14,6 +14,7 @@ import type { LibraryMenuAction } from '../types';
 import { libraryMenuProps } from '../libraryMenuProps';
 import { EDIT_CLASSES_LABEL } from '../AssignmentClassesModal';
 import { AssignedClassRow } from './AssignedClassRow';
+import { useCountsWhenShown } from './assignedCounts';
 import { classBadge, type ClassActionKind } from './assignedWording';
 import {
   classMain,
@@ -96,6 +97,8 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   held,
 }) => {
   const [heldOpen, setHeldOpen] = useState(false);
+  useCountsWhenShown(status.id, classCounts, status.countsKnown);
+  const counts = classCounts && status.countsKnown;
   const one = classKey != null;
   const shown = one
     ? status.classes.filter((c) => c.key === classKey)
@@ -192,7 +195,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
         key={c.key}
         title={one ? title : c.label || 'All students'}
         badge={classBadge(c)}
-        detail={detail ?? classRowDetail(c, now, classCounts)}
+        detail={detail ?? classRowDetail(c, now, counts)}
         main={mainFor(c)}
         menuActions={classMenu(c)}
         busy={busy}

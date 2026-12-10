@@ -1,4 +1,5 @@
 // Scheduled recompute of dirty PLC assessments into `plcs/{plcId}/aggregates` (plan §5.2).
+import { modificationLevelOf } from './quizModificationLevels.gen';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { parseChooseSections, parseCountedChoices } from './quizSectionsChosen';
 import * as logger from 'firebase-functions/logger';
@@ -101,6 +102,35 @@ export function parseCompletedResponse(
       currentShortAnswerGrading(raw.grading, raw.answers)
     ),
     countedChoices: parseCountedChoices(raw),
+    modificationLevel: raw.modificationLevel,
+  };
+}
+
+/** A live video response's answers cut to the first per question that the check callable recorded; untouched when none were recorded. */
+export function liveVideoResponseData(
+  data: Record<string, unknown>
+): Record<string, unknown> {
+  const checked = data.checkedAnswers;
+  if (typeof checked !== 'object' || checked === null) return data;
+  const first = new Set<string>();
+  const answers = Array.isArray(data.answers) ? data.answers : [];
+  return {
+    ...data,
+    answers: answers.filter((a: unknown) => {
+      const r = (typeof a === 'object' && a !== null ? a : {}) as Record<
+        string,
+        unknown
+      >;
+      const id = asString(r.questionId);
+      if (first.has(id)) return false;
+      first.add(id);
+      const rec = (checked as Record<string, unknown>)[id];
+      return (
+        typeof rec === 'object' &&
+        rec !== null &&
+        (rec as Record<string, unknown>).answer === r.answer
+      );
+    }),
   };
 }
 
@@ -140,6 +170,7 @@ export function parseManualGrades(
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     if (key.includes('::') || typeof value !== 'object' || value === null)
       continue;
+    if ((value as Record<string, unknown>).excused === true) continue;
     const points = (value as Record<string, unknown>).pointsAwarded;
     if (typeof points !== 'number' || !Number.isFinite(points)) continue;
     const scores = (value as Record<string, unknown>).rubricScores;
@@ -237,23 +268,31 @@ export function parseServedLanguages(
   /** Student-paced, the only pace that shows the modified prompt. */
   modifiedWording = false
 ):
-  | Record<string, { language?: string; modifiedQuestions?: boolean }>
+  | Record<
+      string,
+      { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
+    >
   | undefined {
   if (typeof raw !== 'object' || raw === null) return undefined;
   const out: Record<
     string,
-    { language?: string; modifiedQuestions?: boolean }
+    { language?: string; modifiedQuestions?: boolean; modificationLevel?: 2 }
   > = {};
   for (const [uid, override] of Object.entries(
     raw as Record<string, unknown>
   )) {
     if (typeof override !== 'object' || override === null) continue;
-    const { language, modifiedQuestions } = override as Record<string, unknown>;
-    const entry: { language?: string; modifiedQuestions?: boolean } = {};
+    const { language } = override as Record<string, unknown>;
+    const entry: {
+      language?: string;
+      modifiedQuestions?: boolean;
+      modificationLevel?: 2;
+    } = {};
     if (typeof language === 'string' && language.length > 0)
       entry.language = language;
-    if (modifiedWording && modifiedQuestions === true)
-      entry.modifiedQuestions = true;
+    const level = modifiedWording ? modificationLevelOf(override) : 0;
+    if (level > 0) entry.modifiedQuestions = true;
+    if (level === 2) entry.modificationLevel = 2;
     if (Object.keys(entry).length > 0) out[uid] = entry;
   }
   return Object.keys(out).length > 0 ? out : undefined;
@@ -427,13 +466,17 @@ export async function recomputeOnePlcAssessment(
     return;
   }
 
+  const isVideo = assessment.kind === 'video-activity';
   const [sessionsSnap, syncedSnap, plcSnap] = await Promise.all([
     db
-      .collection('quiz_sessions')
+      .collection(isVideo ? 'video_activity_sessions' : 'quiz_sessions')
       .where('plcId', '==', plcId)
       .where('syncGroupId', '==', syncGroupId)
       .get(),
-    db.collection('synced_quizzes').doc(syncGroupId).get(),
+    db
+      .collection(isVideo ? 'synced_video_activities' : 'synced_quizzes')
+      .doc(syncGroupId)
+      .get(),
     plcRef.get(),
   ]);
   const teacherNames = teacherNamesFromPlc(plcSnap.data());
@@ -448,12 +491,13 @@ export async function recomputeOnePlcAssessment(
     const teacherUid = asString(s.teacherUid);
     const assignmentId = asString(s.assignmentId) || sessionDoc.id;
     const assignmentOk = !!teacherUid && isSingleDocId(assignmentId);
+    const completedResponses = sessionDoc.ref.collection('responses');
     const [responsesSnap, assignmentSnap, keySnap] = await Promise.all([
-      sessionDoc.ref
-        .collection('responses')
-        .where('status', '==', 'completed')
-        .get(),
-      assignmentOk
+      // A video response has no status; its completedAt marks it finished.
+      isVideo
+        ? completedResponses.where('completedAt', '!=', null).get()
+        : completedResponses.where('status', '==', 'completed').get(),
+      assignmentOk && !isVideo
         ? db
             .collection('users')
             .doc(teacherUid)
@@ -461,16 +505,18 @@ export async function recomputeOnePlcAssessment(
             .doc(assignmentId)
             .get()
         : Promise.resolve(null),
-      assignmentOk
-        ? db
-            .collection('users')
-            .doc(teacherUid)
-            .collection('quiz_assignments')
-            .doc(assignmentId)
-            .collection('key')
-            .doc('answers')
-            .get()
-        : Promise.resolve(null),
+      isVideo
+        ? sessionDoc.ref.collection('key').doc('answers').get()
+        : assignmentOk
+          ? db
+              .collection('users')
+              .doc(teacherUid)
+              .collection('quiz_assignments')
+              .doc(assignmentId)
+              .collection('key')
+              .doc('answers')
+              .get()
+          : Promise.resolve(null),
     ]);
     const keyQuestions: unknown = keySnap?.data()?.questions;
     if (Array.isArray(keyQuestions)) {
@@ -479,20 +525,35 @@ export async function recomputeOnePlcAssessment(
     const assignmentData: Record<string, unknown> | undefined =
       assignmentSnap?.data();
     const keepClass = sessionClassPredicate(s);
+    // A board-paced video run scores only what the class was asked, on server-checked answers.
+    const live = isVideo && s.sessionMode === 'teacher';
+    const asked = new Set(
+      Array.isArray(
+        (s.live as Record<string, unknown> | undefined)?.askedQuestionIds
+      )
+        ? ((s.live as Record<string, unknown>).askedQuestionIds as unknown[])
+        : []
+    );
     const questionSnapshot = assignmentData?.questionSnapshot;
     sessions.push({
       id: sessionDoc.id,
       teacherUid,
       teacherName: teacherNames.get(teacherUid) ?? '',
-      publicQuestions: Array.isArray(s.publicQuestions)
+      publicQuestions: (Array.isArray(s.publicQuestions)
         ? s.publicQuestions
-        : [],
+        : []
+      ).filter(
+        (q: unknown) =>
+          !live || asked.has((q as Record<string, unknown> | null)?.id ?? '')
+      ),
       questionSnapshot: Array.isArray(questionSnapshot) ? questionSnapshot : [],
       // A class the teacher removed from the quiz leaves the team totals; its responses stay.
       responses: responsesSnap.docs
         .filter((d) => keepClass(d.data()))
         .map((d) => ({
-          ...parseCompletedResponse(d.data()),
+          ...parseCompletedResponse(
+            live ? liveVideoResponseData(d.data()) : d.data()
+          ),
           responseKey: calcAttemptKey(d.id, d.data()),
         })),
       scorePublishedAt:
@@ -507,6 +568,7 @@ export async function recomputeOnePlcAssessment(
         assignmentData?.overridesByStudentUid,
         s.sessionMode === 'student'
       ),
+      modifiedWording: !isVideo && s.sessionMode === 'student',
       servedLanguageByStudentUid: parseServedLanguageMap(
         assignmentData?.servedLanguageByStudentUid
       ),
@@ -518,6 +580,7 @@ export async function recomputeOnePlcAssessment(
     });
   }
 
+  const kind = isVideo ? 'video-activity' : 'quiz';
   const groupQuestions = resolveGroupQuestions(
     syncedSnap.exists &&
       syncedGroupEntitled(
@@ -529,9 +592,9 @@ export async function recomputeOnePlcAssessment(
       : null,
     sessions.flatMap((session) => session.publicQuestions),
     sessions.flatMap((session) => session.questionSnapshot ?? []),
-    assignmentKeys
+    assignmentKeys,
+    kind
   );
-  const kind = assessment.kind === 'video-activity' ? 'video-activity' : 'quiz';
   const payload = computeAssessmentAggregate({
     assessmentId,
     title: asString(assessment.title),

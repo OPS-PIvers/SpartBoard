@@ -9,7 +9,7 @@ import {
   collectTargets,
   summarizeColumn,
   type AnalysisData,
-} from '@/utils/gradebook/gradebookAnalysis';
+} from '@/utils/analysis/analysisData';
 import { studentName } from '@/utils/gradebook/gradebookModel';
 import { buildGradebookPath } from '@/utils/gradebookPath';
 import { spaNavigate } from '@/utils/plcPath';

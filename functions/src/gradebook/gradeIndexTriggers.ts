@@ -1,5 +1,6 @@
 // Firestore triggers and the scheduled worker that keep `grade_index` and `student_grades` current (GRADEBOOK.md D10, D37).
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
+import { stampModificationLevel } from '../quizModificationStamp';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from '../firebaseAdmin';
@@ -150,6 +151,12 @@ export async function handleQuizResponseWrite(
   // The turn-in stamp lands first, so both steps below read the server's time; a stale failure is dropped.
   let after = dataOf(event.data?.after);
   await failUnlessStale(event.time, async () => {
+    after = await stampModificationLevel(
+      admin.firestore(),
+      sessionId,
+      docId,
+      after
+    );
     after = await stampTurnIn(
       admin.firestore(),
       'quiz',
@@ -510,7 +517,7 @@ export const gradeIndexColumn = onDocumentWritten(
   (event) => handleColumnWrite(event as unknown as WriteEvent)
 );
 
-/** A class switching configuration re-projects that class. */
+/** A class switching configuration or Course proficiency (ANALYSIS.md D12) re-projects that class. */
 export async function handleClassSettingsWrite(
   event: WriteEvent
 ): Promise<void> {
@@ -520,7 +527,8 @@ export async function handleClassSettingsWrite(
   if (
     before &&
     after &&
-    stableStringify(before.configRef) === stableStringify(after.configRef)
+    stableStringify(before.configRef) === stableStringify(after.configRef) &&
+    stableStringify(before.proficiency) === stableStringify(after.proficiency)
   )
     return;
   await guarded('class settings', { uid, rosterId }, async () => {

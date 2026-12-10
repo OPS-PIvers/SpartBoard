@@ -67,8 +67,8 @@ A message about one student, written by a Support staff member or one of the stu
 _Avoid_: message, comment (that is a PLC comment), email
 
 **Student version**:
-A Support staff member's rewrite of a question's text or stimuli for one or more of their students. It sits over the teacher's modified version and never changes the original question.
-_Avoid_: modified version (that is the teacher's one shared version), modification, alternate question
+A Support staff member's rewrite of a question's text or stimuli for one or more of their students. It sits over the Modified version the student gets and never changes the original question.
+_Avoid_: Modified version (that is the teacher's, shared by every student at its Modification level), modification, alternate question
 
 **District library**:
 Quizzes and question banks that admins publish to chosen buildings, grades or teachers. A teacher's copy stays linked to it, so an admin's correction reaches every copy.
@@ -103,6 +103,14 @@ _Avoid_: watch, observe, screen share, mirror, View as student (that is the admi
 **Nudge**:
 A brief colored border on a student's quiz or Writing assignment, sent by the teacher from Live view to get their attention, with an optional short note from a fixed list.
 _Avoid_: ping, alert, message, buzz
+
+**Modified version**:
+A teacher's rewrite of a question's wording, stimuli, recording or rubric for students who need it, written at a Modification level. It never changes the original question or what it is worth.
+_Avoid_: modified question (alone), alternate version, accommodated version, Student version (that is Support staff's per-student rewrite)
+
+**Modification level**:
+Which Modified version a student gets: Level 1 or Level 2, shown as "Modified: Level 1" and "Modified: Level 2". A question with no Level 2 gives Level 2 students its Level 1, and one with neither gives them the original. Teachers and Support staff see the level; students never see it or the word "Modified".
+_Avoid_: M1/M2 (in anything a teacher reads), tier, modification group (that is the students who share rules at assign), Levels (that is a Rubric template)
 
 **Package file**:
 One file holding quizzes or question banks with their pictures, which an admin uploads to the District library.
@@ -231,6 +239,16 @@ _Avoid_: retake (that is a second attempt), late work, extension
 **Upcoming**:
 What a student sees on My Assignments for work given to their Class that the teacher has not opened yet and that has no opening time. With an opening time, they see the time instead ("Opens Fri 8:05 AM"). Students only: teachers see no status word for it.
 _Avoid_: not open yet, scheduled, ready, locked
+
+## Analysis
+
+**Analysis**:
+The teacher's private page of charts showing how students are doing across assignments, by Course, Class, student and standard or learning target. It works whether or not the gradebook is on, and when it is on, the gradebook shows the same view.
+_Avoid_: Data analysis, Insights, Reports, Progress, dashboard (that is the board)
+
+**Reteach group**:
+The students in a Class who are below the top level on one standard or learning target, listed beside it in Analysis. Saved, it becomes a Student team on the roster.
+_Avoid_: intervention group, small group, flag list
 
 ## Getting Started
 

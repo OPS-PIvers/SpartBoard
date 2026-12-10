@@ -31,8 +31,17 @@ import {
 const COLLECTION = 'miniapps';
 /** Mirrors MAX_TITLE_LENGTH in the mini-app import adapter. */
 const MAX_TITLE = 100;
-/** Keeps get_mini_app under the connector's per-result size. */
-export const MAX_HTML = 120_000;
+/** Save cap through Claude; well under Firestore's 1 MiB doc, which the library doc, revision and session copy each hold. */
+export const MAX_HTML = 300_000;
+/** Same docs in UTF-8 bytes, for apps heavy in non-Latin text. */
+const MAX_HTML_BYTES = 700_000;
+/** Never past this, so the revision copy still fits in one doc. */
+const MAX_DOC_HTML_BYTES = 900_000;
+/** get_mini_app returns html in parts this size, under Claude's ~150k-character tool result. */
+export const READ_PART = 100_000;
+const MAX_EDITS = 50;
+const SHRINK_TIP =
+  'Make it smaller: drop base64 images and embedded fonts, build repeated parts with JS loops over a data list, and trim comments and unused CSS. Then send it again.';
 const MAX_SCAN = 500;
 
 type MiniApp = Record<string, unknown> & {
@@ -182,15 +191,57 @@ function summarize(id: string, data: Record<string, unknown>) {
   };
 }
 
-export function assertHtml(html: string): string {
+const utf8 = (text: string) => Buffer.byteLength(text, 'utf8');
+
+/** `previous` lets an edit to an app already past the cap (pasted in SpartBoard) save if it doesn't grow. */
+export function assertHtml(html: string, previous = ''): string {
   const trimmed = stripMiniAppPreview(html).trim();
   if (!trimmed) throw new ToolError('html is empty.');
-  if (trimmed.length > MAX_HTML) {
+  const maxChars = Math.max(MAX_HTML, previous.length);
+  const maxBytes = Math.min(
+    MAX_DOC_HTML_BYTES,
+    Math.max(MAX_HTML_BYTES, utf8(previous))
+  );
+  if (trimmed.length > maxChars || utf8(trimmed) > maxBytes) {
     throw new ToolError(
-      `The app is ${Math.round(trimmed.length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k.`
+      `Not saved. The app is ${Math.round(trimmed.length / 1000)}k characters; the limit through Claude is ${MAX_HTML / 1000}k.${previous.length > MAX_HTML ? " This app was already over the limit, so an edit can't make it bigger." : ''} ${SHRINK_TIP}`
     );
   }
   return trimmed;
+}
+
+/** Splits html into READ_PART pieces without cutting a surrogate pair. */
+export function htmlParts(html: string, size = READ_PART): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  while (start < html.length) {
+    let end = Math.min(start + size, html.length);
+    const code = html.charCodeAt(end - 1);
+    if (end < html.length && code >= 0xd800 && code <= 0xdbff) end -= 1;
+    parts.push(html.slice(start, end));
+    start = end;
+  }
+  return parts.length > 0 ? parts : [''];
+}
+
+/** Applies find/replace edits in order; each find must match exactly once. */
+export function applyHtmlEdits(
+  html: string,
+  edits: { find: string; replace: string }[]
+): string {
+  let out = html;
+  edits.forEach(({ find, replace }, i) => {
+    const first = out.indexOf(find);
+    const count =
+      first === -1 ? 0 : out.indexOf(find, first + find.length) === -1 ? 1 : 2;
+    if (count !== 1) {
+      throw new ToolError(
+        `Not saved. Edit ${i + 1}: the text to find ${count === 0 ? 'is not in the app' : 'appears more than once'}. ${count === 0 ? 'Copy it exactly from get_mini_app.' : 'Include more of the text around it so it matches once.'} No edits were applied.`
+      );
+    }
+    out = out.slice(0, first) + replace + out.slice(first + find.length);
+  });
+  return out;
 }
 
 async function readApp(ctx: ToolContext, id: string): Promise<MiniApp> {
@@ -317,25 +368,43 @@ export function registerMiniAppTools(
     'get_mini_app',
     {
       title: 'Get a mini-app',
-      description: 'Returns a mini-app with its full HTML.',
-      inputSchema: { app_id: z.string().min(1) },
+      description: `Returns a mini-app with its HTML. Apps over ${READ_PART / 1000}k characters come in parts: call again with \`part\` 2, 3 and so on, and join them in order.`,
+      inputSchema: {
+        app_id: z.string().min(1),
+        part: z
+          .number()
+          .int()
+          .min(1)
+          .optional()
+          .describe('Which part of a long app to return; default 1.'),
+      },
       annotations: READ_ONLY,
     },
-    ({ app_id }) =>
+    ({ app_id, part }) =>
       run('get_mini_app', ctx, async () => {
         const app = await readApp(ctx, app_id);
-        if (app.html.length > MAX_HTML) {
-          return {
-            ...summarize(app_id, app),
-            html: null,
-            note: 'This app is too large to read or edit through Claude. The teacher can edit it in SpartBoard.',
-          };
+        const parts = htmlParts(app.html);
+        const n = part ?? 1;
+        if (n > parts.length) {
+          throw new ToolError(
+            `This app has ${parts.length} part${parts.length === 1 ? '' : 's'}.`
+          );
         }
         const key =
           app.collectsResults === true ? await readKey(ctx, app_id) : null;
         return {
           ...summarize(app_id, app),
-          html: app.html,
+          html: parts[n - 1],
+          ...(parts.length > 1
+            ? {
+                html_part: n,
+                html_parts: parts.length,
+                note:
+                  n < parts.length
+                    ? `This is part ${n} of ${parts.length}. Call get_mini_app with part ${n + 1} for the rest. To change a long app, prefer html_edits in update_mini_app.`
+                    : `This is the last part. Join all ${parts.length} parts in order for the full HTML.`,
+              }
+            : {}),
           ...(app.collectsResults === true
             ? {
                 manifest: app.manifest ?? { questions: [] },
@@ -370,7 +439,7 @@ export function registerMiniAppTools(
     'create_mini_app',
     {
       title: 'Create a mini-app',
-      description: `Saves a single-file HTML app (inline CSS and JS, no server) to the Mini App library. Runs sandboxed on the classroom board. Up to ${MAX_HTML / 1000}k characters. Build it as an artifact in the chat first and send the exact HTML the teacher tried.`,
+      description: `Saves a single-file HTML app (inline CSS and JS, no server) to the Mini App library. Runs sandboxed on the classroom board. Limit ${MAX_HTML / 1000}k characters; keep it lean (no base64 images or embedded fonts, build repeated parts from a data list in JS). Build it as an artifact in the chat first and send the exact HTML the teacher tried.`,
       inputSchema: {
         title: z.string().trim().min(1).max(MAX_TITLE),
         html: z.string().min(1),
@@ -439,12 +508,19 @@ export function registerMiniAppTools(
     'update_mini_app',
     {
       title: 'Edit a mini-app',
-      description:
-        'Edits a mini-app; only passed fields change. `html`, `manifest` and `answer_key` each replace the whole value.',
+      description: `Edits a mini-app; only passed fields change. \`html\`, \`manifest\` and \`answer_key\` each replace the whole value. For small changes, send \`html_edits\` instead of the whole html. Limit ${MAX_HTML / 1000}k characters.`,
       inputSchema: {
         app_id: z.string().min(1),
         title: z.string().trim().min(1).max(MAX_TITLE).optional(),
         html: z.string().min(1).optional(),
+        html_edits: z
+          .array(z.object({ find: z.string().min(1), replace: z.string() }))
+          .min(1)
+          .max(MAX_EDITS)
+          .optional()
+          .describe(
+            'Find-and-replace changes to the saved html, applied in order. Each find must match the saved html exactly once.'
+          ),
         folder_id: z
           .string()
           .nullable()
@@ -456,16 +532,23 @@ export function registerMiniAppTools(
     },
     (input) =>
       run('update_mini_app', ctx, async () => {
-        const html =
-          input.html === undefined ? undefined : assertHtml(input.html);
+        if (input.html !== undefined && input.html_edits !== undefined) {
+          throw new ToolError(
+            'Send html or html_edits, not both. Nothing was saved.'
+          );
+        }
         if (input.folder_id)
           await assertFolder(ctx, 'mini_apps', input.folder_id);
         const existing = await readApp(ctx, input.app_id);
-        if (existing.html.length > MAX_HTML) {
-          throw new ToolError(
-            'This app is too large to edit through Claude. The teacher can edit it in SpartBoard.'
-          );
-        }
+        const html =
+          input.html_edits !== undefined
+            ? assertHtml(
+                applyHtmlEdits(existing.html, input.html_edits),
+                existing.html
+              )
+            : input.html === undefined
+              ? undefined
+              : assertHtml(input.html, existing.html);
         const existingKey = await readKey(ctx, input.app_id);
         const results = await resultsInput(ctx, input);
         const collects =

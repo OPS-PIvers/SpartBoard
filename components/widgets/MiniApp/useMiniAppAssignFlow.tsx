@@ -42,6 +42,7 @@ import {
 } from '@/utils/openAssignmentClasses';
 import { logError } from '@/utils/logError';
 import { isSandboxId } from '@/utils/tourSandbox';
+import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
 import { MiniAppAssignStepper } from './components/MiniAppAssignStepper';
 import { MiniAppAssignModal } from './components/MiniAppAssignModal';
@@ -269,6 +270,14 @@ export function useMiniAppAssignFlow({
           ...(stepper?.audience ? { audience: stepper.audience } : {}),
         }
       );
+      if (canAccessFeature('analysis') && !isSandboxId(sessionId))
+        saveAssignedStandards(
+          user.uid,
+          'mini-app',
+          sessionId,
+          assigningApp.targets,
+          (message) => addToast(message, 'error')
+        );
       // Mirror the new session into the per-teacher archive so it shows up
       // in the In Progress / Archive tabs. Failures here are non-fatal —
       // the session itself still exists. NOTE: only roster-level targeting

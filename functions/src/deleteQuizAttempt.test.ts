@@ -1,0 +1,279 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+const DELETE = '__delete__';
+vi.mock('./firebaseAdmin', () => ({
+  apps: [{ name: '[DEFAULT]' }],
+  initializeApp: vi.fn(),
+  firestore: Object.assign(vi.fn(), {
+    FieldValue: { serverTimestamp: vi.fn(), delete: () => DELETE },
+  }),
+}));
+vi.mock('firebase-functions/v2', () => ({ setGlobalOptions: vi.fn() }));
+vi.mock('firebase-functions/v2/https', () => ({
+  onCall: (_opts: unknown, handler: unknown) => handler,
+  HttpsError: class extends Error {
+    constructor(
+      public code: string,
+      message: string
+    ) {
+      super(message);
+    }
+  },
+}));
+vi.mock('firebase-functions/logger', () => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
+
+import {
+  handleDeleteQuizAttempt,
+  liveAttemptNumber,
+  type DeleteAttemptCaller,
+} from './deleteQuizAttempt';
+import { __resetGradeIndexEnabledCache } from './gradebook/gradeIndex';
+import { makeStubFirestore, type StubData } from './testing/stubFirestore';
+
+type Db = Parameters<typeof handleDeleteQuizAttempt>[0];
+
+const T = 1_700_000_000_000;
+const SESSION = 'quiz_sessions/qs1';
+const RESPONSE = `${SESSION}/responses/u1`;
+const COPY = (n: number) => `${RESPONSE}/attempts/${n}`;
+const SCORES = `${SESSION}/attemptScores/u1`;
+
+const teacher: DeleteAttemptCaller = {
+  uid: 't1',
+  email: 't1@orono.k12.mn.us',
+  anonymous: false,
+  studentRole: false,
+};
+
+const first: StubData = {
+  n: 1,
+  closed: true,
+  eventAt: T,
+  studentUid: 'u1',
+  classId: 'c1',
+  answers: [{ questionId: 'q1', answer: 'A' }],
+  submittedAt: T,
+  grading: { q1: { points: 2 } },
+};
+
+const second: StubData = {
+  n: 2,
+  eventAt: T + 10,
+  studentUid: 'u1',
+  classId: 'c1',
+  answers: [{ questionId: 'q1', answer: 'B' }],
+  submittedAt: T + 10,
+};
+
+const scores: StubData = {
+  sessionId: 'qs1',
+  studentUid: 'u1',
+  attempts: [
+    { n: 1, at: T, points: 2, max: 2, state: 'graded' },
+    { n: 2, at: T + 10, points: 0, max: 2, state: 'graded' },
+  ],
+};
+
+function seed(live: StubData, extra: Record<string, StubData> = {}) {
+  return makeStubFirestore({
+    [SESSION]: { teacherUid: 't1' },
+    [RESPONSE]: live,
+    [COPY(1)]: first,
+    [SCORES]: scores,
+    ...extra,
+  });
+}
+
+const call = (
+  stub: ReturnType<typeof seed>,
+  attempt: number,
+  caller: DeleteAttemptCaller | null = teacher
+) =>
+  handleDeleteQuizAttempt(stub.db as unknown as Db, caller, {
+    sessionId: 'qs1',
+    responseKey: 'u1',
+    attempt,
+  });
+
+beforeEach(() => __resetGradeIndexEnabledCache());
+
+describe('liveAttemptNumber', () => {
+  it('counts a retake in progress as the next attempt', () => {
+    expect(liveAttemptNumber({ status: 'joined', completedAttempts: 1 })).toBe(
+      2
+    );
+    expect(
+      liveAttemptNumber({ status: 'completed', completedAttempts: 2 })
+    ).toBe(2);
+    expect(liveAttemptNumber({ status: 'completed' })).toBe(1);
+    expect(liveAttemptNumber({ status: 'joined' })).toBe(1);
+  });
+});
+
+describe('handleDeleteQuizAttempt', () => {
+  it('deleting a retake in progress brings back the first attempt as submitted', async () => {
+    const stub = seed({
+      studentUid: 'u1',
+      classId: 'c1',
+      status: 'in-progress',
+      completedAttempts: 1,
+      answers: [{ questionId: 'q1', answer: 'C' }],
+      submittedAt: null,
+      tabSwitchWarnings: 2,
+    });
+    await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+    const live = stub.store.get(RESPONSE);
+    expect(live).toMatchObject({
+      status: 'completed',
+      completedAttempts: 1,
+      unlocked: false,
+      answers: [{ questionId: 'q1', answer: 'A' }],
+      submittedAt: T,
+      grading: { q1: { points: 2 } },
+      // Tab history stays on the live doc.
+      tabSwitchWarnings: 2,
+    });
+    expect(stub.store.get(COPY(1))?.closed).toBe(DELETE);
+    expect(
+      (stub.store.get(SCORES)?.attempts as { n: number }[]).map((a) => a.n)
+    ).toEqual([1]);
+  });
+
+  it('deleting a submitted second attempt gives its slot back and drops its copy', async () => {
+    const stub = seed(
+      {
+        studentUid: 'u1',
+        classId: 'c1',
+        status: 'completed',
+        completedAttempts: 2,
+        answers: second.answers,
+        submittedAt: T + 10,
+        unlocked: true,
+        unlockKind: 'reopen',
+        discardedAttempts: 1,
+      },
+      { [COPY(2)]: second }
+    );
+    await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+    const live = stub.store.get(RESPONSE);
+    expect(live).toMatchObject({
+      status: 'completed',
+      completedAttempts: 1,
+      unlocked: false,
+      unlockKind: DELETE,
+      submittedAt: T,
+      // A blank retake the server dropped still counts.
+      discardedAttempts: 1,
+    });
+    expect(stub.store.has(COPY(2))).toBe(false);
+  });
+
+  it('lets the redo of a deleted latest attempt be scored on submit again', async () => {
+    const stub = seed(
+      {
+        studentUid: 'u1',
+        classId: 'c1',
+        status: 'completed',
+        completedAttempts: 2,
+        answers: second.answers,
+        submittedAt: T + 10,
+        scoredOnSubmitAttempt: 2,
+      },
+      { [COPY(2)]: second }
+    );
+    await expect(call(stub, 2)).resolves.toEqual({ current: 1 });
+    expect(stub.store.get(RESPONSE)?.scoredOnSubmitAttempt).toBe(1);
+  });
+
+  it('deleting an earlier attempt keeps the latest and its number', async () => {
+    const live: StubData = {
+      studentUid: 'u1',
+      classId: 'c1',
+      status: 'completed',
+      completedAttempts: 2,
+      answers: second.answers,
+      submittedAt: T + 10,
+    };
+    const stub = seed(live, { [COPY(2)]: second });
+    await expect(call(stub, 1)).resolves.toEqual({ current: 2 });
+    expect(stub.store.get(RESPONSE)).toEqual(live);
+    expect(stub.store.has(COPY(1))).toBe(false);
+    expect(stub.store.get(COPY(2))).toEqual(second);
+    expect(
+      (stub.store.get(SCORES)?.attempts as { n: number }[]).map((a) => a.n)
+    ).toEqual([2]);
+  });
+
+  it('refuses when no earlier attempt is saved', async () => {
+    const stub = makeStubFirestore({
+      [SESSION]: { teacherUid: 't1' },
+      [RESPONSE]: { studentUid: 'u1', status: 'joined', completedAttempts: 1 },
+    });
+    await expect(call(stub, 2)).rejects.toMatchObject({
+      code: 'failed-precondition',
+    });
+    expect(stub.store.get(RESPONSE)?.status).toBe('joined');
+  });
+
+  it('refuses an attempt that does not exist', async () => {
+    const stub = seed({
+      studentUid: 'u1',
+      status: 'completed',
+      completedAttempts: 1,
+    });
+    await expect(call(stub, 3)).rejects.toMatchObject({ code: 'not-found' });
+    // The live attempt is the only one; its own copy isn't closed.
+    await expect(call(stub, 1)).rejects.toMatchObject({
+      code: 'failed-precondition',
+    });
+  });
+
+  it('refuses other teachers, students and anonymous callers', async () => {
+    const live = {
+      studentUid: 'u1',
+      status: 'in-progress',
+      completedAttempts: 1,
+    };
+    for (const caller of [
+      { ...teacher, uid: 't2', email: 't2@orono.k12.mn.us' },
+      { ...teacher, uid: 'u1', studentRole: true },
+      { ...teacher, uid: 'anon', email: '', anonymous: true },
+    ]) {
+      const stub = seed(live);
+      await expect(call(stub, 2, caller)).rejects.toMatchObject({
+        code: 'permission-denied',
+      });
+      expect(stub.store.get(RESPONSE)).toEqual(live);
+    }
+    await expect(call(seed(live), 2, null)).rejects.toMatchObject({
+      code: 'unauthenticated',
+    });
+  });
+
+  it('lets a site admin delete on any quiz', async () => {
+    const stub = seed(
+      { studentUid: 'u1', status: 'in-progress', completedAttempts: 1 },
+      { 'admins/boss@orono.k12.mn.us': { roleId: 'super_admin' } }
+    );
+    await expect(
+      call(stub, 2, { ...teacher, uid: 'boss', email: 'Boss@orono.k12.mn.us' })
+    ).resolves.toEqual({ current: 1 });
+  });
+
+  it('rejects bad input', async () => {
+    const stub = seed({ studentUid: 'u1', status: 'completed' });
+    for (const bad of [
+      { sessionId: 'qs1', responseKey: 'u1', attempt: 0 },
+      { sessionId: 'qs1', responseKey: 'u1', attempt: 1.5 },
+      { sessionId: 'qs1', responseKey: 'a/b', attempt: 1 },
+      { sessionId: '', responseKey: 'u1', attempt: 1 },
+    ])
+      await expect(
+        handleDeleteQuizAttempt(stub.db as unknown as Db, teacher, bad)
+      ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});

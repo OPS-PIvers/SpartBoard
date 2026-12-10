@@ -7,7 +7,7 @@ import { GRADE_INDEX, loadSessionContext } from './gradebook/gradeIndex';
 import {
   calcAttemptKey,
   formatCalcAnswer,
-  withCalcValues,
+  withLevelCalcValues,
 } from './quizCalculated';
 import { gradeGroupAnswer, trustedPaperTranscript } from './plcAssessmentMath';
 import { parseCompletedResponse } from './recomputePlcAssessments';
@@ -300,7 +300,7 @@ export async function handleGetMyQuizAttempts(
     : null;
   const byId = new Map((ctx?.quiz?.questions ?? []).map((q) => [q.id, q]));
   const fib = ctx?.quiz?.fibAnswersByStudent(callerUid) ?? {};
-  const modified = ctx?.quiz?.modifiedStudent?.(callerUid) === true;
+  const level = ctx?.quiz?.modificationLevel?.(callerUid, response) ?? 0;
   const extraPicks = session.extraPickScoring === true;
   const list = listSnap.data();
   const column = parseColumn(columnSnap.data());
@@ -337,7 +337,7 @@ export async function handleGetMyQuizAttempts(
     const calcAnswers: Record<string, string> = {};
     if (visibility === 'score-responses-and-answers')
       for (const q of byId.values()) {
-        const own = withCalcValues(q, attemptKey, modified);
+        const own = withLevelCalcValues(q, attemptKey, level);
         if (own.calc && own.calcValues)
           calcAnswers[q.id] = formatCalcAnswer(own.calc, own.calcValues);
       }
@@ -355,7 +355,7 @@ export async function handleGetMyQuizAttempts(
         q && judged
           ? gradeGroupAnswer(
               {
-                ...withCalcValues(q, attemptKey, modified),
+                ...withLevelCalcValues(q, attemptKey, level),
                 ...(extraPicks && q.type === 'MA'
                   ? { extraPickScoring: true }
                   : {}),

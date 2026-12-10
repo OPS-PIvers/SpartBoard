@@ -43,6 +43,8 @@ import {
   buildPromptWithFileContext,
 } from '@/utils/ai';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { TargetsField } from '@/components/quiz/targets/TargetsField';
+import { labelClass } from '@/components/widgets/QuizWidget/components/quizEditorFieldStyles';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 
 interface MiniAppEditorModalProps {
@@ -85,6 +87,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   // --- Local draft state ---
   const [title, setTitle] = useState(originalTitle);
   const [html, setHtml] = useState(originalHtml);
+  const [targets, setTargets] = useState(app?.targets);
   const [saving, setSaving] = useState(false);
   const [collectsResults, setCollectsResults] = useState(
     app?.collectsResults ?? false
@@ -127,6 +130,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
     setPrevApp(app);
     setTitle(app?.title ?? '');
     setHtml(app?.html ?? '');
+    setTargets(app?.targets);
     setCollectsResults(app?.collectsResults ?? false);
     setRows(toDrafts(app?.manifest, null));
     setRowEdits(0);
@@ -202,13 +206,16 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
 
   // --- Dirty check ---
   const isDirty =
-    title !== originalTitle || html !== originalHtml || resultsDirty;
+    title !== originalTitle ||
+    html !== originalHtml ||
+    JSON.stringify(targets ?? null) !== JSON.stringify(app?.targets ?? null) ||
+    resultsDirty;
 
   // --- Save ---
   // Changes on every teacher edit, not on the key load, so opening an app never saves it.
   const draftToken = useMemo(
-    () => [title, html, collectsResults, rowEdits],
-    [title, html, collectsResults, rowEdits]
+    () => [title, html, collectsResults, rowEdits, targets],
+    [title, html, collectsResults, rowEdits, targets]
   );
 
   const incompleteNotice = title.trim() ? null : 'App title is required';
@@ -230,7 +237,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
         setSavedKeyJson(keyJson);
         setLoadedKey(draft.key);
       }
-      await onSave({
+      const next: MiniAppItem = {
         ...app,
         title: title.trim(),
         html,
@@ -240,7 +247,10 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
               manifest: collectsResults ? draft.manifest : app.manifest,
             }
           : {}),
-      });
+      };
+      if (targets) next.targets = targets;
+      else delete next.targets;
+      await onSave(next);
     } finally {
       setSaving(false);
     }
@@ -491,6 +501,16 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
             }
             onClose={() => setTrying(false)}
           />
+        )}
+
+        {canAccessFeature('analysis') && (
+          <div className="max-w-sm">
+            <TargetsField
+              targets={targets}
+              onChange={setTargets}
+              labelClassName={labelClass}
+            />
+          </div>
         )}
 
         <div

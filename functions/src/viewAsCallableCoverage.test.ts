@@ -96,6 +96,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   claimOrganizationInvite: 'write',
   claimPaperResponseV1: 'write',
   releasePaperResponseV1: 'write',
+  deleteQuizAttemptV1: 'write',
   claimPollCodeV1: 'write',
   classroomAddonLoginV1: 'write',
   commitProjectGroupsV1: 'write',

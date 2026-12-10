@@ -1,4 +1,5 @@
 // Builds and writes `grade_index` rows from each activity's per-student docs (docs/plans/shipped/GRADEBOOK.md D10).
+import { servedLevelOf } from '../quizModificationLevels.gen';
 import type * as admin from '../firebaseAdmin';
 import * as logger from 'firebase-functions/logger';
 import { withQuizSessionContent } from '../quizSessionContent';
@@ -143,10 +144,13 @@ export async function loadSessionContext(
           asRecord(asRecord(assignment.overridesByStudentUid)[uid]).questionIds
         ),
       // Only a student-paced session shows the modified prompt.
-      modifiedStudent: (uid) =>
-        session.sessionMode === 'student' &&
-        asRecord(asRecord(assignment.overridesByStudentUid)[uid])
-          .modifiedQuestions === true,
+      modificationLevel: (uid, response) =>
+        session.sessionMode === 'student'
+          ? servedLevelOf(
+              response,
+              asRecord(asRecord(assignment.overridesByStudentUid)[uid])
+            )
+          : 0,
       paperCopyBatchIds: new Set(asStrings(assignment.paperCopyBatchIds)),
     };
     const s = session;

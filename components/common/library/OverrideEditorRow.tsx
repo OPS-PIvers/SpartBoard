@@ -55,6 +55,8 @@ export interface OverrideEditorQuestion {
   label: string;
   options?: OverrideEditorQuestionOption[];
   isWritten?: boolean;
+  /** Each Modified version's wording, with Level 2's fallback applied. */
+  levelText?: { 1?: string; 2?: string };
 }
 
 export interface OverrideEditorPeer {

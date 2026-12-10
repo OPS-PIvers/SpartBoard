@@ -16,9 +16,28 @@ vi.mock('@/context/useDialog', () => ({
     showAlert: vi.fn(),
   }),
 }));
+const flags = vi.hoisted(() => ({ analysis: true }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ ensureGoogleScope: vi.fn() }),
+  useAuth: () => ({
+    ensureGoogleScope: vi.fn(),
+    canAccessFeature: (id: string) => id === 'analysis' && flags.analysis,
+  }),
 }));
+vi.mock('@/components/quiz/targets/TargetPicker', () => ({
+  TargetPicker: ({ onApply }: { onApply: (next: unknown[]) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onApply([
+          { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+        ])
+      }
+    >
+      Apply tag
+    </button>
+  ),
+}));
+
 vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({ driveService: null, userDomain: null }),
 }));
@@ -76,7 +95,27 @@ const saved = (onSave: ReturnType<typeof vi.fn>) =>
   onSave.mock.calls[0][0] as WritingAssignmentDefinition;
 
 describe('WritingEditorModal', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    flags.analysis = true;
+  });
+
+  it('saves learning targets from the editor', async () => {
+    const onSave = renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: /Learning targets/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apply tag' }));
+    closeEditor();
+    await waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    expect(saved(onSave).targets).toEqual([
+      { id: 'std-1', kind: 'standard', code: 'A.1', label: 'Standard A.1' },
+    ]);
+  });
+
+  it('hides learning targets while the analysis flag is off', () => {
+    flags.analysis = false;
+    renderEditor();
+    expect(screen.queryByText('Learning targets')).not.toBeInTheDocument();
+  });
 
   it('shows the prompt in the prompt box', () => {
     renderEditor();

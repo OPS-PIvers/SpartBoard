@@ -35,10 +35,14 @@ import {
   revealValueFor,
 } from '@/utils/quizFibAlternates';
 import {
-  isModifiedStudent,
+  modificationLevelForResponse,
   questionForResponse,
   type ModifiedSource,
 } from '@/utils/quizCalcResponse';
+import {
+  modifiedPartsFor,
+  modifiedTextFor,
+} from '@/utils/quizModificationLevels';
 import { fillCalcPrompt, formatCalcAnswer } from '@/utils/quizCalculated';
 
 /** One question as one student saw it, graded live. */
@@ -267,6 +271,10 @@ export function computeStudentDrilldown(
       : undefined;
     const own = personal?.calcValues;
     const typedNumbers = !!own && Object.keys(own).length === 0;
+    const level = modificationLevelForResponse(response, options.modified);
+    // The wording this student saw: their level's, else the class's.
+    const seenText = modifiedTextFor(q, level);
+    const prompt = promptLabel(seenText ? { ...q, text: seenText } : q);
     const base: Pick<
       StudentQuestionLine,
       | 'questionId'
@@ -289,11 +297,11 @@ export function computeStudentDrilldown(
       questionId: q.id,
       number,
       text:
-        typedNumbers && q.modifiedText
-          ? q.modifiedText
+        typedNumbers && personal?.modifiedText
+          ? personal.modifiedText
           : q.calc && own
-            ? fillCalcPrompt(promptLabel(q), q.calc, own)
-            : promptLabel(q),
+            ? fillCalcPrompt(prompt, q.calc, own)
+            : prompt,
       type: q.type,
       manual,
       correctAnswerText: hasKey
@@ -306,12 +314,14 @@ export function computeStudentDrilldown(
             : formatQuizAnswerText(q, { answer: q.correctAnswer })
         : null,
     };
-    // A modified student saw the modified version's stimuli.
-    const shownStimulusIds =
-      q.modifiedStimulusIds?.length &&
-      isModifiedStudent(response, options.modified)
-        ? q.modifiedStimulusIds
-        : q.stimulusIds;
+    // A modified student saw their level's stimuli.
+    const levelStimuli =
+      level > 0
+        ? modifiedPartsFor(q, level === 2 ? 2 : 1).stimulusIds
+        : undefined;
+    const shownStimulusIds = levelStimuli?.length
+      ? levelStimuli
+      : q.stimulusIds;
     if (shownStimulusIds?.length) base.stimulusIds = [...shownStimulusIds];
     if (options.includeExplanations) {
       const explained = explanationsForQuestion(q);

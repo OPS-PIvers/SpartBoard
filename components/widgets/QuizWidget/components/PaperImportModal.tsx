@@ -655,6 +655,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const criterion = [
       question?.rubricSnapshot,
       question?.modifiedRubricSnapshot,
+      question?.modifiedLevel2?.rubricSnapshot,
     ]
       .flatMap((r) => r?.criteria ?? [])
       .find((c) => c.id === criterionId);

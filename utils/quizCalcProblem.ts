@@ -1,4 +1,6 @@
 // Editor and assign checks for a random-number question's formula.
+import type { QuizQuestion } from '@/types';
+import { withModificationLevel } from '@/utils/quizModificationLevels';
 import {
   calcModifiedNeedsAnswer,
   calcModifiedValue,
@@ -38,4 +40,27 @@ export function calcModifiedProblem(
   return calcModifiedValue(calc) === null
     ? "the modified answer isn't a number"
     : null;
+}
+
+/** Why Level 2's own wording can't grade yet; null when it can, isn't needed or falls back to Level 1. */
+export function calcLevel2Problem(
+  q: Pick<
+    QuizQuestion,
+    'text' | 'calc' | 'modifiedText' | 'modifiedLevel2' | 'modifiedPromptAudio'
+  >
+): string | null {
+  const level2 = q.modifiedLevel2;
+  if (!q.calc || !level2 || (!level2.text?.trim() && !level2.promptAudio))
+    return null;
+  const levelled = withModificationLevel(q, 2);
+  if (!levelled.calc) return null;
+  const problem = calcModifiedProblem(
+    levelled.calc,
+    levelled.modifiedText,
+    q.text
+  );
+  if (!problem) return null;
+  return problem === 'add the modified answer'
+    ? 'add the Level 2 answer'
+    : "the Level 2 answer isn't a number";
 }

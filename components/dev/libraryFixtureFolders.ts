@@ -94,6 +94,16 @@ export const useFixtureFolders = (
       );
       return Promise.resolve();
     },
+    setFolderPlcSync: (folderId, plcSync) => {
+      setFolders((prev) =>
+        prev.map((f) =>
+          f.id === folderId
+            ? { ...f, plcSync: plcSync.length > 0 ? plcSync : undefined }
+            : f
+        )
+      );
+      return Promise.resolve();
+    },
     reorderSiblings: (_parentId, orderedIds) => {
       setFolders((prev) =>
         prev.map((f) => {

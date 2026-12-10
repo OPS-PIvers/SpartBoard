@@ -491,7 +491,7 @@ const WrittenResponseEditorInner: React.FC<
       !!sel &&
       sel.rangeCount > 0 &&
       caretEndsPassage(sel.getRangeAt(0), pieces);
-    dictation?.onInsert?.(text);
+    dictation?.onInsert?.(text, true);
     dispatchDictation(el, 'before', 0);
     const after = replacePieces(pieces, next);
     if (follow) savedRangeRef.current = after.cloneRange();

@@ -2,6 +2,7 @@ import { calcModifiedNeedsAnswer } from '@/utils/quizCalculated';
 import { isFreeResponseType, type CalcSpec, type QuizQuestion } from '@/types';
 import { questionHasRecordingSlot } from '@/utils/mediaGrading';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
+import { modifiedPartsFor } from '@/utils/quizModificationLevels';
 
 /** Doc id of the answer key under `users/{uid}/quiz_assignments/{id}/key/`. */
 export const SCORE_ON_SUBMIT_KEY_DOC = 'answers';
@@ -54,9 +55,7 @@ export function buildScoreOnSubmitKey(
       : {}),
     ...(q.allowPartialCredit ? { allowPartialCredit: true } : {}),
     ...(questionHasRecordingSlot(q) ? { recording: true as const } : {}),
-    ...(q.type === 'FIB' && q.calc
-      ? { calc: calcForKey(q.calc, q.modifiedText, q.text) }
-      : {}),
+    ...(q.type === 'FIB' && q.calc ? { calc: calcForKey(q.calc, q) } : {}),
   }));
 }
 
@@ -75,14 +74,30 @@ export function mergeScoreOnSubmitKey(
   });
 }
 
-/** The key keeps the modified answer only while the modified prompt has typed numbers. */
+/** The key keeps each level's typed answer only while that level's prompt has typed numbers. */
 function calcForKey(
   calc: CalcSpec,
-  modifiedText: string | undefined,
-  text: string
+  q: Pick<
+    QuizQuestion,
+    | 'text'
+    | 'modifiedText'
+    | 'modifiedStimulusIds'
+    | 'modifiedPromptAudio'
+    | 'modifiedRubricSnapshot'
+    | 'modifiedRubricId'
+    | 'calc'
+    | 'modifiedLevel2'
+  >
 ): CalcSpec {
-  if (!calc.modifiedAnswer || calcModifiedNeedsAnswer(modifiedText, calc, text))
-    return calc;
-  const { modifiedAnswer: _unused, ...rest } = calc;
-  return rest;
+  const { modifiedAnswer, level2Answer: _stale, ...rest } = calc;
+  const level2 = modifiedPartsFor(q, 2);
+  return {
+    ...rest,
+    ...(modifiedAnswer && calcModifiedNeedsAnswer(q.modifiedText, calc, q.text)
+      ? { modifiedAnswer }
+      : {}),
+    ...(level2.answer && calcModifiedNeedsAnswer(level2.text, calc, q.text)
+      ? { level2Answer: level2.answer }
+      : {}),
+  };
 }

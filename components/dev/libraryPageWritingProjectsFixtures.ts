@@ -159,6 +159,7 @@ const useFixtureFolders = (initial: LibraryFolder[]): UseFoldersResult => {
         return Promise.resolve();
       },
       setFolderColor: asyncNoop,
+      setFolderPlcSync: asyncNoop,
       moveFolder: asyncNoop,
       deleteFolder: (id) => {
         setFolders((list) => list.filter((f) => f.id !== id));

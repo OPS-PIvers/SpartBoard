@@ -183,7 +183,7 @@ export interface ClassRosterMeta {
   /**
    * ClassLink class `sourcedId`. Present iff the roster was imported or merged
    * from a ClassLink class. Drives session `classIds[]` derivation so the
-   * student-side ClassLink SSO gate (firestore.rules `passesStudentClassGate`)
+   * student-side ClassLink SSO gate (firestore.rules `passesStudentClassGateList`)
    * resolves without the assignment layer having to know about ClassLink.
    */
   classlinkClassId?: string;
@@ -2756,8 +2756,8 @@ export interface ActivityWallActivity {
    * (Phase 3D). When present, the value is mirrored onto the
    * `activity_wall_sessions/{sessionId}` document so that students who
    * signed in via ClassLink see the activity on their `/my-assignments`
-   * page, and Firestore rules (`passesStudentClassGate`) enforce that
-   * only students enrolled in this class can read the session doc.
+   * page. Firestore rules gate on the session's `classIds` list
+   * (`passesStudentClassGateList`), not this single id.
    * Empty/undefined means no class gate.
    */
   classId?: string;
@@ -3962,6 +3962,8 @@ export interface MiniAppItem {
   manifest?: MiniAppManifest;
   /** Whether the HTML calls `SpartBoard.submit`, checked at save against an HTML of length `len`. */
   submitCheck?: { len: number; submits: boolean };
+  /** Learning targets in Quiz's tag shape; copied to the gradebook column when assigned. */
+  targets?: QuestionTargetTag[];
 }
 
 export type MiniAppQuestionType =
@@ -4741,6 +4743,20 @@ export interface CalcSpec {
   unit?: string;
   /** Answer for students given a modified prompt with typed numbers instead of {name} links. */
   modifiedAnswer?: string;
+  /** Stored answer keys only: Level 2's typed answer, after its fallback to Level 1. */
+  level2Answer?: string;
+}
+
+/** A question's Level 2 Modified version; each part absent falls back to Level 1 (ADR 0020). */
+export interface QuizModifiedLevel2 {
+  text?: string;
+  stimulusIds?: string[];
+  promptAudio?: QuestionAudio;
+  /** Random-number FIB: the answer when Level 2's prompt types its own numbers. */
+  answer?: string;
+  /** Free Response only; totals the same points as `rubricSnapshot`. */
+  rubricSnapshot?: Rubric;
+  rubricId?: string;
 }
 
 export interface QuizQuestion {
@@ -4755,6 +4771,8 @@ export interface QuizQuestion {
   modifiedStimulusIds?: string[];
   /** The recorded modified prompt, played to students with modified questions instead of `promptAudio`. */
   modifiedPromptAudio?: QuestionAudio;
+  /** The Level 2 Modified version; read it only through `modifiedPartsFor`. */
+  modifiedLevel2?: QuizModifiedLevel2;
   /** The teacher's recorded prompt, played to students with or instead of `text`. */
   promptAudio?: QuestionAudio;
   type: QuizQuestionType;
@@ -5616,6 +5634,8 @@ export interface QuizPublicQuestion {
   modifiedStimulusIds?: string[];
   /** Projected verbatim from {@link QuizQuestion.modifiedPromptAudio}. */
   modifiedPromptAudio?: QuestionAudio;
+  /** Projected from {@link QuizQuestion.modifiedLevel2}, without its answer. */
+  modifiedLevel2?: Omit<QuizModifiedLevel2, 'answer' | 'rubricId'>;
   timeLimit: number;
   /** MC/MA: all answer choices pre-shuffled (correct identity unknown), or in editor order with `keepOptionOrder` */
   choices?: string[];
@@ -6738,6 +6758,8 @@ export interface QuizResponse extends StaffResponseFields {
   submittedAt: number | null;
   /** Server-written at turn-in (functions/src/quizTurnIn.ts); read through `trustedTurnInMs`. */
   turnIn?: TurnInStamp;
+  /** Server-written when the student starts (functions/src/quizModificationStamp.ts); read through `servedLevelOf`. */
+  modificationLevel?: 0 | 1 | 2;
   /**
    * Tracks how many times the student left the quiz tab or minimized the window.
    * Used for maintaining quiz integrity.
@@ -7105,6 +7127,8 @@ export interface PaperPrintedGroupRecord {
   number: number;
   answerChoices: 'all' | 'drop-one' | 'two';
   modifiedQuestions?: boolean;
+  /** With `modifiedQuestions`: the stack printed Level 2. */
+  modificationLevel?: 1 | 2;
   supports?: QuizSupport[];
   /** The group's language, so a reprint prints the same translation. */
   language?: string;
@@ -7568,7 +7592,7 @@ export interface RosterPinIndexEntry {
   /**
    * The student's ClassLink class `sourcedId`. Written into the minted
    * custom token's `classIds` claim so the student passes
-   * `passesStudentClassGate` on the session's responses.
+   * `passesStudentClassGateList` on the session's responses.
    */
   classId: string;
   /**
@@ -7855,6 +7879,8 @@ export interface StudentOverride {
   language?: string;
   /** Quiz only: serve each question's modified wording where the teacher wrote one. */
   modifiedQuestions?: boolean;
+  /** Quiz only, with `modifiedQuestions`: 2 serves Level 2 where written; absent or 1 = Level 1. */
+  modificationLevel?: 1 | 2;
   /** Quiz only: teacher-provided supports shown in the student's Supports panel. */
   supports?: QuizSupport[];
   /** Quiz only: takes a printed copy, so never Missing before the scan (`paper-printed-versions`). */
@@ -10400,6 +10426,8 @@ export interface NeedDoPutThenConfig {
   columnWeights?: Partial<Record<NeedDoPutThenSectionId, number>>;
   /** Per-column title and color (redesign). */
   sections?: Partial<Record<NeedDoPutThenSectionId, NeedDoPutThenSectionStyle>>;
+  /** True once the Need items have been matched to the board's Materials widget. */
+  materialsSynced?: boolean;
 }
 
 export type NeedDoPutThenSectionId = 'need' | 'do' | 'put' | 'then';
@@ -11001,6 +11029,8 @@ export interface ProjectDefinition {
   rubric?: Rubric;
   rubricMaxPoints?: number;
   dueAt?: number;
+  /** Learning targets in Quiz's tag shape; copied to the gradebook column when the run starts. */
+  targets?: QuestionTargetTag[];
   /** Library folder this project sits in. Absent/null means the root. */
   folderId?: string | null;
   /** Manual library ordering; absent sorts after everything ordered. */
@@ -11223,6 +11253,8 @@ export interface WritingAssignmentDefinition {
   /** Turn in is refused outside the word limits. */
   enforceWordLimit?: boolean;
   grading: WritingGrading;
+  /** Learning targets in Quiz's tag shape; copied to the gradebook column when assigned. */
+  targets?: QuestionTargetTag[];
   /** Library folder; absent or null means the root. */
   folderId?: string | null;
   /** Manual library order; absent sorts after everything ordered. */
@@ -12379,6 +12411,8 @@ export type GlobalFeature =
   | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
   | 'gradebook'
+  /** Teacher Analysis page, apart from the gradebook (docs/plans/shipped/ANALYSIS.md). */
+  | 'analysis'
   /** Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D35). */
   | 'student-gradebook'
   /** Quiz assign/edit: an overall time limit per attempt with a student countdown. */
@@ -12502,6 +12536,10 @@ export type GlobalFeature =
   | 'assign-manual-close'
   /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
   | 'absent-blocks-assignment'
+  /** Assignment monitors: a teacher deletes one of a student's attempts. */
+  | 'delete-attempt'
+  /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
+  | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */
   | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
@@ -12512,8 +12550,12 @@ export type GlobalFeature =
   | 'support-staff-run'
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
+  /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
+  | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
-  | 'library-page';
+  | 'library-page'
+  /** Assigned tab search also matches student names. */
+  | 'assigned-student-search';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
@@ -13785,6 +13827,15 @@ export interface LibraryFolder {
   updatedAt?: number;
   /** Teacher-picked folder colour (D11); absent = neutral. */
   color?: LibraryFolderColor;
+  /** PLCs this folder syncs with: items filed here later are shared too. */
+  plcSync?: LibraryFolderPlcSync[];
+}
+
+/** One PLC a library folder syncs with; set by the folder's Share with PLC dialog. */
+export interface LibraryFolderPlcSync {
+  plcId: string;
+  /** Epoch ms when the teacher turned Sync on. */
+  since: number;
 }
 
 export type LibraryFolderColor =

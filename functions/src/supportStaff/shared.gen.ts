@@ -279,6 +279,7 @@ export interface SupportStaffLogRow extends SupportStaffLogEntry {
 export const SUPPORT_ACCOMMODATION_KEYS = [
   'answerChoices',
   'modifiedQuestions',
+  'modificationLevel',
   'timeMultiplier',
   'blockCopyPaste',
   'tabWarningThreshold',

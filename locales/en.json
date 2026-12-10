@@ -99,6 +99,7 @@
       "assignments": "Assignments",
       "gradebook": "Gradebook",
       "library": "Library",
+      "analysis": "Analysis",
       "caseload": "Caseload",
       "studentSupports": "Student supports",
       "classes": "My Classes",
@@ -1957,10 +1958,6 @@
       "dokAlignment": "DOK alignment"
     },
     "need-do-put-then": {
-      "materialsLink": "Materials",
-      "useMaterials": "Use the Materials widget",
-      "materialsFrom": "Materials come from {{title}}",
-      "editConnection": "Edit connection",
       "needItems": "What you need",
       "doItems": "What you do",
       "putItems": "Where it goes",

@@ -26,7 +26,11 @@ import {
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { descendantFolderIds } from '@/components/common/library/folderView';
-import type { LibraryFolder, LibraryFolderColor } from '@/types';
+import type {
+  LibraryFolder,
+  LibraryFolderColor,
+  LibraryFolderPlcSync,
+} from '@/types';
 import {
   type SharedSource,
   useSharedSubscription,
@@ -62,6 +66,11 @@ export interface UseFoldersResult {
   setFolderColor: (
     folderId: string,
     color: LibraryFolderColor | null
+  ) => Promise<void>;
+  /** Replace the PLCs a folder syncs with; an empty list clears it. */
+  setFolderPlcSync: (
+    folderId: string,
+    plcSync: LibraryFolderPlcSync[]
   ) => Promise<void>;
   /**
    * Move a folder to a new parent. Passing `null` moves it to the root.
@@ -208,6 +217,16 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
       await updateDoc(doc(db, folderKey, folderId), {
         color: color ?? deleteField(),
         updatedAt: Date.now(),
+      });
+    },
+    [folderKey]
+  );
+
+  const setFolderPlcSync = useCallback(
+    async (folderId: string, plcSync: LibraryFolderPlcSync[]) => {
+      if (!folderKey) throw new Error('Not authenticated');
+      await updateDoc(doc(db, folderKey, folderId), {
+        plcSync: plcSync.length > 0 ? plcSync : deleteField(),
       });
     },
     [folderKey]
@@ -489,6 +508,7 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
       createFolder,
       renameFolder,
       setFolderColor,
+      setFolderPlcSync,
       moveFolder,
       deleteFolder,
       reorderSiblings,
@@ -501,6 +521,7 @@ export function useFolderTree(config: FolderTreeConfig): UseFoldersResult {
       createFolder,
       renameFolder,
       setFolderColor,
+      setFolderPlcSync,
       moveFolder,
       deleteFolder,
       reorderSiblings,

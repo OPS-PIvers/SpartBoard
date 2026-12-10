@@ -336,6 +336,8 @@ function parseStudentOverride(raw: unknown): StudentOverride | null {
   if (o.answerChoices === 2 || o.answerChoices === 3)
     override.answerChoices = o.answerChoices;
   if (o.modifiedQuestions === true) override.modifiedQuestions = true;
+  if (o.modifiedQuestions === true && o.modificationLevel === 2)
+    override.modificationLevel = 2;
   const supports = parseSupports(o.supports);
   if (supports) override.supports = supports;
   if (typeof o.blockCopyPaste === 'boolean')
@@ -1315,7 +1317,7 @@ export const useRosters = (user: User | null) => {
    * above) — students and overrides here are carried from the same fresh read,
    * so this call never writes a stale version of them either.
    */
-  const appendRosterGroups = useCallback(
+  const appendRosterGroupsNow = useCallback(
     async (rosterId: string, newGroups: RosterGroup[]) => {
       if (!user || newGroups.length === 0) return;
 
@@ -1409,6 +1411,20 @@ export const useRosters = (user: User | null) => {
       }
     },
     [user, driveService, uploadRosterFileToDrive, loadRosterFileFromDrive]
+  );
+
+  // One append per roster at a time, so two quick saves can't both re-read the same file and drop one.
+  const appendChainRef = useRef(new Map<string, Promise<unknown>>());
+  const appendRosterGroups = useCallback(
+    (rosterId: string, newGroups: RosterGroup[]): Promise<void> => {
+      const prev = appendChainRef.current.get(rosterId) ?? Promise.resolve();
+      const next = prev
+        .catch(() => undefined)
+        .then(() => appendRosterGroupsNow(rosterId, newGroups));
+      appendChainRef.current.set(rosterId, next);
+      return next;
+    },
+    [appendRosterGroupsNow]
   );
 
   const setAbsentStudents = useCallback(

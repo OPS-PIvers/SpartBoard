@@ -200,6 +200,11 @@ async function toBase64(blob: Blob): Promise<string> {
 const wordCount = (text: string): number =>
   text.split(/\s+/).filter(Boolean).length;
 
+const isInvalidArgument = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { code?: unknown }).code === 'functions/invalid-argument';
+
 /** A transcript far shorter or longer than what the browser heard is not trusted. */
 export function plausibleRevision(heard: string, revised: string): boolean {
   const before = wordCount(heard);
@@ -218,6 +223,8 @@ interface HybridSession {
   ended: boolean;
   /** Aborted: answers still on their way are dropped. */
   cancelled: boolean;
+  /** The `disposals` count when the session started; a later dispose cancels its clips. */
+  epoch: number;
 }
 
 /** The paid engine (D8): the browser's words live, then each phrase heard again by the AI transcriber. */
@@ -228,6 +235,10 @@ export function createHybridEngine(
   const transcribe = options.transcribe ?? callTranscribeSpeech;
   const timeoutMs = options.timeoutMs ?? TRANSCRIBE_TIMEOUT_MS;
   let session: HybridSession | null = null;
+  // Dispose cancels every session, an ended one with clips still on their way included.
+  let disposals = 0;
+  const cancelled = (current: HybridSession): boolean =>
+    current.cancelled || current.epoch !== disposals;
 
   const closeTape = (current: HybridSession): void => {
     current.tape?.close();
@@ -255,6 +266,13 @@ export function createHybridEngine(
     }
   };
 
+  // D10: the free engine carries on and nothing more is recorded.
+  const turnOff = (current: HybridSession): void => {
+    markPaidTranscribeOff();
+    if (session) closeTape(session);
+    closeTape(current);
+  };
+
   const revise = async (
     current: HybridSession,
     phrase: number,
@@ -263,10 +281,11 @@ export function createHybridEngine(
   ): Promise<void> => {
     try {
       const clip = await pending;
-      if (!clip || current.cancelled || isPaidTranscribeOff()) return;
+      if (!clip || cancelled(current) || isPaidTranscribeOff()) return;
       const audioBase64 = await toBase64(clip.blob);
       if (!audioBase64 || audioBase64.length > SPEECH_CLIP_MAX_BASE64_CHARS)
         return;
+      if (cancelled(current) || isPaidTranscribeOff()) return;
       const response = await withTimeout(
         transcribe({
           assignmentId: options.assignmentId,
@@ -279,18 +298,16 @@ export function createHybridEngine(
       );
       if ('fallback' in response) {
         if (response.fallback === 'error') return;
-        // D10: the free engine carries on and nothing more is recorded.
-        markPaidTranscribeOff();
-        if (session) closeTape(session);
-        closeTape(current);
+        turnOff(current);
         return;
       }
-      if (current.cancelled) return;
+      if (cancelled(current)) return;
       const text = response.text.replace(/\s+/g, ' ').trim();
       if (!plausibleRevision(heard, text)) return;
       current.callbacks.onRevise?.(phrase, text);
-    } catch {
-      // Any failure keeps the browser's text.
+    } catch (error) {
+      // Any failure keeps the browser's text; a recording type the server refuses also stops recording.
+      if (isInvalidArgument(error)) turnOff(current);
     }
   };
 
@@ -310,6 +327,7 @@ export function createHybridEngine(
       opening: false,
       ended: false,
       cancelled: false,
+      epoch: disposals,
     };
     session = current;
     base.start(startOptions, {
@@ -326,8 +344,10 @@ export function createHybridEngine(
         if (isPaidTranscribeOff()) closeTape(current);
         // Cut before handing the text on: the caller may stop the engine from inside onFinal.
         const pending = current.tape?.cut();
-        callbacks.onFinal(text);
-        if (pending) void revise(current, phrase, text, pending);
+        // A phrase the caller dropped is never sent, so it spends none of the student's limits.
+        const kept = callbacks.onFinal(text);
+        if (pending && kept !== false)
+          void revise(current, phrase, text, pending);
       },
       onError: callbacks.onError,
       onEnd: () => {
@@ -345,6 +365,10 @@ export function createHybridEngine(
     stop: () => base.stop(),
     abort: () => {
       if (session) session.cancelled = true;
+      base.abort();
+    },
+    dispose: () => {
+      disposals++;
       base.abort();
     },
   };

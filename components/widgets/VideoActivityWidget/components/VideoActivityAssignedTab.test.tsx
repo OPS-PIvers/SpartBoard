@@ -54,7 +54,11 @@ vi.mock('firebase/firestore', () => ({
   writeBatch: () => ({ update: vi.fn(), commit: () => Promise.resolve() }),
 }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ user: { uid: 't1' }, featurePermissions: [] }),
+  useAuth: () => ({
+    user: { uid: 't1' },
+    featurePermissions: [],
+    canAccessFeature: () => false,
+  }),
 }));
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({

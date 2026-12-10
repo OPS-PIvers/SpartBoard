@@ -40,6 +40,8 @@ export interface AssignedSplitProps<T extends SplitItem> {
   renderItem: (item: T) => React.ReactNode;
   /** The right side for one class. */
   renderClass: (cls: SplitClass) => React.ReactNode;
+  /** Another way a typed query finds an item, such as a student's name; null when it finds none. */
+  alsoMatches?: (query: string) => ((item: T) => boolean) | null;
 }
 
 const VIEW_KEY = 'spart.assignedView.v1';
@@ -94,6 +96,7 @@ export function AssignedSplit<T extends SplitItem>({
   tourWidgetType,
   renderItem,
   renderClass,
+  alsoMatches,
 }: AssignedSplitProps<T>): React.ReactElement {
   const [view, setView] = useState<SplitView>(readView);
   const [query, setQuery] = useState('');
@@ -110,8 +113,12 @@ export function AssignedSplit<T extends SplitItem>({
     [items]
   );
   const q = query.trim().toLowerCase();
+  const also = useMemo(
+    () => alsoMatches?.(query) ?? null,
+    [alsoMatches, query]
+  );
   const matching = q
-    ? ordered.filter((i) => i.title.toLowerCase().includes(q))
+    ? ordered.filter((i) => i.title.toLowerCase().includes(q) || !!also?.(i))
     : ordered;
   const active = matching.filter((i) => i.status.bucket !== 'done');
   const done = matching.filter((i) => i.status.bucket === 'done');

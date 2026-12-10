@@ -61,6 +61,7 @@ export interface WritingDoc {
   maxWords?: number;
   enforceWordLimit?: boolean;
   grading: WritingGrading;
+  targets?: unknown[];
   folderId?: string | null;
   order?: number;
   createdAt: number;
@@ -147,6 +148,7 @@ export function normalizeWriting(input: WritingDoc, now: number): WritingDoc {
   if (max !== undefined && validRange) next.maxWords = max;
   if (input.enforceWordLimit && (min !== undefined || max !== undefined))
     next.enforceWordLimit = true;
+  if (input.targets?.length) next.targets = input.targets;
   if (input.order !== undefined) next.order = input.order;
   if (input.archivedAt !== undefined) next.archivedAt = input.archivedAt;
   return next;

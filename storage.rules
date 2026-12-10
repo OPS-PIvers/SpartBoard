@@ -278,20 +278,17 @@ service firebase.storage {
                awSession().get('allowGuests', false) == true ||
                isSiteAdmin();
       }
-      // Storage mirror of firestore.rules passesStudentClassGateCompat: a
-      // studentRole caller must be enrolled in one of the session's classes.
-      // Non-student callers (teachers, admins, anonymous guests) pass, exactly
-      // as they do on the Firestore submission-create gate.
+      // Storage mirror of firestore.rules passesStudentClassGateList: a
+      // studentRole caller must be enrolled in one of the session's classIds;
+      // an untargeted session (empty/missing list) is open. Non-student callers
+      // (teachers, admins, anonymous guests) pass, as on the Firestore gate.
       function awStudentClassOk() {
         let sessionClassIds = awSession().get('classIds', []);
-        let sessionClassId = awSession().get('classId', '');
         let claimed = request.auth.token.get('classIds', []);
         return request.auth.token.get('studentRole', false) != true ||
                (sessionClassIds is list && sessionClassIds.size() > 0
                  ? (claimed is list && sessionClassIds.hasAny(claimed))
-                 : (!(sessionClassId is string) ||
-                    sessionClassId.size() == 0 ||
-                    (claimed is list && sessionClassId in claimed)));
+                 : true);
       }
       function awTypeEnabled(kind) {
         return awSession().get('allowedTypes', {}).get(kind, false) == true;

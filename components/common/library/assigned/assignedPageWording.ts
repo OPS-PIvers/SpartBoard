@@ -119,7 +119,7 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
   if (open.length > 0 || paused.length > 0) {
     const live = open.length > 0 ? open : paused;
     const word: PageStatusWord = open.length > 0 ? 'Open' : 'Paused';
-    detail.push(submittedText(live));
+    if (s.countsKnown) detail.push(submittedText(live));
     detail.push(...nextParts(waiting, nowMs));
     if (s.grading === 'needs-grading') {
       const left = leftText(s);

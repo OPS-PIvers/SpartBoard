@@ -73,6 +73,10 @@ import { AssignedResponsesFixture } from './assignedResponsesFixture';
 import { PowerOff } from 'lucide-react';
 import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
 import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
+import {
+  AssignedCountsRequest,
+  useAskedCounts,
+} from '@/components/common/library/assigned/assignedCounts';
 import { QuizMakeUp } from './QuizMakeUp';
 
 /** What the row's main button does beyond the class actions. */
@@ -238,20 +242,33 @@ export function useQuizAssignedRows(
   quizzes: QuizMetadata[],
   loadQuizData: ((quiz: QuizMetadata) => Promise<QuizData | null>) | undefined,
   rosters: ClassRoster[]
-): { rows: QuizAssignedRowModel[]; now: number } {
+): {
+  rows: QuizAssignedRowModel[];
+  now: number;
+  askCounts: (id: string) => void;
+} {
   const { featurePermissions } = useAuth();
   const now = useNow();
-  const liveIds = useMemo(
-    () => assignments.filter(wantsLiveData).map((a) => a.id),
-    [assignments]
+  const [asked, askCounts] = useAskedCounts();
+  // Finished rows load responses only once a class count is on screen.
+  const loadedIds = useMemo(
+    () =>
+      assignments
+        .filter(
+          (a) => wantsLiveData(a) || (a.mode !== 'view-only' && asked.has(a.id))
+        )
+        .map((a) => a.id),
+    [assignments, asked]
   );
-  const responsesById = useResponsesById(liveIds);
+  const responsesById = useResponsesById(loadedIds);
 
   const gradingMetas = useMemo(() => {
     const wanted = new Set(
       assignments
-        .filter((a) =>
-          (responsesById[a.id] ?? []).some((r) => r.status === 'completed')
+        .filter(
+          (a) =>
+            wantsLiveData(a) &&
+            (responsesById[a.id] ?? []).some((r) => r.status === 'completed')
         )
         .map((a) => a.quizId)
     );
@@ -262,9 +279,13 @@ export function useQuizAssignedRows(
   const rows: QuizAssignedRowModel[] = useMemo(
     () =>
       assignments.map((a) => {
-        const responses = wantsLiveData(a) ? (responsesById[a.id] ?? null) : [];
-        let needsGrading: number | null = null;
-        if (responses) {
+        const live = wantsLiveData(a);
+        const loaded =
+          live || asked.has(a.id) ? (responsesById[a.id] ?? null) : null;
+        // A finished row keeps grading as done; its responses only feed the counts.
+        const responses = live ? loaded : (loaded ?? []);
+        let needsGrading: number | null = live ? null : 0;
+        if (live && responses) {
           const completed = responses.filter((r) => r.status === 'completed');
           if (completed.length === 0) needsGrading = 0;
           else {
@@ -301,6 +322,7 @@ export function useQuizAssignedRows(
           quizAssignedInput(a, {
             responses,
             needsGrading,
+            countsKnown: loaded != null || (!live && a.mode === 'view-only'),
             classSizes: sizes,
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
           }),
@@ -315,7 +337,7 @@ export function useQuizAssignedRows(
           viewOnly: a.mode === 'view-only',
           published: scoresShown(a.scoreVisibility),
           inProgress: a.status !== 'inactive',
-          responseCount: wantsLiveData(a) ? (responses?.length ?? null) : null,
+          responseCount: live ? (responses?.length ?? null) : null,
           picked,
           closes: closeText(
             a,
@@ -337,9 +359,10 @@ export function useQuizAssignedRows(
       rosters,
       featurePermissions,
       now,
+      asked,
     ]
   );
-  return { rows, now };
+  return { rows, now, askCounts };
 }
 
 /** The Quiz Assigned tab: one row per assignment, one status per class (ASSIGNED_TAB.md slice 2). */
@@ -359,7 +382,7 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   metaFor,
   ...handlers
 }) => {
-  const { rows, now } = useQuizAssignedRows(
+  const { rows, now, askCounts } = useQuizAssignedRows(
     assignments,
     quizzes,
     loadQuizData,
@@ -379,61 +402,67 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
 
   if (page)
     return (
-      <QuizAssignedSplit
-        rows={rows}
-        now={now}
-        loading={loading}
-        rosters={rosters}
-        lifecycle={lifecycle}
-        emptyTitle={emptyTitle}
-        emptySub={emptySub}
-        metaFor={metaFor}
-        handlers={handlers}
-      />
+      <AssignedCountsRequest.Provider value={askCounts}>
+        <QuizAssignedSplit
+          rows={rows}
+          now={now}
+          loading={loading}
+          rosters={rosters}
+          lifecycle={lifecycle}
+          emptyTitle={emptyTitle}
+          emptySub={emptySub}
+          metaFor={metaFor}
+          handlers={handlers}
+        />
+      </AssignedCountsRequest.Provider>
     );
 
   return (
-    <AssignedList<QuizAssignedRowModel>
-      items={rows}
-      titleOf={(r) => r.assignment.quizTitle}
-      loading={loading}
-      pinnedId={freshPin}
-      emptyTitle={emptyTitle}
-      emptySub={emptySub}
-      tourWidgetType="quiz"
-      bulk={
-        onBulkDelete
-          ? {
-              remove: (rows) => onBulkDelete(rows.map((r) => r.assignment)),
-              publish: onBulkPublish
-                ? (rows) => onBulkPublish(rows.map((r) => r.assignment))
-                : undefined,
-            }
-          : undefined
-      }
-      renderLeftOpen={(row, cls, index, leaveOpen) =>
-        row.assignment.paper ? null : (
-          <QuizLeftOpenHost
+    <AssignedCountsRequest.Provider value={askCounts}>
+      <AssignedList<QuizAssignedRowModel>
+        items={rows}
+        titleOf={(r) => r.assignment.quizTitle}
+        targetsOf={(r) => r.assignment}
+        rosters={rosters}
+        loading={loading}
+        pinnedId={freshPin}
+        emptyTitle={emptyTitle}
+        emptySub={emptySub}
+        tourWidgetType="quiz"
+        bulk={
+          onBulkDelete
+            ? {
+                remove: (rows) => onBulkDelete(rows.map((r) => r.assignment)),
+                publish: onBulkPublish
+                  ? (rows) => onBulkPublish(rows.map((r) => r.assignment))
+                  : undefined,
+              }
+            : undefined
+        }
+        renderLeftOpen={(row, cls, index, leaveOpen) =>
+          row.assignment.paper ? null : (
+            <QuizLeftOpenHost
+              row={row}
+              cls={cls}
+              index={index}
+              rosters={rosters}
+              lifecycle={lifecycle}
+              onLeaveOpen={leaveOpen}
+            />
+          )
+        }
+        renderRow={(row, index) => (
+          <QuizAssignedRowHost
             row={row}
-            cls={cls}
             index={index}
+            now={now}
             rosters={rosters}
             lifecycle={lifecycle}
-            onLeaveOpen={leaveOpen}
+            {...handlers}
           />
-        )
-      }
-      renderRow={(row, index) => (
-        <QuizAssignedRowHost
-          row={row}
-          index={index}
-          now={now}
-          rosters={rosters}
-          lifecycle={lifecycle}
-          {...handlers}
-        />
-      )}
-    />
+        )}
+      />
+    </AssignedCountsRequest.Provider>
   );
 };
 

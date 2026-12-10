@@ -202,7 +202,7 @@ describe('applyModifiedWording', () => {
     localized: { es: { text: 'P 1', choices: ['A', 'B'] } },
   };
   it('serves the modified prompt and keeps the choices', () => {
-    const out = applyModifiedWording(base, true);
+    const out = applyModifiedWording(base, 1);
     expect(out.text).toBe('Easy Q 1');
     expect(out.choices).toEqual(['A', 'B']);
     expect(out.localized?.es.text).toBe('Easy Q 1');
@@ -216,21 +216,19 @@ describe('applyModifiedWording', () => {
       timeLimit: 30,
     };
     expect(
-      applyModifiedWording({ ...fib, modifiedText: 'Roses are ___.' }, true)
-        .text
+      applyModifiedWording({ ...fib, modifiedText: 'Roses are ___.' }, 1).text
     ).toBe('Roses are ___ and violets are ___.');
     expect(
       applyModifiedWording(
         { ...fib, modifiedText: 'Roses: ___. Violets: ___.' },
-        true
+        1
       ).text
     ).toBe('Roses: ___. Violets: ___.');
   });
   it('leaves the question alone when off or unwritten', () => {
-    expect(applyModifiedWording(base, false)).toBe(base);
-    expect(applyModifiedWording(base, undefined)).toBe(base);
+    expect(applyModifiedWording(base, 0)).toBe(base);
     const plain = q('2');
-    expect(applyModifiedWording(plain, true)).toBe(plain);
+    expect(applyModifiedWording(plain, 1)).toBe(plain);
   });
   it('serves the modified stimuli with or without modified wording', () => {
     const withStim: QuizPublicQuestion = {
@@ -238,19 +236,19 @@ describe('applyModifiedWording', () => {
       stimulusIds: ['s1'],
       modifiedStimulusIds: ['s2'],
     };
-    const onlyStim = applyModifiedWording(withStim, true);
+    const onlyStim = applyModifiedWording(withStim, 1);
     expect(onlyStim.stimulusIds).toEqual(['s2']);
     expect(onlyStim.text).toBe('Q 3');
     const both = applyModifiedWording(
       { ...withStim, modifiedText: 'Easy Q 3' },
-      true
+      1
     );
     expect(both.stimulusIds).toEqual(['s2']);
     expect(both.text).toBe('Easy Q 3');
-    expect(applyModifiedWording(withStim, false)).toBe(withStim);
+    expect(applyModifiedWording(withStim, 0)).toBe(withStim);
     const textOnly = applyModifiedWording(
       { ...q('4'), stimulusIds: ['s1'], modifiedText: 'Easy' },
-      true
+      1
     );
     expect(textOnly.stimulusIds).toEqual(['s1']);
   });
@@ -274,15 +272,15 @@ describe('applyModifiedRubric', () => {
     localized: { es: { text: 'Explica.', rubricSnapshot: rubric('main-es') } },
   };
   it('serves the modified rubric in every language', () => {
-    const out = applyModifiedRubric(base, true);
+    const out = applyModifiedRubric(base, 1);
     expect(out.rubricSnapshot?.id).toBe('mod');
     expect(out.localized?.es.rubricSnapshot?.id).toBe('mod');
     expect(out.text).toBe('Explain.');
   });
   it('keeps the main rubric when off or when there is none to replace', () => {
-    expect(applyModifiedRubric(base, false)).toBe(base);
+    expect(applyModifiedRubric(base, 0)).toBe(base);
     const noMain = { ...base, rubricSnapshot: undefined };
-    expect(applyModifiedRubric(noMain, true)).toBe(noMain);
+    expect(applyModifiedRubric(noMain, 1)).toBe(noMain);
   });
 });
 
@@ -310,7 +308,7 @@ describe('applyStudentVersion', () => {
   });
 
   it('sits over the teacher modified wording', () => {
-    const modified = sv.applyModifiedWording(base, true);
+    const modified = sv.applyModifiedWording(base, 1);
     expect(
       sv.applyStudentVersion(modified, { qa: { text: 'Mine', stimuli: [] } })
         .text

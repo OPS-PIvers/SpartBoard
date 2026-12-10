@@ -1,1 +1,0 @@
-- [ ] **PT-407 You: push Bart's Unit 5 Cell Division quiz to Schoology again** (hotfix #7343, thread cmsg_01Cik2dQKKdSRp7Mh7XM6Uae7osNGogFXfoGVn5sVU2aVF). Once #7343 is live on prod, press Push to Schoology on that quiz, or ask Bart to. One press covers all sections. The 30.1 scores should become whole points.

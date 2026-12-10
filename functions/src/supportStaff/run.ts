@@ -821,6 +821,7 @@ export async function handlePaperCopy(
     override: pick(override, [
       'hiddenOptionIdsByQuestion',
       'modifiedQuestions',
+      'modificationLevel',
       'supports',
       'questionIds',
     ]),

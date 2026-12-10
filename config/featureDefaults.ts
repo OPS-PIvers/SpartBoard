@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  UserSearch,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -48,6 +49,7 @@ import {
   AudioLines,
   StickyNote,
   Table2,
+  ChartColumn,
   Target,
   MousePointerClick,
   TextCursorInput,
@@ -73,6 +75,7 @@ import {
   History,
   ListTodo,
   UserX,
+  Trash2,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -1085,6 +1088,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Analysis page, apart from the gradebook (docs/plans/shipped/ANALYSIS.md D4).
+  analysis: {
+    label: 'Analysis',
+    icon: ChartColumn,
+    description: 'A private page of charts for what to reteach and who.',
+    previewWidgets: ['flashcards', 'writing', 'projects', 'miniApp'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Student Grades tab in My Assignments (docs/plans/shipped/GRADEBOOK.md D38).
   'student-gradebook': {
     label: 'Student Grades tab',
@@ -2033,6 +2049,30 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'delete-attempt': {
+    label: 'Delete attempt',
+    icon: Trash2,
+    description:
+      "Teachers delete one of a student's attempts from the monitor. Deleting the latest attempt brings back the one before it.",
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'modification-levels': {
+    label: 'Quiz: modified versions at two levels',
+    icon: Layers,
+    description:
+      'Quiz questions can have a Level 1 and a Level 2 modified version. Teachers select the level for each group of students when they assign.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'student-live-tours': {
     label: 'Live tours for students',
     icon: GraduationCap,
@@ -2056,11 +2096,33 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'library-folder-sharing': {
+    label: 'Share whole folders',
+    icon: Share2,
+    description:
+      'A Share with PLC item in each library folder menu. Teachers share a folder once or keep it in sync.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'library-page': {
     label: 'Library page',
     icon: Library,
     description:
       'A Library page in the sidebar menu. Teachers manage their rubrics there.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'assigned-student-search': {
+    label: 'Search assignments by student',
+    icon: UserSearch,
+    description:
+      "Search on the Assigned tab also finds students. Type a student's name to see every assignment that student has.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

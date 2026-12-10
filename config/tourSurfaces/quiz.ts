@@ -266,6 +266,9 @@ export const SURFACES: TourSurfaceMap = {
     parent: 'quiz.face',
     needs: ['widget-on-stage'],
     files: [`${C}QuizBanksTab.tsx`],
+    inner: {
+      'quiz-banks.bulk-share-plc': 'quiz-banks.select-mode:quiz',
+    },
   },
   'quiz.preview': {
     label: 'Quiz check-answers preview',
@@ -360,6 +363,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-results.students-select-all': 'quiz-results.drill-students:quiz',
       'quiz-results.students-sort': 'quiz-results.drill-students:quiz',
       'quiz-results.students-score-display': 'quiz-results.drill-students:quiz',
+      'quiz-results.students-levels': 'quiz-results.drill-students:quiz',
       'quiz-results.student-delete-confirm': 'quiz-results.drill-students:quiz',
       'quiz-results.student-delete-cancel': 'quiz-results.drill-students:quiz',
       'quiz-results.student-select': 'quiz-results.drill-students:quiz',
@@ -491,6 +495,10 @@ export const SURFACES: TourSurfaceMap = {
         'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-print-copy': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-remove': 'quiz-monitor.roster-row-actions:quiz',
+      'quiz-monitor.student-delete-attempt':
+        'quiz-monitor.roster-row-actions:quiz',
+      'quiz-monitor.student-delete-attempt-pick':
+        'quiz-monitor.student-delete-attempt:quiz',
     },
   },
   'quiz.monitor.live-view': {

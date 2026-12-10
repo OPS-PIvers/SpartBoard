@@ -1,0 +1,180 @@
+import React from 'react';
+import { describe, expect, it, vi, afterEach } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
+import {
+  DashboardActionsContext,
+  type DashboardActions,
+} from '@/context/dashboardCanvasStore';
+import type { LibraryFolder, LibraryFolderPlcSync, Plc } from '@/types';
+import { useLibraryFolderShare } from './useLibraryFolderShare';
+import type { FolderPlcShareAdapter } from './folderShare';
+
+vi.mock('@/hooks/useViewAsOutward', () => ({
+  useViewAsOutward: () => ({ active: false, locked: false }),
+  VIEW_AS_WRITES: { sharePlc: '' },
+}));
+
+const plc = { id: 'p1', name: 'Grade 6 Math', members: {} } as unknown as Plc;
+const folder = (
+  id: string,
+  extra: Partial<LibraryFolder> = {}
+): LibraryFolder => ({
+  id,
+  name: id === 'f1' ? 'Unit 1' : id,
+  parentId: null,
+  order: 0,
+  createdAt: 0,
+  ...extra,
+});
+
+const makeAdapter = (
+  shared: Map<string, number> = new Map()
+): FolderPlcShareAdapter & {
+  share: ReturnType<typeof vi.fn>;
+  update: ReturnType<typeof vi.fn>;
+} => ({
+  plcs: [plc],
+  items: [
+    { id: 'a', title: 'A', folderId: 'f1', updatedAt: 10 },
+    { id: 'b', title: 'B', folderId: 'f1', updatedAt: 99 },
+    { id: 'c', title: 'C', folderId: null },
+  ],
+  loadShared: vi.fn(() => Promise.resolve(new Map(shared))),
+  share: vi.fn(() => Promise.resolve([] as string[])),
+  update: vi.fn(() => Promise.resolve([] as string[])),
+});
+
+const Harness: React.FC<{
+  folders: LibraryFolder[];
+  adapter: FolderPlcShareAdapter;
+  setFolderPlcSync: (id: string, sync: LibraryFolderPlcSync[]) => Promise<void>;
+}> = ({ folders, adapter, setFolderPlcSync }) => {
+  const share = useLibraryFolderShare({ folders, adapter, setFolderPlcSync });
+  return (
+    <>
+      {share.onShareFolder ? (
+        <button onClick={() => share.onShareFolder?.(folders[0])}>open</button>
+      ) : (
+        <span>hidden</span>
+      )}
+      {share.dialog}
+    </>
+  );
+};
+
+const renderShare = (
+  props: React.ComponentProps<typeof Harness>,
+  flagOn = true
+) => {
+  const addToast = vi.fn();
+  render(
+    <AuthContext.Provider
+      value={
+        {
+          user: { uid: 'u1' },
+          canAccessFeature: () => flagOn,
+        } as unknown as AuthContextType
+      }
+    >
+      <DashboardActionsContext.Provider
+        value={{ addToast } as unknown as DashboardActions}
+      >
+        <Harness {...props} />
+      </DashboardActionsContext.Provider>
+    </AuthContext.Provider>
+  );
+  return { addToast };
+};
+
+afterEach(() => vi.useRealTimers());
+
+describe('useLibraryFolderShare', () => {
+  it('hides the menu item while the preview is off', () => {
+    renderShare(
+      {
+        folders: [folder('f1')],
+        adapter: makeAdapter(),
+        setFolderPlcSync: vi.fn(() => Promise.resolve()),
+      },
+      false
+    );
+    expect(screen.getByText('hidden')).toBeTruthy();
+  });
+
+  it('Copy shares the unshared items in the folder and leaves Sync off', async () => {
+    const adapter = makeAdapter(new Map([['a', 50]]));
+    const setFolderPlcSync = vi.fn(() => Promise.resolve());
+    const { addToast } = renderShare({
+      folders: [folder('f1')],
+      adapter,
+      setFolderPlcSync,
+    });
+    fireEvent.click(screen.getByText('open'));
+    expect(
+      screen.getByText('Shares the 2 items in this folder now.')
+    ).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      await Promise.resolve();
+    });
+    expect(adapter.share).toHaveBeenCalledWith(['b'], plc);
+    expect(adapter.update).not.toHaveBeenCalled();
+    expect(setFolderPlcSync).not.toHaveBeenCalled();
+    expect(addToast).toHaveBeenCalledWith(
+      'Shared 1 item with Grade 6 Math.',
+      'success'
+    );
+  });
+
+  it('Sync turns sync on and pushes newer edits', async () => {
+    const adapter = makeAdapter(new Map([['a', 5]]));
+    const setFolderPlcSync = vi.fn(() => Promise.resolve());
+    renderShare({ folders: [folder('f1')], adapter, setFolderPlcSync });
+    fireEvent.click(screen.getByText('open'));
+    fireEvent.click(screen.getByRole('radio', { name: 'Sync' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Share' }));
+      await Promise.resolve();
+    });
+    expect(adapter.share).toHaveBeenCalledWith(['b'], plc);
+    expect(adapter.update).toHaveBeenCalledWith(['a'], plc);
+    expect(setFolderPlcSync).toHaveBeenCalledWith('f1', [
+      expect.objectContaining({ plcId: 'p1' }),
+    ]);
+  });
+
+  it('shares items filed later in a synced folder', async () => {
+    vi.useFakeTimers();
+    const adapter = makeAdapter(new Map([['a', 50]]));
+    renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'p1', since: 1 }] })],
+      adapter,
+      setFolderPlcSync: vi.fn(() => Promise.resolve()),
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(adapter.share).toHaveBeenCalledWith(['b'], plc);
+  });
+
+  it('Stop syncing clears the PLC from the folder', async () => {
+    const setFolderPlcSync = vi.fn(() => Promise.resolve());
+    renderShare({
+      folders: [folder('f1', { plcSync: [{ plcId: 'p1', since: 1 }] })],
+      adapter: makeAdapter(
+        new Map([
+          ['a', 50],
+          ['b', 200],
+        ])
+      ),
+      setFolderPlcSync,
+    });
+    fireEvent.click(screen.getByText('open'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Stop syncing' }));
+      await Promise.resolve();
+    });
+    expect(setFolderPlcSync).toHaveBeenCalledWith('f1', []);
+  });
+});

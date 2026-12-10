@@ -116,6 +116,7 @@ const Preview: React.FC = () => {
           targeting,
           onTargetingChange: setTargeting,
           hasModifiedQuestions: true,
+          hasLevel2Questions: true,
           quizContext: {
             questions: [mc('q1', 3), mc('q2', 3), mc('q3', 1)],
             rubrics: [],

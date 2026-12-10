@@ -37,6 +37,7 @@ import {
   MonitorFilterBy,
   MonitorSortBy,
   isClaimedPaperRow,
+  monitorAttemptCount,
   orderRoster,
 } from './monitorUtils';
 import {
@@ -56,6 +57,7 @@ import {
   ToggleChip,
   type RosterMenuItem,
 } from './RosterParts';
+import { deleteAttemptMenuItem } from './deleteAttemptMenu';
 import {
   classPauses,
   resolveAttemptDeadline,
@@ -86,6 +88,8 @@ interface RosterListProps {
   onUnlockAttempt?: (key: string) => void;
   /** Reopens a turned-in attempt with its answers kept. */
   onReopen?: (key: string) => void;
+  /** Deletes one of a student's attempts; offered once a student has two. */
+  onDeleteAttempt?: (key: string, attempt: number, attempts: number) => void;
   /** Turns in a student's saved answers for them. */
   onSubmitForStudent?: (key: string) => void;
   /** Hands a claimed scanned row back to its PIN so another device can join. */
@@ -157,6 +161,7 @@ const RowMenu: React.FC<{
   onRemove?: (key: string) => void;
   onUnlockAttempt?: (key: string) => void;
   onReopen?: (key: string) => void;
+  onDeleteAttempt?: (key: string, attempt: number, attempts: number) => void;
   onSubmitForStudent?: (key: string) => void;
   onReleasePaperRow?: (key: string) => void;
   onUnlockResults?: (key: string) => void;
@@ -177,6 +182,7 @@ const RowMenu: React.FC<{
   onRemove,
   onUnlockAttempt,
   onReopen,
+  onDeleteAttempt,
   onSubmitForStudent,
   onReleasePaperRow,
   onUnlockResults,
@@ -290,6 +296,16 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-print-copy', 'quiz'),
       onClick: () => onPrintCopy(student.key),
     });
+  const attempts = monitorAttemptCount(r);
+  const deleteAttempt = onDeleteAttempt
+    ? deleteAttemptMenuItem(
+        attempts,
+        tourTypeAttr('quiz-monitor.student-delete-attempt', 'quiz'),
+        tourTypeAttr('quiz-monitor.student-delete-attempt-pick', 'quiz'),
+        (n) => onDeleteAttempt(student.key, n, attempts)
+      )
+    : null;
+  if (deleteAttempt) items.push(deleteAttempt);
   if (onRemove)
     items.push({
       label: 'Remove student',
@@ -325,6 +341,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onRemove,
   onUnlockAttempt,
   onReopen,
+  onDeleteAttempt,
   onSubmitForStudent,
   onReleasePaperRow,
   onUnlockResults,
@@ -762,6 +779,7 @@ export const RosterList: React.FC<RosterListProps> = ({
               onRemove={onRemove}
               onUnlockAttempt={onUnlockAttempt}
               onReopen={onReopen}
+              onDeleteAttempt={onDeleteAttempt}
               onSubmitForStudent={onSubmitForStudent}
               onReleasePaperRow={onReleasePaperRow}
               onUnlockResults={onUnlockResults}

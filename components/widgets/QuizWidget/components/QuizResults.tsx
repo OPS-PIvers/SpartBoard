@@ -155,6 +155,11 @@ import {
   ScoreDistributionBars,
 } from './results/ResultsHome';
 import { SegmentedToggle } from './results/SegmentedToggle';
+import {
+  readStudentView,
+  writeStudentView,
+  type StudentView,
+} from './results/studentViewPrefs';
 import { FinalScoreRow } from './results/FinalScoreRow';
 import { saveAttemptPolicy } from '@/hooks/gradebook/useGradebookColumnWrites';
 import {
@@ -296,6 +301,12 @@ import { readLmsLink, schoologyLinkedTargets } from '@/utils/gradebook/lmsPush';
 import { buildToolColumnGrades } from '@/utils/schoologyToolColumns';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
+import {
+  ModificationLevelBadge,
+  ModToggle,
+} from './results/ModificationLevelBadge';
+import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -489,40 +500,6 @@ const writeHideNames = (uid: string | undefined, on: boolean): void => {
     localStorage.setItem(`${HIDE_NAMES_KEY}.${uid ?? 'anon'}`, on ? '1' : '0');
   } catch {
     // Storage blocked: the toggle still works for this visit.
-  }
-};
-
-type StudentSort = 'score' | 'lastName';
-type ScoreDisplay = 'percent' | 'points';
-const STUDENT_VIEW_KEY = 'spartboard.quizResults.studentView';
-
-const readStudentView = (
-  uid: string | undefined
-): { sort: StudentSort; display: ScoreDisplay } => {
-  try {
-    const raw = localStorage.getItem(`${STUDENT_VIEW_KEY}.${uid ?? 'anon'}`);
-    const [sort, display] = (raw ?? '').split('|');
-    return {
-      sort: sort === 'lastName' ? 'lastName' : 'score',
-      display: display === 'points' ? 'points' : 'percent',
-    };
-  } catch {
-    return { sort: 'score', display: 'percent' };
-  }
-};
-
-const writeStudentView = (
-  uid: string | undefined,
-  sort: StudentSort,
-  display: ScoreDisplay
-): void => {
-  try {
-    localStorage.setItem(
-      `${STUDENT_VIEW_KEY}.${uid ?? 'anon'}`,
-      `${sort}|${display}`
-    );
-  } catch {
-    // Storage blocked: the choice still holds for this visit.
   }
 };
 
@@ -798,13 +775,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   const [studentView, setStudentView] = useState(() =>
     readStudentView(user?.uid)
   );
-  const changeStudentView = (next: {
-    sort: StudentSort;
-    display: ScoreDisplay;
-  }) => {
+  const changeStudentView = (next: StudentView) => {
     setStudentView(next);
-    writeStudentView(user?.uid, next.sort, next.display);
+    writeStudentView(user?.uid, next);
   };
+  const levelsOn = canAccessFeature(MODIFICATION_LEVELS_FEATURE);
   const selection = useStudentResultsSelection();
   // In-widget screen navigation, mirroring the live monitor's calm-default
   // shell: a summary home face with drill-down screens instead of tabs.
@@ -1644,7 +1619,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
         question,
         response.studentUid,
         overridesBySourcedId,
-        targetRefKeyByStudentUid
+        targetRefKeyByStudentUid,
+        response.modificationLevel
       ).rubric,
     [overridesBySourcedId, targetRefKeyByStudentUid]
   );
@@ -2978,6 +2954,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           )}
           {effectiveScreen === 'students' && (
             <StudentsScreen
+              levelsOn={levelsOn}
               rubricFor={printRubric}
               liveLogByKey={liveLogByKey}
               paperCopyBatchIds={paperCopyBatchIds}
@@ -4924,6 +4901,8 @@ const StudentsScreen: React.FC<{
   resultsTabWarningThreshold: number;
   addToast: (message: string, type?: import('@/types').Toast['type']) => void;
   fibGrading?: FibGradingContext | null;
+  /** Tag each student with the modified level they took. */
+  levelsOn?: boolean;
   studentResultsActions?: StudentResultsActions;
   onPrintStudents?: (responseKeys: string[]) => void;
   onReopenStudents?: (responseKeys: string[]) => Promise<boolean>;
@@ -4940,8 +4919,8 @@ const StudentsScreen: React.FC<{
   finalPctFor?: (r: QuizResponse) => number | null;
   /** Last-name-first key for the name sort. */
   sortNameFor: (response: QuizResponse) => string;
-  view: { sort: StudentSort; display: ScoreDisplay };
-  onViewChange: (view: { sort: StudentSort; display: ScoreDisplay }) => void;
+  view: StudentView;
+  onViewChange: (view: StudentView) => void;
   /** Teacher-only Live view actions per response key; absent without the flag. */
   liveLogByKey?: ReadonlyMap<string, QuizLiveLogEntry[]>;
   paperCopyBatchIds?: readonly string[];
@@ -4968,6 +4947,7 @@ const StudentsScreen: React.FC<{
   resultsTabWarningThreshold,
   addToast,
   fibGrading = null,
+  levelsOn = false,
   studentResultsActions,
   onPrintStudents,
   onReopenStudents,
@@ -4997,6 +4977,9 @@ const StudentsScreen: React.FC<{
   const resultsActions = selection ? studentResultsActions : undefined;
   const classVisibility = session?.scoreVisibility ?? 'none';
   const allKeys = responses.map((r) => getResponseDocKey(r) as string);
+  const hasLevels =
+    levelsOn &&
+    responses.some((r) => modificationLevelForResponse(r, fibGrading) > 0);
   const allSelected =
     allKeys.length > 0 &&
     allKeys.every((k) => selection?.selectedResponseKeys.has(k));
@@ -5106,9 +5089,16 @@ const StudentsScreen: React.FC<{
             </label>
           )}
           <div
-            className="ml-auto flex items-center"
+            className="ml-auto flex flex-wrap items-center justify-end"
             style={{ gap: 'min(8px, 2cqmin)' }}
           >
+            {hasLevels && (
+              <ModToggle
+                on={view.levels}
+                onChange={(levels) => onViewChange({ ...view, levels })}
+                anchor={tourTypeAttr('quiz-results.students-levels', 'quiz')}
+              />
+            )}
             <SegmentedToggle
               label="Sort students"
               value={view.sort}
@@ -5428,6 +5418,9 @@ const StudentsScreen: React.FC<{
                       </span>
                     ) : null;
                   })()}
+                  {levelsOn && view.levels && (
+                    <ModificationLevelBadge response={r} source={fibGrading} />
+                  )}
                   {servedVersionLabels(
                     session?.bankSlots,
                     r.servedQuestionIds
@@ -5648,12 +5641,7 @@ const StudentsScreen: React.FC<{
                             />
                           </span>
                         )}
-                        {/* Fresh responses now carry preSyncVersion: 0
-                         * so the server-side sync query
-                         * (`where('preSyncVersion', '==', 0)`) can find
-                         * untagged rows. The chip should only render once
-                         * a sync has actually tagged the response — i.e.
-                         * when the value is greater than zero. */}
+                        {/* Shown only once a sync tagged the response (preSyncVersion > 0). */}
                         {typeof r.preSyncVersion === 'number' &&
                           r.preSyncVersion > 0 && (
                             <span
@@ -5705,12 +5693,7 @@ const StudentsScreen: React.FC<{
                     className="flex items-center shrink-0"
                     style={{ gap: 'min(6px, 1.5cqmin)' }}
                   >
-                    {/* Unlock-results action — only when this student is
-                  currently locked out of viewing published results.
-                  Decrements `resultsTabWarnings` by 1 and clears the
-                  flag; one more tab-switch re-locks them (zero grace
-                  warnings post-unlock, matching QuizLiveMonitor's
-                  behavior). */}
+                    {/* Unlock results: only when this student is locked out of published results. */}
                     {canUnlockResults && (
                       <button
                         type="button"

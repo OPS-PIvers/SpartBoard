@@ -51,7 +51,7 @@ export const folderCollectionName = (widget: LibraryFolderWidget): string => {
  * ITEMS (quizzes, activities, sets, miniapps). Used by `moveItem` to update
  * the `folderId` field on an item's metadata doc.
  */
-const itemCollectionName = (widget: LibraryFolderWidget): string => {
+export const itemCollectionName = (widget: LibraryFolderWidget): string => {
   switch (widget) {
     case 'quiz':
       return 'quizzes';

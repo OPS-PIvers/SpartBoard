@@ -19,6 +19,7 @@
  *     the period from the classId via the roster.
  */
 
+import { servedLevelOf } from '@/utils/quizModificationLevels';
 import { Button } from '@/components/common/Button';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
@@ -2423,6 +2424,7 @@ export const ActiveQuiz: React.FC<{
   const quoteEditorRef = useRef<WrittenResponseEditorHandle | null>(null);
   // Speech to text (D15): any student whose override carries it, signed in or not.
   const speechToText = override?.speechToText === true && !watching;
+  const modificationLevel = servedLevelOf(myResponse, override);
   const dictationLangs = useMemo(
     () => dictationLanguages(override?.language),
     [override?.language]
@@ -2625,13 +2627,13 @@ export const ActiveQuiz: React.FC<{
       isStudentPaced
         ? applyHiddenOptions(
             applyStudentVersion(
-              applyModifiedWording(baseQuestion, override?.modifiedQuestions),
+              applyModifiedWording(baseQuestion, modificationLevel),
               override?.studentVersions
             ),
             override?.hiddenOptionIdsByQuestion
           )
         : baseQuestion,
-      override?.modifiedQuestions
+      modificationLevel
     );
     if (!answerOptionShuffleEnabled) return served;
     return shuffleQuestionForStudent(served, studentShuffleSeed);
@@ -2639,7 +2641,7 @@ export const ActiveQuiz: React.FC<{
     baseQuestion,
     isStudentPaced,
     override?.hiddenOptionIdsByQuestion,
-    override?.modifiedQuestions,
+    modificationLevel,
     override?.studentVersions,
     answerOptionShuffleEnabled,
     studentShuffleSeed,
@@ -2649,7 +2651,7 @@ export const ActiveQuiz: React.FC<{
     !!baseQuestion &&
     isStudentPaced &&
     applyStudentVersion(
-      applyModifiedWording(baseQuestion, override?.modifiedQuestions),
+      applyModifiedWording(baseQuestion, modificationLevel),
       override?.studentVersions
     ).text !== baseQuestion.text;
   // Live view (QUIZ_LIVE_VIEW.md D12): position is reported only while the teacher's stamp is ahead.
@@ -4500,13 +4502,10 @@ export const ActiveQuiz: React.FC<{
       orderedPublicQuestions.map((base) => {
         const q = applyModifiedRubric(
           applyStudentVersion(
-            applyModifiedWording(
-              base,
-              isStudentPaced && override?.modifiedQuestions
-            ),
+            applyModifiedWording(base, isStudentPaced ? modificationLevel : 0),
             isStudentPaced ? override?.studentVersions : undefined
           ),
-          override?.modifiedQuestions
+          modificationLevel
         );
         return applyLocalizedStrings(
           q,
@@ -6983,8 +6982,9 @@ export const PublishedScoreReview: React.FC<{
   // entirely when the quiz has no auto-graded questions at all. Restricted
   // to the served subset (M17 §3a-F) — an unmodified question the student
   // was never served must not count toward this denominator.
-  const modifiedOn =
-    session.sessionMode === 'student' && override?.modifiedQuestions === true;
+  const modificationLevel = servedLevelOf(myResponse, override);
+  const wordingLevel =
+    session.sessionMode === 'student' ? modificationLevel : 0;
   const publicQuestions = (
     drawIds
       ? orderServedQuestions(session.publicQuestions ?? [], drawIds)
@@ -7001,13 +7001,13 @@ export const PublishedScoreReview: React.FC<{
             pickedCalcKey && q.calcUnfilled
               ? fillCalcPublicQuestion(q.calcUnfilled, pickedCalcKey)
               : q,
-            modifiedOn
+            wordingLevel
           ),
           session.sessionMode === 'student'
             ? override?.studentVersions
             : undefined
         ),
-        override?.modifiedQuestions
+        modificationLevel
       ),
       revealedRubrics?.[q.id]
     )

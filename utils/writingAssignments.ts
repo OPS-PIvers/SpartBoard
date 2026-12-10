@@ -59,6 +59,7 @@ export function normalizeWritingAssignment(
   if (max !== undefined && validRange) next.maxWords = max;
   if (assignment.enforceWordLimit && (min !== undefined || max !== undefined))
     next.enforceWordLimit = true;
+  if (assignment.targets?.length) next.targets = assignment.targets;
   if (assignment.order !== undefined) next.order = assignment.order;
   if (assignment.archivedAt !== undefined)
     next.archivedAt = assignment.archivedAt;

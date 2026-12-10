@@ -115,6 +115,24 @@ describe('chooseModels', () => {
     ).toBe('gemini-3.5-transcribe');
   });
 
+  it('skips a model that cannot read the integration’s inputs', () => {
+    const cfg = config({
+      'speech-to-text-transcribe': 'claude-sonnet-5-5',
+      'video-activity': 'claude-sonnet-5-5',
+      'quiz-document-import': 'claude-sonnet-5-5',
+    });
+    for (const integration of [
+      'speech-to-text-transcribe',
+      'video-activity',
+    ] as const)
+      expect(chooseModels({ integration }, cfg)).toMatchObject({
+        fromTier: true,
+      });
+    expect(
+      chooseModels({ integration: 'quiz-document-import' }, cfg).model
+    ).toBe('claude-sonnet-5-5');
+  });
+
   it('uses the tier model when nothing is chosen for the integration', () => {
     expect(chooseModels({ integration: 'quiz' }, config())).toEqual({
       model: 'gemini-3.5-flash-lite',

@@ -1,6 +1,10 @@
 // Random-number questions: safe formula parsing, per-student number draws and tolerance grading. Mirrored in functions/src/quizCalculated.ts.
 
 import type { CalcSpec, CalcTolerance, CalcVariable } from '@/types';
+import {
+  calcForLevel,
+  type ServedModificationLevel,
+} from './quizModificationLevels';
 
 export type { CalcSpec, CalcTolerance, CalcVariable } from '@/types';
 
@@ -477,5 +481,20 @@ export function parseCalcSpec(raw: unknown): CalcSpec | undefined {
     ...(typeof r.modifiedAnswer === 'string' && r.modifiedAnswer.trim()
       ? { modifiedAnswer: r.modifiedAnswer.trim().slice(0, 40) }
       : {}),
+    ...(typeof r.level2Answer === 'string' && r.level2Answer.trim()
+      ? { level2Answer: r.level2Answer.trim().slice(0, 40) }
+      : {}),
   };
+}
+
+/** {@link withCalcValues} for a student at a modification level, reading that level's typed answer off a stored key. */
+export function withLevelCalcValues<
+  Q extends { id: string; type: string; calc?: CalcSpec },
+>(
+  q: Q,
+  responseKey: string | undefined,
+  level: ServedModificationLevel
+): Q & { calcValues?: Record<string, number> } {
+  const levelled = q.calc ? { ...q, calc: calcForLevel(q.calc, level) } : q;
+  return withCalcValues(levelled, responseKey, level > 0);
 }

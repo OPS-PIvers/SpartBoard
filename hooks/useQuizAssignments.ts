@@ -206,7 +206,7 @@ import {
   revealedRubricsFor,
   publishScoreFields,
   selectQuestionTranslations,
-  servedModified,
+  servedModificationLevel,
   withCalcRevealed,
   type QuizTranslationsByLocale,
   type ResponseGradingContext,
@@ -3134,7 +3134,7 @@ export const useQuizAssignments = (
             ctx.questionsById.values(),
             responseKey,
             data,
-            servedModified(ctx, data.studentUid)
+            servedModificationLevel(ctx, data)
           ),
           graded.servedIds
         );
@@ -3149,7 +3149,7 @@ export const useQuizAssignments = (
         const rubricsForStudent = limitKeyToServed(
           revealedRubricsFor(
             revealedRubrics,
-            servedModified(ctx, data.studentUid)
+            servedModificationLevel(ctx, data)
           ),
           graded.servedIds
         );
@@ -3369,11 +3369,11 @@ export const useQuizAssignments = (
                   ctx.questionsById.values(),
                   responseKey,
                   cleared,
-                  servedModified(ctx, cleared.studentUid)
+                  servedModificationLevel(ctx, cleared)
                 ),
                 rubrics: revealedRubricsFor(
                   opts.rubrics,
-                  servedModified(ctx, cleared.studentUid)
+                  servedModificationLevel(ctx, cleared)
                 ),
               }
             ),

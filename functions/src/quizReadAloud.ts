@@ -201,6 +201,7 @@ interface SessionQuestion {
   orderingItems?: unknown;
   stimulusIds?: unknown;
   modifiedStimulusIds?: unknown;
+  modifiedLevel2?: unknown;
   placeholder?: unknown;
   rubricSnapshot?: unknown;
   localized?: unknown;
@@ -1398,7 +1399,8 @@ async function synthesizeForStudentView(
     const sid = request.part.stimulusId;
     if (
       !strings(question.stimulusIds).includes(sid) &&
-      !strings(question.modifiedStimulusIds).includes(sid)
+      !strings(question.modifiedStimulusIds).includes(sid) &&
+      !level2StimulusIds(question).includes(sid)
     )
       throw new HttpsError(
         'invalid-argument',
@@ -1659,7 +1661,8 @@ export async function synthesizeQuizAudio(
     // A modified student hears the modified version's stimuli.
     if (
       !strings(question.stimulusIds).includes(sid) &&
-      !strings(question.modifiedStimulusIds).includes(sid)
+      !strings(question.modifiedStimulusIds).includes(sid) &&
+      !level2StimulusIds(question).includes(sid)
     )
       throw new HttpsError(
         'invalid-argument',
@@ -1877,5 +1880,13 @@ export const synthesizeQuizAudioV1 = onCall(
 function claimClassIds(raw: unknown): string[] {
   return Array.isArray(raw)
     ? raw.filter((c): c is string => typeof c === 'string' && c.length > 0)
+    : [];
+}
+
+/** Level 2's own stimuli, which a Level 2 student hears. */
+function level2StimulusIds(question: SessionQuestion): string[] {
+  const level2 = question.modifiedLevel2;
+  return typeof level2 === 'object' && level2 !== null
+    ? strings((level2 as { stimulusIds?: unknown }).stimulusIds)
     : [];
 }

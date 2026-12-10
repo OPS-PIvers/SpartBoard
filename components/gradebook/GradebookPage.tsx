@@ -67,7 +67,7 @@ export const GradebookShell: React.FC<{
             options={(
               [
                 ['grid', 'Grades'],
-                ['analysis', 'Data analysis'],
+                ['analysis', 'Analysis'],
               ] as const
             ).map(([id, label]) => ({
               value: id,

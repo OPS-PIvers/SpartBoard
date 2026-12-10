@@ -165,10 +165,11 @@ export interface UseQuizResult {
   ) => Promise<string>;
   /** Import a shared quiz into the current user's library */
   /** `saveBank` stores the banks a shared bank-draw quiz carries; without it the slots stay unresolved. */
+  /** Resolves to the new quiz's id. */
   importSharedQuiz: (
     shareId: string,
     saveBank?: (bank: QuestionBankData) => Promise<unknown>
-  ) => Promise<void>;
+  ) => Promise<string>;
   /**
    * Pull the latest canonical content for a synced quiz into the local
    * Drive file. Used by the "Sync available" pill on the library card.
@@ -1012,7 +1013,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
     async (
       shareId: string,
       saveBank?: (bank: QuestionBankData) => Promise<unknown>
-    ): Promise<void> => {
+    ): Promise<string> => {
       if (!userId) throw new Error('Not authenticated');
       const snap = await getDoc(doc(db, 'shared_quizzes', shareId));
       if (!snap.exists()) throw new Error('Shared quiz not found');
@@ -1031,7 +1032,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
         createdAt: Date.now(),
         updatedAt: Date.now(),
       };
-      await saveQuiz(newQuiz);
+      return (await saveQuiz(newQuiz)).id;
     },
     [userId, saveQuiz]
   );

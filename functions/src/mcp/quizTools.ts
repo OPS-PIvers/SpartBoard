@@ -159,6 +159,22 @@ const questionSchema = z.object({
     .describe('free_response hint text.'),
   min_words: z.number().int().min(0).max(5000).optional(),
   max_words: z.number().int().min(1).max(5000).optional(),
+  modified_text: z
+    .string()
+    .max(5000)
+    .nullable()
+    .optional()
+    .describe(
+      'Level 1 modified wording: the same question in simpler words for students the teacher gives modified questions. Same answer key. null clears it; omit to keep it. Changing text or type clears it unless you send a new one.'
+    ),
+  level2_text: z
+    .string()
+    .max(5000)
+    .nullable()
+    .optional()
+    .describe(
+      'Level 2 modified wording, for students with more significant needs; without it they get the Level 1 wording. Same answer key. null clears it; omit to keep it.'
+    ),
   rubric_id: z
     .string()
     .min(1)
@@ -374,12 +390,38 @@ async function withOrderLockGate(
   });
 }
 
+/** Server twin of the editor's canAccessFeature('modification-levels'): without it Level 2 wording is dropped. */
+async function withLevelsGate(
+  ctx: ToolContext,
+  inputs: FriendlyQuestion[]
+): Promise<FriendlyQuestion[]> {
+  if (!inputs.some((q) => q.level2_text !== undefined)) return inputs;
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  if (
+    await isGlobalFeatureGranted(
+      ctx.db,
+      'modification-levels',
+      ctx.email,
+      ctx.uid
+    )
+  )
+    return inputs;
+  return inputs.map((q) => {
+    const rest = { ...q };
+    delete rest.level2_text;
+    return rest;
+  });
+}
+
 async function buildQuestions(
   ctx: ToolContext,
   rawInputs: FriendlyQuestion[],
   previous: StoredQuestion[]
 ): Promise<StoredQuestion[]> {
-  const inputs = await withOrderLockGate(ctx, rawInputs, previous);
+  const inputs = await withLevelsGate(
+    ctx,
+    await withOrderLockGate(ctx, rawInputs, previous)
+  );
   const byId = new Map(previous.map((q) => [q.id, q]));
   const used = new Set<string>();
   const applyTargets = await prepareTargets(

@@ -273,6 +273,7 @@ export {
 export { scoreQuizOnSubmitV1 } from './quizScoreOnSubmit';
 export { getMyQuizAttemptsV1 } from './getMyQuizAttempts';
 export { getMyPreviousAnswersV1 } from './getMyPreviousAnswers';
+export { deleteQuizAttemptV1 } from './deleteQuizAttempt';
 
 // ── Review self-paced game (server-graded per answer; QUIZ_REVIEW_SPLIT.md D31) ─
 export { checkQuizGameAnswerV1 } from './checkQuizGameAnswer';
@@ -342,6 +343,8 @@ export { groupReminderEmails } from './groupReminderEmails';
 export {
   markPlcAssessmentDirtyOnSession,
   markPlcAssessmentDirtyOnResponse,
+  markPlcAssessmentDirtyOnVideoSession,
+  markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnFlashcardSession,
   markPlcAssessmentDirtyOnFlashcardProgress,
   markPlcAssessmentDirtyOnFlashcardSet,

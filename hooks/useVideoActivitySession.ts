@@ -150,9 +150,8 @@ export interface UseVideoActivitySessionTeacherResult {
    *
    * - `classIds`: ClassLink `sourcedId`s drawn from the selected rosters'
    *   `classlinkClassId` metadata. Drives the student SSO gate
-   *   (`passesStudentClassGate` in firestore.rules). `classIds[0]` is also
-   *   mirrored onto the session's legacy `classId` field so pre-Phase-5A
-   *   rules keep working.
+   *   (`passesStudentClassGateList` in firestore.rules). `classIds[0]` is also
+   *   mirrored onto the session's legacy `classId` field for older readers.
    * - `periodNames`: roster names (de-duped) used for the student app's
    *   post-PIN period picker.
    * - `rosterIds`: written onto the session doc for reverse lookup.

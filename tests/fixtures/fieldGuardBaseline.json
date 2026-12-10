@@ -178,7 +178,7 @@
     "components/widgets/QuizWidget/components/AlternateAnswersEditor.tsx": 1,
     "components/widgets/QuizWidget/components/AnnotatedResponseView.tsx": 1,
     "components/widgets/QuizWidget/components/AnswerImageControl.tsx": 1,
-    "components/widgets/QuizWidget/components/CalcQuestionFields.tsx": 2,
+    "components/widgets/QuizWidget/components/CalcQuestionFields.tsx": 1,
     "components/widgets/QuizWidget/components/CartridgeBankImportModal.tsx": 1,
     "components/widgets/QuizWidget/components/ChoiceOptionsEditor.tsx": 2,
     "components/widgets/QuizWidget/components/DraftNumberInput.tsx": 1,

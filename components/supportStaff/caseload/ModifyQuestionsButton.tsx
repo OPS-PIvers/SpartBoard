@@ -15,6 +15,7 @@ import {
   type CaseloadStudent,
   type StudentVersionQuestions,
 } from '@/utils/supportStaff/caseload';
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 
 const OpenDialog: React.FC<{
   quiz: StudentVersionQuestions;
@@ -23,6 +24,7 @@ const OpenDialog: React.FC<{
   classlinkClassId: string;
   calls: StudentVersionCalls;
   myEmail: string;
+  levelsOn: boolean;
   onClose: () => void;
 }> = ({
   quiz,
@@ -31,6 +33,7 @@ const OpenDialog: React.FC<{
   classlinkClassId,
   calls,
   myEmail,
+  levelsOn,
   onClose,
 }) => {
   const scope = useMemo(
@@ -39,7 +42,12 @@ const OpenDialog: React.FC<{
   );
   const api = useStudentVersions(scope, calls);
   const questions = useMemo(
-    () => quiz.questions.map((q) => ({ id: q.id, label: q.text })),
+    () =>
+      quiz.questions.map((q) => ({
+        id: q.id,
+        label: q.text,
+        levelText: q.levelText,
+      })),
     [quiz.questions]
   );
   return (
@@ -52,6 +60,7 @@ const OpenDialog: React.FC<{
       questions={questions}
       myEmail={myEmail}
       canRemoveAny={false}
+      level={levelsOn ? (quiz.level ?? 0) : 0}
     />
   );
 };
@@ -65,7 +74,7 @@ export const ModifyQuestionsButton: React.FC<{
   source: CaseloadSource;
   index: number;
 }> = ({ student, teacherUid, classlinkClassId, sessionId, source, index }) => {
-  const { user } = useAuth();
+  const { user, canAccessFeature } = useAuth();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const [quiz, setQuiz] = useState<StudentVersionQuestions | null>(null);
@@ -78,7 +87,14 @@ export const ModifyQuestionsButton: React.FC<{
     setLoading(true);
     setFailed(false);
     try {
-      setQuiz(await loadQuestions({ teacherUid, classlinkClassId, sessionId }));
+      setQuiz(
+        await loadQuestions({
+          teacherUid,
+          classlinkClassId,
+          sessionId,
+          studentSourcedId: student.sourcedId,
+        })
+      );
     } catch (err) {
       console.warn('[ModifyQuestionsButton] questions failed', err);
       setFailed(true);
@@ -117,6 +133,7 @@ export const ModifyQuestionsButton: React.FC<{
           classlinkClassId={classlinkClassId}
           calls={calls}
           myEmail={(user?.email ?? '').toLowerCase()}
+          levelsOn={canAccessFeature(MODIFICATION_LEVELS_FEATURE)}
           onClose={() => setQuiz(null)}
         />
       )}

@@ -4019,6 +4019,7 @@ describe('index barrel — deployed export set', () => {
     'scoreQuizOnSubmitV1',
     'getMyQuizAttemptsV1',
     'getMyPreviousAnswersV1',
+    'deleteQuizAttemptV1',
     // Review self-paced game
     'checkQuizGameAnswerV1',
     // Bank-slot quiz draws
@@ -4077,6 +4078,8 @@ describe('index barrel — deployed export set', () => {
     // PLC analytics rollup + migration + discovery mirror
     'markPlcAssessmentDirtyOnSession',
     'markPlcAssessmentDirtyOnResponse',
+    'markPlcAssessmentDirtyOnVideoSession',
+    'markPlcAssessmentDirtyOnVideoResponse',
     'markPlcAssessmentDirtyOnFlashcardSession',
     'markPlcAssessmentDirtyOnFlashcardProgress',
     'markPlcAssessmentDirtyOnFlashcardSet',

@@ -131,6 +131,16 @@ export function withPaperBlankStimuli<
                 ),
               }
             : {}),
+          ...(raw.modifiedLevel2?.stimulusIds
+            ? {
+                modifiedLevel2: {
+                  ...raw.modifiedLevel2,
+                  stimulusIds: raw.modifiedLevel2.stimulusIds.filter(
+                    (id) => !isBankId(id)
+                  ),
+                },
+              }
+            : {}),
         }
       : raw;
     if (q.type !== 'FIB') return q;
@@ -157,6 +167,14 @@ export function withPaperBlankStimuli<
       stimulusIds: [...(q.stimulusIds ?? []), ...ids],
       ...(q.modifiedStimulusIds
         ? { modifiedStimulusIds: [...q.modifiedStimulusIds, ...ids] }
+        : {}),
+      ...(q.modifiedLevel2?.stimulusIds
+        ? {
+            modifiedLevel2: {
+              ...q.modifiedLevel2,
+              stimulusIds: [...q.modifiedLevel2.stimulusIds, ...ids],
+            },
+          }
         : {}),
     };
   });

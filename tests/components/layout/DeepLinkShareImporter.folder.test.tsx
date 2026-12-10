@@ -1,0 +1,201 @@
+// DeepLinkShareImporter: the /share/folder/{id} folder link import path.
+
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, waitFor, screen, fireEvent } from '@testing-library/react';
+
+const addToast = vi.fn();
+const clearPendingLibraryShare = vi.fn();
+const importSharedMiniApp = vi.fn();
+const addWidget = vi.fn();
+
+const readFolderLink = vi.fn();
+const importFolderLink = vi.fn();
+const importSharedQuiz = vi.fn();
+
+let pendingLibraryShare: { kind: 'folder'; shareId: string } | null = {
+  kind: 'folder',
+  shareId: 'folder-abc',
+};
+
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({
+    user: { uid: 'uid-1' },
+    orgId: 'orono',
+  }),
+}));
+
+vi.mock('@/context/useDashboard', () => ({
+  useDashboard: () => ({
+    activeDashboard: { id: 'd1', widgets: [] },
+    addWidget,
+    updateWidget: vi.fn(),
+    bringToFront: vi.fn(),
+    addToast,
+    setPendingAssignmentSetup: vi.fn(),
+    pendingLibraryShare,
+    clearPendingLibraryShare,
+  }),
+}));
+
+vi.mock('@/hooks/useRubrics', () => ({
+  useRubrics: () => ({ importSharedRubric: vi.fn() }),
+}));
+
+vi.mock('@/utils/miniAppShare', () => ({
+  SHARED_MINI_APPS_COLLECTION: 'shared_mini_apps',
+  importSharedMiniApp: (...args: unknown[]): unknown =>
+    importSharedMiniApp(...args) as unknown,
+}));
+
+vi.mock('@/hooks/useQuiz', () => ({
+  useQuiz: () => ({
+    importSharedQuiz,
+    saveQuiz: vi.fn(),
+    deleteQuiz: vi.fn(),
+    attachSyncLinkage: vi.fn(),
+  }),
+}));
+
+vi.mock('@/hooks/useQuizAssignments', () => ({
+  useQuizAssignments: () => ({
+    importSharedAssignment: vi.fn(),
+    peekSharedAssignment: vi.fn(),
+  }),
+}));
+
+vi.mock('@/hooks/useVideoActivity', () => ({
+  useVideoActivity: () => ({
+    saveActivity: vi.fn(),
+    attachSyncLinkage: vi.fn(),
+  }),
+}));
+
+vi.mock('@/hooks/useVideoActivityAssignments', () => ({
+  useVideoActivityAssignments: () => ({ importSharedAssignment: vi.fn() }),
+}));
+
+vi.mock('@/hooks/useQuestionBanks', () => ({
+  useQuestionBanks: () => ({ saveBank: vi.fn() }),
+}));
+
+vi.mock('@/utils/shareImportPeek', () => ({
+  peekShareHeader: () =>
+    Promise.resolve({ title: 'Cells', originalAuthor: 'attacker-uid' }),
+  lookupOrgSharer: (orgId: string, uid: string) =>
+    Promise.resolve(
+      orgId === 'orono' && uid === 'attacker-uid'
+        ? { name: 'Sam Rivera', email: 'sam@orono.k12.mn.us' }
+        : null
+    ),
+  describeSharer: (
+    _uid: string,
+    _me: string,
+    _plcs: unknown,
+    org: { name: string } | null
+  ) => (org ? org.name : 'Someone outside your organization'),
+}));
+
+vi.mock('@/hooks/usePlcs', () => ({
+  usePlcs: () => ({ plcs: [], loading: false }),
+}));
+
+vi.mock('@/components/common/library/folderLink', () => ({
+  SHARED_FOLDERS_COLLECTION: 'shared_folders',
+  readFolderLink: (...args: unknown[]): unknown =>
+    readFolderLink(...args) as unknown,
+  importFolderLink: (...args: unknown[]): unknown =>
+    importFolderLink(...args) as unknown,
+}));
+
+import { DeepLinkShareImporter } from '@/components/layout/DeepLinkShareImporter';
+
+const shared = (library: 'quiz' | 'miniApp') => ({
+  library,
+  title: 'Unit 3',
+  folders: [{ id: 'f1', name: 'Unit 3', parentId: null }],
+  items: [{ shareId: 's1', folderId: 'f1', title: 'Cells' }],
+  originalAuthor: 'attacker-uid',
+  sharedAt: 1,
+});
+
+describe('DeepLinkShareImporter: folder link', () => {
+  beforeEach(() => {
+    addToast.mockReset();
+    addWidget.mockReset();
+    clearPendingLibraryShare.mockReset();
+    readFolderLink.mockReset();
+    importFolderLink.mockReset();
+    importSharedQuiz.mockReset();
+    importSharedMiniApp.mockReset();
+    pendingLibraryShare = { kind: 'folder', shareId: 'folder-abc' };
+  });
+
+  it('imports a quiz folder only after the teacher confirms', async () => {
+    readFolderLink.mockResolvedValue(shared('quiz'));
+    importSharedQuiz.mockResolvedValue('new-quiz');
+    importFolderLink.mockImplementation(
+      async (
+        _uid: string,
+        _shared: unknown,
+        importOne: (id: string) => Promise<string>
+      ) => {
+        expect(await importOne('s1')).toBe('new-quiz');
+        return { added: 1, failed: [] };
+      }
+    );
+    render(<DeepLinkShareImporter />);
+
+    await screen.findByText('Sam Rivera');
+    expect(screen.getByText('Import shared folder?')).toBeTruthy();
+    expect(readFolderLink).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }));
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        '"Unit 3" was added to your library with 1 item.',
+        'success'
+      )
+    );
+    expect(readFolderLink).toHaveBeenCalledWith('folder-abc');
+    expect(importSharedQuiz).toHaveBeenCalledWith('s1', expect.anything());
+  });
+
+  it('imports mini apps through the mini app import and names the skipped ones', async () => {
+    readFolderLink.mockResolvedValue(shared('miniApp'));
+    importSharedMiniApp.mockResolvedValue({ id: 'app-1', title: 'Cells' });
+    importFolderLink.mockImplementation(
+      async (
+        _uid: string,
+        _shared: unknown,
+        importOne: (id: string) => Promise<string>
+      ) => {
+        expect(await importOne('s1')).toBe('app-1');
+        return { added: 1, failed: ['Atoms'] };
+      }
+    );
+    render(<DeepLinkShareImporter />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        '"Unit 3" was added with 1 of 2 items. Could not add Atoms.',
+        'warning'
+      )
+    );
+    expect(importSharedMiniApp).toHaveBeenCalledWith('uid-1', 's1');
+    expect(addWidget).toHaveBeenCalledWith('miniApp');
+  });
+
+  it('toasts a failure when the link cannot be read', async () => {
+    readFolderLink.mockRejectedValue(new Error('Shared folder not found.'));
+    render(<DeepLinkShareImporter />);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Import' }));
+    await waitFor(() =>
+      expect(addToast).toHaveBeenCalledWith(
+        'Failed to import shared folder: Shared folder not found.',
+        'error'
+      )
+    );
+    expect(importFolderLink).not.toHaveBeenCalled();
+  });
+});

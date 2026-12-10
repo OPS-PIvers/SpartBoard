@@ -11,13 +11,13 @@ import {
   ScoreTrendChart,
   bandFor,
   bandRanges,
-} from '@/components/gradebook/charts';
+} from '@/components/analysis/charts';
 import { flagChipClasses, formatScore } from '@/utils/gradebook/gradebookModel';
 import { buildGradebookPath } from '@/utils/gradebookPath';
 import { spaNavigate } from '@/utils/plcPath';
-import type { AnalysisTarget } from '@/utils/gradebook/gradebookAnalysis';
-import type { GradebookInsight } from '@/utils/gradebook/gradebookInsights';
-import { InsightList } from '@/components/gradebook/analysis/InsightList';
+import type { AnalysisTarget } from '@/utils/analysis/analysisData';
+import type { GradebookInsight } from '@/utils/analysis/insights';
+import { InsightList } from '@/components/analysis/InsightList';
 import type {
   ProficiencyMethod,
   ProficiencyScale,

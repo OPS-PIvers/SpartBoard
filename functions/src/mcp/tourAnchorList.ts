@@ -8114,6 +8114,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-mods.modification-level",
+    "label": "Modified questions Off, Level 1 or Level 2 choice for a modification group",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": [
+          "assign-step.modifications"
+        ],
+        "reveal": "assign-step.modifications"
+      }
+    ]
+  },
+  {
     "id": "assign-mods.supports-add",
     "label": "Add support button for a modification group",
     "scope": "board",
@@ -10058,6 +10074,129 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-editor.modified-level",
+    "label": "Level 1 or Level 2 switch in the Quiz editor modified version",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.calc-level2-answer",
+    "label": "Level 2 answer box for a random-number question in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.level2-rubric-attach",
+    "label": "Attach button for the Level 2 modified rubric in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.level2-rubric-edit",
+    "label": "Edit button for the Level 2 modified rubric in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.level2-rubric-detach",
+    "label": "Detach button for the Level 2 modified rubric in the Quiz editor",
+    "scope": "widget type",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-editor.modified-level2-write",
+    "label": "Write Level 2 button in the Quiz editor modified version",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.editor",
+        "kind": "editor",
+        "path": [
+          "library-shell.new:quiz",
+          "library-shell.new-menu-item:quiz#item-1"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-editor.dok",
     "label": "DOK level select beside Learning targets in the Quiz editor",
     "scope": "widget type",
@@ -10704,9 +10843,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Modified rubric: Attach in the Quiz editor",
     "scope": "widget type",
     "panel": true,
-    "keys": [
-      "quiz"
-    ],
     "routes": [
       {
         "surface": "quiz.editor",
@@ -10726,9 +10862,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "Modified rubric: Edit in the Quiz editor",
     "scope": "widget type",
     "panel": true,
-    "keys": [
-      "quiz"
-    ],
     "routes": [
       {
         "surface": "quiz.editor",
@@ -10749,9 +10882,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "destructive": true,
-    "keys": [
-      "quiz"
-    ],
     "routes": [
       {
         "surface": "quiz.editor",
@@ -18984,6 +19114,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-results.students-levels",
+    "label": "Mod button (level tags) in Quiz results Students",
+    "scope": "widget type",
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.results",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-results.drill-students:quiz"
+        ],
+        "reveal": "quiz-results.drill-students:quiz",
+        "needs": [
+          "library-item",
+          "student-data",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-results.student-delete-confirm",
     "label": "Yes button in the delete submission confirm in Quiz results",
     "scope": "widget type",
@@ -22907,6 +23062,61 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-monitor.student-delete-attempt",
+    "label": "Delete attempt row in the Quiz monitor student menu; opens the attempts side menu",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-monitor.roster-row-actions:quiz"
+        ],
+        "reveal": "quiz-monitor.roster-row-actions:quiz",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-monitor.student-delete-attempt-pick",
+    "label": "One attempt in the Delete attempt side menu of the Quiz monitor",
+    "scope": "widget type",
+    "panel": true,
+    "destructive": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-monitor.roster-row-actions:quiz",
+          "quiz-monitor.student-delete-attempt:quiz"
+        ],
+        "reveal": "quiz-monitor.student-delete-attempt:quiz",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-monitor.student-remove",
     "label": "Remove student item in the Quiz monitor student menu",
     "scope": "widget type",
@@ -24086,6 +24296,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "quiz.select-mode"
         ],
         "reveal": "quiz.select-mode",
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-banks.bulk-share-plc",
+    "label": "Share with PLC button in the Quiz banks bulk action bar",
+    "scope": "widget type",
+    "panel": true,
+    "persists": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.banks",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#banks",
+          "quiz-banks.select-mode:quiz"
+        ],
+        "reveal": "quiz-banks.select-mode:quiz",
         "needs": [
           "widget-on-stage"
         ]
@@ -26688,45 +26922,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "widgets.random.settings",
         "kind": "settings-drawer",
         "widget_type": "random",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "widget-settings.need-do-put-then.link-materials",
-    "label": "Use the Materials widget button in Need Do Put Then settings",
-    "scope": "widget",
-    "panel": true,
-    "persists": true,
-    "routes": [
-      {
-        "surface": "widgets.need-do-put-then.settings",
-        "kind": "settings-drawer",
-        "widget_type": "need-do-put-then",
-        "path": [
-          "widget.settings-opener"
-        ],
-        "needs": [
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "widget-settings.need-do-put-then.materials-connection",
-    "label": "Edit connection button where Need Do Put Then items come from Materials",
-    "scope": "widget",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "widgets.need-do-put-then.settings",
-        "kind": "settings-drawer",
-        "widget_type": "need-do-put-then",
         "path": [
           "widget.settings-opener"
         ],
@@ -32785,6 +32980,47 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "plc-share.submit",
     "label": "Submit button in the PLC share dialog",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "plc.share-target",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "plc-share.folder-copy",
+    "label": "Copy option when sharing a folder with a PLC",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "plc.share-target",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "plc-share.folder-sync",
+    "label": "Sync option when sharing a folder with a PLC",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "plc.share-target",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "plc-share.stop-sync",
+    "label": "Stop syncing button in the PLC share dialog",
     "scope": "board",
     "panel": true,
     "persists": true,
@@ -67858,6 +68094,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "sidebar.analysis",
+    "label": "Analysis item in the menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": [
+          "sidebar.open-menu"
+        ],
+        "reveal": "sidebar.open-menu"
+      }
+    ]
+  },
+  {
     "id": "sidebar.caseload",
     "label": "Caseload item in the menu",
     "scope": "board",
@@ -70834,6 +71086,40 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "library.shell",
         "kind": "shared",
         "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.folder-menu-share-plc",
+    "label": "Share with PLC item in the library folder menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.folder-menu"
+        ],
+        "reveal": "library-shell.folder-menu"
+      }
+    ]
+  },
+  {
+    "id": "library-shell.folder-menu-copy-link",
+    "label": "Copy folder link item in the library folder menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.folder-menu"
+        ],
+        "reveal": "library-shell.folder-menu"
       }
     ]
   },
@@ -79701,7 +79987,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.tabs",
-    "label": "Grades and Data analysis tabs in the gradebook header",
+    "label": "Grades and Analysis tabs in the gradebook header",
     "scope": "board",
     "routes": [
       {
@@ -83162,98 +83448,361 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "gradebook.settings.proficiency-analysis",
+    "label": "Change in Analysis button in the gradebook settings window",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "guidedLearning.gradebook.settings",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.gradebook",
+          "gradebook.settings"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency",
+    "label": "Proficiency button on the Analysis page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency-close",
+    "label": "Close button in the Analysis proficiency window",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency-scale",
+    "label": "Scale dropdown in the Analysis proficiency window",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.proficiency-method",
+    "label": "Combine evidence dropdown in the Analysis proficiency window",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-class",
+    "label": "Class dropdown on the Analysis page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-assignments",
+    "label": "Assignments picker in the Analysis filters",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-assignments-search",
+    "label": "Search box in the Analysis assignments picker",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "analysis.filter-assignments"
+        ],
+        "reveal": "analysis.filter-assignments",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-assignment",
+    "label": "Assignment option in the Analysis assignments picker",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "analysis-filter-assignment",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "analysis.filter-assignments"
+        ],
+        "reveal": "analysis.filter-assignments",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gradebook.analysis.filter-group",
+    "label": "Students and Student teams picker in the Analysis filters",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-students-search",
+    "label": "Search box in the Analysis students picker",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "gradebook.analysis.filter-group"
+        ],
+        "reveal": "gradebook.analysis.filter-group",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-student",
+    "label": "Student or Student team option in the Analysis students picker",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "analysis-filter-student",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "gradebook.analysis.filter-group"
+        ],
+        "reveal": "gradebook.analysis.filter-group",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gradebook.analysis.filter-target",
+    "label": "Learning target dropdown in the Analysis filters",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gradebook.analysis.filter-activity-type",
+    "label": "Activity type dropdown in the Analysis filters",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-period",
+    "label": "Grading period dropdown in the Analysis filters",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-from",
+    "label": "From date in the Analysis filters",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.filter-to",
+    "label": "To date in the Analysis filters",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "gradebook.analysis.filters",
-    "label": "Filters button on the Data analysis tab",
+    "label": "More filters button in the Analysis filters",
     "scope": "board",
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
-        ],
-        "needs": [
-          "class",
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gradebook.analysis.clear-filters",
-    "label": "Clear button for filters on the Data analysis tab",
-    "scope": "board",
-    "destructive": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
-        ],
-        "needs": [
-          "class",
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gradebook.analysis.compare",
-    "label": "Compare classes switch on the Data analysis tab",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
-        ],
-        "needs": [
-          "class",
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gradebook.analysis.compare-class",
-    "label": "Class to compare dropdown on the Data analysis tab",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
-        ],
-        "needs": [
-          "class",
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gradebook.analysis.compare-link",
-    "label": "Compare with class link on the Data analysis tab",
-    "scope": "board",
-    "routes": [
-      {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
+          "sidebar.analysis"
         ],
         "needs": [
           "class",
@@ -83264,86 +83813,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.analysis.filter-category",
-    "label": "Category dropdown in the Data analysis filters",
+    "label": "Category dropdown in the Analysis More filters menu",
     "scope": "board",
     "panel": true,
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis",
-          "gradebook.analysis.filters"
-        ],
-        "reveal": "gradebook.analysis.filters",
-        "needs": [
-          "class",
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gradebook.analysis.filter-activity-type",
-    "label": "Activity type dropdown in the Data analysis filters",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis",
-          "gradebook.analysis.filters"
-        ],
-        "reveal": "gradebook.analysis.filters",
-        "needs": [
-          "class",
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gradebook.analysis.filter-target",
-    "label": "Learning target dropdown in the Data analysis filters",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis",
-          "gradebook.analysis.filters"
-        ],
-        "reveal": "gradebook.analysis.filters",
-        "needs": [
-          "class",
-          "student-data"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "gradebook.analysis.filter-group",
-    "label": "Roster group dropdown in the Data analysis filters",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
-        "path": [
-          "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis",
+          "sidebar.analysis",
           "gradebook.analysis.filters"
         ],
         "reveal": "gradebook.analysis.filters",
@@ -83356,17 +83835,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.analysis.filter-flag",
-    "label": "Flag dropdown in the Data analysis filters",
+    "label": "Flag dropdown in the Analysis More filters menu",
     "scope": "board",
     "panel": true,
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis",
+          "sidebar.analysis",
           "gradebook.analysis.filters"
         ],
         "reveal": "gradebook.analysis.filters",
@@ -83379,20 +83857,157 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.analysis.filter-accommodations",
-    "label": "Accommodations dropdown in the Data analysis filters",
+    "label": "Accommodations dropdown in the Analysis More filters menu",
     "scope": "board",
     "panel": true,
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis",
+          "sidebar.analysis",
           "gradebook.analysis.filters"
         ],
         "reveal": "gradebook.analysis.filters",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gradebook.analysis.clear-filters",
+    "label": "Clear button for the Analysis filters",
+    "scope": "board",
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gradebook.analysis.compare",
+    "label": "Compare classes switch in Analysis",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gradebook.analysis.compare-class",
+    "label": "Class to compare dropdown in Analysis",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gradebook.analysis.compare-link",
+    "label": "Compare with class link in Analysis",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.customize",
+    "label": "Customize cards button in Analysis",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.card-move",
+    "label": "Move up or down button on an Analysis card",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "analysis.customize"
+        ],
+        "reveal": "analysis.customize",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.card-hide",
+    "label": "Show or Hide button on an Analysis card",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "analysis.customize"
+        ],
+        "reveal": "analysis.customize",
         "needs": [
           "class",
           "student-data"
@@ -83406,12 +84021,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
+          "sidebar.analysis"
         ],
         "needs": [
           "class",
@@ -83426,12 +84040,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "board",
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.close",
+    "label": "Back button in the Analysis page header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
         ],
         "needs": [
           "class",
@@ -83442,18 +84074,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.analysis.insight",
-    "label": "Needs attention item on the Data analysis tab",
+    "label": "Needs attention item in Analysis",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "gradebook-analysis-insight",
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
+          "sidebar.analysis"
         ],
         "needs": [
           "class",
@@ -83464,18 +84095,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.analysis.bar-row",
-    "label": "Bar chart row label in the gradebook analysis cards",
+    "label": "Bar chart row label in the Analysis cards",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "gradebook-analysis-bar-row",
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
+          "sidebar.analysis"
         ],
         "needs": [
           "class",
@@ -83485,19 +84115,186 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "analysis.reteach-standard",
+    "label": "Learning target button in the Reteach card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-reteach-standard",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.reteach-save",
+    "label": "Save as Student team button in the Reteach card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-reteach-save",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.reteach-student",
+    "label": "Student button in the Reteach card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-reteach-student",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.print",
+    "label": "Print button on the Analysis page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.progress-standard",
+    "label": "Learning target button in the Progress over time card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-progress-standard",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.level-standard",
+    "label": "Learning target button in the Benchmarks by standard card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-level-standard",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.level-segment",
+    "label": "Level segment of a bar in the Benchmarks by standard card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-level-segment",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis"
+        ],
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "analysis.level-student",
+    "label": "Student button in an opened level of the Benchmarks by standard card",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "analysis-level-student",
+    "routes": [
+      {
+        "surface": "board.analysis",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.analysis",
+          "analysis.level-segment:analysis"
+        ],
+        "reveal": "analysis.level-segment:analysis",
+        "needs": [
+          "class",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "gradebook.analysis.heatmap-column",
-    "label": "Learning target column button in the standards heatmap",
+    "label": "Learning target column button in the Standards by student table",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "gradebook-analysis-heatmap-column",
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
+          "sidebar.analysis"
         ],
         "needs": [
           "class",
@@ -83508,18 +84305,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.analysis.heatmap-row",
-    "label": "Student row button in the standards heatmap",
+    "label": "Student row button in the Standards by student table",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "gradebook-analysis-heatmap-row",
     "routes": [
       {
-        "surface": "guidedLearning.gradebook.analysis",
-        "kind": "panel",
+        "surface": "board.analysis",
+        "kind": "page",
         "path": [
           "sidebar.open-menu",
-          "sidebar.gradebook",
-          "gradebook.tab:gradebook#analysis"
+          "sidebar.analysis"
         ],
         "needs": [
           "class",
@@ -88703,6 +89499,30 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "roster-editor.accommodations-modification-level",
+    "label": "Modified questions Off, Level 1 or Level 2 choice for a student or group in the roster editor Accommodations tab",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.roster-editor",
+        "kind": "modal",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.classes",
+          "classes.edit-roster:classes"
+        ],
+        "opened_by": [
+          "classes.new-class",
+          "classes.new-class-empty"
+        ],
+        "needs": [
+          "class"
+        ]
+      }
+    ]
+  },
+  {
     "id": "roster-editor.accommodations-add-student",
     "label": "Add Student button on the empty roster editor Accommodations tab",
     "scope": "board",
@@ -93015,7 +93835,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "gradebook.tab",
-    "label": "Grades or Data analysis tab in the gradebook header",
+    "label": "Grades or Analysis tab in the gradebook header",
     "scope": "field",
     "routes": [
       {

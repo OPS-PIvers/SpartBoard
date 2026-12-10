@@ -40,6 +40,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'choose-all-extra-picks',
   'quiz-roster-grading',
   'gradebook',
+  'analysis',
   'student-gradebook',
   'quiz-time-limit',
   'group-reminders',
@@ -104,14 +105,18 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'scoreboard-custom-points',
   'assign-manual-close',
   'absent-blocks-assignment',
+  'delete-attempt',
+  'modification-levels',
   'checklist-face-edit',
   'support-staff',
   'support-notes',
   'support-staff-run',
   'quiz-teacher-audio-upload',
+  'library-folder-sharing',
   'library-page',
   'help-center-ai',
   'share-link-tracking',
+  'assigned-student-search',
 ];
 
 // Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.

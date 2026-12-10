@@ -63,5 +63,14 @@ export function createLazyHybridEngine(
       }
       (inner ?? base).abort();
     },
+    dispose: () => {
+      if (waiting) {
+        waiting = null;
+        startId++;
+        return;
+      }
+      if (inner?.dispose) inner.dispose();
+      else (inner ?? base).abort();
+    },
   };
 }

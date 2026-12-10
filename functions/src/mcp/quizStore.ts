@@ -115,6 +115,10 @@ export interface FriendlyQuestion {
   keep_choice_order?: boolean;
   /** multiple_choice / choose_all: every choice once, in the order students see it with keep_choice_order. */
   choices_in_order?: string[];
+  /** Level 1 modified wording; null clears it. */
+  modified_text?: string | null;
+  /** Level 2 modified wording; null clears it, so Level 2 falls back to Level 1. */
+  level2_text?: string | null;
   /** A picture ref to attach to this question as a new image. */
   add_picture?: string;
   picture_placement?: 'beside' | 'in_question';
@@ -387,6 +391,20 @@ export function toStoredQuestion(
     if (existing.text !== text || existing.type !== type) {
       delete base.modifiedText;
       delete base.modifiedPromptAudio;
+      const level2 = existing.modifiedLevel2;
+      if (level2 && typeof level2 === 'object' && !Array.isArray(level2)) {
+        const kept: Record<string, unknown> = { ...level2 };
+        delete kept.text;
+        delete kept.promptAudio;
+        delete kept.answer;
+        // The Level 2 rubric follows the type, as Level 1's does.
+        if (existing.type !== type) {
+          delete kept.rubricSnapshot;
+          delete kept.rubricId;
+        }
+        if (Object.keys(kept).length > 0) base.modifiedLevel2 = kept;
+        else delete base.modifiedLevel2;
+      }
     }
   }
   if (input.points !== undefined) base.points = input.points;
@@ -517,7 +535,51 @@ export function toStoredQuestion(
   }
   applyChoiceOrder(base, input, existing, n);
   applyExplanations(base, input, n);
+  applyModifiedWording(base, input, n, existing);
   return base;
+}
+
+/** Mirrors the editor's Modified wording boxes: the same answer key, only the words change. */
+function applyModifiedWording(
+  base: StoredQuestion,
+  input: FriendlyQuestion,
+  n: number,
+  existing: StoredQuestion | undefined
+): void {
+  // A new prompt clears both levels, so wording sent back unchanged stays cleared.
+  const reworded =
+    !!existing && (existing.text !== base.text || existing.type !== base.type);
+  const oldL2 = (existing?.modifiedLevel2 as { text?: unknown } | undefined)
+    ?.text;
+  const l1 =
+    reworded && input.modified_text === existing.modifiedText
+      ? undefined
+      : input.modified_text;
+  const l2 =
+    reworded && input.level2_text === oldL2 ? undefined : input.level2_text;
+  if (l1 === undefined && l2 === undefined) return;
+  if (base.calc && (l1 || l2)) {
+    throw new ToolError(
+      `Question ${n}: random-number questions get modified wording in SpartBoard, where the typed answer is set.`
+    );
+  }
+  if (l1 !== undefined) {
+    const text = l1?.trim() ?? '';
+    if (text) base.modifiedText = text;
+    else delete base.modifiedText;
+  }
+  if (l2 !== undefined) {
+    const text = l2?.trim() ?? '';
+    const prev = base.modifiedLevel2;
+    const level2: Record<string, unknown> =
+      prev && typeof prev === 'object' && !Array.isArray(prev)
+        ? { ...(prev as Record<string, unknown>) }
+        : {};
+    delete level2.text;
+    if (text) level2.text = text;
+    if (Object.keys(level2).length > 0) base.modifiedLevel2 = level2;
+    else delete base.modifiedLevel2;
+  }
 }
 
 /** Stored question → tool output (inverse of toStoredQuestion). */
@@ -620,6 +682,11 @@ export function toFriendlyQuestion(q: StoredQuestion): FriendlyQuestion & {
       if (typeof q.rubricId === 'string' && q.rubricSnapshot)
         out.rubric_id = q.rubricId;
   }
+  if (typeof q.modifiedText === 'string' && q.modifiedText.trim())
+    out.modified_text = q.modifiedText;
+  const level2 = q.modifiedLevel2 as { text?: unknown } | undefined;
+  if (typeof level2?.text === 'string' && level2.text.trim())
+    out.level2_text = level2.text;
   if (questionNeedsKey(q)) out.needs_answer_key = true;
   return out;
 }

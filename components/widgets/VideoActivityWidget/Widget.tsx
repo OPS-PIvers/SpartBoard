@@ -587,6 +587,10 @@ const TeacherVideoActivityWidget: React.FC<{
     },
     [attachSyncLinkage, detachSyncLinkage, loadActivityData, plcs, user]
   );
+  const folderPlcShare = useMemo(
+    () => ({ plcs, shareOne: handleShareWithPlc }),
+    [plcs, handleShareWithPlc]
+  );
 
   const openArchiveResults = async (
     assignment: VideoActivityAssignment
@@ -1382,6 +1386,7 @@ const TeacherVideoActivityWidget: React.FC<{
         onArchiveEditClasses={setEditingClasses}
         classLifecycle={assignedTabLifecycle}
         onArchiveEditSettings={setEditingSettings}
+        folderPlcShare={folderPlcShare}
         onShareWithPlc={(meta) => {
           if (plcs.length === 0) {
             addToast(

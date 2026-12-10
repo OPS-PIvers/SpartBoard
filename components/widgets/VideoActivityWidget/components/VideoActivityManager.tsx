@@ -80,6 +80,12 @@ import { latestAssignedAt } from '@/components/common/library/folderView';
 import { useLibrarySelection } from '@/components/common/library/useLibrarySelection';
 import { useSortableReorder } from '@/components/common/library/useSortableReorder';
 import { BulkActionBar } from '@/components/common/library/BulkActionBar';
+import {
+  syncGroupFolderAdapter,
+  type FolderPlcShareProp,
+} from '@/components/common/library/folderShare';
+import { useLibraryFolderShare } from '@/components/common/library/useLibraryFolderShare';
+import { loadPlcEntries } from '@/hooks/usePlcLibraryEntries';
 import { countItemsByFolder } from '@/components/common/library/folderFilters';
 import { useFolders } from '@/hooks/useFolders';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -178,6 +184,8 @@ export interface VideoActivityManagerProps {
    * omitted (e.g. test harnesses).
    */
   onShareWithPlc?: (activity: VideoActivityMetadata) => void;
+  /** Share with PLC for whole folders. */
+  folderPlcShare?: FolderPlcShareProp<VideoActivityMetadata>;
   /**
    * Optional busy-state probe. When provided, the Duplicate kebab item
    * disables itself for any activity id whose duplicate is currently
@@ -552,6 +560,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
   folderDeleteActions,
   onDuplicate,
   onShareWithPlc,
+  folderPlcShare,
   isDuplicating,
   onResults,
   onAssign,
@@ -729,6 +738,27 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
     noun: { one: 'video activity', many: 'video activities' },
     items: activities,
     ...folderDeleteActions,
+  });
+
+  const folderPlcAdapter = useMemo(
+    () =>
+      folderPlcShare && userId
+        ? syncGroupFolderAdapter({
+            plcs: folderPlcShare.plcs,
+            items: activities,
+            folderOf: (a) => a.folderId ?? null,
+            syncGroupOf: (a) => a.sync?.groupId,
+            loadEntries: (plc) => loadPlcEntries(plc.id, 'video_activities'),
+            shareOne: (a, plc) => folderPlcShare.shareOne(a, plc.id),
+            logScope: 'VideoActivityFolderShare',
+          })
+        : undefined,
+    [folderPlcShare, userId, activities]
+  );
+  const folderShare = useLibraryFolderShare({
+    folders: folderState.folders,
+    setFolderPlcSync: folderState.setFolderPlcSync,
+    adapter: folderPlcAdapter,
   });
 
   const lastAssignedAt = useMemo(
@@ -1500,6 +1530,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         onMoveFolder={folderState.moveFolder}
         onDeleteFolder={folderState.deleteFolder}
         {...folderView}
+        onShareFolder={folderShare.onShareFolder}
         enableDrop
         anchors={{
           newFolder: tourAttr('video-activity.folder-new'),
@@ -1689,6 +1720,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           onClose={closeViewOnlyShareModal}
         />
       )}
+      {folderShare.dialog}
     </>
   );
 };

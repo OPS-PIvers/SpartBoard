@@ -220,6 +220,7 @@ import {
   versionsWithOptionText,
   type StudentViewVersion,
 } from '@/utils/quizStudentViewVersions';
+import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
 import type { AssignedStudentView } from '@/utils/quizStudentViewSession';
 import { functions, db, storage, isAuthBypass } from '@/config/firebase';
 import { isStaffAudience } from '@/utils/staffAudience';
@@ -1641,8 +1642,9 @@ const TeacherQuizWidget: React.FC<{
     });
 
   const {
-    shareWithPlcTargets,
-    setShareWithPlcTargets,
+    shareWithPlcTitle,
+    clearShareWithPlcTargets,
+    folderPlcShare,
     handleStopSharingPlc,
     onShareWithPlc,
     onBulkShareWithPlc,
@@ -1652,6 +1654,7 @@ const TeacherQuizWidget: React.FC<{
     user,
     plcs,
     banks,
+    shareBankWithPlc,
     sharedBankSources,
     loadQuizData,
     saveQuiz,
@@ -1663,6 +1666,8 @@ const TeacherQuizWidget: React.FC<{
     shareAssignmentWithPlc,
     stopSharingAssignmentWithPlc,
     setSharePlcResultsTarget,
+    shareQuiz,
+    loadBankContentsForQuiz,
   });
 
   const setView = useCallback(
@@ -4119,6 +4124,7 @@ const TeacherQuizWidget: React.FC<{
             tabAwayTimerOn={canAccessFeature('tab-away-timer')}
             versions={studentView.versions}
             initialVersionId={studentView.initialVersionId}
+            levelsOn={canAccessFeature(MODIFICATION_LEVELS_FEATURE)}
             onExit={() => setStudentView(null)}
           />
         </Suspense>
@@ -4391,6 +4397,7 @@ const TeacherQuizWidget: React.FC<{
         onShare={linkShare.onShare}
         onShareWithPlc={onShareWithPlc}
         onBulkShareWithPlc={onBulkShareWithPlc}
+        folderPlcShare={folderPlcShare}
         onMergeQuizzes={handleMergeQuizzes}
         onCreateViewOnlyShare={linkShare.onCreateViewOnlyShare}
         onDelete={quizDelete.onDelete}
@@ -5026,16 +5033,12 @@ const TeacherQuizWidget: React.FC<{
           );
         })()}
       {sharePlcResultsModal}
-      {shareWithPlcTargets.length > 0 && (
+      {shareWithPlcTitle && (
         <PlcShareTargetModal
           plcs={plcs}
-          quizTitle={
-            shareWithPlcTargets.length === 1
-              ? shareWithPlcTargets[0].title
-              : `${shareWithPlcTargets.length} quizzes`
-          }
+          quizTitle={shareWithPlcTitle}
           onConfirm={onConfirmShareWithPlc}
-          onClose={() => setShareWithPlcTargets([])}
+          onClose={clearShareWithPlcTargets}
         />
       )}
       {shareBankTarget && (
