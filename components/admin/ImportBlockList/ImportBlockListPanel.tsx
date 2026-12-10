@@ -17,6 +17,7 @@ import {
 import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -178,22 +179,22 @@ export const ImportBlockListPanel: React.FC = () => {
                   <span className="flex-1 min-w-0 truncate font-mono text-sm text-slate-900">
                     {pattern}
                   </span>
-                  <button
+                  <IconButton
+                    icon={<X className="w-4 h-4" />}
+                    label={`Remove ${pattern}`}
+                    variant="muted"
+                    size="sm"
+                    shape="tight"
                     {...tourFieldAttr(
                       'admin.import-block-list.remove',
                       'admin',
                       pattern
                     )}
-                    type="button"
                     onClick={() =>
                       void persist(patterns.filter((p) => p !== pattern))
                     }
                     disabled={saving}
-                    aria-label={`Remove ${pattern}`}
-                    className="relative touch-target-expand p-1.5 rounded-sm text-slate-500 hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  />
                 </li>
               ))}
             </ul>

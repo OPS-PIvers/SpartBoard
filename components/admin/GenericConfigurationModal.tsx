@@ -11,6 +11,7 @@ import {
 import { FeatureConfigurationPanel } from './FeatureConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface GenericConfigurationModalProps {
   tool: ToolMetadata;
@@ -58,14 +59,13 @@ export const GenericConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label="Close"
+        variant="on-dark"
         onClick={onClose}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-        aria-label="Close"
         {...tourTypeAttr('admin.widget-config.close', tool.type)}
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 
