@@ -98,6 +98,16 @@ export function drivePdfExportUrl(fileId: string): string | null {
   )}/export?mimeType=application%2Fpdf&key=${encodeURIComponent(key)}`;
 }
 
+// A published-to-web link (`/d/e/2PACX…`) carries no Drive file id.
+const GDOC_FILE_ID =
+  /docs\.google\.com\/(?:a\/[^/]+\/)?(?:document|presentation|spreadsheets)\/(?:u\/\d+\/)?d\/(?!e\/)([\w-]{10,})/i;
+
+/** The Drive file behind a Doc, Slides or Sheets stimulus, for print and the PDF view. */
+export function stimulusDocFileId(s: QuizStimulus): string | null {
+  if (s.type !== 'gdoc-embed') return null;
+  return s.driveFileId ?? GDOC_FILE_ID.exec(s.url)?.[1] ?? null;
+}
+
 /** Best `<img>`/`<video>`/`<audio>` source for a stimulus. */
 export function stimulusMediaUrl(s: QuizStimulus): string {
   // A passage has no file to fetch; its content travels on the stimulus.

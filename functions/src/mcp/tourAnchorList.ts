@@ -6622,6 +6622,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#block-copy-paste",
       "assign#focus-mode",
       "assign#learning-targets",
+      "assign#line-reader",
       "assign#mini-app-show-results",
       "assign#previous-answer-copy",
       "assign#previous-answer-marks",
@@ -6637,6 +6638,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#show-right-wrong",
       "assign#shuffle-answers",
       "assign#shuffle-questions",
+      "assign#stimulus-highlights",
       "assign#stimulus-quotes",
       "assign#tab-switch-auto-submit",
       "assign#time-limit",
@@ -89593,6 +89595,123 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.quote-selection",
     "label": "Quote button over selected passage text",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-color",
+    "label": "Highlight color over selected passage text",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note",
+    "label": "Add note or Edit note on a passage highlight",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-remove",
+    "label": "Remove highlight on a passage highlight",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note-field",
+    "label": "Note box on a passage highlight",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note-cancel",
+    "label": "Cancel in the passage note box",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.highlight-note-save",
+    "label": "Save note in the passage note box",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.line-reader",
+    "label": "Reading guide button on a stimulus",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.line-reader-move",
+    "label": "Handle that moves the reading guide",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.line-reader-resize",
+    "label": "Handle that resizes the reading guide",
     "scope": "board",
     "routes": [
       {

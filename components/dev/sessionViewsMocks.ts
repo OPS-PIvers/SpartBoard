@@ -733,7 +733,7 @@ export function makeStimulusQuizSession(): QuizSession {
   };
 }
 
-/** Passage and PDF with highlights, notes, line reader and quoting all on. */
+/** Passage and PDF with highlights, notes, reading guide and quoting all on. */
 export function makePassageToolsQuizSession(): QuizSession {
   const base = makeStimulusQuizSession();
   const passage = [
@@ -744,16 +744,19 @@ export function makePassageToolsQuizSession(): QuizSession {
   ].join('\n\n');
   return {
     ...base,
-    stimuli: (base.stimuli ?? [])
-      .filter((s) => s.type !== 'image')
-      .map((s) =>
-        s.type === 'text' ? { ...s, label: 'Study summary', text: passage } : s
-      ),
+    stimuli: (base.stimuli ?? []).map((s) =>
+      s.type === 'text' ? { ...s, label: 'Study summary', text: passage } : s
+    ),
     allowStimulusHighlights: true,
     allowLineReader: true,
     stimulusTabs: true,
     publicQuestions: base.publicQuestions.map((q, i) =>
-      i === 0 ? { ...q, stimulusIds: ['dev-stim-passage', 'dev-stim-pdf'] } : q
+      i === 0
+        ? {
+            ...q,
+            stimulusIds: ['dev-stim-passage', 'dev-stim-pdf', 'dev-stim-image'],
+          }
+        : q
     ),
   };
 }

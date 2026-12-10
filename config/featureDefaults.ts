@@ -649,12 +649,12 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Passage highlights, notes and line reader. Admin-only until Paul has tested it in prod.
+  // Stimulus highlights, notes and reading guide. Admin-only until Paul has tested it in prod.
   'quiz-passage-tools': {
-    label: 'Passage highlights and line reader',
+    label: 'Stimulus highlights and reading guide',
     icon: Highlighter,
     description:
-      'Students highlight passage or PDF text, add notes and read with a line reader.',
+      'Students highlight stimulus text, add notes and use a reading guide bar.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',

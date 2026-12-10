@@ -45,8 +45,8 @@ describe('QuizIntegrityStep passage quotes', () => {
   });
 });
 
-const HIGHLIGHTS = 'Let students highlight passages and add notes';
-const LINE_READER = 'Let students use a line reader on passages';
+const HIGHLIGHTS = 'Let students highlight stimuli and add notes';
+const LINE_READER = 'Let students use a reading guide bar to keep their place';
 
 describe('QuizIntegrityStep passage tools', () => {
   it('hides both switches without the flag', () => {

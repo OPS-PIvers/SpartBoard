@@ -275,9 +275,10 @@ import {
 import { formatScore } from '@/utils/formatScore';
 import type { WrittenResponseEditorHandle } from './WrittenResponseEditor';
 import { StimulusSelectionToolbar } from './StimulusSelectionToolbar';
-import { useStimulusAnnotations } from './useStimulusAnnotations';
-import { useStimulusHighlightPainter } from './useStimulusHighlightPainter';
-import { highlightStorageKey } from '@/utils/stimulusAnnotations';
+import {
+  hasSelectableStimulus,
+  useQuizPassageTools,
+} from './useQuizPassageTools';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitStatus } from '@/utils/wordLimit';
 import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AnnotatedResponseView';
@@ -2757,22 +2758,7 @@ export const ActiveQuiz: React.FC<{
         )
       : null
   );
-  // Highlights wait for the response doc too, so they never land under a placeholder key.
-  const highlightsOn = session.allowStimulusHighlights === true;
-  const highlightUid = highlightsOn ? myResponse?.studentUid : undefined;
-  const annotations = useStimulusAnnotations(
-    highlightUid && session.id !== STUDENT_VIEW_SESSION_ID
-      ? highlightStorageKey(
-          session.id,
-          highlightUid,
-          `${myResponse?.completedAttempts ?? 0}-${myResponse?.joinedAt ?? 0}`
-        )
-      : null
-  );
-  useStimulusHighlightPainter(annotations.list, highlightsOn);
-  const passageSelectable =
-    session.allowStimulusQuotes === true || highlightsOn;
-  const lineReaderOn = session.allowLineReader === true;
+  const passageTools = useQuizPassageTools(session, myResponse);
   // Speaker + text pane only for image/pdf stimuli with reviewed text (plan §6.2).
   const stimulusReadAloudFor = (
     s: QuizStimulus
@@ -4743,15 +4729,15 @@ export const ActiveQuiz: React.FC<{
           />
         )}
 
-        {(highlightsOn || quoteReady) &&
-          currentStimuli.some((s) => s.type === 'text' || s.type === 'pdf') && (
+        {(!!passageTools.annotations || quoteReady) &&
+          hasSelectableStimulus(currentStimuli) && (
             <StimulusSelectionToolbar
               onQuote={
                 quoteReady
                   ? (quote) => quoteEditorRef.current?.insertQuote(quote)
                   : undefined
               }
-              annotations={highlightsOn ? annotations : undefined}
+              annotations={passageTools.annotations}
             />
           )}
 
@@ -4769,8 +4755,7 @@ export const ActiveQuiz: React.FC<{
                 onPlayCompleted={handleStimulusPlayCompleted}
                 onLoadError={handleStimulusLoadError}
                 readAloud={stimulusReadAloudFor(s)}
-                selectableText={passageSelectable}
-                lineReader={lineReaderOn}
+                {...passageTools.stimulusProps}
               />
             ))}
           </StimulusDrawer>
@@ -4843,8 +4828,7 @@ export const ActiveQuiz: React.FC<{
                           light={light}
                           onLoadError={handleStimulusLoadError}
                           readAloud={stimulusReadAloudFor(s)}
-                          selectableText={passageSelectable}
-                          lineReader={lineReaderOn}
+                          {...passageTools.stimulusProps}
                           fill
                         />
                       )}
@@ -4860,8 +4844,7 @@ export const ActiveQuiz: React.FC<{
                           light={light}
                           onLoadError={handleStimulusLoadError}
                           readAloud={stimulusReadAloudFor(s)}
-                          selectableText={passageSelectable}
-                          lineReader={lineReaderOn}
+                          {...passageTools.stimulusProps}
                         />
                       </div>
                     ))

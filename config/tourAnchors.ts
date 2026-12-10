@@ -20942,13 +20942,13 @@ export const TOUR_ANCHORS = {
     label: 'Save note in the passage note box',
   },
   'student.quiz.line-reader': {
-    label: 'Line reader button on a passage or PDF',
+    label: 'Reading guide button on a stimulus',
   },
   'student.quiz.line-reader-move': {
-    label: 'Handle that moves the line reader',
+    label: 'Handle that moves the reading guide',
   },
   'student.quiz.line-reader-resize': {
-    label: 'Handle that resizes the line reader',
+    label: 'Handle that resizes the reading guide',
   },
   'student.quiz.ordering-empty-slot': {
     label: 'Empty slot in an ordering answer',

@@ -142,7 +142,7 @@ export const LineReader: React.FC<{
         <IconButton
           {...tourAttr('student.quiz.line-reader-move')}
           icon={<GripVertical className="h-4 w-4" aria-hidden />}
-          label={t('quizLineReader.move', 'Move line reader')}
+          label={t('quizLineReader.move', 'Move reading guide')}
           variant="primary"
           size="sm"
           className={`${handle} right-1 top-1/2 h-8 w-8 -translate-y-1/2 cursor-grab active:cursor-grabbing`}
@@ -155,7 +155,7 @@ export const LineReader: React.FC<{
         <IconButton
           {...tourAttr('student.quiz.line-reader-resize')}
           icon={<GripHorizontal className="h-4 w-4" aria-hidden />}
-          label={t('quizLineReader.resize', 'Resize line reader')}
+          label={t('quizLineReader.resize', 'Resize reading guide')}
           variant="primary"
           size="sm"
           className={`${handle} left-1/2 -bottom-3 h-6 w-10 -translate-x-1/2 cursor-ns-resize`}
@@ -194,7 +194,7 @@ export const LineReaderToggle: React.FC<{
       }`}
     >
       <ScanLine className="h-3.5 w-3.5" aria-hidden />
-      {t('quizLineReader.label', 'Line reader')}
+      {t('quizLineReader.label', 'Reading guide')}
     </button>
   );
 };

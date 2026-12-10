@@ -13,7 +13,7 @@ export const StimulusZoomBar: React.FC<{
   onReset?: () => void;
   light: boolean;
   cqScaled?: boolean;
-  /** Buttons such as the line reader, just before the zoom controls. */
+  /** Buttons such as the reading guide, just before the zoom controls. */
   tools?: React.ReactNode;
   children?: React.ReactNode;
 }> = ({

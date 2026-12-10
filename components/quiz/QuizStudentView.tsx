@@ -66,7 +66,7 @@ interface LibraryStudentViewProps {
   readAloudOn?: boolean;
   /** Teacher has passage quotes, so they run as Assign stamps them. */
   stimulusQuotesOn?: boolean;
-  /** Teacher has passage highlights and line reader, so they run as Assign stamps them. */
+  /** Teacher has passage highlights and reading guide, so they run as Assign stamps them. */
   passageToolsOn?: boolean;
   assigned?: undefined;
 }

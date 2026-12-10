@@ -202,7 +202,7 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
       {passageToolsOn && (
         <>
           <StepToggleRow
-            label="Let students highlight passages and add notes"
+            label="Let students highlight stimuli and add notes"
             anchor={tourFieldAttr(
               'assign-rule.toggle',
               'assign',
@@ -214,7 +214,7 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
             }
           />
           <StepToggleRow
-            label="Let students use a line reader on passages"
+            label="Let students use a reading guide bar to keep their place"
             anchor={tourFieldAttr(
               'assign-rule.toggle',
               'assign',
