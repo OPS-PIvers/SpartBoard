@@ -8,6 +8,7 @@ import { VIEW_AS_DRIVE_UNAVAILABLE } from '@/utils/viewAsDrive';
 import { useFirstRun } from '@/hooks/useFirstRun';
 import { useTourRunning } from '@/components/tours/tourState';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 const DISMISS_DURATION_MS = 5 * 60 * 1000; // 5 minutes
 // Persisting the dismiss expiry survives dev-mode HMR remounts and full
@@ -114,13 +115,14 @@ export const DriveDisconnectBanner: React.FC = () => {
           <p className="flex-1 min-w-0 text-xs font-bold text-slate-800 leading-tight">
             {VIEW_AS_DRIVE_UNAVAILABLE}
           </p>
-          <button // no-tour-anchor: system banner shown only when Drive drops
+          <IconButton
+            icon={<X className="w-3.5 h-3.5" />}
+            label="Dismiss notification"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={handleDismiss}
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors shrink-0"
-            aria-label="Dismiss notification"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          />
         </div>
       </div>
     );
@@ -162,14 +164,14 @@ export const DriveDisconnectBanner: React.FC = () => {
             )}
           </Button>
 
-          <button // no-tour-anchor: system banner shown only when Drive drops
+          <IconButton
+            icon={<X className="w-3.5 h-3.5" />}
+            label="Dismiss notification"
+            size="xs"
+            shape="square"
             onClick={handleDismiss}
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
             title="Dismiss for 5 minutes"
-            aria-label="Dismiss notification"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          />
         </div>
       </div>
     </div>

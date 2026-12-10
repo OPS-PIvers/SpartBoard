@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react';
 import { AlertTriangle, Loader2, X } from 'lucide-react';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface AIGeneratorOverlayProps {
   open: boolean;
@@ -109,14 +110,13 @@ export const AIGeneratorOverlay: React.FC<AIGeneratorOverlayProps> = ({
           </div>
           <div className="flex items-center gap-3 shrink-0">
             {headerExtras}
-            <button
+            <IconButton
+              icon={<X className="w-5 h-5" />}
+              label="Close generator"
+              size="sm"
               onClick={onClose}
-              className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
-              aria-label="Close generator"
               {...closeAnchor}
-            >
-              <X className="w-5 h-5" />
-            </button>
+            />
           </div>
         </div>
         {children}

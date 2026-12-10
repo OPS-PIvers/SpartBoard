@@ -6,6 +6,7 @@ import { useAuth } from '@/context/useAuth';
 import { useFirstRun } from '@/hooks/useFirstRun';
 import { useTourRunning } from '@/components/tours/tourState';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 // Long enough that a teacher who dismisses isn't re-asked the same week, short
 // enough that coverage still climbs. They keep working either way.
@@ -110,14 +111,14 @@ export const DriveOfflineGrantCard: React.FC = () => {
             )}
           </Button>
 
-          <button // no-tour-anchor: system prompt shown only when Drive needs re-approval
+          <IconButton
+            icon={<X className="w-3.5 h-3.5" />}
+            label="Dismiss notification"
+            size="xs"
+            shape="square"
             onClick={handleDismiss}
-            className="p-1 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition-colors"
             title="Not now"
-            aria-label="Dismiss notification"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          />
         </div>
       </div>
     </div>

@@ -27,6 +27,7 @@ import {
 } from '@/utils/groupReminders';
 import { playReminderSound } from '@/utils/reminderSounds';
 import { SearchField } from '@/components/common/SearchField';
+import { IconButton } from '@/components/common/IconButton';
 
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
@@ -481,24 +482,23 @@ const ScheduleStep: React.FC<{
               ))}
             </select>
             {reminder.alerts.length > 1 && (
-              <button
-                type="button"
+              <IconButton
+                icon={<X size={16} />}
+                label={removeLabel}
+                variant="danger-hover"
+                size="sm"
+                shape="rounded"
                 onClick={() =>
                   onChange({
                     alerts: reminder.alerts.filter((_, j) => j !== i),
                   })
                 }
-                aria-label={removeLabel}
-                title={removeLabel}
                 {...tourFieldAttr(
                   'group-wizard.alert-remove',
                   'group-wizard',
                   `alert-${i + 1}`
                 )}
-                className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
-              >
-                <X size={16} />
-              </button>
+              />
             )}
           </div>
         ))}
