@@ -185,6 +185,23 @@ describe('hybrid engine', () => {
     expect(h.onRevise).toHaveBeenCalledWith(2, 'Third time.');
   });
 
+  it('stops recording when the server refuses the recording type', async () => {
+    const h = listen(() =>
+      Promise.reject(
+        Object.assign(new Error('bad type'), {
+          code: 'functions/invalid-argument',
+        })
+      )
+    );
+    await flush();
+    await say('the cat sat');
+    expect(h.onFinal).toHaveBeenCalledWith('the cat sat');
+    expect(isPaidTranscribeOff()).toBe(true);
+    expect(FakeMediaRecorder.live).toHaveLength(0);
+    await say('on the mat');
+    expect(h.transcribe).toHaveBeenCalledTimes(1);
+  });
+
   it('gives up on a slow answer and keeps the browser text', async () => {
     let answer: (response: PaidDictationResponse) => void = () => undefined;
     const h = listen(

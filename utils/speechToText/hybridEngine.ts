@@ -200,6 +200,11 @@ async function toBase64(blob: Blob): Promise<string> {
 const wordCount = (text: string): number =>
   text.split(/\s+/).filter(Boolean).length;
 
+const isInvalidArgument = (error: unknown): boolean =>
+  typeof error === 'object' &&
+  error !== null &&
+  (error as { code?: unknown }).code === 'functions/invalid-argument';
+
 /** A transcript far shorter or longer than what the browser heard is not trusted. */
 export function plausibleRevision(heard: string, revised: string): boolean {
   const before = wordCount(heard);
@@ -261,6 +266,13 @@ export function createHybridEngine(
     }
   };
 
+  // D10: the free engine carries on and nothing more is recorded.
+  const turnOff = (current: HybridSession): void => {
+    markPaidTranscribeOff();
+    if (session) closeTape(session);
+    closeTape(current);
+  };
+
   const revise = async (
     current: HybridSession,
     phrase: number,
@@ -286,18 +298,16 @@ export function createHybridEngine(
       );
       if ('fallback' in response) {
         if (response.fallback === 'error') return;
-        // D10: the free engine carries on and nothing more is recorded.
-        markPaidTranscribeOff();
-        if (session) closeTape(session);
-        closeTape(current);
+        turnOff(current);
         return;
       }
       if (cancelled(current)) return;
       const text = response.text.replace(/\s+/g, ' ').trim();
       if (!plausibleRevision(heard, text)) return;
       current.callbacks.onRevise?.(phrase, text);
-    } catch {
-      // Any failure keeps the browser's text.
+    } catch (error) {
+      // Any failure keeps the browser's text; a recording type the server refuses also stops recording.
+      if (isInvalidArgument(error)) turnOff(current);
     }
   };
 

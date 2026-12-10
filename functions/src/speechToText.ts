@@ -353,15 +353,16 @@ async function assigningTeacher(
   const data = session.data() ?? {};
   if (typeof data.teacherUid === 'string' && data.teacherUid !== teacherUid)
     return null;
-  // A monitor Let in or Set a time keeps the student working past the close, as the rules allow.
-  if (hasStudentPass(data, uid, nowMs)) return teacherUid;
-  const closeAt: unknown = pointer.closeAt;
-  if (typeof closeAt === 'number' && nowMs >= closeAt + CLOSE_GRACE_MS)
-    return null;
+  // End beats any pass: the rules refuse saves once a run has ended.
   if (
     data.status === 'ended' &&
     nowMs >= (millisOf(data.endedAt) ?? 0) + CLOSE_GRACE_MS
   )
+    return null;
+  // A monitor Let in or Set a time keeps the student working past the close, as the rules allow.
+  if (hasStudentPass(data, uid, nowMs)) return teacherUid;
+  const closeAt: unknown = pointer.closeAt;
+  if (typeof closeAt === 'number' && nowMs >= closeAt + CLOSE_GRACE_MS)
     return null;
   return teacherUid;
 }

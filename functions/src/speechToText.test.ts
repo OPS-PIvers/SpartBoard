@@ -576,11 +576,17 @@ describe('transcribeSpeech', () => {
         studentAccess: { 'stu-1': NOW + 600_000 },
       },
       {
-        status: 'ended',
-        endedAt: NOW - 3_600_000,
+        status: 'active',
         teacherUid: 't-1',
         studentAccess: { 'stu-1': NOW + 600_000 },
         studentAccessFrom: { 'stu-1': NOW + 60_000 },
+      },
+      // Ended within the last two minutes: the grace still holds.
+      {
+        status: 'ended',
+        endedAt: NOW - 60_000,
+        teacherUid: 't-1',
+        studentAccess: { 'stu-1': NOW + 600_000 },
       },
     ]) {
       const { deps } = setup({ [POINTER]: closed, [SESSION]: session });
@@ -589,6 +595,13 @@ describe('transcribeSpeech', () => {
       });
     }
     for (const session of [
+      // A pass left over from before End does not outlive it.
+      {
+        status: 'ended',
+        endedAt: NOW - 120_000,
+        teacherUid: 't-1',
+        studentAccess: { 'stu-1': NOW + 600_000 },
+      },
       {
         status: 'active',
         teacherUid: 't-1',
