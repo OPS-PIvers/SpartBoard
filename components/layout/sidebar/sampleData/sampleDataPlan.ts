@@ -6,6 +6,9 @@ import type {
   GuidedLearningAssignment,
   GuidedLearningSet,
   GuidedLearningStep,
+  MiniAppAnswerKey,
+  MiniAppAssignment,
+  MiniAppItem,
   QuizAssignment,
   QuizData,
   QuizQuestion,
@@ -22,7 +25,7 @@ import {
 } from '@/utils/studentTargetRef';
 
 export type SampleKind =
-  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards';
+  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards' | 'mini-app';
 
 export interface SampleClass {
   slug: string;
@@ -247,6 +250,88 @@ export function toFlashcardSet(
   };
 }
 
+const escapeHtml = (text: string): string =>
+  text.replace(
+    /[&<>"']/g,
+    (ch) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
+        ch
+      ] ?? ch
+  );
+
+/** A small multiple choice app that reports through `SpartBoard.submit`. */
+export function sampleMiniAppHtml(item: SampleItem): string {
+  const blocks = item.questions
+    .map((q, i) => {
+      const choices = rotate([q.correctAnswer, ...q.incorrectAnswers], i)
+        .map(
+          (c) =>
+            `<button type="button" class="opt" data-v="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+        )
+        .join('');
+      return `<section data-q="${escapeHtml(q.id)}"><h2>${i + 1}. ${escapeHtml(q.text)}</h2><div class="opts">${choices}</div></section>`;
+    })
+    .join('');
+  return `<!doctype html>
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>
+body{margin:0;font-family:Lexend,system-ui,sans-serif;background:#f8fafc;color:#1e293b}
+main{max-width:720px;margin:0 auto;padding:24px}
+h1{font-size:22px;margin:0 0 16px}
+section{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:12px}
+h2{font-size:16px;margin:0 0 12px}
+.opts{display:grid;gap:8px}
+.opt{text-align:left;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font:inherit;cursor:pointer}
+.opt.on{background:#334155;color:#fff;border-color:#334155}
+#submit{padding:12px 20px;border:0;border-radius:8px;background:#334155;color:#fff;font:inherit;cursor:pointer}
+#done{margin-left:12px}
+</style></head><body><main><h1>${escapeHtml(item.title)}</h1>${blocks}
+<button id="submit" type="button" data-spart-submit>Submit</button><span id="done"></span></main>
+<script>
+document.querySelectorAll('.opts').forEach(function(g){g.querySelectorAll('.opt').forEach(function(b){b.onclick=function(){g.querySelectorAll('.opt').forEach(function(x){x.classList.remove('on')});b.classList.add('on');};});});
+document.getElementById('submit').onclick=function(){
+  if(!window.SpartBoard)return;
+  var items=[];document.querySelectorAll('section').forEach(function(s){var on=s.querySelector('.opt.on');items.push({id:s.getAttribute('data-q'),answer:on?on.getAttribute('data-v'):''});});
+  SpartBoard.submit({items:items});document.getElementById('done').textContent='Submitted.';
+};
+</script></body></html>`;
+}
+
+/** A Mini App that collects results, with its manifest and the key kept out of the HTML. */
+export function toMiniApp(
+  item: SampleItem,
+  id: string,
+  now: number
+): { app: MiniAppItem; key: MiniAppAnswerKey } {
+  const targets = [
+    ...new Map(
+      item.questions.flatMap((q) => q.targets).map((t) => [t.id, t])
+    ).values(),
+  ];
+  return {
+    app: {
+      id,
+      title: item.title,
+      html: sampleMiniAppHtml(item),
+      createdAt: now,
+      collectsResults: true,
+      manifest: {
+        questions: item.questions.map((q) => ({
+          id: q.id,
+          type: 'mc' as const,
+          prompt: q.text,
+          points: q.points,
+        })),
+      },
+      ...(targets.length > 0 ? { targets } : {}),
+    },
+    key: {
+      questions: Object.fromEntries(
+        item.questions.map((q) => [q.id, { correct: q.correctAnswer }])
+      ),
+    },
+  };
+}
+
 /**
  * The live sample quiz's modifications: each roster's standing accommodations,
  * plus fewer answer choices for some students and fewer questions for one.
@@ -347,6 +432,19 @@ export function openFlashcardChecks(
     (a) =>
       a.status === 'active' &&
       a.kind === 'check' &&
+      reachesSampleClass(a.rosterIds, sampleRosterIds)
+  );
+}
+
+/** Open Mini App assignments on the sample classes that collect work. */
+export function openMiniAppAssignments(
+  assignments: readonly MiniAppAssignment[],
+  sampleRosterIds: ReadonlySet<string>
+): MiniAppAssignment[] {
+  return assignments.filter(
+    (a) =>
+      a.status === 'active' &&
+      a.mode === 'submissions' &&
       reachesSampleClass(a.rosterIds, sampleRosterIds)
   );
 }

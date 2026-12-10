@@ -7,6 +7,7 @@ import {
   sampleTargeting,
   toFlashcardSet,
   toGuidedLearningSet,
+  toMiniApp,
   toQuizData,
   toVideoActivityData,
   type SampleClass,
@@ -234,5 +235,37 @@ describe('openFlashcardChecks', () => {
     expect(openFlashcardChecks(list, new Set(['r1'])).map((a) => a.id)).toEqual(
       ['1']
     );
+  });
+});
+
+describe('toMiniApp', () => {
+  it('reports every question through SpartBoard.submit and keeps the key out of the HTML', () => {
+    const { app, key } = toMiniApp(
+      {
+        key: 'a17',
+        kind: 'mini-app',
+        title: 'Density <Lab>',
+        questions: [
+          {
+            id: 'a17-q1',
+            type: 'MC',
+            text: 'Which floats?',
+            correctAnswer: 'Cork',
+            incorrectAnswers: ['Rock'],
+            points: 1,
+            targets: [],
+          },
+        ],
+        attemptLimit: 1,
+        dueAt: 0,
+      },
+      'app-1',
+      0
+    );
+    expect(app.html).toContain('SpartBoard.submit');
+    expect(app.html).toContain('Density &lt;Lab&gt;');
+    expect(app.collectsResults).toBe(true);
+    expect(app.manifest?.questions.map((q) => q.id)).toEqual(['a17-q1']);
+    expect(key.questions['a17-q1']).toEqual({ correct: 'Cork' });
   });
 });

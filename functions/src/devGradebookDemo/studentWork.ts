@@ -10,7 +10,7 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 export type FillKind =
-  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards';
+  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards' | 'mini-app';
 
 /** One answer-key row; formats match `QuizQuestion.correctAnswer` for each type. */
 export interface FillKeyQuestion {
@@ -41,6 +41,7 @@ const COLLECTION: Record<FillKind, string> = {
   'video-activity': 'video_activity_sessions',
   'guided-learning': 'guided_learning_sessions',
   flashcards: 'flashcard_sessions',
+  'mini-app': 'mini_app_sessions',
 };
 
 const WRITTEN_ANSWERS = [
@@ -183,6 +184,8 @@ export interface PlannedWork {
   uid: string;
   state: WorkState;
   data: Doc;
+  /** Docs under the student's doc, by path below it. */
+  children?: Record<string, Doc>;
 }
 
 /** Builds each student's response doc; `none` students get no doc, like a student who never opened it. */
@@ -243,6 +246,60 @@ export function planWork(input: {
       ...(st.classPeriod ? { classPeriod: st.classPeriod } : {}),
     };
     const inProgress = state === 'progress';
+    if (kind === 'mini-app') {
+      // An app has no saved progress: a student has submitted once or not at all.
+      if (inProgress) continue;
+      const graded = answers.map((a, i) => ({
+        id: a.questionId,
+        answer: a.answer,
+        correct: a.isCorrect,
+        earned: a.isCorrect ? (key[i].points ?? 1) : 0,
+        points: key[i].points ?? 1,
+        gradedBy: 'server',
+      }));
+      const score = graded.reduce((n, g) => n + g.earned, 0);
+      const maxScore = graded.reduce((n, g) => n + g.points, 0);
+      const items = answers.map((a) => ({
+        id: a.questionId,
+        answer: a.answer,
+      }));
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          submittedAt: doneAt,
+          studentUid: st.uid,
+          payload: { items },
+          attemptCount: 1,
+          best: {
+            score,
+            maxScore,
+            attemptNo: 1,
+            gradedBy: 'server',
+            items: graded.map((g) => ({
+              id: g.id,
+              correct: g.correct,
+              by: 'server',
+            })),
+          },
+          lastSubmittedAt: doneAt,
+        },
+        children: {
+          'attempts/1': {
+            attemptNo: 1,
+            submittedAt: doneAt,
+            studentUid: st.uid,
+            kind: 'result',
+            payload: { items },
+            items: graded,
+            score,
+            maxScore,
+            gradedBy: 'server',
+          },
+        },
+      });
+      continue;
+    }
     if (kind === 'flashcards') {
       // A Check taken as a multiple choice test; the server grades on submit, so done work carries its grade.
       const at = (i: number) => answers[i]?.answeredAt ?? doneAt;
@@ -447,6 +504,8 @@ export async function fillSession(
     now: number;
     /** Replace work already there, for a sample rerun. */
     overwrite?: boolean;
+    /** The student's doc id when it is not their uid (Mini Apps key by a per-assignment pseudonym). */
+    docIdFor?: (uid: string, sessionId: string) => string;
   }
 ): Promise<FillResult> {
   const ref = db.collection(COLLECTION[input.kind]).doc(input.sessionId);
@@ -474,9 +533,11 @@ export async function fillSession(
     now: input.now,
   });
   const responses = ref.collection(STUDENT_SUBCOLLECTION[input.kind]);
+  const docOf = (uid: string) =>
+    responses.doc(input.docIdFor ? input.docIdFor(uid, input.sessionId) : uid);
   const existing = new Set(
     plan.length > 0 && !input.overwrite
-      ? (await db.getAll(...plan.map((w) => responses.doc(w.uid))))
+      ? (await db.getAll(...plan.map((w) => docOf(w.uid))))
           .filter((s) => s.exists)
           .map((s) => s.id)
       : []
@@ -485,8 +546,16 @@ export async function fillSession(
   let n = 0;
   let written = 0;
   for (const w of plan) {
-    if (existing.has(w.uid)) continue;
-    batch.set(responses.doc(w.uid), w.data);
+    const studentRef = docOf(w.uid);
+    if (existing.has(studentRef.id)) continue;
+    batch.set(studentRef, w.data);
+    for (const [path, child] of Object.entries(w.children ?? {})) {
+      batch.set(
+        studentRef.collection(path.split('/')[0]).doc(path.split('/')[1]),
+        child
+      );
+      n++;
+    }
     written++;
     if (++n >= 400) {
       await batch.commit();
@@ -510,7 +579,9 @@ export async function fillSession(
     inProgressKeys:
       input.kind === 'quiz' && phase === 'live'
         ? plan
-            .filter((w) => w.state === 'progress' && !existing.has(w.uid))
+            .filter(
+              (w) => w.state === 'progress' && !existing.has(docOf(w.uid).id)
+            )
             .map((w) => w.uid)
         : [],
   };

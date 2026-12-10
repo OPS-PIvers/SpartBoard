@@ -1,8 +1,7 @@
 // The Mini Apps assign and View assignments flows, shared by the widget and the Library page.
 import { useCallback, useEffect, useState } from 'react';
-import { httpsCallable } from 'firebase/functions';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
-import { db, functions } from '@/config/firebase';
+import { db } from '@/config/firebase';
 import type { AssignmentMode, MiniAppItem } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -29,21 +28,17 @@ import {
 } from '@/utils/assignAvailability';
 import { resolveWorkKind } from '@/utils/gradebook/gradebookCore';
 import {
-  buildSetAssignmentTargetsPayload,
   expandClassTargeting,
-  payloadRequiresCall,
   EMPTY_ASSIGN_TARGETING_VALUE,
 } from '@/utils/studentTargetRef';
-import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import {
   addToOpenAssignment,
   openInputsFor,
   withoutLiveClasses,
 } from '@/utils/openAssignmentClasses';
 import { logError } from '@/utils/logError';
-import { isSandboxId } from '@/utils/tourSandbox';
-import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
+import { assignMiniApp } from './miniAppAssign';
 import { MiniAppAssignStepper } from './components/MiniAppAssignStepper';
 import { MiniAppAssignModal } from './components/MiniAppAssignModal';
 import { AssignmentsModal } from './components/AssignmentsModal';
@@ -51,10 +46,6 @@ import {
   planMiniAppStepperAssign,
   type MiniAppStepperChoices,
 } from './miniAppStepperAssign';
-import type {
-  SetAssignmentTargetsParams,
-  SetAssignmentTargetsResult,
-} from './components/MiniAppAssignModal';
 
 export interface MiniAppAssignFlowOptions {
   /** The teacher's Mini App assignment archive (useMiniAppAssignments). */
@@ -224,18 +215,6 @@ export function useMiniAppAssignFlow({
           selectedRosterIds: assignPickerValue.rosterIds,
         });
 
-      // NOTE ON GATING ASYMMETRY: `mini_app_sessions` Firestore rules use
-      // `passesStudentClassGateList`, which treats an empty `classIds[]` as
-      // "open to any student-role user." This means local-only rosters (no
-      // `classlinkClassId` metadata) still let any SSO student see the
-      // session — matching today's behavior. For the strict-gate collections
-      // (quiz, video activity, guided learning), empty classIds block SSO
-      // students entirely; PIN-joining students still pass.
-      // Mode is locked org-wide by the admin and frozen onto the session at
-      // creation. The session/assignment hooks derive `submissionsEnabled`
-      // from `mode` so the two fields can never diverge.
-      // One UUID for the archive row, the session doc and the pointer key, as Quiz/VA/GL do.
-      const generatedAssignmentId = crypto.randomUUID();
       const periodGate = stepperPlan?.periodGate;
       const results =
         resultsOn && resultsChoice
@@ -244,162 +223,36 @@ export function useMiniAppAssignFlow({
               key: await loadMiniAppKey(user.uid, assigningApp.id),
             }
           : undefined;
-      const sessionId = await createSession(
-        assigningApp,
-        user.uid,
-        assignmentName,
+      const { sessionId, skippedNames } = await assignMiniApp(
         {
-          ...(results ? { results } : {}),
-          classIds: derived.classIds,
-          rosterIds: derived.rosterIds,
+          uid: user.uid,
+          rosters,
+          createSession,
+          createAssignment,
+          setTargetSkippedCount,
+          saveStandards: canAccessFeature('analysis'),
+          addToast,
+        },
+        {
+          app: assigningApp,
+          assignmentName,
+          selectedRosters,
           mode: assignmentMode,
-          // Per-period sessions carry each period's window instead of a shared one.
-          openAt: periodGate ? null : (targetingForSave.openAt ?? null),
-          closeAt: periodGate ? null : (targetingForSave.closeAt ?? null),
-          dueAt: targetingForSave.dueAt ?? null,
+          targeting: targetingForSave,
+          expandedTargeting,
+          ...(stepperPlan?.payload ? { payload: stepperPlan.payload } : {}),
+          ...(periodGate ? { periodGate } : {}),
           ...(stepperPlan?.dueAtByClassId
             ? { dueAtByClassId: stepperPlan.dueAtByClassId }
             : {}),
-          ...(targetingForSave.workKind
-            ? { workKind: targetingForSave.workKind }
-            : results && resultsWork
-              ? { workKind: 'work' as const }
-              : {}),
-          assignmentId: generatedAssignmentId,
-          ...(periodGate ? { periodGate } : {}),
           ...(stepper?.audience ? { audience: stepper.audience } : {}),
+          ...(results ? { results } : {}),
+          resultsWork,
+          // D17: the teacher lands on Assigned with the new row on top.
+          onAssigned,
         }
       );
-      if (canAccessFeature('analysis') && !isSandboxId(sessionId))
-        saveAssignedStandards(
-          user.uid,
-          'mini-app',
-          sessionId,
-          assigningApp.targets,
-          (message) => addToast(message, 'error')
-        );
-      // Mirror the new session into the per-teacher archive so it shows up
-      // in the In Progress / Archive tabs. Failures here are non-fatal —
-      // the session itself still exists. NOTE: only roster-level targeting
-      // (`rosterIds`) is mirrored; `classIds` lives on the session doc for
-      // the student SSO gate, matching the Quiz/VA/GL assignment shape.
-      let assignmentId: string | null = null;
-      try {
-        assignmentId = await createAssignment({
-          id: generatedAssignmentId,
-          sessionId,
-          app: { id: assigningApp.id, title: assigningApp.title },
-          assignmentName,
-          rosterIds: derived.rosterIds,
-          mode: assignmentMode,
-          ...(results ? { resultsVersion: 2 as const } : {}),
-          targetMode: expandedTargeting.targetMode,
-          targetGroupIds: expandedTargeting.targetGroupIds,
-          overridesBySourcedId: expandedTargeting.overridesByKey,
-          dueAt: expandedTargeting.dueAt ?? null,
-          openAt: periodGate ? null : (expandedTargeting.openAt ?? null),
-          closeAt: periodGate ? null : (expandedTargeting.closeAt ?? null),
-          ...(periodGate ? { periodGate } : {}),
-        });
-        // D17: the teacher lands on Assigned with the new row on top.
-        onAssigned?.();
-      } catch (archiveErr) {
-        console.warn(
-          '[MiniAppWidget] Failed to archive assignment',
-          archiveErr
-        );
-      }
-
-      // Fan out per-student pointer docs. Only invoked when the teacher
-      // actually used individual targeting — `targetMode:'class'` never
-      // touches the Cloud Function, keeping the class-wide flow's click
-      // count and latency unchanged from today (spec §3a-G).
-      // A per-period session's pointers carry no shared window either.
-      const payload =
-        stepperPlan?.payload ??
-        buildSetAssignmentTargetsPayload(
-          undefined,
-          periodGate
-            ? { ...expandedTargeting, openAt: undefined, closeAt: undefined }
-            : expandedTargeting
-        );
-      if (
-        payloadRequiresCall(payload) &&
-        assignmentId &&
-        !isSandboxId(assignmentId)
-      ) {
-        try {
-          const setAssignmentTargets = httpsCallable<
-            SetAssignmentTargetsParams,
-            SetAssignmentTargetsResult
-          >(functions, 'setAssignmentTargetsV1');
-          const result = await setAssignmentTargets({
-            assignmentId,
-            kind: 'mini-app',
-            sessionId,
-            ...payload,
-          });
-          const skipped = result.data.skipped ?? [];
-          if (skipped.length > 0) {
-            // Durability: persist a plain PII-free count onto the teacher's
-            // own assignment doc so the "N skipped" marker survives beyond
-            // this toast/modal session (canonical B3 skipped-ref rule).
-            // Best-effort — the toast below still surfaces the names now
-            // regardless of whether this write succeeds.
-            try {
-              await setTargetSkippedCount(assignmentId, skipped.length);
-            } catch (persistErr) {
-              console.warn(
-                '[MiniAppWidget] Failed to persist targetSkippedCount',
-                persistErr
-              );
-            }
-            // Names, not raw refs — resolve via the same student index the
-            // targeting section already built, so the teacher sees who was
-            // dropped rather than an opaque sourcedId/email (spec §5 B3(4)).
-            const nameByKey = new Map<string, string>();
-            for (const roster of rosters) {
-              for (const student of roster.students) {
-                if (student.classLinkSourcedId) {
-                  nameByKey.set(
-                    `classlink:${student.classLinkSourcedId}`,
-                    `${student.firstName} ${student.lastName}`.trim()
-                  );
-                } else if (roster.testClassId && student.email) {
-                  nameByKey.set(
-                    `test:${student.email.toLowerCase()}`,
-                    `${student.firstName} ${student.lastName}`.trim()
-                  );
-                }
-              }
-            }
-            const names = skipped.map(({ ref }) => {
-              const key =
-                ref.kind === 'classlink'
-                  ? `classlink:${ref.sourcedId}`
-                  : `test:${ref.email.toLowerCase()}`;
-              return nameByKey.get(key) ?? key;
-            });
-            setSkippedStudentNames(names);
-            addToast(
-              skippedTargetsToastMessage(
-                names.length,
-                result.data.skippedExclusions?.length ?? 0
-              ),
-              'error'
-            );
-          }
-        } catch (targetErr) {
-          console.error(
-            '[MiniAppWidget] Failed to set individual assignment targets',
-            targetErr
-          );
-          addToast(
-            'Assignment created, but individual student targeting failed to apply. Edit the assignment to retry.',
-            'error'
-          );
-        }
-      }
+      if (skippedNames.length > 0) setSkippedStudentNames(skippedNames);
       // Remember the teacher's roster picker selection for next time. The
       // legacy `lastSubmissionsEnabledByAppId` per-assignment toggle is
       // intentionally no longer written — submissions/view-only is now an
