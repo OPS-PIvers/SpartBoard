@@ -1,40 +1,22 @@
 // The Guided Learning assign and Share flow, shared by the widget and the Library page.
 import { useState } from 'react';
-import { doc, updateDoc } from 'firebase/firestore';
-import { httpsCallable } from 'firebase/functions';
-import { db, functions } from '@/config/firebase';
 import type {
   AssignmentAudience,
   AssignmentMode,
   GuidedLearningBuildingSetIndex,
   GuidedLearningSet,
-  StudentOverride,
-  StudentTargetRef,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
 import { copyText } from '@/utils/copyText';
-import { audienceSessionFields } from '@/utils/staffAudience';
 import { useAssignPeriodAccess } from '@/hooks/useTeacherBellPeriods';
-import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
-import { buildPeriodGate, DEFAULT_PERIOD_PLAN } from '@/utils/periodPlan';
-import {
-  buildMixedTargetsPayload,
-  expandMixedTargeting,
-} from '@/utils/assignTargets';
 import { resolveWorkKind } from '@/utils/gradebook/gradebookCore';
 import {
   makeEmptyPickerValue,
   type AssignClassPickerValue,
 } from '@/components/common/AssignClassPicker.helpers';
-import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
-import {
-  buildSetAssignmentTargetsPayload,
-  expandClassTargeting,
-  payloadRequiresCall,
-  EMPTY_ASSIGN_TARGETING_VALUE,
-} from '@/utils/studentTargetRef';
+import { EMPTY_ASSIGN_TARGETING_VALUE } from '@/utils/studentTargetRef';
 import {
   ViewOnlyShareModal,
   type AssignTargetingValue,
@@ -45,8 +27,6 @@ import {
   withoutLiveClasses,
 } from '@/utils/openAssignmentClasses';
 import { logError } from '@/utils/logError';
-import { isSandboxId } from '@/utils/tourSandbox';
-import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import type { AssignClassesValue } from '@/components/common/library/assignStepper/assignClassesValue';
 import type { useGuidedLearningSessionTeacher } from '@/hooks/useGuidedLearningSession';
 import type { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignments';
@@ -54,38 +34,7 @@ import {
   GuidedLearningAssignStepper,
   type GuidedLearningStepperAssign,
 } from './components/GuidedLearningAssignStepper';
-import {
-  answerKeysForSteps,
-  stepTargetsForSteps,
-} from './utils/resultsScoring';
-
-/**
- * Mirrors `functions/src/studentAssignmentTargets.ts`'s
- * `SetAssignmentTargetsInput`/`Result` — `functions/` isn't resolvable from
- * the client bundle, so the shape is duplicated here (spec §5 B3).
- */
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'guided-learning';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  written: number;
-  removed: number;
-  skipped: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
+import { assignGuidedLearning } from './guidedLearningAssign';
 
 /**
  * Pending Assign-dialog target (Phase 3C). Holds the already-loaded set
@@ -201,128 +150,30 @@ export function useGuidedLearningAssignFlow({
     }
   ): Promise<string | null> => {
     const silent = options?.silent === true;
-    // Snapshot the checked classes now; later roster edits never reshape it.
-    const mixed = options?.classes
-      ? expandMixedTargeting(targeting, options.classes, rosters)
-      : null;
-    const expandedTargeting =
-      mixed?.targeting ??
-      expandClassTargeting(targeting, {
-        rosters,
-        selectedRosterIds: rosterIds,
-      });
     try {
-      const selectedRosters = rosters.filter((r) => rosterIds.includes(r.id));
-      const derived = deriveSessionTargetsFromRosters(selectedRosters);
-      const periodGate = buildPeriodGate({
-        plan: targeting.periodPlan ?? DEFAULT_PERIOD_PLAN,
-        rosters: selectedRosters,
-        sharedWindow: targeting,
-        bellWindow: assignPeriodCtx?.bellWindow,
-        manualStart: options?.manualStart,
-      });
-      const url = await createSession(
-        data,
-        derived.classIds,
-        derived.periodNames,
-        derived.rosterIds,
-        assignmentMode,
-        // Per-period sessions carry each period's window instead of a shared one.
+      const { url, sessionId } = await assignGuidedLearning(
         {
-          openAt: periodGate ? undefined : targeting.openAt,
-          closeAt: periodGate ? undefined : targeting.closeAt,
-          dueAt: targeting.dueAt,
-          ...(options?.dueAtByRosterId
-            ? {
-                dueAtByClassId: dueAtByClassIdFromRosters(
-                  options.dueAtByRosterId,
-                  selectedRosters
-                ),
-              }
-            : {}),
+          uid: user?.uid ?? '',
+          rosters,
+          createSession,
+          createAssignment,
+          assignmentMode,
+          bellWindow: assignPeriodCtx?.bellWindow,
+          addToast,
         },
-        { workKind: targeting.workKind, audience: options?.audience },
-        periodGate
+        data,
+        source,
+        rosterIds,
+        targeting,
+        {
+          classes: options?.classes,
+          manualStart: options?.manualStart,
+          audience: options?.audience,
+          dueAtByRosterId: options?.dueAtByRosterId,
+          onAssigned,
+        }
       );
-      const sessionId = url.split('/').pop() ?? '';
-      onSessionCreated?.(originSetId, sessionId);
-      if (sessionId) {
-        try {
-          await createAssignment({
-            sessionId,
-            setId: data.id,
-            setTitle: data.title,
-            source,
-            rosterIds: derived.rosterIds,
-            assignmentMode,
-            targetGroupIds: expandedTargeting.targetGroupIds,
-            overridesBySourcedId: expandedTargeting.overridesByKey,
-            openAt: periodGate ? undefined : expandedTargeting.openAt,
-            closeAt: periodGate ? undefined : expandedTargeting.closeAt,
-            dueAt: expandedTargeting.dueAt,
-            ...(periodGate ? { periodGate } : {}),
-            ...audienceSessionFields(options?.audience),
-            answerKeys: answerKeysForSteps(data.steps),
-            stepTargets: stepTargetsForSteps(data.steps),
-          });
-          // D17: the teacher lands on Assigned with the new row on top.
-          onAssigned?.();
-        } catch (err) {
-          console.warn('[GuidedLearning] Failed to record assignment:', err);
-        }
-        // Call the CF strictly when the teacher chose per-student targeting
-        // — a class-wide assignment, even with a Schedule window, never
-        // depends on this callable (window fields already landed on the
-        // session/assignment docs above via createSession/createAssignment),
-        // so a Cloud Functions hiccup can't regress today's plain assign.
-        const payload = mixed
-          ? buildMixedTargetsPayload(undefined, mixed)
-          : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);
-        if (!isSandboxId(sessionId) && payloadRequiresCall(payload)) {
-          try {
-            const callable = httpsCallable<
-              SetAssignmentTargetsCallableInput,
-              SetAssignmentTargetsCallableResult
-            >(functions, 'setAssignmentTargetsV1');
-            const res = await callable({
-              assignmentId: sessionId,
-              kind: 'guided-learning',
-              sessionId,
-              ...payload,
-            });
-            const skippedCount = res.data.skipped?.length ?? 0;
-            if (skippedCount > 0) {
-              addToast(
-                skippedTargetsToastMessage(
-                  skippedCount,
-                  res.data.skippedExclusions?.length ?? 0
-                ),
-                'error'
-              );
-              // D3 edit-in-place must also refresh targetSkippedCount on re-assign.
-              await updateDoc(
-                doc(
-                  db,
-                  'users',
-                  user?.uid ?? '',
-                  'guided_learning_assignments',
-                  sessionId
-                ),
-                { targetSkippedCount: skippedCount }
-              );
-            }
-          } catch (err) {
-            console.warn(
-              '[GuidedLearning] Failed to apply individual targeting:',
-              err
-            );
-            addToast(
-              'Could not apply individual targeting. Try editing the assignment again.',
-              'error'
-            );
-          }
-        }
-      }
+      if (sessionId) onSessionCreated?.(originSetId, sessionId);
       // Persist the teacher's last-used roster selection per set.
       rememberRosters?.(originSetId, rosterIds);
       if (!silent) {
