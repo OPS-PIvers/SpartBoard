@@ -383,7 +383,7 @@ export type DemoQuestion = [string, string, string[], string];
 
 export interface DemoAssignment {
   key: string;
-  kind: 'quiz' | 'video-activity' | 'guided-learning';
+  kind: 'quiz' | 'video-activity' | 'guided-learning' | 'flashcards';
   title: string;
   /** Due date in days from today. */
   due: number;
@@ -1056,6 +1056,52 @@ export const ASSIGNMENTS: DemoAssignment[] = [
         ['Cooler objects to warmer ones', 'Only liquids to solids', 'Nowhere'],
         'LT3',
       ],
+    ],
+  },
+  {
+    key: 'a15',
+    kind: 'flashcards',
+    title: 'States of Matter Vocabulary',
+    due: -12,
+    category: 'practice',
+    columnTargets: ['LT3'],
+    // Flashcards: [term, definition, [], target]; wrong choices are the other definitions.
+    questions: [
+      ['Solid', 'Matter with a fixed shape and volume', [], 'LT3'],
+      [
+        'Liquid',
+        'Matter with a fixed volume that takes the shape of its container',
+        [],
+        'LT3',
+      ],
+      ['Gas', 'Matter that fills its whole container', [], 'LT3'],
+      ['Melting', 'A solid changing into a liquid', [], 'LT4'],
+      ['Evaporation', 'A liquid changing into a gas', [], 'LT4'],
+      ['Condensation', 'A gas changing into a liquid', [], 'LT4'],
+      ['Freezing', 'A liquid changing into a solid', [], 'LT4'],
+      ['Particle', 'A tiny piece of matter that is always moving', [], 'LT3'],
+    ],
+  },
+  {
+    key: 'a16',
+    kind: 'flashcards',
+    title: 'Chemical Change Vocabulary',
+    due: 3,
+    category: 'practice',
+    columnTargets: ['LT6'],
+    live: 'active',
+    questions: [
+      ['Chemical change', 'A change that makes a new substance', [], 'LT6'],
+      [
+        'Physical change',
+        'A change in form that makes no new substance',
+        [],
+        'LT6',
+      ],
+      ['Precipitate', 'A solid that forms when two liquids mix', [], 'LT6'],
+      ['Reactant', 'A substance you start with in a reaction', [], 'LT7'],
+      ['Product', 'A substance a reaction makes', [], 'LT7'],
+      ['Conservation of mass', 'Mass stays the same in a reaction', [], 'LT7'],
     ],
   },
 ];

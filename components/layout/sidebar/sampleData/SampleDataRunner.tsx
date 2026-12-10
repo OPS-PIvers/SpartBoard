@@ -21,6 +21,13 @@ import { useGuidedLearning } from '@/hooks/useGuidedLearning';
 import { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignments';
 import { useGuidedLearningSessionTeacher } from '@/hooks/useGuidedLearningSession';
 import { assignGuidedLearning } from '@/components/widgets/GuidedLearning/guidedLearningAssign';
+import { useFlashcardSets } from '@/hooks/useFlashcardSets';
+import { useFlashcardAssignments } from '@/hooks/useFlashcardAssignments';
+import {
+  buildFlashcardAssignSubmission,
+  DEFAULT_FLASHCARD_ASSIGN_FORM,
+} from '@/components/widgets/Flashcards/utils/flashcardAssign';
+import { submitFlashcardAssignment } from '@/components/widgets/Flashcards/utils/flashcardAssignSubmit';
 import {
   assignVideoActivity,
   DEFAULT_VIDEO_PLAYER_SETTINGS,
@@ -34,12 +41,14 @@ import { setQuizStudentPaused } from '@/utils/quizStudentPause';
 import type { ClassRoster, Student } from '@/types';
 import {
   missingStudents,
+  openFlashcardChecks,
   openGuidedLearningAssignments,
   openQuizAssignments,
   openVideoAssignments,
   quizKey,
   rosterExtras,
   sampleTargeting,
+  toFlashcardSet,
   toGuidedLearningSet,
   toQuizData,
   toVideoActivityData,
@@ -130,6 +139,8 @@ export const SampleDataRunner: React.FC<{
   const glAssignments = useGuidedLearningAssignments(uid);
   const { createSession: createGlSession } =
     useGuidedLearningSessionTeacher(uid);
+  const fc = useFlashcardSets(uid);
+  const fcAssignments = useFlashcardAssignments(uid);
 
   // Latest values for the async job, which outlives many renders.
   const live = useRef({
@@ -137,9 +148,16 @@ export const SampleDataRunner: React.FC<{
     quizAssignments,
     vaAssignments,
     glAssignments,
+    fcAssignments,
   });
   useLayoutEffect(() => {
-    live.current = { rosters, quizAssignments, vaAssignments, glAssignments };
+    live.current = {
+      rosters,
+      quizAssignments,
+      vaAssignments,
+      glAssignments,
+      fcAssignments,
+    };
   });
 
   const sampleRosters = (slugs: readonly string[]): ClassRoster[] =>
@@ -303,6 +321,42 @@ export const SampleDataRunner: React.FC<{
     };
   };
 
+  const assignFlashcards = async (
+    item: SampleItem,
+    classes: ClassRoster[]
+  ): Promise<CreatedItem> => {
+    const set = toFlashcardSet(item, crypto.randomUUID(), Date.now());
+    await fc.saveSet(set, { syncStudy: false, syncChecks: false });
+    const sessionId = await submitFlashcardAssignment(
+      {
+        uid,
+        createAssignment: fcAssignments.createAssignment,
+        saveStandards: canAccessFeature('analysis'),
+        addToast,
+      },
+      buildFlashcardAssignSubmission({
+        set,
+        // A multiple choice Check, so students get a score.
+        form: {
+          ...DEFAULT_FLASHCARD_ASSIGN_FORM,
+          collectSubmission: true,
+          checkMode: 'test',
+          testTypes: ['mc'],
+        },
+        rosters: live.current.rosters,
+        rosterIds: classes.map((r) => r.id),
+        targeting: sampleTargeting(item, classes),
+      })
+    );
+    return {
+      key: item.key,
+      kind: 'flashcards',
+      sessionId,
+      libraryId: set.id,
+      driveFileId: '',
+    };
+  };
+
   const pauseStudents = async (sessionId: string, keys: string[]) => {
     if (!canAccessFeature('student-pause')) return;
     for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
@@ -315,18 +369,20 @@ export const SampleDataRunner: React.FC<{
     const created = [...prep.existing];
     for (const item of prep.items) {
       if (created.some((c) => c.key === item.key)) continue;
-      created.push(
-        item.kind === 'quiz'
-          ? await assignQuiz(item, classes)
-          : item.kind === 'guided-learning'
-            ? await assignGl(item, classes)
-            : await assignVideo(item, classes)
-      );
+      const assign = {
+        quiz: assignQuiz,
+        'video-activity': assignVideo,
+        'guided-learning': assignGl,
+        flashcards: assignFlashcards,
+      }[item.kind];
+      created.push(await assign(item, classes));
     }
     const seeded = await call<SeedResponse>({ action: 'seed', created });
     for (const e of seeded.end) {
       if (e.kind === 'quiz')
         await quizAssignments.deactivateAssignment(e.sessionId);
+      else if (e.kind === 'flashcards')
+        await fcAssignments.endAssignment(e.sessionId);
       else await vaAssignments.deactivateAssignment(e.sessionId);
     }
     for (const id of seeded.pause) await quizAssignments.pauseAssignment(id);
@@ -340,12 +396,13 @@ export const SampleDataRunner: React.FC<{
     const sampleIds = new Set(
       live.current.rosters.filter((r) => !!r.testClassId).map((r) => r.id)
     );
-    // Lists load from their listeners; wait for both before reading them.
+    // Lists load from their listeners; wait for all of them first.
     await until(
       () =>
         live.current.quizAssignments.loading ||
         live.current.vaAssignments.loading ||
-        live.current.glAssignments.loading
+        live.current.glAssignments.loading ||
+        live.current.fcAssignments.loading
           ? null
           : true,
       LIST_WAIT_MS
@@ -389,6 +446,17 @@ export const SampleDataRunner: React.FC<{
       });
       if (res.written > 0) filled++;
     }
+    for (const a of openFlashcardChecks(
+      live.current.fcAssignments.assignments,
+      sampleIds
+    )) {
+      const res = await call<FillResponse>({
+        action: 'fill',
+        kind: 'flashcards',
+        sessionId: a.sessionId,
+      });
+      if (res.written > 0) filled++;
+    }
     return { job: 'fill', filled };
   };
 
@@ -399,6 +467,7 @@ export const SampleDataRunner: React.FC<{
         await quiz.deleteQuiz(item.libraryId, item.driveFileId);
       else if (item.kind === 'guided-learning')
         await gl.deleteSet(item.libraryId, item.driveFileId);
+      else if (item.kind === 'flashcards') await fc.deleteSet(item.libraryId);
       else await va.deleteActivity(item.libraryId, item.driveFileId);
     }
     for (const id of res.rosterIds) await deleteRoster(id);

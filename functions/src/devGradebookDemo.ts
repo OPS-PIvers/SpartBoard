@@ -46,6 +46,7 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
   'guided-learning': 'guided_learning_sessions',
+  flashcards: 'flashcard_sessions',
 };
 
 // ── Deterministic randomness, so a rerun rewrites the same data ──────────
@@ -106,18 +107,20 @@ export interface SampleQuestion {
 }
 
 export function sampleQuestions(a: DemoAssignment): SampleQuestion[] {
-  const qs: SampleQuestion[] = (a.questions ?? []).map(
-    ([text, correct, wrong, target], i) => ({
-      id: `${a.key}-q${i + 1}`,
-      type: 'MC',
-      text,
-      correctAnswer: correct,
-      incorrectAnswers: wrong,
-      points: a.points ?? 1,
-      targets: [tag(target)],
-      ...(a.kind === 'video-activity' ? { timestamp: 30 + i * 45 } : {}),
-    })
-  );
+  const all = a.questions ?? [];
+  // A flashcard's wrong choices are three other cards' definitions.
+  const others = (i: number): string[] =>
+    [1, 2, 3].map((k) => all[(i + k) % all.length][1]);
+  const qs: SampleQuestion[] = all.map(([text, correct, wrong, target], i) => ({
+    id: `${a.key}-q${i + 1}`,
+    type: 'MC',
+    text,
+    correctAnswer: correct,
+    incorrectAnswers: a.kind === 'flashcards' ? others(i) : wrong,
+    points: a.points ?? 1,
+    targets: [tag(target)],
+    ...(a.kind === 'video-activity' ? { timestamp: 30 + i * 45 } : {}),
+  }));
   if (a.freeResponse) {
     qs.push({
       id: `${a.key}-fr`,
@@ -165,7 +168,8 @@ const isRealKind = (
 ): a is DemoAssignment & { kind: FillKind } =>
   a.kind === 'quiz' ||
   a.kind === 'video-activity' ||
-  a.kind === 'guided-learning';
+  a.kind === 'guided-learning' ||
+  a.kind === 'flashcards';
 
 function sampleDates(
   a: DemoAssignment,
@@ -191,7 +195,9 @@ export function sampleItems(now: number): SampleItem[] {
       attemptLimit: a.attemptLimit ?? 1,
       dueAt,
       ...(a.live === 'scheduled' ? { openAt } : {}),
-      ...(a.live === 'active' ? { modifications: true } : {}),
+      ...(a.live === 'active' && a.kind !== 'flashcards'
+        ? { modifications: true }
+        : {}),
       ...(a.kind === 'video-activity' ? { youtubeUrl: SAMPLE_VIDEO } : {}),
     };
   });
@@ -294,11 +300,13 @@ const ASSIGNMENT_COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_assignments',
   'video-activity': 'video_activity_assignments',
   'guided-learning': 'guided_learning_assignments',
+  flashcards: 'flashcard_assignments',
 };
 const LIBRARY_COLLECTION: Record<FillKind, string> = {
   quiz: 'quizzes',
   'video-activity': 'video_activities',
   'guided-learning': 'guided_learning',
+  flashcards: 'flashcard_sets',
 };
 const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
 
@@ -861,6 +869,39 @@ export async function finishGradebookDemo(
   return { rowsBuilt, retakes };
 }
 
+/** A Check's cards as multiple choice, answered the way the player shows them; Study sets get no work. */
+async function flashcardKey(
+  db: Firestore,
+  sessionId: string
+): Promise<FillKeyQuestion[]> {
+  const ref = db.collection(COLLECTION.flashcards).doc(sessionId);
+  const session = (await ref.get()).data() ?? {};
+  if (session.kind !== 'check') return [];
+  const raw: unknown = session.cardsInContent
+    ? (await ref.collection('content').doc('cards').get()).get('cards')
+    : session.cards;
+  const cards = (Array.isArray(raw) ? (raw as Doc[]) : []).filter(
+    (c) => typeof c.id === 'string'
+  );
+  const settings = (session.lockedSettings ?? {}) as Doc;
+  const side = settings.showFirst === 'definition' ? 'term' : 'definition';
+  const answers = cards.map((c) =>
+    typeof c[side] === 'string' ? c[side] : ''
+  );
+  const count =
+    typeof settings.testCount === 'number'
+      ? Math.min(settings.testCount, cards.length)
+      : cards.length;
+  return cards.slice(0, count).map((c, i) => ({
+    id: String(c.id),
+    type: 'MC',
+    correctAnswer: answers[i],
+    incorrectAnswers: [1, 2, 3]
+      .map((k) => answers[(i + k) % answers.length])
+      .filter((x) => x !== answers[i]),
+  }));
+}
+
 /** Fills mock student work on one of the caller's own assignments that targets the sample classes. */
 export async function fillAssignment(
   db: Firestore,
@@ -903,6 +944,9 @@ export async function fillAssignment(
           ]
         : [];
     });
+  }
+  if (!key && input.kind === 'flashcards') {
+    key = await flashcardKey(db, input.sessionId);
   }
   if (!key || key.length === 0) {
     throw new HttpsError('failed-precondition', 'No questions to answer.');
@@ -970,11 +1014,7 @@ export async function removeGradebookDemo(
     for (const d of snap.docs) {
       sids.push(d.id);
       await db.recursiveDelete(d.ref);
-      if (
-        kind === 'quiz' ||
-        kind === 'video-activity' ||
-        kind === 'guided-learning'
-      ) {
+      if (isKind(kind)) {
         const ref = db.doc(
           `users/${uid}/${ASSIGNMENT_COLLECTION[kind]}/${d.id}`
         );
@@ -982,10 +1022,11 @@ export async function removeGradebookDemo(
         const libraryId: unknown = a.quizId ?? a.activityId ?? a.setId;
         const driveFileId: unknown =
           a.quizDriveFileId ?? a.activityDriveFileId ?? a.setDriveFileId ?? '';
+        // Flashcard sets live in Firestore only, so they have no Drive file.
         if (
           typeof libraryId === 'string' &&
           typeof driveFileId === 'string' &&
-          driveFileId &&
+          (driveFileId || kind === 'flashcards') &&
           !library.has(libraryId)
         )
           library.set(libraryId, {
@@ -1078,7 +1119,10 @@ type DemoRequest = {
 
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
 const isKind = (k: unknown): k is FillKind =>
-  k === 'quiz' || k === 'video-activity' || k === 'guided-learning';
+  k === 'quiz' ||
+  k === 'video-activity' ||
+  k === 'guided-learning' ||
+  k === 'flashcards';
 
 function readCreated(raw: unknown): CreatedItem[] {
   if (!Array.isArray(raw) || raw.length > ASSIGNMENTS.length) {
@@ -1089,9 +1133,12 @@ function readCreated(raw: unknown): CreatedItem[] {
     const ok =
       typeof o.key === 'string' &&
       isKind(o.kind) &&
-      [o.sessionId, o.libraryId, o.driveFileId].every(
+      [o.sessionId, o.libraryId].every(
         (v) => typeof v === 'string' && ID.test(v)
-      );
+      ) &&
+      typeof o.driveFileId === 'string' &&
+      (ID.test(o.driveFileId) ||
+        (o.kind === 'flashcards' && o.driveFileId === ''));
     if (!ok) throw new HttpsError('invalid-argument', 'Bad item.');
     return {
       key: o.key as string,

@@ -1,6 +1,8 @@
 // Pure builders for the dev Sample data: library items in their real shapes, and the sample class targets.
 import type {
   ClassRoster,
+  FlashcardAssignment,
+  FlashcardSet,
   GuidedLearningAssignment,
   GuidedLearningSet,
   GuidedLearningStep,
@@ -19,7 +21,8 @@ import {
   type AssignTargetingValue,
 } from '@/utils/studentTargetRef';
 
-export type SampleKind = 'quiz' | 'video-activity' | 'guided-learning';
+export type SampleKind =
+  'quiz' | 'video-activity' | 'guided-learning' | 'flashcards';
 
 export interface SampleClass {
   slug: string;
@@ -217,6 +220,33 @@ export function toGuidedLearningSet(
   };
 }
 
+/** A flashcard set: each question's text is the term and its answer the definition. */
+export function toFlashcardSet(
+  item: SampleItem,
+  id: string,
+  now: number
+): FlashcardSet {
+  const targets = [
+    ...new Map(
+      item.questions.flatMap((q) => q.targets).map((t) => [t.id, t])
+    ).values(),
+  ];
+  return {
+    id,
+    title: item.title,
+    termLanguage: 'en',
+    definitionLanguage: 'en',
+    cards: item.questions.map((q) => ({
+      id: q.id,
+      term: q.text,
+      definition: q.correctAnswer,
+    })),
+    ...(targets.length > 0 ? { targets } : {}),
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 /**
  * The live sample quiz's modifications: each roster's standing accommodations,
  * plus fewer answer choices for some students and fewer questions for one.
@@ -304,6 +334,19 @@ export function openGuidedLearningAssignments(
     (a) =>
       a.status === 'active' &&
       a.assignmentMode !== 'view-only' &&
+      reachesSampleClass(a.rosterIds, sampleRosterIds)
+  );
+}
+
+/** Open flashcard Checks on the sample classes; Study sets collect no work. */
+export function openFlashcardChecks(
+  assignments: readonly FlashcardAssignment[],
+  sampleRosterIds: ReadonlySet<string>
+): FlashcardAssignment[] {
+  return assignments.filter(
+    (a) =>
+      a.status === 'active' &&
+      a.kind === 'check' &&
       reachesSampleClass(a.rosterIds, sampleRosterIds)
   );
 }
