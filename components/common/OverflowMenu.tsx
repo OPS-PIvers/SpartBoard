@@ -11,7 +11,11 @@ import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
 import { MoreHorizontal } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
-import { isEscapeFromWidgetInput, scrollMovesAnchor } from '@/utils/domHelpers';
+import {
+  isDomNode,
+  isEscapeFromWidgetInput,
+  scrollMovesAnchor,
+} from '@/utils/domHelpers';
 import { Z_INDEX } from '@/config/zIndex';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -302,7 +306,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     const onScroll = (e: Event) => {
       const t = e.target;
       if (
-        t instanceof Node &&
+        isDomNode(t) &&
         (menuRef.current?.contains(t) || subRef.current?.contains(t))
       )
         return;
@@ -313,7 +317,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
       const t = e.target;
       if (
         !anchorPoint ||
-        !(t instanceof Node) ||
+        !isDomNode(t) ||
         menuRef.current?.contains(t) ||
         subRef.current?.contains(t)
       )

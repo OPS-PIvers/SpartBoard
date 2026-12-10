@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, RefObject } from 'react';
 import { useAllWindows } from '@/components/common/portalRoot';
+import { isElementNode } from '@/utils/domHelpers';
 
 type Handler = (event: PointerEvent) => void;
 
@@ -49,10 +50,7 @@ export const useClickOutside = <T extends HTMLElement = HTMLElement>(
       // Do nothing if clicking inside a portal with data-click-outside-ignore
       let node: Node | null = target;
       while (node && node.nodeType !== Node.DOCUMENT_NODE) {
-        if (
-          node instanceof HTMLElement &&
-          node.dataset.clickOutsideIgnore === 'true'
-        ) {
+        if (isElementNode(node) && node.dataset.clickOutsideIgnore === 'true') {
           return;
         }
         node = node.parentNode;

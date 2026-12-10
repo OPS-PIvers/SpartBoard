@@ -14,7 +14,7 @@ import {
   pushModalLayer,
 } from './modalStore';
 import { acquireBodyScrollLock, releaseBodyScrollLock } from './bodyScrollLock';
-import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { isElementNode, isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { useBackdropDismiss } from '@/hooks/useBackdropDismiss';
 import { ModalHeader } from './ModalHeader';
 import { PortalRootContext, usePortalRoot } from './portalRoot';
@@ -29,7 +29,7 @@ import {
 
 // A Modal marked data-widget-portal still takes Escape pressed inside itself.
 const isFromOwnPortal = (e: KeyboardEvent, root: HTMLElement | null) =>
-  e.target instanceof Element &&
+  isElementNode(e.target) &&
   root !== null &&
   e.target.closest('[data-widget-portal]') === root;
 

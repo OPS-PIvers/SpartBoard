@@ -14,6 +14,7 @@ import { Button } from '@/components/common/Button';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { Modal } from '@/components/common/Modal';
 import { useAllWindows } from '@/components/common/portalRoot';
+import { isTextEntryTarget } from '@/utils/domHelpers';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { PromptText } from '@/components/common/PromptText';
@@ -1963,14 +1964,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      if (
-        el instanceof HTMLInputElement ||
-        el instanceof HTMLTextAreaElement ||
-        el instanceof HTMLSelectElement ||
-        el?.isContentEditable
-      )
-        return;
+      if (isTextEntryTarget(e.target)) return;
       if (e.key === 'ArrowLeft' || e.key === 'k') {
         e.preventDefault();
         advance(-1);

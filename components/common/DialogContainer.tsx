@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { isElementNode, isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { popModalLayer, pushModalLayer } from './modalStore';
 import { acquireBodyScrollLock, releaseBodyScrollLock } from './bodyScrollLock';
 import {
@@ -100,9 +100,7 @@ const getConfirmVariantConfig = (
 
 // Enter on a focused button must activate that button, not the dialog's default action.
 const isEnterOnButton = (e: KeyboardEvent): boolean =>
-  e.key === 'Enter' &&
-  e.target instanceof Element &&
-  !!e.target.closest('button');
+  e.key === 'Enter' && isElementNode(e.target) && !!e.target.closest('button');
 
 // ─── Shared dialog shell ──────────────────────────────────────────────────────
 

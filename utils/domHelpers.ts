@@ -30,7 +30,7 @@
  */
 export function isEscapeFromWidgetInput(e: KeyboardEvent): boolean {
   const t = e.target;
-  if (!(t instanceof Element)) return false;
+  if (!isElementNode(t)) return false;
   // Escape from inside a portaled widget dialog belongs to the dialog.
   // Enter and other keys are NOT blocked so system dialogs (AlertDialog etc.)
   // can still receive Enter-to-confirm while a widget portal is open.
@@ -41,7 +41,7 @@ export function isEscapeFromWidgetInput(e: KeyboardEvent): boolean {
     (t.tagName === 'INPUT' ||
       t.tagName === 'TEXTAREA' ||
       t.tagName === 'SELECT' ||
-      !!(t as HTMLElement).isContentEditable) &&
+      !!t.isContentEditable) &&
     !!t.closest('[data-draggable-window]')
   );
 }
@@ -49,7 +49,33 @@ export function isEscapeFromWidgetInput(e: KeyboardEvent): boolean {
 /** True when a scroll event could have moved `anchor`: a page scroll, or a scroll of a container around it. */
 export function scrollMovesAnchor(e: Event, anchor: Element | null): boolean {
   const target = e.target;
-  if (!anchor || !(target instanceof Node)) return true;
+  if (!anchor || !isDomNode(target)) return true;
   if (target.nodeType === Node.DOCUMENT_NODE) return true;
   return target.contains(anchor);
+}
+
+// `instanceof` fails for nodes made in a popped-out window, which has its own realm.
+/** True for any DOM node, from this window or a popped-out one. */
+export function isDomNode(x: unknown): x is Node {
+  return (
+    typeof x === 'object' &&
+    x !== null &&
+    typeof (x as Node).nodeType === 'number'
+  );
+}
+
+/** True for any element, from this window or a popped-out one. */
+export function isElementNode(x: unknown): x is HTMLElement {
+  return isDomNode(x) && x.nodeType === 1;
+}
+
+/** True when a key press lands in a text field, select or editable area. */
+export function isTextEntryTarget(x: unknown): boolean {
+  if (!isElementNode(x)) return false;
+  return (
+    x.tagName === 'INPUT' ||
+    x.tagName === 'TEXTAREA' ||
+    x.tagName === 'SELECT' ||
+    x.isContentEditable
+  );
 }
