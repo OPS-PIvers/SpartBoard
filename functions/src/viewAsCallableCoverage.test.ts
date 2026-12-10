@@ -232,6 +232,8 @@ const CALLABLE_MODES: Record<string, Mode> = {
   setWritingPeerReviewV1: 'outward',
   // One read guard for shareHost, one write guard for joins and leaves.
   shareMembershipV1: 'mixed',
+  // Preview reads; Merge writes.
+  mergeQuizAssignmentsV1: 'mixed',
   // The session callables read the claim themselves.
   startViewAsSessionV1: 'session',
   startViewAsStudentV1: 'session',

@@ -70,7 +70,7 @@ import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
 import { isResponseAwaitingGrade } from '../utils/quizScoreboard';
 import { AssignedResponsesFixture } from './assignedResponsesFixture';
-import { PowerOff } from 'lucide-react';
+import { Merge, PowerOff } from 'lucide-react';
 import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
 import { AssignedSplitRows } from '@/components/common/library/assigned/AssignedSplitRows';
 import {
@@ -78,6 +78,7 @@ import {
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
 import { QuizMakeUp } from './QuizMakeUp';
+import { QuizMergeDialog } from './QuizMergeDialog';
 
 /** What the row's main button does beyond the class actions. */
 export interface QuizAssignedHandlers {
@@ -365,6 +366,12 @@ export function useQuizAssignedRows(
   return { rows, now, askCounts };
 }
 
+/** Ended, or every class closed. */
+const isFinishedRun = (a: QuizAssignment) =>
+  a.status === 'inactive' ||
+  (Object.values(a.periodAccess ?? {}).length > 0 &&
+    Object.values(a.periodAccess ?? {}).every((r) => r.state === 'closed'));
+
 /** The Quiz Assigned tab: one row per assignment, one status per class (ASSIGNED_TAB.md slice 2). */
 export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   assignments,
@@ -388,6 +395,34 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
     loadQuizData,
     rosters
   );
+  const { canAccessFeature } = useAuth();
+  const mergeOn = canAccessFeature('merge-assignments');
+  const [merging, setMerging] = useState<{
+    rows: QuizAssignment[];
+    done: (merged: boolean) => void;
+  } | null>(null);
+  // The row menu offers Merge where other finished assignments of the same quiz exist.
+  const mergeItems = (a: QuizAssignment): LibraryMenuAction[] => {
+    if (!mergeOn || !isFinishedRun(a)) return [];
+    const same = assignments.filter(
+      (o) => o.quizId === a.quizId && isFinishedRun(o)
+    );
+    if (same.length < 2) return [];
+    return [
+      {
+        id: 'merge',
+        label: 'Merge',
+        icon: Merge,
+        description: `${same.length} assignments of this quiz`,
+        anchor: tourTypeAttr('library-shell.assigned-merge', 'quiz'),
+        onClick: () => setMerging({ rows: same, done: () => undefined }),
+      },
+    ];
+  };
+  const rowHandlers: QuizAssignedHandlers = {
+    ...handlers,
+    menu: (a) => [...handlers.menu(a), ...mergeItems(a)],
+  };
 
   // D17: only a just-assigned row that nothing has opened yet sits on top.
   const pinned = rows.find((r) => r.id === pinnedId);
@@ -400,9 +435,20 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
       ? pinned.id
       : null;
 
+  const mergeDialog = merging && (
+    <QuizMergeDialog
+      assignments={merging.rows}
+      onDone={(merged) => {
+        merging.done(merged);
+        setMerging(null);
+      }}
+    />
+  );
+
   if (page)
     return (
       <AssignedCountsRequest.Provider value={askCounts}>
+        {mergeDialog}
         <QuizAssignedSplit
           rows={rows}
           now={now}
@@ -412,7 +458,7 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
           emptyTitle={emptyTitle}
           emptySub={emptySub}
           metaFor={metaFor}
-          handlers={handlers}
+          handlers={rowHandlers}
         />
       </AssignedCountsRequest.Provider>
     );
@@ -436,6 +482,15 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
                 publish: onBulkPublish
                   ? (rows) => onBulkPublish(rows.map((r) => r.assignment))
                   : undefined,
+                merge: mergeOn
+                  ? (rows) =>
+                      new Promise<boolean>((resolve) =>
+                        setMerging({
+                          rows: rows.map((r) => r.assignment),
+                          done: resolve,
+                        })
+                      )
+                  : undefined,
               }
             : undefined
         }
@@ -458,10 +513,11 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
             now={now}
             rosters={rosters}
             lifecycle={lifecycle}
-            {...handlers}
+            {...rowHandlers}
           />
         )}
       />
+      {mergeDialog}
     </AssignedCountsRequest.Provider>
   );
 };

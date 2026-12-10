@@ -14,6 +14,13 @@ export {
   AssignedReopenDialog,
   type AssignedReopenDialogProps,
 } from './AssignedReopenDialog';
+export {
+  AssignedMergeDialog,
+  type AssignedMergeDialogProps,
+  type AssignedMergeState,
+  type MergeColumn,
+  type MergeRow,
+} from './AssignedMergeDialog';
 export * from './assignedPageWording';
 export {
   AssignmentPageViews,

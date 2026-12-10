@@ -261,6 +261,25 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     createdAt: now - 6 * DAY,
     periodAccess: rows(() => closed),
   }),
+  // Two make-ups of the Osmosis quiz, for the Merge dialog.
+  base('osmosis-2', 'Osmosis Lab Quiz', {
+    quizId: 'quiz-grade',
+    status: 'inactive',
+    createdAt: now - 5 * DAY,
+    rosterIds: [KEYS[0]],
+    targetMode: 'students',
+    targetStudents: [sid(0, 3), sid(0, 7)],
+    periodAccess: { [KEYS[0]]: row(0, closed) },
+  }),
+  base('osmosis-3', 'Osmosis Lab Quiz', {
+    quizId: 'quiz-grade',
+    status: 'inactive',
+    createdAt: now - 4 * DAY,
+    rosterIds: [KEYS[1]],
+    targetMode: 'students',
+    targetStudents: [sid(1, 9)],
+    periodAccess: { [KEYS[1]]: row(1, closed) },
+  }),
   base('micro', 'Microscope Parts Quiz', {
     status: 'inactive',
     createdAt: now - 8 * DAY,

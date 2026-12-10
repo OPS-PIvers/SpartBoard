@@ -7482,6 +7482,26 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'library-shell.assigned-merge': {
+    label:
+      'Merge in an Assigned row menu, for finished assignments of the same quiz',
+    panel: true,
+  },
+  'assigned-merge.pick': {
+    label:
+      'A result to keep for one student, in the Merge dialog of the Assigned tab',
+    perField: true,
+    panel: true,
+  },
+  'assigned-merge.cancel': {
+    label: 'Cancel or Close button in the Merge dialog of the Assigned tab',
+    panel: true,
+  },
+  'assigned-merge.confirm': {
+    label: 'Merge button in the Merge dialog of the Assigned tab',
+    panel: true,
+    persists: true,
+  },
   'library-shell.assigned-results': {
     label: 'Results in an expanded Assigned row',
     perField: true,

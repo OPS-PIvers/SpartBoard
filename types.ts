@@ -12544,6 +12544,8 @@ export type GlobalFeature =
   | 'absent-blocks-assignment'
   /** Assignment monitors: a teacher deletes one of a student's attempts. */
   | 'delete-attempt'
+  /** Quiz Assigned tab: a teacher merges finished assignments of the same quiz into one. */
+  | 'merge-assignments'
   /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
   | 'student-pause'
   /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */

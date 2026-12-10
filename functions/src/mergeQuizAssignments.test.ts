@@ -1,0 +1,429 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+
+vi.mock('./firebaseAdmin', () => ({
+  apps: [{ name: '[DEFAULT]' }],
+  initializeApp: vi.fn(),
+  firestore: Object.assign(vi.fn(), {
+    FieldValue: { serverTimestamp: vi.fn(), delete: () => '__delete__' },
+  }),
+}));
+vi.mock('firebase-functions/v2', () => ({ setGlobalOptions: vi.fn() }));
+vi.mock('firebase-functions/v2/https', () => ({
+  onCall: (_opts: unknown, handler: unknown) => handler,
+  HttpsError: class extends Error {
+    constructor(
+      public code: string,
+      message: string
+    ) {
+      super(message);
+    }
+  },
+}));
+vi.mock('firebase-functions/logger', () => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
+
+import {
+  applyMerge,
+  previewMerge,
+  rewriteIds,
+  type MergeCaller,
+  type MergeDeps,
+} from './mergeQuizAssignments';
+import { makeStubFirestore, type StubData } from './testing/stubFirestore';
+
+const T = 1_700_000_000_000;
+const teacher: MergeCaller = {
+  uid: 't1',
+  email: 't1@orono.k12.mn.us',
+  anonymous: false,
+  studentRole: false,
+};
+const KEY = [
+  { id: 'q1', type: 'MC', points: 1, correctAnswer: 'A', options: ['A', 'B'] },
+  { id: 'q2', type: 'MC', points: 1, correctAnswer: 'B', options: ['A', 'B'] },
+];
+
+const done = (uid: string, answers: string[], at: number): StubData => ({
+  studentUid: uid,
+  status: 'completed',
+  classId: 'c1',
+  answers: answers.map((a, i) => ({ questionId: `q${i + 1}`, answer: a })),
+  submittedAt: at,
+  completedAttempts: 1,
+  turnIn: { at, claimed: at },
+});
+
+function seed(): Record<string, StubData> {
+  const out: Record<string, StubData> = {};
+  const add = (
+    id: string,
+    createdAt: number,
+    extra: { session?: StubData; assignment?: StubData } = {}
+  ) => {
+    out[`users/t1/quiz_assignments/${id}`] = {
+      quizId: 'quiz1',
+      quizTitle: 'Fractions',
+      status: 'inactive',
+      createdAt,
+      ...extra.assignment,
+    };
+    out[`users/t1/quiz_assignments/${id}/key/answers`] = { questions: KEY };
+    out[`quiz_sessions/${id}`] = {
+      teacherUid: 't1',
+      assignmentId: id,
+      quizId: 'quiz1',
+      status: 'ended',
+      code: `CODE${id}`,
+      sessionMode: 'student',
+      widgetKind: 'quiz',
+      classIds: ['c1'],
+      ...extra.session,
+    };
+    out[`quiz_join_codes/CODE${id}/sessions/${id}`] = { sessionId: id };
+  };
+  add('a1', T, {});
+  add('a2', T + 10, {
+    session: { classIds: ['c1', 'c2'], studentTargetClassIds: ['c1', 'c2'] },
+    assignment: {
+      targetMode: 'class',
+      targetStudents: [{ sourcedId: 's2' }, { sourcedId: 's3' }],
+    },
+  });
+  // a1: u1 (1/2), u2 (2/2), u4 joined only.
+  out['quiz_sessions/a1/responses/u1'] = done('u1', ['A', 'A'], T + 100);
+  out['quiz_sessions/a1/responses/u2'] = done('u2', ['A', 'B'], T + 100);
+  out['quiz_sessions/a1/responses/u4'] = {
+    studentUid: 'u4',
+    status: 'joined',
+  };
+  // a2: u2 again (0/2, later), u3 new, with media and an attempt copy.
+  out['quiz_sessions/a2/responses/u2'] = done('u2', ['B', 'A'], T + 500);
+  out['quiz_sessions/a2/responses/u3'] = {
+    ...done('u3', ['A', 'B'], T + 600),
+    answers: [
+      {
+        questionId: 'q1',
+        answer: 'A',
+        artifacts: [
+          { id: 'x', storagePath: 'quiz_response_media/a2/u3/x.webm' },
+        ],
+      },
+      { questionId: 'q2', answer: 'B' },
+    ],
+  };
+  out['quiz_sessions/a2/responses/u3/attempts/1'] = { n: 1, sessionId: 'a2' };
+  out['quiz_sessions/a2/attemptScores/u3'] = { sessionId: 'a2', attempts: [] };
+  out['quiz_sessions/a2/seats/anon3'] = { responseKey: 'u3' };
+  out['quiz_attempt_ledger/a2__u3'] = {
+    completedAttempts: 1,
+    lastSessionId: 'a2',
+  };
+  out['gradebook_marks/a2__u3'] = {
+    sessionId: 'a2',
+    studentUid: 'u3',
+    comment: 'ok',
+  };
+  out['student_assignments/u3/items/a2'] = {
+    teacherUid: 't1',
+    sessionId: 'a2',
+    kind: 'quiz',
+  };
+  out['student_assignments/u2/items/a2'] = {
+    teacherUid: 't1',
+    sessionId: 'a2',
+    kind: 'quiz',
+  };
+  return out;
+}
+
+function setup(data = seed()) {
+  const stub = makeStubFirestore(data);
+  const copied: Array<[string, string]> = [];
+  const childNames = (path: string) =>
+    [...stub.store.keys()]
+      .filter((p) => p.startsWith(`${path}/`))
+      .map((p) => p.slice(path.length + 1).split('/')[0]);
+  const deps: MergeDeps = {
+    db: stub.db as unknown as MergeDeps['db'],
+    subcollections: (ref) =>
+      Promise.resolve([...new Set(childNames(ref.path))]),
+    deleteTree: (ref) => {
+      for (const p of [...stub.store.keys()])
+        if (p === ref.path || p.startsWith(`${ref.path}/`))
+          stub.store.delete(p);
+      return Promise.resolve();
+    },
+    copyPrefix: (from, to) => {
+      copied.push([from, to]);
+      return Promise.resolve();
+    },
+    allowed: () => Promise.resolve(true),
+    now: () => T + 9999,
+  };
+  return { stub, deps, copied };
+}
+
+describe('rewriteIds', () => {
+  it('moves media paths and session ids, and leaves other strings', () => {
+    expect(
+      rewriteIds(
+        { a: 'quiz_response_media/s1/k/f.webm', b: ['s1', 's10'], c: 3 },
+        's1',
+        's2'
+      )
+    ).toEqual({ a: 'quiz_response_media/s2/k/f.webm', b: ['s2', 's10'], c: 3 });
+  });
+});
+
+describe('previewMerge', () => {
+  let env: ReturnType<typeof setup>;
+  beforeEach(() => {
+    env = setup();
+  });
+
+  it('keeps the assignment with the most students and lists students in both', async () => {
+    const p = await previewMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    expect(p.ok).toBe(true);
+    if (!p.ok) return;
+    expect(p.targetId).toBe('a1');
+    expect(p.conflicts.map((c) => c.responseKey)).toEqual(['u2']);
+    const [c] = p.conflicts;
+    expect(c.results.a1.pct).toBe(100);
+    expect(c.results.a2.pct).toBe(0);
+    expect(c.suggested).toBe('a2');
+  });
+
+  it('keeps the one already in Schoology', async () => {
+    const data = seed();
+    data['lti_tool_columns/a2'] = { teacherUid: 't1' };
+    const p = await previewMerge(setup(data).deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    expect(p.ok && p.targetId).toBe('a2');
+  });
+
+  it.each([
+    [
+      'different-quiz',
+      (d: Record<string, StubData>) => {
+        d['users/t1/quiz_assignments/a2'].quizId = 'other';
+      },
+    ],
+    [
+      'changed-questions',
+      (d: Record<string, StubData>) => {
+        d['users/t1/quiz_assignments/a2/key/answers'] = {
+          questions: [{ ...KEY[0], correctAnswer: 'B' }, KEY[1]],
+        };
+      },
+    ],
+    [
+      'still-open',
+      (d: Record<string, StubData>) => {
+        d['quiz_sessions/a2'].status = 'active';
+        d['users/t1/quiz_assignments/a2'].status = 'active';
+      },
+    ],
+    [
+      'student-working',
+      (d: Record<string, StubData>) => {
+        d['quiz_sessions/a2/responses/u3'].status = 'in-progress';
+      },
+    ],
+    [
+      'paper',
+      (d: Record<string, StubData>) => {
+        d['users/t1/quiz_assignments/a2'].paper = true;
+      },
+    ],
+    [
+      'schoology-link',
+      (d: Record<string, StubData>) => {
+        d['quiz_sessions/a2'].ltiAttachment = { resourceLinkId: 'r' };
+      },
+    ],
+    [
+      'different-settings',
+      (d: Record<string, StubData>) => {
+        d['quiz_sessions/a2'].sessionMode = 'teacher';
+      },
+    ],
+  ])('blocks %s', async (block, change) => {
+    const data = seed();
+    change(data);
+    const p = await previewMerge(setup(data).deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    expect(p).toMatchObject({ ok: false, block });
+  });
+
+  it('allows a wording change', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a2/key/answers'] = {
+      questions: [{ ...KEY[0], text: 'Fixed a typo' }, KEY[1]],
+    };
+    const p = await previewMerge(setup(data).deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    expect(p.ok).toBe(true);
+  });
+
+  it("refuses another teacher's assignment", async () => {
+    const p = await previewMerge(
+      env.deps,
+      { ...teacher, uid: 't2' },
+      { assignmentIds: ['a1', 'a2'] }
+    );
+    expect(p).toMatchObject({ ok: false, block: 'not-found' });
+  });
+
+  it('refuses students and callers without the flag', async () => {
+    await expect(
+      previewMerge(
+        env.deps,
+        { ...teacher, studentRole: true },
+        {
+          assignmentIds: ['a1', 'a2'],
+        }
+      )
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      previewMerge(
+        { ...env.deps, allowed: () => Promise.resolve(false) },
+        teacher,
+        {
+          assignmentIds: ['a1', 'a2'],
+        }
+      )
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+  });
+
+  it('needs at least two distinct ids', async () => {
+    await expect(
+      previewMerge(env.deps, teacher, { assignmentIds: ['a1', 'a1'] })
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+  });
+});
+
+describe('applyMerge', () => {
+  it('needs a pick for every student in both', async () => {
+    const { deps } = setup();
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: {},
+      })
+    ).rejects.toMatchObject({ code: 'aborted' });
+  });
+
+  it('refuses when the kept assignment changed since the preview', async () => {
+    const { deps } = setup();
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a2',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ code: 'aborted' });
+  });
+
+  it('moves the picked results into the kept assignment and removes the other', async () => {
+    const { deps, stub, copied } = setup();
+    const out = await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a2' },
+    });
+    expect(out).toEqual({ targetId: 'a1', merged: 1, schoologySources: [] });
+    const get = (p: string) => stub.get(p);
+
+    // u2 takes the a2 result; u3 moves over with its media, attempts, seat, ledger, mark and pointer.
+    expect(get('quiz_sessions/a1/responses/u2')?.submittedAt).toBe(T + 500);
+    expect(get('quiz_sessions/a1/responses/u1')?.submittedAt).toBe(T + 100);
+    const u3 = get('quiz_sessions/a1/responses/u3');
+    expect(
+      (u3?.answers as Array<{ artifacts?: Array<{ storagePath: string }> }>)[0]
+        .artifacts?.[0].storagePath
+    ).toBe('quiz_response_media/a1/u3/x.webm');
+    expect(u3?.turnIn).toEqual({ at: T + 600, claimed: T + 600 });
+    expect(copied).toContainEqual([
+      'quiz_response_media/a2/u3/',
+      'quiz_response_media/a1/u3/',
+    ]);
+    expect(get('quiz_sessions/a1/responses/u3/attempts/1')).toEqual({
+      n: 1,
+      sessionId: 'a1',
+    });
+    expect(get('quiz_sessions/a1/attemptScores/u3')?.sessionId).toBe('a1');
+    expect(get('quiz_sessions/a1/seats/anon3')).toEqual({ responseKey: 'u3' });
+    expect(get('quiz_attempt_ledger/a1__u3')?.lastSessionId).toBe('a1');
+    expect(get('gradebook_marks/a1__u3')).toMatchObject({
+      sessionId: 'a1',
+      comment: 'ok',
+    });
+    expect(get('student_assignments/u3/items/a1')?.sessionId).toBe('a1');
+    expect(get('student_assignments/u2/items/a1')?.sessionId).toBe('a1');
+
+    // Classes: c1 stays whole (a1 gave it to everyone); c2 stays narrowed to assigned students.
+    expect(get('quiz_sessions/a1')).toMatchObject({
+      classIds: ['c1', 'c2'],
+      studentTargetClassIds: ['c2'],
+    });
+    expect(get('users/t1/quiz_assignments/a1')).toMatchObject({
+      targetStudents: [{ sourcedId: 's2' }, { sourcedId: 's3' }],
+      mergedFrom: [{ id: 'a2', createdAt: T + 10, mergedAt: T + 9999 }],
+    });
+
+    // The merged-away assignment is gone with everything under it.
+    for (const p of [
+      'quiz_sessions/a2',
+      'quiz_sessions/a2/responses/u3',
+      'users/t1/quiz_assignments/a2',
+      'quiz_join_codes/CODEa2/sessions/a2',
+      'quiz_attempt_ledger/a2__u3',
+      'gradebook_marks/a2__u3',
+    ])
+      expect(stub.has(p)).toBe(false);
+    expect(stub.has('quiz_join_codes/CODEa1/sessions/a1')).toBe(true);
+  });
+
+  it('keeps the target result and its pointer when the teacher picks it', async () => {
+    const data = seed();
+    data['student_assignments/u2/items/a1'] = {
+      teacherUid: 't1',
+      sessionId: 'a1',
+      kind: 'quiz',
+      mine: true,
+    };
+    const { deps, stub } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(stub.get('quiz_sessions/a1/responses/u2')?.submittedAt).toBe(
+      T + 100
+    );
+    expect(stub.get('student_assignments/u2/items/a1')?.mine).toBe(true);
+  });
+
+  it('lists merged-away assignments that have Schoology columns', async () => {
+    const data = seed();
+    data['lti_tool_columns/a2'] = { teacherUid: 't1' };
+    data['lti_tool_columns/a1'] = { teacherUid: 't1' };
+    // Two with columns: the one with more students is kept.
+    const { deps } = setup(data);
+    const out = await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(out.schoologySources).toEqual(['a2']);
+  });
+});
