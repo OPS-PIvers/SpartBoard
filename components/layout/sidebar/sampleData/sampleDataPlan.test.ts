@@ -4,6 +4,7 @@ import {
   missingStudents,
   openQuizAssignments,
   sampleTargeting,
+  toGuidedLearningSet,
   toQuizData,
   toVideoActivityData,
   type SampleClass,
@@ -138,5 +139,49 @@ describe('openQuizAssignments', () => {
     expect(openQuizAssignments(list, new Set(['r1'])).map((a) => a.id)).toEqual(
       ['1']
     );
+  });
+});
+
+describe('toGuidedLearningSet', () => {
+  it('makes one multiple choice step per question with the key on the step', () => {
+    const set = toGuidedLearningSet(
+      {
+        key: 'a02',
+        kind: 'guided-learning',
+        title: 'Metric Measurement Tour',
+        questions: [
+          {
+            id: 'a02-q1',
+            type: 'MC',
+            text: 'Which unit?',
+            correctAnswer: 'Centimeters',
+            incorrectAnswers: ['Liters', 'Grams'],
+            points: 1,
+            targets: [],
+          },
+          {
+            id: 'a02-q2',
+            type: 'MC',
+            text: 'How many?',
+            correctAnswer: '1,000',
+            incorrectAnswers: ['100', '10'],
+            points: 1,
+            targets: [],
+          },
+        ],
+        attemptLimit: 1,
+        dueAt: 0,
+      },
+      'set-1',
+      0,
+      'https://example.test'
+    );
+    expect(set.imageUrls).toEqual([
+      'https://example.test/playground-samples/cell.svg',
+    ]);
+    const questions = set.steps.filter((s) => s.interactionType === 'question');
+    expect(questions.map((s) => s.id)).toEqual(['a02-q1', 'a02-q2']);
+    expect(questions[1].question?.choices).toEqual(['100', '10', '1,000']);
+    expect(questions[1].question?.correctAnswer).toBe('1,000');
   });
 });

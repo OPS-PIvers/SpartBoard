@@ -17,6 +17,10 @@ import { useVideoActivity } from '@/hooks/useVideoActivity';
 import { useVideoActivityAssignments } from '@/hooks/useVideoActivityAssignments';
 import { useVideoActivitySessionTeacher } from '@/hooks/useVideoActivitySession';
 import { assignFromCourse } from '@/hooks/quizAssign/assignFromCourse';
+import { useGuidedLearning } from '@/hooks/useGuidedLearning';
+import { useGuidedLearningAssignments } from '@/hooks/useGuidedLearningAssignments';
+import { useGuidedLearningSessionTeacher } from '@/hooks/useGuidedLearningSession';
+import { assignGuidedLearning } from '@/components/widgets/GuidedLearning/guidedLearningAssign';
 import {
   assignVideoActivity,
   DEFAULT_VIDEO_PLAYER_SETTINGS,
@@ -30,11 +34,13 @@ import { setQuizStudentPaused } from '@/utils/quizStudentPause';
 import type { ClassRoster, Student } from '@/types';
 import {
   missingStudents,
+  openGuidedLearningAssignments,
   openQuizAssignments,
   openVideoAssignments,
   quizKey,
   rosterExtras,
   sampleTargeting,
+  toGuidedLearningSet,
   toQuizData,
   toVideoActivityData,
   type CreatedItem,
@@ -120,11 +126,20 @@ export const SampleDataRunner: React.FC<{
   const va = useVideoActivity(uid);
   const vaAssignments = useVideoActivityAssignments(uid);
   const { createSession } = useVideoActivitySessionTeacher();
+  const gl = useGuidedLearning(uid);
+  const glAssignments = useGuidedLearningAssignments(uid);
+  const { createSession: createGlSession } =
+    useGuidedLearningSessionTeacher(uid);
 
   // Latest values for the async job, which outlives many renders.
-  const live = useRef({ rosters, quizAssignments, vaAssignments });
+  const live = useRef({
+    rosters,
+    quizAssignments,
+    vaAssignments,
+    glAssignments,
+  });
   useLayoutEffect(() => {
-    live.current = { rosters, quizAssignments, vaAssignments };
+    live.current = { rosters, quizAssignments, vaAssignments, glAssignments };
   });
 
   const sampleRosters = (slugs: readonly string[]): ClassRoster[] =>
@@ -253,6 +268,41 @@ export const SampleDataRunner: React.FC<{
     };
   };
 
+  const assignGl = async (
+    item: SampleItem,
+    classes: ClassRoster[]
+  ): Promise<CreatedItem> => {
+    const data = toGuidedLearningSet(
+      item,
+      crypto.randomUUID(),
+      Date.now(),
+      window.location.origin
+    );
+    const meta = await gl.saveSet(data);
+    const { sessionId } = await assignGuidedLearning(
+      {
+        uid: uid ?? '',
+        rosters: live.current.rosters,
+        createSession: createGlSession,
+        createAssignment: glAssignments.createAssignment,
+        assignmentMode: getAssignmentMode('guidedLearning'),
+        addToast,
+      },
+      data,
+      'personal',
+      classes.map((r) => r.id),
+      { ...sampleTargeting(item, classes), dueAt: item.dueAt }
+    );
+    if (!sessionId) throw new Error('Guided Learning assign failed.');
+    return {
+      key: item.key,
+      kind: 'guided-learning',
+      sessionId,
+      libraryId: meta.id,
+      driveFileId: meta.driveFileId,
+    };
+  };
+
   const pauseStudents = async (sessionId: string, keys: string[]) => {
     if (!canAccessFeature('student-pause')) return;
     for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
@@ -268,7 +318,9 @@ export const SampleDataRunner: React.FC<{
       created.push(
         item.kind === 'quiz'
           ? await assignQuiz(item, classes)
-          : await assignVideo(item, classes)
+          : item.kind === 'guided-learning'
+            ? await assignGl(item, classes)
+            : await assignVideo(item, classes)
       );
     }
     const seeded = await call<SeedResponse>({ action: 'seed', created });
@@ -292,7 +344,8 @@ export const SampleDataRunner: React.FC<{
     await until(
       () =>
         live.current.quizAssignments.loading ||
-        live.current.vaAssignments.loading
+        live.current.vaAssignments.loading ||
+        live.current.glAssignments.loading
           ? null
           : true,
       LIST_WAIT_MS
@@ -325,6 +378,17 @@ export const SampleDataRunner: React.FC<{
       });
       if (res.written > 0) filled++;
     }
+    for (const a of openGuidedLearningAssignments(
+      live.current.glAssignments.assignments,
+      sampleIds
+    )) {
+      const res = await call<FillResponse>({
+        action: 'fill',
+        kind: 'guided-learning',
+        sessionId: a.id,
+      });
+      if (res.written > 0) filled++;
+    }
     return { job: 'fill', filled };
   };
 
@@ -333,6 +397,8 @@ export const SampleDataRunner: React.FC<{
     for (const item of res.library) {
       if (item.kind === 'quiz')
         await quiz.deleteQuiz(item.libraryId, item.driveFileId);
+      else if (item.kind === 'guided-learning')
+        await gl.deleteSet(item.libraryId, item.driveFileId);
       else await va.deleteActivity(item.libraryId, item.driveFileId);
     }
     for (const id of res.rosterIds) await deleteRoster(id);

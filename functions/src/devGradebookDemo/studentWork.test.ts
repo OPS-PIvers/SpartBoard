@@ -127,6 +127,29 @@ describe('planWork', () => {
     for (const w of done) expect(Number(w.data.submittedAt)).toBeLessThan(NOW);
   });
 
+  it('writes Guided Learning answers by step id', () => {
+    const work = planWork({
+      kind: 'guided-learning',
+      sessionId: 'g1',
+      session: { dueAt: NOW - 3 * DAY },
+      key,
+      students,
+      teacherUid: 't1',
+      now: NOW,
+    });
+    expect(work.length).toBeGreaterThan(0);
+    for (const w of work) {
+      expect(w.data.sessionId).toBe('g1');
+      const answers = w.data.answers as {
+        stepId: string;
+        isCorrect: unknown;
+      }[];
+      expect(answers[0].stepId).toBe(key[0].id);
+      expect(typeof answers[0].isCorrect).toBe('boolean');
+      expect(w.data.completedAt === null).toBe(w.state === 'progress');
+    }
+  });
+
   it('is the same every run', () => {
     expect(pickState('live', 'uid-3', 's1')).toBe(
       pickState('live', 'uid-3', 's1')
