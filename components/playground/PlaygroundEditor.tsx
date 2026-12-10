@@ -70,12 +70,15 @@ import {
   updateFrame,
   updateInstruction,
   updatePiece,
+  growToFit,
   type AlignEdge,
   type NewPiece,
   type Rect,
 } from './sketchOps';
 import { copyElementImage } from '@/utils/copyElementImage';
 import { FrameView } from './FrameView';
+import { isOneLineText, TextEditContext, type TextEdit } from './textEditing';
+import { withNewText } from './pieceHelpers';
 import { FramePackToggle } from './FramePackToggle';
 import { FrameCanvasBar, FrameFormatControls } from './FrameControls';
 import { CanvasAids, type CanvasAidsProps } from './PlaygroundToolbar';
@@ -494,15 +497,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   const [panning, setPanning] = useState(false);
   const [selRects, setSelRects] = useState<Map<string, Rect>>(new Map());
   const [viewportSize, setViewportSize] = useState({ w: 0, h: 0 });
-  // A double-clicked text piece's request to open its Settings; dropped once another layer is selected.
-  const [focusText, setFocusText] = useState<{ id: string; n: number } | null>(
-    null
-  );
+  /** The text Piece whose words are being typed on the canvas; dropped once another layer is selected. */
+  const [textEditing, setTextEditing] = useState<{
+    id: string;
+    at?: { x: number; y: number };
+  } | null>(null);
   const soleId =
     selection?.kind === 'pieces' && selection.ids.length === 1
       ? selection.ids[0]
       : null;
-  if (focusText && focusText.id !== soleId) setFocusText(null);
+  if (textEditing && textEditing.id !== soleId) setTextEditing(null);
   /** The note or arrow whose text is being typed on the canvas. */
   const [editingId, setEditingId] = useState<string | null>(null);
   const [marquee, setMarquee] = useState<Rect | null>(null);
@@ -2982,6 +2986,19 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
     if (
       e.key === 'Enter' &&
+      soleId &&
+      sketch.pieces.find((p) => p.id === soleId)?.kind === 'text' &&
+      !(
+        e.target instanceof Element &&
+        e.target.closest('button, [role], a, select')
+      )
+    ) {
+      e.preventDefault();
+      setTextEditing({ id: soleId });
+      return;
+    }
+    if (
+      e.key === 'Enter' &&
       liveSelection?.kind === 'instruction' &&
       !(
         e.target instanceof Element &&
@@ -3156,8 +3173,32 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
         )
       : null;
 
+  const textEdit: TextEdit | null = textEditing && {
+    ...textEditing,
+    zoom,
+    onDone: (id, text, size) => {
+      setTextEditing(null);
+      if (text === null) return;
+      commit((s) => {
+        const p = s.pieces.find((q) => q.id === id);
+        if (p?.kind !== 'text') return s;
+        // The box grows to fit its words, like a Slides text box, and never shrinks.
+        const next = updatePiece(s, id, (q) =>
+          q.kind === 'text'
+            ? {
+                ...withNewText(q, text),
+                w: isOneLineText(q.style?.wrap) ? Math.max(q.w, size.w) : q.w,
+                h: Math.max(q.h, size.h),
+              }
+            : q
+        );
+        return growToFit(next, p.parentId);
+      });
+    },
+  };
+  // While words are typed, the box draws its own outline as it grows.
   const pieceOverlay =
-    liveSelection?.kind === 'pieces' && selFrame ? (
+    liveSelection?.kind === 'pieces' && selFrame && !textEditing ? (
       <div
         className="absolute"
         data-sketch-picture="exclude"
@@ -3328,7 +3369,6 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       <PieceFormatControls
         sketch={sketch}
         selection={liveSelection}
-        focusTextSignal={focusText?.n ?? 0}
         commit={commit}
         onDelete={deleteSelection}
         onDuplicate={duplicateSelection}
@@ -3459,118 +3499,123 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 transform: `translate(${Math.round(view.x)}px, ${Math.round(view.y)}px) scale(${zoom})`,
               }}
             >
-              {sketch.frames.map((f) => (
-                <FrameView
-                  key={f.id}
-                  frame={f}
-                  pieces={piecesByFrame.get(f.id) ?? []}
-                  zoom={zoom}
-                  selected={selectedFrameIds(liveSelection).includes(f.id)}
-                  chosen={sketch.chosenFrameId === f.id}
-                  showGrid={showGrid}
-                  bodyRef={(el) => {
-                    if (el) frameBodies.current.set(f.id, el);
-                    else frameBodies.current.delete(f.id);
-                  }}
-                  onFramePointerDown={onFramePointerDown}
-                  onPiecePointerDown={onPiecePointerDown}
-                  onPieceHover={() => undefined}
-                  onComponentProps={(id, props) =>
-                    commit((s) =>
-                      updatePiece(s, id, (p) =>
-                        p.kind === 'component' ? { ...p, props } : p
+              <TextEditContext.Provider value={textEdit}>
+                {sketch.frames.map((f) => (
+                  <FrameView
+                    key={f.id}
+                    frame={f}
+                    pieces={piecesByFrame.get(f.id) ?? []}
+                    zoom={zoom}
+                    selected={selectedFrameIds(liveSelection).includes(f.id)}
+                    chosen={sketch.chosenFrameId === f.id}
+                    showGrid={showGrid}
+                    bodyRef={(el) => {
+                      if (el) frameBodies.current.set(f.id, el);
+                      else frameBodies.current.delete(f.id);
+                    }}
+                    onFramePointerDown={onFramePointerDown}
+                    onPiecePointerDown={onPiecePointerDown}
+                    onPieceHover={() => undefined}
+                    onComponentProps={(id, props) =>
+                      commit((s) =>
+                        updatePiece(s, id, (p) =>
+                          p.kind === 'component' ? { ...p, props } : p
+                        )
                       )
-                    )
-                  }
-                  onRename={(name) =>
-                    commit((s) => updateFrame(s, f.id, { name }))
-                  }
-                  labelRoom={labelRoom(sketch.frames, f, zoom)}
-                  onPressWidget={() => {
-                    if (!selectedFrameIds(liveSelection).includes(f.id))
-                      setSelection({ kind: 'frame', id: f.id });
-                  }}
-                  floatingBar={
-                    selectedFrame?.id === f.id ? (
-                      <>
-                        <FrameCanvasBar
-                          sketch={sketch}
-                          frame={f}
-                          commit={commit}
-                          onDuplicated={(id) =>
-                            setSelection({ kind: 'frame', id })
-                          }
-                          onDelete={deleteSelection}
-                          live={packedNav[f.id]?.live === true}
-                        />
-                      </>
-                    ) : undefined
-                  }
-                  labelExtra={
-                    f.content.kind === 'widget' || showShellToggle(f) ? (
-                      <>
-                        {selectedFrame?.id !== f.id && (
-                          <FramePackToggle
+                    }
+                    onRename={(name) =>
+                      commit((s) => updateFrame(s, f.id, { name }))
+                    }
+                    labelRoom={labelRoom(sketch.frames, f, zoom)}
+                    onPressWidget={() => {
+                      if (!selectedFrameIds(liveSelection).includes(f.id))
+                        setSelection({ kind: 'frame', id: f.id });
+                    }}
+                    floatingBar={
+                      selectedFrame?.id === f.id ? (
+                        <>
+                          <FrameCanvasBar
+                            sketch={sketch}
                             frame={f}
                             commit={commit}
-                            compact
+                            onDuplicated={(id) =>
+                              setSelection({ kind: 'frame', id })
+                            }
+                            onDelete={deleteSelection}
                             live={packedNav[f.id]?.live === true}
                           />
-                        )}
-                        {isPackedPreview(f) && (
-                          <PackedCrumb
-                            frame={f}
-                            frames={sketch.frames}
-                            nav={packedNav[f.id]}
-                            onRestart={() =>
-                              setPackedNav((m) => {
-                                const next = { ...m };
-                                delete next[f.id];
-                                return next;
-                              })
-                            }
-                          />
-                        )}
-                      </>
-                    ) : null
-                  }
-                  packedView={
-                    isPackedPreview(f) ? (
-                      <PreviewFrame
-                        frame={f}
-                        frames={sketch.frames}
-                        piecesByFrame={piecesByFrame}
-                        zoom={zoom}
-                        nav={packedNav[f.id] ?? { page: f.id, overlay: null }}
-                        onNav={(nav) =>
-                          setPackedNav((m) => {
-                            const { [f.id]: _gone, ...rest } = m;
-                            // Back at its own view, the Frame needs no entry.
-                            return nav.page === f.id &&
-                              !nav.overlay &&
-                              !nav.live
-                              ? rest
-                              : { ...rest, [f.id]: nav };
-                          })
-                        }
-                        onSelect={() =>
-                          setSelection({ kind: 'frame', id: f.id })
-                        }
-                        panning={spaceDown}
-                      />
-                    ) : undefined
-                  }
-                  onPieceDoubleClick={(p) => {
-                    setSelection({
-                      kind: 'pieces',
-                      frameId: p.frameId,
-                      ids: [p.id],
-                    });
-                    if (p.kind === 'text')
-                      setFocusText((f) => ({ id: p.id, n: (f?.n ?? 0) + 1 }));
-                  }}
-                />
-              ))}
+                        </>
+                      ) : undefined
+                    }
+                    labelExtra={
+                      f.content.kind === 'widget' || showShellToggle(f) ? (
+                        <>
+                          {selectedFrame?.id !== f.id && (
+                            <FramePackToggle
+                              frame={f}
+                              commit={commit}
+                              compact
+                              live={packedNav[f.id]?.live === true}
+                            />
+                          )}
+                          {isPackedPreview(f) && (
+                            <PackedCrumb
+                              frame={f}
+                              frames={sketch.frames}
+                              nav={packedNav[f.id]}
+                              onRestart={() =>
+                                setPackedNav((m) => {
+                                  const next = { ...m };
+                                  delete next[f.id];
+                                  return next;
+                                })
+                              }
+                            />
+                          )}
+                        </>
+                      ) : null
+                    }
+                    packedView={
+                      isPackedPreview(f) ? (
+                        <PreviewFrame
+                          frame={f}
+                          frames={sketch.frames}
+                          piecesByFrame={piecesByFrame}
+                          zoom={zoom}
+                          nav={packedNav[f.id] ?? { page: f.id, overlay: null }}
+                          onNav={(nav) =>
+                            setPackedNav((m) => {
+                              const { [f.id]: _gone, ...rest } = m;
+                              // Back at its own view, the Frame needs no entry.
+                              return nav.page === f.id &&
+                                !nav.overlay &&
+                                !nav.live
+                                ? rest
+                                : { ...rest, [f.id]: nav };
+                            })
+                          }
+                          onSelect={() =>
+                            setSelection({ kind: 'frame', id: f.id })
+                          }
+                          panning={spaceDown}
+                        />
+                      ) : undefined
+                    }
+                    onPieceDoubleClick={(p, e) => {
+                      setSelection({
+                        kind: 'pieces',
+                        frameId: p.frameId,
+                        ids: [p.id],
+                      });
+                      if (p.kind === 'text')
+                        setTextEditing({
+                          id: p.id,
+                          at: { x: e.clientX, y: e.clientY },
+                        });
+                    }}
+                  />
+                ))}
+              </TextEditContext.Provider>
               {guides && guideOrigin && (
                 <div
                   className="absolute pointer-events-none"

@@ -76,6 +76,7 @@ import {
   ListTodo,
   UserX,
   Trash2,
+  PauseCircle,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -640,6 +641,20 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Quote,
     description:
       'Students add selected passage or PDF text to a written answer as a quote.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'students',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Stimulus highlights, notes and guide bar. Admin-only until Paul has tested it in prod.
+  'quiz-passage-tools': {
+    label: 'Stimulus highlights and guide bar',
+    icon: Highlighter,
+    description:
+      'Students can highlight stimulus text, add notes and use a guide bar on every quiz.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
@@ -2054,6 +2069,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Trash2,
     description:
       "Teachers delete one of a student's attempts from the monitor. Deleting the latest attempt brings back the one before it.",
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'student-pause': {
+    label: 'Pause one student',
+    icon: PauseCircle,
+    description:
+      "Teachers pause and resume one student from the Quiz monitor. The student's answers stay saved.",
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',

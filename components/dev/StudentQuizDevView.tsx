@@ -26,6 +26,7 @@ import {
   makePictureStimulusQuizSession,
   makeStopQuizSession,
   makeStimulusQuizSession,
+  makePassageToolsQuizSession,
   makeTimedQuizSession,
   makeTimedStudentResponse,
   makeVocabQuizSession,
@@ -466,25 +467,29 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                                 ? makeWhiteboardQuizSession()
                                 : state === 'sq-stop-part'
                                   ? makeStopQuizSession('active')
-                                  : state === 'sq-cross-out'
-                                    ? {
-                                        ...makeTimedQuizSession('active'),
-                                        allowCrossOut: true,
-                                      }
-                                    : state === 'sq-fullscreen'
+                                  : state === 'sq-passage-tools'
+                                    ? makePassageToolsQuizSession()
+                                    : state === 'sq-cross-out'
                                       ? {
                                           ...makeTimedQuizSession('active'),
-                                          tabAwayLimitSeconds: 30,
-                                          tabAwayAutoSubmit: true,
+                                          allowCrossOut: true,
                                         }
-                                      : state === 'sq-modified'
-                                        ? modifiedSession()
-                                        : state === 'sq-review-blank'
-                                          ? {
-                                              ...makeTimedQuizSession('active'),
-                                              reviewStep: true,
-                                            }
-                                          : makeTimedQuizSession('active'),
+                                      : state === 'sq-fullscreen'
+                                        ? {
+                                            ...makeTimedQuizSession('active'),
+                                            tabAwayLimitSeconds: 30,
+                                            tabAwayAutoSubmit: true,
+                                          }
+                                        : state === 'sq-modified'
+                                          ? modifiedSession()
+                                          : state === 'sq-review-blank'
+                                            ? {
+                                                ...makeTimedQuizSession(
+                                                  'active'
+                                                ),
+                                                reviewStep: true,
+                                              }
+                                            : makeTimedQuizSession('active'),
     [state]
   );
   // In the Playground, pressing outside the widget isn't a student leaving the page.

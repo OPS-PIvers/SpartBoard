@@ -40,6 +40,8 @@ export function liveViewSession(session: QuizSession): QuizSession {
     closeAt: _closeAt,
     inputSignals: _inputSignals,
     allowCrossOut: _crossOut,
+    allowStimulusHighlights: _highlights,
+    allowLineReader: _lineReader,
     timeLimitMinutes: _timeLimit,
     ...rest
   } = session;

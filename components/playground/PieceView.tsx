@@ -7,6 +7,8 @@ import { frameClipPath, type FrameBox } from './frameClip';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { ComponentPiece } from './ComponentPiece';
 import { ShapeView } from './ShapeView';
+import { InPlaceText } from './InPlaceText';
+import { useTextEdit } from './textEditing';
 
 const ALIGN_CLASS = {
   start: 'items-start',
@@ -30,7 +32,7 @@ interface Props {
   parentRow?: boolean;
   onPointerDown: (e: React.PointerEvent, piece: SketchPiece) => void;
   onHover: (id: string | null) => void;
-  onDoubleClick: (piece: SketchPiece) => void;
+  onDoubleClick: (piece: SketchPiece, e: React.MouseEvent) => void;
   onComponentProps?: (
     id: string,
     props: Record<string, PiecePropValue>
@@ -54,6 +56,7 @@ export const PieceView: React.FC<Props> = ({
   preview = false,
   frameBox,
 }) => {
+  const textEdit = useTextEdit(piece.id);
   const stretch = inFlow && parentAlign === 'stretch';
   const position: React.CSSProperties = inFlow
     ? {
@@ -103,7 +106,7 @@ export const PieceView: React.FC<Props> = ({
     onPointerLeave: () => onHover(null),
     onDoubleClick: (e: React.MouseEvent) => {
       e.stopPropagation();
-      onDoubleClick(piece);
+      onDoubleClick(piece, e);
     },
   };
 
@@ -150,6 +153,20 @@ export const PieceView: React.FC<Props> = ({
         />
       );
     case 'text':
+      if (textEdit && !preview)
+        return (
+          <InPlaceText
+            piece={piece}
+            edit={textEdit}
+            dataAttr={{ 'data-piece-id': piece.id }}
+            style={{ ...position, ...look.style }}
+            className={join(
+              look.className,
+              'box-border',
+              !piece.style?.wrap && 'whitespace-pre-wrap break-words'
+            )}
+          />
+        );
       return (
         <div
           {...common}

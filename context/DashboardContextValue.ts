@@ -24,7 +24,7 @@ import {
   TourWidgetLayout,
 } from '@/types';
 import type { BoardDestination } from '@/hooks/useLinkedCollectionSync';
-import type { RosterCreateMeta } from '@/hooks/useRosters';
+import type { RosterCreateExtras, RosterCreateMeta } from '@/hooks/useRosters';
 import type { GoogleDriveService } from '@/utils/googleDriveService';
 import type { UseCollectionsResult } from '@/hooks/useCollections';
 import type {
@@ -521,7 +521,8 @@ export interface DashboardContextValue {
   addRoster: (
     name: string,
     students: Student[],
-    meta?: RosterCreateMeta
+    meta?: RosterCreateMeta,
+    extras?: RosterCreateExtras
   ) => Promise<string>;
   updateRoster: (id: string, updates: Partial<ClassRoster>) => Promise<void>;
   deleteRoster: (id: string) => Promise<void>;

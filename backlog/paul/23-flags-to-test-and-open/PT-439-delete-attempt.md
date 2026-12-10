@@ -1,0 +1,1 @@
+| PT-439 | Delete attempt (`delete-attempt`) | On your real account, have a test student submit a quiz twice. In the monitor, open the student's row menu and delete attempt 2. Attempt 1 should come back as submitted. Retake and submit; the new score should show. | "Delete attempt is Public: retire the `delete-attempt` gate and write the release note." |

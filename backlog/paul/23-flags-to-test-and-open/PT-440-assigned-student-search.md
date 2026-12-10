@@ -1,0 +1,1 @@
+| PT-440 | Assigned search by student name (`assigned-student-search`) | On your real account, type a student's name in the Assigned tab search. Only assignments that student is in should show. | "Assigned student search is Public: retire the `assigned-student-search` gate and write the release note." |

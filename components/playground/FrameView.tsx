@@ -33,7 +33,7 @@ interface Props {
   ) => void;
   onPiecePointerDown: (e: React.PointerEvent, piece: SketchPiece) => void;
   onPieceHover: (id: string | null) => void;
-  onPieceDoubleClick: (piece: SketchPiece) => void;
+  onPieceDoubleClick: (piece: SketchPiece, e: React.MouseEvent) => void;
   onComponentProps: (id: string, props: Record<string, PiecePropValue>) => void;
   /** Sits after the Frame's name and size, e.g. the Packed/Unpacked toggle. */
   labelExtra?: React.ReactNode;

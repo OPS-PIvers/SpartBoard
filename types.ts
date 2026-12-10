@@ -6026,6 +6026,10 @@ export interface QuizSession
   requireSchoolProfile?: boolean;
   /** Stamped only with the quiz-stimulus-quotes flag; absent = no quote button. */
   allowStimulusQuotes?: boolean;
+  /** Stamped only with the quiz-passage-tools flag; absent = no highlights or notes. */
+  allowStimulusHighlights?: boolean;
+  /** Stamped only with the quiz-passage-tools flag; absent = no guide bar. */
+  allowLineReader?: boolean;
   /** Stamped only with the quiz-cross-out flag; absent = no cross-out buttons. */
   allowCrossOut?: boolean;
   /** Stamped at assign and publish; the published recap lists every choice. */
@@ -12362,6 +12366,8 @@ export type GlobalFeature =
   | 'clock-analog-face'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
+  /** Students highlight and annotate passages, and read with a guide bar. */
+  | 'quiz-passage-tools'
   /** Students cross out multiple-choice options while they work; display only, never graded. */
   | 'quiz-cross-out'
   /** Desmos calculator stimulus on quiz questions. */
@@ -12538,6 +12544,8 @@ export type GlobalFeature =
   | 'absent-blocks-assignment'
   /** Assignment monitors: a teacher deletes one of a student's attempts. */
   | 'delete-attempt'
+  /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
+  | 'student-pause'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */

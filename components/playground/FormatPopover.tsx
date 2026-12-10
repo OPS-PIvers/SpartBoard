@@ -1,5 +1,5 @@
 // A format-row button that opens a scrollable popover below it, for settings that don't fit in the row.
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -14,8 +14,6 @@ interface Props {
   iconOnly?: boolean;
   /** Panel width in px. */
   width?: number;
-  /** Opens the popover each time it changes, e.g. on a double-click. */
-  openSignal?: number;
   buttonClassName?: string;
   children: React.ReactNode | ((close: () => void) => React.ReactNode);
 }
@@ -29,7 +27,6 @@ export const FormatPopover: React.FC<Props> = ({
   icon: Icon,
   iconOnly = false,
   width = 288,
-  openSignal = 0,
   buttonClassName = formatButtonClass,
   children,
 }) => {
@@ -45,12 +42,6 @@ export const FormatPopover: React.FC<Props> = ({
     },
     [btnRef]
   );
-
-  // Opening from outside (a double-click on the canvas) needs the button's place on screen.
-  useLayoutEffect(() => {
-    if (openSignal && btnRef.current)
-      setRect(btnRef.current.getBoundingClientRect());
-  }, [openSignal]);
 
   const close = () => setRect(null);
   const top = rect ? rect.bottom + 6 : 0;

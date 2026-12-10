@@ -3408,7 +3408,7 @@ service cloud.firestore {
                   (k < 300 && n.size() == k + 1 && (k == 0 || n[0:k] == o) && n[k] is string && n[k].size() <= 64));
         }
 
-        // While a student is frozen (session paused, or their period not open),
+        // While a student is frozen (session paused, their period not open, or paused alone),
         // writes that answer or finish are refused; hand, tab, results and
         // rejoin writes still land. Answers already saved stay saved.
         // Answers landing within 15 s of a pause or close (the student app
@@ -3416,6 +3416,7 @@ service cloud.firestore {
         function justFrozen(s, classId) {
           let t = request.time.toMillis() - 15000;
           return s.get('pausedAt', 0) > t ||
+                 existing().get('supportRun', {}).get('pausedAt', 0) > t ||
                  (classId is string &&
                   s.get('periodAccess', {}).get(classId, {}).get('pausedAt', 0) > t);
         }
@@ -3526,6 +3527,8 @@ service cloud.firestore {
            // Pause is enforced here for every session, and per period where set.
            (frozenWriteOk(s, existing().get('classId', null)) ||
             (s.status != 'paused' &&
+             // A teacher or Support staff paused this one student.
+             existing().get('supportRun', {}).get('pausedAt', null) == null &&
              // studentUid is pinUid() here and cheaper: a PIN token's pinUid() costs more expressions.
              (periodOpen(s, existing().get('classId', null)) ||
               (s.get('studentAccess', {}).get(existing().studentUid, 0) > request.time.toMillis() &&

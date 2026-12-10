@@ -2,10 +2,22 @@
 
 export const PREFIX = 'gbdemo-';
 
+export type DemoName = [string, string];
+
+/** A standing accommodation from the class editor; Analysis filters on it. */
+export interface DemoAccommodation {
+  timeMultiplier?: 1.5 | 2;
+  readAloud?: boolean;
+  speechToText?: boolean;
+}
+
 export interface DemoClass {
   slug: string;
   title: string;
-  names: [string, string][];
+  names: DemoName[];
+  /** Student teams, for the Analysis student filter and Reteach. */
+  teams: { name: string; members: DemoName[] }[];
+  accommodations: [DemoName, DemoAccommodation][];
 }
 
 export const CLASSES: DemoClass[] = [
@@ -28,6 +40,39 @@ export const CLASSES: DemoClass[] = [
       ['Kalia', 'Moua'],
       ['Priya', 'Nair'],
     ],
+    teams: [
+      {
+        name: 'Lab group A',
+        members: [
+          ['Sofia', 'Aguilar'],
+          ['Owen', 'Dahl'],
+          ['Isabella', 'Gomez'],
+          ['Ava', 'Kowalski'],
+        ],
+      },
+      {
+        name: 'Lab group B',
+        members: [
+          ['Liam', 'Bennett'],
+          ['Maya', 'Ellison'],
+          ['Ethan', 'Hansen'],
+          ['Kalia', 'Moua'],
+        ],
+      },
+      {
+        name: 'Intervention',
+        members: [
+          ['Yusuf', 'Farah'],
+          ['Noah', 'Johnson'],
+          ['Elias', 'Lindqvist'],
+        ],
+      },
+    ],
+    accommodations: [
+      [['Yusuf', 'Farah'], { timeMultiplier: 1.5 }],
+      [['Noah', 'Johnson'], { timeMultiplier: 2, readAloud: true }],
+      [['Kalia', 'Moua'], { speechToText: true }],
+    ],
   },
   {
     slug: `${PREFIX}science-p5`,
@@ -46,10 +91,32 @@ export const CLASSES: DemoClass[] = [
       ['Marcus', 'Young'],
       ['Fatima', 'Zahid'],
     ],
+    teams: [
+      {
+        name: 'Table 1',
+        members: [
+          ['Mateo', 'Ortiz'],
+          ['Zoe', 'Sandoval'],
+          ['Dmitri', 'Volkov'],
+        ],
+      },
+      {
+        name: 'Table 2',
+        members: [
+          ['Harper', 'Quinn'],
+          ['Caleb', 'Thao'],
+          ['Samuel', 'Xiong'],
+        ],
+      },
+    ],
+    accommodations: [
+      [['Jonah', 'Reyes'], { timeMultiplier: 1.5 }],
+      [['Marcus', 'Young'], { readAloud: true }],
+    ],
   },
 ];
 
-export const demoEmail = ([first, last]: [string, string]): string =>
+export const demoEmail = ([first, last]: DemoName): string =>
   `${first}.${last}@gradebook-demo.invalid`.toLowerCase();
 
 export interface DemoTarget {

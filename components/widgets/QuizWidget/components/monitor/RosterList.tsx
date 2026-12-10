@@ -12,6 +12,8 @@ import {
   Unlock,
   FileScan,
   CalendarClock,
+  Pause,
+  Play,
 } from 'lucide-react';
 import {
   QuizSession,
@@ -102,6 +104,8 @@ interface RosterListProps {
   onLetIn?: (studentUid: string) => void;
   /** Per-period sessions: opens the dialog that sets one student's own time. */
   onSetTime?: (studentUid: string, name: string) => void;
+  /** Pauses or resumes one student's attempt by response-doc key. */
+  onPauseStudent?: (key: string, paused: boolean) => void;
   /** C25: keys of not-joined students who wait for an adult's Start. */
   heldForStart?: ReadonlySet<string>;
   /** C25: lets one held student begin. */
@@ -149,6 +153,10 @@ const SetTimeText: React.FC<{ time: { from: number; until: number } }> = ({
     {formatStudentTimeStart(time.from)}
   </span>
 );
+
+/** The teacher or Support staff paused this one student's attempt. */
+const isStudentPaused = (r: QuizResponse): boolean =>
+  typeof r.supportRun?.pausedAt === 'number' && r.status !== 'completed';
 
 /** The student's page is covered until they switch to a school Chrome profile. */
 const isProfileBlocked = (r: QuizResponse): boolean =>
@@ -349,6 +357,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onAllowAnyBrowser,
   onLetIn,
   onSetTime,
+  onPauseStudent,
   heldForStart,
   onStartHeld,
   onOpenPart,
@@ -584,6 +593,17 @@ export const RosterList: React.FC<RosterListProps> = ({
             {r.status !== 'completed' && deadline != null && (
               <RosterTimeLeft deadline={deadline} />
             )}
+            {isStudentPaused(r) && r.supportAction?.action !== 'pause' && (
+              <span
+                className="font-sans font-semibold text-brand-blue-dark"
+                style={{
+                  fontSize:
+                    'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                }}
+              >
+                Paused
+              </span>
+            )}
             <RosterSupportChip mark={r.supportAction} />
             {r.paperBatchId && paperBatchIds?.has(r.paperBatchId) && (
               <span
@@ -625,7 +645,9 @@ export const RosterList: React.FC<RosterListProps> = ({
                 Not in school profile
               </span>
             )}
-            {showFlags && s.idle != null && <RosterIdleChip minutes={s.idle} />}
+            {showFlags && s.idle != null && !isStudentPaused(r) && (
+              <RosterIdleChip minutes={s.idle} />
+            )}
             {Object.keys(r.stimulusErrors ?? {}).length > 0 && (
               <ImageOff
                 className="text-amber-600"
@@ -739,6 +761,45 @@ export const RosterList: React.FC<RosterListProps> = ({
                 awaitingGrade={s.awaitingGrade}
                 points={s.points}
               />
+            )}
+            {onPauseStudent && r.status !== 'completed' && (
+              <button
+                type="button"
+                {...(isStudentPaused(r)
+                  ? tourFieldAttr(
+                      'quiz-monitor.student-resume',
+                      'quiz',
+                      `row-${restIndex + 1}`
+                    )
+                  : tourFieldAttr(
+                      'quiz-monitor.student-pause',
+                      'quiz',
+                      `row-${restIndex + 1}`
+                    ))}
+                onClick={() => onPauseStudent(s.key, !isStudentPaused(r))}
+                title={isStudentPaused(r) ? 'Resume' : 'Pause'}
+                aria-label={`${isStudentPaused(r) ? 'Resume' : 'Pause'} ${s.name}`}
+                className="touch-target-expand relative inline-flex shrink-0 items-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
+                style={{ padding: 'min(3px, 1cqmin)' }}
+              >
+                {isStudentPaused(r) ? (
+                  <Play
+                    aria-hidden
+                    style={{
+                      width: 'min(14px, 4.5cqmin)',
+                      height: 'min(14px, 4.5cqmin)',
+                    }}
+                  />
+                ) : (
+                  <Pause
+                    aria-hidden
+                    style={{
+                      width: 'min(14px, 4.5cqmin)',
+                      height: 'min(14px, 4.5cqmin)',
+                    }}
+                  />
+                )}
+              </button>
             )}
             {onLiveView && bucket === 'inProgress' && (
               <button

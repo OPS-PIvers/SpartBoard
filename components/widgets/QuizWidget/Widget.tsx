@@ -4120,6 +4120,7 @@ const TeacherQuizWidget: React.FC<{
                   timeLimitOn: canAccessFeature(QUIZ_TIME_LIMIT_FEATURE),
                   readAloudOn: canAccessFeature('quiz-read-aloud'),
                   stimulusQuotesOn: canAccessFeature('quiz-stimulus-quotes'),
+                  passageToolsOn: canAccessFeature('quiz-passage-tools'),
                 })}
             tabAwayTimerOn={canAccessFeature('tab-away-timer')}
             versions={studentView.versions}

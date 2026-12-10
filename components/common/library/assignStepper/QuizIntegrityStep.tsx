@@ -176,7 +176,8 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
   onChange,
   flashcards = false,
 }) => {
-  const stimulusQuotesOn = useQuizRuleGates().stimulusQuotesOn && !flashcards;
+  const gates = useQuizRuleGates();
+  const stimulusQuotesOn = gates.stimulusQuotesOn && !flashcards;
   const o = value.sessionOptions;
   const patch = (next: Parameters<typeof patchQuizSessionOptions>[1]) =>
     onChange(patchQuizSessionOptions(value, next));
@@ -187,7 +188,7 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
       <BlockCopyPasteRow options={o} patch={patch} />
       {stimulusQuotesOn && (
         <StepToggleRow
-          label="Let students quote from passages"
+          label="Allow quoting from stimuli"
           anchor={tourFieldAttr(
             'assign-rule.toggle',
             'assign',

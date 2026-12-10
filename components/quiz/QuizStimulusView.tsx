@@ -45,6 +45,8 @@ import {
   desmosCalculatorUrl,
   drivePreviewUrl,
   driveMediaUrl,
+  drivePdfExportUrl,
+  stimulusDocFileId,
   stimulusMediaUrl,
 } from '@/utils/quizStimuli';
 import { convertToEmbedUrl } from '@/utils/urlHelpers';
@@ -55,6 +57,15 @@ import { ReadAloudButton } from './readAloud/ReadAloudButton';
 import type { ReadAloudStatus } from './readAloud/useQuizReadAloud';
 import { READ_ALOUD_HIGHLIGHT_CLASS } from './readAloud/readAloudHighlight';
 import { StimulusZoomBar } from './StimulusZoomBar';
+import {
+  LINE_READER_TARGET_ATTR,
+  LineReader,
+  LineReaderToggle,
+} from './LineReader';
+import {
+  ANNOTATE_ROOT_ATTR,
+  ANNOTATE_ROOT_READY_EVENT,
+} from '@/utils/stimulusAnnotations';
 import { useStimulusZoom } from './useStimulusZoom';
 import { panelImageFit } from '@/utils/quizStimulusPanel';
 import {
@@ -93,9 +104,23 @@ export interface StimulusRendererProps {
   cqScaled?: boolean;
   /** Builds a selectable text layer on PDF pages, for passage quotes. */
   selectableText?: boolean;
+  /** Draws a Doc or Slides file as a PDF so its text can be highlighted. */
+  docAsPdf?: boolean;
   /** In the side panel: an image fits the panel's width and scrolls inside its height. */
   fill?: boolean;
+  /** Text, PDFs, Docs and pictures offer the guide bar. */
+  lineReader?: boolean;
 }
+
+/** Inner renderers also get the tool bar buttons their host owns. */
+type InnerProps = StimulusRendererProps & {
+  retryNonce: number;
+  barTools?: React.ReactNode;
+  /** A Doc or Slides file drawn as a PDF: its export URL, bar name and iframe fallback. */
+  pdfSrc?: string;
+  pdfName?: string;
+  onPdfFallback?: () => void;
+};
 
 /** `min(Xpx, Ycqmin)`, only meaningful when the caller passes `cqScaled`. */
 const mm = (px: number, cqmin: number) => `min(${px}px, ${cqmin}cqmin)`;
@@ -212,9 +237,15 @@ const PlaysRemainingNote: React.FC<{
 export const IMAGE_AUTO_RETRIES = 2;
 export const IMAGE_RETRY_DELAY_MS = 1500;
 
-const ImageStimulus: React.FC<
-  StimulusRendererProps & { retryNonce: number }
-> = ({ stimulus, onLoadError, retryNonce, cqScaled, light = false, fill }) => {
+const ImageStimulus: React.FC<InnerProps> = ({
+  stimulus,
+  onLoadError,
+  retryNonce,
+  cqScaled,
+  light = false,
+  fill,
+  barTools,
+}) => {
   const [failed, setFailed] = useState(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [box, setBox] = useState<{
@@ -306,9 +337,11 @@ const ImageStimulus: React.FC<
         onReset={resetZoom}
         light={light}
         cqScaled={cqScaled}
+        tools={barTools}
       />
       <div
         ref={scrollerRef}
+        {...{ [LINE_READER_TARGET_ATTR]: '' }}
         data-testid="image-stimulus-viewport"
         className={`overflow-auto ${fill ? 'flex flex-1 min-h-0 [scrollbar-gutter:stable]' : ''} ${capCls}`}
         style={{
@@ -536,6 +569,7 @@ const GdocStimulus: React.FC<
     key={retryNonce}
     src={convertToEmbedUrl(stimulus.url)}
     title="Question stimulus document"
+    {...{ [LINE_READER_TARGET_ATTR]: '' }}
     className={`w-full h-full rounded-xl bg-white ${cqScaled ? '' : 'min-h-[320px]'}`}
     style={cqScaled ? { minHeight: mm(320, 60) } : undefined}
     sandbox="allow-scripts allow-same-origin allow-popups"
@@ -569,20 +603,31 @@ const TextStimulus: React.FC<StimulusRendererProps> = ({
   stimulus,
   light = false,
   cqScaled,
-}) => (
-  <div
-    className={`w-full h-full overflow-auto rounded-xl leading-relaxed whitespace-pre-wrap ${
-      cqScaled ? '' : 'min-h-[120px] p-4 text-base'
-    } ${light ? 'bg-white text-slate-800' : 'bg-slate-800/60 text-slate-100'}`}
-    style={
-      cqScaled
-        ? { minHeight: mm(120, 30), padding: mm(16, 4), fontSize: mm(16, 6) }
-        : undefined
-    }
-  >
-    {stimulus.text ?? ''}
-  </div>
-);
+}) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+  // Highlights repaint once the passage text is in place.
+  useLayoutEffect(() => {
+    ref.current?.dispatchEvent(
+      new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
+    );
+  }, [stimulus.text]);
+  return (
+    <div
+      ref={ref}
+      {...{ [ANNOTATE_ROOT_ATTR]: 'text', [LINE_READER_TARGET_ATTR]: '' }}
+      className={`w-full h-full overflow-auto rounded-xl leading-relaxed whitespace-pre-wrap ${
+        cqScaled ? '' : 'min-h-[120px] p-4 text-base'
+      } ${light ? 'bg-white text-slate-800' : 'bg-slate-800/60 text-slate-100'}`}
+      style={
+        cqScaled
+          ? { minHeight: mm(120, 30), padding: mm(16, 4), fontSize: mm(16, 6) }
+          : undefined
+      }
+    >
+      {stimulus.text ?? ''}
+    </div>
+  );
+};
 
 // ─── Word bank ───────────────────────────────────────────────────────────────
 
@@ -739,13 +784,17 @@ const applyPdfTextScale = (slots: PdfPageSlot[], cssWidth: number) => {
   }
 };
 
-const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
+const PdfStimulus: React.FC<InnerProps> = ({
   stimulus,
   light = false,
   onLoadError,
   cqScaled,
   retryNonce,
   selectableText = false,
+  barTools,
+  pdfSrc,
+  pdfName = 'PDF',
+  onPdfFallback,
 }) => {
   const [state, setState] = useState<
     'loading' | 'ready' | 'fallback' | 'error'
@@ -791,9 +840,11 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
     let cancelled = false;
     const run = async () => {
       try {
-        const src = stimulus.driveFileId
-          ? driveMediaUrl(stimulus.driveFileId)
-          : stimulus.url;
+        const src =
+          pdfSrc ??
+          (stimulus.driveFileId
+            ? driveMediaUrl(stimulus.driveFileId)
+            : stimulus.url);
         if (!src) throw new Error('No PDF source available');
         const res = await fetch(src);
         if (!res.ok) throw new Error(`PDF fetch failed (${res.status})`);
@@ -828,13 +879,21 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
           if (selectableText) {
             const textLayer = document.createElement('div');
             textLayer.className = 'textLayer';
+            textLayer.setAttribute(ANNOTATE_ROOT_ATTR, `p${n}`);
             wrapper.append(textLayer);
             const layer = new pdfjs.TextLayer({
               textContentSource: page.streamTextContent(),
               container: textLayer,
               viewport: page.getViewport({ scale: 1 }),
             });
-            void layer.render().catch(() => undefined);
+            void layer
+              .render()
+              .then(() =>
+                wrapper.dispatchEvent(
+                  new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
+                )
+              )
+              .catch(() => undefined);
             text = layer;
           }
           slots.push({
@@ -853,6 +912,9 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
         if (!host) return;
         host.replaceChildren(...slots.map((s) => s.wrapper));
         slotsRef.current = slots;
+        host.dispatchEvent(
+          new Event(ANNOTATE_ROOT_READY_EVENT, { bubbles: true })
+        );
         const cssWidth = (host.clientWidth || 600) * zoomRef.current;
         applyPdfTextScale(slots, cssWidth);
         for (const slot of slots) {
@@ -867,6 +929,10 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
       } catch (err) {
         if (cancelled) return;
         console.warn('[PdfStimulus] pdf.js render failed:', err);
+        if (onPdfFallback) {
+          onPdfFallback();
+          return;
+        }
         // Drive-hosted PDFs degrade to the preview iframe so students are
         // never stranded; pasted non-Drive URLs show the error card.
         if (stimulus.driveFileId) {
@@ -881,7 +947,15 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
     return () => {
       cancelled = true;
     };
-  }, [state, stimulus.id, stimulus.driveFileId, stimulus.url, selectableText]);
+  }, [
+    state,
+    stimulus.id,
+    stimulus.driveFileId,
+    stimulus.url,
+    selectableText,
+    pdfSrc,
+    onPdfFallback,
+  ]);
 
   // Re-render pages near the viewport at the zoomed size once zooming settles.
   useEffect(() => {
@@ -940,6 +1014,7 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
       <iframe
         src={drivePreviewUrl(stimulus.driveFileId)}
         title="Question stimulus PDF"
+        {...{ [LINE_READER_TARGET_ATTR]: '' }}
         className={`w-full h-full rounded-xl bg-white ${cqScaled ? '' : 'min-h-[320px]'}`}
         style={cqScaled ? { minHeight: mm(320, 60) } : undefined}
         sandbox="allow-scripts allow-same-origin allow-popups"
@@ -960,6 +1035,7 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
         onReset={resetZoom}
         light={light}
         cqScaled={cqScaled}
+        tools={barTools}
       >
         <FileText
           className={cqScaled ? 'shrink-0' : 'w-3.5 h-3.5 shrink-0'}
@@ -969,11 +1045,13 @@ const PdfStimulus: React.FC<StimulusRendererProps & { retryNonce: number }> = ({
           aria-hidden
         />
         <span className="truncate">
-          PDF{pageCount > 0 ? ` · ${pageCount} pages` : ''}
+          {pdfName}
+          {pageCount > 0 ? ` · ${pageCount} pages` : ''}
         </span>
       </StimulusZoomBar>
       <div
         ref={scrollerRef}
+        {...{ [LINE_READER_TARGET_ATTR]: '' }}
         className={`relative flex-1 overflow-auto bg-slate-500/10 ${cqScaled ? '' : 'p-2'}`}
         style={{
           touchAction: 'pan-x pan-y',
@@ -1074,10 +1152,45 @@ const StimulusReadAloudPane: React.FC<{
   );
 };
 
+const docPdfName = (url: string) =>
+  /presentation/i.test(url)
+    ? 'Slides'
+    : /spreadsheets/i.test(url)
+      ? 'Sheet'
+      : 'Document';
+
+const READER_TYPES = new Set<QuizStimulus['type']>([
+  'text',
+  'pdf',
+  'gdoc-embed',
+  'image',
+]);
+
 export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   const { stimulus, light = false, readAloud, cqScaled, fill } = props;
   const [retryNonce, setRetryNonce] = useState(0);
   const [failed, setFailed] = useState(false);
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const readerAvailable =
+    props.lineReader === true && READER_TYPES.has(stimulus.type);
+  const [readerOn, setReaderOn] = useState(false);
+  // With highlights on, a Doc or Slides file is drawn as a PDF so its text can be selected; private files keep the embed.
+  const [docEmbedOnly, setDocEmbedOnly] = useState(false);
+  const docId =
+    props.selectableText && props.docAsPdf && !docEmbedOnly
+      ? stimulusDocFileId(stimulus)
+      : null;
+  const docPdfSrc = docId ? drivePdfExportUrl(docId) : null;
+  const handleDocFallback = useCallback(() => setDocEmbedOnly(true), []);
+  const selectable =
+    stimulus.type === 'text' || stimulus.type === 'pdf' || !!docPdfSrc;
+  const ownBar =
+    readerAvailable &&
+    (stimulus.type === 'text' ||
+      (stimulus.type === 'gdoc-embed' && !docPdfSrc));
+  const readerToggle = readerAvailable ? (
+    <LineReaderToggle on={readerOn} onChange={setReaderOn} light={light} />
+  ) : undefined;
 
   const parentOnLoadError = props.onLoadError;
   const handleLoadError = useCallback(
@@ -1095,7 +1208,12 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
     setRetryNonce((n) => n + 1);
   }, []);
 
-  const inner = { ...props, onLoadError: handleLoadError, retryNonce };
+  const inner: InnerProps = {
+    ...props,
+    onLoadError: handleLoadError,
+    retryNonce,
+    barTools: readerToggle,
+  };
 
   let body: React.ReactNode = null;
   switch (stimulus.type) {
@@ -1110,7 +1228,16 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
       body = <YouTubeStimulus {...inner} />;
       break;
     case 'gdoc-embed':
-      body = <GdocStimulus {...inner} />;
+      body = docPdfSrc ? (
+        <PdfStimulus
+          {...inner}
+          pdfSrc={docPdfSrc}
+          pdfName={docPdfName(stimulus.url)}
+          onPdfFallback={handleDocFallback}
+        />
+      ) : (
+        <GdocStimulus {...inner} />
+      );
       break;
     case 'pdf':
       body = <PdfStimulus {...inner} />;
@@ -1128,12 +1255,11 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
 
   return (
     <div
+      ref={hostRef}
       className={`flex flex-col h-full ${fill ? 'min-h-0' : ''} ${cqScaled ? '' : 'gap-2'}`}
       style={cqScaled ? { gap: mm(8, 2) } : undefined}
       data-stimulus-id={stimulus.id}
-      data-stimulus-quotable={
-        stimulus.type === 'text' || stimulus.type === 'pdf' ? 'true' : undefined
-      }
+      data-stimulus-quotable={selectable ? 'true' : undefined}
     >
       {readAloud && (
         <StimulusReadAloudHeader
@@ -1149,7 +1275,35 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
           cqScaled={cqScaled}
         />
       )}
-      {body}
+      {ownBar ? (
+        <div
+          className={`flex flex-col h-full min-h-0 rounded-xl overflow-hidden ${surfaceCls(light)}`}
+        >
+          <StimulusZoomBar
+            light={light}
+            cqScaled={cqScaled}
+            tools={readerToggle}
+          >
+            <FileText
+              className={cqScaled ? 'shrink-0' : 'w-3.5 h-3.5 shrink-0'}
+              style={
+                cqScaled
+                  ? { width: mm(14, 3.5), height: mm(14, 3.5) }
+                  : undefined
+              }
+              aria-hidden
+            />
+            <span className="truncate">
+              {stimulus.label ||
+                (stimulus.type === 'text' ? 'Text' : 'Document')}
+            </span>
+          </StimulusZoomBar>
+          <div className="flex-1 min-h-0">{body}</div>
+        </div>
+      ) : (
+        body
+      )}
+      {readerAvailable && readerOn && <LineReader hostRef={hostRef} />}
       {readAloud && readAloud.status !== 'idle' && (
         <StimulusReadAloudPane
           readAloud={readAloud}

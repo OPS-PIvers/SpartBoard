@@ -5753,6 +5753,18 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-monitor.student-pause': {
+    label: 'Pause button on a working student in the Quiz monitor roster',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-monitor-roster',
+  },
+  'quiz-monitor.student-resume': {
+    label: 'Resume button on a paused student in the Quiz monitor roster',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-monitor-roster',
+  },
   'quiz-monitor.student-delete-attempt': {
     label:
       'Delete attempt row in the Quiz monitor student menu; opens the attempts side menu',
@@ -20910,6 +20922,33 @@ export const TOUR_ANCHORS = {
   // Quiz student app (/quiz): join, questions, answer tools, review, recordings and results.
   'student.quiz.quote-selection': {
     label: 'Quote button over selected passage text',
+  },
+  'student.quiz.highlight-color': {
+    label: 'Highlight color over selected passage text',
+  },
+  'student.quiz.highlight-note': {
+    label: 'Add note or Edit note on a passage highlight',
+  },
+  'student.quiz.highlight-remove': {
+    label: 'Remove highlight on a passage highlight',
+  },
+  'student.quiz.highlight-note-field': {
+    label: 'Note box on a passage highlight',
+  },
+  'student.quiz.highlight-note-cancel': {
+    label: 'Cancel in the passage note box',
+  },
+  'student.quiz.highlight-note-save': {
+    label: 'Save note in the passage note box',
+  },
+  'student.quiz.line-reader': {
+    label: 'Guide bar button on a stimulus',
+  },
+  'student.quiz.line-reader-move': {
+    label: 'Handle that moves the guide bar',
+  },
+  'student.quiz.line-reader-resize': {
+    label: 'Handle that resizes the guide bar',
   },
   'student.quiz.ordering-empty-slot': {
     label: 'Empty slot in an ordering answer',

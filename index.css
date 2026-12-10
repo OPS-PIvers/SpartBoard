@@ -602,6 +602,35 @@ body:has([data-testid='live-tour']) [data-max-bar] {
   background: rgb(59 130 246 / 0.3);
   color: transparent;
 }
+/* Student passage highlights (useStimulusHighlightPainter); PDF text stays transparent over the page. */
+::highlight(sb-hl-yellow) {
+  background-color: rgb(253 224 71 / 0.75);
+  color: #0f172a;
+}
+::highlight(sb-hl-blue) {
+  background-color: rgb(125 211 252 / 0.75);
+  color: #0f172a;
+}
+::highlight(sb-hl-pink) {
+  background-color: rgb(249 168 212 / 0.8);
+  color: #0f172a;
+}
+::highlight(sb-hl-note) {
+  text-decoration: underline dashed 2px #2d3f89;
+  text-underline-offset: 3px;
+}
+.quiz-pdf-page .textLayer ::highlight(sb-hl-yellow) {
+  background-color: rgb(250 204 21 / 0.4);
+  color: transparent;
+}
+.quiz-pdf-page .textLayer ::highlight(sb-hl-blue) {
+  background-color: rgb(56 189 248 / 0.35);
+  color: transparent;
+}
+.quiz-pdf-page .textLayer ::highlight(sb-hl-pink) {
+  background-color: rgb(244 114 182 / 0.35);
+  color: transparent;
+}
 .quiz-pdf-page .textLayer br::selection {
   background: transparent;
 }

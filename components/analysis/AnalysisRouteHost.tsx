@@ -43,6 +43,8 @@ import type {
   ProficiencyScale,
 } from '@/utils/gradebook/gradebookCore';
 import { useAnalysisKinds } from './analysisKinds';
+import { DevSampleDataButton } from '@/components/layout/sidebar/DevSampleDataButton';
+import { isDevProject } from '@/components/layout/sidebar/DevSyncFromProdButton';
 
 const ALL = 'all';
 
@@ -83,10 +85,17 @@ export const AnalysisShell: React.FC<{
   </div>
 );
 
-const Empty: React.FC<{ title: string; body?: string }> = ({ title, body }) => (
+const Empty: React.FC<{
+  title: string;
+  body?: string;
+  children?: React.ReactNode;
+}> = ({ title, body, children }) => (
   <div className="m-auto max-w-sm p-8 text-center">
     <p className="text-base font-bold text-slate-800">{title}</p>
     {body && <p className="mt-1 text-sm text-slate-500">{body}</p>}
+    {children && (
+      <div className="mt-4 flex justify-center gap-2">{children}</div>
+    )}
   </div>
 );
 
@@ -131,6 +140,9 @@ export const AnalysisRouteHost: React.FC = () => {
         })
       }
       now={now}
+      sampleData={
+        isDevProject ? <DevSampleDataButton variant="page" /> : undefined
+      }
     />
   );
 };
@@ -162,6 +174,8 @@ export const AnalysisPage: React.FC<{
   /** Appends a Reteach group to the Class roster's Student teams. */
   onSaveTeam: (rosterId: string, group: RosterGroup) => Promise<void>;
   now: number;
+  /** Dev site only: adds or removes the shared sample classes. */
+  sampleData?: React.ReactNode;
 }> = ({
   uid,
   allRosters,
@@ -171,6 +185,7 @@ export const AnalysisPage: React.FC<{
   proficiency,
   onSaveTeam,
   now,
+  sampleData,
 }) => {
   const kinds = useAnalysisKinds();
   const lookup = useTargetLookup();
@@ -302,7 +317,9 @@ export const AnalysisPage: React.FC<{
         <Empty
           title="No ClassLink classes"
           body="Import a class from ClassLink in My Classes."
-        />
+        >
+          {sampleData}
+        </Empty>
       </AnalysisShell>
     );
   }
@@ -342,6 +359,7 @@ export const AnalysisPage: React.FC<{
           scale={scale}
           actions={
             <>
+              {sampleData}
               {selected && !proficiency.loading && (
                 <Button
                   variant="quiet"
