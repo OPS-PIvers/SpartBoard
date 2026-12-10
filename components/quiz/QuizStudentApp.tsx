@@ -2571,6 +2571,14 @@ export const ActiveQuiz: React.FC<{
   const partOf = (q: { id: string } | undefined): number =>
     hasStops && q ? partOfQuestion(session.sections, q.id) : 1;
   const partsDone = hasStops && myResponse ? partsDoneOf(myResponse) : 0;
+  const nextCrossesStop =
+    hasStops &&
+    localIndex < orderedPublicQuestions.length - 1 &&
+    partOf(orderedPublicQuestions[localIndex + 1]) >
+      partOf(orderedPublicQuestions[localIndex]);
+  const crossesStopRef = useRef(nextCrossesStop);
+  // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
+  crossesStopRef.current = nextCrossesStop;
   // A reload or a pause remounts this screen; pick up where this tab left off.
   if (
     isStudentPaced &&
@@ -3285,6 +3293,8 @@ export const ActiveQuiz: React.FC<{
   useLayoutEffect(() => {
     timeoutAdvanceRef.current = () => {
       if (isStudentPaced && localIndex < effectiveTotalQuestions - 1) {
+        // A Stop is crossed only through Next, which submits the part.
+        if (crossesStopRef.current) return;
         setLocalIndex(localIndex + 1);
       }
     };
@@ -3869,6 +3879,10 @@ export const ActiveQuiz: React.FC<{
       return;
     }
     if (isStudentPaced && localIndex < effectiveTotalQuestions - 1) {
+      if (onSubmitPart && nextCrossesStop) {
+        void finishPart(partOf(orderedPublicQuestions[localIndex]));
+        return;
+      }
       setLocalIndex(localIndex + 1);
     }
   };
@@ -4013,6 +4027,10 @@ export const ActiveQuiz: React.FC<{
     if (submitted && !isStudentPaced) return;
     // A time-locked question moves on without saving over its sent answer.
     const skipSave = skipWrite || timeLocked;
+    // A skip still keeps unsaved edits, as a draft.
+    const pending = pendingDraftRef.current;
+    if (skipWrite && !timeLocked && pending?.qid === currentQuestion.id)
+      pending.write();
     // Cancel any pending draft autosave (see handleSubmit for the
     // double-fire-downgrade rationale).
     if (draftAutosaveTimer.current) {
@@ -4894,6 +4912,7 @@ export const ActiveQuiz: React.FC<{
                       partOf(currentQuestion)
                     }
                     onJump={setLocalIndex}
+                    disabled={submitting}
                   />
                 ) : (
                   <span
@@ -4960,7 +4979,11 @@ export const ActiveQuiz: React.FC<{
                 </div>
               )}
               {/* Choose all shows its type beside the choices instead. */}
-              {!(isMultiAnswer && !recordingConfig) && (
+              {!(
+                isMultiAnswer &&
+                !recordingConfig &&
+                !(sectionLocked && sectionState)
+              ) && (
                 <span
                   className={`text-xs px-2 py-0.5 rounded-sm font-medium ${typeBadgeCls}`}
                 >
@@ -5850,7 +5873,11 @@ export const ActiveQuiz: React.FC<{
                           )
                         )
                       }
-                      onSkip={() => void handleSubmitAndAdvance('', true)}
+                      onSkip={
+                        draftLocked
+                          ? undefined
+                          : () => void handleSubmitAndAdvance('', true)
+                      }
                       onSubmitAndAdvance={(displayed) =>
                         void handleSubmitAndAdvance(
                           toCanonicalAnswer(
@@ -6154,8 +6181,8 @@ const StructuredQuestionInput: React.FC<{
   savedAnswer: string | null;
   onSubmit: (answer: string) => void;
   onSubmitAndAdvance: (answer: string) => void;
-  /** Self-paced Next on an unfinished answer: moves on and keeps the saved draft. */
-  onSkip: () => void;
+  /** Self-paced Next on an unfinished answer; absent when the revisit can't save edits. */
+  onSkip?: () => void;
   /**
    * Forwarded to the parent so it can keep a ref to the live partial answer.
    * Timer auto-submit reads from this ref to preserve the student's work
@@ -6260,7 +6287,7 @@ const StructuredQuestionInput: React.FC<{
   const handleSubmitStructured = () => {
     if (isStudentPaced) {
       if (canSubmit) onSubmitAndAdvance(answerToSubmit);
-      else onSkip();
+      else onSkip?.();
     } else {
       onSubmit(answerToSubmit);
     }
@@ -6316,7 +6343,7 @@ const StructuredQuestionInput: React.FC<{
           <button
             {...tourAttr('student.quiz.submit-answer')}
             onClick={handleSubmitStructured}
-            disabled={(!canSubmit && !isStudentPaced) || submitting}
+            disabled={(!canSubmit && !(isStudentPaced && onSkip)) || submitting}
             className={`w-full py-4 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-all ${
               isStudentPaced
                 ? 'bg-brand-blue-primary hover:bg-brand-blue-dark font-black shadow-lg active:scale-95'

@@ -17,7 +17,8 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   // Shared components: +41 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   // PR 7587: +3 for the shared Absent screen while the join waits.
   // Passage tools: +13 for the shared selection toolbar (state lives in useQuizPassageTools).
-  'components/quiz/QuizStudentApp.tsx': 8432,
+  // Quiz navigation: +27 to keep unsaved edits on a skip, stop Next and the timeout at a Stop, and lock jumps while saving.
+  'components/quiz/QuizStudentApp.tsx': 8459,
 
   // Shared components: +46 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   'components/widgets/QuizWidget/components/QuizResults.tsx': 5862,

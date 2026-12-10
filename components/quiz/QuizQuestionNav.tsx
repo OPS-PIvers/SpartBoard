@@ -38,7 +38,9 @@ export const QuizQuestionNav: React.FC<{
   /** False for a question in another part, which this one can't reach yet. */
   canReach: (index: number) => boolean;
   onJump: (index: number) => void;
-}> = ({ index, total, rows, canReach, onJump }) => {
+  /** True while Next is saving, so a jump can't race the advance. */
+  disabled?: boolean;
+}> = ({ index, total, rows, canReach, onJump, disabled = false }) => {
   const { t } = useTranslation();
   const statusText = (row: ReviewRow) => {
     const status =
@@ -62,7 +64,7 @@ export const QuizQuestionNav: React.FC<{
           ? LockedIcon
           : OpenIcon,
     checked: row.index === index,
-    disabled: !canReach(row.index),
+    disabled: disabled || !canReach(row.index),
     onClick: () => onJump(row.index),
   }));
   const positionLabel = t(
@@ -73,8 +75,8 @@ export const QuizQuestionNav: React.FC<{
       total,
     }
   );
-  const canBack = index > 0 && canReach(index - 1);
-  const canForward = index < total - 1 && canReach(index + 1);
+  const canBack = !disabled && index > 0 && canReach(index - 1);
+  const canForward = !disabled && index < total - 1 && canReach(index + 1);
   return (
     <div className="flex items-center gap-2">
       <button
