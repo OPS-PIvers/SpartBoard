@@ -1,6 +1,10 @@
 // Caseload page reads (SUPPORT_STAFF.md S3-S6, S23): every row is filtered to the caller's attached students.
 import { HttpsError } from 'firebase-functions/v2/https';
-import { Timestamp, type Firestore } from 'firebase-admin/firestore';
+import {
+  Timestamp,
+  type DocumentReference,
+  type Firestore,
+} from 'firebase-admin/firestore';
 import {
   SUPPORT_STAFF_SEEN_COLLECTION,
   schoolYearOf,
@@ -520,6 +524,57 @@ export interface CaseloadWorkResult {
   answersShown: boolean;
   /** Quiz: the questions as frozen at assign time; null when they can't be read or aren't shown yet. */
   questions: unknown[] | null;
+  /** Quiz: what the client needs to number questions in each student's own order; sent with `questions`. */
+  questionOrder?: CaseloadQuestionOrder | null;
+}
+
+/** A served question's id and stimuli, the only parts the student's shuffle reads. */
+export interface CaseloadOrderQuestion {
+  id: string;
+  stimulusIds?: string[];
+  modifiedStimulusIds?: string[];
+  modifiedLevel2?: { stimulusIds?: string[] };
+}
+
+/** The session's served questions in order, and whether each student's device shuffles them. */
+export interface CaseloadQuestionOrder {
+  questions: CaseloadOrderQuestion[];
+  shuffle: boolean;
+  sections?: unknown[];
+}
+
+const idList = (v: unknown): string[] | undefined => {
+  const ids = asStrings(v);
+  return ids.length > 0 ? ids : undefined;
+};
+
+/** The order inputs from a session whose content is folded in; no answer key leaves. */
+export function questionOrderOf(full: Doc): CaseloadQuestionOrder {
+  const questions = (
+    Array.isArray(full.publicQuestions) ? full.publicQuestions : []
+  ).flatMap((raw): CaseloadOrderQuestion[] => {
+    const q = asRecord(raw);
+    const id = asString(q.id);
+    if (!id) return [];
+    const out: CaseloadOrderQuestion = { id };
+    const stimulusIds = idList(q.stimulusIds);
+    if (stimulusIds) out.stimulusIds = stimulusIds;
+    const modified = idList(q.modifiedStimulusIds);
+    if (modified) out.modifiedStimulusIds = modified;
+    const level2 = idList(asRecord(q.modifiedLevel2).stimulusIds);
+    if (level2) out.modifiedLevel2 = { stimulusIds: level2 };
+    return [out];
+  });
+  // Only a student-paced attempt shuffles per student, as on the device.
+  const shuffle =
+    full.sessionMode === 'student' && full.shuffleQuestions === true;
+  return {
+    questions,
+    shuffle,
+    ...(shuffle && Array.isArray(full.sections)
+      ? { sections: full.sections }
+      : {}),
+  };
 }
 
 /** The grant's Class is still the teacher's and still enrolls its student (see classStillTaught). */
@@ -540,6 +595,8 @@ export interface WorkDeps {
     sessionId: string,
     session: Doc
   ) => Promise<unknown[] | null>;
+  /** The session with its student-facing questions folded in, for `questionOrder`. */
+  sessionContent?: (ref: DocumentReference, session: Doc) => Promise<Doc>;
   /** The gradebook's per-kind scorer, or null for work it doesn't score. */
   scorer: (
     kind: CaseloadKind,
@@ -720,6 +777,10 @@ export async function buildCaseloadWork(
     answersShown && !input.skipQuestions
       ? await deps.quizQuestions(input.teacherUid, input.sessionId, session)
       : null;
+  const questionOrder =
+    questions && deps.sessionContent
+      ? questionOrderOf(await deps.sessionContent(sessionRef, session))
+      : null;
   return {
     kind: input.kind,
     sessionId: input.sessionId,
@@ -735,6 +796,7 @@ export async function buildCaseloadWork(
       : rows,
     answersShown,
     questions,
+    questionOrder,
   };
 }
 

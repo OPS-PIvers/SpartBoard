@@ -135,6 +135,14 @@ describe('computeStudentDrilldown', () => {
     });
     expect(ungraded.provisional).toBe(true);
 
+    const spaced = computeStudentDrilldown(
+      [written],
+      response({ w: 'Here is my response.&nbsp; Done &amp; dusted' })
+    );
+    expect(spaced.lines[0].answerText).toBe(
+      'Here is my response.  Done & dusted'
+    );
+
     const graded = computeStudentDrilldown(
       [written],
       response(

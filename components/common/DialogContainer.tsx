@@ -1,8 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
+import { isElementNode, isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { popModalLayer, pushModalLayer } from './modalStore';
 import { acquireBodyScrollLock, releaseBodyScrollLock } from './bodyScrollLock';
+import {
+  PortalRootContext,
+  useFocusedRoot,
+  usePortalRoot,
+  type PortalRoot,
+} from './portalRoot';
 import {
   AlertCircle,
   AlertTriangle,
@@ -94,9 +100,7 @@ const getConfirmVariantConfig = (
 
 // Enter on a focused button must activate that button, not the dialog's default action.
 const isEnterOnButton = (e: KeyboardEvent): boolean =>
-  e.key === 'Enter' &&
-  e.target instanceof Element &&
-  !!e.target.closest('button');
+  e.key === 'Enter' && isElementNode(e.target) && !!e.target.closest('button');
 
 // ─── Shared dialog shell ──────────────────────────────────────────────────────
 
@@ -164,6 +168,7 @@ const AlertDialog: React.FC<{
   variant: DialogVariant;
   onOk: () => void;
 }> = ({ message, title, variant, onOk }) => {
+  const { win } = usePortalRoot();
   const cfg = getVariantConfig(variant);
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -174,10 +179,9 @@ const AlertDialog: React.FC<{
       e.stopImmediatePropagation();
       onOk();
     };
-    window.addEventListener('keydown', handler, { capture: true });
-    return () =>
-      window.removeEventListener('keydown', handler, { capture: true });
-  }, [onOk]);
+    win.addEventListener('keydown', handler, { capture: true });
+    return () => win.removeEventListener('keydown', handler, { capture: true });
+  }, [onOk, win]);
 
   return (
     <DialogShell variant={variant} title={title} message={message}>
@@ -212,6 +216,7 @@ const ConfirmDialog: React.FC<{
   onConfirm,
   onCancel,
 }) => {
+  const { win } = usePortalRoot();
   const cfg = getConfirmVariantConfig(variant);
   const isDestructive =
     variant === 'danger' || variant === 'error' || variant === 'warning';
@@ -231,10 +236,9 @@ const ConfirmDialog: React.FC<{
         onConfirm();
       }
     };
-    window.addEventListener('keydown', handler, { capture: true });
-    return () =>
-      window.removeEventListener('keydown', handler, { capture: true });
-  }, [onConfirm, onCancel, isDestructive]);
+    win.addEventListener('keydown', handler, { capture: true });
+    return () => win.removeEventListener('keydown', handler, { capture: true });
+  }, [onConfirm, onCancel, isDestructive, win]);
 
   return (
     <DialogShell variant={variant} title={title} message={message} isConfirm>
@@ -283,6 +287,7 @@ const PromptDialog: React.FC<{
   onConfirm,
   onCancel,
 }) => {
+  const { win } = usePortalRoot();
   const [value, setValue] = useState(defaultValue);
   const inputRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const cfg = getVariantConfig(variant);
@@ -313,10 +318,9 @@ const PromptDialog: React.FC<{
         onConfirm(value);
       }
     };
-    window.addEventListener('keydown', handler, { capture: true });
-    return () =>
-      window.removeEventListener('keydown', handler, { capture: true });
-  }, [onConfirm, onCancel, value, multiline]);
+    win.addEventListener('keydown', handler, { capture: true });
+    return () => win.removeEventListener('keydown', handler, { capture: true });
+  }, [onConfirm, onCancel, value, multiline, win]);
 
   const handleSubmit = () => {
     onConfirm(value);
@@ -407,6 +411,16 @@ const PromptDialog: React.FC<{
 
 export const DialogContainer: React.FC = () => {
   const { currentDialog } = useDialog();
+  // A dialog opens in the window the teacher is working in, and stays there until it closes.
+  const focusedRoot = useFocusedRoot();
+  const [dialogRoot, setDialogRoot] = useState<{
+    id: string | null;
+    root: PortalRoot;
+  }>({ id: null, root: focusedRoot });
+  const dialogId = currentDialog?.id ?? null;
+  if (dialogRoot.id !== dialogId)
+    setDialogRoot({ id: dialogId, root: focusedRoot });
+  const root = dialogRoot.id === dialogId ? dialogRoot.root : focusedRoot;
 
   // Backdrop dismiss that ignores a release which followed a press inside the
   // dialog — otherwise dragging across a prompt's input and letting go outside
@@ -506,20 +520,22 @@ export const DialogContainer: React.FC = () => {
   };
 
   return createPortal(
-    <div
-      // Key by dialog id (not kind) so back-to-back same-kind dialogs get a fresh mount, not stale input state.
-      key={currentDialog.id}
-      // Dialogs render in a portal on document.body, so a pointerdown on this
-      // overlay reads as a "click outside" to any open widget SettingsPanel and
-      // would close it out from under the dialog that it opened. Marking the
-      // overlay excludes it from that check, so confirming/cancelling a dialog
-      // leaves the settings panel underneath exactly as it was.
-      data-settings-exclude
-      className="fixed inset-0 z-dialog flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
-      {...backdropProps}
-    >
-      {renderDialog()}
-    </div>,
-    document.body
+    <PortalRootContext.Provider value={root}>
+      <div
+        // Key by dialog id (not kind) so back-to-back same-kind dialogs get a fresh mount, not stale input state.
+        key={currentDialog.id}
+        // Dialogs render in a portal on document.body, so a pointerdown on this
+        // overlay reads as a "click outside" to any open widget SettingsPanel and
+        // would close it out from under the dialog that it opened. Marking the
+        // overlay excludes it from that check, so confirming/cancelling a dialog
+        // leaves the settings panel underneath exactly as it was.
+        data-settings-exclude
+        className="fixed inset-0 z-dialog flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+        {...backdropProps}
+      >
+        {renderDialog()}
+      </div>
+    </PortalRootContext.Provider>,
+    root.doc.body
   );
 };

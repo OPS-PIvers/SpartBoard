@@ -11,6 +11,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { scrollMovesAnchor } from '@/utils/domHelpers';
 import { useCloseOnHostResize } from './useCloseOnHostResize';
+import { usePortalRoot } from './portalRoot';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 interface BadgePopoverProps {
@@ -60,6 +61,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
   flush = false,
   shrink = false,
 }) => {
+  const { doc, win } = usePortalRoot();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<PanelPos | null>(null);
   const wrapperRef = useRef<HTMLSpanElement>(null);
@@ -75,15 +77,15 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
     const rect = triggerRef.current.getBoundingClientRect();
     const left = Math.max(
       8,
-      Math.min(rect.right - PANEL_WIDTH, window.innerWidth - PANEL_WIDTH - 8)
+      Math.min(rect.right - PANEL_WIDTH, win.innerWidth - PANEL_WIDTH - 8)
     );
     setPos({
       left,
       top: rect.bottom + GAP,
-      maxHeight: Math.max(0, window.innerHeight - rect.bottom - GAP - EDGE),
+      maxHeight: Math.max(0, win.innerHeight - rect.bottom - GAP - EDGE),
       checked: false,
     });
-  }, [open, PANEL_WIDTH]);
+  }, [open, PANEL_WIDTH, win]);
 
   // Flip above the badge when the panel overflows below and there is more room above.
   useLayoutEffect(() => {
@@ -98,13 +100,13 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
       overflows && above > pos.maxHeight
         ? {
             left: pos.left,
-            bottom: window.innerHeight - rect.top + GAP,
+            bottom: win.innerHeight - rect.top + GAP,
             maxHeight: above,
             checked: true,
           }
         : { ...pos, checked: true }
     );
-  }, [pos]);
+  }, [pos, win]);
 
   useEffect(() => {
     if (open && pos) panelRef.current?.focus();
@@ -117,13 +119,13 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
       if (scrollMovesAnchor(e, triggerRef.current)) setOpen(false);
     };
     const closeOnResize = () => setOpen(false);
-    window.addEventListener('scroll', close, true);
-    window.addEventListener('resize', closeOnResize);
+    win.addEventListener('scroll', close, true);
+    win.addEventListener('resize', closeOnResize);
     return () => {
-      window.removeEventListener('scroll', close, true);
-      window.removeEventListener('resize', closeOnResize);
+      win.removeEventListener('scroll', close, true);
+      win.removeEventListener('resize', closeOnResize);
     };
-  }, [open]);
+  }, [open, win]);
 
   // For panel buttons that open something else, which takes the focus.
   const closePanel = () => setOpen(false);
@@ -184,7 +186,7 @@ export const BadgePopover: React.FC<BadgePopoverProps> = ({
               {typeof panel === 'function' ? panel(closePanel) : panel}
             </div>
           </WidgetAccentScope>,
-          document.body
+          doc.body
         )}
     </span>
   );

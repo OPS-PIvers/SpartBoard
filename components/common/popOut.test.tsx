@@ -1,0 +1,94 @@
+import React, { useState } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+let dialog: Record<string, unknown> | null = null;
+vi.mock('@/context/useDialog', () => ({
+  useDialog: () => ({ currentDialog: dialog }),
+}));
+
+import { Modal } from './Modal';
+import { DialogContainer } from './DialogContainer';
+
+const makePopup = () => {
+  const frame = document.createElement('iframe');
+  document.body.appendChild(frame);
+  const win = frame.contentWindow;
+  if (!win) throw new Error('no iframe window');
+  const close = vi.fn();
+  win.close = close;
+  return { win, close };
+};
+
+const Harness: React.FC<{ showDialog?: boolean }> = ({ showDialog }) => {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <Modal
+        isOpen={open}
+        onClose={() => setOpen(false)}
+        title="Grade Free Response"
+        allowPopOut
+      >
+        <input aria-label="Score" />
+      </Modal>
+      {showDialog && <DialogContainer />}
+    </>
+  );
+};
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  dialog = null;
+});
+
+describe('Modal pop-out', () => {
+  it('moves the same content into the new window and leaves a note behind', () => {
+    const { win: popup, close } = makePopup();
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    render(<Harness />);
+    fireEvent.change(screen.getByLabelText('Score'), {
+      target: { value: '3' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new window' }));
+
+    const input = popup.document.querySelector('input');
+    expect(input?.value).toBe('3');
+    expect(document.body.textContent).toContain(
+      'Grade Free Response is open in another window.'
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Move back here' }));
+    expect(close).toHaveBeenCalled();
+    expect(screen.getByLabelText<HTMLInputElement>('Score').value).toBe('3');
+  });
+
+  it('opens app dialogs in the popped-out window', () => {
+    const { win: popup } = makePopup();
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    const { rerender } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new window' }));
+    dialog = {
+      id: 'd1',
+      kind: 'confirm',
+      message: 'Leave now?',
+      options: {},
+      resolve: vi.fn(),
+    };
+    rerender(<Harness showDialog />);
+    expect(popup.document.body.textContent).toContain('Leave now?');
+  });
+
+  it('stays on the page when the browser blocks the window', () => {
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new window' }));
+    expect(screen.getByLabelText('Score')).toBeTruthy();
+    expect(document.body.textContent).toContain(
+      'Your browser blocked the new window.'
+    );
+    expect(
+      screen.getByRole('button', { name: 'Open in new window' })
+    ).toBeTruthy();
+  });
+});

@@ -6,6 +6,7 @@ import type {
   QuizPublicQuestion,
   QuizQuestion,
   QuizResponse,
+  QuizSession,
   QuizStimulus,
   StudentOverride,
   WritingResponse,
@@ -149,6 +150,18 @@ export interface CaseloadWorkResult {
   /** Quiz: every one of the caller's students has submitted, so answers show. */
   answersShown: boolean;
   questions: QuizQuestion[] | null;
+  /** Sent with `questions`: what numbers them in each student's own order. */
+  questionOrder?: CaseloadQuestionOrder | null;
+}
+
+/** The session's served questions in order, and whether each student's device shuffles them. */
+export interface CaseloadQuestionOrder {
+  questions: Pick<
+    QuizPublicQuestion,
+    'id' | 'stimulusIds' | 'modifiedStimulusIds' | 'modifiedLevel2'
+  >[];
+  shuffle: boolean;
+  sections?: QuizSession['sections'];
 }
 
 /** One student on one Quiz or Writing assignment (C7 to C11). */
@@ -184,6 +197,7 @@ export interface CaseloadRunLive {
   tabWarnings: number;
   response: QuizResponse | CaseloadRunWriting | null;
   questions: QuizQuestion[] | null;
+  questionOrder?: CaseloadQuestionOrder | null;
 }
 
 /** getCaseloadPaperCopyV1: the questions as this student is served them, without the key. */
