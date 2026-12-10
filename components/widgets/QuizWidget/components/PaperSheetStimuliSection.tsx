@@ -41,6 +41,7 @@ import {
   templateLabel,
 } from '@/utils/paperSheetTemplateSvg';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 /** The five templates D9 specifies, with a starting point for each. */
 const TEMPLATE_CHOICES: readonly PaperSheetTemplate[] = [
@@ -471,34 +472,32 @@ export const PaperSheetStimuliSection: React.FC<
                       <span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-800">
                         {stimulus.label}
                       </span>
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<ArrowUp className="h-3.5 w-3.5" />}
+                        label={`Move ${stimulus.label} up`}
+                        size="xs"
+                        shape="tight"
                         onClick={() => move(index, -1)}
                         disabled={index === 0}
-                        aria-label={`Move ${stimulus.label} up`}
                         {...tourFieldAttr(
                           'quiz-print.sheet-stimulus-move-up',
                           'quiz',
                           String(index + 1)
                         )}
-                        className="rounded-sm p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
+                      />
+                      <IconButton
+                        icon={<ArrowDown className="h-3.5 w-3.5" />}
+                        label={`Move ${stimulus.label} down`}
+                        size="xs"
+                        shape="tight"
                         onClick={() => move(index, 1)}
                         disabled={index === stimuli.length - 1}
-                        aria-label={`Move ${stimulus.label} down`}
                         {...tourFieldAttr(
                           'quiz-print.sheet-stimulus-move-down',
                           'quiz',
                           String(index + 1)
                         )}
-                        className="rounded-sm p-1 text-slate-400 hover:bg-slate-100 disabled:opacity-30"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
+                      />
                       <button
                         type="button"
                         onClick={() =>
