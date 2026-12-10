@@ -5,6 +5,7 @@ import { ChevronDown, Mic, Pause, Square } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { formatRecordingClock, recordingTimeLeftMs } from './recordingTime';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface RecordControlLive {
   paused: boolean;
@@ -195,19 +196,18 @@ export const RecordControl: React.FC<RecordControlProps> = ({
               {recordLabel}
             </button>
             {supported && !other && devices.length > 1 && (
-              <button
-                {...tourAttr('plc-recording.mic-menu')}
-                type="button"
-                className="p-1 rounded-md text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
-                aria-label={t('plcDashboard.notes.recording.microphone', {
+              <IconButton
+                icon={<ChevronDown className="w-3.5 h-3.5" />}
+                label={t('plcDashboard.notes.recording.microphone', {
                   defaultValue: 'Microphone',
                 })}
+                size="xs"
+                shape="rounded"
+                {...tourAttr('plc-recording.mic-menu')}
                 aria-expanded={menuOpen}
                 aria-haspopup="menu"
                 onClick={() => setMenuOpen((open) => !open)}
-              >
-                <ChevronDown className="w-3.5 h-3.5" />
-              </button>
+              />
             )}
             {menuOpen && (
               <MenuPanel className="absolute right-0 top-full z-20 mt-1 w-56">

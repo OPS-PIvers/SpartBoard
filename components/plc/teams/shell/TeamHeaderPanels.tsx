@@ -26,6 +26,7 @@ import {
   TextLink,
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export const GearMenuView: React.FC<{
   isLead: boolean;
@@ -252,15 +253,13 @@ export const TeamDrawerView: React.FC<{
           ]}
         />
         <span className="flex-1" />
-        <button
-          type="button"
+        <IconButton
+          icon={<X className="h-5 w-5" aria-hidden="true" />}
+          label={t('plcDashboard.close', { defaultValue: 'Close' })}
+          size="xs"
           onClick={onClose}
-          aria-label={t('plcDashboard.close', { defaultValue: 'Close' })}
           {...tourAttr('teams.drawer.close')}
-          className="rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        />
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-8">
         {tab === 'whatsnew' ? (

@@ -36,6 +36,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { teamTypeHubPage } from '@/config/teamTypePresets';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface HeroPinGroup {
   label: string;
@@ -198,15 +199,15 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
               defaultValue: 'Everyone on the team sees this layout.',
             })}
           </span>
-          <button
-            type="button"
+          <IconButton
+            icon={<X size={20} />}
+            label={t('plcDashboard.close', { defaultValue: 'Close' })}
+            variant="on-dark"
+            size="xs"
+            className="ml-auto"
             onClick={onClose}
             {...tourAttr('teams.layout.close')}
-            className="ml-auto rounded-full p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-            aria-label={t('plcDashboard.close', { defaultValue: 'Close' })}
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       }
       footer={footer}
