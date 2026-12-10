@@ -8,6 +8,7 @@ import type { WidgetType, InternalToolType } from '@/types';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const MAX_SLOTS = 2;
 
@@ -95,14 +96,14 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
             ))}
           </div>
         </SectionLabel>
-        <button
+        <IconButton
+          icon={<X size={20} />}
+          label="Close"
+          variant="on-dark"
+          size="xs"
           {...tourAttr('quick-access.close')}
           onClick={onClose}
-          className="p-1 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-          aria-label="Close"
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
     </div>
   );
