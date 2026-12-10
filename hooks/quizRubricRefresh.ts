@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   FieldPath,
   getDoc,
@@ -281,8 +282,27 @@ export async function attachRubricToSession(opts: {
   });
 }
 
-/** Rubrics a rescore was attempted against, kept on the teacher-only assignment doc until one run finishes. */
+/** Teacher-only assignment field: per rubric id, what earlier unfinished rescores were attempted against. */
 const ATTEMPTS_FIELD = 'rubricRefreshAttempts';
+const MAX_ATTEMPTS = 10;
+
+/** Keeps only what rescoring reads: level points, total and scale. */
+const compactRubric = (r: Rubric): Rubric => ({
+  id: r.id,
+  title: '',
+  createdAt: 0,
+  updatedAt: 0,
+  ...(r.totalPoints !== undefined ? { totalPoints: r.totalPoints } : {}),
+  ...(r.scale !== undefined ? { scale: r.scale } : {}),
+  criteria: r.criteria.map((c) => ({
+    id: c.id,
+    name: '',
+    levels: c.levels.map((l) => ({ id: l.id, label: '', points: l.points })),
+  })),
+});
+
+const attemptsOf = (data: Record<string, unknown> | undefined, id: string) =>
+  (data?.[ATTEMPTS_FIELD] as Record<string, Rubric[]> | undefined)?.[id] ?? [];
 
 const assignmentRefFor = (session: QuizSession, sessionId: string) =>
   doc(
@@ -293,7 +313,7 @@ const assignmentRefFor = (session: QuizSession, sessionId: string) =>
     session.assignmentId ?? sessionId
   );
 
-/** Records this edit as attempted before rescoring, so a later edit can still find responses it left behind. */
+/** Records this edit as attempted before rescoring, so a later edit of the same rubric can still find responses it left behind. */
 async function recordRubricAttempt(
   sessionId: string,
   rubric: Rubric
@@ -304,24 +324,33 @@ async function recordRubricAttempt(
   if (!session) return;
   const ref = assignmentRefFor(session, sessionId);
   await runTransaction(db, async (tx) => {
-    const data = (await tx.get(ref)).data();
-    const kept = (data?.[ATTEMPTS_FIELD] as Rubric[] | undefined) ?? [];
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const kept = attemptsOf(snap.data(), rubric.id);
     if (kept.some((r) => !rubricPointsChanged(r, rubric))) return;
-    tx.update(ref, { [ATTEMPTS_FIELD]: [...kept, rubric] });
+    tx.update(
+      ref,
+      new FieldPath(ATTEMPTS_FIELD, rubric.id),
+      [...kept, compactRubric(rubric)].slice(-MAX_ATTEMPTS)
+    );
   });
 }
 
-/** Forgets the recorded attempts once every response and the served questions are current. */
-async function clearRubricAttempts(sessionId: string): Promise<void> {
+/** Forgets this rubric's recorded attempts once every response and the served questions are current. */
+async function clearRubricAttempts(
+  sessionId: string,
+  rubricId: string
+): Promise<void> {
   const session = (
     await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, sessionId))
   ).data() as QuizSession | undefined;
   if (!session) return;
   const ref = assignmentRefFor(session, sessionId);
   await runTransaction(db, async (tx) => {
-    const data = (await tx.get(ref)).data();
-    if ((data?.[ATTEMPTS_FIELD] as Rubric[] | undefined)?.length)
-      tx.update(ref, { [ATTEMPTS_FIELD]: [] });
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    if (attemptsOf(snap.data(), rubricId).length)
+      tx.update(ref, new FieldPath(ATTEMPTS_FIELD, rubricId), deleteField());
   });
 }
 
@@ -337,10 +366,10 @@ async function readServedRubric(
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
   if (!session) return { exists: false, attempted: [] };
-  const attempted =
-    ((await getDoc(assignmentRefFor(session, sessionId))).data()?.[
-      ATTEMPTS_FIELD
-    ] as Rubric[] | undefined) ?? [];
+  const attempted = attemptsOf(
+    (await getDoc(assignmentRefFor(session, sessionId))).data(),
+    rubric.id
+  );
   const served =
     session.questionsInContent === true
       ? ((
@@ -499,7 +528,7 @@ export async function refreshRubricForSession(opts: {
   await recordRubricAttempt(opts.sessionId, opts.rubric);
   await rescoreSessionResponses({ ...opts, before });
   if (stale) await refreshAssignmentRubric(opts);
-  await clearRubricAttempts(opts.sessionId);
+  await clearRubricAttempts(opts.sessionId, opts.rubric.id);
 }
 
 /** Reads and rewrites an assignment's frozen Drive copy. */

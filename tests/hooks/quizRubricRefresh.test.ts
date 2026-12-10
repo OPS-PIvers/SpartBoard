@@ -51,7 +51,15 @@ const { store, failRefreshFor, FakeFieldPath, applyUpdate } = vi.hoisted(() => {
         ]);
       }
     }
-    for (const [segments, value] of pairs) setPath(next, segments, value);
+    if (!store.has(path)) throw new Error(`NOT_FOUND: ${path}`);
+    for (const [segments, value] of pairs) {
+      if ((value as { _methodName?: string })?._methodName === 'deleteField') {
+        let at = next as Record<string, unknown>;
+        for (const k of segments.slice(0, -1))
+          at = at[k] = { ...(at[k] as object) };
+        delete at[segments[segments.length - 1]];
+      } else setPath(next, segments, value);
+    }
     store.set(path, next);
   };
 
@@ -476,8 +484,60 @@ describe('refreshRubricForSession', () => {
     }
     expect(points('a1')).toBe(6);
     expect(
-      store.get('users/t1/quiz_assignments/a1')?.rubricRefreshAttempts
-    ).toEqual([]);
+      (
+        store.get('users/t1/quiz_assignments/a1')?.rubricRefreshAttempts as
+          Record<string, unknown> | undefined
+      )?.r1
+    ).toBeUndefined();
+  });
+
+  it("keeps one rubric's unfinished attempts when another rubric refreshes cleanly", async () => {
+    seedSession('a1');
+    for (const id of ['s2', 's3'])
+      store.set(`quiz_sessions/a1/responses/${id}`, {
+        ...store.get('quiz_sessions/a1/responses/s1'),
+        studentUid: id,
+      });
+    const edit = (top: number, prev: number, failing: string[]) => {
+      failRefreshFor.clear();
+      for (const id of failing)
+        failRefreshFor.add(`quiz_sessions/a1/responses/${id}`);
+      return refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: rubric(top),
+        before: rubric(prev),
+        quiz: edited(top),
+      });
+    };
+    await expect(edit(5, 2, ['s1'])).rejects.toThrow('offline');
+    await expect(edit(3, 5, ['s1', 's2'])).rejects.toThrow('offline');
+    const other = (top: number): Rubric => ({
+      id: 'r2',
+      title: 'Other',
+      createdAt: 0,
+      updatedAt: 0,
+      criteria: [
+        {
+          id: 'c9',
+          name: 'Other',
+          levels: [{ id: 'l9', label: 'Full', points: top }],
+        },
+      ],
+    });
+    failRefreshFor.clear();
+    await refreshRubricForSession({
+      sessionId: 'a1',
+      rubric: other(3),
+      before: other(2),
+      quiz: edited(3),
+    });
+    await edit(4, 3, []);
+    for (const id of ['s1', 's2', 's3']) {
+      const r = store.get(`quiz_sessions/a1/responses/${id}`) as ReturnType<
+        typeof response
+      >;
+      expect(r.grading.w1.pointsAwarded).toBe(6);
+    }
   });
 
   it('puts a rescored response back when a partly failed edit is reverted', async () => {
