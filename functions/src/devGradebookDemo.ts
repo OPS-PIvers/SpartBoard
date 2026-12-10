@@ -446,7 +446,45 @@ const ASSIGNMENT_COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_assignments',
   'video-activity': 'video_activity_assignments',
 };
+const LIBRARY_COLLECTION: Record<FillKind, string> = {
+  quiz: 'quizzes',
+  'video-activity': 'video_activities',
+};
 const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
+
+/** One Add run at a time per teacher; a run that died frees the lock after this long. */
+export const RUN_LOCK_MS = 15 * 60_000;
+
+/** Claims the run lock in the manifest; a second Add while one runs would make every item twice. */
+export async function claimRunLock(
+  db: Firestore,
+  uid: string,
+  now: number
+): Promise<void> {
+  const ref = db.doc(MANIFEST(uid));
+  await db.runTransaction(async (tx) => {
+    const since = Number((await tx.get(ref)).get('runningSince')) || 0;
+    if (now - since < RUN_LOCK_MS)
+      throw new HttpsError(
+        'already-exists',
+        'Sample data is already being added.'
+      );
+    tx.set(ref, { runningSince: now }, { merge: true });
+  });
+}
+
+/** Frees the run lock when Add finishes or fails. */
+export async function releaseRunLock(
+  db: Firestore,
+  uid: string
+): Promise<void> {
+  await db
+    .doc(MANIFEST(uid))
+    .set(
+      { runningSince: admin.firestore.FieldValue.delete() },
+      { merge: true }
+    );
+}
 
 async function readManifest(
   db: Firestore,
@@ -510,6 +548,7 @@ export async function prepareGradebookDemo(
   teacherEmail: string,
   now: number
 ): Promise<PrepareResult> {
+  await claimRunLock(db, uid, now);
   const w = new Writer(db);
   for (const cls of CLASSES) {
     await w.set(db.doc(`organizations/${orgId}/testClasses/${cls.slug}`), {
@@ -783,6 +822,10 @@ export async function seedGradebookDemo(
     await db
       .doc(`users/${uid}/${ASSIGNMENT_COLLECTION[item.kind]}/${item.sessionId}`)
       .set({ createdAt, updatedAt: createdAt }, { merge: true });
+    // The library item predates its backdated assignment, or the row reads "Edited since assigned".
+    await db
+      .doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`)
+      .set({ createdAt, updatedAt: createdAt }, { merge: true });
     const filled: FillResult = await fillSession(db, {
       kind: item.kind,
       sessionId: item.sessionId,
@@ -822,7 +865,9 @@ export async function seedGradebookDemo(
       });
   }
   await w.flush();
-  await db.doc(MANIFEST(uid)).set({ items: created, updatedAt: now });
+  await db
+    .doc(MANIFEST(uid))
+    .set({ items: created, updatedAt: now }, { merge: true });
 
   for (const cls of CLASSES) {
     const taken = new Set<string>();
@@ -989,6 +1034,7 @@ export async function finishGradebookDemo(
     rowsBuilt += snap.size;
     for (const d of snap.docs) await projectRow(db, d.data() as IndexRow, null);
   }
+  await releaseRunLock(db, uid);
   return { rowsBuilt, retakes };
 }
 
@@ -1065,6 +1111,8 @@ export async function removeGradebookDemo(
 
   const items = await readManifest(db, uid);
   const sids: string[] = [];
+  // Items a lost or doubled run made are not in the manifest; their assignment docs still name them.
+  const library = new Map(items.map((i) => [i.libraryId, i]));
   for (const [kind, coll] of Object.entries(COLLECTION)) {
     const snap = await db
       .collection(coll)
@@ -1074,10 +1122,27 @@ export async function removeGradebookDemo(
     for (const d of snap.docs) {
       sids.push(d.id);
       await db.recursiveDelete(d.ref);
-      if (kind === 'quiz' || kind === 'video-activity')
-        await db.recursiveDelete(
-          db.doc(`users/${uid}/${ASSIGNMENT_COLLECTION[kind]}/${d.id}`)
+      if (kind === 'quiz' || kind === 'video-activity') {
+        const ref = db.doc(
+          `users/${uid}/${ASSIGNMENT_COLLECTION[kind]}/${d.id}`
         );
+        const a = (await ref.get()).data() ?? {};
+        const libraryId: unknown = a.quizId ?? a.activityId;
+        const driveFileId: unknown = a.quizDriveFileId ?? a.activityDriveFileId;
+        if (
+          typeof libraryId === 'string' &&
+          typeof driveFileId === 'string' &&
+          !library.has(libraryId)
+        )
+          library.set(libraryId, {
+            key: '',
+            kind,
+            sessionId: d.id,
+            libraryId,
+            driveFileId,
+          });
+        await db.recursiveDelete(ref);
+      }
     }
   }
   const sweep = async (): Promise<void> => {
@@ -1141,7 +1206,7 @@ export async function removeGradebookDemo(
   return {
     sessions: sids.length,
     rosterIds,
-    library: items.map(({ kind, libraryId, driveFileId }) => ({
+    library: [...library.values()].map(({ kind, libraryId, driveFileId }) => ({
       kind,
       libraryId,
       driveFileId,
@@ -1233,6 +1298,9 @@ export const gradebookDemoV1 = onCall(
         );
       case 'finish':
         return finishGradebookDemo(db, uid, now);
+      case 'release':
+        await releaseRunLock(db, uid);
+        return { released: true };
       case 'fill': {
         if (
           !isKind(data.kind) ||

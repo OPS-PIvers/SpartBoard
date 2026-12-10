@@ -53,7 +53,7 @@ export interface SampleJobResult {
 }
 
 type DemoRequest =
-  | { action: 'prepare' | 'finish' | 'remove' }
+  | { action: 'prepare' | 'finish' | 'remove' | 'release' }
   | { action: 'seed'; created: CreatedItem[] }
   | {
       action: 'fill';
@@ -88,6 +88,9 @@ const call = <T,>(req: DemoRequest): Promise<T> =>
 
 const ROSTER_WAIT_MS = 20_000;
 const LIST_WAIT_MS = 15_000;
+
+/** The one job in flight in this tab; it outlives the runner that started it. */
+let activeJob: Promise<SampleJobResult> | null = null;
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -337,14 +340,23 @@ export const SampleDataRunner: React.FC<{
   };
 
   const run = useEffectEvent(async () => {
+    // A remounted runner joins the job already running instead of starting a second one.
+    activeJob ??= (
+      job === 'seed'
+        ? seed().catch(async (err: unknown) => {
+            // Free the server's run lock so a retry can start; a lock held by another tab stays.
+            if ((err as { code?: unknown }).code !== 'functions/already-exists')
+              await call({ action: 'release' }).catch(() => undefined);
+            throw err;
+          })
+        : job === 'fill'
+          ? fill()
+          : remove()
+    ).finally(() => {
+      activeJob = null;
+    });
     try {
-      onDone(
-        job === 'seed'
-          ? await seed()
-          : job === 'fill'
-            ? await fill()
-            : await remove()
-      );
+      onDone(await activeJob);
     } catch (err) {
       console.error('[SampleData] failed', err);
       onDone(err instanceof Error ? err : new Error(String(err)));
