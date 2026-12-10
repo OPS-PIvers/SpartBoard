@@ -464,6 +464,45 @@ export interface PrepareResult {
 }
 
 /** Test classes and flag rows; returns what the client needs to import the classes and make the items. */
+/** Older sample data made one Quiz and Video Activity session per class; those give way to the real assignments. */
+async function dropPerClassSessions(db: Firestore, uid: string): Promise<void> {
+  const w = new Writer(db);
+  for (const cls of CLASSES)
+    for (const a of ASSIGNMENTS) {
+      if (!isRealKind(a)) continue;
+      const sid = `${cls.slug}-${a.key}`;
+      const ref = db.collection(COLLECTION[a.kind]).doc(sid);
+      const snap = await ref.get();
+      if (!snap.exists || snap.get('teacherUid') !== uid) continue;
+      await db.recursiveDelete(ref);
+      if (a.kind === 'quiz')
+        await db.recursiveDelete(
+          db.doc(`users/${uid}/quiz_assignments/${sid}`)
+        );
+      const rows = await db
+        .collection('grade_index')
+        .where('sessionId', '==', sid)
+        .get();
+      for (const d of rows.docs) await w.delete(d.ref);
+      await w.delete(db.doc(`gradebook_columns/${sid}`));
+      await w.delete(db.doc(`grade_index_sessions/${sid}`));
+      for (const kind of Object.keys(SESSION_COLLECTION))
+        await w.delete(db.doc(`grade_index_sessions/${kind}__${sid}`));
+    }
+  const marks = await db
+    .collection('gradebook_marks')
+    .where('ownerUid', '==', uid)
+    .get();
+  const legacy = new Set(
+    CLASSES.flatMap((c) =>
+      ASSIGNMENTS.filter(isRealKind).map((a) => `${c.slug}-${a.key}`)
+    )
+  );
+  for (const d of marks.docs)
+    if (legacy.has(String(d.get('sessionId')))) await db.recursiveDelete(d.ref);
+  await w.flush();
+}
+
 export async function prepareGradebookDemo(
   db: Firestore,
   orgId: string,
@@ -484,6 +523,7 @@ export async function prepareGradebookDemo(
   await w.flush();
   await ensureFlagRow(db, 'gradebook');
   await ensureFlagRow(db, 'student-gradebook');
+  await dropPerClassSessions(db, uid);
   const existing: CreatedItem[] = [];
   for (const item of await readManifest(db, uid)) {
     const coll = COLLECTION[item.kind];
