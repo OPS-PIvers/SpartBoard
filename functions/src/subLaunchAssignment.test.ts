@@ -1050,8 +1050,8 @@ describe('the content the session carries', () => {
   });
 
   it('turns on highlights and the guide bar when the host has the flag', async () => {
-    const hostHasFeature = vi.fn((_db: unknown, _uid: string, id: string) =>
-      Promise.resolve(id === 'quiz-passage-tools')
+    const hostHasFeature = vi.fn((...args: unknown[]) =>
+      Promise.resolve(args[2] === 'quiz-passage-tools')
     );
     const { run, written } = launch({}, SUB, input(), {
       ...deps,
