@@ -3636,7 +3636,9 @@
       "next": "NEXT",
       "nextQuestion": "NEXT QUESTION",
       "submitAnswer": "Submit Answer",
-      "submitResponse": "Submit Response"
+      "submitResponse": "Submit Response",
+      "questionOf": "Question {{n}} of {{total}}",
+      "nextQuestionLabel": "Go to the next question"
     },
     "unlock": {
       "reopenedTitle": "Your teacher reopened your quiz",

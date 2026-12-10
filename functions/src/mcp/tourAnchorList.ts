@@ -91011,7 +91011,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.previous",
-    "label": "Previous question arrow",
+    "label": "Previous question arrow at the top of a quiz",
     "scope": "board",
     "routes": [
       {
@@ -91025,6 +91025,32 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.next",
     "label": "Next question button",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.forward",
+    "label": "Next question arrow at the top of a quiz",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "student.quiz.question-list",
+    "label": "Question list at the top of a quiz, to go to any question",
     "scope": "board",
     "routes": [
       {

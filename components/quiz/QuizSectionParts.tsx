@@ -82,16 +82,18 @@ export const SectionBreadcrumb: React.FC<{
       {...tourAttr('student.quiz.part-progress')}
       type="button"
       onClick={onOpen}
-      className={`mb-4 inline-flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-bold ${
+      className={`mb-4 inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border px-3 py-2 text-base font-bold transition-colors [-webkit-tap-highlight-color:transparent] ${
         light
-          ? 'text-brand-blue-primary hover:bg-slate-100'
-          : 'text-slate-200 hover:bg-slate-800'
+          ? 'border-slate-300 bg-white text-brand-blue-primary shadow-xs hover:border-slate-400 hover:bg-slate-50'
+          : 'border-slate-700 text-slate-200 hover:bg-slate-800'
       }`}
     >
-      <BookOpen className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span className="truncate">{progress.section.title}</span>
+      <BookOpen className="h-5 w-5 shrink-0" aria-hidden />
+      <span className="min-w-0 text-left">{progress.section.title}</span>
       {counted && (
-        <span className="shrink-0 font-normal">
+        <span
+          className={`shrink-0 font-semibold ${light ? 'text-slate-600' : 'text-slate-300'}`}
+        >
           {t('quizSections.answeredCount', {
             defaultValue: '· {{answered}} of {{required}} answered',
             answered: Math.min(progress.answered, progress.required),
@@ -149,7 +151,7 @@ export const ClearSectionAnswerButton: React.FC<{
       type="button"
       onClick={onClear}
       disabled={busy}
-      className={`mb-4 ml-2 inline-flex items-center rounded-lg px-2 py-1 text-xs font-bold disabled:opacity-50 ${
+      className={`mb-4 ml-2 inline-flex min-h-11 items-center rounded-xl px-3 py-2 text-sm font-bold disabled:opacity-50 ${
         light
           ? 'text-slate-600 hover:bg-slate-100'
           : 'text-slate-300 hover:bg-slate-800'

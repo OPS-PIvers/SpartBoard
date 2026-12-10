@@ -62,6 +62,7 @@ import {
   SectionCapNotice,
   SectionIntroDialog,
 } from './QuizSectionParts';
+import { QuizQuestionNav } from './QuizQuestionNav';
 import {
   SupportsButton,
   SupportsDivider,
@@ -85,7 +86,6 @@ import {
   CheckCircle2,
   Timer,
   ArrowRight,
-  ChevronLeft,
   Trophy,
   AlertCircle,
   CircleSlash,
@@ -2613,9 +2613,6 @@ export const ActiveQuiz: React.FC<{
     if (reviewAttemptSubmitted) return;
     saveResumeQuestion(reviewStoreKey, resumeId);
   }, [reviewStoreKey, resumeId, resumedKey, reviewAttemptSubmitted]);
-  const canGoBack =
-    localIndex > 0 &&
-    partOf(orderedPublicQuestions[localIndex - 1]) > partsDone;
 
   const baseQuestion = isStudentPaced
     ? orderedPublicQuestions[localIndex]
@@ -3876,12 +3873,6 @@ export const ActiveQuiz: React.FC<{
     }
   };
 
-  const handleBack = () => {
-    if (isStudentPaced && canGoBack) {
-      setLocalIndex(localIndex - 1);
-    }
-  };
-
   // An open recording slot counts as blank in the submit warning; one prep expiry closed or a dead mic marked is resolved (RR-07).
   // A recording question locked out of a choose-N section can't be answered, so it never blocks.
   const recordingServedIds =
@@ -4099,6 +4090,13 @@ export const ActiveQuiz: React.FC<{
       advancingRef.current = false;
     }
   };
+
+  // Next with no answer moves on without saving; clearing a saved answer still saves the blank.
+  const advanceOrSkip = (answer: string) =>
+    void handleSubmitAndAdvance(
+      answer,
+      submittableAnswer === null || (answer === '' && !savedAnswerForCurrent)
+    );
 
   // The last question of a part: confirm, then lock it and stop unless the next part is open.
   const finishPart = async (part: number) => {
@@ -4418,9 +4416,6 @@ export const ActiveQuiz: React.FC<{
     ? 'bg-linear-to-b from-white to-slate-100'
     : 'bg-slate-900';
   const headingText = light ? 'text-slate-900' : 'text-white';
-  const backBtnCls = light
-    ? 'text-slate-600 hover:text-slate-700 hover:bg-slate-100'
-    : 'text-slate-400 hover:text-white hover:bg-slate-800';
   const progressTrack = light ? 'bg-slate-200' : 'bg-slate-800';
   const progressFill = light ? 'bg-brand-blue-primary' : 'bg-violet-500';
   const unlockedBannerCls = light
@@ -4889,24 +4884,24 @@ export const ActiveQuiz: React.FC<{
               className={`flex min-h-11 items-center justify-between ${whiteboardConfig ? 'mb-3' : 'mb-6'}`}
             >
               <div className="flex items-center gap-2">
-                {isStudentPaced &&
-                  canGoBack &&
-                  !isAttemptSubmitted(myResponse) && (
-                    <button
-                      {...tourAttr('student.quiz.previous')}
-                      type="button"
-                      onClick={handleBack}
-                      aria-label={t('quizStudent.nav.previous')}
-                      className={`inline-flex h-11 w-11 -ml-3 items-center justify-center rounded-lg transition-colors ${backBtnCls}`}
-                    >
-                      <ChevronLeft className="w-5 h-5" />
-                    </button>
-                  )}
-                <span
-                  className={`text-sm font-semibold ${light ? 'text-slate-600' : 'text-slate-300'}`}
-                >
-                  {currentIndex + 1} / {effectiveTotalQuestions}
-                </span>
+                {isStudentPaced && !quizDone && !watching ? (
+                  <QuizQuestionNav
+                    index={localIndex}
+                    total={effectiveTotalQuestions}
+                    rows={currentReviewRows()}
+                    canReach={(i) =>
+                      partOf(orderedPublicQuestions[i]) ===
+                      partOf(currentQuestion)
+                    }
+                    onJump={setLocalIndex}
+                  />
+                ) : (
+                  <span
+                    className={`text-sm font-semibold ${light ? 'text-slate-600' : 'text-slate-300'}`}
+                  >
+                    {currentIndex + 1} / {effectiveTotalQuestions}
+                  </span>
+                )}
                 {attemptDeadline != null && !isAttemptSubmitted(myResponse) && (
                   <QuizTimeLimitClock
                     deadline={attemptDeadline}
@@ -4964,21 +4959,24 @@ export const ActiveQuiz: React.FC<{
                   </span>
                 </div>
               )}
-              <span
-                className={`text-xs px-2 py-0.5 rounded-sm font-medium ${typeBadgeCls}`}
-              >
-                {currentQuestion.type === 'MC'
-                  ? t('quizStudent.type.multipleChoice')
-                  : currentQuestion.type === 'FIB'
-                    ? t('quizStudent.type.fillBlank')
-                    : currentQuestion.type === 'Matching'
-                      ? t('quizStudent.type.matching')
-                      : currentQuestion.type === 'Ordering'
-                        ? t('quizStudent.type.ordering')
-                        : currentQuestion.type === 'MA'
-                          ? t('quizStudent.type.chooseAll')
-                          : t('quizStudent.type.freeResponse')}
-              </span>
+              {/* Choose all shows its type beside the choices instead. */}
+              {!(isMultiAnswer && !recordingConfig) && (
+                <span
+                  className={`text-xs px-2 py-0.5 rounded-sm font-medium ${typeBadgeCls}`}
+                >
+                  {currentQuestion.type === 'MC'
+                    ? t('quizStudent.type.multipleChoice')
+                    : currentQuestion.type === 'FIB'
+                      ? t('quizStudent.type.fillBlank')
+                      : currentQuestion.type === 'Matching'
+                        ? t('quizStudent.type.matching')
+                        : currentQuestion.type === 'Ordering'
+                          ? t('quizStudent.type.ordering')
+                          : currentQuestion.type === 'MA'
+                            ? t('quizStudent.type.chooseAll')
+                            : t('quizStudent.type.freeResponse')}
+                </span>
+              )}
             </div>
 
             {reviewOn && !quizDone && (
@@ -5530,12 +5528,9 @@ export const ActiveQuiz: React.FC<{
                                 <Button
                                   {...tourAttr('student.quiz.submit-answer')}
                                   onClick={() =>
-                                    submittableAnswer &&
-                                    void handleSubmitAndAdvance(
-                                      submittableAnswer
-                                    )
+                                    advanceOrSkip(submittableAnswer ?? '')
                                   }
-                                  disabled={!submittableAnswer || submitting}
+                                  disabled={submitting}
                                   type="button"
                                   textCase="sentence"
                                   size="lg"
@@ -5755,15 +5750,11 @@ export const ActiveQuiz: React.FC<{
                             <Button
                               {...tourAttr('student.quiz.submit-answer')}
                               onClick={() =>
-                                cleanBlankAnswer(submittableAnswer ?? '') &&
-                                void handleSubmitAndAdvance(
+                                advanceOrSkip(
                                   cleanBlankAnswer(submittableAnswer ?? '')
                                 )
                               }
-                              disabled={
-                                !cleanBlankAnswer(submittableAnswer ?? '') ||
-                                submitting
-                              }
+                              disabled={submitting}
                               type="button"
                               textCase="sentence"
                               size="lg"
@@ -5859,6 +5850,7 @@ export const ActiveQuiz: React.FC<{
                           )
                         )
                       }
+                      onSkip={() => void handleSubmitAndAdvance('', true)}
                       onSubmitAndAdvance={(displayed) =>
                         void handleSubmitAndAdvance(
                           toCanonicalAnswer(
@@ -6162,6 +6154,8 @@ const StructuredQuestionInput: React.FC<{
   savedAnswer: string | null;
   onSubmit: (answer: string) => void;
   onSubmitAndAdvance: (answer: string) => void;
+  /** Self-paced Next on an unfinished answer: moves on and keeps the saved draft. */
+  onSkip: () => void;
   /**
    * Forwarded to the parent so it can keep a ref to the live partial answer.
    * Timer auto-submit reads from this ref to preserve the student's work
@@ -6190,6 +6184,7 @@ const StructuredQuestionInput: React.FC<{
   savedAnswer,
   onSubmit,
   onSubmitAndAdvance,
+  onSkip,
   onAnswerChange,
   submitting,
   isStudentPaced,
@@ -6264,7 +6259,8 @@ const StructuredQuestionInput: React.FC<{
 
   const handleSubmitStructured = () => {
     if (isStudentPaced) {
-      onSubmitAndAdvance(answerToSubmit);
+      if (canSubmit) onSubmitAndAdvance(answerToSubmit);
+      else onSkip();
     } else {
       onSubmit(answerToSubmit);
     }
@@ -6320,7 +6316,7 @@ const StructuredQuestionInput: React.FC<{
           <button
             {...tourAttr('student.quiz.submit-answer')}
             onClick={handleSubmitStructured}
-            disabled={!canSubmit || submitting}
+            disabled={(!canSubmit && !isStudentPaced) || submitting}
             className={`w-full py-4 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-all ${
               isStudentPaced
                 ? 'bg-brand-blue-primary hover:bg-brand-blue-dark font-black shadow-lg active:scale-95'

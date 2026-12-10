@@ -4981,6 +4981,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'student.quiz.tab-warning-dismiss': ['student-quiz.page'],
     'student.quiz.previous': ['student-quiz.page'],
     'student.quiz.next': ['student-quiz.page'],
+    'student.quiz.forward': ['student-quiz.page'],
+    'student.quiz.question-list': ['student-quiz.page'],
     'student.quiz.submit': ['student-quiz.page'],
     'student.quiz.submit-answer': ['student-quiz.page'],
     'student.quiz.short-answer': ['student-quiz.page'],

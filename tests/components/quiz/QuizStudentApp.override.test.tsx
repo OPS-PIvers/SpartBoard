@@ -211,7 +211,7 @@ describe('QuizStudentApp — M17 C3 override materialization', () => {
     await waitFor(() =>
       expect(screen.getByText('What is 2 + 2?')).toBeInTheDocument()
     );
-    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
   });
 
   it('hides options authored as B2 editor ids, translated at save time', async () => {
@@ -324,7 +324,9 @@ describe('QuizStudentApp — M17 C3 override materialization', () => {
 
     render(<QuizStudentApp />);
 
-    await waitFor(() => expect(screen.getByText('1 / 3')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Question 1 of 3')).toBeInTheDocument()
+    );
   });
 
   it('does not push a served subset while the pointer is still loading', async () => {
@@ -332,7 +334,9 @@ describe('QuizStudentApp — M17 C3 override materialization', () => {
 
     render(<QuizStudentApp />);
 
-    await waitFor(() => expect(screen.getByText('1 / 3')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByText('Question 1 of 3')).toBeInTheDocument()
+    );
     expect(mockSetServedQuestionIds).not.toHaveBeenCalled();
   });
 

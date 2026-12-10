@@ -287,7 +287,7 @@ describe('QuizStudentApp — enforced word limits', () => {
     expect(
       await screen.findByText(/Explain your reasoning/i)
     ).toBeInTheDocument();
-    const next = screen.getByRole('button', { name: /NEXT/i });
+    const next = screen.getByRole('button', { name: /^NEXT/i });
     expect(next).toBeEnabled();
     expect(
       screen.queryByText('Write at least 100 words to submit. 97 to go.')
