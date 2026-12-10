@@ -412,6 +412,37 @@ describe('installNetworkGuard', () => {
       expect(child.WebSocket).toBe(FreshSocket);
     });
 
+    it('guards the new realm a popup gets on another page', () => {
+      vi.useFakeTimers();
+      // A frame window stands in for the popup; no load event reaches the opener here.
+      const popup = addFrame().contentWindow;
+      // eslint-disable-next-line @typescript-eslint/unbound-method
+      const realOpen = window.open;
+      window.open = () => popup;
+      try {
+        const onBlocked = vi.fn();
+        undo = installNetworkGuard(window, onBlocked);
+        expect(window.open()).toBe(popup);
+        const child = popup as unknown as Record<string, unknown>;
+        const FreshXhr = vi.fn() as unknown as { prototype: object };
+        FreshXhr.prototype = { open: vi.fn(), send: vi.fn() };
+        const FreshSocket = vi.fn();
+        child.XMLHttpRequest = FreshXhr;
+        child.WebSocket = FreshSocket;
+        vi.advanceTimersByTime(100);
+        expect(() => new (socketOf(popup))('wss://example.com/save')).toThrow(
+          DOMException
+        );
+        expect(onBlocked).toHaveBeenCalledOnce();
+        undo();
+        undo = null;
+        expect(child.WebSocket).toBe(FreshSocket);
+      } finally {
+        window.open = realOpen;
+        vi.useRealTimers();
+      }
+    });
+
     it('guards frames inside a guarded frame, and undoes them all', () => {
       const getter = () =>
         // eslint-disable-next-line @typescript-eslint/unbound-method

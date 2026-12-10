@@ -244,12 +244,25 @@ const guardChildWindows = (
   // eslint-disable-next-line @typescript-eslint/unbound-method
   const originalOpen = win.open;
   if (typeof originalOpen === 'function') {
+    // A popup's listeners die with its page, so the opener re-checks its realm until it closes.
+    const timers = new Set<number>();
     win.open = (...args: Parameters<Window['open']>) => {
       const popup = originalOpen.apply(win, args);
       guard(popup);
+      if (!popup) return popup;
+      const timer = win.setInterval(() => {
+        if (popup.closed) {
+          win.clearInterval(timer);
+          timers.delete(timer);
+        } else guard(popup);
+      }, 50);
+      timers.add(timer);
       return popup;
     };
-    restores.push(() => (win.open = originalOpen));
+    restores.push(() => {
+      win.open = originalOpen;
+      timers.forEach((t) => win.clearInterval(t));
+    });
   }
 
   return () => {
