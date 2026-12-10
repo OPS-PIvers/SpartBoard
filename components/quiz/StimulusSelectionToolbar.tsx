@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { TextAreaField } from '@/components/common/TextField';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, Quote, StickyNote, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -103,6 +103,18 @@ export const StimulusSelectionToolbar: React.FC<{
   const [draft, setDraft] = useState('');
   const [, setTick] = useState(0);
   const panelRef = useRef<HTMLDivElement | null>(null);
+  // Real panel height, so the tools sit fully above or below the text and never on it.
+  const [panelH, setPanelH] = useState(0);
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!el) return;
+    const measure = () => setPanelH(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [mode]);
   // Touch browsers may clear the selection mid-tap; hold the tools until the press ends.
   const pressingRef = useRef(false);
   const modeRef = useRef(mode);
@@ -203,9 +215,14 @@ export const StimulusSelectionToolbar: React.FC<{
   const coarse =
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse)').matches;
-  const panelHeight = mode.kind === 'note' ? 210 : 52;
+  const panelHeight = Math.max(panelH, mode.kind === 'note' ? 210 : 52);
+  const fitsAbove = rect.top - panelHeight - POPOVER_GAP_PX >= 8;
+  const fitsBelow =
+    rect.bottom + POPOVER_GAP_PX + panelHeight <= window.innerHeight - 8;
   // Touch browsers draw their own copy menu above a selection, so go below there.
-  const below = coarse || rect.top - panelHeight - POPOVER_GAP_PX < 8;
+  const below = coarse
+    ? fitsBelow || !fitsAbove
+    : !fitsAbove && (fitsBelow || window.innerHeight - rect.bottom > rect.top);
   const top = below
     ? Math.min(
         rect.bottom + POPOVER_GAP_PX,
