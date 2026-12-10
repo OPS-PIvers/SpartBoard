@@ -69,6 +69,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'gemini-functions',
   'google-classroom',
   'google-tasks-sync',
+  'grade-from-monitor',
   'gradebook',
   'group-reminders',
   'group-schedules',

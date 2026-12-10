@@ -1146,6 +1146,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-monitor.menu-mute-sounds': ['quiz.monitor'],
     'quiz-monitor.menu-show-join-code': ['quiz.monitor'],
     'quiz-monitor.menu-question-results': ['quiz.monitor'],
+    'quiz-monitor.grade': ['quiz.monitor'],
     'quiz-monitor.menu-settings': ['quiz.monitor'],
     'quiz-monitor.roster-row-actions': ['quiz.monitor'],
     'quiz-monitor.student-open-part': ['quiz.monitor'],

@@ -2088,6 +2088,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'grade-from-monitor': {
+    label: 'Grade from the Quiz monitor',
+    icon: PenLine,
+    description:
+      'A Grade button in the Quiz monitor opens the grader while the quiz is still open.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'modification-levels': {
     label: 'Quiz: modified versions at two levels',
     icon: Layers,
