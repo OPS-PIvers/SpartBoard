@@ -6622,7 +6622,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#block-copy-paste",
       "assign#focus-mode",
       "assign#learning-targets",
-      "assign#line-reader",
       "assign#mini-app-show-results",
       "assign#previous-answer-copy",
       "assign#previous-answer-marks",
@@ -6638,7 +6637,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "assign#show-right-wrong",
       "assign#shuffle-answers",
       "assign#shuffle-questions",
-      "assign#stimulus-highlights",
       "assign#stimulus-quotes",
       "assign#tab-switch-auto-submit",
       "assign#time-limit",
@@ -89685,7 +89683,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.line-reader",
-    "label": "Reading guide button on a stimulus",
+    "label": "Guide bar button on a stimulus",
     "scope": "board",
     "routes": [
       {
@@ -89698,7 +89696,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.line-reader-move",
-    "label": "Handle that moves the reading guide",
+    "label": "Handle that moves the guide bar",
     "scope": "board",
     "routes": [
       {
@@ -89711,7 +89709,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "student.quiz.line-reader-resize",
-    "label": "Handle that resizes the reading guide",
+    "label": "Handle that resizes the guide bar",
     "scope": "board",
     "routes": [
       {

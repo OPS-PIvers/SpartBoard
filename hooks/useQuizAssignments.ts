@@ -810,11 +810,8 @@ export const useQuizAssignments = (
           ? { allowStimulusQuotes: opts.allowStimulusQuotes ?? true }
           : {}),
         ...(crossOutOn ? { allowCrossOut: true } : {}),
-        ...(passageToolsOn && opts.allowStimulusHighlights === true
-          ? { allowStimulusHighlights: true }
-          : {}),
-        ...(passageToolsOn && opts.allowLineReader === true
-          ? { allowLineReader: true }
+        ...(passageToolsOn
+          ? { allowStimulusHighlights: true, allowLineReader: true }
           : {}),
         recapAllOptions: true,
         ...(submitPublishOn ? { answerPoints: true } : {}),
@@ -1496,7 +1493,6 @@ export const useQuizAssignments = (
               timeLimitOn,
               scoreOnSubmitOn,
               stimulusQuotesOn,
-              passageToolsOn,
               pageProtectionsOn,
               previousAnswersOn,
               reviewGame: editedRow ? isReviewGame(editedRow) : true,
@@ -1575,7 +1571,6 @@ export const useQuizAssignments = (
       previousAnswersOn,
       submitPublishOn,
       stimulusQuotesOn,
-      passageToolsOn,
       pageProtectionsOn,
       setAssignmentTargets,
     ]
@@ -2603,7 +2598,6 @@ export const useQuizAssignments = (
                 timeLimitOn,
                 scoreOnSubmitOn,
                 stimulusQuotesOn,
-                passageToolsOn,
                 pageProtectionsOn,
                 previousAnswersOn,
                 reviewGame: isReviewGame({
@@ -2728,7 +2722,6 @@ export const useQuizAssignments = (
       previousAnswersOn,
       timeLimitOn,
       stimulusQuotesOn,
-      passageToolsOn,
       pageProtectionsOn,
     ]
   );

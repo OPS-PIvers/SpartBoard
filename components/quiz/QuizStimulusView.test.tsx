@@ -368,12 +368,12 @@ describe('StimulusRenderer Google Doc with passage tools', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       '/files/abcdefghijkl123/export?mimeType=application%2Fpdf'
     );
-    // A private Doc falls back to the embed, still with the reading guide.
+    // A private Doc falls back to the embed, still with the guide bar.
     await waitFor(() =>
       expect(container.querySelector('iframe')).not.toBeNull()
     );
     expect(onLoadError).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: /reading guide/i })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /guide bar/i })).toBeTruthy();
   });
 
   it('keeps the plain embed when no passage tool needs the text', () => {

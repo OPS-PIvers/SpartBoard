@@ -733,7 +733,7 @@ export function makeStimulusQuizSession(): QuizSession {
   };
 }
 
-/** Passage and PDF with highlights, notes, reading guide and quoting all on. */
+/** Passage and PDF with highlights, notes, guide bar and quoting all on. */
 export function makePassageToolsQuizSession(): QuizSession {
   const base = makeStimulusQuizSession();
   const passage = [

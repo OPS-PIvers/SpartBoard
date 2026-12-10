@@ -5556,10 +5556,6 @@ export interface QuizSessionOptions extends BaseSessionOptions {
   boardRankLimit?: ReviewBoardRankLimit;
   /** Students can select passage or PDF text and add it to a written answer as a quote. */
   allowStimulusQuotes?: boolean;
-  /** Students can highlight passage or PDF text and attach short notes. */
-  allowStimulusHighlights?: boolean;
-  /** Students can turn on a reading guide over passages and PDFs. */
-  allowLineReader?: boolean;
 }
 
 /** A Firestore Timestamp or epoch ms on the game clock fields. */
@@ -6032,7 +6028,7 @@ export interface QuizSession
   allowStimulusQuotes?: boolean;
   /** Stamped only with the quiz-passage-tools flag; absent = no highlights or notes. */
   allowStimulusHighlights?: boolean;
-  /** Stamped only with the quiz-passage-tools flag; absent = no reading guide. */
+  /** Stamped only with the quiz-passage-tools flag; absent = no guide bar. */
   allowLineReader?: boolean;
   /** Stamped only with the quiz-cross-out flag; absent = no cross-out buttons. */
   allowCrossOut?: boolean;
@@ -12370,7 +12366,7 @@ export type GlobalFeature =
   | 'clock-analog-face'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
-  /** Students highlight and annotate passages, and read with a reading guide. */
+  /** Students highlight and annotate passages, and read with a guide bar. */
   | 'quiz-passage-tools'
   /** Students cross out multiple-choice options while they work; display only, never graded. */
   | 'quiz-cross-out'

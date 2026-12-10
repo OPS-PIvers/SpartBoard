@@ -30,8 +30,6 @@ const VIEW_ONLY_SESSION_OPTIONS: Required<
   blockCopyPaste: false,
   blockPrint: false,
   allowStimulusQuotes: false,
-  allowStimulusHighlights: false,
-  allowLineReader: false,
   showResultToStudent: false,
   showCorrectAnswerToStudent: false,
   showCorrectOnBoard: false,

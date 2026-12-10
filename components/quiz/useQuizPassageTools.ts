@@ -19,7 +19,7 @@ export const hasSelectableStimulus = (stimuli: readonly QuizStimulus[]) =>
     (s) => s.type === 'text' || s.type === 'pdf' || s.type === 'gdoc-embed'
   );
 
-/** Highlights, notes and reading guide for one attempt, as the session allows. */
+/** Highlights, notes and guide bar for one attempt, as the session allows. */
 export function useQuizPassageTools(
   session: PassageSession,
   response: PassageResponse | null | undefined

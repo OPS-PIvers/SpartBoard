@@ -106,7 +106,7 @@ export interface StimulusRendererProps {
   selectableText?: boolean;
   /** In the side panel: an image fits the panel's width and scrolls inside its height. */
   fill?: boolean;
-  /** Text, PDFs, Docs and pictures offer the reading guide. */
+  /** Text, PDFs, Docs and pictures offer the guide bar. */
   lineReader?: boolean;
 }
 

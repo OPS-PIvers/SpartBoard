@@ -178,12 +178,8 @@ export function buildStudentViewSession(
     ...(flags.stimulusQuotes
       ? { allowStimulusQuotes: opts.allowStimulusQuotes ?? true }
       : {}),
-    ...(flags.passageTools && opts.allowStimulusHighlights === true
-      ? { allowStimulusHighlights: true }
-      : {}),
-    ...(flags.passageTools && opts.allowLineReader === true
-      ? { allowLineReader: true }
-      : {}),
+    ...(flags.passageTools ? { allowStimulusHighlights: true } : {}),
+    ...(flags.passageTools ? { allowLineReader: true } : {}),
     ...(opts.handRaiseEnabled ? { handRaiseEnabled: true } : {}),
     orderingList: true,
     ...(flags.stimulusTabs ? { stimulusTabs: true } : {}),

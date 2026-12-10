@@ -131,7 +131,7 @@ describe('VideoIntegrityStep', () => {
     ).toBeInTheDocument();
     expect(screen.queryByText('Block copy and paste')).not.toBeInTheDocument();
     expect(
-      screen.queryByText('Let students quote from passages')
+      screen.queryByText('Allow quoting from stimuli')
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('switch', { name: 'Focus mode' }));
     expect(last(onChange)?.behavior.sessionOptions.tabWarningsEnabled).toBe(
