@@ -426,15 +426,28 @@ describe('runSweepProjectUploadArchives', () => {
     const archiveOne = vi.fn(async (input: ArchiveProjectUploadRequest) => {
       await archiveProjectUploadCore(core, input);
     });
+    const deleteObject = vi.fn(() => Promise.resolve());
     const summary = await runSweepProjectUploadArchives(
       db as never,
-      sweepDeps({ archiveOne })
+      sweepDeps({
+        archiveOne,
+        deleteObject,
+        listObjects: vi.fn(() =>
+          Promise.resolve([
+            {
+              name: objectPath('orphan-run'),
+              createdAt: NOW - ORPHAN_OBJECT_AGE_MS - 1,
+            },
+          ])
+        ),
+      })
     );
     expect(summary.settledLost).toBe(1);
     expect(docs.get(uploadPath('orphan-run'))).toMatchObject({
       archiveStatus: 'lost',
       archiveError: 'Project run not found.',
     });
+    expect(deleteObject).toHaveBeenCalledWith(objectPath('orphan-run'));
     await runSweepProjectUploadArchives(
       db as never,
       sweepDeps({ archiveOne, now: () => NOW + PROJECT_RETRY_MAX_BACKOFF_MS })

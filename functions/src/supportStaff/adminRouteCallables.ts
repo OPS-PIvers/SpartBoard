@@ -77,12 +77,13 @@ const SYNC_CHECKPOINT_EVERY = 50;
 const MAX_RESPOND = 200;
 // Leaves the rest of the 540 s timeout for the orphan sweep and saving the cursor.
 const SYNC_BUDGET_MS = 7 * 60 * 1000;
-// The orphan sweep stops here, 30 s before the timeout; it starts over next night.
+// The orphan sweep stops here, 30 s before the timeout; the next night resumes after its last grant.
 const ORPHAN_SWEEP_DEADLINE_MS = 510 * 1000;
 const ORPHAN_SWEEP_PAGE = 300;
 // Server-only: where the nightly refresh stopped, so the next night starts there.
 const SYNC_RUNS_COLLECTION = 'support_staff_sync_runs';
 const SYNC_CURSOR_DOC = 'caseload';
+const ORPHAN_CURSOR_DOC = 'caseload-orphans';
 
 let depsOverride: AdminRouteDeps | null = null;
 /** Tests swap in fake ClassLink and Auth lookups. */
@@ -772,8 +773,13 @@ export async function runCaseloadSync(
   }
   // Backstop for S13: admin grants whose entry is gone (a removal that raced an expansion). Runs every night.
   const live = new Set(snap.docs.map((d) => d.id));
+  const orphanCursorRef = db
+    .collection(SYNC_RUNS_COLLECTION)
+    .doc(ORPHAN_CURSOR_DOC);
+  const savedGrant: unknown = (await orphanCursorRef.get()).get('after');
+  const resumed = typeof savedGrant === 'string' ? savedGrant : null;
   const checked = new Set<string>();
-  let grantCursor: string | null = null;
+  let grantCursor: string | null = resumed;
   for (;;) {
     let q = db
       .collection(SUPPORT_STAFF_GRANTS_COLLECTION)
@@ -783,11 +789,13 @@ export async function runCaseloadSync(
     if (grantCursor) q = q.startAfter(grantCursor);
     const page = await q.get();
     for (const g of page.docs) {
-      grantCursor = g.id;
       if (now() - started > ORPHAN_SWEEP_DEADLINE_MS) {
         summary.orphanSweepCut = true;
+        if (grantCursor !== null)
+          await orphanCursorRef.set({ after: grantCursor, updatedAt: now() });
         return summary;
       }
+      grantCursor = g.id;
       const caseloadId: unknown = g.get('caseloadId');
       const addedAt: unknown = g.get('addedAt');
       if (
@@ -815,6 +823,7 @@ export async function runCaseloadSync(
     }
     if (page.size < ORPHAN_SWEEP_PAGE) break;
   }
+  if (resumed !== null) await orphanCursorRef.delete();
   return summary;
 }
 

@@ -719,6 +719,46 @@ describe('runCaseloadSync orphan sweep paging', () => {
     expect(summary.orphanSweepCut).toBe(true);
     expect(stub.has(orphan)).toBe(true);
   });
+
+  it('resumes a cut orphan sweep after its last grant the next night', async () => {
+    const before = 'support_staff_grants/a-orphan';
+    const orphan = 'support_staff_grants/z-orphan';
+    const cursor = 'support_staff_sync_runs/caseload-orphans';
+    const stub = makeStubFirestore({
+      [`support_staff_caseload/${CASELOAD}`]: { ...entry },
+      [before]: grant('gone-early'),
+      ...liveGrants(5),
+      [orphan]: grant('gone'),
+      [cursor]: { after: 'a0002' },
+    });
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => NOW);
+    expect(summary.orphanSweepCut).toBe(false);
+    expect(stub.has(orphan)).toBe(false);
+    expect(stub.has(before)).toBe(true);
+    expect(stub.has(cursor)).toBe(false);
+  });
+
+  it('saves where a cut orphan sweep stopped', async () => {
+    const stub = makeStubFirestore({
+      [`support_staff_caseload/${CASELOAD}`]: { ...entry },
+      ...liveGrants(5),
+      'support_staff_grants/z-orphan': grant('gone'),
+    });
+    let calls = 0;
+    const summary = await runCaseloadSync(asDb(stub.db), fakeDeps(), () => {
+      const sweeping = stub.reads.includes(
+        'support_staff_sync_runs/caseload-orphans'
+      );
+      if (sweeping) calls += 1;
+      return calls > 3 ? NOW + 9 * 60 * 1000 : NOW;
+    });
+    expect(summary.orphanSweepCut).toBe(true);
+    expect(stub.has('support_staff_grants/z-orphan')).toBe(true);
+    const saved: unknown = stub.store.get(
+      'support_staff_sync_runs/caseload-orphans'
+    )?.after;
+    expect(saved).toMatch(/^a000\d$/);
+  });
 });
 
 describe('readCaseloadPage', () => {

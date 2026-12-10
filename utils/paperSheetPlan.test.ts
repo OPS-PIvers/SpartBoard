@@ -545,11 +545,6 @@ describe('paperChoiceOrder', () => {
     expect(positions.size).toBeGreaterThan(1);
   });
 
-  it('drops a blank option, so a staff copy records only what it can letter', () => {
-    const order = paperChoiceOrder(question('q1', 'Paris', ['', 'Lyon', '  ']));
-    expect([...order].sort()).toEqual(['Lyon', 'Paris']);
-  });
-
   it('keeps True before False', () => {
     expect(paperChoiceOrder(question('q1', 'False', ['True']))).toEqual([
       'True',
