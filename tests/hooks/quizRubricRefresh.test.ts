@@ -491,6 +491,100 @@ describe('refreshRubricForSession', () => {
     ).toBeUndefined();
   });
 
+  describe('scoring-guide Scale attempts', () => {
+    const guided = (scale: number[]): Rubric => ({
+      id: 'r1',
+      title: 'Guide',
+      createdAt: 0,
+      updatedAt: 0,
+      totalPoints: 10,
+      scale,
+      criteria: [
+        {
+          id: 'c1',
+          name: 'Claim',
+          guide: { examples: ['secret'] },
+          levels: [0, 1, 2, 3, 4].map((n) => ({
+            id: `l${n}`,
+            label: `L${n}`,
+            points: n,
+          })),
+        },
+      ],
+    });
+    const A = [0, 25, 50, 75, 100];
+    const B = [0, 40, 60, 80, 100];
+    const C = [0, 50, 60, 70, 100];
+    const D = [0, 10, 20, 30, 100];
+    const grade = (id: string) =>
+      (
+        store.get(`quiz_sessions/a1/responses/${id}`) as {
+          grading: { w1: { pointsAwarded: number } };
+        }
+      ).grading.w1.pointsAwarded;
+    const setup = () => {
+      seedSession('a1');
+      store.set('quiz_sessions/a1', {
+        ...store.get('quiz_sessions/a1'),
+        publicQuestions: [
+          { ...served()[0], points: 10, rubricSnapshot: guided(A) },
+        ],
+      });
+      for (const id of ['s1', 's2', 's3'])
+        store.set(`quiz_sessions/a1/responses/${id}`, {
+          studentUid: id,
+          status: 'in-progress',
+          answers: [],
+          grading: {
+            w1: {
+              pointsAwarded: 7.5,
+              rubricScores: [{ criterionId: 'c1', levelId: 'l3', points: 3 }],
+            },
+          },
+        });
+    };
+    const edit = (to: number[], from: number[], failing: string[]) => {
+      failRefreshFor.clear();
+      for (const id of failing)
+        failRefreshFor.add(`quiz_sessions/a1/responses/${id}`);
+      const q = quizWith();
+      q.questions[0] = {
+        ...q.questions[0],
+        rubricSnapshot: guided(from),
+      };
+      return refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: guided(to),
+        before: guided(from),
+        quiz: {
+          ...q,
+          questions: applyRubricEdit(q.questions, guided(to)).questions,
+        },
+      });
+    };
+
+    it('rescores a response left on an attempted Scale', async () => {
+      setup();
+      await expect(edit(B, A, ['s1'])).rejects.toThrow('offline');
+      await expect(edit(C, B, ['s1', 's2'])).rejects.toThrow('offline');
+      expect([grade('s1'), grade('s2'), grade('s3')]).toEqual([7.5, 8, 7]);
+      await edit(D, C, []);
+      expect([grade('s1'), grade('s2'), grade('s3')]).toEqual([3, 3, 3]);
+    });
+
+    it('does not record the same scoring guide twice', async () => {
+      setup();
+      await expect(edit(B, A, ['s1'])).rejects.toThrow('offline');
+      await expect(edit(B, A, ['s1'])).rejects.toThrow('offline');
+      const kept = (
+        store.get('users/t1/quiz_assignments/a1') as {
+          rubricRefreshAttempts: { r1: Rubric[] };
+        }
+      ).rubricRefreshAttempts.r1;
+      expect(kept).toHaveLength(1);
+    });
+  });
+
   it("keeps one rubric's unfinished attempts when another rubric refreshes cleanly", async () => {
     seedSession('a1');
     for (const id of ['s2', 's3'])

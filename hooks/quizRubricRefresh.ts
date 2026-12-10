@@ -297,6 +297,7 @@ const compactRubric = (r: Rubric): Rubric => ({
   criteria: r.criteria.map((c) => ({
     id: c.id,
     name: '',
+    ...(c.guide ? { guide: { examples: [] } } : {}),
     levels: c.levels.map((l) => ({ id: l.id, label: '', points: l.points })),
   })),
 });
