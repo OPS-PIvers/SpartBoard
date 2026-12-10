@@ -177,6 +177,30 @@ describe('planWork', () => {
     }
   });
 
+  it('writes one scored Mini App attempt for each student who submitted', () => {
+    const work = planWork({
+      kind: 'mini-app',
+      sessionId: 'm1',
+      session: { status: 'inactive', dueAt: NOW - DAY },
+      key,
+      students,
+      teacherUid: 't1',
+      now: NOW,
+    });
+    expect(work.length).toBeGreaterThan(0);
+    for (const w of work) {
+      expect(w.state).not.toBe('progress');
+      const best = w.data.best as { score: number; maxScore: number };
+      const attempt = w.children?.['attempts/1'] as {
+        score: number;
+        items: { earned: number }[];
+      };
+      expect(attempt.score).toBe(best.score);
+      expect(attempt.items.reduce((n, i) => n + i.earned, 0)).toBe(best.score);
+      expect(w.data.attemptCount).toBe(1);
+    }
+  });
+
   it('is the same every run', () => {
     expect(pickState('live', 'uid-3', 's1')).toBe(
       pickState('live', 'uid-3', 's1')

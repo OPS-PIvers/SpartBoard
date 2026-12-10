@@ -31,6 +31,7 @@ import {
   type FillResult,
 } from './devGradebookDemo/studentWork';
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
+import { computeAssignmentPseudonym } from './assignmentPseudonym';
 import { projectRow } from './gradebook/gradeProjection';
 import type { IndexRow } from './gradebook/types';
 
@@ -47,6 +48,7 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   'video-activity': 'video_activity_sessions',
   'guided-learning': 'guided_learning_sessions',
   flashcards: 'flashcard_sessions',
+  'mini-app': 'mini_app_sessions',
 };
 
 // ── Deterministic randomness, so a rerun rewrites the same data ──────────
@@ -169,7 +171,8 @@ const isRealKind = (
   a.kind === 'quiz' ||
   a.kind === 'video-activity' ||
   a.kind === 'guided-learning' ||
-  a.kind === 'flashcards';
+  a.kind === 'flashcards' ||
+  a.kind === 'mini-app';
 
 function sampleDates(
   a: DemoAssignment,
@@ -195,7 +198,10 @@ export function sampleItems(now: number): SampleItem[] {
       attemptLimit: a.attemptLimit ?? 1,
       dueAt,
       ...(a.live === 'scheduled' ? { openAt } : {}),
-      ...(a.live === 'active' && a.kind !== 'flashcards'
+      ...(a.live === 'active' &&
+      (a.kind === 'quiz' ||
+        a.kind === 'video-activity' ||
+        a.kind === 'guided-learning')
         ? { modifications: true }
         : {}),
       ...(a.kind === 'video-activity' ? { youtubeUrl: SAMPLE_VIDEO } : {}),
@@ -301,14 +307,22 @@ const ASSIGNMENT_COLLECTION: Record<FillKind, string> = {
   'video-activity': 'video_activity_assignments',
   'guided-learning': 'guided_learning_assignments',
   flashcards: 'flashcard_assignments',
+  'mini-app': 'miniapp_assignments',
 };
 const LIBRARY_COLLECTION: Record<FillKind, string> = {
   quiz: 'quizzes',
   'video-activity': 'video_activities',
   'guided-learning': 'guided_learning',
   flashcards: 'flashcard_sets',
+  'mini-app': 'miniapps',
 };
 const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
+/** Kinds whose library item is a Drive file. */
+const DRIVE_KINDS: ReadonlySet<string> = new Set([
+  'quiz',
+  'video-activity',
+  'guided-learning',
+]);
 
 /** One Add run at a time per teacher; a run that died frees the lock after this long. */
 export const RUN_LOCK_MS = 15 * 60_000;
@@ -671,6 +685,7 @@ export async function seedGradebookDemo(
       uidFor,
       now,
       overwrite: true,
+      ...studentDocIds(item.kind, secret),
     });
     result.assignments++;
     result.submissions += filled.written;
@@ -902,6 +917,72 @@ async function flashcardKey(
   }));
 }
 
+/** Mini App work is keyed by the student's per-assignment pseudonym, as `submitMiniAppResultV1` keys it. */
+const studentDocIds = (
+  kind: FillKind,
+  secret: string
+): { docIdFor?: (uid: string, sessionId: string) => string } =>
+  kind === 'mini-app'
+    ? {
+        docIdFor: (uid, sessionId) =>
+          computeAssignmentPseudonym(uid, sessionId, secret),
+      }
+    : {};
+
+/** A wrong answer in each manifest type's own format, since an app's choices live in its HTML. */
+const miniAppWrong = (type: unknown, correct: unknown): string[] => {
+  if (type === 'tf') return [String(correct) === 'true' ? 'false' : 'true'];
+  if (type === 'numeric' && typeof correct === 'number')
+    return [String(correct + 1)];
+  return ['not sure'];
+};
+
+/** A results app's graded questions from its manifest and the session's copy of the key. */
+async function miniAppKey(
+  db: Firestore,
+  sessionId: string
+): Promise<FillKeyQuestion[]> {
+  const ref = db.collection(COLLECTION['mini-app']).doc(sessionId);
+  const session = (await ref.get()).data() ?? {};
+  if (session.resultsVersion !== 2 || session.mode !== 'submissions') return [];
+  const manifest = (session.manifest ?? {}) as Doc;
+  const keyed: unknown = (await ref.collection('private').doc('key').get()).get(
+    'questions'
+  );
+  const keys = (keyed && typeof keyed === 'object' ? keyed : {}) as Record<
+    string,
+    Doc
+  >;
+  const questions = Array.isArray(manifest.questions)
+    ? (manifest.questions as Doc[])
+    : [];
+  return questions.flatMap((q) => {
+    const id = typeof q.id === 'string' ? q.id : '';
+    const k = keys[id];
+    if (!id || !k || q.type === 'other') return [];
+    const correct: unknown =
+      q.type === 'short' && Array.isArray(k.accepted)
+        ? (k.accepted as unknown[])[0]
+        : k.correct;
+    // Multi and order keys are lists; the app reports them as lists, which the fill can't build.
+    if (
+      typeof correct !== 'string' &&
+      typeof correct !== 'number' &&
+      typeof correct !== 'boolean'
+    )
+      return [];
+    return [
+      {
+        id,
+        type: 'MC',
+        correctAnswer: String(correct),
+        incorrectAnswers: miniAppWrong(q.type, correct),
+        points: typeof q.points === 'number' ? q.points : 1,
+      },
+    ];
+  });
+}
+
 /** Fills mock student work on one of the caller's own assignments that targets the sample classes. */
 export async function fillAssignment(
   db: Firestore,
@@ -948,6 +1029,9 @@ export async function fillAssignment(
   if (!key && input.kind === 'flashcards') {
     key = await flashcardKey(db, input.sessionId);
   }
+  if (!key && input.kind === 'mini-app') {
+    key = await miniAppKey(db, input.sessionId);
+  }
   if (!key || key.length === 0) {
     throw new HttpsError('failed-precondition', 'No questions to answer.');
   }
@@ -970,6 +1054,7 @@ export async function fillAssignment(
       skipEmail: MOCK_STUDENT_EMAIL,
       uidFor: (email) => demoStudentUid(secret, email),
       now,
+      ...studentDocIds(input.kind, secret),
     });
   } catch (err) {
     if (err instanceof Error && err.message === 'not-owner')
@@ -1019,14 +1104,15 @@ export async function removeGradebookDemo(
           `users/${uid}/${ASSIGNMENT_COLLECTION[kind]}/${d.id}`
         );
         const a = (await ref.get()).data() ?? {};
-        const libraryId: unknown = a.quizId ?? a.activityId ?? a.setId;
+        const libraryId: unknown =
+          a.quizId ?? a.activityId ?? a.setId ?? a.appId;
         const driveFileId: unknown =
           a.quizDriveFileId ?? a.activityDriveFileId ?? a.setDriveFileId ?? '';
-        // Flashcard sets live in Firestore only, so they have no Drive file.
+        // Flashcard sets and Mini Apps live in Firestore only, so they have no Drive file.
         if (
           typeof libraryId === 'string' &&
           typeof driveFileId === 'string' &&
-          (driveFileId || kind === 'flashcards') &&
+          (driveFileId || !DRIVE_KINDS.has(kind)) &&
           !library.has(libraryId)
         )
           library.set(libraryId, {
@@ -1122,7 +1208,8 @@ const isKind = (k: unknown): k is FillKind =>
   k === 'quiz' ||
   k === 'video-activity' ||
   k === 'guided-learning' ||
-  k === 'flashcards';
+  k === 'flashcards' ||
+  k === 'mini-app';
 
 function readCreated(raw: unknown): CreatedItem[] {
   if (!Array.isArray(raw) || raw.length > ASSIGNMENTS.length) {
@@ -1138,7 +1225,7 @@ function readCreated(raw: unknown): CreatedItem[] {
       ) &&
       typeof o.driveFileId === 'string' &&
       (ID.test(o.driveFileId) ||
-        (o.kind === 'flashcards' && o.driveFileId === ''));
+        (!DRIVE_KINDS.has(o.kind) && o.driveFileId === ''));
     if (!ok) throw new HttpsError('invalid-argument', 'Bad item.');
     return {
       key: o.key as string,

@@ -383,7 +383,8 @@ export type DemoQuestion = [string, string, string[], string];
 
 export interface DemoAssignment {
   key: string;
-  kind: 'quiz' | 'video-activity' | 'guided-learning' | 'flashcards';
+  kind:
+    'quiz' | 'video-activity' | 'guided-learning' | 'flashcards' | 'mini-app';
   title: string;
   /** Due date in days from today. */
   due: number;
@@ -1102,6 +1103,73 @@ export const ASSIGNMENTS: DemoAssignment[] = [
       ['Reactant', 'A substance you start with in a reaction', [], 'LT7'],
       ['Product', 'A substance a reaction makes', [], 'LT7'],
       ['Conservation of mass', 'Mass stays the same in a reaction', [], 'LT7'],
+    ],
+  },
+  {
+    key: 'a17',
+    kind: 'mini-app',
+    title: 'Density Lab Practice',
+    due: -6,
+    category: 'practice',
+    columnTargets: ['LT2'],
+    questions: [
+      [
+        'A block has a mass of 20 g and a volume of 10 mL. What is its density?',
+        '2 g/mL',
+        ['0.5 g/mL', '30 g/mL', '200 g/mL'],
+        'LT2',
+      ],
+      [
+        'Which object floats in water?',
+        'One with a density below 1 g/mL',
+        [
+          'One with a density above 1 g/mL',
+          'Any heavy object',
+          'Any object made of metal',
+        ],
+        'LT2',
+      ],
+      [
+        'Cutting a block in half changes its density to:',
+        'The same density',
+        ['Half the density', 'Twice the density', 'Zero'],
+        'LT2',
+      ],
+      [
+        'Which tool measures mass?',
+        'Balance',
+        ['Graduated cylinder', 'Ruler', 'Thermometer'],
+        'LT1',
+      ],
+    ],
+  },
+  {
+    key: 'a18',
+    kind: 'mini-app',
+    title: 'Phase Change Sort',
+    due: 2,
+    category: 'practice',
+    columnTargets: ['LT4'],
+    live: 'active',
+    questions: [
+      [
+        'Ice turning into water is:',
+        'Melting',
+        ['Freezing', 'Condensation', 'Evaporation'],
+        'LT4',
+      ],
+      [
+        'Dew forming on grass is:',
+        'Condensation',
+        ['Melting', 'Evaporation', 'Freezing'],
+        'LT4',
+      ],
+      [
+        'When a liquid boils, its particles:',
+        'Gain energy and spread apart',
+        ['Lose energy', 'Stop moving', 'Get smaller'],
+        'LT3',
+      ],
     ],
   },
 ];
