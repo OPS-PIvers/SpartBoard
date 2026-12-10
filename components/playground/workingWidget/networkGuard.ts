@@ -170,13 +170,16 @@ const guardChildWindows = (
   win: Guarded,
   onBlocked: () => void
 ): (() => void) => {
-  const seen = new WeakSet<Window>();
-  const undos: (() => void)[] = [];
+  // A frame keeps its window object across pages but gets a new realm, so realms are tracked by their own XMLHttpRequest.
+  const seen = new WeakSet<object>();
+  const undos: { w: Guarded; realm: object; undo: () => void }[] = [];
   const guard = (child: Window | null | undefined) => {
     const w = sameOriginWindow(child);
-    if (!w || w === win || seen.has(w)) return;
-    seen.add(w);
-    undos.push(installNetworkGuard(w, onBlocked));
+    if (!w || w === win) return;
+    const realm = w.XMLHttpRequest;
+    if (seen.has(realm)) return;
+    seen.add(realm);
+    undos.push({ w, realm, undo: installNetworkGuard(w, onBlocked) });
   };
 
   const restores: (() => void)[] = [];
@@ -221,7 +224,7 @@ const guardChildWindows = (
     node.querySelectorAll('iframe, frame, object').forEach(guardFrame);
   };
 
-  // Runs before a new frame's srcdoc or first page loads; the browser keeps that first window, so the patches stay.
+  // Guards a new frame's first window; a frame that later moves to another page is guarded again at load.
   const doc = win.document;
   guardTree(doc.documentElement);
   if (typeof win.MutationObserver === 'function') {
@@ -231,7 +234,7 @@ const guardChildWindows = (
     observer.observe(doc, { childList: true, subtree: true });
     restores.push(() => observer.disconnect());
   }
-  // A frame that later moves to another page gets a new window.
+  // A frame that later moves to another page gets a new realm.
   const onLoad = (e: Event) => {
     if (e.target instanceof win.Element) guardFrame(e.target);
   };
@@ -251,9 +254,10 @@ const guardChildWindows = (
 
   return () => {
     restores.forEach((restore) => restore());
-    for (const undo of undos) {
+    for (const { w, realm, undo } of undos) {
       try {
-        undo();
+        // A frame that moved on has a new realm; the old one's undo would write stale functions onto it.
+        if (sameOriginWindow(w)?.XMLHttpRequest === realm) undo();
       } catch {
         // A closed frame has nothing left to restore.
       }

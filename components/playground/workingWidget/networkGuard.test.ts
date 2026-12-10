@@ -379,7 +379,7 @@ describe('installNetworkGuard', () => {
       expect(onBlocked).toHaveBeenCalledTimes(2);
     });
 
-    it('guards a new frame before anything reaches its window', async () => {
+    it('guards an added frame through the page observer, without its getters', async () => {
       const onBlocked = vi.fn();
       undo = installNetworkGuard(window, onBlocked);
       addFrame(document, '<p>Hi</p>');
@@ -389,6 +389,27 @@ describe('installNetworkGuard', () => {
         DOMException
       );
       expect(onBlocked).toHaveBeenCalledOnce();
+    });
+
+    it('guards the new realm a frame gets on another page, and undoes only that one', () => {
+      const onBlocked = vi.fn();
+      undo = installNetworkGuard(window, onBlocked);
+      const frame = addFrame();
+      const child = frame.contentWindow as unknown as Record<string, unknown>;
+      // Model a navigation: same window object, fresh realm globals.
+      const FreshXhr = vi.fn() as unknown as { prototype: object };
+      FreshXhr.prototype = { open: vi.fn(), send: vi.fn() };
+      const FreshSocket = vi.fn();
+      child.XMLHttpRequest = FreshXhr;
+      child.WebSocket = FreshSocket;
+      frame.dispatchEvent(new Event('load'));
+      expect(
+        () => new (socketOf(frame.contentWindow))('wss://example.com/save')
+      ).toThrow(DOMException);
+      expect(onBlocked).toHaveBeenCalledOnce();
+      undo();
+      undo = null;
+      expect(child.WebSocket).toBe(FreshSocket);
     });
 
     it('guards frames inside a guarded frame, and undoes them all', () => {
