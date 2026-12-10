@@ -17,7 +17,6 @@
   "components/gradebook/GradebookGrid.tsx": 1,
   "components/gradebook/popovers/popoverParts.tsx": 1,
   "components/layout/UpdateNotification.tsx": 1,
-  "components/layout/sidebar/DevGradebookDemoButton.tsx": 2,
   "components/layout/sidebar/DevSyncFromProdButton.tsx": 1,
   "components/plc/assessments/PlcAssessmentDetail.tsx": 1,
   "components/settings/renderer/fields/List.tsx": 1,
