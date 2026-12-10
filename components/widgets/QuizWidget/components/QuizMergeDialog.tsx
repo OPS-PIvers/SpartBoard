@@ -5,10 +5,8 @@ import {
   type MergeRow,
 } from '@/components/common/library/assigned';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import { useDialog } from '@/context/useDialog';
 import { fetchAssignmentStudentNames } from '@/hooks/useAssignmentPseudonyms';
 import type { QuizAssignment } from '@/types';
 import { logError } from '@/utils/logError';
@@ -18,8 +16,8 @@ import {
   type MergeBlock,
   type MergeCell,
   type MergePreview,
+  MAX_MERGE_ASSIGNMENTS,
 } from '@/utils/mergeQuizAssignments';
-import { offerToolColumnsRemoval } from '@/utils/schoologyToolColumns';
 import {
   compareNameText,
   lastFirst,
@@ -69,6 +67,10 @@ function mergeBlockMessage(block: MergeBlock, label: string): string {
       return `${it} has answers shared with your PLC for scoring practice. It cannot be merged.`;
     case 'too-many':
       return 'These assignments have too many students to merge at once. Merge fewer assignments at a time.';
+    case 'student-pass':
+      return `A student still has extra time on ${it.charAt(0).toLowerCase()}${it.slice(1)}. Merge once their time ends.`;
+    case 'schoology-many':
+      return 'More than one of these assignments was pushed to Schoology. Merge only one pushed assignment at a time.';
     case 'not-found':
       return 'One of these assignments could not be found. Try again.';
   }
@@ -94,11 +96,11 @@ export const QuizMergeDialog: React.FC<{
   const { orgId, user } = useAuth();
   const teacherUid = user?.uid ?? '';
   const { addToast } = useDashboard();
-  const { showConfirm } = useDialog();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [checks, setChecks] = useState(0);
   const ids = assignments.map((a) => a.id);
   const idsKey = ids.join('|');
   const title = assignments[0]?.quizTitle ?? '';
@@ -107,6 +109,12 @@ export const QuizMergeDialog: React.FC<{
   useEffect(() => {
     let live = true;
     const run = async () => {
+      if (idsKey.split('|').length > MAX_MERGE_ASSIGNMENTS) {
+        setBlocked(
+          `Select up to ${MAX_MERGE_ASSIGNMENTS} assignments to merge at once.`
+        );
+        return;
+      }
       const p = await previewQuizMerge(idsKey.split('|'));
       if (!p.ok) {
         const at = p.assignmentId ? createdAt.get(p.assignmentId) : undefined;
@@ -144,7 +152,7 @@ export const QuizMergeDialog: React.FC<{
       live = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reruns only for a new selection
-  }, [idsKey, orgId, teacherUid]);
+  }, [idsKey, orgId, teacherUid, checks]);
 
   const state: AssignedMergeState = blocked
     ? { kind: 'blocked', message: blocked }
@@ -159,15 +167,12 @@ export const QuizMergeDialog: React.FC<{
       const out = await applyQuizMerge(ids, loaded.preview.targetId, picks);
       addToast(`${out.merged + 1} assignments merged.`, 'success');
       onDone(true);
-      await offerToolColumnsRemoval({
-        functions,
-        sessionIds: out.schoologySources,
-        showConfirm,
-        addToast,
-      });
     } catch (err) {
       logError('QuizMergeDialog.merge', err);
       addToast('Could not merge the assignments. Try again.', 'error');
+      // A stopped merge may have moved some results, so check again.
+      setLoaded(null);
+      setChecks((n) => n + 1);
       setBusy(false);
     }
   };

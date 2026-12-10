@@ -78,6 +78,7 @@ import {
   useAskedCounts,
 } from '@/components/common/library/assigned/assignedCounts';
 import { QuizMakeUp } from './QuizMakeUp';
+import { MAX_MERGE_ASSIGNMENTS } from '@/utils/mergeQuizAssignments';
 import { QuizMergeDialog } from './QuizMergeDialog';
 
 /** What the row's main button does beyond the class actions. */
@@ -404,9 +405,10 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
   // The row menu offers Merge where other finished assignments of the same quiz exist.
   const mergeItems = (a: QuizAssignment): LibraryMenuAction[] => {
     if (!mergeOn || !isFinishedRun(a)) return [];
-    const same = assignments.filter(
-      (o) => o.quizId === a.quizId && isFinishedRun(o)
-    );
+    const same = assignments
+      .filter((o) => o.quizId === a.quizId && isFinishedRun(o))
+      .sort((x, y) => y.createdAt - x.createdAt)
+      .slice(0, MAX_MERGE_ASSIGNMENTS);
     if (same.length < 2) return [];
     return [
       {
@@ -419,6 +421,8 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
       },
     ];
   };
+  // A Select-mode merge still waiting when the tab closes counts as cancelled.
+  useEffect(() => () => merging?.done(false), [merging]);
   const rowHandlers: QuizAssignedHandlers = {
     ...handlers,
     menu: (a) => [...handlers.menu(a), ...mergeItems(a)],

@@ -160,6 +160,7 @@ function setup(data = seed()) {
       copied.push([from, to]);
       return Promise.resolve();
     },
+    pointerUids: () => [],
     allowed: () => Promise.resolve(true),
     now: () => T + 9999,
   };
@@ -413,17 +414,140 @@ describe('applyMerge', () => {
     expect(stub.get('student_assignments/u2/items/a1')?.mine).toBe(true);
   });
 
-  it('lists merged-away assignments that have Schoology columns', async () => {
+  it('refuses when more than one has a Schoology column', async () => {
     const data = seed();
     data['lti_tool_columns/a2'] = { teacherUid: 't1' };
     data['lti_tool_columns/a1'] = { teacherUid: 't1' };
-    // Two with columns: the one with more students is kept.
     const { deps } = setup(data);
-    const out = await applyMerge(deps, teacher, {
+    const out = await previewMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    expect(out).toMatchObject({ ok: false, block: 'schoology-many' });
+  });
+
+  it('refuses while a student has a pass or a make-up hold', async () => {
+    for (const extra of [
+      { passHold: { until: T + 99_999 } },
+      { reopenedFor: ['u3'] },
+      { studentAccess: { u3: T + 99_999 } },
+    ]) {
+      const data = seed();
+      data['quiz_sessions/a2'] = { ...data['quiz_sessions/a2'], ...extra };
+      const { deps } = setup(data);
+      expect(
+        await previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2'] })
+      ).toMatchObject({
+        ok: false,
+        block: 'student-pass',
+        assignmentId: 'a2',
+      });
+    }
+  });
+
+  it('allows a pass that has run out', async () => {
+    const data = seed();
+    data['quiz_sessions/a2'] = {
+      ...data['quiz_sessions/a2'],
+      studentAccess: { u3: T },
+    };
+    const { deps } = setup(data);
+    expect(
+      await previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2'] })
+    ).toMatchObject({ ok: true });
+  });
+
+  it('refuses a granted retake that has not been submitted', async () => {
+    const data = seed();
+    data['quiz_sessions/a2/responses/u5'] = {
+      studentUid: 'u5',
+      status: 'joined',
+      completedAttempts: 1,
+    };
+    const { deps } = setup(data);
+    expect(
+      await previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2'] })
+    ).toMatchObject({
+      ok: false,
+      block: 'student-working',
+    });
+  });
+
+  it('refuses when translated blank answers differ', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a2'] = {
+      ...data['users/t1/quiz_assignments/a2'],
+      localizedFibAnswers: { es: { q1: ['uno'] } },
+    };
+    const { deps } = setup(data);
+    expect(
+      await previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2'] })
+    ).toMatchObject({
+      ok: false,
+      block: 'changed-questions',
+    });
+  });
+
+  it('keeps source classes closed, due dates, skips and every pointer', async () => {
+    const data = seed();
+    data['quiz_sessions/a1'] = {
+      ...data['quiz_sessions/a1'],
+      periodAccess: { c1: { state: 'closed', closedAt: T } },
+    };
+    data['quiz_sessions/a2'] = {
+      ...data['quiz_sessions/a2'],
+      dueAt: T + 50,
+      periodAccess: { c2: { state: 'open' } },
+    };
+    data['users/t1/quiz_assignments/a2'] = {
+      ...data['users/t1/quiz_assignments/a2'],
+      excludedTargets: [{ sourcedId: 's9' }],
+    };
+    data['student_assignments/u9/items/a2'] = {
+      teacherUid: 't1',
+      sessionId: 'a2',
+      kind: 'quiz',
+    };
+    const { stub, deps } = setup(data);
+    deps.pointerUids = (a) => (a.excludedTargets ? ['u9'] : []);
+    await applyMerge(deps, teacher, {
       assignmentIds: ['a1', 'a2'],
       targetId: 'a1',
       keep: { u2: 'a1' },
     });
-    expect(out.schoologySources).toEqual(['a2']);
+    const session = stub.get('quiz_sessions/a1') as Record<string, unknown>;
+    expect(session.periodAccess).toMatchObject({
+      c1: { state: 'closed' },
+      c2: { state: 'closed', closedAt: T + 9999 },
+    });
+    expect(session.dueAtByClassId).toMatchObject({ c2: T + 50 });
+    expect(
+      (stub.get('users/t1/quiz_assignments/a1') as Record<string, unknown>)
+        .excludedTargets
+    ).toEqual([{ sourcedId: 's9' }]);
+    expect(stub.get('student_assignments/u9/items/a1')).toMatchObject({
+      sessionId: 'a1',
+      dueAt: T + 50,
+    });
+    expect(stub.get('student_assignments/u3/items/a1')).toMatchObject({
+      dueAt: T + 50,
+    });
+  });
+
+  it("moves removed students' archived answers with their seat", async () => {
+    const data = seed();
+    data['quiz_sessions/a2/archived_responses/old1'] = {
+      originalResponseKey: 'u3',
+      sessionId: 'a2',
+    };
+    const { stub, deps } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(stub.get('quiz_sessions/a1/archived_responses/old1')).toEqual({
+      originalResponseKey: 'u3',
+      sessionId: 'a1',
+    });
   });
 });

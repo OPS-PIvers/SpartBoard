@@ -16,7 +16,12 @@ export type MergeBlock =
   | 'schoology-link'
   | 'plc'
   | 'plc-norming'
-  | 'too-many';
+  | 'too-many'
+  | 'student-pass'
+  | 'schoology-many';
+
+/** Matches the server's limit for one merge. */
+export const MAX_MERGE_ASSIGNMENTS = 10;
 
 export interface MergeCell {
   state: string;

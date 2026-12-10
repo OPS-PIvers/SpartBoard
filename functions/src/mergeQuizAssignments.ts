@@ -9,6 +9,12 @@ import { isGlobalFeatureGranted } from './featureGrant';
 import { loadSessionContext } from './gradebook/gradeIndex';
 import { isReviewQuiz, keyQuestions } from './gradebook/gradeRowMath';
 import type { GroupQuestion } from './plcAssessmentMath';
+import { STUDENT_PSEUDONYM_HMAC_SECRET } from './secrets';
+import {
+  pointerRefsFromAssignment,
+  uidForRef,
+} from './studentAssignmentTargets';
+import { STUDENT_VERSIONS_COLLECTION } from './supportStaff/shared.gen';
 
 type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
@@ -26,6 +32,7 @@ const TOOL_COLUMNS = 'lti_tool_columns';
 const NORMING = 'plc_norming_sources';
 const POINTERS_ROOT = 'student_assignments';
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
+const POOL = 8;
 
 /** Why a set of assignments can't be merged; the client words each one. */
 export type MergeBlock =
@@ -42,7 +49,9 @@ export type MergeBlock =
   | 'schoology-link'
   | 'plc'
   | 'plc-norming'
-  | 'too-many';
+  | 'too-many'
+  | 'student-pass'
+  | 'schoology-many';
 
 export interface MergeCell {
   state: string;
@@ -100,6 +109,8 @@ export interface MergeDeps {
   deleteTree: (ref: DocRef) => Promise<void>;
   /** Copies every Storage object under one prefix to another. */
   copyPrefix: (from: string, to: string) => Promise<void>;
+  /** Pointer doc ids for every student the assignment targets or skips. */
+  pointerUids: (assignment: Doc) => string[];
   /** Whether the caller may use the preview flag. */
   allowed: (caller: MergeCaller) => Promise<boolean>;
   now: () => number;
@@ -162,6 +173,23 @@ export function questionFingerprint(
   return JSON.stringify([qs, slots, session.sections ?? null]);
 }
 
+const stable = (v: unknown): string =>
+  JSON.stringify(v, (_k, x: unknown) =>
+    x && typeof x === 'object' && !Array.isArray(x)
+      ? Object.fromEntries(
+          Object.entries(x as Doc).sort(([a], [b]) => a.localeCompare(b))
+        )
+      : x
+  );
+
+/** Translated blank answers score students too, so they count as answers. */
+const answersOf = (a: Loaded): string =>
+  questionFingerprint(a.questions, a.session) +
+  stable([
+    a.assignment.localizedFibAnswers ?? null,
+    [...strs(a.assignment.lenientFibLocales)].sort(),
+  ]);
+
 const settingsOf = (a: Loaded) =>
   JSON.stringify([
     str(a.session.sessionMode),
@@ -196,6 +224,12 @@ const hasClassroom = (a: Loaded): boolean =>
 
 const plcOf = (a: Loaded): string =>
   str(a.session.plcId) || str(rec(a.assignment.plc).id);
+
+/** A make-up hold, a per-student reopen or a pass that has not run out. */
+const hasPass = (a: Loaded, now: number): boolean =>
+  !!a.session.passHold ||
+  strs(a.session.reopenedFor).length > 0 ||
+  Object.values(rec(a.session.studentAccess)).some((until) => num(until) > now);
 
 /** True when the response holds work worth keeping. */
 const hasWork = (r: Doc): boolean =>
@@ -247,7 +281,8 @@ async function load(
 
 /** The first reason these assignments can't be merged, or null. */
 export function blockFor(
-  all: readonly Loaded[]
+  all: readonly Loaded[],
+  now: number
 ): { block: MergeBlock; assignmentId?: string } | null {
   const first = all[0];
   const quizId = str(first.assignment.quizId);
@@ -263,19 +298,25 @@ export function blockFor(
     if (hasClassroom(a)) return { block: 'classroom', ...at };
     if (a.session.ltiAttachment) return { block: 'schoology-link', ...at };
     if (!isFinished(a)) return { block: 'still-open', ...at };
-    if ([...a.responses.values()].some((r) => r.status === 'in-progress'))
+    // A granted retake or unsubmitted answers would read as a new retake once copied.
+    if (
+      [...a.responses.values()].some(
+        (r) => r.status !== 'completed' && hasWork(r)
+      ) ||
+      [...a.responses.values()].some((r) => r.status === 'in-progress')
+    )
       return { block: 'student-working', ...at };
+    if (hasPass(a, now)) return { block: 'student-pass', ...at };
     if (a.norming) return { block: 'plc-norming', ...at };
   }
-  const print = questionFingerprint(first.questions, first.session);
-  if (
-    first.questions.length === 0 ||
-    all.some((a) => questionFingerprint(a.questions, a.session) !== print)
-  )
+  const print = answersOf(first);
+  if (first.questions.length === 0 || all.some((a) => answersOf(a) !== print))
     return { block: 'changed-questions' };
   if (all.some((a) => settingsOf(a) !== settingsOf(first)))
     return { block: 'different-settings' };
   if (all.some((a) => plcOf(a) !== plcOf(first))) return { block: 'plc' };
+  if (all.filter((a) => a.schoology).length > 1)
+    return { block: 'schoology-many' };
   const total = all.reduce((n, a) => n + a.responses.size, 0);
   if (total > MAX_MERGE_RESPONSES) return { block: 'too-many' };
   return null;
@@ -385,7 +426,7 @@ export async function previewMerge(
 ): Promise<MergePreview> {
   const all = await loadAll(deps, caller, raw);
   if (!Array.isArray(all)) return all;
-  const blocked = blockFor(all);
+  const blocked = blockFor(all, deps.now());
   if (blocked) return { ok: false, ...blocked };
   return {
     ok: true,
@@ -426,7 +467,8 @@ export function rewriteIds(value: unknown, from: string, to: string): unknown {
 export function mergedTargeting(
   target: Loaded,
   sources: readonly Loaded[],
-  keptFromSource: ReadonlySet<string>
+  keptFromSource: ReadonlySet<string>,
+  now: number
 ): { session: Doc; assignment: Doc } {
   const all = [target, ...sources];
   const union = (field: string, of: (a: Loaded) => Doc) => [
@@ -471,11 +513,38 @@ export function mergedTargeting(
     ).values(),
   ];
   const targeted = new Set(targetStudents.map(refKey));
-  const excluded = (
-    Array.isArray(target.assignment.excludedTargets)
-      ? (target.assignment.excludedTargets as unknown[])
-      : []
-  ).filter((r) => !targeted.has(refKey(r)));
+  const excluded = [
+    ...new Map(
+      all
+        .flatMap((a) =>
+          Array.isArray(a.assignment.excludedTargets)
+            ? (a.assignment.excludedTargets as unknown[])
+            : []
+        )
+        .filter((r) => !targeted.has(refKey(r)))
+        .map((r) => [refKey(r), r] as const)
+    ).values(),
+  ];
+  // A source's class never reopens on the kept assignment.
+  const periodAccess: Doc = {};
+  for (const s of sources)
+    for (const [cls, row] of Object.entries(rec(s.session.periodAccess)))
+      periodAccess[cls] = {
+        ...rec(row),
+        state: 'closed',
+        closedAt: num(rec(row).closedAt) || now,
+      };
+  Object.assign(periodAccess, rec(target.session.periodAccess));
+  // Each class keeps the due date its own assignment gave it.
+  const dueAtByClassId: Doc = {};
+  for (const a of [...sources, target]) {
+    const own = rec(a.session.dueAtByClassId);
+    const base = millis(a.session.dueAt);
+    for (const cls of classIdsOf(a)) {
+      const due = typeof own[cls] === 'number' ? own[cls] : base;
+      if (due !== null) dueAtByClassId[cls] = due;
+    }
+  }
   // A student whose result comes from a source keeps that source's modifications.
   const byUid = (field: string) => {
     const out = mapOf(field, (a) => a.assignment);
@@ -489,11 +558,12 @@ export function mergedTargeting(
     rosterIds: union('rosterIds', (a) => a.session),
     periodNames: union('periodNames', (a) => a.session),
     classPeriodByClassId: mapOf('classPeriodByClassId', (a) => a.session),
-    periodAccess: mapOf('periodAccess', (a) => a.session),
+    periodAccess,
     ...(allStudents ? {} : { studentTargetClassIds: narrowed }),
   };
   const session: Doc = {
     ...shared,
+    ...(Object.keys(dueAtByClassId).length > 0 ? { dueAtByClassId } : {}),
     ...(all.some((a) => a.session.individualTargeting === true)
       ? { individualTargeting: true }
       : {}),
@@ -521,6 +591,21 @@ export function mergedTargeting(
   return { session, assignment };
 }
 
+/** Runs `fn` over `items`, at most `size` at a time. */
+async function inPool<T>(
+  items: readonly T[],
+  size: number,
+  fn: (item: T) => Promise<void>
+): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) await fn(items[next++]);
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(size, items.length) }, worker)
+  );
+}
+
 /** Copies every doc under `from` (not `from` itself) to the same place under `to`. */
 async function copyChildren(
   deps: MergeDeps,
@@ -530,19 +615,20 @@ async function copyChildren(
 ): Promise<void> {
   for (const name of await deps.subcollections(from)) {
     const docs = (await from.collection(name).get()).docs;
-    for (const d of docs) {
+    await inPool(docs, POOL, async (d) => {
       const dest = to.collection(name).doc(d.id);
       await copyChildren(deps, d.ref, dest, map);
       await dest.set(map(d.data() ?? {}));
-    }
+    });
   }
 }
 
 /** Deletes every doc under `ref` (not `ref` itself), so a later set never fires a delete trigger on it. */
 async function clearChildren(deps: MergeDeps, ref: DocRef): Promise<void> {
   for (const name of await deps.subcollections(ref))
-    for (const d of (await ref.collection(name).get()).docs)
-      await deps.deleteTree(d.ref);
+    await inPool((await ref.collection(name).get()).docs, POOL, (d) =>
+      deps.deleteTree(d.ref)
+    );
 }
 
 /** A turn-in stamp that vouches for itself, so the trigger never re-stamps it with the merge time. */
@@ -566,10 +652,11 @@ async function moveResponse(
   const live = source.responses.get(key) ?? {};
   const studentUid = str(live.studentUid);
 
-  await deps.copyPrefix(
-    `${MEDIA_ROOT}/${source.id}/${key}/`,
-    `${MEDIA_ROOT}/${target.id}/${key}/`
-  );
+  for (const folder of new Set([key, studentUid].filter(Boolean)))
+    await deps.copyPrefix(
+      `${MEDIA_ROOT}/${source.id}/${folder}/`,
+      `${MEDIA_ROOT}/${target.id}/${folder}/`
+    );
   await clearChildren(deps, toRef);
   await copyChildren(deps, fromRef, toRef, map);
 
@@ -601,10 +688,30 @@ async function moveResponse(
       .doc(e.id)
       .set(map(e.data() ?? {}));
 
+  // Removed occupants' answers for this seat stay with the teacher.
+  const archived = await source.sessionRef
+    .collection('archived_responses')
+    .where('originalResponseKey', '==', key)
+    .get();
+  for (const d of archived.docs) {
+    const dest = target.sessionRef.collection('archived_responses').doc(d.id);
+    await copyChildren(deps, d.ref, dest, map);
+    await dest.set(map(d.data() ?? {}));
+  }
+
   // The response itself goes last: its write is what the grade triggers act on.
   await toRef.set(keepTurnIn(map(live)));
 
   if (!studentUid) return;
+  const served = await db
+    .collection(STUDENT_VERSIONS_COLLECTION)
+    .doc(`served__${source.id}__${studentUid}`)
+    .get();
+  if (served.exists)
+    await db
+      .collection(STUDENT_VERSIONS_COLLECTION)
+      .doc(`served__${target.id}__${studentUid}`)
+      .set(map(served.data() ?? {}));
   const ledger = await db
     .collection(LEDGER)
     .doc(`${source.id}__${studentUid}`)
@@ -632,17 +739,17 @@ async function movePointers(
   keepTargetFor: ReadonlySet<string>
 ): Promise<void> {
   const { db } = deps;
-  const refs = Array.isArray(source.assignment.targetStudents)
-    ? source.assignment.targetStudents
-    : [];
-  const uids = new Set<string>(
-    [...source.responses.values()].map((r) => str(r.studentUid)).filter(Boolean)
-  );
-  for (const r of refs) {
-    const uid = str(rec(r).studentUid);
-    if (uid) uids.add(uid);
-  }
-  for (const uid of uids) {
+  const classOf = new Map<string, string>();
+  for (const r of source.responses.values())
+    if (str(r.studentUid)) classOf.set(str(r.studentUid), str(r.classId));
+  const uids = [
+    ...new Set([...classOf.keys(), ...deps.pointerUids(source.assignment)]),
+  ];
+  const dueFor = (cls: string): number | null => {
+    const own = rec(source.session.dueAtByClassId)[cls];
+    return typeof own === 'number' ? own : millis(source.session.dueAt);
+  };
+  await inPool(uids, POOL, async (uid) => {
     const from = await db
       .collection(POINTERS_ROOT)
       .doc(uid)
@@ -650,19 +757,26 @@ async function movePointers(
       .doc(source.id)
       .get();
     if (!from.exists || from.data()?.teacherUid !== target.session.teacherUid)
-      continue;
+      return;
     const to = db
       .collection(POINTERS_ROOT)
       .doc(uid)
       .collection('items')
       .doc(target.id);
-    if (keepTargetFor.has(uid) && (await to.get()).exists) continue;
+    if (keepTargetFor.has(uid) && (await to.get()).exists) return;
+    const data = from.data() ?? {};
+    // A pointer's due date beats the class's, so the student keeps the source's date.
+    const due =
+      typeof data.dueAt === 'number'
+        ? null
+        : dueFor(str(data.classId) || classOf.get(uid) || '');
     await to.set({
-      ...(from.data() ?? {}),
+      ...data,
+      ...(due !== null ? { dueAt: due } : {}),
       sessionId: target.id,
       updatedAt: deps.now(),
     });
-  }
+  });
 }
 
 async function removeSource(deps: MergeDeps, source: Loaded): Promise<void> {
@@ -692,8 +806,9 @@ async function removeSource(deps: MergeDeps, source: Loaded): Promise<void> {
   ).docs)
     await deps.deleteTree(m.ref);
   await db.collection(COLUMNS).doc(source.id).delete();
-  await deps.deleteTree(source.sessionRef);
+  // The assignment goes first so a stopped merge never leaves a row the teacher can't merge again.
   await deps.deleteTree(source.assignmentRef);
+  await deps.deleteTree(source.sessionRef);
 }
 
 export async function applyMerge(
@@ -704,7 +819,7 @@ export async function applyMerge(
   const all = await loadAll(deps, caller, raw);
   if (!Array.isArray(all))
     throw new HttpsError('failed-precondition', all.block);
-  const blocked = blockFor(all);
+  const blocked = blockFor(all, deps.now());
   if (blocked) throw new HttpsError('failed-precondition', blocked.block);
   const target = pickTarget(all);
   if (str(raw.targetId) !== target.id)
@@ -741,16 +856,20 @@ export async function applyMerge(
   const { session, assignment } = mergedTargeting(
     target,
     sources,
-    keptFromSource
+    keptFromSource,
+    now
   );
+  const earlier = (
+    Array.isArray(target.assignment.mergedFrom)
+      ? (target.assignment.mergedFrom as unknown[])
+      : []
+  ).filter((m) => !sources.some((s) => s.id === str(rec(m).id)));
   await target.sessionRef.set(session, { merge: true });
   await target.assignmentRef.set(
     {
       ...assignment,
       mergedFrom: [
-        ...(Array.isArray(target.assignment.mergedFrom)
-          ? (target.assignment.mergedFrom as unknown[])
-          : []),
+        ...earlier,
         ...sources.map((s) => ({
           id: s.id,
           createdAt: num(s.assignment.createdAt),
@@ -762,8 +881,11 @@ export async function applyMerge(
     { merge: true }
   );
 
-  for (const [key, a] of from)
-    if (a !== target) await moveResponse(deps, a, target, key);
+  await inPool(
+    [...from].filter(([, a]) => a !== target),
+    POOL,
+    ([key, a]) => moveResponse(deps, a, target, key)
+  );
   for (const s of sources) await movePointers(deps, s, target, keepTargetFor);
   for (const s of sources) await removeSource(deps, s);
 
@@ -806,6 +928,12 @@ function liveDeps(): MergeDeps {
       for (const f of files)
         await f.copy(bucket.file(`${to}${f.name.slice(from.length)}`));
     },
+    pointerUids: (assignment) => {
+      const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+      return secret
+        ? pointerRefsFromAssignment(assignment).map((r) => uidForRef(r, secret))
+        : [];
+    },
     allowed: (c) => isGlobalFeatureGranted(db, MERGE_FEATURE, c.email, c.uid),
     now: () => Date.now(),
   };
@@ -817,6 +945,7 @@ export const mergeQuizAssignmentsV1 = onCall(
     timeoutSeconds: 540,
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
+    secrets: [STUDENT_PSEUDONYM_HMAC_SECRET],
   },
   async (request) => {
     const raw = rec(request.data);
