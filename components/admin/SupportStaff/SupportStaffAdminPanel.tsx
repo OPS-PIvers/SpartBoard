@@ -28,6 +28,7 @@ import {
 import { compareNameText } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NONE: ReadonlySet<string> = new Set();
@@ -516,21 +517,21 @@ export const SupportStaffAdminPanel: React.FC = () => {
                         <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                         {isOpen ? 'Done' : 'Edit students'}
                       </button>
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<X className="w-4 h-4" aria-hidden="true" />}
+                        label={`Take ${staffName(p.email)} off the list`}
+                        variant="muted"
+                        size="sm"
+                        shape="square"
                         onClick={() => removeStaff(p.email)}
                         disabled={busy}
-                        aria-label={`Take ${staffName(p.email)} off the list`}
                         title="Take off the list"
                         {...tourFieldAttr(
                           'admin.support-staff.drop-staff',
                           'admin',
                           rowKey
                         )}
-                        className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-50"
-                      >
-                        <X className="w-4 h-4" aria-hidden="true" />
-                      </button>
+                      />
                     </div>
                   </div>
 

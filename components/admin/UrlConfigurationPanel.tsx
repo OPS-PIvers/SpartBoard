@@ -14,6 +14,7 @@ import {
   DEFAULT_URL_COLOR,
 } from '@/components/widgets/UrlWidget/icons';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface UrlConfigurationPanelProps {
   config: UrlGlobalConfig | Record<string, unknown>;
@@ -226,19 +227,18 @@ export const UrlConfigurationPanel: React.FC<UrlConfigurationPanelProps> = ({
                       </span>
                     </div>
                   </div>
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Remove Link"
+                    variant="danger-hover"
+                    shape="square"
                     onClick={() => removeUrl(u.id)}
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'url',
                       `remove-${u.id}`
                     )}
-                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                    title="Remove Link"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  />
                 </div>
               ))}
             </div>
