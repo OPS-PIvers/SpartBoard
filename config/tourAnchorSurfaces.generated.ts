@@ -1152,8 +1152,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-monitor.open-part': ['quiz.monitor'],
     'quiz-monitor.open-part-period': ['quiz.monitor'],
     'quiz-monitor.student-start': ['quiz.monitor'],
-    'quiz-monitor.student-held': ['quiz.monitor'],
-    'quiz-monitor.student-start-now': ['quiz.monitor'],
     'quiz-monitor.student-let-in': ['quiz.monitor'],
     'quiz-monitor.student-set-time': ['quiz.monitor'],
     'quiz-monitor.student-schedule': ['quiz.monitor'],

@@ -42,30 +42,27 @@ const renderRow = (held: boolean, onStartHeld = vi.fn()) =>
   );
 
 describe('RosterList student held for Start', () => {
-  it('opens why the student waits and starts them from the popover', () => {
+  it('keeps the row neutral and puts the reason on the menu Start', () => {
     const onStartHeld = vi.fn();
     renderRow(true, onStartHeld);
-    fireEvent.click(
-      screen.getByRole('button', {
-        name: 'Casey Kid takes tests with Support staff',
-      })
-    );
-    expect(
-      screen.getByText('Casey Kid takes tests with Support staff.')
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Waiting for Start/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Start now' }));
-    expect(onStartHeld).toHaveBeenCalledWith('uid-9');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('shows Not joined with no popover for a student who is not held', () => {
-    renderRow(false);
     expect(screen.getByText('Not joined')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', {
-        name: 'Casey Kid takes tests with Support staff',
-      })
+      screen.queryByText('Takes tests with Support staff')
+    ).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText('Actions for Casey Kid'));
+    expect(
+      screen.getByText('Takes tests with Support staff')
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitem', { name: /Start/ }));
+    expect(onStartHeld).toHaveBeenCalledWith('uid-9');
+  });
+
+  it('has no Start for a student who is not held', () => {
+    renderRow(false);
+    const menu = screen.queryByLabelText('Actions for Casey Kid');
+    if (menu) fireEvent.click(menu);
+    expect(
+      screen.queryByRole('menuitem', { name: /Start/ })
     ).not.toBeInTheDocument();
   });
 });

@@ -40,6 +40,8 @@ export interface OverflowMenuItem {
   loading?: boolean;
   /** Shortcut shown at the end of the row, e.g. "Ctrl+D". */
   hint?: string;
+  /** Short gray line under the label. */
+  description?: string;
   /** Check mark at the end of the row, e.g. the current folder. */
   checked?: boolean;
   /** Asks again in the row with this label before running. */
@@ -132,7 +134,11 @@ export const OverflowMenuPanel: React.FC<{
 );
 
 const keyOf = (item: OverflowMenuItem) => item.id ?? item.label;
-const menuHeight = (count: number) => count * ROW_HEIGHT + CHROME_HEIGHT;
+const DESCRIPTION_HEIGHT = 16;
+const describedCount = (items: readonly OverflowMenuItem[]) =>
+  items.filter((i) => i.description).length;
+const menuHeight = (count: number, described = 0) =>
+  count * ROW_HEIGHT + described * DESCRIPTION_HEIGHT + CHROME_HEIGHT;
 const menuItems = (el: HTMLElement | null) =>
   Array.from(el?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
 const focusFirst = (el: HTMLElement | null) =>
@@ -243,6 +249,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
         !!a.destructive === !!b.destructive ? 0 : a.destructive ? 1 : -1
       )
     : items;
+  const describedRows = describedCount(ordered);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -262,7 +269,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
       ? window.innerWidth - left - EDGE
       : window.innerWidth - right - EDGE;
     const maxWidth = Math.max(MENU_MIN_WIDTH, Math.min(MENU_MAX_WIDTH, room));
-    const h = menuHeight(ordered.length);
+    const h = menuHeight(ordered.length, describedRows);
     const below = rect.bottom + MENU_GAP;
     const spaceBelow = window.innerHeight - below - EDGE;
     const spaceAbove = rect.top - MENU_GAP - EDGE;
@@ -275,7 +282,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
         ? { top, left, maxWidth, maxHeight }
         : { top, right, maxWidth, maxHeight }
     );
-  }, [open, ordered.length, anchorPoint, placement]);
+  }, [open, ordered.length, describedRows, anchorPoint, placement]);
 
   // Focus enters the menu once it is placed.
   useEffect(() => {
@@ -339,7 +346,10 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   const openSub = (item: OverflowMenuItem, row: HTMLElement) => {
     subParentRef.current = row;
     const rect = row.getBoundingClientRect();
-    const h = menuHeight(item.submenu?.length ?? 0);
+    const h = menuHeight(
+      item.submenu?.length ?? 0,
+      describedCount(item.submenu ?? [])
+    );
     const maxHeight = window.innerHeight - EDGE * 2;
     const flip = rect.right + SUBMENU_WIDTH + EDGE > window.innerWidth;
     const edge = flip
@@ -457,6 +467,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
         loading={item.loading}
         label={asking ? (item.confirmLabel ?? item.label) : item.label}
         hint={item.hint}
+        description={item.description}
         checked={item.checked}
         hasSub={hasSub}
       />

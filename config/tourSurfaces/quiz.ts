@@ -483,7 +483,6 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-monitor.open-join-link': 'quiz-monitor.menu-show-join-code',
       'quiz-monitor.question-result': 'quiz-monitor.menu-question-results',
       'quiz-monitor.student-start': 'quiz-monitor.roster-row-actions:quiz',
-      'quiz-monitor.student-start-now': 'quiz-monitor.student-held:quiz',
       'quiz-monitor.student-let-in': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-set-time': 'quiz-monitor.roster-row-actions:quiz',
       'quiz-monitor.student-unlock-attempt':

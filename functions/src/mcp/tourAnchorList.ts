@@ -22778,55 +22778,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-monitor.student-held",
-    "label": "Support staff icon on a student who takes tests with Support staff, in the Quiz monitor roster",
-    "scope": "field",
-    "row_wildcard": true,
-    "row_list": "quiz-monitor-roster",
-    "routes": [
-      {
-        "surface": "quiz.monitor",
-        "kind": "panel",
-        "path": [
-          "library-shell.tab:quiz#active",
-          "library-shell.archive-primary-action:quiz#row-1"
-        ],
-        "needs": [
-          "widget-on-stage",
-          "library-item",
-          "live-session"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-monitor.student-start-now",
-    "label": "Start now button in the Support staff popover, in the Quiz monitor roster",
-    "scope": "widget type",
-    "panel": true,
-    "persists": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.monitor",
-        "kind": "panel",
-        "path": [
-          "library-shell.tab:quiz#active",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-monitor.student-held:quiz"
-        ],
-        "reveal": "quiz-monitor.student-held:quiz",
-        "needs": [
-          "widget-on-stage",
-          "library-item",
-          "live-session"
-        ]
-      }
-    ]
-  },
-  {
     "id": "quiz-monitor.student-let-in",
     "label": "Let in now item in the Quiz monitor student menu",
     "scope": "widget type",

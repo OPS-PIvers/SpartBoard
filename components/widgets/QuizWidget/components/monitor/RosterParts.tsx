@@ -157,6 +157,9 @@ export const RosterToolbar: React.FC<{
 
 export interface RosterMenuItem {
   label: string;
+  icon?: OverflowMenuItem['icon'];
+  /** Short gray line under the label. */
+  description?: string;
   danger?: boolean;
   /** Asks again in the menu with this label before running. */
   confirmLabel?: string;
@@ -170,6 +173,8 @@ export interface RosterMenuItem {
 
 const toOverflowItem = (item: RosterMenuItem): OverflowMenuItem => ({
   label: item.label,
+  icon: item.icon,
+  description: item.description,
   destructive: item.danger,
   confirmLabel: item.confirmLabel,
   keepOpen: !item.closes,
