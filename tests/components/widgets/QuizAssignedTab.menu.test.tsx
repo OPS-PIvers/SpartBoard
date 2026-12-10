@@ -246,7 +246,6 @@ describe('Quiz Assigned row menu', () => {
         periodAccess: { p1: pa('P1', { closedAt: NOW - 1000 }) },
       }),
     ]);
-    fireEvent.click(screen.getByRole('button', { name: /^Finished/ }));
     expect(menuItems()).toEqual(['Share results with PLC', 'Delete']);
     fireEvent.click(screen.getByRole('button', { name: /^Scores for/ }));
     expect(

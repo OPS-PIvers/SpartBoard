@@ -191,11 +191,11 @@ describe('HubAssignedList', () => {
     expect(screen.getByText('Volcano Video')).toBeInTheDocument();
     expect(screen.getByText('Spanish Verbs')).toBeInTheDocument();
     expect(screen.getByText('kind:video-activity')).toBeInTheDocument();
-    // The ended legacy quiz sits in the collapsed Finished section.
-    expect(screen.queryByText('Fractions Quiz')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
+    // The ended legacy quiz sits in the Finished section, open by default.
     expect(screen.getByText('Fractions Quiz')).toBeInTheDocument();
     expect(screen.getByText('kind:quiz')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
+    expect(screen.queryByText('Fractions Quiz')).not.toBeInTheDocument();
   });
 
   it('keeps only the rows the hub filters left', () => {
@@ -290,7 +290,6 @@ describe('HubAssignedList', () => {
 
   it('a Finished quiz offers Reopen with Everyone only, from its status chip', () => {
     renderList([row('q1', 'quiz')]);
-    fireEvent.click(screen.getByRole('button', { name: /Finished/ }));
     expect(screen.queryByRole('button', { name: /more/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Status of/ }));
     fireEvent.click(screen.getByRole('menuitemradio', { name: 'Reopen' }));

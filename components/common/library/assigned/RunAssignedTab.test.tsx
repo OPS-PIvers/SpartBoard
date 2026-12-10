@@ -257,7 +257,7 @@ describe('RunAssignedTab', () => {
     expect(actions.reopenClass).toHaveBeenCalledWith('p2');
   });
 
-  it('a Finished row keeps Delete in the menu and Reopen and Publish in its chips', async () => {
+  it('a Finished row keeps Delete in the menu and Reopen and Publish in its chips', () => {
     renderTab([
       ma({
         status: 'inactive',
@@ -265,7 +265,6 @@ describe('RunAssignedTab', () => {
         periodAccess: { p1: row('P1', { closedAt: NOW - 1000 }) },
       } as Partial<MiniAppAssignment>),
     ]);
-    await userEvent.click(screen.getByRole('button', { name: /^Finished/ }));
     expect(menuItems()).toEqual(['Delete']);
     fireEvent.click(document.body);
     expect(statusItems()).toEqual(['Reopen', 'Closed']);
@@ -303,7 +302,6 @@ describe('RunAssignedTab', () => {
     expect(menuItems()).toEqual(['Delete']);
     unmount();
     renderTab([ma({ mode: 'view-only', status: 'inactive' })]);
-    fireEvent.click(screen.getByRole('button', { name: /^Finished/ }));
     expect(menuItems()).toEqual(['Delete']);
     fireEvent.click(document.body);
     expect(statusItems()).toEqual(['Reopen', 'Closed']);
@@ -328,7 +326,7 @@ describe('RunAssignedTab', () => {
     ['page', { split: { kindLabel: 'App', searchPlaceholder: 'Search' } }],
   ])(
     'a published run with no class gates never reads 0 submitted (%s)',
-    async (_view, extra) => {
+    (_view, extra) => {
       const a = ma({
         status: 'inactive',
         resultsVersion: 2,
@@ -345,8 +343,6 @@ describe('RunAssignedTab', () => {
         })),
       } as unknown as ClassRoster;
       renderTab([a], {}, undefined, undefined, { rosters: [roster], ...extra });
-      const finished = screen.queryByRole('button', { name: /^Finished/ });
-      if (finished) await userEvent.click(finished);
       expect(screen.getAllByText('Fractions app').length).toBeGreaterThan(0);
       expect(screen.queryByText(/\b0 (of \d+ )?submitted/)).toBeNull();
     }
@@ -378,8 +374,6 @@ describe('RunAssignedTab', () => {
         undefined,
         { classCounts: () => true, ...extra }
       );
-      const finished = screen.queryByRole('button', { name: /^Finished/ });
-      if (finished) await userEvent.click(finished);
       if (view === 'list')
         await userEvent.click(
           screen.getByRole('button', { name: /Details for/ })
@@ -460,7 +454,6 @@ describe('RunAssignedTab bulk select', () => {
       vi.fn(() => Promise.resolve(0)),
       publish
     );
-    await userEvent.click(screen.getByRole('button', { name: /^Finished/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Select' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     await userEvent.click(
@@ -490,7 +483,6 @@ describe('RunAssignedTab bulk select', () => {
       vi.fn(() => Promise.resolve(0)),
       publish
     );
-    await userEvent.click(screen.getByRole('button', { name: /^Finished/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Select' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     await userEvent.click(
@@ -509,7 +501,6 @@ describe('RunAssignedTab bulk select', () => {
       vi.fn(() => Promise.resolve(0)),
       vi.fn()
     );
-    await userEvent.click(screen.getByRole('button', { name: /^Finished/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Select' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     expect(screen.queryByRole('button', { name: 'Publish scores' })).toBeNull();

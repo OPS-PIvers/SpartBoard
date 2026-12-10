@@ -29,7 +29,7 @@ import {
   unplacedGroups,
   type PickedStudents,
 } from '@/utils/assignedStudents';
-import { PickedNames } from '../PickedStudentNames';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import type { PeriodAccess } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
@@ -587,10 +587,14 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                   ))}
                 </div>
                 {(namesBy[c.key]?.length ?? 0) > 0 && (
-                  <PickedNames
+                  <StudentNameList
                     names={namesBy[c.key]}
+                    aria-label={c.label || undefined}
                     className="col-span-full"
-                    style={{ ...GREY_TEXT, paddingLeft: 'min(14px, 3.2cqmin)' }}
+                    style={{
+                      ...GREY_TEXT,
+                      marginLeft: 'min(14px, 3.2cqmin)',
+                    }}
                   />
                 )}
               </div>
@@ -617,7 +621,11 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                   >
                     {g.label}
                   </div>
-                  <PickedNames names={g.names} />
+                  <StudentNameList
+                    names={g.names}
+                    aria-label={g.label}
+                    style={GREY_TEXT}
+                  />
                 </div>
               ))}
               {picked.unnamed > 0 && (

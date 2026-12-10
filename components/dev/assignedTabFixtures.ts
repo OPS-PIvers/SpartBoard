@@ -261,6 +261,21 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     createdAt: now - 6 * DAY,
     periodAccess: rows(() => closed),
   }),
+  // Two classes narrowed to most of their students, as a teacher's real Rocks Test was.
+  base('rocks', 'Unit 5: Rocks Test', {
+    status: 'inactive',
+    createdAt: now - 7 * DAY,
+    rosterIds: KEYS.slice(0, 2),
+    targetMode: 'class',
+    targetStudents: [
+      ...Array.from({ length: 23 }, (_, n) => sid(0, n)),
+      ...Array.from({ length: 13 }, (_, n) => sid(1, n * 2)),
+    ],
+    studentTargetClassIds: KEYS.slice(0, 2).map((k) => `cl-${k}`),
+    periodAccess: Object.fromEntries(
+      KEYS.slice(0, 2).map((k, i) => [k, row(i, closed)])
+    ),
+  }),
   base('micro', 'Microscope Parts Quiz', {
     status: 'inactive',
     createdAt: now - 8 * DAY,
@@ -323,6 +338,7 @@ export const ASSIGNED_RESPONSES: Record<string, QuizResponse[]> = {
       response(k, 'completed', n, 'Water moves in.')
     )
   ),
+  rocks: [...many(KEYS[0], 'completed', 21), ...many(KEYS[1], 'completed', 11)],
   micro: KEYS.flatMap((k) => many(k, 'completed', 25)),
   atoms: KEYS.flatMap((k) => many(k, 'completed', 26)),
   metric: [],
