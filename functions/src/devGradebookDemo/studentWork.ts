@@ -1,4 +1,4 @@
-// Dev-only: writes mock student work onto a real Quiz or Video Activity session, in the shapes the student app writes.
+// Dev-only: writes mock student work onto a real Quiz, Video Activity or Guided Learning session, in the shapes the student app writes.
 import * as admin from '../firebaseAdmin';
 
 type Firestore = admin.firestore.Firestore;
@@ -8,7 +8,7 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export type FillKind = 'quiz' | 'video-activity';
+export type FillKind = 'quiz' | 'video-activity' | 'guided-learning';
 
 /** One answer-key row; formats match `QuizQuestion.correctAnswer` for each type. */
 export interface FillKeyQuestion {
@@ -37,6 +37,7 @@ export type WorkState = 'none' | 'progress' | 'late' | 'done';
 const COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
+  'guided-learning': 'guided_learning_sessions',
 };
 
 const WRITTEN_ANSWERS = [
@@ -239,6 +240,27 @@ export function planWork(input: {
       ...(st.classPeriod ? { classPeriod: st.classPeriod } : {}),
     };
     const inProgress = state === 'progress';
+    if (kind === 'guided-learning') {
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          sessionId,
+          studentUid: st.uid,
+          studentAnonymousId: st.uid,
+          ...where,
+          startedAt: joinedAt,
+          answers: answers.map(({ questionId, answer, isCorrect }) => ({
+            stepId: questionId,
+            answer,
+            isCorrect,
+          })),
+          completedAt: inProgress ? null : doneAt,
+          score: null,
+        },
+      });
+      continue;
+    }
     if (kind === 'video-activity') {
       out.push({
         uid: st.uid,

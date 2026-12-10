@@ -1,6 +1,9 @@
 // Pure builders for the dev Sample data: library items in their real shapes, and the sample class targets.
 import type {
   ClassRoster,
+  GuidedLearningAssignment,
+  GuidedLearningSet,
+  GuidedLearningStep,
   QuizAssignment,
   QuizData,
   QuizQuestion,
@@ -16,7 +19,7 @@ import {
   type AssignTargetingValue,
 } from '@/utils/studentTargetRef';
 
-export type SampleKind = 'quiz' | 'video-activity';
+export type SampleKind = 'quiz' | 'video-activity' | 'guided-learning';
 
 export interface SampleClass {
   slug: string;
@@ -163,6 +166,57 @@ export function toVideoActivityData(
   };
 }
 
+/** The sample diagram, served from the app's own origin. */
+export const SAMPLE_GL_IMAGE = '/playground-samples/cell.svg';
+
+const rotate = <T>(list: T[], by: number): T[] => {
+  const k = by % Math.max(1, list.length);
+  return [...list.slice(k), ...list.slice(0, k)];
+};
+
+/** A Guided Learning set: one intro popover, then one multiple choice step per question. */
+export function toGuidedLearningSet(
+  item: SampleItem,
+  id: string,
+  now: number,
+  origin: string
+): GuidedLearningSet {
+  const steps: GuidedLearningStep[] = [
+    {
+      id: `${item.key}-intro`,
+      xPct: 50,
+      yPct: 20,
+      imageIndex: 0,
+      label: 'Start here',
+      interactionType: 'text-popover',
+      text: `Explore the diagram to review ${item.title.toLowerCase()}.`,
+    },
+    ...item.questions.map((q, i): GuidedLearningStep => ({
+      id: q.id,
+      xPct: 20 + ((i * 23) % 60),
+      yPct: 35 + ((i * 17) % 45),
+      imageIndex: 0,
+      interactionType: 'question',
+      question: {
+        type: 'multiple-choice',
+        text: q.text,
+        choices: rotate([q.correctAnswer, ...q.incorrectAnswers], i),
+        correctAnswer: q.correctAnswer,
+      },
+      targets: q.targets,
+    })),
+  ];
+  return {
+    id,
+    title: item.title,
+    imageUrls: [`${origin}${SAMPLE_GL_IMAGE}`],
+    steps,
+    mode: 'guided',
+    createdAt: now,
+    updatedAt: now,
+  };
+}
+
 /**
  * The live sample quiz's modifications: each roster's standing accommodations,
  * plus fewer answer choices for some students and fewer questions for one.
@@ -238,6 +292,18 @@ export function openVideoAssignments(
     (a) =>
       a.status !== 'inactive' &&
       a.mode !== 'view-only' &&
+      reachesSampleClass(a.rosterIds, sampleRosterIds)
+  );
+}
+
+export function openGuidedLearningAssignments(
+  assignments: readonly GuidedLearningAssignment[],
+  sampleRosterIds: ReadonlySet<string>
+): GuidedLearningAssignment[] {
+  return assignments.filter(
+    (a) =>
+      a.status === 'active' &&
+      a.assignmentMode !== 'view-only' &&
       reachesSampleClass(a.rosterIds, sampleRosterIds)
   );
 }

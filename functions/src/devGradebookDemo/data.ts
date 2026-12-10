@@ -475,6 +475,32 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT1'],
     steps: 6,
+    questions: [
+      [
+        'Which unit fits the length of a pencil?',
+        'Centimeters',
+        ['Liters', 'Grams', 'Degrees'],
+        'LT1',
+      ],
+      [
+        'One kilometer equals how many meters?',
+        '1,000',
+        ['100', '10', '10,000'],
+        'LT1',
+      ],
+      [
+        'Which tool measures the volume of a liquid?',
+        'Graduated cylinder',
+        ['Balance', 'Ruler', 'Thermometer'],
+        'LT1',
+      ],
+      [
+        'What is the base unit of mass?',
+        'Gram',
+        ['Meter', 'Liter', 'Second'],
+        'LT1',
+      ],
+    ],
   },
   {
     key: 'a03',
@@ -570,6 +596,32 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT3'],
     steps: 8,
+    questions: [
+      [
+        'Which state of matter keeps its own shape?',
+        'Solid',
+        ['Liquid', 'Gas', 'Plasma'],
+        'LT3',
+      ],
+      [
+        'In which state do particles move fastest?',
+        'Gas',
+        ['Solid', 'Liquid', 'Crystal'],
+        'LT3',
+      ],
+      [
+        'Melting turns a solid into a:',
+        'Liquid',
+        ['Gas', 'Solid', 'Plasma'],
+        'LT3',
+      ],
+      [
+        'Which state spreads out to fill its whole container?',
+        'Gas',
+        ['Solid', 'Liquid', 'Ice'],
+        'LT3',
+      ],
+    ],
   },
   {
     key: 'a06',
@@ -704,6 +756,26 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT5'],
     steps: 7,
+    questions: [
+      [
+        'Elements in the same column share:',
+        'Similar properties',
+        ['The same mass', 'The same color', 'The same name'],
+        'LT5',
+      ],
+      [
+        'What does the atomic number count?',
+        'Protons',
+        ['Neutrons', 'Isotopes', 'Molecules'],
+        'LT5',
+      ],
+      [
+        'Where are most metals on the table?',
+        'Left side',
+        ['Right side', 'Top row only', 'Bottom row only'],
+        'LT5',
+      ],
+    ],
   },
   {
     key: 'a09',
