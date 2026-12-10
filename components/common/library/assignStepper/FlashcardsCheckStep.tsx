@@ -1,7 +1,6 @@
 import React from 'react';
 import type { FlashcardMasteryThreshold, FlashcardTestType } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Toggle } from '@/components/common/Toggle';
 import { isMcAvailable } from '@/components/widgets/Flashcards/utils/flashcardAssign';
 import {
   FLASHCARD_MODE_OPTIONS,
@@ -11,6 +10,7 @@ import {
 import type { FlashcardsCheckValue } from './flashcardsCheckValue';
 import { DEFINITION_MODES } from '@/components/flashcards/playerUtils';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { StepRow, StepSubRows, StepToggleRow } from './QuizStepRows';
 
 export interface FlashcardsCheckContext {
   cardCount: number;
@@ -29,10 +29,6 @@ export interface FlashcardsCheckStepProps extends FlashcardsCheckContext {
 
 const MASTERY_MIN = 2;
 const MASTERY_MAX = 4;
-
-const ROW_CLASS = 'flex min-h-8 items-center justify-between gap-3';
-const LABEL_CLASS = 'text-sm font-bold text-brand-blue-dark';
-const SUB_LABEL_CLASS = 'text-sm font-medium text-slate-700';
 
 const parseMastery = (raw: string): FlashcardMasteryThreshold | null => {
   const n = Number(raw);
@@ -72,18 +68,18 @@ export const FlashcardsCheckStep: React.FC<FlashcardsCheckStepProps> = ({
     !value.testTypes.some((type) => type !== 'mc' || mcAvailable);
 
   return (
-    <div className="space-y-3">
-      <div className={ROW_CLASS}>
-        <span className={LABEL_CLASS}>Mode</span>
+    <div className="space-y-1.5">
+      <StepRow label="Mode" wrap>
         <SegmentedControl
           role="radiogroup"
           ariaLabel="Mode"
+          className="max-w-full flex-wrap"
           anchor={tourAttr('flashcards-check.mode')}
           options={modeOptions}
           value={value.checkMode}
           onChange={(checkMode) => update({ checkMode })}
         />
-      </div>
+      </StepRow>
       {speakMode && speakRules}
       {speakMode && !speakRules && (
         <p className="text-sm text-slate-600">
@@ -92,8 +88,7 @@ export const FlashcardsCheckStep: React.FC<FlashcardsCheckStepProps> = ({
         </p>
       )}
       {!speakMode && (
-        <div className={ROW_CLASS}>
-          <span className={LABEL_CLASS}>Show first</span>
+        <StepRow label="Show first" wrap>
           <SegmentedControl
             role="radiogroup"
             ariaLabel="Show first"
@@ -102,64 +97,43 @@ export const FlashcardsCheckStep: React.FC<FlashcardsCheckStepProps> = ({
             value={value.showFirst}
             onChange={(showFirst) => update({ showFirst })}
           />
-        </div>
+        </StepRow>
       )}
 
       {value.checkMode !== 'flashcards' && !speakMode && (
-        <div className={ROW_CLASS}>
-          <span className={LABEL_CLASS}>Strict mode</span>
-          <Toggle
-            size="sm"
-            label="Strict mode"
-            anchor={tourAttr('flashcards-check.strict')}
-            checked={value.strict}
-            onChange={(strict) => update({ strict })}
-          />
-        </div>
+        <StepToggleRow
+          label="Strict mode"
+          anchor={tourAttr('flashcards-check.strict')}
+          checked={value.strict}
+          onChange={(strict) => update({ strict })}
+        />
       )}
 
       {value.checkMode === 'test' && (
         <>
-          <div className={ROW_CLASS}>
-            <span className={LABEL_CLASS}>Question types</span>
-          </div>
-          <div className="ml-1 space-y-1.5 border-l-2 border-slate-100 pl-3">
+          <StepRow label="Question types" />
+          <StepSubRows>
             {FLASHCARD_TEST_TYPE_OPTIONS.map((option) => {
               const disabled = option.value === 'mc' && !mcAvailable;
               return (
-                <div
+                <StepToggleRow
                   key={option.value}
-                  className={ROW_CLASS}
+                  label={option.label}
                   title={
                     disabled
                       ? 'Multiple choice needs at least 4 cards.'
                       : undefined
                   }
-                >
-                  <span
-                    className={
-                      disabled
-                        ? 'text-sm font-medium text-slate-400'
-                        : SUB_LABEL_CLASS
-                    }
-                  >
-                    {option.label}
-                  </span>
-                  <Toggle
-                    size="sm"
-                    label={option.label}
-                    disabled={disabled}
-                    anchor={tourFieldAttr(
-                      'flashcards-check.test-type',
-                      'assign',
-                      option.value
-                    )}
-                    checked={
-                      !disabled && value.testTypes.includes(option.value)
-                    }
-                    onChange={(on) => toggleTestType(option.value, on)}
-                  />
-                </div>
+                  unavailable={disabled}
+                  disabled={disabled}
+                  anchor={tourFieldAttr(
+                    'flashcards-check.test-type',
+                    'assign',
+                    option.value
+                  )}
+                  checked={!disabled && value.testTypes.includes(option.value)}
+                  onChange={(on) => toggleTestType(option.value, on)}
+                />
               );
             })}
             {noTestTypes && (
@@ -167,18 +141,16 @@ export const FlashcardsCheckStep: React.FC<FlashcardsCheckStepProps> = ({
                 Choose at least one question type.
               </p>
             )}
-          </div>
+          </StepSubRows>
         </>
       )}
 
       {value.checkMode === 'flashcards' && (
-        <div
-          className={ROW_CLASS}
+        <StepRow
+          label="Correct in a row to master"
+          htmlFor="flashcards-check-mastery"
           title="Correct answers in a row before a card counts as mastered"
         >
-          <label htmlFor="flashcards-check-mastery" className={LABEL_CLASS}>
-            Correct in a row to master
-          </label>
           <input
             id="flashcards-check-mastery"
             {...tourAttr('flashcards-check.mastery')}
@@ -193,7 +165,7 @@ export const FlashcardsCheckStep: React.FC<FlashcardsCheckStepProps> = ({
             }}
             className="w-16 rounded-lg border border-slate-200 bg-white px-2 py-1 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
           />
-        </div>
+        </StepRow>
       )}
     </div>
   );

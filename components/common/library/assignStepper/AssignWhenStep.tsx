@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause } from 'lucide-react';
 import type { ClassRoster } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { StepToggleRow } from './QuizStepRows';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { AuthContext } from '@/context/AuthContextValue';
 import {
@@ -264,20 +264,12 @@ export const AssignWhenStep: React.FC<{
     defaultValue: 'Allow submissions after close',
   });
   const allowLateRow = (
-    <div className="flex min-h-8 items-center justify-between gap-3">
-      <span className="text-sm font-medium text-slate-700">
-        {allowLateLabel}
-      </span>
-      <Toggle
-        size="sm"
-        checked={availability.allowLate}
-        onChange={(allowLate) =>
-          setAvailability({ ...availability, allowLate })
-        }
-        label={allowLateLabel}
-        anchor={tourAttr('assign-when.allow-late')}
-      />
-    </div>
+    <StepToggleRow
+      label={allowLateLabel}
+      checked={availability.allowLate}
+      onChange={(allowLate) => setAvailability({ ...availability, allowLate })}
+      anchor={tourAttr('assign-when.allow-late')}
+    />
   );
 
   return (

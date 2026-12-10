@@ -11,6 +11,7 @@ import {
 } from './flashcardsCardsValue';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { StepRow } from './QuizStepRows';
 
 export interface FlashcardsCardsStepProps {
   value: FlashcardsCardsValue;
@@ -26,8 +27,6 @@ const MODE_OPTIONS: Array<{ value: Mode; label: string }> = [
   { value: 'pick', label: 'Choose cards' },
 ];
 
-const ROW_CLASS = 'flex min-h-8 items-center justify-between gap-3';
-const LABEL_CLASS = 'text-sm font-bold text-brand-blue-dark';
 const LINK_CLASS =
   'text-xs font-bold text-brand-blue-primary hover:underline disabled:text-slate-400 disabled:no-underline';
 
@@ -98,38 +97,34 @@ export const FlashcardsCardsStep: React.FC<FlashcardsCardsStepProps> = ({
       )}
 
       {value.mode === 'random' && (
-        <div>
-          <div className={ROW_CLASS}>
-            <label htmlFor="flashcards-cards-count" className={LABEL_CLASS}>
-              Number of cards
-            </label>
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <input
-                id="flashcards-cards-count"
-                {...tourAttr('flashcards-cards.count')}
-                type="number"
-                min={1}
-                max={Math.max(1, cardCount - 1)}
-                step={1}
-                value={value.count}
-                onChange={(event) => {
-                  const n = Number(event.target.value);
-                  if (Number.isFinite(n) && n > 0) {
-                    onChange({
-                      mode: 'random',
-                      count: clampRandomCount(n, cardCount),
-                    });
-                  }
-                }}
-                className="h-8 w-16 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
-              />
-              <span>of {cardCount}</span>
-            </div>
+        <StepRow
+          label="Number of cards"
+          htmlFor="flashcards-cards-count"
+          hint="Picked once when you assign. Every student gets the same cards."
+        >
+          <div className="flex items-center gap-2 text-sm text-slate-600">
+            <input
+              id="flashcards-cards-count"
+              {...tourAttr('flashcards-cards.count')}
+              type="number"
+              min={1}
+              max={Math.max(1, cardCount - 1)}
+              step={1}
+              value={value.count}
+              onChange={(event) => {
+                const n = Number(event.target.value);
+                if (Number.isFinite(n) && n > 0) {
+                  onChange({
+                    mode: 'random',
+                    count: clampRandomCount(n, cardCount),
+                  });
+                }
+              }}
+              className="h-8 w-16 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+            />
+            <span>of {cardCount}</span>
           </div>
-          <p className="text-xs text-slate-500">
-            Picked once when you assign. Every student gets the same cards.
-          </p>
-        </div>
+        </StepRow>
       )}
 
       {value.mode === 'pick' && (

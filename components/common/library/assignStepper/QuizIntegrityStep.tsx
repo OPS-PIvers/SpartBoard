@@ -58,7 +58,6 @@ export const FocusModeRows: React.FC<{
       {focus && (
         <StepSubRows>
           <StepToggleRow
-            sub
             label="Auto-submit after repeated tab switches"
             anchor={tourFieldAttr(
               'assign-rule.toggle',
@@ -73,7 +72,7 @@ export const FocusModeRows: React.FC<{
             }
           />
           {threshold !== 'off' && (
-            <StepRow sub label="Warnings before auto-submit">
+            <StepRow label="Warnings before auto-submit">
               <StepNumberField
                 value={threshold}
                 min={TAB_WARNING_THRESHOLD_MIN}
@@ -93,7 +92,6 @@ export const FocusModeRows: React.FC<{
           )}
           {tabAwayTimerOn && (
             <StepToggleRow
-              sub
               label="Auto-submit if away too long"
               anchor={tourFieldAttr(
                 'assign-rule.toggle',
@@ -127,7 +125,6 @@ export const FocusModeRows: React.FC<{
           )}
           {pageProtectionsOn && (
             <StepToggleRow
-              sub
               label="Require fullscreen"
               anchor={tourFieldAttr(
                 'assign-rule.toggle',
