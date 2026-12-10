@@ -343,6 +343,8 @@ export { groupReminderEmails } from './groupReminderEmails';
 export {
   markPlcAssessmentDirtyOnSession,
   markPlcAssessmentDirtyOnResponse,
+  markPlcAssessmentDirtyOnVideoSession,
+  markPlcAssessmentDirtyOnVideoResponse,
   markPlcAssessmentDirtyOnFlashcardSession,
   markPlcAssessmentDirtyOnFlashcardProgress,
   markPlcAssessmentDirtyOnFlashcardSet,

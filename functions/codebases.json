@@ -210,6 +210,8 @@
       "markPlcAssessmentDirtyOnFlashcardSet",
       "markPlcAssessmentDirtyOnResponse",
       "markPlcAssessmentDirtyOnSession",
+      "markPlcAssessmentDirtyOnVideoResponse",
+      "markPlcAssessmentDirtyOnVideoSession",
       "migratePlcs",
       "mirrorPlcIndex",
       "cascadePlcDeleteV1",

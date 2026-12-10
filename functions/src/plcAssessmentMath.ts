@@ -1,6 +1,7 @@
 // Pure math for the PLC pooled-assessment aggregate (docs/plans/shipped/PLC_ASSESSMENT_DATA.md §5.3).
 // Local mirrors of the root `types.ts` shapes; functions cannot import across the repo root.
 
+import { gradeVaPoints } from './videoActivityGrade';
 import {
   calcAnswerAccepted,
   calcModifiedNeedsAnswer,
@@ -90,6 +91,8 @@ export interface GroupQuestion {
   calcValues?: Record<string, number>;
   /** Set on a copy graded for an assignment using the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
+  /** Video activity question: graded with the video rules (accent-insensitive, own choose-all credit). */
+  video?: boolean;
 }
 
 function parseDok(raw: unknown): number | undefined {
@@ -518,7 +521,10 @@ export function parsePublicQuestion(raw: unknown): GroupQuestion | null {
     text: asString(r.text),
     type,
     points: asFiniteNumber(r.points) ?? 1,
-    choices: type === 'MC' || type === 'MA' ? asStringArray(r.choices) : [],
+    choices:
+      type === 'MC' || type === 'MA'
+        ? asStringArray(Array.isArray(r.choices) ? r.choices : r.options)
+        : [],
     correctAnswer: null,
     allowPartialCredit: false,
     rubricCriterionIds: [],
@@ -575,12 +581,14 @@ export function resolveGroupQuestions(
   synced: SyncedQuestions | null,
   publicQuestions: unknown[],
   questionSnapshot: unknown[] = [],
-  assignmentKeys: unknown[] = []
+  assignmentKeys: unknown[] = [],
+  kind: 'quiz' | 'video-activity' = 'quiz'
 ): GroupQuestion[] {
+  const va = kind === 'video-activity';
   const questions = new Map<string, GroupQuestion>();
   if (synced && Array.isArray(synced.questions)) {
     for (const raw of synced.questions) {
-      const parsed = parseSyncedQuestion(raw);
+      const parsed = parseSyncedQuestion(va ? vaQuestionRaw(raw) : raw);
       if (parsed) questions.set(parsed.id, parsed);
     }
   }
@@ -605,7 +613,7 @@ export function resolveGroupQuestions(
   }
   // A teacher-written assignment key stands in for a question the synced group does not key.
   for (const raw of assignmentKeys) {
-    const keyed = parseSyncedQuestion(raw);
+    const keyed = parseSyncedQuestion(va ? vaQuestionRaw(raw) : raw);
     const question = keyed ? questions.get(keyed.id) : undefined;
     if (keyed && question && question.correctAnswer === null) {
       if (keyed.correctAnswer === null) continue;
@@ -621,7 +629,22 @@ export function resolveGroupQuestions(
       });
     }
   }
-  return Array.from(questions.values());
+  const all = Array.from(questions.values());
+  return va
+    ? all.map((q) => ({
+        ...q,
+        video: true,
+        ...(q.type === 'SA' ? { type: 'free-response' } : {}),
+      }))
+    : all;
+}
+
+/** A VA question's accepted spellings live in `acceptableVariants`; the quiz parser reads `alternateAnswers`. */
+function vaQuestionRaw(raw: unknown): unknown {
+  if (!isRecord(raw) || raw.alternateAnswers !== undefined) return raw;
+  return Array.isArray(raw.acceptableVariants)
+    ? { ...raw, alternateAnswers: raw.acceptableVariants }
+    : raw;
 }
 
 export interface Alignment {
@@ -948,6 +971,24 @@ export function gradeGroupAnswer(
     };
   }
   const state: LocalGradeState = attempted ? 'scored' : 'not-attempted';
+  if (question.video) {
+    const graded = gradeVaPoints(
+      {
+        id: question.id,
+        type: question.type || 'MC',
+        correctAnswer: question.correctAnswer,
+        acceptableVariants: question.alternateAnswers,
+      },
+      studentAnswer,
+      question.allowPartialCredit
+    );
+    return {
+      isCorrect: graded.isCorrect,
+      pointsEarned: graded.fraction * max,
+      pointsMax: max,
+      state,
+    };
+  }
   const correct = normalizeAnswer(question.correctAnswer);
   const given = normalizeAnswer(studentAnswer);
   const partial = question.allowPartialCredit;
@@ -1367,7 +1408,10 @@ export function computeAssessmentAggregate(
       });
       // An ungraded answer leaves earned and possible until graded; nothing graded yet sits out.
       const gradable =
-        !unmapped && !total.noKey && !(total.awaiting && total.gradedMax === 0);
+        !unmapped &&
+        !total.noKey &&
+        !(total.awaiting && total.gradedMax === 0) &&
+        !(input.kind === 'video-activity' && servedSet.size === 0);
       const earned = total.earned;
       const max = total.gradedMax;
       const scoredGrades = new Map<string, LocalGrade>();

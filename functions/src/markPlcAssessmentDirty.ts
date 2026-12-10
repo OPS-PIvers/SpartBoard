@@ -1,4 +1,4 @@
-// Marks PLC assessments dirty when linked quiz or Flashcards check sessions or their submissions change (plan §5.1).
+// Marks PLC assessments dirty when linked quiz, video activity or Flashcards check sessions or their submissions change (plan §5.1).
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -12,7 +12,7 @@ import {
 type Firestore = admin.firestore.Firestore;
 
 export interface LinkedSession {
-  kind: 'quiz' | 'flashcard-check';
+  kind: 'quiz' | 'video-activity' | 'flashcard-check';
   plcId: string;
   syncGroupId: string;
   quizId: string;
@@ -55,6 +55,19 @@ export function parseLinkedSession(raw: unknown): LinkedSession | null {
     status: asString(r.status),
     scorePublishedAt:
       typeof r.scorePublishedAt === 'number' ? r.scorePublishedAt : null,
+  };
+}
+
+/** A video activity session's link fields; same pooling keys as a quiz session. */
+export function parseLinkedVideoSession(raw: unknown): LinkedSession | null {
+  const linked = parseLinkedSession(raw);
+  if (!linked) return null;
+  const r = raw as Record<string, unknown>;
+  return {
+    ...linked,
+    kind: 'video-activity',
+    quizId: asString(r.activityId),
+    quizTitle: asString(r.activityTitle) || asString(r.assignmentName),
   };
 }
 
@@ -227,14 +240,22 @@ interface Change {
   after: { exists: boolean; data: () => Record<string, unknown> | undefined };
 }
 
-function responseNeedsRecheck(change: Change): boolean {
+function responseNeedsRecheck(change: Change, video: boolean): boolean {
   if (!change.before.exists || !change.after.exists) return true;
   const b = change.before.data() ?? {};
   const a = change.after.data() ?? {};
-  if (b.status !== a.status || b.score !== a.score) return true;
+  // A video response counts once completedAt is set; a quiz response once its status is completed.
+  const done = video ? a.completedAt != null : a.status === 'completed';
+  if (
+    (video
+      ? (b.completedAt ?? null) !== (a.completedAt ?? null)
+      : b.status !== a.status) ||
+    b.score !== a.score
+  )
+    return true;
   // A completed response is counted, so a rescan, regrade or manual grade must reach the PLC too.
   return (
-    a.status === 'completed' &&
+    done &&
     (JSON.stringify(b.answers) !== JSON.stringify(a.answers) ||
       JSON.stringify(b.grading) !== JSON.stringify(a.grading) ||
       JSON.stringify(b.countedChoices) !== JSON.stringify(a.countedChoices))
@@ -245,15 +266,18 @@ function responseNeedsRecheck(change: Change): boolean {
 export async function handleResponseWrite(
   db: Firestore,
   sessionId: string,
-  change: Change | undefined
+  change: Change | undefined,
+  video = false
 ): Promise<void> {
-  if (!change || !responseNeedsRecheck(change)) return;
+  if (!change || !responseNeedsRecheck(change, video)) return;
   try {
     const sessionSnap = await db
-      .collection('quiz_sessions')
+      .collection(video ? 'video_activity_sessions' : 'quiz_sessions')
       .doc(sessionId)
       .get();
-    const session = parseLinkedSession(sessionSnap.data());
+    const session = (video ? parseLinkedVideoSession : parseLinkedSession)(
+      sessionSnap.data()
+    );
     if (!session) return;
     await markDirty(db, session.plcId, session.syncGroupId, session);
   } catch (err) {
@@ -446,6 +470,38 @@ export const markPlcAssessmentDirtyOnResponse = onDocumentWritten(
       admin.firestore(),
       event.params.sessionId,
       event.data
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnVideoSession = onDocumentWritten(
+  {
+    document: 'video_activity_sessions/{sessionId}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleSessionWrite(
+      admin.firestore(),
+      event.params.sessionId,
+      event.data,
+      parseLinkedVideoSession
+    );
+  }
+);
+
+export const markPlcAssessmentDirtyOnVideoResponse = onDocumentWritten(
+  {
+    document: 'video_activity_sessions/{sessionId}/responses/{responseKey}',
+    memory: '256MiB',
+    maxInstances: 10,
+  },
+  async (event) => {
+    await handleResponseWrite(
+      admin.firestore(),
+      event.params.sessionId,
+      event.data,
+      true
     );
   }
 );

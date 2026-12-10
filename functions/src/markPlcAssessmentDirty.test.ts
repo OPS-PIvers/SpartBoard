@@ -35,8 +35,11 @@ import {
   markPlcAssessmentDirtyOnFlashcardSet,
   markPlcAssessmentDirtyOnResponse,
   markPlcAssessmentDirtyOnSession,
+  markPlcAssessmentDirtyOnVideoResponse,
+  markPlcAssessmentDirtyOnVideoSession,
   parseLinkedFlashcardSession,
   parseLinkedSession,
+  parseLinkedVideoSession,
 } from './markPlcAssessmentDirty';
 import { makeStubFirestore, type StubData } from './testing/stubFirestore';
 import * as admin from './firebaseAdmin';
@@ -619,5 +622,81 @@ describe('Flashcards check triggers', () => {
       },
     });
     expect(stub.get('plcs/plc-1/assessments/set-origin')).toBeUndefined();
+  });
+});
+
+describe('video activity triggers', () => {
+  const onVideoSession =
+    markPlcAssessmentDirtyOnVideoSession as unknown as Handler;
+  const onVideoResponse =
+    markPlcAssessmentDirtyOnVideoResponse as unknown as Handler;
+  const videoSession: StubData = {
+    teacherUid: 'tA',
+    activityId: 'act-a',
+    activityTitle: 'Cell video',
+    status: 'active',
+    plcId: 'plc-1',
+    syncGroupId: 'grp-1',
+  };
+
+  it('parses the link fields with the activity id and title', () => {
+    expect(parseLinkedVideoSession({ plcId: 'p' })).toBeNull();
+    expect(parseLinkedVideoSession(videoSession)).toMatchObject({
+      kind: 'video-activity',
+      quizId: 'act-a',
+      quizTitle: 'Cell video',
+    });
+  });
+
+  it('creates a dirty video assessment when a linked session appears', async () => {
+    await onVideoSession(sessionEvent(null, videoSession));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')).toMatchObject({
+      kind: 'video-activity',
+      title: 'Cell video',
+      dirtyAt: NOW,
+    });
+    expect(stub.get('plcs/plc-1/assessments/grp-1')).not.toHaveProperty(
+      'sourceQuizId'
+    );
+    expect(recompute).toHaveBeenCalledWith(expect.anything(), 'plc-1', 'grp-1');
+  });
+
+  it('recomputes now when the session ends', async () => {
+    stub.store.set('plcs/plc-1/assessments/grp-1', {
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+    await onVideoSession(
+      sessionEvent(videoSession, { ...videoSession, status: 'ended' })
+    );
+    expect(recompute).toHaveBeenCalledWith(expect.anything(), 'plc-1', 'grp-1');
+  });
+
+  it('marks dirty when a video response gets a completedAt, not on a draft save', async () => {
+    stub.store.set('video_activity_sessions/sess-a', videoSession);
+    stub.store.set('plcs/plc-1/assessments/grp-1', {
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+    const draft = { completedAt: null, score: null, answers: [] };
+    await onVideoResponse(responseEvent(draft, { ...draft, answers: [{}] }));
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBeNull();
+    await onVideoResponse(
+      responseEvent(draft, { ...draft, completedAt: NOW - 1 })
+    );
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
+  });
+
+  it('marks dirty when a teacher grades a completed video response', async () => {
+    stub.store.set('video_activity_sessions/sess-a', videoSession);
+    stub.store.set('plcs/plc-1/assessments/grp-1', {
+      syncGroupId: 'grp-1',
+      dirtyAt: null,
+    });
+    const done = { completedAt: 5, score: 50, answers: [], grading: {} };
+    await onVideoResponse(
+      responseEvent(done, { ...done, grading: { v3: { pointsAwarded: 1 } } })
+    );
+    expect(stub.get('plcs/plc-1/assessments/grp-1')?.dirtyAt).toBe(NOW);
   });
 });

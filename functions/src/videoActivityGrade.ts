@@ -22,7 +22,7 @@ export interface VaPublicQuestion {
   imageDriveFileId?: string;
 }
 
-const normalize = (s: string): string =>
+export const normalize = (s: string): string =>
   s
     .trim()
     .toLowerCase()
@@ -80,6 +80,24 @@ export function gradeVaAnswer(
     );
   }
   return false;
+}
+
+/** Points for an auto-graded VA answer; choose-all partial credit is (right picks - wrong picks) / right, floored at 0. */
+export function gradeVaPoints(
+  q: VaKeyQuestion,
+  answer: string,
+  partialCredit: boolean
+): { isCorrect: boolean; fraction: number } {
+  const isCorrect = gradeVaAnswer(q, answer);
+  if (isCorrect || q.type !== 'MA' || !partialCredit) {
+    return { isCorrect, fraction: isCorrect ? 1 : 0 };
+  }
+  const key = new Set(splitKey(q.correctAnswer ?? ''));
+  if (key.size === 0) return { isCorrect, fraction: 0 };
+  const given = new Set(splitKey(answer));
+  const right = [...given].filter((g) => key.has(g)).length;
+  const raw = (right - (given.size - right)) / key.size;
+  return { isCorrect, fraction: Math.max(0, Math.min(1, raw)) };
 }
 
 function shuffled<T>(items: T[]): T[] {
