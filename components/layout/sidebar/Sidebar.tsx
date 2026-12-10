@@ -36,7 +36,7 @@ import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useDashboard } from '@/context/useDashboard';
 import { DevSyncFromProdButton } from './DevSyncFromProdButton';
-import { DevGradebookDemoButton } from './DevGradebookDemoButton';
+import { DevSampleDataButton } from './DevSampleDataButton';
 import { useAuth } from '@/context/useAuth';
 import { isOrgOnlyAdmin } from '@/utils/superAdmin';
 import {
@@ -1112,7 +1112,7 @@ export const Sidebar: React.FC = () => {
                     t('sidebar.header.lastUpdated', { date: buildDateLabel })}
                 </span>
                 <div className="flex items-center gap-3">
-                  <DevGradebookDemoButton />
+                  <DevSampleDataButton />
                   <DevSyncFromProdButton />
                 </div>
               </div>

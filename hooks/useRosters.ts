@@ -510,7 +510,7 @@ class MockRosterStore {
     id: string,
     name: string,
     students: Student[],
-    meta?: Partial<ClassRosterMeta>
+    meta?: Partial<Omit<ClassRoster, 'id' | 'name' | 'students'>>
   ): void {
     const withPins = assignPins(students);
     const newRoster: ClassRoster = {
@@ -725,6 +725,11 @@ export type RosterCreateMeta = Pick<
   | 'classlinkPeriods'
   | 'testClassId'
   | 'bellPeriod'
+>;
+
+/** Drive-file fields a new roster can start with (the dev sample data seeds teams and accommodations). */
+export type RosterCreateExtras = Partial<
+  Pick<RosterFileContent, 'groups' | 'defaultOverridesByStudentId'>
 >;
 
 // ─── Hook ──────────────────────────────────────────────────────────────────────
@@ -1082,16 +1087,26 @@ export const useRosters = (user: User | null) => {
   // ─── CRUD actions ─────────────────────────────────────────────────────────
 
   const addRoster = useCallback(
-    async (name: string, students: Student[] = [], meta?: RosterCreateMeta) => {
+    async (
+      name: string,
+      students: Student[] = [],
+      meta?: RosterCreateMeta,
+      extras?: RosterCreateExtras
+    ) => {
       if (!user) throw new Error('No user');
 
       if (isAuthBypass) {
         const id = 'mock-roster-id-' + Date.now();
-        mockRosterStore.addRoster(id, name, students, meta);
+        mockRosterStore.addRoster(id, name, students, { ...meta, ...extras });
         return id;
       }
 
       const withPins = assignPins(students);
+      const fileContent = pruneRosterFileContent({
+        students: withPins,
+        ...emptyRosterFileExtras(),
+        ...extras,
+      });
 
       // Write metadata-only to Firestore first to get the document ID.
       // ClassLink metadata (origin, classlinkClassId, etc.) is spread in here
@@ -1112,27 +1127,21 @@ export const useRosters = (user: User | null) => {
       // Upload students to Drive (if Drive is available)
       if (driveService && withPins.length > 0) {
         try {
-          const driveFileId = await uploadRosterFileToDrive(ref.id, {
-            students: withPins,
-            ...emptyRosterFileExtras(),
-          });
+          const driveFileId = await uploadRosterFileToDrive(
+            ref.id,
+            fileContent
+          );
           const rosterRef = doc(db, 'users', user.uid, 'rosters', ref.id);
           await viewAsDirectSave(rosterRef, ['driveFileId'], () =>
             updateDoc(rosterRef, { driveFileId })
           );
-          studentsCacheRef.current.set(ref.id, {
-            students: withPins,
-            ...emptyRosterFileExtras(),
-          });
+          studentsCacheRef.current.set(ref.id, fileContent);
         } catch (err) {
           console.error('Failed to upload roster students to Drive:', err);
           // Roster is still usable — Drive sync will retry next time
         }
       } else if (withPins.length > 0) {
-        studentsCacheRef.current.set(ref.id, {
-          students: withPins,
-          ...emptyRosterFileExtras(),
-        });
+        studentsCacheRef.current.set(ref.id, fileContent);
       }
 
       // Phase 3 — bridge PIN students into the SSO uid space by writing

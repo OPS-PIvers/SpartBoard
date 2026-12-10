@@ -16,6 +16,7 @@ import {
   TARGETS,
   demoEmail,
   tag,
+  type DemoAccommodation,
   type DemoAssignment,
   type DemoClass,
   type DemoMark,
@@ -536,6 +537,10 @@ export interface DemoClassInfo {
   slug: string;
   title: string;
   students: { firstName: string; lastName: string; email: string }[];
+  /** Student teams by member email. */
+  teams: { name: string; emails: string[] }[];
+  /** Standing accommodations by student email. */
+  accommodations: Record<string, DemoAccommodation>;
 }
 
 /** Test classes and flag rows; returns what the client needs to import the classes as rosters. */
@@ -566,6 +571,13 @@ export async function prepareGradebookDemo(
       lastName: n[1],
       email: demoEmail(n),
     })),
+    teams: cls.teams.map((t) => ({
+      name: t.name,
+      emails: t.members.map(demoEmail),
+    })),
+    accommodations: Object.fromEntries(
+      cls.accommodations.map(([n, a]) => [demoEmail(n), a])
+    ),
   }));
 }
 
