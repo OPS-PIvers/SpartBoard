@@ -40,6 +40,7 @@ import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PdfLibraryModalProps {
   onClose: () => void;
@@ -415,14 +416,12 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
               </button>
             </div>
           )}
-          <button
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
             {...tourAttr('admin.pdf-library.modal-close')}
             onClick={onClose}
-            className="p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
-            aria-label="Close"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       </div>
 
@@ -511,30 +510,32 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
 
                   {/* Actions */}
                   <div className="flex items-center gap-1 shrink-0">
-                    <button
+                    <IconButton
+                      icon={<Pencil className="w-4 h-4" />}
+                      label="Edit"
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.pdf-library.edit',
                         'admin',
                         pdf.id
                       )}
                       onClick={() => openEditor(pdf)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    <button
+                    />
+                    <IconButton
+                      icon={<Trash2 className="w-4 h-4" />}
+                      label="Delete"
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.pdf-library.delete',
                         'admin',
                         pdf.id
                       )}
                       onClick={() => handleDelete(pdf)}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
                 </div>
               ))}

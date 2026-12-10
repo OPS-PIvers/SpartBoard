@@ -29,6 +29,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 interface MaterialsConfigurationPanelProps {
   config: MaterialsGlobalConfig;
   onChange: (newConfig: MaterialsGlobalConfig) => void;
@@ -484,20 +485,18 @@ export const MaterialsConfigurationPanel: React.FC<
                       >
                         Edit
                       </Button>
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<Trash2 className="h-4 w-4" />}
+                        label={`Remove ${material.label}`}
+                        variant="danger-hover"
+                        shape="square"
                         onClick={() => removeCustomMaterial(material.id)}
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'materials',
                           `remove-${material.id}`
                         )}
-                        className="rounded-lg p-2 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                        aria-label={`Remove ${material.label}`}
-                        title={`Remove ${material.label}`}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      />
                     </div>
                   );
                 })}
