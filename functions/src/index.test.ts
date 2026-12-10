@@ -4078,6 +4078,8 @@ describe('index barrel — deployed export set', () => {
     // PLC analytics rollup + migration + discovery mirror
     'markPlcAssessmentDirtyOnSession',
     'markPlcAssessmentDirtyOnResponse',
+    'markPlcAssessmentDirtyOnVideoSession',
+    'markPlcAssessmentDirtyOnVideoResponse',
     'markPlcAssessmentDirtyOnFlashcardSession',
     'markPlcAssessmentDirtyOnFlashcardProgress',
     'markPlcAssessmentDirtyOnFlashcardSet',

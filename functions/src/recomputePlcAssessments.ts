@@ -437,13 +437,17 @@ export async function recomputeOnePlcAssessment(
     return;
   }
 
+  const isVideo = assessment.kind === 'video-activity';
   const [sessionsSnap, syncedSnap, plcSnap] = await Promise.all([
     db
-      .collection('quiz_sessions')
+      .collection(isVideo ? 'video_activity_sessions' : 'quiz_sessions')
       .where('plcId', '==', plcId)
       .where('syncGroupId', '==', syncGroupId)
       .get(),
-    db.collection('synced_quizzes').doc(syncGroupId).get(),
+    db
+      .collection(isVideo ? 'synced_video_activities' : 'synced_quizzes')
+      .doc(syncGroupId)
+      .get(),
     plcRef.get(),
   ]);
   const teacherNames = teacherNamesFromPlc(plcSnap.data());
@@ -458,12 +462,13 @@ export async function recomputeOnePlcAssessment(
     const teacherUid = asString(s.teacherUid);
     const assignmentId = asString(s.assignmentId) || sessionDoc.id;
     const assignmentOk = !!teacherUid && isSingleDocId(assignmentId);
+    const completedResponses = sessionDoc.ref.collection('responses');
     const [responsesSnap, assignmentSnap, keySnap] = await Promise.all([
-      sessionDoc.ref
-        .collection('responses')
-        .where('status', '==', 'completed')
-        .get(),
-      assignmentOk
+      // A video response has no status; its completedAt marks it finished.
+      isVideo
+        ? completedResponses.where('completedAt', '!=', null).get()
+        : completedResponses.where('status', '==', 'completed').get(),
+      assignmentOk && !isVideo
         ? db
             .collection('users')
             .doc(teacherUid)
@@ -471,16 +476,18 @@ export async function recomputeOnePlcAssessment(
             .doc(assignmentId)
             .get()
         : Promise.resolve(null),
-      assignmentOk
-        ? db
-            .collection('users')
-            .doc(teacherUid)
-            .collection('quiz_assignments')
-            .doc(assignmentId)
-            .collection('key')
-            .doc('answers')
-            .get()
-        : Promise.resolve(null),
+      isVideo
+        ? sessionDoc.ref.collection('key').doc('answers').get()
+        : assignmentOk
+          ? db
+              .collection('users')
+              .doc(teacherUid)
+              .collection('quiz_assignments')
+              .doc(assignmentId)
+              .collection('key')
+              .doc('answers')
+              .get()
+          : Promise.resolve(null),
     ]);
     const keyQuestions: unknown = keySnap?.data()?.questions;
     if (Array.isArray(keyQuestions)) {
@@ -517,7 +524,7 @@ export async function recomputeOnePlcAssessment(
         assignmentData?.overridesByStudentUid,
         s.sessionMode === 'student'
       ),
-      modifiedWording: s.sessionMode === 'student',
+      modifiedWording: !isVideo && s.sessionMode === 'student',
       servedLanguageByStudentUid: parseServedLanguageMap(
         assignmentData?.servedLanguageByStudentUid
       ),
@@ -529,6 +536,7 @@ export async function recomputeOnePlcAssessment(
     });
   }
 
+  const kind = isVideo ? 'video-activity' : 'quiz';
   const groupQuestions = resolveGroupQuestions(
     syncedSnap.exists &&
       syncedGroupEntitled(
@@ -540,9 +548,9 @@ export async function recomputeOnePlcAssessment(
       : null,
     sessions.flatMap((session) => session.publicQuestions),
     sessions.flatMap((session) => session.questionSnapshot ?? []),
-    assignmentKeys
+    assignmentKeys,
+    kind
   );
-  const kind = assessment.kind === 'video-activity' ? 'video-activity' : 'quiz';
   const payload = computeAssessmentAggregate({
     assessmentId,
     title: asString(assessment.title),
