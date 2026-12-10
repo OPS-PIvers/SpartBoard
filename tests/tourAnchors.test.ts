@@ -90,6 +90,9 @@ describe('tour anchor registry', () => {
 
   it('flags assign, share, publish and delete anchors as persists or destructive', () => {
     const OPENS_ONLY = new Set([
+      'library-shell.assigned-merge',
+      'assigned-merge.pick',
+      'assigned-merge.cancel',
       'analysis.filter-assignments',
       'analysis.filter-assignments-search',
       'analysis.filter-assignment',

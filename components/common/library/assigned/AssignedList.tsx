@@ -7,6 +7,7 @@ import {
   Inbox,
   Loader2,
   PowerOff,
+  Merge,
   Send,
   Trash2,
 } from 'lucide-react';
@@ -83,6 +84,8 @@ interface AssignedListProps<T extends AssignedListItem> {
     publish?: (items: T[]) => void | Promise<boolean>;
     /** Rows that can never publish (no scores); they are left out silently. */
     canPublish?: (item: T) => boolean;
+    /** Opens the merge dialog for these rows; resolves true once merged, false when cancelled. */
+    merge?: (items: T[]) => Promise<boolean>;
   };
 }
 
@@ -424,6 +427,19 @@ export function AssignedList<T extends AssignedListItem>({
                       'info'
                     );
                   return undefined;
+                },
+              },
+            ]
+          : []),
+        ...(bulk.merge && n >= 2
+          ? [
+              {
+                id: 'merge',
+                label: 'Merge',
+                icon: Merge,
+                run: async () => {
+                  const merged = await bulk.merge?.(selected);
+                  return merged === false ? false : undefined;
                 },
               },
             ]

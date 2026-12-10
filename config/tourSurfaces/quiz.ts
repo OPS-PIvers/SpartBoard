@@ -47,6 +47,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.archive-student-view':
         'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-settings': 'library-shell.archive-menu:quiz#row-1',
+      'library-shell.assigned-merge': 'library-shell.archive-menu:quiz#row-1',
       'quiz-library.archive-plc-results': [
         'library-shell.archive-menu:quiz#row-1',
         'quiz-library.archive-share-menu:quiz',

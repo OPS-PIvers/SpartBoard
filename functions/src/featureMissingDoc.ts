@@ -108,6 +108,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'assign-manual-close',
   'absent-blocks-assignment',
   'delete-attempt',
+  'merge-assignments',
   'student-pause',
   'grade-from-monitor',
   'grader-pop-out',

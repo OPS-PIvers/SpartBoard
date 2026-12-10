@@ -4020,6 +4020,7 @@ describe('index barrel — deployed export set', () => {
     'getMyQuizAttemptsV1',
     'getMyPreviousAnswersV1',
     'deleteQuizAttemptV1',
+    'mergeQuizAssignmentsV1',
     // Review self-paced game
     'checkQuizGameAnswerV1',
     // Bank-slot quiz draws
