@@ -3,8 +3,7 @@
 // self-edits leaving media and link previews as reviewed, narrowed synced admins,
 // and uploaders' delete and re-upload rights on posted media.
 //
-// The Storage emulator does not resolve firestore.get()/exists() (see
-// quizResponseMedia.test.ts), so the Storage cases pin denials only.
+// Storage firestore.get()/exists() read the emulator's own project, so this suite uses it.
 //
 // Requires the Firestore and Storage emulators. Invoke via:
 //   pnpm run test:rules
