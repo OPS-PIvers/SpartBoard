@@ -445,6 +445,41 @@ describe('refreshRubricForSession', () => {
     expect(points('a1')).toBe(5);
   });
 
+  it('rescores every response after three partly failed edits in a row', async () => {
+    seedSession('a1');
+    for (const id of ['s2', 's3', 's4'])
+      store.set(`quiz_sessions/a1/responses/${id}`, {
+        ...store.get('quiz_sessions/a1/responses/s1'),
+        studentUid: id,
+      });
+    const edit = (top: number, prev: number, failing: string[]) => {
+      failRefreshFor.clear();
+      for (const id of failing)
+        failRefreshFor.add(`quiz_sessions/a1/responses/${id}`);
+      return refreshRubricForSession({
+        sessionId: 'a1',
+        rubric: rubric(top),
+        before: rubric(prev),
+        quiz: edited(top),
+      });
+    };
+    await expect(edit(5, 2, ['s1'])).rejects.toThrow('offline');
+    await expect(edit(3, 5, ['s1', 's2'])).rejects.toThrow('offline');
+    await expect(edit(6, 3, ['s1', 's3'])).rejects.toThrow('offline');
+    await edit(4, 6, []);
+    for (const id of ['s1', 's2', 's3', 's4']) {
+      const r = store.get(`quiz_sessions/a1/responses/${id}`) as ReturnType<
+        typeof response
+      >;
+      expect(r.grading.w1.pointsAwarded).toBe(6);
+      expect(r.scorePoints).toMatchObject({ earned: 7, possible: 7 });
+    }
+    expect(points('a1')).toBe(6);
+    expect(
+      store.get('users/t1/quiz_assignments/a1')?.rubricRefreshAttempts
+    ).toEqual([]);
+  });
+
   it('puts a rescored response back when a partly failed edit is reverted', async () => {
     seedSession('a1');
     store.set('quiz_sessions/a1/responses/s2', {
