@@ -82,6 +82,8 @@ export interface GuidedLearningAssignOptions {
   audience?: AssignmentAudience;
   /** Each class's own due date by roster id. */
   dueAtByRosterId?: Record<string, number>;
+  /** The session exists; runs before the assignment record is written. */
+  onSessionCreated?: (sessionId: string) => void;
   /** The assignment record was written. */
   onAssigned?: () => void;
 }
@@ -139,6 +141,7 @@ export async function assignGuidedLearning(
     periodGate
   );
   const sessionId = url.split('/').pop() ?? '';
+  options?.onSessionCreated?.(sessionId);
   if (!sessionId) return { url, sessionId };
   try {
     await deps.createAssignment({

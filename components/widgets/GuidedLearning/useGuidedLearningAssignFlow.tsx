@@ -151,7 +151,7 @@ export function useGuidedLearningAssignFlow({
   ): Promise<string | null> => {
     const silent = options?.silent === true;
     try {
-      const { url, sessionId } = await assignGuidedLearning(
+      const { url } = await assignGuidedLearning(
         {
           uid: user?.uid ?? '',
           rosters,
@@ -170,10 +170,11 @@ export function useGuidedLearningAssignFlow({
           manualStart: options?.manualStart,
           audience: options?.audience,
           dueAtByRosterId: options?.dueAtByRosterId,
+          onSessionCreated: (sessionId) =>
+            onSessionCreated?.(originSetId, sessionId),
           onAssigned,
         }
       );
-      if (sessionId) onSessionCreated?.(originSetId, sessionId);
       // Persist the teacher's last-used roster selection per set.
       rememberRosters?.(originSetId, rosterIds);
       if (!silent) {
