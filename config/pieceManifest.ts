@@ -543,6 +543,16 @@ export const PIECE_MANIFEST = {
     },
     size: { w: 480, h: 64 },
   },
+  StudentNameList: {
+    label: 'Student names',
+    file: 'components/common/StudentNameList.tsx',
+    props: [{ name: 'names', label: 'Names', kind: 'list' }],
+    defaults: {
+      names:
+        'Aasheim, Alexander\nAlbers, Nicholas\nAllen, Elyn\nDarsow, Colton\nFlanagan, Thomas\nFox, Carter\nHaley, Ivy\nHallen, Jocie',
+    },
+    size: { w: 480, h: 96 },
+  },
   AnswerDistributionBars: {
     label: 'Answer bars',
     file: 'components/common/AnswerDistributionBars.tsx',
@@ -1250,7 +1260,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   LibraryShell: 'A whole library page layout.',
   LibraryToolbar: 'Library toolbar bound to the library selection.',
   OverrideEditorRow: 'Needs a quiz question to override.',
-  PickedNames: 'Reads the teacher rosters.',
   PickedStudentGroups: 'Reads the teacher rosters.',
   PublishInProgressDialog: 'A whole dialog.',
   PublishScoresModal: 'A whole dialog.',

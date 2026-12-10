@@ -102,7 +102,7 @@ export function AssignedSplit<T extends SplitItem>({
   const [query, setQuery] = useState('');
   const [pickedItem, setPickedItem] = useState<string | null>(null);
   const [pickedClass, setPickedClass] = useState<string | null>(null);
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useState(true);
 
   const ordered = useMemo(
     () =>

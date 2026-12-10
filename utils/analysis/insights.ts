@@ -29,6 +29,8 @@ export interface GradebookInsight {
   sessionId?: string;
   /** Students in the suggested reteach group. */
   reteachUids?: string[];
+  /** Their names, "Last, First", listed under the finding. */
+  reteachNames?: string[];
 }
 
 export const DROP_POINTS = 15;
@@ -47,12 +49,6 @@ export interface InsightInput {
   scale: ProficiencyScale;
   /** Only this student's insights, as the student view shows them. */
   onlyUid?: string;
-}
-
-function firstName(name: string): string {
-  const comma = name.indexOf(',');
-  if (comma >= 0) return name.slice(comma + 1).trim() || name;
-  return name.split(' ')[0] || name;
 }
 
 export function buildInsights(input: InsightInput): GradebookInsight[] {
@@ -133,10 +129,11 @@ export function buildInsights(input: InsightInput): GradebookInsight[] {
         id: `weak:${t.id}`,
         kind: 'weak-target',
         tone: 'warn',
-        text: `${targetName(t)}: ${Math.round(share * 100)}% of the class is ${bottom}. Reteach group: ${low.map((s) => firstName(s.name)).join(', ')}`,
+        text: `${targetName(t)}: ${Math.round(share * 100)}% of the class is ${bottom}.`,
         sensitive: true,
         targetId: t.id,
         reteachUids: low.map((s) => s.uid),
+        reteachNames: low.map((s) => s.name),
       });
     }
   }

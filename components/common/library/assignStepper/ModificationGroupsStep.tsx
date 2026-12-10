@@ -1,5 +1,6 @@
 // Modifications step body: groups of students, each with one set of shared rules.
 import { AccommodationLanguageSelect } from './AccommodationLanguageSelect';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import { Button } from '@/components/common/Button';
 import React, {
   useContext,
@@ -560,11 +561,7 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
                   }
                 />
               </ModificationRow>
-              {names.length > 0 && (
-                <p className="text-xs leading-relaxed text-slate-500">
-                  {names.join('; ')}
-                </p>
-              )}
+              <StudentNameList names={names} className="text-xs" />
               {unresolvableCount > 0 && (
                 <p className="pt-1 text-xs text-slate-500">
                   {t(
