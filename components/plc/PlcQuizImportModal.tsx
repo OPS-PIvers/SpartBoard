@@ -7,6 +7,7 @@ import { Modal } from '@/components/common/Modal';
 import { PlcImportModeOptions } from './PlcImportModeOptions';
 import type { SharedAssignmentImportMode } from '@/hooks/useQuizAssignments';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcQuizImportModalProps {
   /** Title of the PLC quiz being imported, displayed under the modal header. */
@@ -59,17 +60,18 @@ export const PlcQuizImportModal: React.FC<PlcQuizImportModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            {...tourAttr('plc-import.close')}
-            type="button"
-            onClick={onClose}
-            aria-label={t('plcDashboard.quizImportModal.close', {
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('plcDashboard.quizImportModal.close', {
               defaultValue: 'Close',
             })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
+            {...tourAttr('plc-import.close')}
+            onClick={onClose}
+          />
         </div>
       }
     >

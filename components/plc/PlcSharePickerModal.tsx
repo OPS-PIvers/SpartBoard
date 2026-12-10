@@ -26,6 +26,7 @@ import { SearchField } from '@/components/common/SearchField';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { WidgetType } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface PlcSharePickerItem {
   id: string;
@@ -130,18 +131,19 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            {...tourAttr('plc-share.close')}
-            type="button"
-            onClick={onClose}
-            disabled={!!busyId}
-            aria-label={t('plcDashboard.sharePicker.close', {
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('plcDashboard.sharePicker.close', {
               defaultValue: 'Close',
             })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-40"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
+            {...tourAttr('plc-share.close')}
+            onClick={onClose}
+            disabled={!!busyId}
+          />
         </div>
       }
     >

@@ -5,6 +5,7 @@ import { Modal } from '@/components/common/Modal';
 import { GlobalStyle } from '@/types';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PastePickerModalProps {
   subtitle?: string;
@@ -47,14 +48,14 @@ export const PastePickerModal: React.FC<PastePickerModalProps> = ({
             </p>
           )}
         </div>
-        <button
+        <IconButton
+          icon={<X className="w-4 h-4" />}
+          label="Close"
+          size="sm"
+          shape="square"
           onClick={onClose}
           {...tourAttr(closeTourId)}
-          className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-          aria-label="Close"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        />
       </div>
       {preview}
       <div className="px-6 pb-6 grid grid-cols-2 gap-3">{children}</div>
