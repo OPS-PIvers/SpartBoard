@@ -14,7 +14,6 @@ import {
   CalendarClock,
   Pause,
   Play,
-  HeartHandshake,
 } from 'lucide-react';
 import {
   QuizSession,
@@ -877,9 +876,8 @@ export const RosterList: React.FC<RosterListProps> = ({
         if (held && onStartHeld && s.studentUid) {
           const uid = s.studentUid;
           items.unshift({
-            label: 'Start',
-            icon: HeartHandshake,
-            description: 'Takes tests with Support staff',
+            label: 'Start now',
+            description: 'Student assesses with Support staff',
             closes: true,
             tour: tourTypeAttr('quiz-monitor.student-start', 'quiz'),
             onClick: () => onStartHeld(uid),

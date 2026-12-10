@@ -47,13 +47,13 @@ describe('RosterList student held for Start', () => {
     renderRow(true, onStartHeld);
     expect(screen.getByText('Not joined')).toBeInTheDocument();
     expect(
-      screen.queryByText('Takes tests with Support staff')
+      screen.queryByText('Student assesses with Support staff')
     ).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Actions for Casey Kid'));
     expect(
-      screen.getByText('Takes tests with Support staff')
+      screen.getByText('Student assesses with Support staff')
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('menuitem', { name: /Start/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Start now/ }));
     expect(onStartHeld).toHaveBeenCalledWith('uid-9');
   });
 
@@ -62,7 +62,7 @@ describe('RosterList student held for Start', () => {
     const menu = screen.queryByLabelText('Actions for Casey Kid');
     if (menu) fireEvent.click(menu);
     expect(
-      screen.queryByRole('menuitem', { name: /Start/ })
+      screen.queryByRole('menuitem', { name: /Start now/ })
     ).not.toBeInTheDocument();
   });
 });
