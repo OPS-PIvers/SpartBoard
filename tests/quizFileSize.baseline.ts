@@ -3,7 +3,8 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   // AB-461: +2 for the bulk publish confirm hook (import and call).
   // Folder link: +1 to hand the quiz copy link to the folder share (shareQuiz and the bank loader).
   // Passage tools: +1 to pass the quiz-passage-tools flag into Student View.
-  'components/widgets/QuizWidget/Widget.tsx': 5442,
+  // Grade from monitor: +6 to wire useGradeFromMonitor into the results and monitor views.
+  'components/widgets/QuizWidget/Widget.tsx': 5448,
 
   'components/widgets/QuizWidget/components/QuizManager.tsx': 4195,
 
