@@ -87,6 +87,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 export const PollSettings: React.FC<{
   widget: WidgetData;
   section?: 'all' | 'content' | 'behavior';
@@ -733,20 +734,21 @@ export const PollSettings: React.FC<{
                 {t('widgetSettings.poll.questions')}
               </SettingsLabel>
               {questions.length > 1 && (
-                <button
-                  onClick={() => void removeQuestion()}
-                  className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                  title={t('widgetSettings.poll.deleteQuestionNumber', {
+                <IconButton
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                  label={t('widgetSettings.poll.deleteQuestionNumber', {
                     count: editIndex + 1,
                   })}
+                  variant="danger-hover"
+                  size="sm"
+                  shape="square"
+                  onClick={() => void removeQuestion()}
                   {...tourAttr(
                     'widget-settings.poll.delete-question',
                     widget.id,
                     widget.type
                   )}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                />
               )}
             </div>
             {isLive && (
@@ -971,19 +973,19 @@ export const PollSettings: React.FC<{
                     >
                       <CircleCheck className="w-4 h-4" />
                     </button>
-                    <button
+                    <IconButton
+                      icon={<Trash2 className="w-3.5 h-3.5" />}
+                      label={t('widgetSettings.poll.removeOption')}
+                      variant="danger-hover"
+                      shape="square"
                       onClick={() => removeOption(idx)}
-                      className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title={t('widgetSettings.poll.removeOption')}
                       {...tourFieldAttr(
                         'widget-settings.poll.delete-option',
                         widget.type,
                         `option-${idx + 1}`
                       )}
                       data-tour-widget={widget.id}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                    />
                   </div>
                 ))}
               </div>

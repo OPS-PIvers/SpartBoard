@@ -14,6 +14,7 @@ import {
 import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 type Update = (updates: Partial<QuizQuestion>) => void;
 
@@ -184,8 +185,12 @@ export const FibDropdownEditor: React.FC<{
               >
                 <ChevronDown className="w-4 h-4" />
               </button>
-              <button
-                type="button"
+              <IconButton
+                icon={<X className="w-4 h-4" />}
+                label={`Remove choice ${j + 1}`}
+                variant="danger-hover"
+                size="sm"
+                shape="square"
                 onClick={() =>
                   write(
                     i,
@@ -193,16 +198,12 @@ export const FibDropdownEditor: React.FC<{
                     isRight(i, choice) ? '' : answers[i]
                   )
                 }
-                className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                aria-label={`Remove choice ${j + 1}`}
                 {...tourFieldAttr(
                   'quiz-editor.fib-choice-remove',
                   'quiz',
                   `${i + 1}.${j + 1}`
                 )}
-              >
-                <X className="w-4 h-4" />
-              </button>
+              />
             </div>
           ))}
           {choices.length < MAX_CHOICES && (
@@ -269,19 +270,19 @@ export const FibWordBankEditor: React.FC<{
               String(j + 1)
             )}
           />
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label={`Remove word ${j + 1}`}
+            variant="danger-hover"
+            size="sm"
+            shape="square"
             onClick={() => setWords(words.filter((_, k) => k !== j))}
-            className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-            aria-label={`Remove word ${j + 1}`}
             {...tourFieldAttr(
               'quiz-editor.word-bank-remove',
               'quiz',
               String(j + 1)
             )}
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
       ))}
       {words.length < MAX_WORDS && (

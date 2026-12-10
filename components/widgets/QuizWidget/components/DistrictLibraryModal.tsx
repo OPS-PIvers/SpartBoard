@@ -31,6 +31,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { SearchField } from '@/components/common/SearchField';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 /** Each distinct source credited in an item's question notes, with how many questions it covers. */
 function itemSources(
   item: Pick<DistrictLibraryItem, 'questionNotes'>
@@ -179,8 +180,12 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
               {item.kind === 'quiz' ? 'In your library' : 'In your banks'}
             </span>
             {item.kind === 'bank' && (
-              <button
-                type="button"
+              <IconButton
+                icon={<X className="w-4 h-4" aria-hidden />}
+                label={`Remove ${item.title} from your banks`}
+                variant="muted"
+                size="xs"
+                shape="rounded"
                 disabled={busy}
                 onClick={() => run(item.id, () => onRemoveBank(item))}
                 {...tourFieldAttr(
@@ -189,11 +194,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
                   item.id
                 )}
                 title="Remove from your banks"
-                aria-label={`Remove ${item.title} from your banks`}
-                className="touch-target-expand relative rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
-              >
-                <X className="w-4 h-4" aria-hidden />
-              </button>
+              />
             )}
           </div>
         ) : (

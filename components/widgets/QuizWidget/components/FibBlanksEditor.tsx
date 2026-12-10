@@ -7,6 +7,7 @@ import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { RenderAnswerInput } from './answerInput';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 type BlankFields = Pick<QuizQuestion, 'correctAnswer' | 'blankAlternates'>;
 
@@ -129,24 +130,24 @@ export const FibBlanksEditor: React.FC<{
                   }
                 />
               )}
-              <button
-                type="button"
+              <IconButton
+                icon={<X className="w-4 h-4" />}
+                label={`Remove blank ${i + 1} also accept ${j + 1}`}
+                variant="danger-hover"
+                size="sm"
+                shape="square"
                 onClick={() =>
                   setAlternates(
                     i,
                     alternates[i].filter((_, k) => k !== j)
                   )
                 }
-                className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                aria-label={`Remove blank ${i + 1} also accept ${j + 1}`}
                 {...tourFieldAttr(
                   'quiz-editor.fib-alternate-remove',
                   'quiz',
                   `${i + 1}.${j + 1}`
                 )}
-              >
-                <X className="w-4 h-4" />
-              </button>
+              />
             </div>
           ))}
           {alternates[i].length < MAX_ALTERNATES && (
