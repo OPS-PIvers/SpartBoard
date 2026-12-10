@@ -1,5 +1,6 @@
 import {
   collection,
+  deleteField,
   doc,
   FieldPath,
   getDoc,
@@ -281,14 +282,95 @@ export async function attachRubricToSession(opts: {
   });
 }
 
-/** Whether the session exists, and its first served question whose main rubric is this one. */
+/** Teacher-only assignment field: per rubric id, what earlier unfinished rescores were attempted against. */
+const ATTEMPTS_FIELD = 'rubricRefreshAttempts';
+const MAX_ATTEMPTS = 10;
+
+/** Keeps only what rescoring reads: level points, total and scale. */
+const compactRubric = (r: Rubric): Rubric => ({
+  id: r.id,
+  title: '',
+  createdAt: 0,
+  updatedAt: 0,
+  ...(r.totalPoints !== undefined ? { totalPoints: r.totalPoints } : {}),
+  ...(r.scale !== undefined ? { scale: r.scale } : {}),
+  criteria: r.criteria.map((c) => ({
+    id: c.id,
+    name: '',
+    ...(c.guide ? { guide: { examples: [] } } : {}),
+    levels: c.levels.map((l) => ({ id: l.id, label: '', points: l.points })),
+  })),
+});
+
+const attemptsOf = (data: Record<string, unknown> | undefined, id: string) =>
+  (data?.[ATTEMPTS_FIELD] as Record<string, Rubric[]> | undefined)?.[id] ?? [];
+
+const assignmentRefFor = (session: QuizSession, sessionId: string) =>
+  doc(
+    db,
+    'users',
+    session.teacherUid,
+    QUIZ_ASSIGNMENTS_COLLECTION,
+    session.assignmentId ?? sessionId
+  );
+
+/** Records this edit as attempted before rescoring, so a later edit of the same rubric can still find responses it left behind. */
+async function recordRubricAttempt(
+  sessionId: string,
+  rubric: Rubric
+): Promise<void> {
+  const session = (
+    await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, sessionId))
+  ).data() as QuizSession | undefined;
+  if (!session) return;
+  const ref = assignmentRefFor(session, sessionId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const kept = attemptsOf(snap.data(), rubric.id);
+    if (kept.some((r) => !rubricPointsChanged(r, rubric))) return;
+    tx.update(
+      ref,
+      new FieldPath(ATTEMPTS_FIELD, rubric.id),
+      [...kept, compactRubric(rubric)].slice(-MAX_ATTEMPTS)
+    );
+  });
+}
+
+/** Forgets this rubric's recorded attempts once every response and the served questions are current. */
+async function clearRubricAttempts(
+  sessionId: string,
+  rubricId: string
+): Promise<void> {
+  const session = (
+    await getDoc(doc(db, QUIZ_SESSIONS_COLLECTION, sessionId))
+  ).data() as QuizSession | undefined;
+  if (!session) return;
+  const ref = assignmentRefFor(session, sessionId);
+  await runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    if (attemptsOf(snap.data(), rubricId).length)
+      tx.update(ref, new FieldPath(ATTEMPTS_FIELD, rubricId), deleteField());
+  });
+}
+
+/** Whether the session exists, its first served question whose main rubric is this one, and the rubrics earlier runs attempted. */
 async function readServedRubric(
   sessionId: string,
   rubric: Rubric
-): Promise<{ exists: boolean; question?: QuizPublicQuestion }> {
+): Promise<{
+  exists: boolean;
+  question?: QuizPublicQuestion;
+  attempted: Rubric[];
+}> {
   const sessionRef = doc(db, QUIZ_SESSIONS_COLLECTION, sessionId);
   const session = (await getDoc(sessionRef)).data() as QuizSession | undefined;
-  if (!session) return { exists: false };
+  if (!session) return { exists: false, attempted: [] };
+  const attempted = attemptsOf(
+    (await getDoc(assignmentRefFor(session, sessionId))).data(),
+    rubric.id
+  );
   const served =
     session.questionsInContent === true
       ? ((
@@ -300,6 +382,7 @@ async function readServedRubric(
   return {
     exists: true,
     question: served?.find((q) => sameRubric(q.rubricSnapshot, rubric)),
+    attempted,
   };
 }
 
@@ -400,18 +483,21 @@ async function servedRubricState(
   rescore: boolean;
   before: Rubric[];
 }> {
-  const { exists, question: served } = await readServedRubric(
-    sessionId,
-    rubric
-  );
+  const {
+    exists,
+    question: served,
+    attempted,
+  } = await readServedRubric(sessionId, rubric);
   const quizChanged = rubricPointsChanged(fallbackBefore, rubric);
+  // An unfinished earlier run left responses on its own points, so it must be repaired.
+  const pending = attempted.length > 0;
   // What students were graded against wins over the loaded quiz, which may already hold the edit.
   if (!served?.rubricSnapshot)
     return {
       exists,
       stale: quizChanged,
-      rescore: quizChanged,
-      before: [fallbackBefore],
+      rescore: quizChanged || pending,
+      before: [fallbackBefore, ...attempted],
     };
   const stale =
     served.points !== rubricTotalPoints(rubric) ||
@@ -420,9 +506,9 @@ async function servedRubricState(
     exists,
     stale,
     // Reverting a partly failed edit: served points already match, but rescored responses do not.
-    rescore: stale || quizChanged,
-    // A response rescored by an earlier edit that partly failed holds the quiz's previous points.
-    before: [served.rubricSnapshot, fallbackBefore],
+    rescore: stale || quizChanged || pending,
+    // A response rescored by an earlier edit that partly failed holds that edit's points.
+    before: [served.rubricSnapshot, fallbackBefore, ...attempted],
   };
 }
 
@@ -440,8 +526,10 @@ export async function refreshRubricForSession(opts: {
     opts.before
   );
   if (!rescore) return;
+  await recordRubricAttempt(opts.sessionId, opts.rubric);
   await rescoreSessionResponses({ ...opts, before });
   if (stale) await refreshAssignmentRubric(opts);
+  await clearRubricAttempts(opts.sessionId, opts.rubric.id);
 }
 
 /** Reads and rewrites an assignment's frozen Drive copy. */
