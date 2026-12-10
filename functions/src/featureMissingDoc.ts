@@ -107,6 +107,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'assign-manual-close',
   'absent-blocks-assignment',
   'delete-attempt',
+  'student-pause',
   'modification-levels',
   'checklist-face-edit',
   'support-staff',

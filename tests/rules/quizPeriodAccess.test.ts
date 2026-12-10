@@ -267,6 +267,103 @@ describe('global pause (every session)', () => {
   });
 });
 
+describe('one student paused (supportRun.pausedAt)', () => {
+  const S = 'one-paused';
+  const resp = (uid = STUDENT_UID) =>
+    doc(asStudent(uid), `quiz_sessions/${S}/responses/${uid}`);
+  const seedPaused = (pausedAt: number | null) =>
+    seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      status: 'in-progress',
+      ...(pausedAt === null ? {} : { supportRun: { extraMs: 0, pausedAt } }),
+    });
+
+  beforeEach(async () => {
+    await seedSession(S, { status: 'active' });
+    await seedPaused(Date.now() - 60_000);
+    await seedResponse(S, OTHER_UID, {
+      studentUid: OTHER_UID,
+      status: 'in-progress',
+    });
+  });
+
+  it('refuses the paused student an answer write or finishing', async () => {
+    await assertFails(
+      updateDoc(resp(), { answers: [answer], status: 'in-progress' })
+    );
+    await assertFails(
+      updateDoc(resp(), {
+        status: 'completed',
+        submittedAt: 5,
+        completedAttempts: increment(1),
+      })
+    );
+  });
+
+  it('keeps answering for a classmate who is not paused', async () => {
+    await assertSucceeds(
+      updateDoc(resp(OTHER_UID), { answers: [answer], status: 'in-progress' })
+    );
+  });
+
+  it('keeps an answer flush landing just after the pause', async () => {
+    await seedPaused(Date.now() - 2_000);
+    await assertSucceeds(
+      updateDoc(resp(), { answers: [answer], status: 'in-progress' })
+    );
+  });
+
+  it('still takes tab and hand writes while paused', async () => {
+    await assertSucceeds(
+      updateDoc(resp(), { tabSwitchWarnings: increment(1) })
+    );
+  });
+
+  it('lets the paused student read their own response and the session', async () => {
+    await assertSucceeds(getDoc(resp()));
+    await assertSucceeds(getDoc(doc(asStudent(), `quiz_sessions/${S}`)));
+  });
+
+  it('refuses the student clearing their own pause', async () => {
+    await assertFails(updateDoc(resp(), { supportRun: { extraMs: 0 } }));
+  });
+
+  it('lets the teacher pause, read and resume the student', async () => {
+    await seedPaused(null);
+    const teacherResp = doc(
+      asTeacher(),
+      `quiz_sessions/${S}/responses/${STUDENT_UID}`
+    );
+    await assertSucceeds(
+      updateDoc(teacherResp, { supportRun: { extraMs: 0, pausedAt: 5 } })
+    );
+    await assertSucceeds(getDoc(teacherResp));
+    await assertSucceeds(
+      updateDoc(teacherResp, { supportRun: { extraMs: 10 } })
+    );
+  });
+
+  it('refuses a classmate reading or pausing the student', async () => {
+    const other = doc(
+      asStudent(OTHER_UID),
+      `quiz_sessions/${S}/responses/${STUDENT_UID}`
+    );
+    await assertFails(getDoc(other));
+    await assertFails(updateDoc(other, { supportRun: { pausedAt: 5 } }));
+  });
+
+  it('takes answer writes once resumed', async () => {
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      status: 'in-progress',
+      supportRun: { extraMs: 1000 },
+    });
+    await assertSucceeds(
+      updateDoc(resp(), { answers: [answer], status: 'in-progress' })
+    );
+  });
+});
+
 describe('joining a session with no period access', () => {
   const S = 'no-pa-join';
   const respRef = (db: ReturnType<typeof asStudent>, key: string) =>

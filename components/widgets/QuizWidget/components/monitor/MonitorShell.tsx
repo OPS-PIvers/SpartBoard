@@ -57,6 +57,8 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { logError } from '@/utils/logError';
 import { attemptLabel } from './deleteAttemptMenu';
 import { deleteQuizAttempt } from '@/utils/deleteQuizAttempt';
+import { setQuizStudentPaused } from '@/utils/quizStudentPause';
+import { getServerNow } from '@/utils/serverTime';
 import { ReopenStudentsDialog } from '../ReopenStudentsDialog';
 import { buildReopenOptions } from './reopenOptions';
 import {
@@ -145,7 +147,10 @@ import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { isReviewGame } from '@/utils/quizWidgetKind';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { convertQuizToPerClass } from '@/hooks/quizAssignments/perClassConversion';
-import { canConvertToPerClass } from '@/utils/perClassConversion';
+import {
+  canConvertToPerClass,
+  studentCanEnterAnyGate,
+} from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 
 /** The attempt to delete or the one to bring back is not saved. */
@@ -178,6 +183,8 @@ export interface QuizLiveMonitorProps {
   onReopenStudent?: (responseKey: string) => Promise<void>;
   /** Overrides the server delete of one attempt, e.g. in a dev harness. */
   onDeleteAttempt?: (responseKey: string, attempt: number) => Promise<void>;
+  /** Overrides the one-student Pause and Resume write, e.g. in a dev harness. */
+  onPauseStudent?: (responseKey: string, paused: boolean) => Promise<void>;
   /** Turn in a student's saved answers by response-doc key. */
   onSubmitForStudent?: (responseKey: string) => Promise<void>;
   /** Hands a claimed scanned row back to its PIN so another device can join. */
@@ -296,6 +303,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     onUnlockStudent,
     onReopenStudent,
     onDeleteAttempt,
+    onPauseStudent,
     onSubmitForStudent,
     onReleasePaperRow,
     onUnlockResultsForStudent,
@@ -1222,6 +1230,42 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onSubmitForStudent, showConfirm, addToast]
   );
 
+  // Pause or Resume one student; Resume also lets them in when their class is closed.
+  const studentPauseOn =
+    session.status !== 'ended' &&
+    !outward.locked &&
+    (!!onPauseStudent ||
+      (isOwner && authContext?.canAccessFeature?.('student-pause') === true));
+  const canLetInOnResume = perPeriod || canSetTime;
+  const handlePauseStudent = async (key: string, paused: boolean) => {
+    try {
+      await (onPauseStudent
+        ? onPauseStudent(key, paused)
+        : setQuizStudentPaused(session.id, key, paused));
+    } catch (err) {
+      logError('QuizLiveMonitor.pauseStudent', err);
+      addToast(
+        paused
+          ? 'Could not pause the student. Try again.'
+          : 'Could not resume the student. Try again.',
+        'error'
+      );
+      return;
+    }
+    if (paused || !canLetInOnResume) return;
+    const r = data.allNames.find((n) => n.key === key)?.response;
+    if (
+      r?.studentUid &&
+      !studentCanEnterAnyGate(
+        session,
+        r.classId ? [r.classId] : [],
+        r.studentUid,
+        getServerNow()
+      )
+    )
+      await runPeriod(() => periodActions.letIn(r.studentUid));
+  };
+
   const handleReleasePaperRow = useCallback(
     async (key: string) => {
       const ok = await showConfirm(
@@ -1736,6 +1780,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 onSetTime={
                   canSetTime
                     ? (uid, name) => setTimeFor({ uid, name })
+                    : undefined
+                }
+                onPauseStudent={
+                  studentPauseOn
+                    ? (key, paused) => void handlePauseStudent(key, paused)
                     : undefined
                 }
                 heldForStart={heldForStart}
