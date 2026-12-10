@@ -19,6 +19,7 @@ import {
   type ClassLinkStudent,
 } from './classlinkShared';
 import { isRevokedMemberStatus } from './authz';
+import { testMemberName } from './testClassNames';
 
 /** Bounds — keep one call's fan-out inside a predictable cost envelope. */
 export const MAX_TARGET_REFS = 250;
@@ -323,11 +324,10 @@ export async function loadTestClassMembership(
         addClass(allClasses, `test:${lower}`, testClassIds[i]);
         if (!out.has(lower)) {
           out.set(lower, testClassIds[i]);
-          // Display name = email local-part, matching the roster import dialog.
-          names?.set(`test:${lower}`, {
-            givenName: lower.split('@')[0] || lower,
-            familyName: '',
-          });
+          names?.set(
+            `test:${lower}`,
+            testMemberName(snap.get('memberNames'), lower)
+          );
         }
       }
     }

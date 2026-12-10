@@ -555,6 +555,12 @@ export async function prepareGradebookDemo(
       title: cls.title,
       subject: 'Science',
       memberEmails: [...cls.names.map(demoEmail), MOCK_STUDENT_EMAIL],
+      memberNames: Object.fromEntries(
+        [...cls.names, MOCK_STUDENT_NAME].map((n) => [
+          n === MOCK_STUDENT_NAME ? MOCK_STUDENT_EMAIL : demoEmail(n),
+          { givenName: n[0], familyName: n[1] },
+        ])
+      ),
       createdAt: now,
       createdBy: teacherEmail,
     });
