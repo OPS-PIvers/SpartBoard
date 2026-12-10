@@ -201,6 +201,72 @@ describe('planWork', () => {
     }
   });
 
+  it('writes Writing drafts and submitted copies, grading most past pieces', () => {
+    const essay = [
+      {
+        id: 'piece',
+        type: 'free-response',
+        correctAnswer: '',
+        incorrectAnswers: [],
+        points: 10,
+      },
+    ];
+    const past = planWork({
+      kind: 'writing',
+      sessionId: 'w1',
+      session: { status: 'ended', dueAt: NOW - DAY },
+      key: essay,
+      students,
+      teacherUid: 't1',
+      now: NOW,
+    });
+    const returned = past.filter((w) => w.data.status === 'returned');
+    expect(returned.length).toBeGreaterThan(0);
+    for (const w of returned) {
+      const grade = w.data.grade as {
+        pointsAwarded: number;
+        maxPoints: number;
+      };
+      expect(grade.maxPoints).toBe(10);
+      expect(grade.pointsAwarded).toBeLessThanOrEqual(10);
+      expect(w.children?.['drafts/1']).toMatchObject({ grade });
+    }
+    const live = planWork({
+      kind: 'writing',
+      sessionId: 'w2',
+      session: { status: 'active', dueAt: NOW + DAY },
+      key: essay,
+      students,
+      teacherUid: 't1',
+      now: NOW,
+    });
+    for (const w of live)
+      expect(w.data.status).toBe(
+        w.state === 'progress' ? 'draft' : 'turned-in'
+      );
+  });
+
+  it('writes one approved Activity Wall post per posting student, named when the wall shows names', () => {
+    const work = planWork({
+      kind: 'activity-wall',
+      sessionId: 'aw1',
+      session: { activityId: 'wall-1', showNames: true },
+      key: [],
+      students: students.map((s) => ({ ...s, name: 'Ana Diaz' })),
+      teacherUid: 't1',
+      now: NOW,
+    });
+    expect(work.length).toBeGreaterThan(0);
+    for (const w of work) {
+      expect(w.data).toMatchObject({
+        activityId: 'wall-1',
+        authorUid: w.uid,
+        participantLabel: 'Ana Diaz',
+        status: 'approved',
+      });
+    }
+  });
+
   it('is the same every run', () => {
     expect(pickState('live', 'uid-3', 's1')).toBe(
       pickState('live', 'uid-3', 's1')

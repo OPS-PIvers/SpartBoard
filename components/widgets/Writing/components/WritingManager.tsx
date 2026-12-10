@@ -16,16 +16,12 @@ import {
   SquarePen,
   Trash2,
 } from 'lucide-react';
-import { httpsCallable } from 'firebase/functions';
 import type {
-  StudentOverride,
-  StudentTargetRef,
   WidgetData,
   WritingAssignmentDefinition,
   WritingAssignmentRecord,
   WritingConfig,
 } from '@/types';
-import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import {
@@ -34,9 +30,6 @@ import {
 } from '@/hooks/useWritingAssignmentLibrary';
 import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
-import { buildMixedTargetsPayload } from '@/utils/assignTargets';
-import { payloadRequiresCall } from '@/utils/studentTargetRef';
-import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import type { WritingAssignSubmission } from '@/utils/writingAssign';
 import {
   BulkActionBar,
@@ -73,7 +66,7 @@ import {
 } from '@/utils/writingAssignments';
 import { WritingEditorModal } from './WritingEditorModal';
 import { WritingAssignStepper } from './WritingAssignStepper';
-import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
+import { submitWritingAssignment } from '../writingAssignSubmit';
 import { openInputsFor } from '@/utils/openAssignmentClasses';
 import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
@@ -126,28 +119,6 @@ const plural = (n: number): string =>
 
 const TAB_LABELS = { archive: 'Completed' };
 const ASSIGNED_NOUN = { one: 'assignment', other: 'assignments' };
-
-// Mirrors functions/src/studentAssignmentTargets.ts input/result shapes.
-interface SetAssignmentTargetsCallableInput {
-  assignmentId: string;
-  kind: 'writing';
-  sessionId: string;
-  add: StudentTargetRef[];
-  remove: StudentTargetRef[];
-  overridesBySourcedId: Record<string, StudentOverride | null>;
-  excludedTargets?: StudentTargetRef[];
-  window: {
-    openAt?: number | null;
-    closeAt?: number | null;
-    dueAt?: number | null;
-  };
-  targetMode?: 'class' | 'students';
-  studentTargetClassIds?: string[];
-}
-interface SetAssignmentTargetsCallableResult {
-  skipped?: { ref: StudentTargetRef; reason: string }[];
-  skippedExclusions?: { ref: StudentTargetRef; reason: string }[];
-}
 
 export interface WritingLibrarySources {
   library: UseWritingAssignmentLibraryResult;
@@ -360,52 +331,25 @@ export const WritingManager: React.FC<
 
   const performAssign = async ({
     input,
+    rosterIds,
     expandedTargeting,
     studentTargetClassIds,
   }: WritingAssignSubmission): Promise<boolean> => {
     let sessionId: string;
     try {
-      sessionId = await sessions.assign(input);
+      sessionId = await submitWritingAssignment(
+        {
+          uid: user?.uid,
+          assign: sessions.assign,
+          saveStandards: canAccessFeature('analysis'),
+          targets: byId.get(input.itemId)?.targets,
+          addToast,
+        },
+        { input, rosterIds, expandedTargeting, studentTargetClassIds }
+      );
     } catch {
       addToast('That writing assignment could not be assigned.', 'error');
       return false;
-    }
-    if (canAccessFeature('analysis'))
-      saveAssignedStandards(
-        user?.uid,
-        'writing',
-        sessionId,
-        byId.get(input.itemId)?.targets,
-        (m) => addToast(m, 'error')
-      );
-    const payload = buildMixedTargetsPayload(undefined, {
-      targeting: expandedTargeting,
-      studentTargetClassIds,
-    });
-    if (payloadRequiresCall(payload)) {
-      try {
-        const res = await httpsCallable<
-          SetAssignmentTargetsCallableInput,
-          SetAssignmentTargetsCallableResult
-        >(
-          functions,
-          'setAssignmentTargetsV1'
-        )({ assignmentId: sessionId, kind: 'writing', sessionId, ...payload });
-        const skipped = res.data.skipped?.length ?? 0;
-        if (skipped > 0)
-          addToast(
-            skippedTargetsToastMessage(
-              skipped,
-              res.data.skippedExclusions?.length ?? 0
-            ),
-            'error'
-          );
-      } catch {
-        addToast(
-          'Could not apply individual targeting. Try editing the assignment again.',
-          'error'
-        );
-      }
     }
     setAssigningId(null);
     // D17: the new row sits on top of Assigned until a class opens.

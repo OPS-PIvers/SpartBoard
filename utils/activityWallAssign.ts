@@ -183,6 +183,34 @@ export async function saveWallAssign(
   await batch.commit();
 }
 
+/** One Assign: the wall with its rules, any per-class walls and the assignment rows. */
+export async function assignWall(args: {
+  uid: string;
+  entry: ActivityWallLibraryEntry;
+  mode: ActivityWallAssignMode;
+  picked: readonly ClassRoster[];
+  existing: readonly ActivityWallAssignment[];
+  saveEntry: (entry: ActivityWallLibraryEntry) => Promise<void>;
+  writeMirror: (entry: ActivityWallLibraryEntry) => Promise<void>;
+}): Promise<WallAssignPlan> {
+  const { uid, entry, saveEntry, writeMirror } = args;
+  const plan = planWallAssign({
+    uid,
+    entry,
+    mode: args.mode,
+    picked: args.picked,
+    existing: args.existing,
+    now: Date.now(),
+  });
+  // A wall for each class still keeps the rules on the wall itself.
+  if (!plan.entry) {
+    await saveEntry(entry);
+    await writeMirror(entry);
+  }
+  await saveWallAssign(uid, entry, plan, saveEntry, writeMirror);
+  return plan;
+}
+
 /** Adds classes to an open shared wall assignment, as Assign's "Add to assignment" does. */
 export async function addClassesToSharedWall(
   uid: string,

@@ -5,9 +5,11 @@ import {
   openFlashcardChecks,
   openQuizAssignments,
   sampleTargeting,
+  toActivityWall,
   toFlashcardSet,
   toGuidedLearningSet,
   toMiniApp,
+  toWritingAssignment,
   toQuizData,
   toVideoActivityData,
   type SampleClass,
@@ -267,5 +269,67 @@ describe('toMiniApp', () => {
     expect(app.collectsResults).toBe(true);
     expect(app.manifest?.questions.map((q) => q.id)).toEqual(['a17-q1']);
     expect(key.questions['a17-q1']).toEqual({ correct: 'Cork' });
+  });
+});
+
+describe('toWritingAssignment', () => {
+  it('uses the written question as the prompt and its points as the grade', () => {
+    const w = toWritingAssignment(
+      {
+        key: 'a19',
+        kind: 'writing',
+        title: 'Lab Report',
+        questions: [
+          {
+            id: 'a19-fr',
+            type: 'free-response',
+            text: 'Write a lab report.',
+            correctAnswer: '',
+            incorrectAnswers: [],
+            points: 10,
+            targets: [],
+          },
+        ],
+        attemptLimit: 1,
+        dueAt: 0,
+      },
+      'w-1',
+      0
+    );
+    expect(w.prompt).toBe('Write a lab report.');
+    expect(w.grading).toEqual({ mode: 'points', points: 10 });
+  });
+});
+
+describe('toActivityWall', () => {
+  it('makes a named text wall with the written question as its prompt', () => {
+    const wall = toActivityWall(
+      {
+        key: 'a21',
+        kind: 'activity-wall',
+        title: 'Density',
+        questions: [
+          {
+            id: 'a21-fr',
+            type: 'free-response',
+            text: 'Post one place.',
+            correctAnswer: '',
+            incorrectAnswers: [],
+            points: 1,
+            targets: [],
+          },
+        ],
+        attemptLimit: 1,
+        dueAt: 0,
+      },
+      'wall-1',
+      0
+    );
+    expect(wall).toMatchObject({
+      id: 'wall-1',
+      title: 'Density',
+      prompt: 'Post one place.',
+      showNames: true,
+    });
   });
 });

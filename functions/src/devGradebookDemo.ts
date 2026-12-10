@@ -32,6 +32,7 @@ import {
 } from './devGradebookDemo/studentWork';
 import { SESSION_COLLECTION, recomputeSession } from './gradebook/gradeIndex';
 import { computeAssignmentPseudonym } from './assignmentPseudonym';
+import { writingGradingMax } from './writingResponseState';
 import { projectRow } from './gradebook/gradeProjection';
 import type { IndexRow } from './gradebook/types';
 
@@ -49,6 +50,8 @@ const COLLECTION: Record<DemoAssignment['kind'], string> = {
   'guided-learning': 'guided_learning_sessions',
   flashcards: 'flashcard_sessions',
   'mini-app': 'mini_app_sessions',
+  writing: 'writing_assignment_sessions',
+  'activity-wall': 'activity_wall_sessions',
 };
 
 // ── Deterministic randomness, so a rerun rewrites the same data ──────────
@@ -172,7 +175,9 @@ const isRealKind = (
   a.kind === 'video-activity' ||
   a.kind === 'guided-learning' ||
   a.kind === 'flashcards' ||
-  a.kind === 'mini-app';
+  a.kind === 'mini-app' ||
+  a.kind === 'writing' ||
+  a.kind === 'activity-wall';
 
 function sampleDates(
   a: DemoAssignment,
@@ -308,6 +313,8 @@ const ASSIGNMENT_COLLECTION: Record<FillKind, string> = {
   'guided-learning': 'guided_learning_assignments',
   flashcards: 'flashcard_assignments',
   'mini-app': 'miniapp_assignments',
+  writing: 'writing_assignment_records',
+  'activity-wall': 'activity_wall_assignments',
 };
 const LIBRARY_COLLECTION: Record<FillKind, string> = {
   quiz: 'quizzes',
@@ -315,6 +322,8 @@ const LIBRARY_COLLECTION: Record<FillKind, string> = {
   'guided-learning': 'guided_learning',
   flashcards: 'flashcard_sets',
   'mini-app': 'miniapps',
+  writing: 'writing_assignments',
+  'activity-wall': 'activity_wall_activities',
 };
 const SAMPLE_SLUGS = CLASSES.map((c) => c.slug);
 /** Kinds whose library item is a Drive file. */
@@ -667,9 +676,8 @@ export async function seedGradebookDemo(
       gbDemo: true,
       ...(publishedAt ? { scorePublishedAt: publishedAt } : {}),
     });
-    await db
-      .doc(`users/${uid}/${ASSIGNMENT_COLLECTION[item.kind]}/${item.sessionId}`)
-      .set({ createdAt, updatedAt: createdAt }, { merge: true });
+    for (const ref of await assignmentRefs(db, uid, item.kind, item.sessionId))
+      await ref.set({ createdAt, updatedAt: createdAt }, { merge: true });
     // The library item predates its backdated assignment, or the row reads "Edited since assigned".
     await db
       .doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`)
@@ -917,6 +925,19 @@ async function flashcardKey(
   }));
 }
 
+/** A kind's assignment rows for a session; a wall's rows have their own ids and name the session. */
+async function assignmentRefs(
+  db: Firestore,
+  uid: string,
+  kind: FillKind,
+  sessionId: string
+): Promise<DocRef[]> {
+  const coll = db.collection(`users/${uid}/${ASSIGNMENT_COLLECTION[kind]}`);
+  if (kind !== 'activity-wall') return [coll.doc(sessionId)];
+  const snap = await coll.where('sessionId', '==', sessionId).get();
+  return snap.docs.map((d) => d.ref);
+}
+
 /** Mini App work is keyed by the student's per-assignment pseudonym, as `submitMiniAppResultV1` keys it. */
 const studentDocIds = (
   kind: FillKind,
@@ -927,7 +948,9 @@ const studentDocIds = (
         docIdFor: (uid, sessionId) =>
           computeAssignmentPseudonym(uid, sessionId, secret),
       }
-    : {};
+    : kind === 'activity-wall'
+      ? { docIdFor: (uid) => `${PREFIX}${uid.slice(0, 40)}` }
+      : {};
 
 /** A wrong answer in each manifest type's own format, since an app's choices live in its HTML. */
 const miniAppWrong = (type: unknown, correct: unknown): string[] => {
@@ -1032,6 +1055,31 @@ export async function fillAssignment(
   if (!key && input.kind === 'mini-app') {
     key = await miniAppKey(db, input.sessionId);
   }
+  if (!key && input.kind === 'activity-wall') {
+    key = [
+      {
+        id: 'post',
+        type: 'free-response',
+        correctAnswer: '',
+        incorrectAnswers: [],
+      },
+    ];
+  }
+  if (!key && input.kind === 'writing') {
+    // One written piece, worth what the session's grading is worth.
+    const grading: unknown = (
+      await db.collection(COLLECTION.writing).doc(input.sessionId).get()
+    ).get('grading');
+    key = [
+      {
+        id: 'piece',
+        type: 'free-response',
+        correctAnswer: '',
+        incorrectAnswers: [],
+        points: writingGradingMax(grading) ?? 0,
+      },
+    ];
+  }
   if (!key || key.length === 0) {
     throw new HttpsError('failed-precondition', 'No questions to answer.');
   }
@@ -1099,31 +1147,32 @@ export async function removeGradebookDemo(
     for (const d of snap.docs) {
       sids.push(d.id);
       await db.recursiveDelete(d.ref);
-      if (isKind(kind)) {
-        const ref = db.doc(
-          `users/${uid}/${ASSIGNMENT_COLLECTION[kind]}/${d.id}`
-        );
-        const a = (await ref.get()).data() ?? {};
-        const libraryId: unknown =
-          a.quizId ?? a.activityId ?? a.setId ?? a.appId;
-        const driveFileId: unknown =
-          a.quizDriveFileId ?? a.activityDriveFileId ?? a.setDriveFileId ?? '';
-        // Flashcard sets and Mini Apps live in Firestore only, so they have no Drive file.
-        if (
-          typeof libraryId === 'string' &&
-          typeof driveFileId === 'string' &&
-          (driveFileId || !DRIVE_KINDS.has(kind)) &&
-          !library.has(libraryId)
-        )
-          library.set(libraryId, {
-            key: '',
-            kind,
-            sessionId: d.id,
-            libraryId,
-            driveFileId,
-          });
-        await db.recursiveDelete(ref);
-      }
+      if (isKind(kind))
+        for (const ref of await assignmentRefs(db, uid, kind, d.id)) {
+          const a = (await ref.get()).data() ?? {};
+          const libraryId: unknown =
+            a.quizId ?? a.activityId ?? a.setId ?? a.appId ?? a.itemId;
+          const driveFileId: unknown =
+            a.quizDriveFileId ??
+            a.activityDriveFileId ??
+            a.setDriveFileId ??
+            '';
+          // Only Quiz, Video Activity and Guided Learning items are Drive files.
+          if (
+            typeof libraryId === 'string' &&
+            typeof driveFileId === 'string' &&
+            (driveFileId || !DRIVE_KINDS.has(kind)) &&
+            !library.has(libraryId)
+          )
+            library.set(libraryId, {
+              key: '',
+              kind,
+              sessionId: d.id,
+              libraryId,
+              driveFileId,
+            });
+          await db.recursiveDelete(ref);
+        }
     }
   }
   const sweep = async (): Promise<void> => {
@@ -1209,7 +1258,9 @@ const isKind = (k: unknown): k is FillKind =>
   k === 'video-activity' ||
   k === 'guided-learning' ||
   k === 'flashcards' ||
-  k === 'mini-app';
+  k === 'mini-app' ||
+  k === 'writing' ||
+  k === 'activity-wall';
 
 function readCreated(raw: unknown): CreatedItem[] {
   if (!Array.isArray(raw) || raw.length > ASSIGNMENTS.length) {
