@@ -231,7 +231,7 @@ export function buildRubricPrintDocument(
     title,
     orientation,
     styles: styles(orientation, footerTitle),
-    body: `${header}${guide ? guideTable(rubric) + scaleTable(rubric) : levelsTable(rubric, order)}`,
+    body: `${header}${guide ? guideTable(rubric) : levelsTable(rubric, order)}${scaleTable(rubric)}`,
   };
 }
 

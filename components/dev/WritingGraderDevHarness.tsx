@@ -1,7 +1,8 @@
-// `/writing-grader-dev?view=results|grader|student|table[&structure=1]&grading=points|rubric|dreamhome|ungraded[&order=low-first][&jump=1][&opennext=0]`: Writing results, grader and feedback on fixtures.
+// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0]`: Writing results, grader and feedback on fixtures.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
+  GlobalFeature,
   Rubric,
   RubricLevelOrder,
   WritingGrading,
@@ -229,6 +230,34 @@ const DREAM_HOME = {
   ],
 } as Rubric;
 
+// A 1-to-4 proficiency rubric with three categories: the Levels rubric a Scale curve fits best.
+const PROFICIENCY: Rubric = {
+  id: 'r-proficiency',
+  title: 'Argument writing',
+  createdAt: 0,
+  updatedAt: 0,
+  criteria: [
+    ['claim', 'Claim'],
+    ['evidence', 'Evidence'],
+    ['reasoning', 'Reasoning'],
+  ].map(([id, name]) => ({
+    id,
+    name,
+    levels: [
+      level(`${id}1`, 'Beginning', 1),
+      level(`${id}2`, 'Developing', 2),
+      level(`${id}3`, 'Proficient', 3),
+      level(`${id}4`, 'Advanced', 4),
+    ],
+  })),
+};
+
+const BUILDER_RUBRICS: Record<string, Rubric> = {
+  dbq: DBQ,
+  dreamhome: DREAM_HOME,
+  proficiency: PROFICIENCY,
+};
+
 const GRADINGS: Record<string, WritingGrading> = {
   points: { mode: 'points', points: 20 },
   rubric: { mode: 'rubric', rubricId: 'r1', rubricSnapshot: RUBRIC },
@@ -435,9 +464,17 @@ export const WritingGraderDevHarness: React.FC<{
   const [rubricOpenNext, setRubricOpenNext] = useState(
     params.get('opennext') !== '0'
   );
+  const flagsOff = params.get('flags') === 'off';
   const auth = useMemo<AuthContextType>(
     () => ({
       ...mockAuth,
+      // `flags=off` shows the editor as an account without the new preview flags sees it.
+      ...(flagsOff
+        ? {
+            canAccessFeature: (id: GlobalFeature) =>
+              id !== 'levels-rubric-scale' && mockAuth.canAccessFeature(id),
+          }
+        : {}),
       rubricLevelOrder,
       rubricAutoAdvance,
       rubricOpenNext,
@@ -449,7 +486,7 @@ export const WritingGraderDevHarness: React.FC<{
         return Promise.resolve();
       },
     }),
-    [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext]
+    [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext, flagsOff]
   );
   const responses = NAMES.flatMap(([uid, , , status]) =>
     status ? [response(uid, status, grading)] : []
@@ -568,9 +605,7 @@ export const WritingGraderDevHarness: React.FC<{
           {view === 'builder' && (
             <RubricBuilderPanel
               questionId="q1"
-              existingSnapshot={
-                params.get('rubric') === 'dbq' ? DBQ : undefined
-              }
+              existingSnapshot={BUILDER_RUBRICS[params.get('rubric') ?? '']}
               onAttach={noop}
               onDetach={noop}
               onClose={noop}

@@ -291,6 +291,10 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const editing = draft !== null;
   const shown = draft ?? rubric;
   const guideEditing = editing && isScoringGuide(shown);
+  const scaleEditing =
+    editing &&
+    canSetTotal &&
+    (isScoringGuide(shown) || !!auth?.canAccessFeature('levels-rubric-scale'));
   // Converting rebuilds every row's levels, so shared columns are re-checked.
   const switchTemplate = useRubricTemplateSwitch(draft, (next) => {
     setDraft(next);
@@ -1366,7 +1370,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
             <Plus className="h-4 w-4" aria-hidden />
             {guideEditing ? 'Add part' : 'Add category'}
           </button>
-          {guideEditing && canSetTotal && !shown.scale && (
+          {scaleEditing && !shown.scale && (
             <button
               type="button"
               onClick={() =>
@@ -1387,12 +1391,12 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           )}
         </div>
       )}
-      {isScoringGuide(shown) && shown.scale && (
+      {shown.scale && (
         <div className="mt-4">
           <RubricScaleTable
             rubric={shown}
             edit={
-              guideEditing && canSetTotal
+              scaleEditing
                 ? {
                     onPercent: (n, percent) =>
                       setDraft((d) => {
@@ -1414,7 +1418,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                 : undefined
             }
           />
-          {guideEditing && canSetTotal && (
+          {scaleEditing && (
             <button
               type="button"
               onClick={() =>
