@@ -16,7 +16,7 @@ const REFUSED: Record<string, string> = {
   closed: 'This assignment is closed.',
   'time-up': 'The time limit has passed.',
   'not-started': 'This student has not started.',
-  'not-held': 'This student is not waiting for Start.',
+  'not-held': 'This student is not waiting to start.',
 };
 
 const refusal = (err: unknown): string => {

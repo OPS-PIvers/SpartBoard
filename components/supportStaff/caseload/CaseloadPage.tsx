@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { UsersRound } from 'lucide-react';
+import { CirclePlay, Hand, Pause, UsersRound } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
-import { useCaseload } from '@/hooks/supportStaff/useCaseload';
+import { useCaseload, useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
 import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAccommodationsEditor';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
 import { setStartHold } from '@/utils/supportStaff/sharedAccommodations';
@@ -11,6 +11,12 @@ import {
   foldCaseloadStudents,
   type CaseloadSource,
 } from '@/utils/supportStaff/caseload';
+import {
+  CASELOAD_STATUS_LABEL,
+  caseloadRailStatus,
+  caseloadTopRow,
+  type CaseloadRailStatus,
+} from '@/utils/supportStaff/caseloadStatus';
 import {
   useSupportNotesEnabled,
   useSupportNotesUnread,
@@ -25,6 +31,7 @@ import { CaseloadOverview } from './CaseloadOverview';
 import {
   SupportPageShell,
   type SupportPageAnchors,
+  type SupportRailStudent,
   type SupportTab,
 } from './SupportPageShell';
 
@@ -64,6 +71,16 @@ const ANCHORS: SupportPageAnchors = {
   tab: (id) => tourFieldAttr('caseload.tab', 'caseload', id),
 };
 
+const RAIL_STATUS: Record<
+  CaseloadRailStatus,
+  Omit<NonNullable<SupportRailStudent['status']>, 'label'>
+> = {
+  hand: { tone: 'alert', icon: Hand },
+  waiting: { tone: 'alert', icon: CirclePlay },
+  working: { tone: 'live' },
+  paused: { tone: 'quiet', icon: Pause },
+};
+
 /** Full page for Support staff: a rail of their students, and each student's work, accommodations and activity log (CASELOAD_REDESIGN.md C1 to C6). */
 export const CaseloadPage: React.FC<{
   source: CaseloadSource;
@@ -74,6 +91,8 @@ export const CaseloadPage: React.FC<{
 }> = ({ source, enabled, onClose, now: fixedNow }) => {
   const { canAccessFeature } = useAuth();
   const { state, reload } = useCaseload(source, enabled);
+  // One open-work poll feeds All students and the rail's status on every tab.
+  const live = useCaseloadNow(source, enabled && state.status === 'ready');
   const [openedAt] = useState(() => Date.now());
   const now = fixedNow ?? openedAt;
   // No student picked shows All students.
@@ -179,11 +198,24 @@ export const CaseloadPage: React.FC<{
           body: 'A teacher adds you to students in their class.',
         },
       }}
-      students={students.map((s) => ({
-        id: s.sourcedId,
-        name: caseloadStudentName(s),
-        hasNew: s.hasNew || (unread[s.sourcedId] ?? 0) > 0,
-      }))}
+      students={students.map((s): SupportRailStudent => {
+        const kind = caseloadRailStatus(
+          live.state.status === 'ready'
+            ? caseloadTopRow(live.state.data.rows, s.sourcedId)
+            : undefined
+        );
+        return {
+          id: s.sourcedId,
+          name: caseloadStudentName(s),
+          hasNew: s.hasNew || (unread[s.sourcedId] ?? 0) > 0,
+          ...(kind && {
+            status: {
+              ...RAIL_STATUS[kind],
+              label: CASELOAD_STATUS_LABEL[kind],
+            },
+          }),
+        };
+      })}
       selectedId={student?.sourcedId ?? null}
       onSelect={(id) => {
         setPicked(id);
@@ -214,6 +246,7 @@ export const CaseloadPage: React.FC<{
               setOpenWork(id);
               setTab('assignments');
             }}
+            now={live}
           />
         ),
       }}

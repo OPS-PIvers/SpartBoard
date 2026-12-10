@@ -223,10 +223,7 @@ const LiveRow: React.FC<{
           </span>
         )}
         {live.paused && (
-          <span
-            className="font-sans font-semibold text-amber-700"
-            style={small}
-          >
+          <span className="font-sans text-amber-800" style={small}>
             Paused
           </span>
         )}
@@ -245,11 +242,8 @@ const LiveRow: React.FC<{
         )}
         {live.waitingForStart && (
           <>
-            <span
-              className="font-sans font-semibold text-amber-700"
-              style={small}
-            >
-              Waiting for Start
+            <span className="font-sans text-amber-800" style={small}>
+              Waiting to start
             </span>
             <Button
               type="button"
