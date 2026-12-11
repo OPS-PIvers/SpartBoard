@@ -61,11 +61,13 @@ export const PaperBubbleFix: React.FC<{
 
   return (
     <section aria-label={tb('heading')} className="flex flex-col gap-2">
-      <SectionLabel as="h4" size="micro" tracking="wider" space="none">
-        {tb('heading')}
-      </SectionLabel>
-      <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
+      <div className="flex flex-col gap-0.5">
+        <SectionLabel as="h4" size="micro" tracking="wider" space="none">
+          {tb('heading')}
+        </SectionLabel>
         <p className="text-xs text-slate-500">{tb('hint')}</p>
+      </div>
+      <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
         {edit.rows.map((row, r) => {
           const blank = (bubbles[r] ?? []).length === 0;
           const keyBlank = (key[r] ?? []).length === 0;
