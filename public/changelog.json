@@ -3349,6 +3349,12 @@
   ],
   "widgetNotes": [
     {
+      "id": "quiz-skip-and-jump-2026-12-11",
+      "widget": "quiz",
+      "date": "2026-12-11",
+      "text": "Students can skip a question and come back to it. Select the question number at the top to see every question and jump to one."
+    },
+    {
       "id": "quiz-select-banks-2026-12-10",
       "widget": "quiz",
       "date": "2026-12-10",
