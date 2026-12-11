@@ -1,0 +1,5 @@
+- **AB-500 Merge assignments: client timeout, merge lock, duplicate-student matching** (M). From release 2026.12.11 (#7682), flag `merge-assignments` (admin-only).
+  - `utils/mergeQuizAssignments.ts` calls the callable with the SDK default timeout while `functions/src/mergeQuizAssignments.ts` allows 540s. A long merge shows "Could not merge", re-previews a half-moved state, and nothing stops a second apply running alongside the first. Pass `{ timeout: 540_000 }` and write a merge lock on the target before `applyMerge`.
+  - Students are matched by response key (`workByKey`). PIN keys carry the period, so one PIN student under two period names becomes two rows and `ledgerTo.set` overwrites one ledger. Match on the student, or warn in the dialog.
+  - `schoologySources` is always empty and its comment ("the client removes them") is wrong; delete it.
+  - A merge that fails after deleting a source assignment but before its session leaves an orphan `quiz_sessions` doc.
