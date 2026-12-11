@@ -638,6 +638,27 @@ describe('setPaperBubbleAnswerV1', () => {
     expect(answers[1]).toMatchObject({ questionId: 'q1' });
   });
 
+  it('drops a published verdict from the changed answer', async () => {
+    const base = seed()[RESPONSE];
+    const answers = (base.answers as StubData[]).map((a, i) =>
+      i === 0
+        ? {
+            ...a,
+            isCorrect: true,
+            earnedPoints: 1,
+            possiblePoints: 1,
+            rightPicks: ['A'],
+          }
+        : a
+    );
+    const { deps, stub } = makeDeps(paper({ answers }));
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
+    const saved = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(saved[0]).not.toHaveProperty('isCorrect');
+    expect(saved[0]).not.toHaveProperty('earnedPoints');
+    expect(saved[0]).not.toHaveProperty('rightPicks');
+  });
+
   it('records a cleared bubble as blank', async () => {
     const { deps, stub } = makeDeps(paper());
     await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: '' });
