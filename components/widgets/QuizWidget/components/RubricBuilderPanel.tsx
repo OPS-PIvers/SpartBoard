@@ -281,19 +281,20 @@ export const RubricBuilderPanel: React.FC<RubricBuilderPanelProps> = ({
       setImportWarnings(read.warnings);
     }
   };
+  // Every library rubric, then New rubric at the bottom.
   const picker: OverflowMenuItem[] = [
-    {
-      id: 'new',
-      label: 'New rubric',
-      icon: Plus,
-      onClick: () => void loadRubric(null),
-    },
     ...rubrics.map((r) => ({
       id: r.id,
       label: r.title || 'Untitled rubric',
       checked: r.id === draft.id,
       onClick: () => void loadRubric(r.id),
     })),
+    {
+      id: 'new',
+      label: 'New rubric',
+      icon: Plus,
+      onClick: () => void loadRubric(null),
+    },
   ];
   const shareOrExplain = (run: () => void) => () => {
     if (canShare) run();

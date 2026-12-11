@@ -94,6 +94,8 @@ export interface OverflowMenuProps {
   look?: MenuPanelLook;
   /** A plain note under the rows, e.g. when a board is shared. */
   footer?: React.ReactNode;
+  /** Opens at least as wide as the trigger, like a dropdown field's list. */
+  matchTriggerWidth?: boolean;
 }
 
 const MENU_MIN_WIDTH = 176;
@@ -176,6 +178,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   placement = 'bottom-end',
   look,
   footer,
+  matchTriggerWidth = false,
 }) => {
   const { doc, win } = usePortalRoot();
   const [openState, setOpenState] = useState(false);
@@ -190,6 +193,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     top: number;
     left?: number;
     right?: number;
+    minWidth: number;
     maxWidth: number;
     maxHeight: number;
   } | null>(null);
@@ -274,7 +278,13 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     const room = leftAlign
       ? win.innerWidth - left - EDGE
       : win.innerWidth - right - EDGE;
-    const maxWidth = Math.max(MENU_MIN_WIDTH, Math.min(MENU_MAX_WIDTH, room));
+    const fieldWidth =
+      matchTriggerWidth && !anchorPoint ? Math.min(rect.width, room) : 0;
+    const minWidth = Math.max(MENU_MIN_WIDTH, fieldWidth);
+    const maxWidth = Math.max(
+      minWidth,
+      Math.min(Math.max(MENU_MAX_WIDTH, fieldWidth), room)
+    );
     const h = menuHeight(ordered.length, describedRows);
     const below = rect.bottom + MENU_GAP;
     const spaceBelow = win.innerHeight - below - EDGE;
@@ -285,10 +295,18 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     const top = flip ? rect.top - MENU_GAP - Math.min(h, maxHeight) : below;
     setPos(
       leftAlign
-        ? { top, left, maxWidth, maxHeight }
-        : { top, right, maxWidth, maxHeight }
+        ? { top, left, minWidth, maxWidth, maxHeight }
+        : { top, right, minWidth, maxWidth, maxHeight }
     );
-  }, [open, ordered.length, describedRows, anchorPoint, placement, win]);
+  }, [
+    open,
+    ordered.length,
+    describedRows,
+    anchorPoint,
+    placement,
+    win,
+    matchTriggerWidth,
+  ]);
 
   // Focus enters the menu once it is placed.
   useEffect(() => {
@@ -496,7 +514,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
                 left: pos.left,
                 right: pos.right,
                 width: 'max-content',
-                minWidth: MENU_MIN_WIDTH,
+                minWidth: pos.minWidth,
                 maxWidth: pos.maxWidth,
                 maxHeight: pos.maxHeight,
                 zIndex: Z_INDEX.popover,

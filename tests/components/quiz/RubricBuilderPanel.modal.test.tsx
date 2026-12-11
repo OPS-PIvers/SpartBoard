@@ -100,7 +100,11 @@ describe('RubricBuilderPanel as the rubric modal', () => {
     fireEvent.click(
       screen.getByRole('menuitem', { name: LIBRARY_RUBRIC.title })
     );
-    await screen.findByRole('heading', { name: LIBRARY_RUBRIC.title });
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Select a rubric' })
+      ).toHaveTextContent(LIBRARY_RUBRIC.title)
+    );
     expect(screen.getByRole('dialog')).toBe(dialog);
     expect(
       screen.getByRole('button', { name: 'Exit full screen' })
