@@ -122,6 +122,7 @@ import {
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
 import { PlaygroundLeftPanel, type ReplaceMode } from './PlaygroundLeftPanel';
+import { findWidgetPart, widgetPartsKey, type WidgetPart } from './widgetParts';
 import {
   GALLERY_DRAG_TYPE,
   galleryCategoryFor,
@@ -2236,7 +2237,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setSelection({ kind: 'pieces', frameId: old.frameId, ids });
     return true;
   };
-  const replaceWithSaved = (id: string, c: SavedComponent) => {
+  const replaceWithSaved = (id: string, c: Pick<SavedComponent, 'pieces'>) => {
     const old = sketch.pieces.find((p) => p.id === id);
     if (!old) return;
     let ids: string[] = [];
@@ -2576,12 +2577,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
   };
 
-  const insertComponent = (c: SavedComponent) => {
+  const insertComponent = (c: Pick<SavedComponent, 'pieces'>) => {
     const t = insertTarget();
     if (!t) return;
     let ids: string[] = [];
     commit((s) => {
       const r = placeComponent(s, c, t.frameId, t.parentId, insertCorner(t));
+      ids = r.ids;
+      return r.sketch;
+    });
+    if (ids.length) setSelection({ kind: 'pieces', frameId: t.frameId, ids });
+  };
+
+  // A widget's own component goes back where the widget draws it when added to that widget's Frame.
+  const insertWidgetPart = (c: WidgetPart) => {
+    const t = insertTarget();
+    const frame = t && sketch.frames.find((f) => f.id === t.frameId);
+    if (!t || !frame || widgetPartsKey(frame) !== c.sourceKey)
+      return insertComponent(c);
+    let ids: string[] = [];
+    commit((s) => {
+      const r = placeComponent(s, c, t.frameId, null, c.at);
       ids = r.ids;
       return r.sketch;
     });
@@ -2667,9 +2683,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const spec = parseDroppedPiece(e.dataTransfer.getData(GALLERY_DRAG_TYPE));
     const componentId = e.dataTransfer.getData(COMPONENT_DRAG_TYPE);
     const saved =
-      componentId && savedComponents.state === 'ready'
+      (componentId && savedComponents.state === 'ready'
         ? savedComponents.list.find((c) => c.id === componentId)
-        : undefined;
+        : undefined) ?? (componentId ? findWidgetPart(componentId) : undefined);
     if (!spec && !saved) return;
     e.preventDefault();
     const t = dropTargetAt(e.clientX, e.clientY);
@@ -3520,6 +3536,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 : insertComponent(c)
             }
             onRemoveComponent={componentLib.remove}
+            onAddWidgetPart={(c) =>
+              replaceMode && replacing
+                ? replaceWithSaved(replacing.id, c)
+                : insertWidgetPart(c)
+            }
             mineSignal={mineSignal}
             replacing={replaceMode}
           />

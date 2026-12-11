@@ -1,11 +1,14 @@
 // Left panel: a category rail and a gallery of real pieces to add (Canva style), plus the layers tree.
 import React, { useState } from 'react';
 import { useGalleryWidth, GALLERY_GAP, GALLERY_PAD } from './galleryWidth';
-import { Layers, Package, PanelLeftClose } from 'lucide-react';
+import { AppWindow, Layers, Package, PanelLeftClose } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import type { SavedComponent, Sketch } from '@/types/sketch';
 import type { ComponentList } from './componentLibrary';
 import { MyComponentsGallery } from './MyComponentsGallery';
+import { WidgetPartsGallery } from './WidgetPartsGallery';
+import type { WidgetPart } from './widgetParts';
+import { TOOLS } from '@/config/tools';
 import type { NewPiece } from './sketchOps';
 import type { Selection } from './PlaygroundEditor';
 import { IconSearch } from './IconSearch';
@@ -28,6 +31,8 @@ interface Props {
   components: ComponentList;
   onAddComponent: (c: SavedComponent) => void;
   onRemoveComponent: (id: string) => Promise<void>;
+  /** Adds one of the selected widget's own components. */
+  onAddWidgetPart: (p: WidgetPart) => void;
   /** Opens My components each time it changes, e.g. after a save. */
   mineSignal: number;
   /** Set while a Piece is being replaced: its gallery opens and a tile swaps it. */
@@ -43,7 +48,7 @@ export interface ReplaceMode {
   onCancel: () => void;
 }
 
-type RailId = GalleryCategoryId | 'mine' | 'layers';
+type RailId = GalleryCategoryId | 'mine' | 'widget' | 'layers';
 
 export const Gallery: React.FC<{
   category: GalleryCategory;
@@ -133,10 +138,36 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
   components,
   onAddComponent,
   onRemoveComponent,
+  onAddWidgetPart,
   mineSignal,
   replacing,
 }) => {
   const [open, setOpen] = useState<RailId>('buttons');
+  // The widget Frame selected last stays listed while its own Pieces are selected or removed.
+  const selectedFrameId =
+    selection?.kind === 'frame'
+      ? selection.id
+      : selection?.kind === 'pieces'
+        ? selection.frameId
+        : null;
+  const selectedWidget = sketch.frames.find(
+    (f) => f.id === selectedFrameId && f.content.kind === 'widget'
+  );
+  const [widgetFrameId, setWidgetFrameId] = useState<string | null>(null);
+  if (selectedWidget && selectedWidget.id !== widgetFrameId)
+    setWidgetFrameId(selectedWidget.id);
+  const widgetFrame = sketch.frames.find(
+    (f) =>
+      f.id === (selectedWidget?.id ?? widgetFrameId) &&
+      f.content.kind === 'widget'
+  );
+  const widgetType =
+    widgetFrame?.content.kind === 'widget'
+      ? widgetFrame.content.widgetType
+      : null;
+  const widgetTool = TOOLS.find((t) => t.type === widgetType);
+  const widgetName = widgetTool?.label ?? 'Widget';
+  if (open === 'widget' && !widgetFrame) setOpen('buttons');
   const [hidden, setHidden] = useState(false);
   const [seenSignal, setSeenSignal] = useState(mineSignal);
   if (seenSignal !== mineSignal) {
@@ -157,7 +188,11 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
   const gallery = useGalleryWidth();
   const category = GALLERY.find((c) => c.id === open);
   const title =
-    open === 'mine' ? 'My components' : (category?.label ?? 'Layers');
+    open === 'mine'
+      ? 'My components'
+      : open === 'widget'
+        ? `${widgetName} components`
+        : (category?.label ?? 'Layers');
   const railBtn = (
     id: RailId,
     label: string,
@@ -185,6 +220,8 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
         className="flex w-[92px] shrink-0 flex-col gap-0.5 overflow-y-auto bg-brand-blue-dark p-1.5 pb-6"
       >
         {railBtn('mine', 'My components', Package)}
+        {widgetFrame &&
+          railBtn('widget', widgetName, widgetTool?.icon ?? AppWindow)}
         <div className="my-1 border-t border-white/15" aria-hidden />
         {GALLERY.map((c) => railBtn(c.id, c.label, c.icon))}
         <div className="my-1 border-t border-white/15" aria-hidden />
@@ -194,7 +231,7 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
         className={`relative flex-col ${hidden ? 'hidden' : 'flex'}`}
         style={{ width: gallery.width }}
       >
-        {replacing && (category || open === 'mine') ? (
+        {replacing && (category || open === 'mine' || open === 'widget') ? (
           <ReplaceHeader
             label={replacing.label}
             onCancel={replacing.onCancel}
@@ -213,6 +250,15 @@ export const PlaygroundLeftPanel: React.FC<Props> = ({
               width={gallery.width - GALLERY_PAD * 2}
               onAdd={onAddComponent}
               onRemove={onRemoveComponent}
+            />
+          ) : open === 'widget' && widgetFrame ? (
+            <WidgetPartsGallery
+              frame={widgetFrame}
+              canAdd={canAdd || !!replacing}
+              cols={gallery.cols}
+              cellW={gallery.cellW}
+              width={gallery.width - GALLERY_PAD * 2}
+              onAdd={onAddWidgetPart}
             />
           ) : category ? (
             <Gallery

@@ -12267,6 +12267,18 @@ export const TOUR_ANCHORS = {
     label: 'A saved component in the Playground My components gallery',
     perField: true,
   },
+  'playground.add-widget-part': {
+    label: 'A component of the selected widget in the Playground add panel',
+    perField: true,
+  },
+  'playground.widget-parts-show': {
+    label:
+      "Components or Elements switch for the selected widget's parts in the Playground add panel",
+  },
+  'playground.widget-parts-retry': {
+    label:
+      "Try again button when a widget's components can't load in the Playground add panel",
+  },
   'playground.component-delete': {
     label: 'Delete button on a saved Playground component',
     perField: true,

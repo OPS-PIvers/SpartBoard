@@ -17,7 +17,7 @@ const MAX_H = 180;
 
 /** The saved layers drawn small, as they look on a Frame. */
 export const ComponentPreview: React.FC<{
-  component: SavedComponent;
+  component: Pick<SavedComponent, 'w' | 'h' | 'pieces'>;
   maxW: number;
   maxH: number;
 }> = ({ component, maxW, maxH }) => {
