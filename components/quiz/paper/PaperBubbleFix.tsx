@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Loader2, X } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { Button } from '@/components/common/Button';
+import { BubbleLetterButton } from './BubbleLetterButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   answerOfBubbles,
@@ -45,96 +48,95 @@ export const PaperBubbleFix: React.FC<{
     save(bubbles.map((marks, i) => (i === row ? [] : marks)));
   const key = bubblesOfAnswer(edit, edit.question.correctAnswer);
   const isKey = (r: number, c: number) => (key[r] ?? []).includes(c);
-  const rowRight = (r: number) => {
-    const got = [...(bubbles[r] ?? [])].sort().join();
-    return got !== '' && got === [...(key[r] ?? [])].sort().join();
-  };
-  const letterStyle = (on: boolean, right: boolean) =>
-    on && right
-      ? 'border-emerald-600 bg-emerald-600 text-white'
-      : on
-        ? 'border-brand-red-primary bg-brand-red-primary text-white'
-        : right
-          ? 'border-emerald-600 bg-white text-emerald-700 ring-1 ring-emerald-600'
-          : 'border-slate-300 bg-white text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary';
-  const chip =
-    'h-9 shrink-0 rounded-md border text-sm font-bold shadow-sm transition-colors disabled:cursor-wait [-webkit-tap-highlight-color:transparent]';
 
   return (
-    <div className="flex flex-col gap-2">
-      {edit.rows.map((row, r) => (
-        <div key={r} className="flex flex-nowrap items-center gap-2">
-          <span className="min-w-8 text-sm font-semibold text-slate-700">
-            {row.label}.
-          </span>
-          <span className="inline-flex shrink-0 flex-nowrap items-center gap-1 rounded-lg bg-slate-100 p-1">
-            {row.letters.map((letter, c) => {
-              const on = (bubbles[r] ?? []).includes(c);
-              const right = isKey(r, c);
-              return (
-                <button
-                  key={letter}
+    <section aria-label={tb('heading')} className="flex flex-col gap-2">
+      <SectionLabel as="h4" size="micro" tracking="wider" space="none">
+        {tb('heading')}
+      </SectionLabel>
+      <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
+        {edit.rows.map((row, r) => {
+          const blank = (bubbles[r] ?? []).length === 0;
+          const keyBlank = (key[r] ?? []).length === 0;
+          return (
+            <div key={r} className="flex flex-nowrap items-center gap-2">
+              <span className="min-w-8 text-sm font-semibold text-slate-700">
+                {row.label}.
+              </span>
+              <span className="flex shrink-0 flex-nowrap items-center gap-2">
+                {row.letters.map((letter, c) => {
+                  const on = (bubbles[r] ?? []).includes(c);
+                  const right = isKey(r, c);
+                  return (
+                    <BubbleLetterButton
+                      key={letter}
+                      letter={letter}
+                      on={on}
+                      verdict={
+                        on
+                          ? right
+                            ? 'right'
+                            : 'wrong'
+                          : right
+                            ? 'key'
+                            : undefined
+                      }
+                      {...tourFieldAttr(
+                        'quiz-grading.paper-bubble',
+                        'quiz',
+                        `${fieldKey}-${r}-${letter}`
+                      )}
+                      aria-label={tb(
+                        on
+                          ? right
+                            ? 'pickedRight'
+                            : 'pickedWrong'
+                          : right
+                            ? 'letterKey'
+                            : 'letter',
+                        { label: row.label, letter }
+                      )}
+                      aria-pressed={on}
+                      disabled={pending !== null}
+                      onClick={() => pick(r, c)}
+                    />
+                  );
+                })}
+                <Button
                   type="button"
                   {...tourFieldAttr(
-                    'quiz-grading.paper-bubble',
+                    'quiz-grading.paper-bubble-blank',
                     'quiz',
-                    `${fieldKey}-${r}-${letter}`
+                    `${fieldKey}-${r}`
                   )}
-                  aria-label={tb(right ? 'letterKey' : 'letter', {
-                    label: row.label,
-                    letter,
-                  })}
-                  aria-pressed={on}
+                  aria-label={tb('blankLabel', { label: row.label })}
+                  aria-pressed={blank}
                   disabled={pending !== null}
-                  onClick={() => pick(r, c)}
-                  className={`${chip} w-9 ${letterStyle(on, right)}`}
+                  onClick={() => clear(r)}
+                  variant={blank ? 'dark' : 'quiet'}
+                  textCase="sentence"
+                  size="sm"
+                  shape="pill"
+                  className={`h-7 ${blank ? `ring-2 ring-offset-1 ${keyBlank ? 'ring-emerald-600' : 'ring-brand-red-primary'}` : ''}`}
                 >
-                  {letter}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              {...tourFieldAttr(
-                'quiz-grading.paper-bubble-blank',
-                'quiz',
-                `${fieldKey}-${r}`
+                  {tb('blank')}
+                </Button>
+              </span>
+              {pending !== null && r === 0 && (
+                <Loader2
+                  aria-label={tb('saving')}
+                  className="h-4 w-4 animate-spin text-slate-400"
+                />
               )}
-              aria-label={tb('blankLabel', { label: row.label })}
-              aria-pressed={(bubbles[r] ?? []).length === 0}
-              disabled={pending !== null}
-              onClick={() => clear(r)}
-              className={`${chip} px-3 ${letterStyle((bubbles[r] ?? []).length === 0, false)}`}
-            >
-              {tb('blank')}
-            </button>
-          </span>
-          {rowRight(r) ? (
-            <Check
-              role="img"
-              aria-label={tb('right')}
-              className="h-5 w-5 shrink-0 text-emerald-600"
-            />
-          ) : (
-            <X
-              role="img"
-              aria-label={tb('wrong')}
-              className="h-5 w-5 shrink-0 text-brand-red-primary"
-            />
-          )}
-          {pending !== null && r === 0 && (
-            <Loader2
-              aria-label={tb('saving')}
-              className="h-4 w-4 animate-spin text-slate-400"
-            />
-          )}
-        </div>
-      ))}
-      {failed && (
-        <p role="alert" className="text-xs text-brand-red-primary">
-          {tb('failed')}
-        </p>
-      )}
-    </div>
+            </div>
+          );
+        })}
+        {failed && (
+          <p role="alert" className="text-xs text-brand-red-primary">
+            {tb('failed')}
+          </p>
+        )}
+      </div>
+    </section>
   );
 };

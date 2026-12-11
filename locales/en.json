@@ -4118,10 +4118,11 @@
         "unavailable": "Page {{number}} could not load."
       },
       "bubbles": {
+        "heading": "Answer verification",
         "letter": "Question {{label}}: {{letter}}",
         "letterKey": "Question {{label}}: {{letter}}, correct answer",
-        "right": "Correct",
-        "wrong": "Incorrect",
+        "pickedRight": "Question {{label}}: {{letter}}, picked, correct",
+        "pickedWrong": "Question {{label}}: {{letter}}, picked, incorrect",
         "blankLabel": "Question {{label}}: blank",
         "blank": "Blank",
         "saving": "Saving",

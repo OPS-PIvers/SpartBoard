@@ -131,9 +131,11 @@ describe('FreeResponseGrader scanned sheet', () => {
   it("saves the teacher's bubble in place of the student response", async () => {
     const setBubble = vi.fn(() => Promise.resolve());
     renderGrader(paperResponse(true), true, setBubble);
-    const b = await screen.findByRole('button', { name: 'Question 1: B' });
+    const b = await screen.findByRole('button', {
+      name: /^Question 1: B, picked/,
+    });
     expect(b.getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Question 1: C' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Question 1: C/ }));
     expect(setBubble).toHaveBeenCalledWith({
       sessionId: 'session-1',
       responseKey: 'ada',
