@@ -12,6 +12,7 @@ import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
+import { lowercasedEmails } from '@/utils/betaAccess';
 import {
   PAPER_HANDWRITTEN_DEFAULT_DAILY_LIMIT,
   PAPER_HANDWRITTEN_FEATURE,
@@ -382,6 +383,10 @@ export const useGlobalPermissionsEditor = () => {
         const next = {
           ...edited,
           betaUsers: mergeBetaEdits(liveBeta, baseline, edited.betaUsers),
+          // Stored lower-case so firestore.rules' exact-match exclude check sees every entry.
+          ...(Array.isArray(edited.excludedUsers)
+            ? { excludedUsers: lowercasedEmails(edited.excludedUsers) }
+            : {}),
         };
         tx.set(ref, withoutUndefined(next));
         return next;

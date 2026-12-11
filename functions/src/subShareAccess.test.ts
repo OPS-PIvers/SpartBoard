@@ -145,6 +145,12 @@ describe('subSwitchAllows (twin of the rules subSwitchOk)', () => {
     expect(subSwitchAllows(g, E, true, undefined)).toBe(true);
   });
 
+  it('matches the exclude list in any letter case', () => {
+    expect(
+      subSwitchAllows({ ...on, excludedUsers: [E.toUpperCase()] }, E, false, [])
+    ).toBe(false);
+  });
+
   it('puts the exclude list ahead of admins', () => {
     expect(subSwitchAllows({ ...on, excludedUsers: [E] }, E, true, [])).toBe(
       false

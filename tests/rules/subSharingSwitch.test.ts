@@ -55,6 +55,8 @@ const as = (uid: string, email: string) =>
 const asSub = () => as(SUB_UID, SUB_EMAIL);
 const asTeacher = () => as(TEACHER_UID, TEACHER_EMAIL);
 const asAdmin = () => as(ADMIN_UID, ADMIN_EMAIL);
+const SUB_EMAIL_CAPS = 'Sub.SW@orono.k12.mn.us';
+const asSubCaps = () => as(SUB_UID, SUB_EMAIL_CAPS);
 
 type Db = ReturnType<typeof asSub>;
 
@@ -366,6 +368,24 @@ describe('substitute sharing switch', () => {
         getDoc(doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`))
       );
     });
+  });
+
+  describe('Public with the sub on the exclude list, signed in with capitals', () => {
+    beforeEach(() => setSwitch('excluded'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}`, async () => {
+        await assertFails(read(asSubCaps()));
+      });
+    }
+  });
+
+  describe('switched on, the sub signed in with capitals', () => {
+    beforeEach(() => setSwitch('on'));
+    for (const { kind, read } of READS) {
+      it(`lets the sub read the ${kind}`, async () => {
+        await assertSucceeds(read(asSubCaps()));
+      });
+    }
   });
 
   describe('Public at a partial rollout', () => {
