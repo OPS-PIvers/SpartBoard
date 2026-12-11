@@ -174,9 +174,7 @@ export function detailText(
       break;
     }
     case 'students-scheduled':
-      parts.push(
-        `${plural(line.students.length, 'student', 'students')} scheduled`
-      );
+      // The row's "N scheduled for later" count says it.
       break;
     case 'needs-grading':
       parts.push(line.count > 0 ? `${line.count} to grade` : 'Needs grading');
@@ -193,7 +191,12 @@ export function detailText(
       if (line.scoresPublished) parts.push('Scores published');
       break;
   }
-  if (line.kind !== 'needs-grading' && s.grading === 'needs-grading')
+  // The Grade button already says it.
+  if (
+    line.kind !== 'needs-grading' &&
+    s.grading === 'needs-grading' &&
+    s.action.kind !== 'grade'
+  )
     parts.push('Needs grading');
   return parts.join(' · ');
 }

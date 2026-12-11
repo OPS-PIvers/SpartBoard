@@ -17,6 +17,7 @@ import {
   StatusLabel,
   TextLink,
 } from './ui';
+import { IconButton } from '@/components/common/IconButton';
 
 export const GearMenu: React.FC<{
   isLead: boolean;
@@ -127,14 +128,12 @@ export const TeamDrawer: React.FC<{
           ]}
         />
         <span className="flex-1" />
-        <button // no-tour-anchor: dev-only redesign mockup, never on the board
-          type="button"
+        <IconButton
+          icon={<X className="h-5 w-5" aria-hidden="true" />}
+          label="Close"
+          size="xs"
           onClick={onClose}
-          aria-label="Close"
-          className="rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        />
       </div>
       <div className="flex-1 overflow-y-auto px-2 pb-8">
         {tab === 'whatsnew' ? (

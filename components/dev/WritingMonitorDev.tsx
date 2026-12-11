@@ -88,7 +88,10 @@ const response = (
 
 const RESPONSES: WritingResponse[] = [
   response('s1', 'draft', 412, 0, 72_000, 2),
-  response('s2', 'draft', 88, 6),
+  {
+    ...response('s2', 'draft', 88, 6),
+    supportAction: { action: 'reopen', at: NOW - 5 * MIN, byName: 'Kim Lee' },
+  },
   response('s3', 'turned-in', 534, 12),
   response('s4', 'draft', 0, 0),
   response('s5', 'revising', 301, 1, 15_000, 1),

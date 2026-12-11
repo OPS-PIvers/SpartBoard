@@ -14,6 +14,7 @@ import {
 import { FloatingPanel } from '@/components/common/FloatingPanel';
 import { seatLabelFit } from './seatLabelFit';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface FurnitureItemRendererProps {
   widgetId?: string;
@@ -181,17 +182,17 @@ export const FurnitureItemRenderer = memo(
             >
               <Copy className="w-4 h-4" />
             </button>
-            <button
+            <IconButton
+              icon={<Trash2 className="w-4 h-4" />}
+              label="Delete"
+              variant="danger"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onRemove(item.id);
               }}
               {...tourAttr('seating.remove-item', widgetId, 'seating-chart')}
-              className="p-1.5 hover:bg-red-50 rounded-full text-red-500 transition-colors"
-              title="Delete"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+            />
           </FloatingPanel>
         )}
 

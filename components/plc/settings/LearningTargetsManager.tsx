@@ -37,6 +37,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 interface LearningTargetsManagerProps {
   list: LearningTargetList | null;
   onSave: (list: LearningTargetList) => Promise<void>;
@@ -393,25 +394,23 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                   </td>
                   {canEdit && (
                     <td className="px-3 py-2 text-right">
-                      <button
+                      <IconButton
+                        icon={
+                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                        }
+                        label={t('learningTargets.archive', {
+                          defaultValue: 'Archive target',
+                        })}
+                        size="xs"
+                        shape="rounded"
                         {...tourFieldAttr(
                           'plc-settings.target-restore',
                           'plc',
                           target.id
                         )}
-                        type="button"
                         onClick={() => handleArchive(target.id, false)}
                         disabled={saving}
-                        className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-                        aria-label={t('learningTargets.archive', {
-                          defaultValue: 'Archive target',
-                        })}
-                        title={t('learningTargets.archive', {
-                          defaultValue: 'Archive target',
-                        })}
-                      >
-                        <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                      />
                     </td>
                   )}
                 </tr>
@@ -451,28 +450,26 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                   )}
                   <span className="flex-1 line-through">{target.label}</span>
                   {canEdit && (
-                    <button
+                    <IconButton
+                      icon={
+                        <ArchiveRestore
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                      }
+                      label={t('learningTargets.restore', {
+                        defaultValue: 'Restore target',
+                      })}
+                      size="xs"
+                      shape="rounded"
                       {...tourFieldAttr(
                         'plc-settings.target-archive',
                         'plc',
                         target.id
                       )}
-                      type="button"
                       onClick={() => handleArchive(target.id, true)}
                       disabled={saving}
-                      className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50"
-                      aria-label={t('learningTargets.restore', {
-                        defaultValue: 'Restore target',
-                      })}
-                      title={t('learningTargets.restore', {
-                        defaultValue: 'Restore target',
-                      })}
-                    >
-                      <ArchiveRestore
-                        className="h-3.5 w-3.5"
-                        aria-hidden="true"
-                      />
-                    </button>
+                    />
                   )}
                 </li>
               ))}

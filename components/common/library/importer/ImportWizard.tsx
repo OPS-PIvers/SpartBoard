@@ -46,6 +46,7 @@ import type {
 import { copyText } from '@/utils/copyText';
 import { UrlAddRow } from '@/components/common/fileAdd/FileAddSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 type Step = 'source' | 'preview' | 'confirm';
 
@@ -655,16 +656,16 @@ export function ImportWizard<TData>({
         </h3>
         {!adapter.handOff && <div className="mt-2">{stepIndicator}</div>}
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={20} />}
+        label="Close import wizard"
+        variant="on-dark"
+        size="sm"
+        className="shrink-0"
         onClick={handleClose}
         disabled={busy}
-        className="p-1.5 hover:bg-white/15 rounded-full text-white/80 transition-colors shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
-        aria-label="Close import wizard"
         {...tourAttr('import-wizard.close')}
-      >
-        <X size={20} />
-      </button>
+      />
     </div>
   );
 
@@ -1191,10 +1192,7 @@ export function ImportWizard<TData>({
       className="font-sans"
       contentClassName="px-6 py-5 bg-slate-50"
       ariaLabelledby="import-wizard-title"
-      // Every host widget can be opened maximized; the default z-modal
-      // (10000) sits below a maximized widget (z-maximized, 10500), so the
-      // wizard would render invisibly behind it. Same fix as
-      // SpotifyPremiumDialog.tsx.
+      // Opens from other dialogs too (e.g. the rubric modal), so it sits above every modal tier.
       zIndex="z-dialog"
       overlay={
         loading ? (
@@ -1286,15 +1284,14 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
               Describe the {widgetLabel.toLowerCase()} you want to create.
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close AI-assist"
+            size="sm"
+            className="shrink-0"
             onClick={onCancel}
-            className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors shrink-0"
-            aria-label="Close AI-assist"
             {...tourAttr('import-wizard.ai-close')}
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
         <textarea
           value={prompt}

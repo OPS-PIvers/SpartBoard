@@ -2174,8 +2174,6 @@
       "manualStatus": "PIN/manuell — kein SSO-Status",
       "manualCount": "{{count}} manuell",
       "unresolvedStudent": "Schüler",
-      "modified": "angepasst",
-      "modifiedWithCount": "angepasst ({{selected}} von {{total}} Fragen)",
       "removedStatus": "Entfernt — Arbeit bleibt erhalten",
       "edit": "Bearbeiten",
       "closeNow": "Jetzt schließen",
@@ -2783,7 +2781,7 @@
       "comments": "Kommentare der Lehrkraft"
     },
     "grading": {
-      "title": "Freie Antworten bewerten",
+      "title": "Antworten bewerten",
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -2916,10 +2914,6 @@
         "emptyAnnotations": "Anmerkungen können nicht gespeichert werden: Der Schüler hat diese Frage nicht beantwortet."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Bewertungsraster anhängen",
       "emptyQuestions": {
         "title": "Dieses Quiz enthält keine Fragen mit freier Antwort",
@@ -3086,7 +3080,7 @@
       "dictated": "Diktiert"
     },
     "results": {
-      "gradeButton": "Freie Antworten bewerten"
+      "gradeButton": "Antworten bewerten"
     },
     "playback": {
       "label": "Your recorded answer",

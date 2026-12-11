@@ -13,6 +13,7 @@ import { frameShownSize, widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 import { frameFlagsKey, reportFrameFlags } from './frameFlags';
+import { frameWindowPiece } from './frameLayers';
 
 // Each name-row part's last shown width; the row is scaled by 1/zoom inside a canvas scaled by zoom, so these are screen px.
 const partWidths = new WeakMap<Element, { key: string; w: number }>();
@@ -23,6 +24,8 @@ interface Props {
   pieces: SketchPiece[];
   zoom: number;
   selected: boolean;
+  /** The selected layers are in this Frame. */
+  holdsSelection?: boolean;
   chosen: boolean;
   showGrid: boolean;
   bodyRef: (el: HTMLDivElement | null) => void;
@@ -54,6 +57,7 @@ export const FrameView: React.FC<Props> = ({
   pieces,
   zoom,
   selected,
+  holdsSelection = false,
   chosen,
   showGrid,
   bodyRef,
@@ -129,6 +133,10 @@ export const FrameView: React.FC<Props> = ({
     [pieces, frame.id]
   );
   const childrenOf = (id: string) => byParent.get(id) ?? [];
+  // The window is the Frame, so it never lights up as a layer of its own.
+  const windowId = frameWindowPiece(frame, pieces)?.id;
+  const onHover = (id: string | null) =>
+    onPieceHover(id === windowId ? null : id);
   const frameBox = { w: frame.w, h: frame.h, radius: frameRadius(frame) };
   const labelScale = 1 / zoom;
   const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
@@ -145,10 +153,22 @@ export const FrameView: React.FC<Props> = ({
       : ''
     : `bg-white ${fill ? '' : 'rounded-xl'}`;
 
+  // Layers hanging past the Frame sit over every other Frame; the one being worked on goes on top.
+  const hangs = roots.some(
+    (p) => p.x < 0 || p.y < 0 || p.x + p.w > frame.w || p.y + p.h > frame.h
+  );
+  const lift = hangs ? (selected || holdsSelection ? 2 : 1) : undefined;
+
   return (
     <div
       className="absolute"
-      style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h }}
+      style={{
+        left: frame.x,
+        top: frame.y,
+        width: frame.w,
+        height: frame.h,
+        zIndex: lift,
+      }}
     >
       <div
         className="absolute left-0 flex items-center gap-1 whitespace-nowrap text-slate-600 cursor-grab active:cursor-grabbing select-none"
@@ -317,7 +337,7 @@ export const FrameView: React.FC<Props> = ({
               inFlow={false}
               frameBox={frameBox}
               onPointerDown={onPiecePointerDown}
-              onHover={onPieceHover}
+              onHover={onHover}
               onDoubleClick={onPieceDoubleClick}
               onComponentProps={onComponentProps}
             />

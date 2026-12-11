@@ -150,6 +150,11 @@ import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMem
 import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
 import { PaperScoreNote } from './PaperScoreNote';
+import { PaperScanPanel } from '@/components/quiz/paper/PaperScanPanel';
+import { PaperBubbleFix } from '@/components/quiz/paper/PaperBubbleFix';
+import { usePaperQuestionScan } from '@/components/quiz/paper/usePaperQuestionScan';
+import { useKeptPageLoader } from '@/hooks/useKeptPageLoader';
+import type { KeptPageLoader } from '@/utils/paperPageFetch';
 import {
   paperRubricScores,
   resolvePaperRubric,
@@ -207,6 +212,16 @@ type GradeTarget =
 const owesAnswer = (response: QuizResponse, question: QuizQuestion) =>
   response.status === 'completed' &&
   isFreeResponseType(question.type) &&
+  (!response.servedQuestionIds ||
+    response.servedQuestionIds.includes(question.id));
+
+/** A blank row on a scanned paper sheet: listed with auto scores so the teacher can check the scan and score it. */
+const owesPaperRow = (response: QuizResponse, question: QuizQuestion) =>
+  response.status === 'completed' &&
+  !!response.paperBatchId &&
+  !isFreeResponseType(question.type) &&
+  question.type !== 'FIB' &&
+  !question.recording &&
   (!response.servedQuestionIds ||
     response.servedQuestionIds.includes(question.id));
 
@@ -299,6 +314,8 @@ export interface FreeResponseGraderProps {
   sessionId?: string;
   /** Reads a printed stack for its page maps; defaults to the teacher's Firestore copy. */
   loadPaperBatch?: PaperBatchLoader;
+  /** Reads a kept scan page; defaults to Drive, then the session callable. */
+  loadKeptPage?: KeptPageLoader;
   /** Class filter shared with the results view; hidden with fewer than two classes. */
   classFilter?: string;
   classOptions?: readonly string[];
@@ -686,7 +703,10 @@ function buildQueue(
           ? entry && (isPaperFibOwed(entry) || (overrideAuto && answered))
             ? [{ kind: 'text', key: question.id, entry, grade }]
             : []
-          : answered || grade || owesAnswer(response, question)
+          : answered ||
+              grade ||
+              owesAnswer(response, question) ||
+              (overrideAuto && owesPaperRow(response, question))
             ? [
                 {
                   kind: 'text',
@@ -798,6 +818,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   onConnectDrive,
   sessionId,
   loadPaperBatch,
+  loadKeptPage,
   classFilter = 'all',
   classOptions = [],
   onClassFilterChange,
@@ -1487,6 +1508,37 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     questionId: question?.id ?? '',
     load: loadBatch,
   });
+  const keptPageLoader = useKeptPageLoader(
+    loadKeptPage,
+    'FreeResponseGrader.loadKeptPage'
+  );
+  const paperScan = usePaperQuestionScan({
+    enabled: !!auth?.canAccessFeature('grader-paper-scan') && !isPaperAnswer,
+    quiz,
+    response,
+    responseKey,
+    questionId: question?.id,
+    sessionId,
+    loadBatch,
+    loadPage: keptPageLoader,
+  });
+  const setBubble = paperActions?.setBubble;
+  const bubbleEdit = paperScan.status === 'ready' ? paperScan.bubbles : null;
+  const bubbleAnswer = response?.answers.find(
+    (a) => a.questionId === question?.id
+  )?.answer;
+  const paperBubbleFix =
+    bubbleEdit && setBubble && sessionId && responseKey && question ? (
+      <PaperBubbleFix
+        key={`${responseKey}|${question.id}`}
+        edit={bubbleEdit}
+        answer={typeof bubbleAnswer === 'string' ? bubbleAnswer : ''}
+        fieldKey={question.id}
+        onSave={(answer) =>
+          setBubble({ sessionId, responseKey, questionId: question.id, answer })
+        }
+      />
+    ) : null;
   const markupEditable = answerBox.status === 'ready';
   const scanNow = textEntry?.paperScanId;
   const editedMarkup = imageMarkupForSave({
@@ -2663,9 +2715,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                         String(idx)
                       )}
                       aria-current={idx === studentIdx ? 'true' : undefined}
-                      className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-4 text-left"
+                      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-2 pl-4 text-left"
                     >
-                      <span className="min-w-0 flex-1 break-words">
+                      {/* Status chips drop under the name in a narrow list rather than split it mid-word. */}
+                      <span className="min-w-28 flex-1 break-words">
                         {nameFor(entry.response)}
                       </span>
                       {unsavedRows.has(entry.responseKey ?? '') && (
@@ -2987,7 +3040,15 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       }
                     />
                   )}
-                {(studentAnswer || !isPaperAnswer) && (
+                {paperScan.status === 'ready' && (
+                  <PaperScanPanel
+                    scan={paperScan}
+                    view={mode === 'student' ? 'page' : 'question'}
+                  >
+                    {paperBubbleFix}
+                  </PaperScanPanel>
+                )}
+                {!paperBubbleFix && (studentAnswer || !isPaperAnswer) && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
                     <SectionLabel
                       as="h4"
@@ -3023,7 +3084,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     {gradedChip}
                   </div>
                 )}
-                {showPlayback && recordView != null ? (
+                {paperBubbleFix ? null : showPlayback && recordView != null ? (
                   <div key={targetKey}>{recordView}</div>
                 ) : showPlayback && writingPlayback ? (
                   <AnswerWritingPlayback
@@ -3050,7 +3111,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     {tg('noTextAnswer')}
                   </div>
                 )}
-                {(studentAnswer || hasReplay) && (
+                {!paperBubbleFix && (studentAnswer || hasReplay) && (
                   <div className="-mt-2 flex flex-wrap items-start justify-end gap-1">
                     {!isMedia && normingFlag && (
                       <div className="mr-auto">{normingFlag}</div>
@@ -3335,10 +3396,23 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   <span className="whitespace-nowrap font-mono text-base text-slate-500">
                     / {maxPoints}
                   </span>
-                  {paperOverridden && (
+                  {paperOverridden ? (
                     <PaperScoreNote
                       onClearOverride={handleClearPaperOverride}
                     />
+                  ) : (
+                    autoPoints !== null &&
+                    savedGrade?.override &&
+                    onClearGrade && (
+                      <PaperScoreNote
+                        onClearOverride={() => void handleUndoExcuse()}
+                        anchor={tourTypeAttr(
+                          'quiz-grading.reset-to-auto',
+                          'quiz'
+                        )}
+                        disabled={clearing}
+                      />
+                    )
                   )}
                 </div>
               </div>
@@ -3347,61 +3421,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   {tg('errors.range', { max: maxPoints })}
                 </p>
               )}
-              {autoPoints !== null && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
-                  <span
-                    className={
-                      savedGrade?.override ? 'line-through' : undefined
-                    }
-                  >
-                    {tg('autoScore', {
-                      points: Math.round(autoPoints * 100) / 100,
-                      max: maxPoints,
-                    })}
-                  </span>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      editSourceRef.current = 'points';
-                      setPointsInput(String(maxPoints));
-                    }}
-                    {...tourTypeAttr('quiz-grading.full-credit', 'quiz')}
-                    variant="outline"
-                    textCase="sentence"
-                    size="sm"
-                  >
-                    {tg('fullCredit')}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      editSourceRef.current = 'points';
-                      setPointsInput('0');
-                    }}
-                    {...tourTypeAttr('quiz-grading.no-credit', 'quiz')}
-                    variant="outline"
-                    textCase="sentence"
-                    size="sm"
-                  >
-                    {tg('noCredit')}
-                  </Button>
-                  {savedGrade?.override && onClearGrade && (
-                    <Button
-                      type="button"
-                      onClick={handleUndoExcuse}
-                      {...tourTypeAttr('quiz-grading.reset-to-auto', 'quiz')}
-                      disabled={clearing}
-                      variant="outline"
-                      textCase="sentence"
-                      size="sm"
-                    >
-                      <Undo2 aria-hidden className="h-3.5 w-3.5" />
-                      {tg('resetToAuto')}
-                    </Button>
-                  )}
-                </div>
-              )}
-
               {target &&
                 showPoints &&
                 effectiveRubric &&

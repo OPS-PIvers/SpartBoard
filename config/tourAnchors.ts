@@ -3764,6 +3764,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-import.paper-confirm-blank': {
+    label: 'Confirm blank rows button in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
   'quiz-import.paper-score': {
     label: 'Score field for a doubtful score row in Quiz import, by item',
     perField: true,
@@ -5251,6 +5256,17 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.paper-bubble': {
+    label:
+      'Bubble letter buttons for a paper answer in the Quiz grader, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-grading.paper-bubble-blank': {
+    label: 'Blank for a paper answer in the Quiz grader, by item',
+    perField: true,
+    panel: true,
+  },
   'quiz-grading.rail-expand': {
     label: 'Expand student list in the Quiz grader',
     perWidgetType: true,
@@ -5330,20 +5346,8 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-grading.full-credit': {
-    label: 'Full credit in the Quiz grader',
-    perWidgetType: true,
-    persists: true,
-    panel: true,
-  },
   'quiz-grading.clear-paper-override': {
     label: 'Clear override of a paper score in the Quiz grader',
-    perWidgetType: true,
-    persists: true,
-    panel: true,
-  },
-  'quiz-grading.no-credit': {
-    label: 'No credit in the Quiz grader',
     perWidgetType: true,
     persists: true,
     panel: true,
@@ -5542,7 +5546,7 @@ export const TOUR_ANCHORS = {
     rowList: 'quiz-grading-strand-chip-orphan',
   },
   'quiz-rubric.builder-library': {
-    label: 'Rubric menu beside the title on the Quiz rubric builder',
+    label: 'Rubric title menu on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },
@@ -7433,6 +7437,11 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'library-shell.assigned-schedule-later': {
+    label: 'Schedule for later, in a closed Assigned row menu',
+    persists: true,
+    panel: true,
+  },
   'library-shell.assigned-reopen': {
     label: 'Reopen, in an Assigned row status menu',
     persists: true,
@@ -7535,7 +7544,7 @@ export const TOUR_ANCHORS = {
     label: 'More actions menu for the quiz picked on the Assigned tab',
   },
   'library-shell.assigned-held-toggle': {
-    label: 'Students scheduled count on an Assigned row; shows their times',
+    label: 'Scheduled for later count on an Assigned row; shows their times',
     perField: true,
     rows: true,
     rowList: 'assignment-rows',
@@ -12266,6 +12275,18 @@ export const TOUR_ANCHORS = {
   'playground.add-component': {
     label: 'A saved component in the Playground My components gallery',
     perField: true,
+  },
+  'playground.add-widget-part': {
+    label: 'A component of the selected widget in the Playground add panel',
+    perField: true,
+  },
+  'playground.widget-parts-show': {
+    label:
+      "Components or Elements switch for the selected widget's parts in the Playground add panel",
+  },
+  'playground.widget-parts-retry': {
+    label:
+      "Try again button when a widget's components can't load in the Playground add panel",
   },
   'playground.component-delete': {
     label: 'Delete button on a saved Playground component',

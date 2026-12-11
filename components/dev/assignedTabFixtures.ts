@@ -142,12 +142,29 @@ const base = (
 });
 
 const closed = { closedAt: now - 2 * DAY };
+// Class and seat of each scheduled-for-later student on the Mitosis retake.
+const HELD_PICKS: [number, number][] = [
+  [0, 4],
+  [1, 2],
+  [1, 9],
+  [2, 1],
+  [2, 6],
+];
+const heldUid = (c: number, n: number) => `uid-held-${c}-${n}`;
 const sid = (c: number, n: number) => ({
   kind: 'classlink' as const,
   sourcedId: `${KEYS[c]}-sid${n}`,
 });
 
 export const ASSIGNED_FIXTURES: QuizAssignment[] = [
+  base('balancing', 'Balancing Equations Practice', {
+    createdAt: now - 2 * MIN,
+    periodAccess: rows((i) =>
+      i === 0
+        ? { state: 'paused', pausedAt: now - 10 * MIN }
+        : { state: 'open', openedAt: now - 30 * MIN }
+    ),
+  }),
   base(
     'cells',
     WORST
@@ -241,19 +258,25 @@ export const ASSIGNED_FIXTURES: QuizAssignment[] = [
     closeAt: now + 45 * MIN,
     periodAccess: undefined,
   }),
-  // Every class closed while two students are scheduled for later.
-  base('mitosis', 'Mitosis Unit Test', {
+  // Every class closed while five assigned students are scheduled for later.
+  base('mitosis', 'Mitosis Unit Test Retake', {
     createdAt: now - 4 * MIN,
+    targetMode: 'students',
+    targetStudents: HELD_PICKS.map(([c, n]) => sid(c, n)),
     periodAccess: rows(() => ({ closedAt: now - 30 * MIN })),
     passHold: {
       until: now + DAY + 70 * MIN,
-      students: {
-        'uid-held-1': {
-          from: now + DAY + 10 * MIN,
-          until: now + DAY + 70 * MIN,
-        },
-        'uid-held-2': { from: now + 3 * 60 * MIN, until: now + 4 * 60 * MIN },
-      },
+      students: Object.fromEntries(
+        HELD_PICKS.map(([c, n], i) => [
+          heldUid(c, n),
+          i === 0
+            ? { from: null, until: now + 5 * 60 * MIN }
+            : {
+                from: now + DAY + i * 50 * MIN,
+                until: now + DAY + (i * 50 + 60) * MIN,
+              },
+        ])
+      ),
     },
   }),
   base('osmosis', 'Osmosis Lab Quiz', {
@@ -481,7 +504,14 @@ export const VA_ASSIGNED_QUESTIONS: Record<string, VideoActivityQuestion[]> =
   );
 
 /** Names for the held students above, standing in for the name lookup. */
-export const HELD_NAMES = new Map([
-  ['uid-held-1', { givenName: FIRST[2], familyName: LAST[3] }],
-  ['uid-held-2', { givenName: FIRST[5], familyName: LAST[0] }],
-]);
+export const HELD_NAMES = new Map(
+  HELD_PICKS.map(([c, n]) => {
+    const [familyName, givenName] = nameFor(c, n);
+    return [heldUid(c, n), { givenName, familyName }];
+  })
+);
+
+/** Each held student's class-list key, standing in for the lookup. */
+export const HELD_REF_KEYS = new Map(
+  HELD_PICKS.map(([c, n]) => [heldUid(c, n), `classlink:${KEYS[c]}-sid${n}`])
+);

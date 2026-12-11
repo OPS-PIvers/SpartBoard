@@ -112,6 +112,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'student-pause',
   'grade-from-monitor',
   'grader-pop-out',
+  'grader-paper-scan',
   'modification-levels',
   'checklist-face-edit',
   'support-staff',

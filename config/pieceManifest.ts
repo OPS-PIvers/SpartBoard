@@ -105,6 +105,7 @@ export const ICON_BUTTON_VARIANTS = [
   'brand-danger-ghost',
   'glass',
   'muted',
+  'danger-hover',
   'on-dark',
 ] as const;
 const SIZES_SM_LG = ['sm', 'md', 'lg'] as const;
@@ -1362,6 +1363,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   BellReminderCard: 'Needs live assignment data.',
   HeldStudentsList: 'Needs live assignment data.',
   AssignedHeldStudents: 'Needs live assignment data.',
+  HeldPopover: 'Needs live assignment data.',
   HeldStudentsDialog: 'A whole dialog.',
   AssignedHeldDialog: 'A whole dialog.',
   MakeUpDialog: 'A whole dialog.',

@@ -38,6 +38,7 @@ import {
   Users,
 } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 type AccessLevel = 'admin' | 'beta' | 'public';
 
@@ -598,18 +599,18 @@ export const DashboardTemplatesManager: React.FC = () => {
                             <Save className="w-4 h-4" />
                           )}
                         </button>
-                        <button
+                        <IconButton
+                          icon={<Trash2 className="w-4 h-4" />}
+                          label="Delete template"
+                          variant="danger-hover"
+                          shape="square"
                           {...tourFieldAttr(
                             'admin.templates.delete',
                             'admin',
                             template.id
                           )}
                           onClick={() => void handleDelete(template)}
-                          title="Delete template"
-                          className="p-2 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        />
                       </div>
                     </div>
 

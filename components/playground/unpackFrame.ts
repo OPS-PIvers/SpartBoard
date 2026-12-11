@@ -6,6 +6,7 @@ import { widgetSourceFile } from '@/utils/widgetSourceFile';
 import { PIECE_MANIFEST } from '@/config/pieceManifest';
 import { lucideIconByName } from './pieceHelpers';
 import { CLICKS_DONE_ATTR } from './workingWidget/pageClicks';
+import { foldWrappers } from './frameLayers';
 
 const MAX_PIECES = 800;
 const LAYER_SKIP = new Set(['SCRIPT', 'STYLE', 'TEMPLATE', 'NOSCRIPT', 'LINK']);
@@ -178,5 +179,5 @@ export async function unpackFrame(
     }
     order += top;
   }
-  return { pieces: out, truncated: stats.truncated };
+  return { pieces: foldWrappers(out, frame), truncated: stats.truncated };
 }

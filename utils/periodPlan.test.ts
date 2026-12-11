@@ -191,6 +191,34 @@ describe('buildPeriodGate', () => {
     });
   });
 
+  it('gives several classes on a Scheduled assign their own rows without bell periods', () => {
+    const gate = buildPeriodGate({
+      plan: { mode: 'assignment' },
+      rosters: [sso, test, local],
+      sharedWindow: { openAt: 5, closeAt: 9 },
+      bellWindow: undefined,
+    });
+    expect(gate?.accessMode).toBe('assignment');
+    expect(Object.keys(gate?.periodAccess ?? {})).toEqual([
+      'cl-1',
+      't-3',
+      'roster:r3',
+    ]);
+    expect(gate?.periodAccess['t-3']).toMatchObject({
+      state: 'open',
+      openAt: 5,
+      closeAt: 9,
+    });
+    expect(
+      buildPeriodGate({
+        plan: { mode: 'assignment' },
+        rosters: [sso],
+        sharedWindow: { openAt: 5, closeAt: 9 },
+        bellWindow: undefined,
+      })
+    ).toBeUndefined();
+  });
+
   it('keeps a Manual start closed even with a time for each class', () => {
     const gate = buildPeriodGate({
       plan: { mode: 'assignment', eachClass: true },
@@ -299,17 +327,6 @@ describe('buildPeriodGate', () => {
       state: 'closed',
       bellPeriodId: null,
     });
-  });
-
-  it('still needs bell periods for a scheduled per-period gate', () => {
-    expect(
-      buildPeriodGate({
-        plan: { mode: 'assignment' },
-        rosters: [sso, { ...sso, id: 'r9', classlinkClassId: 'cl-2' }],
-        sharedWindow: {},
-        bellWindow: undefined,
-      })
-    ).toBeUndefined();
   });
 });
 

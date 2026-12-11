@@ -25,6 +25,7 @@ import {
 } from '@/hooks/usePlcGoals';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const ALL = 'all';
 
@@ -495,25 +496,24 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                           onChange={(v) => update(p.id, v)}
                         />
                       )}
-                      <button
+                      <IconButton
+                        icon={<X className="h-4 w-4" aria-hidden="true" />}
+                        label={t('plcGoals.removePractice', {
+                          defaultValue: 'Remove practice',
+                        })}
+                        shape="square"
+                        className="shrink-0"
                         {...tourFieldAttr(
                           'plc-goals.practice-remove',
                           'plc',
                           p.id
                         )}
-                        type="button"
                         onClick={() =>
                           setPractices((list) =>
                             list.filter((x) => x.id !== p.id)
                           )
                         }
-                        aria-label={t('plcGoals.removePractice', {
-                          defaultValue: 'Remove practice',
-                        })}
-                        className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      />
                     </li>
                   );
                 })}

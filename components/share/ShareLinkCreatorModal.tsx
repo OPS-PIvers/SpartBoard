@@ -27,6 +27,7 @@ import type { Dashboard } from '@/types';
 import type { SharedBoardImportMode } from '@/context/DashboardContextValue';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { copyText } from '@/utils/copyText';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ShareLinkCreatorModalProps {
   dashboard: Dashboard | null;
@@ -173,17 +174,18 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            {...tourAttr('share-link.close')}
-            aria-label={t('shareLinkCreatorModal.close', {
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('shareLinkCreatorModal.close', {
               defaultValue: 'Close',
             })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0 cursor-pointer"
+            onClick={onClose}
+            {...tourAttr('share-link.close')}
+          />
         </div>
       }
     >

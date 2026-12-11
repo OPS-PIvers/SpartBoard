@@ -10,6 +10,7 @@ export type IconButtonVariant =
   | 'brand-danger-ghost'
   | 'glass'
   | 'muted'
+  | 'danger-hover'
   | 'on-dark';
 
 export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -55,7 +56,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         'text-brand-red-primary bg-brand-red-lighter/50 hover:bg-brand-red-primary hover:text-white shadow-xs',
       glass: 'text-slate-600 hover:bg-slate-800/10',
       muted: 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
-      'on-dark': 'text-white/80 hover:bg-white/10 hover:text-white',
+      'danger-hover': 'text-slate-400 hover:bg-red-50 hover:text-red-500',
+      'on-dark': 'text-white/80 hover:bg-white/15 hover:text-white',
     };
 
     const activeStyles: Record<IconButtonVariant, string> = {
@@ -68,7 +70,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       'brand-danger-ghost': 'bg-brand-red-primary text-white shadow-md',
       glass: 'bg-slate-800/10 text-slate-800',
       muted: 'bg-slate-100 text-slate-800',
-      'on-dark': 'bg-white/15 text-white',
+      'danger-hover': 'bg-red-50 text-red-600',
+      'on-dark': 'bg-white/25 text-white',
     };
 
     const sizeStyles: Record<IconButtonSize, string> = {

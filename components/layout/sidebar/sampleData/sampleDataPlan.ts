@@ -355,6 +355,10 @@ export function sampleTargeting(
     ...EMPTY_ASSIGN_TARGETING_VALUE,
     dueAt: item.dueAt,
     ...(item.openAt ? { openAt: item.openAt } : {}),
+    // Several classes each get their own row, as a Scheduled assign from the stepper does.
+    ...(rosters.length >= 2
+      ? { periodPlan: { mode: 'assignment' as const } }
+      : {}),
   };
   if (!item.modifications) return base;
   const overridesByKey: Record<string, StudentOverride> = {};

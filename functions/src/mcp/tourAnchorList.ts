@@ -14809,6 +14809,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-import.paper-confirm-blank",
+    "label": "Confirm blank rows button in Quiz import, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.paper-import",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "quiz-library.import-responses:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-import.paper-score",
     "label": "Score field for a doubtful score row in Quiz import, by item",
     "scope": "field",
@@ -21270,6 +21290,50 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-grading.paper-bubble",
+    "label": "Bubble letter buttons for a paper answer in the Quiz grader, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.paper-scan-panel",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.paper-bubble-blank",
+    "label": "Blank for a paper answer in the Quiz grader, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.paper-scan-panel",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-grading.rail-expand",
     "label": "Expand student list in the Quiz grader",
     "scope": "widget type",
@@ -21640,60 +21704,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-grading.full-credit",
-    "label": "Full credit in the Quiz grader",
-    "scope": "widget type",
-    "panel": true,
-    "persists": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.grader",
-        "kind": "modal",
-        "path": [
-          "library-shell.tab:quiz#archive",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-grading.open:quiz"
-        ],
-        "needs": [
-          "student-data",
-          "library-item",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "quiz-grading.clear-paper-override",
     "label": "Clear override of a paper score in the Quiz grader",
-    "scope": "widget type",
-    "panel": true,
-    "persists": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.grader",
-        "kind": "modal",
-        "path": [
-          "library-shell.tab:quiz#archive",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-grading.open:quiz"
-        ],
-        "needs": [
-          "student-data",
-          "library-item",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-grading.no-credit",
-    "label": "No credit in the Quiz grader",
     "scope": "widget type",
     "panel": true,
     "persists": true,
@@ -22278,7 +22290,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-rubric.builder-library",
-    "label": "Rubric menu beside the title on the Quiz rubric builder",
+    "label": "Rubric title menu on the Quiz rubric builder",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -29940,6 +29952,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-schedule-later",
+    "label": "Schedule for later, in a closed Assigned row menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.archive-menu"
+        ],
+        "reveal": "library-shell.archive-menu"
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-reopen",
     "label": "Reopen, in an Assigned row status menu",
     "scope": "board",
@@ -30243,7 +30272,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-held-toggle",
-    "label": "Students scheduled count on an Assigned row; shows their times",
+    "label": "Scheduled for later count on an Assigned row; shows their times",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "assignment-rows",
@@ -51512,6 +51541,54 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "playground.add-component",
     "label": "A saved component in the Playground My components gallery",
     "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.add-widget-part",
+    "label": "A component of the selected widget in the Playground add panel",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.widget-parts-show",
+    "label": "Components or Elements switch for the selected widget's parts in the Playground add panel",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "playground.widget-parts-retry",
+    "label": "Try again button when a widget's components can't load in the Playground add panel",
+    "scope": "board",
     "routes": [
       {
         "surface": "board.playground-page",

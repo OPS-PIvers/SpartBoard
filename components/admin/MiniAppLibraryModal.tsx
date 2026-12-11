@@ -35,6 +35,7 @@ import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface MiniAppLibraryModalProps {
   onClose: () => void;
@@ -253,14 +254,12 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
           </div>
         </div>
 
-        <button
+        <IconButton
+          icon={<X className="w-5 h-5" />}
+          label="Close"
           {...tourAttr('admin.mini-app-library.modal-close')}
           onClick={onClose}
-          className="p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
-          aria-label="Close"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        />
       </div>
 
       {/* Body */}
@@ -360,18 +359,19 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
                     >
                       <Pencil className="w-4 h-4" />
                     </button>
-                    <button
+                    <IconButton
+                      icon={<Trash2 className="w-4 h-4" />}
+                      label="Delete"
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.mini-app-library.delete',
                         'admin',
                         app.id
                       )}
                       onClick={() => handleDelete(app)}
-                      className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                      title="Delete"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
                 </div>
               ))}

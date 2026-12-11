@@ -10,6 +10,7 @@ import { hexToRgba, pickReadableForeground } from '@/utils/collectionColor';
 import { BoardThumbnail } from './BoardThumbnail';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
+import { IconButton } from '@/components/common/IconButton';
 
 interface BoardCardProps {
   board: Dashboard;
@@ -202,23 +203,22 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           Each button stops propagation on click + pointerdown so it doesn't
           trigger card-open or dnd-kit drag-start. */}
       <div className="absolute bottom-2 right-2 flex items-center gap-0.5">
-        <button
-          type="button"
+        <IconButton
+          icon={<Pencil className="w-3.5 h-3.5" />}
+          label={t('boardsModal.editBoard', {
+            defaultValue: 'Edit board',
+          })}
+          size="xs"
+          shape="tight"
           onClick={(e) => {
             e.stopPropagation();
             onEdit(e.currentTarget);
           }}
           onPointerDown={(e) => e.stopPropagation()}
-          aria-label={t('boardsModal.editBoard', {
-            defaultValue: 'Edit board',
-          })}
           title={t('boardsModal.editBoard', { defaultValue: 'Edit board' })}
           aria-haspopup="menu"
           {...tourAttr('boards-modal.board-edit')}
-          className="p-1 rounded-sm text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-        </button>
+        />
         {canShare && (
           <button
             type="button"

@@ -20,6 +20,7 @@ import { toStored } from '@/components/playground/useSketchEditor';
 import { sketchPerson } from '@/components/playground/sketchPerson';
 import { useComputerScreen } from '@/components/playground/useComputerScreen';
 import { CopyForClaudeButton } from '@/components/playground/CopyForClaudeButton';
+import { IconButton } from '@/components/common/IconButton';
 
 const formatWhen = (ms: number): string =>
   ms
@@ -221,21 +222,21 @@ export const PlaygroundTab: React.FC = () => {
               <CopyForClaudeButton sketch={s} compact />
               {wide && (
                 <>
-                  <button
+                  <IconButton
+                    icon={<Copy className="w-4 h-4" aria-hidden />}
+                    label={`Duplicate ${s.title}`}
+                    variant="muted"
+                    size="sm"
+                    shape="rounded"
                     {...tourFieldAttr(
                       'admin.playground.duplicate',
                       'admin',
                       s.id
                     )}
-                    type="button"
                     onClick={() => void create(s)}
                     disabled={busy}
-                    aria-label={`Duplicate ${s.title}`}
                     title="Duplicate"
-                    className="relative touch-target-expand rounded-md p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-40"
-                  >
-                    <Copy className="w-4 h-4" aria-hidden />
-                  </button>
+                  />
                   <button
                     {...tourFieldAttr('admin.playground.open', 'admin', s.id)}
                     type="button"

@@ -24,14 +24,10 @@ import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 import { getResponseDocKey } from '@/hooks/useQuizSession';
 import { useAuth } from '@/context/useAuth';
 import { getPaperBatch } from '@/utils/paperBatchStore';
+import { useKeptPageLoader } from '@/hooks/useKeptPageLoader';
 import { logError } from '@/utils/logError';
 import { planSheetReprint, printedPageOf } from '@/utils/paperSheetReprint';
-import { httpsCallable } from 'firebase/functions';
-import { functions } from '@/config/firebase';
-import { createDriveTakeUrlResolver } from '@/utils/quizMediaPlayback';
 import {
-  createKeptPageLoader,
-  driveBlobReader,
   fetchKeptPages,
   keptPageRefs,
   type KeptPageLoader,
@@ -50,9 +46,6 @@ import {
   DEFAULT_WRITTEN_RETURN_MODE,
   handwritingArtifact,
   isPaperWrittenAnswer,
-  PAPER_PAGE_CALLABLE,
-  type GetPaperPageRequest,
-  type GetPaperPageResponse,
 } from '@/utils/paperWritten';
 import type { QuestionGradeFn } from '@/utils/quizQuestionStats';
 import {
@@ -77,6 +70,7 @@ import {
   type StudentReportTarget,
 } from '@/utils/quizStudentReportPrint';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface ResultsPrintModalProps {
   quiz: QuizData;
@@ -272,7 +266,7 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
   onClose,
   onError,
 }) => {
-  const { canAccessFeature, googleAccessToken, refreshGoogleToken } = useAuth();
+  const { canAccessFeature } = useAuth();
   const imageMarkup = canAccessFeature('paper-image-markup');
   const keptPagesOn = canAccessFeature('paper-kept-pages') && !!sessionId;
   const [everyAttempt, setEveryAttempt] = useState(false);
@@ -589,27 +583,9 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     return out;
   }, [keptPagesOn, wantsSheets, students, selected]);
 
-  const loader = useMemo<KeptPageLoader>(
-    () =>
-      loadKeptPage ??
-      createKeptPageLoader({
-        fetchDriveBlob: driveBlobReader(
-          createDriveTakeUrlResolver({
-            getToken: () => googleAccessToken ?? null,
-            refreshToken: refreshGoogleToken,
-          })
-        ),
-        callPage: async (req) =>
-          (
-            await httpsCallable<GetPaperPageRequest, GetPaperPageResponse>(
-              functions,
-              PAPER_PAGE_CALLABLE
-            )(req)
-          ).data,
-        onFailure: (_ref, err) =>
-          logError('ResultsPrintModal.loadKeptPage', err),
-      }),
-    [loadKeptPage, googleAccessToken, refreshGoogleToken]
+  const loader = useKeptPageLoader(
+    loadKeptPage,
+    'ResultsPrintModal.loadKeptPage'
   );
   const [keptUrls, setKeptUrls] = useState<ReadonlyMap<string, string | null>>(
     () => new Map()
@@ -1170,15 +1146,16 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="h-5 w-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
-            aria-label="Close"
             {...tourTypeAttr('quiz-print.results-close', 'quiz')}
-            className="shrink-0 rounded-lg p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          />
         </div>
       }
       footer={

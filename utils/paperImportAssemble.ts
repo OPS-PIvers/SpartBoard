@@ -39,6 +39,10 @@ export interface SheetAnswer {
   /** A choose all row: every choice marked. */
   marked?: number[];
   doubt?: RowDoubt;
+  /** Settled in review (true), or picked but not yet Done on a choose all row (false). */
+  reviewed?: boolean;
+  /** Why review listed the row, kept once settled so the row stays labelled. */
+  reason?: RowDoubt | 'blank';
   fills: number[];
   crop: RowRead['crop'];
   /** Scan page the answer was read from, for the review crop. */

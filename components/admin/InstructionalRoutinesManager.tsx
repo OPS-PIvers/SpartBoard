@@ -11,6 +11,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { logError } from '@/utils/logError';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface InstructionalRoutinesManagerProps {
   onClose: () => void;
@@ -57,15 +58,12 @@ export const InstructionalRoutinesManager: React.FC<
         <SectionLabel as="h3" size="sm" weight="black" space="none">
           Instructional Routines Library
         </SectionLabel>
-        <button
+        <IconButton
+          icon={<X size={20} />}
+          label="Close"
           {...tourAttr('admin.routines.close')}
           onClick={onClose}
-          className="p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
-          aria-label="Close"
-          type="button"
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
       <div className="flex-1 overflow-y-auto p-6 bg-slate-50 custom-scrollbar">
         <div className="flex justify-end mb-6">

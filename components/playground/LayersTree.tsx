@@ -21,6 +21,7 @@ import type { ShapeKind, Sketch, SketchPiece } from '@/types/sketch';
 import { childPieces } from '@/utils/sketch';
 import { selectedFrameIds, type Selection } from './selection';
 import { lucideIcon, pieceLabel } from './pieceStyle';
+import { frameWindowPiece } from './frameLayers';
 
 interface Props {
   sketch: Sketch;
@@ -64,14 +65,28 @@ export const LayersTree: React.FC<Props> = ({
   const isSelected = (p: SketchPiece) =>
     selection?.kind === 'pieces' && selection.ids.includes(p.id);
 
+  // An unpacked widget's window is the Frame itself, so its layers sit right under the Frame.
+  const windowIds = new Map(
+    sketch.frames.map((f) => [f.id, frameWindowPiece(f, sketch.pieces)?.id])
+  );
+  const rowsOf = (frameId: string, parentId: string | null) => {
+    const list = childPieces(sketch.pieces, frameId, parentId);
+    const win = parentId === null ? windowIds.get(frameId) : undefined;
+    return win
+      ? list.flatMap((p) =>
+          p.id === win ? childPieces(sketch.pieces, frameId, win) : [p]
+        )
+      : list;
+  };
+
   const renderPieces = (
     frameId: string,
     parentId: string | null,
     depth: number
   ): React.ReactNode =>
     (parentId && sketch.pieces.find((x) => x.id === parentId)?.layout
-      ? childPieces(sketch.pieces, frameId, parentId)
-      : childPieces(sketch.pieces, frameId, parentId).reverse()
+      ? rowsOf(frameId, parentId)
+      : rowsOf(frameId, parentId).reverse()
     ).map((p) => {
       const Icon =
         p.kind === 'icon'

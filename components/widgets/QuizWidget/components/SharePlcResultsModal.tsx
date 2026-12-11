@@ -17,6 +17,7 @@ import { usePlcAssessments } from '@/hooks/usePlcAssessments';
 import { getPlcMembers } from '@/utils/plc';
 import { rankPoolCandidates } from '@/utils/plcPooling';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SharePlcResultsModalProps {
   /** PLCs the teacher belongs to; the caller only opens this with ≥ 1. */
@@ -112,16 +113,17 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close"
             {...tourTypeAttr('plc-results-pool.close', 'quiz')}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-40"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
       }
     >

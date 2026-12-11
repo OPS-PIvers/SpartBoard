@@ -5,6 +5,7 @@ import { Modal } from '@/components/common/Modal';
 import type { LibraryFolder } from '@/types';
 import { folderColorSwatch } from './folderColors';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export type DeleteFolderChoice = 'keep' | 'delete-everything';
 
@@ -130,15 +131,15 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
           {joinCounts([subfolders, items], ' · ')} inside
         </p>
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="w-4 h-4" />}
+        label="Close"
+        variant="on-dark"
+        size="xs"
+        className="self-start"
         onClick={onCancel}
         {...tourAttr('library-shell.folder-dialog-close')}
-        className="self-start p-1 rounded-full text-white/80 hover:bg-white/15 hover:text-white"
-        aria-label="Close"
-      >
-        <X className="w-4 h-4" />
-      </button>
+      />
     </div>
   );
 

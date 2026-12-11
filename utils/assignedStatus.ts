@@ -26,6 +26,10 @@ export function heldStudents(
     .sort((a, b) => (a.from ?? 0) - (b.from ?? 0));
 }
 
+/** The students a closed run is scheduled for, or none. */
+export const heldOf = (s: { line: AssignedStatusLine }): HeldStudent[] =>
+  s.line.kind === 'students-scheduled' ? s.line.students : [];
+
 /** D2: one class's access, as the Assigned tab shows it. */
 export type ClassStatus = 'ready' | 'scheduled' | 'open' | 'paused' | 'closed';
 
@@ -585,15 +589,20 @@ export function buildAssignedInput(
       submitted: mine.filter((r) => r.submitted).length,
     };
   };
+  // Classes read in name order ("Period 2" before "Period 10"), not stored key order.
   const classes: AssignedClassInput[] = perClass
-    ? Object.entries(pa).map(([key, access]) => ({
-        key,
-        label: access.label,
-        access,
-        ...tally((r) => responseInClass(r, key, access.label)),
-        total: extras.classSizes?.[key] ?? null,
-        bell: extras.bellFor?.({ rosterId: access.rosterId ?? key }) ?? null,
-      }))
+    ? Object.entries(pa)
+        .sort(([, a], [, b]) =>
+          a.label.localeCompare(b.label, undefined, { numeric: true })
+        )
+        .map(([key, access]) => ({
+          key,
+          label: access.label,
+          access,
+          ...tally((r) => responseInClass(r, key, access.label)),
+          total: extras.classSizes?.[key] ?? null,
+          bell: extras.bellFor?.({ rosterId: access.rosterId ?? key }) ?? null,
+        }))
     : [
         {
           key: '',

@@ -26,6 +26,7 @@ import { StandardsTree } from './StandardsTree';
 import { TargetChips } from './TargetChips';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 const ALL_SUBJECTS = 'all';
 const ALL_GRADES_CHOICE = 'all';
@@ -229,15 +230,15 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
       <div className="flex h-full min-h-0 flex-col">
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-200">
           <h4 className="text-sm font-bold text-slate-900">{title}</h4>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label="Close"
+            variant="muted"
+            size="xs"
+            shape="tight"
             onClick={onClose}
-            aria-label="Close"
             {...tourAttr('target-picker.close')}
-            className="p-1 rounded-sm text-slate-500 hover:bg-slate-100"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div className="px-4 py-3 border-b border-slate-200 space-y-2">

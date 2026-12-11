@@ -91,6 +91,7 @@ import { VideoActivityEditorModal } from '@/components/widgets/VideoActivityWidg
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -1007,19 +1008,19 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   </button>
                 )}
                 {canEdit && (
-                  <button
+                  <IconButton
+                    icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                    label={t('plcDashboard.videoActivities.unshareAction', {
+                      defaultValue: 'Unshare',
+                    })}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr('plc-video.unshare', 'plc', activity.id)}
-                    type="button"
                     onClick={() =>
                       void handleUnshare(activity.id, activity.title)
                     }
                     disabled={isBusy}
-                    aria-label={t(
-                      'plcDashboard.videoActivities.unshareAction',
-                      {
-                        defaultValue: 'Unshare',
-                      }
-                    )}
                     title={
                       isMine
                         ? t('plcDashboard.videoActivities.groupUnshareYours', {
@@ -1033,10 +1034,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                             }
                           )
                     }
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 )}
               </div>
             </div>

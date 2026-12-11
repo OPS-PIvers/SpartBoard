@@ -22,7 +22,7 @@ export const Z_INDEX = {
   // Widget layers
   widget: 100, // Standard widget level (DraggableWindow uses this as base + widget.z)
   widgetDrag: 500, // Widget being dragged
-  maximized: 10500, // Maximized widget
+  maximized: 9999, // Maximized widget: over all board chrome, under every modal it opens
 
   // System UI layers
   dock: 1000, // Dock bar
@@ -44,8 +44,8 @@ export const Z_INDEX = {
   toolMenu: 9982, // Widget floating toolbar: above board chrome, below every full-screen overlay
   announcementOverlay: 9985, // Windowed announcements
   announcementMaximized: 9990, // Maximized announcements
-  snapPreview: 9998, // Drag-to-edge visual preview
-  systemBanner: 9999, // System-level persistent banners (e.g. Disconnect)
+  snapPreview: 9997, // Drag-to-edge visual preview
+  systemBanner: 9998, // System-level persistent banners (e.g. Disconnect)
   modal: 10000, // Standard Modals (e.g. Settings, Reports)
   modalContent: 10001, // Content within modals (dropdowns etc)
   modalNested: 10100, // Modals on top of modals (e.g. Drive Picker, Library)

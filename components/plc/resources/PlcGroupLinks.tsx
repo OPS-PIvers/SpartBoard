@@ -11,6 +11,7 @@ import { usePlcLinks } from '@/hooks/usePlcLinks';
 import { logError } from '@/utils/logError';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcGroupLinksProps {
   plc: Plc;
@@ -238,22 +239,23 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
                   {t('plcDashboard.links.open', { defaultValue: 'Open' })}
                 </a>
                 {canEdit && (
-                  <button
+                  <IconButton
+                    icon={<Trash2 className="w-3.5 h-3.5" />}
+                    label={t('plcDashboard.links.removeAria', {
+                      defaultValue: 'Remove {{title}}',
+                      title: link.title,
+                    })}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="square"
+                    className="shrink-0"
                     {...tourFieldAttr(
                       'plc-resources.link-remove',
                       'plc',
                       link.id
                     )}
-                    type="button"
                     onClick={() => void handleRemove(link)}
-                    className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
-                    aria-label={t('plcDashboard.links.removeAria', {
-                      defaultValue: 'Remove {{title}}',
-                      title: link.title,
-                    })}
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  />
                 )}
               </li>
             );

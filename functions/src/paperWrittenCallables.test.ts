@@ -41,6 +41,7 @@ vi.mock('firebase-functions/v2/https', () => {
 import {
   handleApplyPaperNewerScan,
   handleGetPaperWrittenCrop,
+  handleSetPaperBubbleAnswer,
   handleTranscribePaperBlank,
   handleUpdatePaperTranscript,
   isTeacherCropPath,
@@ -608,6 +609,81 @@ describe('getPaperWrittenCropV1', () => {
     await expect(
       handleGetPaperWrittenCrop(deps, TEACHER, { storagePath: crop('zz') })
     ).resolves.toEqual({ status: 'not-available', reason: 'missing' });
+  });
+});
+
+describe('setPaperBubbleAnswerV1', () => {
+  const paper = (extra: StubData = {}) =>
+    seed({
+      [RESPONSE]: {
+        ...seed()[RESPONSE],
+        paperBatchId: 'b1',
+        ...extra,
+      },
+    });
+  const bubble = { ...target, questionId: 'm1' };
+
+  it("replaces the bubbled answer with the teacher's pick", async () => {
+    const { deps, stub } = makeDeps(paper());
+    await expect(
+      handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' })
+    ).resolves.toEqual({ answer: 'C' });
+    const answers = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(answers[0]).toEqual({
+      questionId: 'm1',
+      answer: 'C',
+      status: 'submitted',
+      paperBubbleEditedAt: NOW,
+    });
+    expect(answers[1]).toMatchObject({ questionId: 'q1' });
+  });
+
+  it('drops a published verdict from the changed answer', async () => {
+    const base = seed()[RESPONSE];
+    const answers = (base.answers as StubData[]).map((a, i) =>
+      i === 0
+        ? {
+            ...a,
+            isCorrect: true,
+            earnedPoints: 1,
+            possiblePoints: 1,
+            rightPicks: ['A'],
+          }
+        : a
+    );
+    const { deps, stub } = makeDeps(paper({ answers }));
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: 'C' });
+    const saved = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(saved[0]).not.toHaveProperty('isCorrect');
+    expect(saved[0]).not.toHaveProperty('earnedPoints');
+    expect(saved[0]).not.toHaveProperty('rightPicks');
+  });
+
+  it('records a cleared bubble as blank', async () => {
+    const { deps, stub } = makeDeps(paper());
+    await handleSetPaperBubbleAnswer(deps, TEACHER, { ...bubble, answer: '' });
+    const answers = stub.get(RESPONSE)?.answers as Array<StubData>;
+    expect(answers[0]).toMatchObject({ answer: '', unresponded: 'passed' });
+  });
+
+  it('refuses another teacher, a written answer and an online response', async () => {
+    const { deps } = makeDeps(paper());
+    await expect(
+      handleSetPaperBubbleAnswer(deps, OTHER_TEACHER, {
+        ...bubble,
+        answer: 'C',
+      })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(
+      handleSetPaperBubbleAnswer(deps, TEACHER, { ...target, answer: 'C' })
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    const online = makeDeps(seed());
+    await expect(
+      handleSetPaperBubbleAnswer(online.deps, TEACHER, {
+        ...bubble,
+        answer: 'C',
+      })
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
   });
 });
 

@@ -30,6 +30,7 @@ import {
 import { SubmissionDetails } from './SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 type Outcome =
   | { kind: 'graded'; attempt: number; grade: GradeOutcome; sent: unknown }
@@ -176,14 +177,14 @@ export const MiniAppTryAsStudent: React.FC<{
               <RotateCcw className="h-4 w-4" />
               Start over
             </button>
-            <button
-              type="button"
+            <IconButton
+              icon={<X className="h-5 w-5" />}
+              label="Close"
+              variant="muted"
+              size="sm"
+              shape="square"
               onClick={onClose}
-              aria-label="Close"
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-            >
-              <X className="h-5 w-5" />
-            </button>
+            />
           </div>
           <div
             className="flex flex-1 min-h-0 overflow-y-auto pb-4"

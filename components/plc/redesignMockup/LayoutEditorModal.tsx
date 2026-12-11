@@ -195,14 +195,13 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
         <div className="mb-2 flex shrink-0 items-center gap-3 p-6 pb-0">
           <h3 className="text-lg font-black text-slate-800">Team layout</h3>
           <span className={META}>Everyone on the team sees this layout.</span>
-          <button // no-tour-anchor: dev-only redesign mockup, never on the board
-            type="button"
+          <IconButton
+            icon={<X size={20} />}
+            label="Close"
+            size="xs"
+            className="ml-auto"
             onClick={onClose}
-            className="ml-auto rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100"
-            aria-label="Close"
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       }
       footer={footer}

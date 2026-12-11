@@ -21,6 +21,7 @@ import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { extractYouTubeId } from '@/utils/youtube';
 import { PresetCardProps } from './types';
 import { AccessLevel } from '@/types';
+import { IconButton } from '@/components/common/IconButton';
 
 interface TagInputProps {
   id?: string;
@@ -456,18 +457,20 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
         </button>
 
         {/* Delete */}
-        <button
+        <IconButton
+          icon={<Trash2 className="w-4 h-4" />}
+          label="Delete background"
+          variant="danger"
+          size="sm"
+          shape="square"
+          className="shrink-0 ml-1"
           {...tourFieldAttr(
             'admin.backgrounds.delete-preset',
             'admin',
             preset.id
           )}
           onClick={() => void deletePreset(preset)}
-          className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0 ml-1"
-          title="Delete background"
-        >
-          <Trash2 className="w-4 h-4" />
-        </button>
+        />
       </div>
 
       {/* Tags expanded row */}

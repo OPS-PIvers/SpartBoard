@@ -101,6 +101,7 @@ import {
 } from './useMediaQuery';
 import { SetTooLargeError } from '@/utils/firestoreDocSize';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 const MAX_ISSUE_TOASTS = 3;
 const SMALL_SCREEN_NOTE_KEY = 'gl-studio-small-screen-note-dismissed';
@@ -972,31 +973,29 @@ const StudioSession: React.FC<
                 compact={compact}
               />
               {canCopyForClaude && !compact && (
-                <button
-                  type="button"
+                <IconButton
+                  icon={
+                    <ClipboardCopy className="h-5 w-5" aria-hidden="true" />
+                  }
+                  label={t('glStudio.copyForClaude')}
+                  variant="muted"
+                  shape="square"
                   {...tourAttr('studio.copy-for-claude')}
                   onClick={() => void copyForClaude({ kind: 'activity' })}
-                  aria-label={t('glStudio.copyForClaude')}
-                  title={t('glStudio.copyForClaude')}
                   data-testid="gl-studio-copy-for-claude"
-                  className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <ClipboardCopy className="h-5 w-5" aria-hidden="true" />
-                </button>
+                />
               )}
               {!compact && (
-                <button
-                  type="button"
+                <IconButton
+                  icon={<Keyboard className="h-5 w-5" aria-hidden="true" />}
+                  label={t('glStudio.shortcutsOpen')}
+                  variant="muted"
+                  shape="square"
                   {...tourAttr('studio.shortcuts')}
                   onClick={() => setShortcutsOpen(true)}
-                  aria-label={t('glStudio.shortcutsOpen')}
-                  title={t('glStudio.shortcutsOpen')}
                   aria-haspopup="dialog"
                   data-testid="gl-studio-shortcuts-button"
-                  className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-                >
-                  <Keyboard className="h-5 w-5" aria-hidden="true" />
-                </button>
+                />
               )}
               <button
                 type="button"

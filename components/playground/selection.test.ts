@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { framesSelection, selectedFrameIds } from './selection';
+import {
+  framesSelection,
+  selectedFrameIds,
+  selectionFrameId,
+} from './selection';
 
 describe('frame selections', () => {
   it('treats one Frame as a plain Frame selection', () => {
@@ -21,5 +25,16 @@ describe('frame selections', () => {
       selectedFrameIds({ kind: 'pieces', frameId: 'a', ids: ['p'] })
     ).toEqual([]);
     expect(selectedFrameIds(null)).toEqual([]);
+  });
+});
+
+describe('paste target Frame', () => {
+  it('pastes into the selected Frame or the Frame of the selected layers', () => {
+    expect(selectionFrameId({ kind: 'frame', id: 'a' })).toBe('a');
+    expect(selectionFrameId({ kind: 'pieces', frameId: 'b', ids: ['x'] })).toBe(
+      'b'
+    );
+    expect(selectionFrameId({ kind: 'frames', ids: ['a', 'b'] })).toBeNull();
+    expect(selectionFrameId(null)).toBeNull();
   });
 });

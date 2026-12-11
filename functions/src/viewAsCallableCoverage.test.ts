@@ -156,6 +156,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   syncMyMaterialsFromProdV1: 'write',
   unlinkClassroomCourse: 'write',
   updatePaperTranscriptV1: 'write',
+  setPaperBubbleAnswerV1: 'write',
   // Outward actions (assign, share, invite, AI, export): unlocked and confirmed.
   addSupportStaffV1: 'outward',
   submitLunchCountV1: 'outward',

@@ -1,0 +1,1 @@
+| PT-448 | Scale on Levels rubrics (`levels-rubric-scale`) | On your real account, open a Levels rubric in the rubric editor, add a Scale, and save. Grade one student with it and check the percent in the grader and the Gradebook matches the Scale. | "Scale on Levels rubrics is Public: retire the `levels-rubric-scale` gate and write the release note." |

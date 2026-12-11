@@ -36,6 +36,7 @@ import {
 } from '@/utils/schoologyInbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 const SAVE_CONCURRENCY = 2;
 
@@ -270,16 +271,16 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
       >
         From Schoology
       </h3>
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={20} />}
+        label="Close From Schoology"
+        variant="on-dark"
+        size="sm"
+        className="shrink-0"
         {...tourTypeAttr('quiz-import.schoology-close', 'quiz')}
         onClick={close}
         disabled={busy}
-        className="p-1.5 hover:bg-white/15 rounded-full text-white/80 transition-colors shrink-0 disabled:opacity-40"
-        aria-label="Close From Schoology"
-      >
-        <X size={20} />
-      </button>
+      />
     </div>
   );
 

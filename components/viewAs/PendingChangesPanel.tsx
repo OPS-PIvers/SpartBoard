@@ -12,6 +12,7 @@ import {
 } from '@/utils/viewAsBoards';
 import { approveViewAsChange } from '@/utils/viewAsApprove';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const widgetName = (change: PendingChange): string =>
   change.widget.customTitle ??
@@ -133,14 +134,14 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
           )}
           Approve all
         </Button>
-        <button /* no-tour-anchor: admin View as tab, never on a teacher board */
-          type="button"
+        <IconButton
+          icon={<X size={16} />}
+          label="Close"
+          variant="muted"
+          size="xs"
+          shape="rounded"
           onClick={onClose}
-          aria-label="Close"
-          className="p-1 rounded-md text-slate-500 hover:bg-slate-100"
-        >
-          <X size={16} />
-        </button>
+        />
       </div>
       <div className="overflow-y-auto px-4 pt-3 pb-4 flex flex-col gap-4">
         {changes.length === 0 && (

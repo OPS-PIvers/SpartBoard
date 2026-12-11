@@ -26,7 +26,7 @@ const USE: Record<string, string> = {
   quiet: 'Button (variant "quiet")',
   solid: 'Button (variant "danger-solid" or "success")',
   ai: 'AiActionButton (Wand2, outline or solid)',
-  icon: 'IconButton (variant ghost, muted or on-dark; size xs to xl)',
+  icon: 'IconButton (variant ghost, muted, danger-hover or on-dark; size xs to xl)',
 };
 
 const BG = (c: string) => new RegExp(String.raw`(?<![:\w-])bg-(?:${c})\b`);

@@ -26,6 +26,7 @@ import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnl
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcQuestionBanksBodyProps {
   plc: Plc;
@@ -367,19 +368,19 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
                     </button>
                   )}
                   {isOwner && canEdit && (
-                    <button
-                      {...tourFieldAttr('plc-banks.unshare', 'plc', entry.id)}
-                      type="button"
-                      onClick={() => void handleUnshare(entry)}
-                      disabled={isBusy}
-                      aria-label={t('plcDashboard.bankLibrary.unshareLabel', {
+                    <IconButton
+                      icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+                      label={t('plcDashboard.bankLibrary.unshareLabel', {
                         title: entry.title,
                         defaultValue: 'Stop sharing {{title}}',
                       })}
-                      className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40"
-                    >
-                      <Trash2 className="w-4 h-4" aria-hidden="true" />
-                    </button>
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      {...tourFieldAttr('plc-banks.unshare', 'plc', entry.id)}
+                      onClick={() => void handleUnshare(entry)}
+                      disabled={isBusy}
+                    />
                   )}
                 </div>
               </div>

@@ -2175,8 +2175,6 @@
       "manualStatus": "PIN/manual — sin estado SSO",
       "manualCount": "{{count}} manual",
       "unresolvedStudent": "Estudiante",
-      "modified": "modificado",
-      "modifiedWithCount": "modificado ({{selected}} de {{total}} preguntas)",
       "removedStatus": "Eliminado — trabajo conservado",
       "edit": "Editar",
       "closeNow": "Cerrar ahora",
@@ -2784,7 +2782,7 @@
       "comments": "Comentarios del maestro"
     },
     "grading": {
-      "title": "Calificar respuestas libres",
+      "title": "Calificar respuestas",
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -2917,10 +2915,6 @@
         "emptyAnnotations": "No se pueden guardar anotaciones: el estudiante no respondió esta pregunta."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Adjuntar rúbrica",
       "emptyQuestions": {
         "title": "Este cuestionario no tiene preguntas de respuesta libre",
@@ -3087,7 +3081,7 @@
       "dictated": "Dictado"
     },
     "results": {
-      "gradeButton": "Calificar respuestas libres"
+      "gradeButton": "Calificar respuestas"
     },
     "playback": {
       "label": "Your recorded answer",

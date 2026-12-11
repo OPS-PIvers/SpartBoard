@@ -37,10 +37,10 @@ describe('HeldStudentsList', () => {
       />
     );
     expect(screen.getByText('Diaz, Cora')).toBeTruthy();
-    expect(screen.queryByText('Edit')).toBeNull();
+    expect(screen.queryByLabelText('Actions for Diaz, Cora')).toBeNull();
   });
 
-  it('Remove clears that student after the confirm', async () => {
+  it('Remove time clears that student after the confirm', async () => {
     render(
       <HeldStudentsList
         students={[{ uid: 's1', from: later, until: later + HOUR }]}
@@ -48,7 +48,8 @@ describe('HeldStudentsList', () => {
         edit={edit}
       />
     );
-    fireEvent.click(screen.getByText('Remove'));
+    fireEvent.click(screen.getByLabelText('Actions for Diaz, Cora'));
+    fireEvent.click(await screen.findByText('Remove time'));
     await waitFor(() =>
       expect(setTime).toHaveBeenCalledWith(
         { teacherUid: 't1', assignmentId: 'a1' },
@@ -59,7 +60,7 @@ describe('HeldStudentsList', () => {
     );
   });
 
-  it('Edit opens the schedule dialog for that student', () => {
+  it('Edit time opens the schedule dialog for that student', async () => {
     render(
       <HeldStudentsList
         students={[{ uid: 's1', from: later, until: later + HOUR }]}
@@ -67,7 +68,8 @@ describe('HeldStudentsList', () => {
         edit={edit}
       />
     );
-    fireEvent.click(screen.getByText('Edit'));
+    fireEvent.click(screen.getByLabelText('Actions for Diaz, Cora'));
+    fireEvent.click(await screen.findByText('Edit time'));
     expect(screen.getByText('Schedule Diaz, Cora')).toBeTruthy();
   });
 });

@@ -45,6 +45,8 @@ import {
   duplicateFrame,
   openConnectedView,
   duplicatePieces,
+  keyboardPasteInto,
+  movePiecesToFrame,
   pastePieces,
   type PieceClipboard,
   isPackedShell,
@@ -77,6 +79,7 @@ import {
 } from './sketchOps';
 import { copyElementImage } from '@/utils/copyElementImage';
 import { FrameView } from './FrameView';
+import { releasedUnheard } from './pointerRelease';
 import { isOneLineText, TextEditContext, type TextEdit } from './textEditing';
 import { withNewText } from './pieceHelpers';
 import { FramePackToggle } from './FramePackToggle';
@@ -119,6 +122,7 @@ import {
 } from './canvasGeometry';
 import { PlaygroundToolbar } from './PlaygroundToolbar';
 import { PlaygroundLeftPanel, type ReplaceMode } from './PlaygroundLeftPanel';
+import { findWidgetPart, widgetPartsKey, type WidgetPart } from './widgetParts';
 import {
   GALLERY_DRAG_TYPE,
   galleryCategoryFor,
@@ -146,6 +150,7 @@ import {
 import type { SaveComponentResult } from './SaveComponentButton';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
+import { frameWindowPiece } from './frameLayers';
 import { dropGroup, floatGroup, selectedAround } from './groupMove';
 import { pieceDropTarget } from './dropTarget';
 import { MeasureMarks } from './MeasureMarks';
@@ -164,7 +169,12 @@ import {
   measureTextHeight,
   rewrapTextStyle,
 } from './textBoxResize';
-import { framesSelection, selectedFrameIds, type Selection } from './selection';
+import {
+  framesSelection,
+  selectedFrameIds,
+  selectionFrameId,
+  type Selection,
+} from './selection';
 import {
   LONG_PRESS_MS,
   TOUCH_SLOP_PX,
@@ -771,6 +781,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const holdsSelection =
       !!around && !e.shiftKey && !(addMode && cur.length > 0);
     const piece = holdsSelection && around ? around : picked;
+    // The window is the Frame itself: a press on it acts on the Frame.
+    const pieceFrame = sketch.frames.find((f) => f.id === piece.frameId);
+    if (
+      !deep &&
+      pieceFrame &&
+      frameWindowPiece(pieceFrame, framePieces)?.id === piece.id
+    ) {
+      if (!e.shiftKey) onFramePointerDown(e, pieceFrame, 'body');
+      return;
+    }
     if (e.shiftKey || (addMode && cur.length > 0)) {
       ids = cur.includes(piece.id)
         ? cur.filter((x) => x !== piece.id)
@@ -964,6 +984,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const onHandlePointerDown = (e: React.PointerEvent, handle: Handle) => {
     e.stopPropagation();
+    // Keeps the release with us when it happens over a live widget's page.
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     if (liveSelection?.kind === 'frame') {
       const frame0 = sketch.frames.find((f) => f.id === liveSelection.id);
       if (!frame0) return;
@@ -1848,6 +1870,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setSelection({ kind: 'pieces', frameId: g.frameId, ids: [g.clickPick] });
       return;
     }
+    // Let go over another Frame, the layers move into it instead of hiding under it.
+    if (g.type === 'piece-move' && g.started) {
+      const vp = viewportPoint(e);
+      const over = frameAt(toCanvas(view, vp.x, vp.y), '');
+      if (over && over !== g.frameId) {
+        const at = new Map<string, { x: number; y: number }>();
+        if (g.ids.length === 1) {
+          if (g.last) at.set(g.ids[0], { x: g.last.x, y: g.last.y });
+        } else
+          for (const id of g.local0.keys()) {
+            const a = g.abs0.get(id);
+            if (a) at.set(id, { x: a.x + g.delta.x, y: a.y + g.delta.y });
+          }
+        if (at.size) {
+          preview((s) => movePiecesToFrame(s, [...at.keys()], over, at));
+          setSelection({ kind: 'pieces', frameId: over, ids: [...at.keys()] });
+          endGesture();
+          return;
+        }
+      }
+    }
     if (g.type === 'piece-move' && g.started && g.ids.length > 1) {
       const body = frameBodies.current.get(g.frameId);
       const roots = [...g.local0.keys()];
@@ -2012,7 +2055,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   });
 
   useEffect(() => {
-    const move = (e: PointerEvent) => onPointerMove(e);
+    const move = (e: PointerEvent) => {
+      const g = gesture.current;
+      // The button came up where we never heard it, such as over a widget's page: end the drag.
+      if (g && g.type !== 'pinch' && releasedUnheard(e)) onPointerUp(e);
+      else onPointerMove(e);
+    };
     const up = (e: PointerEvent) => onPointerUp(e);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -2114,8 +2162,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       frameId: null,
       ids: [],
     };
+    const target =
+      into ??
+      keyboardPasteInto(
+        sketch,
+        held.clip,
+        selectionFrameId(liveSelection),
+        16 * held.pastes
+      );
     commit((s) => {
-      const r = pastePieces(s, held.clip, 16 * held.pastes, into);
+      const r = pastePieces(s, held.clip, 16 * held.pastes, target);
       pasted = r;
       return r.sketch;
     });
@@ -2181,7 +2237,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     setSelection({ kind: 'pieces', frameId: old.frameId, ids });
     return true;
   };
-  const replaceWithSaved = (id: string, c: SavedComponent) => {
+  const replaceWithSaved = (id: string, c: Pick<SavedComponent, 'pieces'>) => {
     const old = sketch.pieces.find((p) => p.id === id);
     if (!old) return;
     let ids: string[] = [];
@@ -2413,7 +2469,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onEmpty: el === pieceEl,
           deep: false,
         });
-        if (!cur.includes(piece.id))
+        if (
+          frameWindowPiece(hitFrame, piecesByFrame.get(hit.frameId) ?? [])
+            ?.id === piece.id
+        ) {
+          target = 'frame';
+          if (!selectedFrameIds(liveSelection).includes(hitFrame.id))
+            setSelection({ kind: 'frame', id: hitFrame.id });
+        } else if (!cur.includes(piece.id))
           setSelection({
             kind: 'pieces',
             frameId: hit.frameId,
@@ -2514,12 +2577,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     }
   };
 
-  const insertComponent = (c: SavedComponent) => {
+  const insertComponent = (c: Pick<SavedComponent, 'pieces'>) => {
     const t = insertTarget();
     if (!t) return;
     let ids: string[] = [];
     commit((s) => {
       const r = placeComponent(s, c, t.frameId, t.parentId, insertCorner(t));
+      ids = r.ids;
+      return r.sketch;
+    });
+    if (ids.length) setSelection({ kind: 'pieces', frameId: t.frameId, ids });
+  };
+
+  // A widget's own component goes back where the widget draws it when added to that widget's Frame.
+  const insertWidgetPart = (c: WidgetPart) => {
+    const t = insertTarget();
+    const frame = t && sketch.frames.find((f) => f.id === t.frameId);
+    if (!t || !frame || widgetPartsKey(frame) !== c.sourceKey)
+      return insertComponent(c);
+    let ids: string[] = [];
+    commit((s) => {
+      const r = placeComponent(s, c, t.frameId, null, c.at);
       ids = r.ids;
       return r.sketch;
     });
@@ -2605,9 +2683,9 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const spec = parseDroppedPiece(e.dataTransfer.getData(GALLERY_DRAG_TYPE));
     const componentId = e.dataTransfer.getData(COMPONENT_DRAG_TYPE);
     const saved =
-      componentId && savedComponents.state === 'ready'
+      (componentId && savedComponents.state === 'ready'
         ? savedComponents.list.find((c) => c.id === componentId)
-        : undefined;
+        : undefined) ?? (componentId ? findWidgetPart(componentId) : undefined);
     if (!spec && !saved) return;
     e.preventDefault();
     const t = dropTargetAt(e.clientX, e.clientY);
@@ -2823,9 +2901,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (liveSelection?.kind === 'pieces') {
       const first = sketch.pieces.find((p) => p.id === liveSelection.ids[0]);
       if (first) {
+        const frame = sketch.frames.find((f) => f.id === first.frameId);
+        const win = frame && frameWindowPiece(frame, sketch.pieces);
         const ids = sketch.pieces
           .filter(
-            (p) => p.frameId === first.frameId && p.parentId === first.parentId
+            (p) =>
+              p.frameId === first.frameId &&
+              p.parentId === first.parentId &&
+              p.id !== win?.id
           )
           .map((p) => p.id);
         return { kind: 'pieces', frameId: first.frameId, ids };
@@ -3418,7 +3501,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             onSelectMore={() => setAddMode((on) => !on)}
             canPaste={canPaste}
             onCopy={copySelection}
-            onPaste={pasteClipboard}
+            onPaste={() => pasteClipboard()}
             onDuplicate={() => {
               if (liveSelection?.kind !== 'frame') return duplicateSelection();
               let id = '';
@@ -3453,6 +3536,11 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                 : insertComponent(c)
             }
             onRemoveComponent={componentLib.remove}
+            onAddWidgetPart={(c) =>
+              replaceMode && replacing
+                ? replaceWithSaved(replacing.id, c)
+                : insertWidgetPart(c)
+            }
             mineSignal={mineSignal}
             replacing={replaceMode}
           />
@@ -3507,6 +3595,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     pieces={piecesByFrame.get(f.id) ?? []}
                     zoom={zoom}
                     selected={selectedFrameIds(liveSelection).includes(f.id)}
+                    holdsSelection={
+                      liveSelection?.kind === 'pieces' &&
+                      liveSelection.frameId === f.id
+                    }
                     chosen={sketch.chosenFrameId === f.id}
                     showGrid={showGrid}
                     bodyRef={(el) => {
@@ -3616,61 +3708,64 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                   />
                 ))}
               </TextEditContext.Provider>
-              {guides && guideOrigin && (
-                <div
-                  className="absolute pointer-events-none"
-                  data-sketch-picture="exclude"
-                  style={{ left: guideOrigin.x, top: guideOrigin.y }}
-                >
-                  <GuideMarks
-                    guides={guides.guides ?? EMPTY_GUIDES}
-                    zoom={zoom}
-                  />
-                </div>
-              )}
-              <LinkLayer
-                sketch={sketch}
-                pieceIds={linkIds}
-                zoom={zoom}
-                drag={linkDrag}
-                sources={linkRects.map}
-              />
-              {pieceOverlay}
-              {frameHandles}
-              {dropOverlay}
-              {marquee && (
-                <div
-                  aria-hidden
-                  data-sketch-picture="exclude"
-                  data-testid="playground-marquee"
-                  className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
-                  style={{
-                    left: marquee.x,
-                    top: marquee.y,
-                    width: marquee.w,
-                    height: marquee.h,
-                    borderWidth: 1 / zoom,
-                    borderStyle: 'solid',
-                  }}
+              {/* Selection, guides, links and notes stay above Frames lifted for hanging layers. */}
+              <div className="absolute left-0 top-0" style={{ zIndex: 3 }}>
+                {guides && guideOrigin && (
+                  <div
+                    className="absolute pointer-events-none"
+                    data-sketch-picture="exclude"
+                    style={{ left: guideOrigin.x, top: guideOrigin.y }}
+                  >
+                    <GuideMarks
+                      guides={guides.guides ?? EMPTY_GUIDES}
+                      zoom={zoom}
+                    />
+                  </div>
+                )}
+                <LinkLayer
+                  sketch={sketch}
+                  pieceIds={linkIds}
+                  zoom={zoom}
+                  drag={linkDrag}
+                  sources={linkRects.map}
                 />
-              )}
-              <InstructionsLayer
-                instructions={sketch.instructions}
-                selectedId={
-                  liveSelection?.kind === 'instruction'
-                    ? liveSelection.id
-                    : null
-                }
-                editingId={editingId}
-                zoom={zoom}
-                onPointerDown={onInstructionPointerDown}
-                onTextChange={(id, text) =>
-                  commit((s) =>
-                    updateInstruction(s, id, (i) => ({ ...i, text }))
-                  )
-                }
-                onEdit={setEditingId}
-              />
+                {pieceOverlay}
+                {frameHandles}
+                {dropOverlay}
+                {marquee && (
+                  <div
+                    aria-hidden
+                    data-sketch-picture="exclude"
+                    data-testid="playground-marquee"
+                    className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
+                    style={{
+                      left: marquee.x,
+                      top: marquee.y,
+                      width: marquee.w,
+                      height: marquee.h,
+                      borderWidth: 1 / zoom,
+                      borderStyle: 'solid',
+                    }}
+                  />
+                )}
+                <InstructionsLayer
+                  instructions={sketch.instructions}
+                  selectedId={
+                    liveSelection?.kind === 'instruction'
+                      ? liveSelection.id
+                      : null
+                  }
+                  editingId={editingId}
+                  zoom={zoom}
+                  onPointerDown={onInstructionPointerDown}
+                  onTextChange={(id, text) =>
+                    commit((s) =>
+                      updateInstruction(s, id, (i) => ({ ...i, text }))
+                    )
+                  }
+                  onEdit={setEditingId}
+                />
+              </div>
             </div>
             {showRulers && (
               <Rulers

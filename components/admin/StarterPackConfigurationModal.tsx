@@ -53,6 +53,7 @@ import { SNAP_LAYOUTS } from '@/config/snapLayouts';
 import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -788,18 +789,18 @@ export const StarterPackConfigurationModal: React.FC<
                       >
                         <Edit2 className="w-4 h-4" />
                       </button>
-                      <button
+                      <IconButton
+                        icon={<Trash2 className="w-4 h-4" />}
+                        label="Delete pack"
+                        variant="danger-hover"
+                        shape="square"
                         onClick={() => void handleDelete(pack.id)}
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'starter-pack',
                           `remove-${pack.id}`
                         )}
-                        className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Delete pack"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      />
                     </div>
                   </div>
                 );

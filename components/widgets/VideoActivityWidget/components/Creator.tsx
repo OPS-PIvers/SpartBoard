@@ -39,6 +39,7 @@ import { extractYouTubeId } from '@/utils/youtube';
 import { ImportWizard } from '@/components/common/library/importer';
 import { createVideoActivityImportAdapter } from '../adapters/videoActivityImportAdapter';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface CreatorProps {
   onBack: () => void;
@@ -262,17 +263,22 @@ export const Creator: React.FC<CreatorProps> = ({
         className="flex items-center gap-3 border-b border-brand-blue-primary/10 bg-white"
         style={{ padding: 'min(12px, 2.5cqmin) min(16px, 4cqmin)' }}
       >
-        <button
+        <IconButton
+          icon={
+            <ArrowLeft
+              style={{
+                width: 'min(16px, 4cqmin)',
+                height: 'min(16px, 4cqmin)',
+              }}
+            />
+          }
+          label={step === 'info' ? backLabel : 'Back'}
+          variant="muted"
+          size="sm"
+          shape="square"
           {...tourAttr('video-activity.creator-back')}
           onClick={step === 'info' ? onBack : () => setStep('info')}
-          aria-label={step === 'info' ? backLabel : 'Back'}
-          title={step === 'info' ? backLabel : 'Back'}
-          className="p-1.5 hover:bg-slate-100 rounded-lg transition-colors text-slate-500"
-        >
-          <ArrowLeft
-            style={{ width: 'min(16px, 4cqmin)', height: 'min(16px, 4cqmin)' }}
-          />
-        </button>
+        />
         <span
           className="font-black text-brand-blue-dark uppercase tracking-tight"
           style={{

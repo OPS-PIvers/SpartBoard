@@ -1,4 +1,4 @@
-import { CheckCircle2, PowerOff, RotateCcw } from 'lucide-react';
+import { CalendarClock, CheckCircle2, PowerOff, RotateCcw } from 'lucide-react';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
 import type { LibraryMenuAction } from '../types';
@@ -70,6 +70,8 @@ export interface AssignedMenuOptions {
   reopenAnchor?: TourAnchorAttrs;
   tourWidgetType: string;
   busy?: boolean;
+  /** Schedules students who didn't submit on a closed class; null is the whole single-line run. */
+  onScheduleLater?: (classKey: string | null) => void;
   /** The `assignment-page` list: no Finished, and nothing is a chip. */
   page?: boolean;
 }
@@ -133,6 +135,36 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
         tourTypeAttr('library-shell.assigned-reopen', o.tourWidgetType),
       onClick: o.onReopen,
     });
+  const closedClasses = status.classes.filter((c) => c.status === 'closed');
+  const scheduleLater = o.onScheduleLater;
+  if (
+    scheduleLater &&
+    !viewOnly &&
+    status.bucket !== 'done' &&
+    closedClasses.length > 0
+  ) {
+    const pick = (key: string) => () =>
+      scheduleLater(status.singleLine ? null : key);
+    lifecycle.push({
+      id: 'assigned-schedule-later',
+      label: 'Schedule for later',
+      icon: CalendarClock,
+      anchor: tourTypeAttr(
+        'library-shell.assigned-schedule-later',
+        o.tourWidgetType
+      ),
+      ...(closedClasses.length === 1
+        ? { onClick: pick(closedClasses[0].key) }
+        : {
+            onClick: () => undefined,
+            submenu: closedClasses.map((c) => ({
+              id: `assigned-schedule-later-${c.key}`,
+              label: c.label,
+              onClick: pick(c.key),
+            })),
+          }),
+    });
+  }
   if (o.onMoveToDone && !o.page && !viewOnly && status.bucket === 'active')
     lifecycle.push({
       id: 'assigned-move-to-done',

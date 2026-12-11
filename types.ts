@@ -7246,6 +7246,9 @@ export interface PaperPendingAnswer {
   /** A choose all row: every choice marked. */
   marked?: number[];
   doubt?: 'multiple' | 'unclear';
+  /** Settled in review, or picked but not yet Done on a choose all row (false). */
+  reviewed?: boolean;
+  reason?: 'multiple' | 'unclear' | 'blank';
 }
 
 export interface PaperPendingSheet {
@@ -12554,6 +12557,8 @@ export type GlobalFeature =
   | 'grade-from-monitor'
   /** Assignment grader: Open in new window, for a second screen. */
   | 'grader-pop-out'
+  /** Assignment grader: paper answers show the student's scanned sheet, cropped to each question. */
+  | 'grader-paper-scan'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */

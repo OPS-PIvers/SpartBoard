@@ -17,6 +17,7 @@ import {
   SECTION_COLORS,
 } from './constants';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 const newTileId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -147,15 +148,14 @@ const TileEditor: React.FC<{
                 />
               </label>
               {/* no-tour-anchor: per-item row, generated from the list */}
-              <button
-                type="button"
+              <IconButton
+                icon={<Trash2 className="h-3.5 w-3.5" />}
+                label={translate(ctx, 'removeItem')}
+                variant="danger-hover"
+                size="sm"
+                shape="square"
                 onClick={() => updateItems(items.filter((_, i) => i !== index))}
-                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                title={translate(ctx, 'removeItem')}
-                aria-label={translate(ctx, 'removeItem')}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              />
             </div>
           );
         })}
@@ -254,19 +254,19 @@ const ListField: React.FC<{ ctx: CustomRenderCtx }> = ({ ctx }) => {
             />
             {items.length > MIN_LIST_ITEMS && (
               // no-tour-anchor: per-item row, generated from the list
-              <button
-                type="button"
+              <IconButton
+                icon={<Trash2 className="h-3.5 w-3.5" />}
+                label={translate(ctx, 'removeLine')}
+                variant="danger-hover"
+                size="sm"
+                shape="square"
+                className="mt-1"
                 onClick={() =>
                   updateItems(
                     items.filter((_, itemIndex) => itemIndex !== index)
                   )
                 }
-                className="mt-1 rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-50 hover:text-red-500"
-                title={translate(ctx, 'removeLine')}
-                aria-label={translate(ctx, 'removeLine')}
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
+              />
             )}
           </div>
         ))}

@@ -1,13 +1,9 @@
-import {
-  deleteField,
-  doc,
-  runTransaction,
-  serverTimestamp,
-} from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { QuizResponse } from '@/types';
 import type { SupportRunState } from '@/utils/supportStaff/contract';
 import { getServerNow } from '@/utils/serverTime';
+import { teacherActionMark } from '@/utils/teacherActionMark';
 
 /** The attempt's hold after a teacher's Pause or Resume, or null when nothing changes. */
 export function nextStudentPause(
@@ -39,7 +35,7 @@ export async function setQuizStudentPaused(
     if (!next) return;
     tx.update(ref, {
       supportRun: next,
-      supportAction: deleteField(),
+      supportAction: teacherActionMark(paused ? 'pause' : 'resume'),
       // A resumed attempt isn't idle, however long it was paused.
       ...(paused ? {} : { lastWriteAt: serverTimestamp() }),
     });

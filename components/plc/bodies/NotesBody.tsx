@@ -84,6 +84,7 @@ import { usePlcAggregate } from '@/hooks/usePlcAggregate';
 import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface NotesBodyProps {
   plc: Plc;
@@ -1193,20 +1194,17 @@ const NotesBodyInner: React.FC<
             </a>
             <span className="flex-1" />
             {canEdit && (
-              <button
+              <IconButton
+                icon={<Trash2 className="w-4 h-4" />}
+                label={t('plcDashboard.docs.remove', {
+                  defaultValue: 'Remove doc',
+                })}
+                variant="danger-hover"
+                shape="square"
+                className="shrink-0"
                 {...tourAttr('plc-notes.doc-delete')}
-                type="button"
                 onClick={() => void handleDeleteDoc(selectedDoc)}
-                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                aria-label={t('plcDashboard.docs.remove', {
-                  defaultValue: 'Remove doc',
-                })}
-                title={t('plcDashboard.docs.remove', {
-                  defaultValue: 'Remove doc',
-                })}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
           <iframe
@@ -1263,20 +1261,17 @@ const NotesBodyInner: React.FC<
             <span className="flex-1" />
             {!canEdit && recordControl}
             {canEdit && (
-              <button
+              <IconButton
+                icon={<Trash2 className="w-4 h-4" />}
+                label={t('plcDashboard.notes.deleteNote', {
+                  defaultValue: 'Delete note',
+                })}
+                variant="danger-hover"
+                shape="square"
+                className="shrink-0"
                 {...tourAttr('plc-notes.note-delete')}
-                type="button"
                 onClick={() => void handleDelete(selectedNote)}
-                className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                aria-label={t('plcDashboard.notes.deleteNote', {
-                  defaultValue: 'Delete note',
-                })}
-                title={t('plcDashboard.notes.deleteNote', {
-                  defaultValue: 'Delete note',
-                })}
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              />
             )}
           </div>
           {/* Body, action items and recordings scroll together as one page. */}

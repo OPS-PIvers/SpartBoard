@@ -3908,6 +3908,7 @@ describe('index barrel — deployed export set', () => {
     'getPaperWrittenCropV1',
     'getPaperPageV1',
     'updatePaperTranscriptV1',
+    'setPaperBubbleAnswerV1',
     'applyPaperNewerScanV1',
     'transcribePaperBlankV1',
     // Org-admin media review & compliance delete

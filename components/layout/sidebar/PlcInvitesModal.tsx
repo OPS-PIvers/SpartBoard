@@ -7,6 +7,7 @@ import { useDialog } from '@/context/useDialog';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import { PlcInvitation } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcInvitesModalProps {
   isOpen: boolean;
@@ -112,7 +113,14 @@ export const PlcInvitesModal: React.FC<PlcInvitesModalProps> = ({
                   </div>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <button
+                  <IconButton
+                    icon={<X className="w-4 h-4" />}
+                    label={t('sidebar.plcs.decline', {
+                      defaultValue: 'Decline',
+                    })}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="square"
                     onClick={() => void handleDecline(invite)}
                     disabled={busy}
                     {...tourFieldAttr(
@@ -120,16 +128,7 @@ export const PlcInvitesModal: React.FC<PlcInvitesModalProps> = ({
                       'plc-invites',
                       rowKey
                     )}
-                    className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-                    title={t('sidebar.plcs.decline', {
-                      defaultValue: 'Decline',
-                    })}
-                    aria-label={t('sidebar.plcs.decline', {
-                      defaultValue: 'Decline',
-                    })}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  />
                   <button
                     onClick={() => void handleAccept(invite)}
                     disabled={busy}

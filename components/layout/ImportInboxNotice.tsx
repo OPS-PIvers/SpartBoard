@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Globe, X } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import type { ImportInboxItem } from '@/utils/import/contract';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ImportInboxNoticeProps {
   items: ImportInboxItem[];
@@ -49,18 +50,17 @@ export const ImportInboxNotice: React.FC<ImportInboxNoticeProps> = ({
       >
         Add to board
       </Button>
-      <button // no-tour-anchor: shows only after a Send, not on a tour path
-        type="button"
+      <IconButton
+        icon={<X className="h-4 w-4" />}
+        label="Discard"
+        size="sm"
+        shape="square"
         onClick={() => {
           const ids = items.map((item) => item.id);
           setHidden(new Set(ids));
           onDiscard(ids);
         }}
-        aria-label="Discard"
-        className="relative touch-target-expand rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-      >
-        <X className="h-4 w-4" />
-      </button>
+      />
     </div>
   );
 };

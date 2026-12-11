@@ -17,6 +17,7 @@ import type { UploadedDocument } from '@/utils/quizDocumentImport/uploadIntake';
 import { keyFillLabel, readKeyFill, type ReadKeyFile } from './keyFillRead';
 import { multiAnswerCorrectOptions } from '@/utils/quizMultiAnswer';
 import { countQuestionsNeedingKey } from '@/utils/quizNeedsKey';
+import { IconButton } from '@/components/common/IconButton';
 
 /** The answer as the teacher will recognise it: its letter on the paper, then its text. */
 function answerShown(before: QuizQuestion, after: QuizQuestion): string {
@@ -178,15 +179,16 @@ export const AnswerKeyFillModal: React.FC<AnswerKeyFillModalProps> = ({
           </p>
         </div>
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="h-5 w-5" />}
+        label="Close"
+        variant="on-dark"
+        size="xs"
+        shape="square"
+        className="shrink-0"
         onClick={onClose}
-        aria-label="Close"
-        className="shrink-0 rounded-lg p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
         {...tourAttr('answer-key-fill.close')}
-      >
-        <X className="h-5 w-5" />
-      </button>
+      />
     </div>
   );
 

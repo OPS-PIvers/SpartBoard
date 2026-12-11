@@ -53,6 +53,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -611,17 +612,18 @@ export const ScheduleConfigurationPanel: React.FC<
                       >
                         <Pencil className="w-3.5 h-3.5" />
                       </button>
-                      <button
+                      <IconButton
+                        icon={<Trash2 className="w-3.5 h-3.5" />}
+                        label="Delete schedule"
+                        variant="danger-hover"
+                        size="sm"
+                        shape="tight"
                         {...tourTypeAttr(
                           'admin.widget-config.remove',
                           'schedule'
                         )}
                         onClick={() => handleDeleteSchedule(s.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-sm"
-                        title="Delete schedule"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      />
                     </div>
                   </div>
 

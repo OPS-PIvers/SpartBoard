@@ -8,6 +8,7 @@ import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { referencedStimuli } from './bankSlotHelpers';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface SaveToBankModalProps {
   bankApi: QuizEditorBankApi;
@@ -74,15 +75,15 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
           <h4 className="text-sm font-bold text-slate-900">
             Save {n} {n === 1 ? 'question' : 'questions'} to a bank
           </h4>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label="Close"
+            variant="muted"
+            size="xs"
+            shape="tight"
             {...tourTypeAttr('quiz-banks.save-close', 'quiz')}
             onClick={onClose}
-            aria-label="Close"
-            className="p-1 rounded-sm text-slate-500 hover:bg-slate-100"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto custom-scrollbar px-4 py-3 space-y-3">

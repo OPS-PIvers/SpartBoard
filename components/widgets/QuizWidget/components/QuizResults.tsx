@@ -917,7 +917,11 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
     [quiz.questions, rawResponses]
   );
   // D16: the grader also lists auto-scored answers, so any score can be overridden.
-  const overrideAutoScores = canAccessFeature('quiz-roster-grading');
+  // Scanned sheets in the grader also let a paper score be checked and changed.
+  const overrideAutoScores =
+    canAccessFeature('quiz-roster-grading') ||
+    (canAccessFeature('grader-paper-scan') &&
+      rawResponses.some((r) => !!r.paperPages?.length));
 
   // Hidden, not disabled, when the fail-closed gate is off or the session was
   // assigned by a client that never enabled media responses.
@@ -963,6 +967,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       applyNewerScan: call(PAPER_WRITTEN_CALLABLES.applyNewerScan),
       transcribeBlank: call(PAPER_WRITTEN_CALLABLES.transcribeBlank),
       retry: call(PAPER_WRITTEN_CALLABLES.retry),
+      setBubble: call(PAPER_WRITTEN_CALLABLES.setBubble),
     };
   }, []);
 
