@@ -93,7 +93,7 @@ describe('assignedMenu', () => {
     item?.submenu?.[1].onClick();
     expect(picked).toEqual(['p3']);
     const single = assignedMenu({
-      status,
+      status: { ...status, bucket: 'active' },
       viewOnly: false,
       published: false,
       tourWidgetType: 'quiz',
@@ -102,6 +102,16 @@ describe('assignedMenu', () => {
     }).find((m) => m.id === 'assigned-schedule-later');
     single?.onClick();
     expect(picked).toEqual(['p3', null]);
+    expect(
+      assignedMenu({
+        status: { ...two, bucket: 'done' },
+        viewOnly: false,
+        published: false,
+        tourWidgetType: 'quiz',
+        items: [],
+        onScheduleLater: () => undefined,
+      }).some((m) => m.id === 'assigned-schedule-later')
+    ).toBe(false);
     expect(
       assignedMenu({
         status,

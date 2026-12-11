@@ -137,7 +137,12 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
     });
   const closedClasses = status.classes.filter((c) => c.status === 'closed');
   const scheduleLater = o.onScheduleLater;
-  if (scheduleLater && !viewOnly && closedClasses.length > 0) {
+  if (
+    scheduleLater &&
+    !viewOnly &&
+    status.bucket !== 'done' &&
+    closedClasses.length > 0
+  ) {
     const pick = (key: string) => () =>
       scheduleLater(status.singleLine ? null : key);
     lifecycle.push({
