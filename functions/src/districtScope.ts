@@ -26,7 +26,7 @@ export interface DistrictCaller {
 
 const CACHE_MS = 60_000;
 const CACHE_MAX = 2000;
-/** A district lookup that errored; it limits the caller to the smallest package and books to unattributed. */
+/** A district lookup that errored; the caller stays ungated, as featureGrant always has, and usage books to unattributed. */
 export const LOOKUP_FAILED = '_lookup_failed';
 const SMALLEST: DistrictPackage = { plan: 'basic', aiAddOn: false };
 
@@ -118,7 +118,8 @@ export async function resolveCallerPackage(
   // An email the token doesn't vouch for, with no server-set district, never gets past the smallest package.
   if (caller.unverified && !caller.orgId) return SMALLEST;
   const orgId = await resolveCallerOrgId(db, caller);
-  if (orgId === LOOKUP_FAILED) return SMALLEST;
+  // A transient lookup error never blocks a caller (Orono members on outside addresses go through this lookup).
+  if (orgId === LOOKUP_FAILED) return null;
   if (!orgId || orgId === OPERATOR_ORG_ID) return null;
   const now = Date.now();
   const cached = packageCache.get(orgId);

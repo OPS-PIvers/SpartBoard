@@ -8,7 +8,7 @@ import { hasRevokedOperatorMemberDoc } from './orgIdClaim';
 export const SIGN_IN_ALLOWLIST_SETTINGS_DOC =
   'admin_settings/sign_in_allowlist';
 
-/** Custom claim on a refused account; firestore.rules notDeactivated() treats it like `deactivated`. */
+/** Custom claim on a refused account; rules ownsUser/ownsUserTeacher and storage liveToken() deny it (isOrgMember doesn't yet). */
 export const UNLICENSED_CLAIM = 'unlicensed';
 
 /** Org statuses that hold a license (OrgRecord.status). */

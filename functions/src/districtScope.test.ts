@@ -110,7 +110,7 @@ describe('resolveCallerPackage', () => {
   });
 });
 
-describe('failing closed', () => {
+describe('failing safe', () => {
   it('SECURITY: an unverified Orono email gets the smallest package', async () => {
     const caller = districtCallerOf({ token: { email: 'x@orono.k12.mn.us' } });
     await expect(resolveCallerPackage(db, caller)).resolves.toEqual({
@@ -119,7 +119,7 @@ describe('failing closed', () => {
     });
   });
 
-  it('a district lookup error limits the caller and is not cached', async () => {
+  it('a district lookup error leaves the caller ungated and is not cached', async () => {
     const broken = {
       ...db,
       collectionGroup: () => {
@@ -128,7 +128,7 @@ describe('failing closed', () => {
     };
     await expect(
       resolveCallerPackage(broken, { email: 'a@district-b.example.org' })
-    ).resolves.toEqual({ plan: 'basic', aiAddOn: false });
+    ).resolves.toBeNull();
     addDistrict('district-b', 'full', true);
     await expect(
       resolveCallerPackage(db, { email: 'a@district-b.example.org' })
