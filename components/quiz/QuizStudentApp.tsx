@@ -121,7 +121,6 @@ import { logError } from '@/utils/logError';
 import { runBankDraw } from '@/utils/bankDrawRetry';
 import {
   getStudentPreview,
-  isViewAsTab,
   studentPreviewBlocksWrite,
 } from '@/utils/viewAsTab';
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
@@ -288,12 +287,14 @@ import { StudentLeaderboard } from './StudentLeaderboard';
 import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
 import {
   clearQuizDrafts,
-  keepQuizDrafts,
   markQuizDraftSaved,
   stampQuizEdit,
-  quizDraftKey,
-  restoreQuizDrafts,
 } from './quizDraftStore';
+import {
+  useKeepQuizDrafts,
+  useKeptQuizDrafts,
+  useResendKeptDrafts,
+} from './useKeptQuizDrafts';
 import { MatchingResponseInput } from './MatchingResponseInput';
 import { OrderingResponseInput } from './OrderingResponseInput';
 import {
@@ -2891,88 +2892,28 @@ export const ActiveQuiz: React.FC<{
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Per-question live answer cache. Source of truth for editors and
-  // inputs during a session — replaces the per-type live state slots
-  // (writtenAnswer / fibAnswer / draftMcAnswer / structuredAnswerRef)
-  // that used to be reset and re-hydrated from Firestore on every
-  // question change. With the cache:
-  //   - Navigation (next/back) reads from the cache. No Firestore round
-  //     trip, no hydration race.
-  //   - The Firestore snapshot only seeds the cache on demand — once
-  //     per question, the first time it's visited with a saved value
-  //     available. After that, the local value is authoritative.
-  //   - The autosave path writes the cache value to Firestore in the
-  //     background; student typing never depends on Firestore being
-  //     current.
-  //
-  // Values are the canonical serialized form per type:
-  //   - short / essay: sanitized HTML
-  //   - MC: the chosen option string (absent if never clicked)
-  //   - FIB: the typed string
-  //   - Matching / Ordering: pipe-delimited serialization
-  // Unsaved answers are kept in this tab and on the device, so a pause, closed class or reload can't drop them.
-  const [draftKey] = useState(() =>
-    !watching &&
-    !studentPreviewBlocksWrite() &&
-    !isViewAsTab &&
-    myResponse?._responseKey
-      ? quizDraftKey(
-          session.id,
-          myResponse._responseKey,
-          myResponse.joinedAt ?? 0,
-          attemptIndex
-        )
-      : null
+  // Live answer per question (canonical serialized form): editors read it, autosave writes it, a server copy only seeds it.
+  // Kept answers come back after a pause, closed class or reload.
+  const kept = useKeptQuizDrafts(
+    watching,
+    session.id,
+    myResponse,
+    attemptIndex
   );
-  const savedAnswers = myResponse?.answers;
-  const [restoredDrafts] = useState(() =>
-    restoreQuizDrafts(draftKey, (qid) =>
-      savedAnswers?.find((a) => a.questionId === qid)
-    )
-  );
-  const [answerCache, setAnswerCache] = useState<Record<string, string>>(() =>
-    Object.fromEntries(
-      Object.entries(restoredDrafts).map(([qid, d]) => [qid, d.value])
-    )
-  );
-  // Narrow ref mirror of ONLY the current question's cached value — not the
-  // whole cache. The two imperative readers below (the timer auto-submit
-  // effect and the visibility/unmount flush handler) are scoped to `[]`/
-  // single-dep effects and can't read render state, but each only ever needs
-  // the ACTIVE question's draft. Mirroring the entire cache (potentially 60
-  // multi-paragraph essay answers on a long assignment) through the ref gave
-  // those readers a handle on far more than they use; the previous
-  // `answerCacheRef.current = answerCache` was a reference alias, so it never
-  // duplicated the answer text, but a single-entry ref keeps the imperative
-  // paths honest about what they touch and the ref's retained graph O(1).
-  // The `qid` tag lets those readers confirm the mirror still matches the
-  // question they're acting on. Synced in the render body once `cachedDraft`
-  // is computed (see below).
+  const [answerCache, setAnswerCache] = useState(kept.initialAnswers);
+  // The current question's cached value, for the imperative readers (auto-submit, flush).
   const currentAnswerRef = useRef<{
     qid: string | undefined;
     value: string | undefined;
   }>({ qid: undefined, value: undefined });
-  // Questions the student has locally edited this session. Once a question
-  // is touched, the in-memory cache is authoritative for it: the
-  // seed-from-server block below stops mirroring later snapshots into it so
-  // a resync can't clobber an in-progress local edit. Untouched questions
-  // keep tracking the freshest saved value, which keeps the autosave's
-  // saved-equal short-circuit holding and prevents a stale seed from being
-  // written back over a newer server answer.
-  const touchedQuestionsRef = useRef<Set<string>>(
-    new Set(Object.keys(restoredDrafts))
+  // Questions edited here: the cache wins over later server snapshots for them.
+  const touchedQuestionsRef = useRef(new Set(Object.keys(kept.restored)));
+  useKeepQuizDrafts(
+    kept.draftKey,
+    answerCache,
+    kept.editedAtRef,
+    myResponse?.answers
   );
-  // When the student last changed each answer here, for telling kept typing from newer saved text.
-  const editedAtRef = useRef<Record<string, number>>(
-    Object.fromEntries(
-      Object.entries(restoredDrafts).map(([qid, d]) => [qid, d.editedAt])
-    )
-  );
-  useLayoutEffect(() => {
-    keepQuizDrafts(draftKey, answerCache, editedAtRef.current, (qid) =>
-      savedAnswers?.find((a) => a.questionId === qid)
-    );
-  }, [draftKey, answerCache, savedAnswers]);
   // Questions whose cache entry was seeded from a Firestore saved value
   // (the seed-from-server block), NOT the student's own typing. The
   // `WrittenResponseEditor` seeds its `innerHTML` once on mount, so it must
@@ -3217,7 +3158,7 @@ export const ActiveQuiz: React.FC<{
       answer,
       speedBonus,
       stamp ? { ...opts, locale: stamp } : opts
-    ).then(() => markQuizDraftSaved(draftKey, qId, answer));
+    ).then(() => markQuizDraftSaved(kept.draftKey, qId, answer));
   };
   // Mirror of `myResponse.status` for the visibility/unmount flush
   // handlers (which are scoped to `[]` deps and can't read state
@@ -3500,7 +3441,7 @@ export const ActiveQuiz: React.FC<{
     // Mark the question touched so the seed-from-server block above stops
     // mirroring later snapshots over this local edit.
     touchedQuestionsRef.current.add(currentQid);
-    stampQuizEdit(editedAtRef.current, currentQid);
+    stampQuizEdit(kept.editedAtRef.current, currentQid);
     setAnswerCache((prev) => ({ ...prev, [currentQid]: value }));
     // Clear any stale save-error banner once the student resumes editing.
     // The deliberate-clear banner ("Click Submit to clear it") and other
@@ -3718,39 +3659,15 @@ export const ActiveQuiz: React.FC<{
     // effect has no React-tracked deps.
   }, []);
 
-  // Answers kept on other questions (after a pause or reload) save once when this screen comes back.
-  const resendKeptDrafts = useEffectEvent(() => {
-    for (const [qid, { value }] of Object.entries(restoredDrafts)) {
-      if (qid === currentQid || value === '') continue;
-      const prior = savedAnswers?.find((a) => a.questionId === qid);
-      if (prior?.timedOut === true || prior?.unresponded) continue;
-      const q = orderedPublicQuestions.find((x) => x.id === qid);
-      if (!q || q.timeLimit > 0) continue;
-      const revisit = !!prior && isAnswerSubmitted(prior);
-      if (
-        revisit &&
-        !(
-          isStudentPaced &&
-          (reopened || isFreeResponseType(q.type)) &&
-          !wordLimitStatus(countWords(value), q).blocked
-        )
-      )
-        continue;
-      void onAnswerRef
-        .current(
-          qid,
-          value,
-          undefined,
-          revisit ? { isDraft: true, liveRevisit: true } : { isDraft: true }
-        )
-        .catch((err: unknown) => {
-          logError('QuizStudentApp.keptDraftResend', err, { questionId: qid });
-        });
-    }
+  useResendKeptDrafts({
+    restored: kept.restored,
+    currentQid,
+    saved: myResponse?.answers,
+    questions: orderedPublicQuestions,
+    studentPaced: isStudentPaced,
+    reopened,
+    write: onAnswerRef,
   });
-  useEffect(() => {
-    resendKeptDrafts();
-  }, []);
 
   // Watch for teacher revealing answers after student already submitted.
   // Uses "adjusting state during render" pattern to avoid setState-in-effect.
