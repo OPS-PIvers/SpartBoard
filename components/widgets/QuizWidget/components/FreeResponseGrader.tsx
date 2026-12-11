@@ -3109,7 +3109,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       {tg('noTextAnswer')}
                     </div>
                   ))}
-                {(studentAnswer || hasReplay) && (
+                {!paperBubbleFix && (studentAnswer || hasReplay) && (
                   <div className="-mt-2 flex flex-wrap items-start justify-end gap-1">
                     {!isMedia && normingFlag && (
                       <div className="mr-auto">{normingFlag}</div>
@@ -3407,7 +3407,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 </p>
               )}
               {autoPoints !== null && (
-                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+                <div className="mt-2 flex flex-col items-start gap-2 text-sm text-slate-600">
                   <span
                     className={
                       savedGrade?.override ? 'line-through' : undefined
@@ -3418,32 +3418,34 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       max: maxPoints,
                     })}
                   </span>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      editSourceRef.current = 'points';
-                      setPointsInput(String(maxPoints));
-                    }}
-                    {...tourTypeAttr('quiz-grading.full-credit', 'quiz')}
-                    variant="outline"
-                    textCase="sentence"
-                    size="sm"
-                  >
-                    {tg('fullCredit')}
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      editSourceRef.current = 'points';
-                      setPointsInput('0');
-                    }}
-                    {...tourTypeAttr('quiz-grading.no-credit', 'quiz')}
-                    variant="outline"
-                    textCase="sentence"
-                    size="sm"
-                  >
-                    {tg('noCredit')}
-                  </Button>
+                  <div className="flex flex-nowrap gap-2 whitespace-nowrap">
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        editSourceRef.current = 'points';
+                        setPointsInput(String(maxPoints));
+                      }}
+                      {...tourTypeAttr('quiz-grading.full-credit', 'quiz')}
+                      variant="outline"
+                      textCase="sentence"
+                      size="sm"
+                    >
+                      {tg('fullCredit')}
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        editSourceRef.current = 'points';
+                        setPointsInput('0');
+                      }}
+                      {...tourTypeAttr('quiz-grading.no-credit', 'quiz')}
+                      variant="outline"
+                      textCase="sentence"
+                      size="sm"
+                    >
+                      {tg('noCredit')}
+                    </Button>
+                  </div>
                   {savedGrade?.override && onClearGrade && (
                     <Button
                       type="button"

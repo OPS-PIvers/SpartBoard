@@ -4119,9 +4119,11 @@
       },
       "bubbles": {
         "letter": "Question {{label}}: {{letter}}",
+        "letterKey": "Question {{label}}: {{letter}}, correct answer",
+        "right": "Correct",
+        "wrong": "Incorrect",
         "blankLabel": "Question {{label}}: blank",
         "blank": "Blank",
-        "none": "No bubble",
         "saving": "Saving",
         "failed": "This answer could not save. Try again."
       },

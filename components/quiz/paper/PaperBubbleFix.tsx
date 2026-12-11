@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+import { Check, Loader2, X } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -44,19 +44,32 @@ export const PaperBubbleFix: React.FC<{
     );
   const clear = (row: number) =>
     save(bubbles.map((marks, i) => (i === row ? [] : marks)));
-  const single = !edit.group && edit.rows.length === 1;
-  const picked = single ? bubbles[0]?.[0] : undefined;
+  const key = bubblesOfAnswer(edit, edit.question.correctAnswer);
+  const isKey = (r: number, c: number) => (key[r] ?? []).includes(c);
+  const rowRight = (r: number) => {
+    const got = [...(bubbles[r] ?? [])].sort().join();
+    return got !== '' && got === [...(key[r] ?? [])].sort().join();
+  };
+  const letterStyle = (on: boolean, right: boolean) =>
+    on && right
+      ? 'border-emerald-600 bg-emerald-600 text-white'
+      : on
+        ? 'border-brand-red-primary bg-brand-red-primary text-white'
+        : right
+          ? 'border-2 border-emerald-600 text-emerald-700'
+          : 'border-slate-300 text-slate-700 hover:bg-brand-blue-lighter/40';
 
   return (
     <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
       {edit.rows.map((row, r) => (
-        <div key={r} className="flex flex-wrap items-center gap-2">
+        <div key={r} className="flex flex-nowrap items-center gap-2">
           <span className="min-w-8 text-sm font-semibold text-slate-700">
             {row.label}.
           </span>
-          <span className="flex flex-wrap gap-1">
+          <span className="flex shrink-0 flex-nowrap gap-1">
             {row.letters.map((letter, c) => {
               const on = (bubbles[r] ?? []).includes(c);
+              const right = isKey(r, c);
               return (
                 <button
                   key={letter}
@@ -66,15 +79,14 @@ export const PaperBubbleFix: React.FC<{
                     'quiz',
                     `${fieldKey}-${r}-${letter}`
                   )}
-                  aria-label={tb('letter', { label: row.label, letter })}
+                  aria-label={tb(right ? 'letterKey' : 'letter', {
+                    label: row.label,
+                    letter,
+                  })}
                   aria-pressed={on}
                   disabled={pending !== null}
                   onClick={() => pick(r, c)}
-                  className={`h-7 w-7 rounded-full border text-xs font-bold disabled:cursor-wait ${
-                    on
-                      ? 'border-slate-900 bg-slate-900 text-white'
-                      : 'border-slate-300 text-slate-700 hover:bg-brand-blue-lighter/40'
-                  }`}
+                  className={`h-7 w-7 shrink-0 rounded-full border text-xs font-bold disabled:cursor-wait ${letterStyle(on, right)}`}
                 >
                   {letter}
                 </button>
@@ -96,10 +108,23 @@ export const PaperBubbleFix: React.FC<{
             textCase="sentence"
             size="sm"
             shape="pill"
-            className="h-7"
+            className="h-7 shrink-0"
           >
             {tb('blank')}
           </Button>
+          {rowRight(r) ? (
+            <Check
+              role="img"
+              aria-label={tb('right')}
+              className="h-5 w-5 shrink-0 text-emerald-600"
+            />
+          ) : (
+            <X
+              role="img"
+              aria-label={tb('wrong')}
+              className="h-5 w-5 shrink-0 text-brand-red-primary"
+            />
+          )}
           {pending !== null && r === 0 && (
             <Loader2
               aria-label={tb('saving')}
@@ -108,15 +133,6 @@ export const PaperBubbleFix: React.FC<{
           )}
         </div>
       ))}
-      {single && (
-        <p className="text-sm text-slate-700">
-          {picked === undefined ? (
-            <span className="italic text-slate-500">{tb('none')}</span>
-          ) : (
-            edit.options[picked]
-          )}
-        </p>
-      )}
       {failed && (
         <p role="alert" className="text-xs text-brand-red-primary">
           {tb('failed')}
