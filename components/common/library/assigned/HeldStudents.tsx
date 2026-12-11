@@ -1,3 +1,4 @@
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { CalendarClock } from 'lucide-react';
@@ -147,9 +148,9 @@ export const HeldPopover: React.FC<{
         panelWidth={360}
         panel={(close) => (
           <div>
-            <div className="pb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+            <SectionLabel as="p" size="xs" tracking="wide">
               Scheduled for later
-            </div>
+            </SectionLabel>
             <HeldStudentsList
               students={students}
               names={names}
