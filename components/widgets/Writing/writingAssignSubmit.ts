@@ -64,7 +64,7 @@ export async function submitWritingAssignment(
     targeting: expandedTargeting,
     studentTargetClassIds,
   });
-  if (payloadRequiresCall(payload)) {
+  if (payloadRequiresCall(payload) && !isSandboxId(sessionId)) {
     try {
       const res = await httpsCallable<
         SetAssignmentTargetsCallableInput,

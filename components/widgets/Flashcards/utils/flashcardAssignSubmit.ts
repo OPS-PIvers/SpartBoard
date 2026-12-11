@@ -59,7 +59,7 @@ export async function submitFlashcardAssignment(
         studentTargetClassIds,
       })
     : buildSetAssignmentTargetsPayload(undefined, expandedTargeting);
-  if (payloadRequiresCall(payload)) {
+  if (payloadRequiresCall(payload) && !isSandboxId(sessionId)) {
     try {
       const callable = httpsCallable<
         SetAssignmentTargetsCallableInput,

@@ -14,7 +14,14 @@ vi.mock('@/config/firebase', () => ({
   functions: {},
   auth: { currentUser: { uid: 'teacher-1' } },
 }));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ user: authUser.current }),
+}));
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
+
+const authUser = vi.hoisted(() => ({
+  current: null as { uid: string } | null,
+}));
 
 const roster = (extra: Partial<ClassRoster>): ClassRoster => ({
   id: 'r1',
@@ -91,6 +98,7 @@ describe('useGradebookRosters', () => {
   beforeEach(() => {
     resetGradebookRosterCache();
     authMock.currentUser = { uid: 'teacher-1' };
+    authUser.current = { uid: 'teacher-1' };
   });
 
   it('reports an error when every roster call fails', async () => {
@@ -101,10 +109,18 @@ describe('useGradebookRosters', () => {
     await waitFor(() => expect(result.current.status).toBe('error'));
   });
 
-  it('reports an error instead of loading forever without a signed-in user', async () => {
-    authMock.currentUser = null;
-    const { result } = renderHook(() => useGradebookRosters([r], true));
-    await waitFor(() => expect(result.current.status).toBe('error'));
+  it('waits for sign-in, then loads', async () => {
+    authUser.current = null;
+    mockHttpsCallable.mockReturnValue(
+      vi.fn(() => Promise.resolve({ data: { students: [] } }))
+    );
+    const { result, rerender } = renderHook(() =>
+      useGradebookRosters([r], true)
+    );
+    expect(result.current.status).toBe('idle');
+    authUser.current = { uid: 'teacher-1' };
+    rerender();
+    await waitFor(() => expect(result.current.status).toBe('ready'));
   });
 
   it('stays ready when only some rosters fail', async () => {

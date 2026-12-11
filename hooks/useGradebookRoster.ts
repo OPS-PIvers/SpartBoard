@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '@/config/firebase';
+import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
 import type { ClassRoster } from '@/types';
 import {
@@ -125,6 +126,7 @@ export function useGradebookRosters(
     [rosters, enabled]
   );
   const key = eligible.map((r) => r.id).join('|');
+  const teacherUid = useAuth().user?.uid;
   const [fetched, setFetched] = useState<{
     key: string;
     entries: Map<string, GradebookRosterEntry[]>;
@@ -132,17 +134,8 @@ export function useGradebookRosters(
   }>({ key: '', entries: new Map(), failed: false });
 
   useEffect(() => {
-    if (!key) return;
-    const teacherUid = auth.currentUser?.uid;
+    if (!key || !teacherUid) return;
     let cancelled = false;
-    if (!teacherUid) {
-      void Promise.resolve().then(() => {
-        if (!cancelled) setFetched({ key, entries: new Map(), failed: true });
-      });
-      return () => {
-        cancelled = true;
-      };
-    }
     const ids = key.split('|');
     void Promise.all(
       ids.map((rosterId) =>
@@ -165,7 +158,7 @@ export function useGradebookRosters(
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, teacherUid]);
 
   const ready = fetched.key === key;
   const entries = fetched.entries;
@@ -179,7 +172,7 @@ export function useGradebookRosters(
     return out;
   }, [entries, eligible]);
 
-  if (!key) return { status: 'idle', joins };
+  if (!key || !teacherUid) return { status: 'idle', joins };
   if (!ready) return { status: 'loading', joins };
   return { status: fetched.failed ? 'error' : 'ready', joins };
 }

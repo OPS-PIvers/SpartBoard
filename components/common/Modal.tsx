@@ -208,6 +208,7 @@ export const Modal: React.FC<ModalProps> = ({
     const layer = pushModalLayer();
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (e.isComposing || e.keyCode === 229) return;
       // Only the topmost stacked modal reacts to Escape.
       if (!isTopModalLayer(layer)) return;
       // Guard first: if focus is inside a widget portal, let the portal's

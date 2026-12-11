@@ -127,6 +127,38 @@ describe('Modal pop-out', () => {
     expect(document.body.textContent).toContain('Discard grades?');
   });
 
+  it('moves a dialog to the main page when the main window was focused before the popup closed', () => {
+    const { win: popup } = makePopup();
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    const { rerender } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new window' }));
+    dialog = {
+      id: 'd3',
+      kind: 'confirm',
+      message: 'Discard now?',
+      options: {},
+      resolve: vi.fn(),
+    };
+    rerender(<Harness showDialog />);
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    Object.defineProperty(popup, 'closed', { value: true });
+    act(() => {
+      popup.dispatchEvent(new Event('pagehide'));
+    });
+    expect(document.body.textContent).toContain('Discard now?');
+  });
+
+  it('ignores Escape while composing', () => {
+    const { win: popup, close } = makePopup();
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new window' }));
+    fireEvent.keyDown(popup, { key: 'Escape', isComposing: true });
+    expect(close).not.toHaveBeenCalled();
+  });
+
   it('pops out when the permission arrives after mount', () => {
     const { win: popup } = makePopup();
     vi.spyOn(window, 'open').mockReturnValue(popup);

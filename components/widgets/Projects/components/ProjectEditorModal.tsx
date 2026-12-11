@@ -33,6 +33,7 @@ import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 import { MAX_STEPS, parseStepLines } from '../projectSteps';
 import { tourAttr } from '@/config/tourAnchors';
+import { targetsKey } from '../projectTargetsKey';
 import { TargetsField } from '@/components/quiz/targets/TargetsField';
 import { labelClass } from '@/components/widgets/QuizWidget/components/quizEditorFieldStyles';
 import { useAuth } from '@/context/useAuth';
@@ -115,8 +116,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       draft.title !== project.title ||
       (draft.description ?? '') !== (project.description ?? '') ||
       draft.dueAt !== project.dueAt ||
-      JSON.stringify(draft.targets?.length ? draft.targets : null) !==
-        JSON.stringify(project.targets?.length ? project.targets : null) ||
+      targetsKey(draft.targets) !== targetsKey(project.targets) ||
       (draft.folderId ?? null) !== (project.folderId ?? null) ||
       draft.rubric?.id !== project.rubric?.id ||
       draft.rubric?.updatedAt !== project.rubric?.updatedAt ||
