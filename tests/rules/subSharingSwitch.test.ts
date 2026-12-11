@@ -55,6 +55,8 @@ const as = (uid: string, email: string) =>
 const asSub = () => as(SUB_UID, SUB_EMAIL);
 const asTeacher = () => as(TEACHER_UID, TEACHER_EMAIL);
 const asAdmin = () => as(ADMIN_UID, ADMIN_EMAIL);
+const SUB_EMAIL_CAPS = 'Sub.SW@orono.k12.mn.us';
+const asSubCaps = () => as(SUB_UID, SUB_EMAIL_CAPS);
 
 type Db = ReturnType<typeof asSub>;
 
@@ -66,6 +68,7 @@ type SwitchState =
   | 'beta'
   | 'beta-with-sub'
   | 'excluded'
+  | 'excluded-mixed-case'
   | 'partial-rollout'
   | 'partial-rollout-with-sub'
   | 'null-rollout'
@@ -89,6 +92,11 @@ const SWITCH_DOCS: Record<Exclude<SwitchState, 'missing'>, object> = {
     accessLevel: 'public',
     betaUsers: [SUB_EMAIL],
     excludedUsers: [SUB_EMAIL, ADMIN_EMAIL],
+  },
+  'excluded-mixed-case': {
+    enabled: true,
+    accessLevel: 'public',
+    excludedUsers: ['Sub.SW@orono.k12.mn.us'],
   },
   'partial-rollout': {
     enabled: true,
@@ -366,6 +374,34 @@ describe('substitute sharing switch', () => {
         getDoc(doc(db, `focus_sessions/${FOCUS_ID}/students/${STUDENT_UID}`))
       );
     });
+  });
+
+  describe('Public with the sub on the exclude list, signed in with capitals', () => {
+    beforeEach(() => setSwitch('excluded'));
+    for (const { kind, read } of READS) {
+      it(`denies the sub the ${kind}`, async () => {
+        await assertFails(read(asSubCaps()));
+      });
+    }
+  });
+
+  // Rules can't lower-case a list, so a stored mixed-case entry misses; the editor and lowercase-excluded-users.mjs store it lower-case.
+  describe('Public with the sub excluded by a legacy mixed-case entry', () => {
+    beforeEach(() => setSwitch('excluded-mixed-case'));
+    for (const { kind, read } of READS) {
+      it(`still lets the sub read the ${kind}`, async () => {
+        await assertSucceeds(read(asSub()));
+      });
+    }
+  });
+
+  describe('switched on, the sub signed in with capitals', () => {
+    beforeEach(() => setSwitch('on'));
+    for (const { kind, read } of READS) {
+      it(`lets the sub read the ${kind}`, async () => {
+        await assertSucceeds(read(asSubCaps()));
+      });
+    }
   });
 
   describe('Public at a partial rollout', () => {

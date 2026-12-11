@@ -5,6 +5,7 @@
 
 import { HttpsError } from 'firebase-functions/v2/https';
 import type * as admin from './firebaseAdmin';
+import { isExcludedFrom } from './permissionExclusion';
 
 export const MAX_ID_LENGTH = 128;
 
@@ -80,7 +81,12 @@ export function subSwitchAllows(
   if (!g) return true;
   const has = (list: unknown): boolean =>
     Array.isArray(list) && list.includes(email);
-  if (g.enabled !== true || g.excludedUsers === null || has(g.excludedUsers))
+  // The exclude list matches in any case, stricter than the rules until legacy rows are lower-cased.
+  if (
+    g.enabled !== true ||
+    g.excludedUsers === null ||
+    isExcludedFrom(g, email)
+  )
     return false;
   if (isAdmin) return true;
   const level: unknown = g.accessLevel ?? '';
