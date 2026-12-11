@@ -89,10 +89,13 @@ export function usePaperQuestionScan(args: {
   );
   const requested = useRef(new Set<string>());
   const made = useRef<string[]>([]);
+  const live = useRef(false);
   useEffect(() => {
     const list = made.current;
     const asked = requested.current;
+    live.current = true;
     return () => {
+      live.current = false;
       for (const url of list.splice(0)) URL.revokeObjectURL(url);
       asked.clear();
     };
@@ -104,6 +107,7 @@ export function usePaperQuestionScan(args: {
       if (queue.length === 0) return;
       for (const r of queue) requested.current.add(pageKey(r));
       void fetchKeptPages(sessionId, queue, loadPage, (ref, blob) => {
+        if (!live.current) return;
         const url = blob ? URL.createObjectURL(blob) : null;
         if (url) made.current.push(url);
         setUrls((prev) => new Map(prev).set(pageKey(ref), url));
