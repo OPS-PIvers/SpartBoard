@@ -9,6 +9,9 @@ export function cloneStyles(target: Document): void {
     .forEach((node) => target.head.appendChild(node.cloneNode(true)));
 }
 
+// Each pop-out gets its own window name, so a second one never reuses the first.
+let popOutCount = 0;
+
 interface PopOutWindowOptions {
   /** Moves `host` into a new browser window while true. */
   open: boolean;
@@ -39,7 +42,7 @@ export function usePopOutWindow({
     if (!open || !host) return undefined;
     const win = window.open(
       '',
-      'spartboard-popout',
+      `spartboard-popout-${++popOutCount}`,
       'width=1280,height=860,menubar=no,toolbar=no'
     );
     if (!win) {

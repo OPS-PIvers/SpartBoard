@@ -329,7 +329,7 @@ export const AnalysisPage: React.FC<{
     source.status === 'loading' ||
     (joined.status === 'loading' && joined.joins.size === 0);
   let body: React.ReactNode;
-  if (source.status === 'error') {
+  if (source.status === 'error' || joined.status === 'error') {
     body = (
       <Empty
         title="Could not load scores"

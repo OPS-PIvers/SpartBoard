@@ -13,6 +13,7 @@ import { FolderSelectField } from '@/components/common/library/FolderSelectField
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { tourAttr } from '@/config/tourAnchors';
+import { editedFields } from '../writingEditedFields';
 import { TargetsField } from '@/components/quiz/targets/TargetsField';
 import { useAuth } from '@/context/useAuth';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
@@ -68,20 +69,6 @@ const GRADING_OPTIONS: {
 ];
 
 const DEFAULT_POINTS = 10;
-
-// The fields a teacher edits; timestamps and order don't make the draft dirty.
-const editedFields = (a: WritingAssignmentDefinition): string =>
-  JSON.stringify([
-    a.title,
-    a.prompt,
-    a.stimuli ?? [],
-    a.minWords ?? null,
-    a.maxWords ?? null,
-    a.enforceWordLimit ?? false,
-    a.grading,
-    a.targets ?? null,
-    a.folderId ?? null,
-  ]);
 
 interface WritingEditorModalProps {
   isOpen: boolean;

@@ -134,11 +134,10 @@ export const Modal: React.FC<ModalProps> = ({
   const [popWin, setPopWin] = useState<Window | null>(null);
   const [popOutBlocked, setPopOutBlocked] = useState(false);
   // A pop-out modal portals into one host that moves between windows, so its state survives the move.
-  const [host] = useState(() =>
-    popOutCapable && typeof document !== 'undefined'
-      ? document.createElement('div')
-      : null
-  );
+  const [host, setHost] = useState<HTMLDivElement | null>(null);
+  // Made the first time the modal can pop out, since a permission may resolve after mount.
+  if (popOutCapable && !host && typeof document !== 'undefined')
+    setHost(document.createElement('div'));
   const shownTitle = windowTitle ?? title ?? ariaLabel ?? '';
   usePopOutWindow({
     open: isOpen && poppedOut,
@@ -152,7 +151,7 @@ export const Modal: React.FC<ModalProps> = ({
   });
   useLayoutEffect(() => {
     if (!host) return undefined;
-    document.body.appendChild(host);
+    if (!host.parentNode) document.body.appendChild(host);
     return () => host.remove();
   }, [host]);
   const root = useMemo(
@@ -194,10 +193,14 @@ export const Modal: React.FC<ModalProps> = ({
   const dismissibleRef = useRef(dismissible);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
   dismissibleRef.current = dismissible;
-  // Escape leaves full screen before it closes the modal.
+  // Escape brings a popped-out modal back, or leaves full screen, before it closes the modal.
   const exitFullscreenRef = useRef<(() => void) | null>(null);
   // eslint-disable-next-line react-hooks/refs -- same render-body ref sync as onCloseRef above
-  exitFullscreenRef.current = isFullscreen ? () => setFullscreen(false) : null;
+  exitFullscreenRef.current = poppedOut
+    ? () => setPoppedOut(false)
+    : isFullscreen
+      ? () => setFullscreen(false)
+      : null;
 
   useEffect(() => {
     if (!isOpen) return undefined;
@@ -205,6 +208,7 @@ export const Modal: React.FC<ModalProps> = ({
     const layer = pushModalLayer();
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      if (e.isComposing || e.keyCode === 229) return;
       // Only the topmost stacked modal reacts to Escape.
       if (!isTopModalLayer(layer)) return;
       // Guard first: if focus is inside a widget portal, let the portal's

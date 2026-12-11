@@ -5,6 +5,7 @@ import { popModalLayer, pushModalLayer } from './modalStore';
 import { acquireBodyScrollLock, releaseBodyScrollLock } from './bodyScrollLock';
 import {
   PortalRootContext,
+  useAllWindows,
   useFocusedRoot,
   usePortalRoot,
   type PortalRoot,
@@ -420,7 +421,13 @@ export const DialogContainer: React.FC = () => {
   const dialogId = currentDialog?.id ?? null;
   if (dialogRoot.id !== dialogId)
     setDialogRoot({ id: dialogId, root: focusedRoot });
-  const root = dialogRoot.id === dialogId ? dialogRoot.root : focusedRoot;
+  const pinnedRoot = dialogRoot.id === dialogId ? dialogRoot.root : focusedRoot;
+  // A popup that closed under an open dialog can't show it, so it moves to the window in focus.
+  const openWindows = useAllWindows();
+  const root =
+    pinnedRoot.win.closed || !openWindows.includes(pinnedRoot.win)
+      ? focusedRoot
+      : pinnedRoot;
 
   // Backdrop dismiss that ignores a release which followed a press inside the
   // dialog — otherwise dragging across a prompt's input and letting go outside
