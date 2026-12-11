@@ -1,5 +1,9 @@
 import * as admin from './firebaseAdmin';
-import { resolveCallerOrgId, type DistrictCaller } from './districtScope';
+import {
+  LOOKUP_FAILED,
+  resolveCallerOrgId,
+  type DistrictCaller,
+} from './districtScope';
 import { safeErr } from './safeLog';
 
 type Firestore = admin.firestore.Firestore;
@@ -15,9 +19,9 @@ export const AI_LIST_PRICES: Readonly<
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-fable-5-1': { input: 10, output: 50 },
-  // Introductory rate through Dec 31 2026; $1.50 / $7.50 from Jan 1 2027.
+  // 3.8 and 3.7 Flash: introductory rate through Dec 31 2026; $1.50 / $7.50 from Jan 1 2027.
   'gemini-3.8-flash': { input: 0.75, output: 3.75 },
-  'gemini-3.5-flash': { input: 1.5, output: 9 },
+  'gemini-3.7-flash': { input: 0.75, output: 3.75 },
   'gemini-2.5-flash': { input: 0.3, output: 2.5 },
   'gemini-2.5-flash-lite': { input: 0.1, output: 0.4 },
 };
@@ -101,7 +105,7 @@ export function usageIncrements(
   };
 }
 
-/** Adds one call to `district_usage/{orgId}/days/{date}`; functions write it, no client can read it, and it never throws. */
+/** Adds one call to `district_usage/{orgId}/days/{date}__{kind}`; functions write it, no client can read it, and it never throws. */
 export async function recordDistrictUsage(
   db: Firestore,
   caller: DistrictCaller,
@@ -109,15 +113,18 @@ export async function recordDistrictUsage(
   nowMs: number = Date.now()
 ): Promise<void> {
   try {
+    const resolved = await resolveCallerOrgId(db, caller).catch(() => null);
     const orgId =
-      (await resolveCallerOrgId(db, caller).catch(() => null)) ??
-      UNATTRIBUTED_ORG;
+      resolved && resolved !== LOOKUP_FAILED ? resolved : UNATTRIBUTED_ORG;
     const date = new Date(nowMs).toISOString().slice(0, 10);
+    // One doc per day and kind, like ai_call_log, so a burst of calls doesn't queue on a single doc.
+    const shard =
+      entry.kind === 'ai' ? `ai__${fieldKey(entry.integration)}` : 'tts';
     await db
       .collection('district_usage')
       .doc(orgId)
       .collection('days')
-      .doc(date)
+      .doc(`${date}__${shard}`)
       .set(
         {
           orgId,

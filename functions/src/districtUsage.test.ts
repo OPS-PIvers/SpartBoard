@@ -76,7 +76,7 @@ describe('district usage ledger', () => {
       { kind: 'tts', voice: 'en-US-Neural2-F', chars: 100 },
       Date.UTC(2026, 11, 11, 15)
     );
-    expect(sets[0].path).toBe('district_usage/orono/days/2026-12-11');
+    expect(sets[0].path).toBe('district_usage/orono/days/2026-12-11__tts');
     expect(sets[0].data).toMatchObject({
       orgId: 'orono',
       totalCostMicros: { inc: 1600 },

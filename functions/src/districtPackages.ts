@@ -1,4 +1,4 @@
-// Mirrors config/districtPackages.ts; tests/config/districtPackagesParity.test.ts keeps them equal.
+// Mirrors config/districtPackages.ts; tests/config/districtPackages.test.ts keeps them equal.
 import { OPERATOR_ORG_ID } from './authz';
 
 export type Plan = 'basic' | 'expanded' | 'full';
@@ -100,7 +100,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'dashboard-sharing': 'basic',
   'dashboard-import': 'basic',
   'substitute-sharing': 'basic',
-  'magic-layout': 'basic',
   'share-link-tracking': 'basic',
   'share-content-safeguards': 'basic',
   'org-admin-writes': 'basic',
@@ -240,6 +239,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'flashcards-ai': 'ai',
   'flashcards-speak': 'ai',
   'dashboard-layout': 'ai',
+  'magic-layout': 'ai',
   'instructional-routine': 'ai',
   ocr: 'ai',
   'video-import-ai': 'ai',

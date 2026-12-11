@@ -110,11 +110,42 @@ describe('resolveCallerPackage', () => {
   });
 });
 
+describe('failing closed', () => {
+  it('SECURITY: an unverified Orono email gets the smallest package', async () => {
+    const caller = districtCallerOf({ token: { email: 'x@orono.k12.mn.us' } });
+    await expect(resolveCallerPackage(db, caller)).resolves.toEqual({
+      plan: 'basic',
+      aiAddOn: false,
+    });
+  });
+
+  it('a district lookup error limits the caller and is not cached', async () => {
+    const broken = {
+      ...db,
+      collectionGroup: () => {
+        throw new Error('down');
+      },
+    };
+    await expect(
+      resolveCallerPackage(broken, { email: 'a@district-b.example.org' })
+    ).resolves.toEqual({ plan: 'basic', aiAddOn: false });
+    addDistrict('district-b', 'full', true);
+    await expect(
+      resolveCallerPackage(db, { email: 'a@district-b.example.org' })
+    ).resolves.toEqual({ plan: 'full', aiAddOn: true });
+  });
+});
+
 describe('district callers', () => {
   it('reads email and orgId only from the verified token', () => {
     expect(
-      districtCallerOf({ token: { email: 'A@B.org', orgId: 'district-b' } })
+      districtCallerOf({
+        token: { email: 'A@B.org', email_verified: true, orgId: 'district-b' },
+      })
     ).toEqual({ email: 'a@b.org', orgId: 'district-b' });
+    expect(districtCallerOf({ token: { email: 'x@orono.k12.mn.us' } })).toEqual(
+      { email: null, orgId: null, unverified: true }
+    );
     expect(districtCallerOf(null)).toEqual({});
   });
 
@@ -124,7 +155,9 @@ describe('district callers', () => {
       return currentDistrictCaller();
     });
     await expect(
-      handler({ auth: { token: { email: 'x@orono.k12.mn.us' } } } as any)
+      handler({
+        auth: { token: { email: 'x@orono.k12.mn.us', email_verified: true } },
+      } as any)
     ).resolves.toEqual({ email: 'x@orono.k12.mn.us', orgId: null });
     expect(currentDistrictCaller()).toBeUndefined();
     expect(runAsDistrictCaller({ uid: 'u' }, currentDistrictCaller)).toEqual({

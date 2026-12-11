@@ -16,13 +16,24 @@ type Firestore = admin.firestore.Firestore;
 
 /** Who a call is for; `orgId` is the signed-in token's own claim, never client data. */
 export interface DistrictCaller {
+  /** Only a verified email; an unverified one is dropped and marks the caller `unverified`. */
   email?: string | null;
+  unverified?: boolean;
   orgId?: string | null;
   /** For background work with no request: the account's email and orgId claim are read from Auth. */
   uid?: string | null;
 }
 
 const CACHE_MS = 60_000;
+const CACHE_MAX = 2000;
+/** A district lookup that errored; it limits the caller to the smallest package and books to unattributed. */
+export const LOOKUP_FAILED = '_lookup_failed';
+const SMALLEST: DistrictPackage = { plan: 'basic', aiAddOn: false };
+
+function remember<V>(cache: Map<string, V>, key: string, value: V): void {
+  if (cache.size >= CACHE_MAX) cache.clear();
+  cache.set(key, value);
+}
 const domainCache = new Map<string, { orgId: string | null; at: number }>();
 const packageCache = new Map<string, { pkg: DistrictPackage; at: number }>();
 const uidCache = new Map<string, { caller: DistrictCaller; at: number }>();
@@ -39,10 +50,12 @@ export function districtCallerOf(
   auth: { token: Record<string, unknown> } | null | undefined
 ): DistrictCaller {
   if (!auth) return {};
-  const { email, orgId } = auth.token;
+  const { email, orgId, email_verified: verified } = auth.token;
+  const hasEmail = typeof email === 'string' && !!email;
   return {
-    email: typeof email === 'string' && email ? email.toLowerCase() : null,
+    email: hasEmail && verified === true ? email.toLowerCase() : null,
     orgId: typeof orgId === 'string' && orgId ? orgId : null,
+    ...(hasEmail && verified !== true ? { unverified: true } : {}),
   };
 }
 
@@ -67,8 +80,14 @@ export async function resolveCallerOrgId(
   const now = Date.now();
   const cached = domainCache.get(domain);
   if (cached && now - cached.at < CACHE_MS) return cached.orgId;
-  const orgId = await resolveOrgIdForDomain(db, domain).catch(() => null);
-  domainCache.set(domain, { orgId, at: now });
+  let orgId: string | null;
+  try {
+    orgId = await resolveOrgIdForDomain(db, domain);
+  } catch {
+    // Not cached: the next call tries again.
+    return LOOKUP_FAILED;
+  }
+  remember(domainCache, domain, { orgId, at: now });
   return orgId;
 }
 
@@ -80,12 +99,14 @@ async function callerFromUid(uid: string): Promise<DistrictCaller> {
   const user = await auth()
     .getUser(uid)
     .catch(() => null);
-  const claim: unknown = user?.customClaims?.orgId;
+  // A failed lookup isn't cached; it stays ungated so an Auth hiccup never blocks Orono.
+  if (!user) return {};
+  const claim: unknown = user.customClaims?.orgId;
   const caller: DistrictCaller = {
-    email: user?.emailVerified && user.email ? user.email.toLowerCase() : null,
+    email: user.emailVerified && user.email ? user.email.toLowerCase() : null,
     orgId: typeof claim === 'string' && claim ? claim : null,
   };
-  uidCache.set(uid, { caller, at: now });
+  remember(uidCache, uid, { caller, at: now });
   return caller;
 }
 
@@ -94,7 +115,10 @@ export async function resolveCallerPackage(
   db: Firestore,
   caller: DistrictCaller
 ): Promise<DistrictPackage | null> {
+  // An email the token doesn't vouch for, with no server-set district, never gets past the smallest package.
+  if (caller.unverified && !caller.orgId) return SMALLEST;
   const orgId = await resolveCallerOrgId(db, caller);
+  if (orgId === LOOKUP_FAILED) return SMALLEST;
   if (!orgId || orgId === OPERATOR_ORG_ID) return null;
   const now = Date.now();
   const cached = packageCache.get(orgId);
@@ -105,7 +129,7 @@ export async function resolveCallerPackage(
     .get()
     .catch(() => null);
   const pkg = packageFromOrgDoc(snap?.exists ? snap.data() : null);
-  packageCache.set(orgId, { pkg, at: now });
+  remember(packageCache, orgId, { pkg, at: now });
   return pkg;
 }
 
