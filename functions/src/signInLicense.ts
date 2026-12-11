@@ -1,0 +1,157 @@
+// Licensed-domains sign-in allowlist: once enforced, a verified Google sign-in from a district without an active license is refused.
+import type * as admin from './firebaseAdmin';
+import type { Firestore } from 'firebase-admin/firestore';
+import { OPERATOR_ORG_ID, isLiveAdmin } from './authz';
+
+/** Kill switch; ships off and is turned on only with the move to External Google sign-in. */
+export const SIGN_IN_ALLOWLIST_SETTINGS_DOC =
+  'admin_settings/sign_in_allowlist';
+
+/** Custom claim on a refused account; firestore.rules notDeactivated() treats it like `deactivated`. */
+export const UNLICENSED_CLAIM = 'unlicensed';
+
+/** Org statuses that hold a license (OrgRecord.status). */
+const LICENSED_ORG_STATUSES: readonly string[] = ['active', 'trial'];
+
+/** True when an org status holds a license; a missing or unknown status does not. */
+export function isLicensedOrgStatus(status: unknown): boolean {
+  return typeof status === 'string' && LICENSED_ORG_STATUSES.includes(status);
+}
+
+export interface SignInLicenseInput {
+  enforced: boolean;
+  orgId: string | null;
+  orgStatus: unknown;
+  isLiveAdmin: boolean;
+}
+
+/** True when the caller may sign in. The operator org (Orono) and site admins always pass, and nothing is refused while the switch is off. */
+export function isSignInLicensed(input: SignInLicenseInput): boolean {
+  if (!input.enforced) return true;
+  if (input.orgId === OPERATOR_ORG_ID) return true;
+  if (input.isLiveAdmin) return true;
+  return input.orgId !== null && isLicensedOrgStatus(input.orgStatus);
+}
+
+/** True when the switch doc says enforce; a missing doc or a read failure never enforces. */
+export function isAllowlistEnforced(data: unknown): boolean {
+  return (
+    !!data &&
+    typeof data === 'object' &&
+    (data as Record<string, unknown>).enabled === true
+  );
+}
+
+const SWITCH_TTL_MS = 60_000;
+let switchCache: { at: number; enforced: boolean } | null = null;
+
+/** Reads the switch with a one-minute cache; fails open so an outage never locks anyone out. */
+export async function readAllowlistEnforced(
+  db: Pick<Firestore, 'doc'>,
+  now = Date.now()
+): Promise<boolean> {
+  if (switchCache && now - switchCache.at < SWITCH_TTL_MS) {
+    return switchCache.enforced;
+  }
+  try {
+    const snap = await db.doc(SIGN_IN_ALLOWLIST_SETTINGS_DOC).get();
+    const enforced = isAllowlistEnforced(snap.exists ? snap.data() : null);
+    switchCache = { at: now, enforced };
+    return enforced;
+  } catch (err) {
+    console.error('[signInLicense] switch read failed; not enforcing:', err);
+    return false;
+  }
+}
+
+/** Test hook: forget the cached switch. */
+export function resetAllowlistCacheForTest(): void {
+  switchCache = null;
+}
+
+/** True when an ID token carries the unlicensed claim. */
+export function hasUnlicensedClaim(token: unknown): boolean {
+  return (
+    !!token &&
+    typeof token === 'object' &&
+    (token as Record<string, unknown>)[UNLICENSED_CLAIM] === true
+  );
+}
+
+/** Sets or clears the unlicensed claim, keeping every other claim; 'set' also ends live sessions. Returns true when the account changed. */
+export async function applyUnlicensedClaim(
+  auth: Pick<
+    admin.auth.Auth,
+    'getUser' | 'setCustomUserClaims' | 'revokeRefreshTokens'
+  >,
+  uid: string,
+  change: 'set' | 'clear'
+): Promise<boolean> {
+  const user = await auth.getUser(uid);
+  const claims: Record<string, unknown> = { ...(user.customClaims ?? {}) };
+  const has = claims[UNLICENSED_CLAIM] === true;
+  if (change === 'set') {
+    if (!has) {
+      claims[UNLICENSED_CLAIM] = true;
+      await auth.setCustomUserClaims(uid, claims);
+    }
+    await auth.revokeRefreshTokens(uid);
+    return !has;
+  }
+  if (!has) return false;
+  delete claims[UNLICENSED_CLAIM];
+  await auth.setCustomUserClaims(uid, claims);
+  return true;
+}
+
+export interface SignInLicenseResult {
+  /** The caller's district has no license: the resolver answers with no org. */
+  refused: boolean;
+  /** A stale unlicensed claim was lifted, so the client refreshes its ID token. */
+  claimCleared: boolean;
+}
+
+/** Applies the allowlist after org resolution; Orono callers without the claim cost no reads. */
+export async function enforceSignInLicense(
+  db: Firestore,
+  auth: Pick<
+    admin.auth.Auth,
+    'getUser' | 'setCustomUserClaims' | 'revokeRefreshTokens'
+  >,
+  uid: string,
+  token: { email?: string; email_verified?: boolean; [claim: string]: unknown },
+  orgId: string | null
+): Promise<SignInLicenseResult> {
+  const ok: SignInLicenseResult = { refused: false, claimCleared: false };
+  const email = token.email?.trim().toLowerCase() ?? '';
+  // Students and anonymous sessions have no verified email and are never refused here.
+  if (!email || token.email_verified !== true) return ok;
+  const claimed = hasUnlicensedClaim(token);
+  if (orgId === OPERATOR_ORG_ID && !claimed) return ok;
+
+  const enforced =
+    orgId === OPERATOR_ORG_ID ? false : await readAllowlistEnforced(db);
+  const orgStatus =
+    enforced && orgId
+      ? (await db.doc(`organizations/${orgId}`).get()).get('status')
+      : undefined;
+  const licensedByOrg = isSignInLicensed({
+    enforced,
+    orgId,
+    orgStatus,
+    isLiveAdmin: false,
+  });
+  const licensed = licensedByOrg || (await isLiveAdmin(db, email, token));
+
+  if (!licensed) {
+    await applyUnlicensedClaim(auth, uid, 'set');
+    return { refused: true, claimCleared: false };
+  }
+  if (claimed) {
+    return {
+      refused: false,
+      claimCleared: await applyUnlicensedClaim(auth, uid, 'clear'),
+    };
+  }
+  return ok;
+}
