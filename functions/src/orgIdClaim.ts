@@ -6,17 +6,10 @@ import {
   OPERATOR_ORG_ID,
   isRevokedMemberStatus,
 } from './authz';
-import {
-  applyDeactivationClaim,
-  holdsRevokedMember,
-} from './memberDeactivationClaim';
 
 export const ORG_ID_CLAIM = 'orgId';
 
-type ClaimAuth = Pick<
-  admin.auth.Auth,
-  'getUser' | 'getUserByEmail' | 'setCustomUserClaims' | 'revokeRefreshTokens'
->;
+type ClaimAuth = Pick<admin.auth.Auth, 'getUser' | 'setCustomUserClaims'>;
 
 /** The claim value a token already carries, or null. */
 export function tokenOrgId(token: Record<string, unknown>): string | null {
@@ -40,39 +33,31 @@ export async function syncOrgIdClaim(
   const stored =
     typeof claims[ORG_ID_CLAIM] === 'string' ? claims[ORG_ID_CLAIM] : null;
   if (stored === orgId) return false;
+  // A deactivated account waits: a stale copy written now could undo a reactivation that lands mid-write.
+  if (claims[DEACTIVATED_CLAIM] === true) return false;
   if (orgId === null) delete claims[ORG_ID_CLAIM];
   else claims[ORG_ID_CLAIM] = orgId;
   await auth.setCustomUserClaims(uid, claims);
-  // A deactivation that landed between the read and the write would be lost; put it back.
-  if (
-    claims[DEACTIVATED_CLAIM] !== true &&
-    (await hasRevokedOperatorMemberDoc(db, user))
-  ) {
-    await applyDeactivationClaim(
-      auth,
-      user.email?.toLowerCase() ?? '',
-      uid,
-      'set',
-      undefined,
-      (u) => holdsRevokedMember(db, OPERATOR_ORG_ID, u)
-    );
+  // A deactivation that landed between the read and the write would be lost; put the claim back (the trigger already ends sessions).
+  if (await hasRevokedOperatorMemberDoc(db, user.email)) {
+    const fresh = await auth.getUser(uid);
+    await auth.setCustomUserClaims(uid, {
+      ...(fresh.customClaims ?? {}),
+      [DEACTIVATED_CLAIM]: true,
+    });
   }
   return true;
 }
 
-/** True when an operator-org member doc for this address or uid is revoked, the state the deactivation trigger stamps. */
+/** True when the operator-org member doc for this address is revoked, the same check sign-in already makes. */
 async function hasRevokedOperatorMemberDoc(
   db: Firestore,
-  user: Pick<admin.auth.UserRecord, 'uid' | 'email'>
+  email: string | undefined
 ): Promise<boolean> {
-  const members = db.collection(`organizations/${OPERATOR_ORG_ID}/members`);
-  const email = user.email?.toLowerCase() ?? '';
-  const [byEmail, byUid] = await Promise.all([
-    email ? members.doc(email).get() : Promise.resolve(null),
-    members.where('uid', '==', user.uid).get(),
-  ]);
-  if (byEmail?.exists && isRevokedMemberStatus(byEmail.get('status'))) {
-    return true;
-  }
-  return byUid.docs.some((d) => isRevokedMemberStatus(d.get('status')));
+  const emailLower = email?.toLowerCase() ?? '';
+  if (!emailLower) return false;
+  const snap = await db
+    .doc(`organizations/${OPERATOR_ORG_ID}/members/${emailLower}`)
+    .get();
+  return snap.exists && isRevokedMemberStatus(snap.get('status'));
 }

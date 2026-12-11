@@ -30,7 +30,11 @@ function fakeDb() {
     collection: vi.fn(members),
     doc: vi.fn((p: string) => ({
       get: () =>
-        Promise.resolve({ exists: !!memberDocs[p], get: () => undefined }),
+        Promise.resolve({
+          exists: !!memberDocs[p],
+          get: (f: string) =>
+            (memberDocs[p] as Record<string, unknown> | undefined)?.[f],
+        }),
     })),
   } as never;
 }
@@ -100,8 +104,8 @@ describe('syncOrgIdClaim', () => {
     expect(auth.state.claims).toEqual({ orgId: 'district2' });
   });
 
-  it('moves a stale district to the resolved one and keeps deactivated', async () => {
-    const auth = fakeAuth({ orgId: 'old', deactivated: true });
+  it('moves a stale district to the resolved one', async () => {
+    const auth = fakeAuth({ orgId: 'old', keep: 1 });
     await syncOrgIdClaim(
       auth,
       fakeDb(),
@@ -109,10 +113,15 @@ describe('syncOrgIdClaim', () => {
       { orgId: 'old' },
       'district2'
     );
-    expect(auth.state.claims).toEqual({
-      orgId: 'district2',
-      deactivated: true,
-    });
+    expect(auth.state.claims).toEqual({ orgId: 'district2', keep: 1 });
+  });
+
+  it('leaves a deactivated account alone so a reactivation is never undone', async () => {
+    const auth = fakeAuth({ deactivated: true });
+    expect(await syncOrgIdClaim(auth, fakeDb(), 'uid-1', {}, 'orono')).toBe(
+      false
+    );
+    expect(auth.setCustomUserClaims).not.toHaveBeenCalled();
   });
 
   it('removes the claim when the domain no longer resolves', async () => {
@@ -150,12 +159,24 @@ describe('syncOrgIdClaim', () => {
     const auth = fakeAuth(undefined, 'a@orono.k12.mn.us');
     await syncOrgIdClaim(auth, fakeDb(), 'uid-1', {}, 'orono');
     expect(auth.state.claims).toEqual({ orgId: 'orono', deactivated: true });
-    expect(auth.revokeRefreshTokens).toHaveBeenCalledWith('uid-1');
+    // The deactivation trigger ends sessions; this path only restores the claim.
+    expect(auth.revokeRefreshTokens).not.toHaveBeenCalled();
   });
 
   it('does not deactivate a removed member (no live revoked doc)', async () => {
     memberDocs['organizations/orono/removedMembers/a@orono.k12.mn.us'] = {};
     const auth = fakeAuth(undefined, 'a@orono.k12.mn.us');
+    await syncOrgIdClaim(auth, fakeDb(), 'uid-1', {}, 'orono');
+    expect(auth.state.claims).toEqual({ orgId: 'orono' });
+    expect(auth.revokeRefreshTokens).not.toHaveBeenCalled();
+  });
+
+  it('never deactivates a live address over an old uid-linked revoked doc', async () => {
+    memberDocs['organizations/orono/members/old@orono.k12.mn.us'] = {
+      status: 'inactive',
+      uid: 'uid-1',
+    };
+    const auth = fakeAuth(undefined, 'new@orono.k12.mn.us');
     await syncOrgIdClaim(auth, fakeDb(), 'uid-1', {}, 'orono');
     expect(auth.state.claims).toEqual({ orgId: 'orono' });
     expect(auth.revokeRefreshTokens).not.toHaveBeenCalled();
