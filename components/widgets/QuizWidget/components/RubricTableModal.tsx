@@ -744,16 +744,15 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                   >
                     {shown.title}
                   </button>
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<Pencil className="h-4 w-4" aria-hidden />}
+                    label="Rename rubric"
+                    variant="muted"
+                    size="xs"
                     onClick={() => setRenaming(true)}
-                    aria-label="Rename rubric"
-                    title="Rename rubric"
                     {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
-                    className="relative touch-target-expand ml-1 shrink-0 rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
-                  >
-                    <Pencil className="h-4 w-4" aria-hidden />
-                  </button>
+                    className="ml-1"
+                  />
                   {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
                   <button
                     type="button"
