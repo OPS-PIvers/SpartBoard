@@ -19,6 +19,7 @@ import {
 } from '@/types';
 import type { BuildingRecord } from '@/types/organization';
 import type { AdminDocProvenance } from '@/utils/superAdmin';
+import type { DistrictPackage } from '@/config/districtPackages';
 
 /** Keys writable via `updateUserPreference`. Grows as more per-user numeric prefs land. */
 export type UserPreferenceKey = 'settingsDrawerWidth' | 'timeToolStartSeconds';
@@ -48,6 +49,8 @@ export interface AuthContextType {
    * explain a denial rather than just hide.
    */
   userTier: UserTier;
+  /** The district's licensed package; null for Orono and anyone outside a district. Optional so test doubles can omit it. */
+  districtPackage?: DistrictPackage | null;
   /**
    * True when the user belongs to an organization (`orgId !== null`). This is
    * `false` both for genuine no-org users AND during the membership-loading

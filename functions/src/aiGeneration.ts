@@ -2,6 +2,7 @@ import './functionsInit';
 import { hasDeactivatedClaim, isLiveAdmin } from './authz';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import { randomUUID } from 'crypto';
 import * as admin from './firebaseAdmin';
 import { Type, Schema } from '@google/genai';
@@ -737,7 +738,7 @@ export const generateWithAI = onCall(
     cors: ALLOWED_ORIGINS,
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     const data = request.data as AIData;
     if (!request.auth) {
@@ -1381,7 +1382,7 @@ Output JSON ONLY in this exact shape:
       const detail = error instanceof Error ? error.message : 'unknown error';
       throw new HttpsError('internal', `AI generation failed: ${detail}`);
     }
-  }
+  })
 );
 
 // ---------------------------------------------------------------------------
@@ -1929,7 +1930,7 @@ export const generateVideoActivity = onCall(
     timeoutSeconds: 300,
     cors: ALLOWED_ORIGINS,
   },
-  async (request): Promise<GeneratedVideoActivity> => {
+  withDistrictCaller(async (request): Promise<GeneratedVideoActivity> => {
     await assertViewAsAllowed(request, { outward: true });
     const data = request.data as VideoActivityRequestData;
     if (!request.auth) {
@@ -2079,7 +2080,7 @@ export const generateVideoActivity = onCall(
       const detail = error instanceof Error ? error.message : 'unknown error';
       throw new HttpsError('internal', `AI generation failed: ${detail}`);
     }
-  }
+  })
 );
 
 // ---------------------------------------------------------------------------
@@ -2129,7 +2130,7 @@ export const transcribeVideoWithGemini = onCall(
     timeoutSeconds: 300,
     cors: ALLOWED_ORIGINS,
   },
-  async (request): Promise<GeneratedVideoActivity> => {
+  withDistrictCaller(async (request): Promise<GeneratedVideoActivity> => {
     await assertViewAsAllowed(request, { outward: true });
     const data = request.data as AudioTranscriptionRequestData;
     if (!request.auth) {
@@ -2408,7 +2409,7 @@ export const transcribeVideoWithGemini = onCall(
       const msg = `AI generation failed: ${detail}`;
       throw new HttpsError('internal', msg);
     }
-  }
+  })
 );
 
 // ─── Guided Learning Generation (Admin Only) ─────────────────────────────────
@@ -2470,7 +2471,7 @@ export const generateGuidedLearning = onCall(
     cors: ALLOWED_ORIGINS,
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     const data = request.data as {
       images?: GuidedLearningImageInput[];
@@ -2682,7 +2683,7 @@ Writing:
       const detail = error instanceof Error ? error.message : 'unknown error';
       throw new HttpsError('internal', `AI generation failed: ${detail}`);
     }
-  }
+  })
 );
 
 // Recorder step text (plan P3-3): same `guided-learning-ai` gate and limit as generateGuidedLearning.
@@ -2694,7 +2695,7 @@ export const draftGuidedLearningStepTextV1 = onCall(
     cors: ALLOWED_ORIGINS,
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth?.uid) {
       throw new HttpsError(
@@ -2748,5 +2749,5 @@ export const draftGuidedLearningStepTextV1 = onCall(
       const detail = error instanceof Error ? error.message : 'unknown error';
       throw new HttpsError('internal', `AI drafting failed: ${detail}`);
     }
-  }
+  })
 );

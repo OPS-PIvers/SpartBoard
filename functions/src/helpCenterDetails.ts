@@ -2,6 +2,7 @@
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import { randomUUID } from 'node:crypto';
 import { Type, type Schema } from '@google/genai';
 import * as admin from './firebaseAdmin';
@@ -375,7 +376,7 @@ export const generateHelpDetailsV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth?.uid)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -385,5 +386,5 @@ export const generateHelpDetailsV1 = onCall(
       request.auth.token,
       defaultDeps(admin.firestore())
     );
-  }
+  })
 );
