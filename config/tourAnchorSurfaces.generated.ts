@@ -791,6 +791,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-import.paper-seat-student': ['quiz.paper-import'],
     'quiz-import.paper-answer-letter': ['quiz.paper-import'],
     'quiz-import.paper-answer-blank': ['quiz.paper-import'],
+    'quiz-import.paper-confirm-blank': ['quiz.paper-import'],
     'quiz-import.paper-score': ['quiz.paper-import'],
     'quiz-import.paper-score-ungraded': ['quiz.paper-import'],
     'quiz-import.paper-rubric-level': ['quiz.paper-import'],

@@ -119,6 +119,12 @@ import {
   type PaperKeptPagesRequestField,
 } from '@/utils/paperWritten';
 import { overAnsweredSections, sessionSectionsFor } from '@/utils/quizSections';
+import {
+  reasonOf,
+  reviewRowsOf,
+  rowsToCheckCount,
+  type RowCheck,
+} from '@/utils/paperRowsToCheck';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
@@ -286,6 +292,11 @@ const SCORE_DOUBT_TEXT = {
   multiple: 'More than one bubble',
   unclear: 'Unclear mark',
 } as const;
+
+const ROW_REASON_TEXT: Record<RowCheck, string> = {
+  ...SCORE_DOUBT_TEXT,
+  blank: 'No mark found',
+};
 
 /** One doubtful score row: the scanned bubbles, then a number or Ungraded (score bubbles D5). */
 const ScoreReviewRow: React.FC<{
@@ -1037,7 +1048,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         });
         if (read.status === 'ok') {
           for (const row of read.rows) {
-            if (row.doubt) {
+            // Rows read as blank get a crop too: the teacher confirms them before import.
+            if (row.doubt || (row.choice === null && !row.marked?.length)) {
               nextCrops.set(
                 cropKey(read.marker.seat, sheetRowOf(read, row, grid)),
                 page.crop(row.crop)
@@ -1258,6 +1270,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   choice: null,
                   marked,
                   ...(a.doubt && !done ? { doubt: a.doubt } : {}),
+                  reviewed: done,
+                  reason: reasonOf(a),
                   fills: a.fills,
                   crop: a.crop,
                   scanIndex: a.scanIndex,
@@ -1330,6 +1344,34 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     });
   };
 
+  /** Settle every row still waiting on one sheet as blank. */
+  const markRestBlank = (seat: number, questions: readonly number[]) => {
+    const waiting = new Set(questions);
+    setAssembled((prev) => {
+      if (!prev) return prev;
+      const patch = (s: AssembledSheet): AssembledSheet =>
+        s.seat !== seat
+          ? s
+          : {
+              ...s,
+              answers: s.answers.map((a) =>
+                waiting.has(a.question)
+                  ? {
+                      question: a.question,
+                      choice: null,
+                      reviewed: true,
+                      reason: reasonOf(a),
+                      fills: a.fills,
+                      crop: a.crop,
+                      scanIndex: a.scanIndex,
+                    }
+                  : a
+              ),
+            };
+      return { ...prev, sheets: prev.sheets.map(patch) };
+    });
+  };
+
   const setAnswer = (seat: number, question: number, choice: number | null) => {
     setAssembled((prev) => {
       if (!prev) return prev;
@@ -1343,6 +1385,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   ? {
                       question: a.question,
                       choice,
+                      reviewed: true,
+                      reason: reasonOf(a),
                       fills: a.fills,
                       crop: a.crop,
                       scanIndex: a.scanIndex,
@@ -1628,9 +1672,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       unassigned: skipped.filter((s) => s.reason === 'unassigned-spare').length,
       missingStudent: skipped.filter((s) => s.reason === 'student-not-found')
         .length,
-      doubtful: importSheets.reduce(
-        (n, s) => n + s.answers.filter((a) => a.doubt).length,
-        0
+      doubtful: rowsToCheckCount(
+        importSheets,
+        (s) => s.kind === 'student' || !!spareAssignments[s.seat],
+        rowIds,
+        quizSections
       ),
       doubtfulScores: importSheets.reduce(
         (n, s) => n + (s.written ?? []).filter(hasScoreDoubt).length,
@@ -1653,6 +1699,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     quiz,
     rosters,
     spareAssignments,
+    rowIds,
+    quizSections,
     isV2,
     uid,
     scanId,
@@ -1968,7 +2016,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
   const renderSheet = (sheet: AssembledSheet) => {
     if (!batch) return null;
-    const doubtful = sheet.answers.filter((a) => a.doubt);
+    const listed = reviewRowsOf(sheet, rowIds, quizSections);
+    const blankWaiting = listed.flatMap((r) =>
+      r.check === 'blank' ? [r.answer.question] : []
+    );
     // More than N bubbled in a choose-N section: the first N in order count (E15).
     const overAnswered = overAnsweredSections(
       quizSections,
@@ -1994,7 +2045,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         .map((pick) => ({ rubric: r, pick }))
     );
     const needsAttention =
-      doubtful.length > 0 ||
+      listed.length > 0 ||
       scoreRows.length > 0 ||
       rubricRows.length > 0 ||
       sheet.flags.length > 0 ||
@@ -2064,11 +2115,29 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             This sheet was scanned twice. The latest scan is shown.
           </p>
         )}
-        {doubtful.length > 0 && (
+        {blankWaiting.length > 1 && (
+          <Button
+            type="button"
+            {...tourFieldAttr(
+              'quiz-import.paper-confirm-blank',
+              'quiz',
+              String(sheet.seat)
+            )}
+            onClick={() => markRestBlank(sheet.seat, blankWaiting)}
+            variant="quiet"
+            textCase="sentence"
+            size="sm"
+            className="mt-2"
+          >
+            Confirm {blankWaiting.length} blank rows
+          </Button>
+        )}
+        {listed.length > 0 && (
           <ul className="mt-2 space-y-2">
-            {doubtful.map((a) => {
+            {listed.map(({ answer: a, check, reason }) => {
               const crop = crops.get(cropKey(sheet.seat, a.question));
               const meta = metaOf(a.question);
+              const settled = check === null;
               return (
                 <li
                   key={a.question}
@@ -2085,13 +2154,13 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     />
                   )}
                   <span className="text-xs text-slate-500">
-                    {a.doubt === 'multiple'
-                      ? 'More than one bubble'
-                      : 'Unclear mark'}
+                    {ROW_REASON_TEXT[reason]}
                   </span>
                   <span className="flex flex-wrap gap-1">
                     {meta.letters.map((letter, c) => {
-                      const on = meta.multi && !!a.marked?.includes(c);
+                      const on = meta.multi
+                        ? !!a.marked?.includes(c)
+                        : settled && a.choice === c;
                       return (
                         <button
                           key={letter}
@@ -2102,7 +2171,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                             `${sheet.seat}-${a.question}-${letter}`
                           )}
                           aria-label={`Question ${meta.label}: ${letter}`}
-                          {...(meta.multi ? { 'aria-pressed': on } : {})}
+                          aria-pressed={on}
                           onClick={() =>
                             meta.multi
                               ? setMarked(sheet.seat, a.question, c)
@@ -2147,12 +2216,17 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                           `${sheet.seat}-${a.question}`
                         )}
                         aria-label={`Question ${meta.label}: blank`}
+                        aria-pressed={settled && a.choice === null}
                         onClick={() => setAnswer(sheet.seat, a.question, null)}
                         variant="quiet"
                         textCase="sentence"
                         size="sm"
                         shape="pill"
-                        className="h-7"
+                        className={`h-7 ${
+                          settled && a.choice === null
+                            ? 'bg-slate-900! text-white! hover:bg-slate-800!'
+                            : ''
+                        }`}
                       >
                         Blank
                       </Button>
@@ -2628,7 +2702,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           type="button"
           {...tourTypeAttr('quiz-import.paper-import', 'quiz')}
           onClick={() => void handleImport()}
-          disabled={!canImport || summary?.ready === 0 || uploadBlocked}
+          disabled={
+            !canImport ||
+            summary?.ready === 0 ||
+            (summary?.doubtful ?? 0) > 0 ||
+            uploadBlocked
+          }
           textCase="sentence"
         >
           Import {summary?.ready ?? 0} sheet{summary?.ready === 1 ? '' : 's'}

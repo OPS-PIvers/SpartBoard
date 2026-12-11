@@ -7246,6 +7246,9 @@ export interface PaperPendingAnswer {
   /** A choose all row: every choice marked. */
   marked?: number[];
   doubt?: 'multiple' | 'unclear';
+  /** Settled in review, or picked but not yet Done on a choose all row (false). */
+  reviewed?: boolean;
+  reason?: 'multiple' | 'unclear' | 'blank';
 }
 
 export interface PaperPendingSheet {
