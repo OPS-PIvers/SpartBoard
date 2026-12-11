@@ -385,3 +385,81 @@ describe('enforceSignInLicense', () => {
     expect(auth.getUser).not.toHaveBeenCalled();
   });
 });
+
+describe('enforceSignInLicense edge callers', () => {
+  beforeEach(() => resetAllowlistCacheForTest());
+  const db = (docs: Record<string, Record<string, unknown>>) =>
+    ({
+      doc: (path: string) => ({
+        get: async () => ({
+          exists: !!docs[path],
+          data: () => docs[path],
+          get: (f: string) => docs[path]?.[f],
+        }),
+      }),
+      collection: (c: string) => ({
+        doc: (id: string) => ({
+          get: async () => ({
+            exists: !!docs[`${c}/${id}`],
+            get: (f: string) => docs[`${c}/${id}`]?.[f],
+          }),
+        }),
+      }),
+    }) as never;
+  const auth = () => ({
+    getUser: vi.fn(async () => ({ uid: 'u1', customClaims: {} })),
+    setCustomUserClaims: vi.fn(async () => {}),
+  });
+  const ON = { [SIGN_IN_ALLOWLIST_SETTINGS_DOC]: { enabled: true } };
+
+  it('an Orono member on an outside address keeps signing in', async () => {
+    const a = auth();
+    const r = await enforceSignInLicense(
+      db({
+        ...ON,
+        'organizations/orono/members/sub@gmail.com': {
+          status: 'active',
+          roleId: 'teacher',
+        },
+      }),
+      a as never,
+      'u1',
+      { email: 'sub@gmail.com', email_verified: true },
+      null
+    );
+    expect(r.refused).toBe(false);
+    expect(a.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it('an inactive Orono member on an outside address is refused', async () => {
+    const r = await enforceSignInLicense(
+      db({
+        ...ON,
+        'organizations/orono/members/gone@gmail.com': {
+          status: 'inactive',
+          roleId: 'teacher',
+        },
+      }),
+      auth() as never,
+      'u1',
+      { email: 'gone@gmail.com', email_verified: true },
+      null
+    );
+    expect(r.refused).toBe(true);
+  });
+
+  it('student and PIN tokens are skipped', async () => {
+    for (const extra of [{ studentRole: true }, { pinLogin: true }]) {
+      const a = auth();
+      const r = await enforceSignInLicense(
+        db(ON),
+        a as never,
+        'u1',
+        { email: 's@gmail.com', email_verified: true, ...extra },
+        null
+      );
+      expect(r.refused).toBe(false);
+      expect(a.getUser).not.toHaveBeenCalled();
+    }
+  });
+});

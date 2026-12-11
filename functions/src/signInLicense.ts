@@ -108,6 +108,21 @@ export async function applyUnlicensedClaim(
   return true;
 }
 
+/** An Orono member on an outside address (an invited sub or a personal account) keeps signing in. */
+async function isLiveOperatorMember(
+  db: Pick<Firestore, 'doc'>,
+  email: string
+): Promise<boolean> {
+  const snap = await db
+    .doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`)
+    .get();
+  return (
+    snap.exists &&
+    ['active', 'invited'].includes(String(snap.get('status') ?? 'active')) &&
+    snap.get('roleId') !== 'student'
+  );
+}
+
 export interface SignInLicenseResult {
   /** The caller's district has no license: the resolver answers with no org. */
   refused: boolean;
@@ -127,6 +142,7 @@ export async function enforceSignInLicense(
   const email = token.email?.trim().toLowerCase() ?? '';
   // Students and anonymous sessions have no verified email and are never refused here.
   if (!email || token.email_verified !== true) return ok;
+  if (token.studentRole === true || token.pinLogin === true) return ok;
   const claimed = hasUnlicensedClaim(token);
   if (orgId === OPERATOR_ORG_ID && !claimed) return ok;
 
@@ -142,7 +158,10 @@ export async function enforceSignInLicense(
     orgStatus,
     isLiveAdmin: false,
   });
-  const licensed = licensedByOrg || (await isLiveAdmin(db, email, token));
+  const licensed =
+    licensedByOrg ||
+    (await isLiveAdmin(db, email, token)) ||
+    (await isLiveOperatorMember(db, email));
 
   if (!licensed) {
     await applyUnlicensedClaim(auth, db, uid, 'set');

@@ -185,11 +185,12 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
       enrollFailed?: true;
       rosterStudent?: true;
       claimCleared?: true;
+      unlicensed?: true;
     }
   >(functions, 'resolveOrgForUser');
   const { data } = await callable({});
-  // A cleared deactivation claim is still on the current ID token until it is refreshed.
-  if (data?.claimCleared) {
+  // A cleared or new lockout claim is not on the current ID token until it is refreshed.
+  if (data?.claimCleared || data?.unlicensed) {
     await auth.currentUser?.getIdToken(true).catch(() => undefined);
   }
   const orgId = data?.orgId ?? null;

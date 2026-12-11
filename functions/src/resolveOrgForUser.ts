@@ -72,7 +72,11 @@ import {
 } from './memberDeactivationClaim';
 import { safeErr } from './safeLog';
 import { syncOrgIdClaim } from './orgIdClaim';
-import { enforceSignInLicense } from './signInLicense';
+import {
+  enforceSignInLicense,
+  isLicensedOrgStatus,
+  readAllowlistEnforced,
+} from './signInLicense';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -272,6 +276,13 @@ async function autoEnrollMember(
   // Per-org opt-out: only read the org doc on the rare doc-missing path.
   const orgSnap = await db.doc(`organizations/${orgId}`).get();
   if (orgSnap.get('autoEnrollDomainUsers') === false) return;
+  // An unlicensed district never gets new member docs once the allowlist is on.
+  if (
+    orgId !== OPERATOR_ORG_ID &&
+    !isLicensedOrgStatus(orgSnap.get('status')) &&
+    (await readAllowlistEnforced(db))
+  )
+    return;
   if (await isStudentDomain(db, orgId, domainWithAt)) return;
   // A student must never get a member doc; a ClassLink failure throws, so the next load retries.
   const rosterRole = await lookupRosterRole(db, orgId, email, {
@@ -422,7 +433,12 @@ export const resolveOrgForUser = onCall(
           request.auth.token,
           result.orgId
         );
-        if (license.refused) result = { orgId: null, unlicensed: true };
+        if (license.refused)
+          result = {
+            orgId: null,
+            unlicensed: true,
+            ...(result.claimCleared ? { claimCleared: true as const } : {}),
+          };
         else if (license.claimCleared)
           result = { ...result, claimCleared: true };
       } catch (err) {
