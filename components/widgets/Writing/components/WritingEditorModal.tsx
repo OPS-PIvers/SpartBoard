@@ -79,7 +79,7 @@ const editedFields = (a: WritingAssignmentDefinition): string =>
     a.maxWords ?? null,
     a.enforceWordLimit ?? false,
     a.grading,
-    a.targets ?? null,
+    a.targets?.length ? a.targets : null,
     a.folderId ?? null,
   ]);
 

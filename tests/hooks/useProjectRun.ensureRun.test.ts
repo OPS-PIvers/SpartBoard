@@ -29,6 +29,11 @@ vi.mock('@/hooks/gradebook/useGradebookColumnWrites', () => ({
   loadColumnTargets,
 }));
 
+const canAccessFeature = vi.hoisted(() => vi.fn(() => true));
+vi.mock('@/context/useAuth', () => ({
+  useAuth: () => ({ canAccessFeature }),
+}));
+
 vi.mock('firebase/functions', () => ({
   httpsCallable: vi.fn(),
 }));
@@ -343,6 +348,7 @@ describe('useProjectRun - ensureRun copying the project standards', () => {
       segs.join('/')
     );
     mockOnSnapshot.mockImplementation(() => () => undefined);
+    canAccessFeature.mockReturnValue(true);
     mockSetDoc.mockResolvedValue(undefined);
     saveColumnTargets.mockResolvedValue(undefined);
     loadColumnTargets.mockResolvedValue([]);
@@ -395,6 +401,21 @@ describe('useProjectRun - ensureRun copying the project standards', () => {
     );
     await act(async () => {
       await result.current.ensureRun({ ...baseProject, targets });
+      await result.current.ensureRun({ ...baseProject, targets });
+    });
+    expect(saveColumnTargets).not.toHaveBeenCalled();
+  });
+
+  it('writes no column when the analysis flag is off', async () => {
+    canAccessFeature.mockReturnValue(false);
+    mockGetDoc.mockResolvedValue({
+      exists: () => false,
+      data: () => undefined,
+    });
+    const { result } = renderHook(() =>
+      useProjectRun(TEACHER_UID, PROJECT_ID, TEACHER_UID)
+    );
+    await act(async () => {
       await result.current.ensureRun({ ...baseProject, targets });
     });
     expect(saveColumnTargets).not.toHaveBeenCalled();

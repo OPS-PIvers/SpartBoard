@@ -14,6 +14,7 @@ import type {
   AssignWritingInput,
   WritingAssignSubmission,
 } from '@/utils/writingAssign';
+import { isSandboxId } from '@/utils/tourSandbox';
 
 // Mirrors functions/src/studentAssignmentTargets.ts input/result shapes.
 interface SetAssignmentTargetsCallableInput {
@@ -55,7 +56,7 @@ export async function submitWritingAssignment(
 ): Promise<string> {
   const { addToast } = deps;
   const sessionId = await deps.assign(input);
-  if (deps.saveStandards)
+  if (deps.saveStandards && !isSandboxId(sessionId))
     saveAssignedStandards(deps.uid, 'writing', sessionId, deps.targets, (m) =>
       addToast(m, 'error')
     );

@@ -12,6 +12,7 @@ import { buildMixedTargetsPayload } from '@/utils/assignTargets';
 import { skippedTargetsToastMessage } from '@/utils/assignTargetingSkippedToast';
 import { saveAssignedStandards } from '@/hooks/gradebook/useGradebookColumnWrites';
 import type { FlashcardAssignSubmission } from './flashcardAssign';
+import { isSandboxId } from '@/utils/tourSandbox';
 
 /** Mirrors `functions/src/studentAssignmentTargets.ts`'s input and result. */
 export interface SetAssignmentTargetsCallableInput {
@@ -95,7 +96,7 @@ export async function submitFlashcardAssignment(
       );
     }
   }
-  if (deps.saveStandards)
+  if (deps.saveStandards && !isSandboxId(sessionId))
     saveAssignedStandards(
       deps.uid,
       'flashcards',

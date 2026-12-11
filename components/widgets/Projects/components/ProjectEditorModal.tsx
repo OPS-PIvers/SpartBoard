@@ -115,8 +115,8 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       draft.title !== project.title ||
       (draft.description ?? '') !== (project.description ?? '') ||
       draft.dueAt !== project.dueAt ||
-      JSON.stringify(draft.targets ?? null) !==
-        JSON.stringify(project.targets ?? null) ||
+      JSON.stringify(draft.targets?.length ? draft.targets : null) !==
+        JSON.stringify(project.targets?.length ? project.targets : null) ||
       (draft.folderId ?? null) !== (project.folderId ?? null) ||
       draft.rubric?.id !== project.rubric?.id ||
       draft.rubric?.updatedAt !== project.rubric?.updatedAt ||

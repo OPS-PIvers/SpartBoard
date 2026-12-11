@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 let dialog: Record<string, unknown> | null = null;
@@ -90,5 +90,60 @@ describe('Modal pop-out', () => {
     expect(
       screen.getByRole('button', { name: 'Open in new window' })
     ).toBeTruthy();
+  });
+
+  it('Escape in the popped-out window brings the modal back', () => {
+    const { win: popup, close } = makePopup();
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new window' }));
+    fireEvent.keyDown(popup, { key: 'Escape' });
+    expect(close).toHaveBeenCalled();
+    expect(screen.getByLabelText('Score')).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'Open in new window' })
+    ).toBeTruthy();
+  });
+
+  it('moves a dialog to the main page when its popup closed under it', () => {
+    const { win: popup } = makePopup();
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    const { rerender } = render(<Harness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Open in new window' }));
+    dialog = {
+      id: 'd2',
+      kind: 'confirm',
+      message: 'Discard grades?',
+      options: {},
+      resolve: vi.fn(),
+    };
+    rerender(<Harness showDialog />);
+    expect(popup.document.body.textContent).toContain('Discard grades?');
+    Object.defineProperty(popup, 'closed', { value: true });
+    act(() => {
+      popup.dispatchEvent(new Event('pagehide'));
+    });
+    rerender(<Harness showDialog />);
+    expect(document.body.textContent).toContain('Discard grades?');
+  });
+
+  it('pops out when the permission arrives after mount', () => {
+    const { win: popup } = makePopup();
+    vi.spyOn(window, 'open').mockReturnValue(popup);
+    const Late: React.FC<{ can: boolean }> = ({ can }) => (
+      <Modal
+        isOpen
+        onClose={vi.fn()}
+        title="Grade"
+        allowPopOut={can}
+        poppedOut={can ? true : undefined}
+        onPopOutChange={can ? vi.fn() : undefined}
+      >
+        <input aria-label="Score" />
+      </Modal>
+    );
+    const { rerender } = render(<Late can={false} />);
+    rerender(<Late can />);
+    expect(popup.document.querySelector('input')).toBeTruthy();
   });
 });

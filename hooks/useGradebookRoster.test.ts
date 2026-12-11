@@ -2,9 +2,11 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { httpsCallable } from 'firebase/functions';
 import type { ClassRoster } from '@/types';
+import { auth } from '@/config/firebase';
 import {
   resetGradebookRosterCache,
   useGradebookRoster,
+  useGradebookRosters,
 } from './useGradebookRoster';
 
 vi.mock('firebase/functions', () => ({ httpsCallable: vi.fn() }));
@@ -78,5 +80,44 @@ describe('useGradebookRoster', () => {
     const second = renderHook(() => useGradebookRoster(r, true));
     await waitFor(() => expect(second.result.current.status).toBe('ready'));
     expect(call).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useGradebookRosters', () => {
+  const mockHttpsCallable = httpsCallable as Mock;
+  const authMock = auth as unknown as { currentUser: { uid: string } | null };
+  const r = roster({ classlinkClassId: 'c1' });
+
+  beforeEach(() => {
+    resetGradebookRosterCache();
+    authMock.currentUser = { uid: 'teacher-1' };
+  });
+
+  it('reports an error when every roster call fails', async () => {
+    mockHttpsCallable.mockReturnValue(
+      vi.fn(() => Promise.reject(new Error('x')))
+    );
+    const { result } = renderHook(() => useGradebookRosters([r], true));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+  });
+
+  it('reports an error instead of loading forever without a signed-in user', async () => {
+    authMock.currentUser = null;
+    const { result } = renderHook(() => useGradebookRosters([r], true));
+    await waitFor(() => expect(result.current.status).toBe('error'));
+  });
+
+  it('stays ready when only some rosters fail', async () => {
+    const ok = roster({ id: 'r2', classlinkClassId: 'c2' });
+    mockHttpsCallable.mockReturnValue(
+      vi.fn(({ rosterId }: { rosterId: string }) =>
+        rosterId === 'r1'
+          ? Promise.reject(new Error('x'))
+          : Promise.resolve({ data: { students: [] } })
+      )
+    );
+    const { result } = renderHook(() => useGradebookRosters([r, ok], true));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.joins.has('r2')).toBe(true);
   });
 });

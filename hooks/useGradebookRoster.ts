@@ -128,13 +128,21 @@ export function useGradebookRosters(
   const [fetched, setFetched] = useState<{
     key: string;
     entries: Map<string, GradebookRosterEntry[]>;
-  }>({ key: '', entries: new Map() });
+    failed: boolean;
+  }>({ key: '', entries: new Map(), failed: false });
 
   useEffect(() => {
     if (!key) return;
     const teacherUid = auth.currentUser?.uid;
-    if (!teacherUid) return;
     let cancelled = false;
+    if (!teacherUid) {
+      void Promise.resolve().then(() => {
+        if (!cancelled) setFetched({ key, entries: new Map(), failed: true });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     const ids = key.split('|');
     void Promise.all(
       ids.map((rosterId) =>
@@ -151,6 +159,7 @@ export function useGradebookRosters(
       setFetched({
         key,
         entries: new Map(results.filter((r) => r !== null)),
+        failed: results.every((r) => r === null),
       });
     });
     return () => {
@@ -171,5 +180,6 @@ export function useGradebookRosters(
   }, [entries, eligible]);
 
   if (!key) return { status: 'idle', joins };
-  return { status: ready ? 'ready' : 'loading', joins };
+  if (!ready) return { status: 'loading', joins };
+  return { status: fetched.failed ? 'error' : 'ready', joins };
 }
