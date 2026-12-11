@@ -8,6 +8,7 @@ import {
 import { useDialog } from '@/context/useDialog';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import { resetSettingsCloseSignal } from '@/components/settings/settingsCloseSignal';
+import { Z_INDEX } from '@/config/zIndex';
 
 // Override the global useDialog mock so tests can track individual showConfirm calls.
 vi.mock('@/context/useDialog', () => ({
@@ -172,9 +173,9 @@ describe('DraggableWindow (Tests folder)', () => {
     expect(dashboardRoot).not.toContainElement(content);
     expect(document.body).toContainElement(content);
 
-    // Check z-index (10500)
+    // Check z-index (Z_INDEX.maximized, under every modal tier)
     const widgetCard = content.closest('.widget') as HTMLElement;
-    expect(widgetCard.style.zIndex).toBe('10500');
+    expect(widgetCard.style.zIndex).toBe(String(Z_INDEX.maximized));
 
     // Check dimensions
     expect(widgetCard.style.width).toBe('100vw');
