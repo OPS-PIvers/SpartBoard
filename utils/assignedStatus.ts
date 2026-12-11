@@ -26,6 +26,10 @@ export function heldStudents(
     .sort((a, b) => (a.from ?? 0) - (b.from ?? 0));
 }
 
+/** The students a closed run is scheduled for, or none. */
+export const heldOf = (s: { line: AssignedStatusLine }): HeldStudent[] =>
+  s.line.kind === 'students-scheduled' ? s.line.students : [];
+
 /** D2: one class's access, as the Assigned tab shows it. */
 export type ClassStatus = 'ready' | 'scheduled' | 'open' | 'paused' | 'closed';
 

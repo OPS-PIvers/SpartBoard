@@ -213,6 +213,7 @@ describe('Quiz Assigned row menu', () => {
       'Settings',
       'Share results with PLC',
       'Reopen',
+      'Schedule for later',
       'Move to Finished',
       'Delete',
     ]);
@@ -231,6 +232,7 @@ describe('Quiz Assigned row menu', () => {
     expect(menuItems()).toEqual([
       'Import written answers',
       'Share results with PLC',
+      'Schedule for later',
       'Move to Finished',
       'Delete',
     ]);

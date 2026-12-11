@@ -1,3 +1,4 @@
+import { heldOf } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
 import { AssignedHeldStudents } from '@/components/common/library/assigned/HeldStudents';
@@ -903,11 +904,16 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
             status.line.kind === 'students-scheduled'
               ? {
                   count: status.line.students.length,
-                  list: (
+                  list: (anchor) => (
                     <AssignedHeldStudents
-                      assignmentId={a.id}
-                      classIds={a.classIds}
-                      students={status.line.students}
+                      run={{
+                        id: a.id,
+                        classIds: a.classIds,
+                        targetMode: a.targetMode,
+                        targetStudents: a.targetStudents,
+                      }}
+                      anchor={anchor}
+                      students={heldOf(status)}
                       edit={
                         uid === a.teacherUid
                           ? {
@@ -928,7 +934,6 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
                           : null
                       }
                       onError={(m) => addToast(m, 'error')}
-                      heading={false}
                     />
                   ),
                 }

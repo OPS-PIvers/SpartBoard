@@ -39,6 +39,10 @@ export interface AssignmentMakeUpProps {
   scheduleOnly?: boolean;
   /** Runs once before the first passes are written, e.g. lifting a passed close. */
   beforeSchedule?: () => Promise<void>;
+  /** Runs once the passes are written, e.g. bringing an ended run back for them. */
+  afterSchedule?: () => Promise<void>;
+  /** Replaces the straight-away close when nobody is left to schedule. */
+  onNobody?: () => void;
   /** Closes the class; runs after any passes are written. */
   close: () => Promise<void>;
   /** The flow ended: closed, or cancelled with the class left open. */
@@ -57,6 +61,8 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   step,
   scheduleOnly = false,
   beforeSchedule,
+  afterSchedule,
+  onNobody,
   close,
   onDone,
 }) => {
@@ -93,11 +99,15 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   useEffect(() => {
     if (!empty || started.current) return;
     started.current = true;
+    if (onNobody) {
+      onNobody();
+      return;
+    }
     void close().then(
       () => onDone(true),
       () => onDone(false)
     );
-  }, [empty, close, onDone]);
+  }, [empty, close, onDone, onNobody]);
   if (empty) return null;
 
   return (
@@ -123,6 +133,7 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
               times,
               scheduleOnly ? { current: hold } : undefined
             );
+            await afterSchedule?.();
           } catch (err) {
             logError('AssignmentMakeUp.schedule', err);
             addToast('Could not schedule the students. Try again.', 'error');

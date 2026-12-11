@@ -48,8 +48,14 @@ import {
 } from '@/components/common/library/assigned';
 import {
   AssignedHeldDialog,
-  AssignedHeldStudents,
+  HeldPopover,
+  HeldStudentsList,
 } from '@/components/common/library/assigned/HeldStudents';
+import {
+  useHeldPeople,
+  type HeldPerson,
+} from '@/components/common/library/assigned/heldStudentsData';
+import type { HeldStudent } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
@@ -116,6 +122,8 @@ interface QuizAssignedTabProps extends QuizAssignedHandlers {
 }
 
 const TICK_MS = 30_000;
+const NO_HELD: HeldStudent[] = [];
+const noClose = () => Promise.resolve();
 const PIN_MS = 15 * 60_000;
 
 /** A row still being worked: anything not ended before the Assigned tab handled it (D20). */
@@ -605,8 +613,12 @@ const QuizLeftOpenHost: React.FC<{
     <>
       {held && heldList.length > 0 && (
         <AssignedHeldDialog
-          assignmentId={a.id}
-          classIds={a.classIds}
+          run={{
+            id: a.id,
+            classIds: a.classIds,
+            targetMode: a.targetMode,
+            targetStudents: a.targetStudents,
+          }}
           classLabel={single ? null : cls.label}
           students={heldList}
           accent={LIBRARY_HEADER_ACCENTS.quiz}
@@ -793,6 +805,28 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   };
 
   const [makeUp, setMakeUp] = useState<{ key: string | null } | null>(null);
+  const [scheduling, setScheduling] = useState<{ key: string | null } | null>(
+    null
+  );
+  const endScheduling = useCallback(() => setScheduling(null), []);
+  const ended = a.status === 'inactive';
+  // An ended run comes back with every class still closed, so only the scheduled students get in.
+  const bringBack = useCallback(async () => {
+    if (!ended) return;
+    await lifecycle.reopenAssignment(a.id);
+    await lifecycle.resumeAssignment(a.id);
+  }, [ended, lifecycle, a.id]);
+  const schedulingClass =
+    scheduling?.key != null
+      ? status.classes.find((c) => c.key === scheduling.key)
+      : status.classes[0];
+  // A single-line class has no label, so the dialog names the quiz.
+  const schedulingLabel =
+    [schedulingClass?.label, a.quizTitle].find((l) => !!l) ?? '';
+  const nobodyToSchedule = useCallback(() => {
+    addToast('Every student submitted.', 'info');
+    setScheduling(null);
+  }, [addToast]);
   const makeUpKey = makeUp?.key;
   const closeForMakeUp = useCallback(async () => {
     try {
@@ -895,6 +929,10 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         ? () => onClassAction('reopen', null)
         : () => setReopening(true),
     reopenAnchor: tourTypeAttr('quiz-library.archive-reopen', 'quiz'),
+    onScheduleLater:
+      onPaper || viewOnly || !a.periodAccess
+        ? undefined
+        : (key) => setScheduling({ key }),
     tourWidgetType,
     busy,
   });
@@ -949,8 +987,12 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     <>
       {heldNotice && noticeStudents.length > 0 && (
         <AssignedHeldDialog
-          assignmentId={a.id}
-          classIds={a.classIds}
+          run={{
+            id: a.id,
+            classIds: a.classIds,
+            targetMode: a.targetMode,
+            targetStudents: a.targetStudents,
+          }}
           classLabel={heldNotice.classLabel}
           students={noticeStudents}
           accent={LIBRARY_HEADER_ACCENTS.quiz}
@@ -973,6 +1015,21 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           onDone={endMakeUp}
         />
       )}
+      {scheduling && (
+        <QuizMakeUp
+          assignment={a}
+          classKey={
+            scheduling.key ?? Object.keys(a.periodAccess ?? {})[0] ?? ''
+          }
+          classLabel={schedulingLabel}
+          rosters={rosters}
+          scheduleOnly
+          afterSchedule={bringBack}
+          onNobody={nobodyToSchedule}
+          close={noClose}
+          onDone={endScheduling}
+        />
+      )}
       {reopening && (
         <AssignedReopenDialog
           title={a.quizTitle}
@@ -984,17 +1041,41 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
       )}
     </>
   );
-  const heldList =
-    status.line.kind === 'students-scheduled' ? (
-      <AssignedHeldStudents
-        assignmentId={a.id}
-        classIds={a.classIds}
-        students={status.line.students}
-        edit={heldEdit(null)}
-        onError={(m) => addToast(m, 'error')}
-        heading={!page}
-      />
-    ) : undefined;
+  const heldNow =
+    status.line.kind === 'students-scheduled' ? status.line.students : NO_HELD;
+  const heldRun = useMemo(
+    () => ({
+      id: a.id,
+      classIds: a.classIds,
+      targetMode: a.targetMode,
+      targetStudents: a.targetStudents,
+    }),
+    [a.id, a.classIds, a.targetMode, a.targetStudents]
+  );
+  const classRosters = useMemo(
+    () =>
+      Object.fromEntries(
+        Object.entries(a.periodAccess ?? {}).map(([k, r]) => [k, r.rosterId])
+      ),
+    [a.periodAccess]
+  );
+  const { people: heldPeople, names: heldNames } = useHeldPeople(
+    heldRun,
+    heldNow,
+    rosters,
+    classRosters
+  );
+  const heldListOf = (list: readonly HeldPerson[]) => (
+    <HeldStudentsList
+      students={list}
+      names={heldNames}
+      fontSize="min(12.5px, 3.6cqmin)"
+      rowColumns
+      edit={heldEdit(null)}
+      onError={(m) => addToast(m, 'error')}
+    />
+  );
+  const heldElsewhere = (heldPeople ?? []).filter((p) => p.classKey == null);
 
   if (split)
     return (
@@ -1021,8 +1102,19 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           onEditClasses={menuActions.find((m) => m.id === 'settings')?.onClick}
           meta={meta}
           held={
-            status.line.kind === 'students-scheduled'
-              ? { count: status.line.students.length, list: heldList }
+            heldNow.length > 0
+              ? {
+                  count: heldNow.length,
+                  list: (anchor) => (
+                    <HeldPopover
+                      students={heldNow}
+                      names={heldNames}
+                      anchor={anchor}
+                      edit={heldEdit(null)}
+                      onError={(m) => addToast(m, 'error')}
+                    />
+                  ),
+                }
               : null
           }
         />
@@ -1058,7 +1150,42 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         selectAnchor={selectAnchor}
         picked={picked}
         periodAccess={a.periodAccess}
-        held={heldList}
+        heldCount={heldNow.length}
+        held={
+          heldNow.length > 0
+            ? (anchor) => (
+                <HeldPopover
+                  students={heldNow}
+                  names={heldNames}
+                  anchor={anchor}
+                  edit={heldEdit(null)}
+                  onError={(m) => addToast(m, 'error')}
+                />
+              )
+            : null
+        }
+        heldIn={(key) => {
+          const list = (heldPeople ?? []).filter((p) => p.classKey === key);
+          if (list.length === 0) return null;
+          const names = list.flatMap((p) =>
+            p.rosterName ? [p.rosterName] : []
+          );
+          return {
+            names,
+            count: (anchor) => (
+              <HeldPopover
+                students={list}
+                names={heldNames}
+                anchor={anchor}
+                edit={heldEdit(null)}
+                onError={(m) => addToast(m, 'error')}
+              />
+            ),
+          };
+        }}
+        heldElsewhere={
+          heldElsewhere.length > 0 ? heldListOf(heldElsewhere) : undefined
+        }
       />
     </>
   );

@@ -29960,6 +29960,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-schedule-later",
+    "label": "Schedule for later, in a closed Assigned row menu",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": [
+          "library-shell.archive-menu"
+        ],
+        "reveal": "library-shell.archive-menu"
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-reopen",
     "label": "Reopen, in an Assigned row status menu",
     "scope": "board",
@@ -30263,7 +30280,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-held-toggle",
-    "label": "Students scheduled count on an Assigned row; shows their times",
+    "label": "Scheduled for later count on an Assigned row; shows their times",
     "scope": "field",
     "row_wildcard": true,
     "row_list": "assignment-rows",

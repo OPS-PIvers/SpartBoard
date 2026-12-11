@@ -7438,6 +7438,11 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'library-shell.assigned-schedule-later': {
+    label: 'Schedule for later, in a closed Assigned row menu',
+    persists: true,
+    panel: true,
+  },
   'library-shell.assigned-reopen': {
     label: 'Reopen, in an Assigned row status menu',
     persists: true,
@@ -7540,7 +7545,7 @@ export const TOUR_ANCHORS = {
     label: 'More actions menu for the quiz picked on the Assigned tab',
   },
   'library-shell.assigned-held-toggle': {
-    label: 'Students scheduled count on an Assigned row; shows their times',
+    label: 'Scheduled for later count on an Assigned row; shows their times',
     perField: true,
     rows: true,
     rowList: 'assignment-rows',

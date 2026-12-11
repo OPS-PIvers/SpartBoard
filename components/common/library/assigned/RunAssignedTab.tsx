@@ -1,3 +1,4 @@
+import { heldOf } from '@/utils/assignedStatus';
 import React, { useCallback, useContext, useEffect, useState } from 'react';
 import { collection, onSnapshot, type DocumentData } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -712,11 +713,16 @@ function RunAssignedRowHost<A extends RunAssignment>({
             status.line.kind === 'students-scheduled'
               ? {
                   count: status.line.students.length,
-                  list: (
+                  list: (anchor) => (
                     <AssignedHeldStudents
-                      assignmentId={a.sessionId ?? a.id}
-                      classIds={a.classIds}
-                      students={status.line.students}
+                      run={{
+                        id: a.sessionId ?? a.id,
+                        classIds: a.classIds,
+                        targetMode: a.targetMode,
+                        targetStudents: a.targetStudents,
+                      }}
+                      anchor={anchor}
+                      students={heldOf(status)}
                       edit={
                         user?.uid === a.teacherUid && !collections.writer
                           ? {
@@ -737,7 +743,6 @@ function RunAssignedRowHost<A extends RunAssignment>({
                           : null
                       }
                       onError={(m) => addToast(m, 'error')}
-                      heading={false}
                     />
                   ),
                 }

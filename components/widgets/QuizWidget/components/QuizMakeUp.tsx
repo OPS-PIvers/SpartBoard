@@ -14,6 +14,10 @@ export interface QuizMakeUpProps {
   step?: string;
   /** B3: the class already closed, so only students are scheduled and the run's hold is recorded. */
   scheduleOnly?: boolean;
+  /** Runs once the passes are written. */
+  afterSchedule?: () => Promise<void>;
+  /** Replaces the straight-away close when nobody is left to schedule. */
+  onNobody?: () => void;
   /** Closes the class; runs after any passes are written. */
   close: () => Promise<void>;
   /** The flow ended: closed, or cancelled with the class left open. */
@@ -28,6 +32,8 @@ export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
   rosters,
   step,
   scheduleOnly = false,
+  afterSchedule,
+  onNobody,
   close,
   onDone,
 }) => {
@@ -57,6 +63,8 @@ export const QuizMakeUp: React.FC<QuizMakeUpProps> = ({
       step={step}
       scheduleOnly={scheduleOnly}
       beforeSchedule={beforeSchedule}
+      afterSchedule={afterSchedule}
+      onNobody={onNobody}
       close={close}
       onDone={onDone}
     />

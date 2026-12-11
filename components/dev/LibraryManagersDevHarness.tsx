@@ -1,5 +1,6 @@
 // Real library managers on fixture data at /library-managers-dev (dev and auth-bypass builds only), for layout checks.
 
+import { AuthContext } from '@/context/AuthContextValue';
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import { BellReminderCard } from '@/components/common/library/assigned/BellReminderCard';
 import type {
@@ -16,7 +17,7 @@ import {
   type DashboardContextValue,
 } from '@/context/DashboardContextValue';
 import { ToastContainer } from '@/components/common/ToastContainer';
-import type { Toast } from '@/types';
+import type { GlobalFeature, Toast } from '@/types';
 import { DialogProvider } from '@/context/DialogContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { AuthProvider } from '@/context/AuthContext';
@@ -38,6 +39,7 @@ import {
   ASSIGNED_RESPONSES,
   ASSIGNED_ROSTERS,
   HELD_NAMES,
+  HELD_REF_KEYS,
   loadAssignedQuiz,
   VA_ASSIGNED_FIXTURES,
   VA_ASSIGNED_QUESTIONS,
@@ -45,7 +47,10 @@ import {
 } from './assignedTabFixtures';
 import { RunAssignedResponsesFixture } from '@/components/common/library/assigned/runAssignedFixture';
 import { AssignedHeldDialog } from '@/components/common/library/assigned/HeldStudents';
-import { HeldNamesFixture } from '@/components/common/library/assigned/heldStudentsData';
+import {
+  HeldNamesFixture,
+  HeldRefKeysFixture,
+} from '@/components/common/library/assigned/heldStudentsData';
 import { heldStudents } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import {
@@ -1135,7 +1140,7 @@ const HELD_PREVIEW = heldStudents(HELD_HOLD, Date.now());
 const HeldDialogPreview: React.FC = () => {
   return (
     <AssignedHeldDialog
-      assignmentId="mitosis"
+      run={{ id: 'mitosis' }}
       classLabel="Period 2"
       students={HELD_PREVIEW}
       edit={{
@@ -1148,13 +1153,38 @@ const HeldDialogPreview: React.FC = () => {
     />
   );
 };
+// ?list shows the Assigned list as an account without the assignment page sees it.
+const LIST_LAYOUT = new URLSearchParams(window.location.search).has('list');
+const WithoutAssignmentPage: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const auth = useContext(AuthContext);
+  const value = useMemo(
+    () =>
+      auth && {
+        ...auth,
+        canAccessFeature: (id: GlobalFeature) =>
+          id !== 'assignment-page' && auth.canAccessFeature(id),
+      },
+    [auth]
+  );
+  return LIST_LAYOUT && value ? (
+    <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  ) : (
+    <>{children}</>
+  );
+};
 export const QuizAssignedView: React.FC = () => (
-  <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
-    <HeldNamesFixture.Provider value={HELD_NAMES}>
-      <QuizView assigned />
-      {HELD_DIALOG && <HeldDialogPreview />}
-    </HeldNamesFixture.Provider>
-  </AssignedResponsesFixture.Provider>
+  <WithoutAssignmentPage>
+    <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
+      <HeldNamesFixture.Provider value={HELD_NAMES}>
+        <HeldRefKeysFixture.Provider value={HELD_REF_KEYS}>
+          <QuizView assigned />
+          {HELD_DIALOG && <HeldDialogPreview />}
+        </HeldRefKeysFixture.Provider>
+      </HeldNamesFixture.Provider>
+    </AssignedResponsesFixture.Provider>
+  </WithoutAssignmentPage>
 );
 
 // The sidebar Assignments hub on fixtures for every kind (ASSIGNED_TAB.md D18).
