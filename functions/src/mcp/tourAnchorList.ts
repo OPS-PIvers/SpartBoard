@@ -22278,7 +22278,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-rubric.builder-library",
-    "label": "Rubric menu beside the title on the Quiz rubric builder",
+    "label": "Rubric title menu on the Quiz rubric builder",
     "scope": "widget type",
     "panel": true,
     "keys": [

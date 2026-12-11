@@ -5542,7 +5542,7 @@ export const TOUR_ANCHORS = {
     rowList: 'quiz-grading-strand-chip-orphan',
   },
   'quiz-rubric.builder-library': {
-    label: 'Rubric menu beside the title on the Quiz rubric builder',
+    label: 'Rubric title menu on the Quiz rubric builder',
     perWidgetType: true,
     panel: true,
   },

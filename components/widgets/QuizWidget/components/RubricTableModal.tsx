@@ -1,6 +1,6 @@
 // Full rubric as a table, opened from the grader's rubric panel; picks are highlighted and the rubric can be edited in place.
 import { Button } from '@/components/common/Button';
-import React, { useContext, useState, type ReactNode } from 'react';
+import React, { useContext, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -262,6 +262,8 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [fullscreen, setFullscreen] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const titleFieldRef = useRef<HTMLDivElement>(null);
   // A rubric loaded in place keeps the window (and full screen) but starts its editing state fresh.
   const loadKey = controlled?.loadKey ?? 0;
   const [seenLoadKey, setSeenLoadKey] = useState(loadKey);
@@ -583,8 +585,38 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       : []),
     ...settingsItems,
   ];
+  const descriptionField = editing ? (
+    <textarea
+      ref={autoGrow}
+      rows={1}
+      value={shown.description ?? ''}
+      onChange={(e) => {
+        const v = e.target.value;
+        setDraft((d) => (d ? { ...d, description: v } : d));
+        autoGrow(e.target);
+      }}
+      placeholder="Rubric description"
+      aria-label="Rubric description"
+      {...tourFieldAttr(
+        'quiz-grading.rubric-table-field',
+        'quiz',
+        'description'
+      )}
+      className={`${growField} text-sm ${actionRow ? 'min-w-0 flex-[1_1_16rem] py-2' : 'mb-4'}`}
+    />
+  ) : (
+    rubric.description && (
+      <p
+        className={`text-sm leading-relaxed text-slate-600 ${actionRow ? 'min-w-0 flex-[1_1_16rem]' : 'mb-4'}`}
+      >
+        {rubric.description}
+      </p>
+    )
+  );
+  // The description shares the row with Import, Share and Settings to save height.
   const actions = actionRow ? (
-    <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+    <div className="mb-3 flex flex-wrap items-start justify-end gap-2">
+      {descriptionField}
       {isMobile ? (
         <OverflowMenu
           items={narrowItems}
@@ -640,8 +672,37 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const headerButton =
     'flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white';
 
-  const titleAsText =
-    editing && !!controlled?.picker && !renaming && !!shown.title.trim();
+  const picker = editing ? controlled?.picker : undefined;
+  // With a picker the title field is the rubric menu; typing happens after Rename or on a blank title.
+  const titleTyping = !!picker && (renaming || !shown.title.trim());
+  // One title box: inside the picker field it renames, without a picker it is the plain field.
+  const titleInput = (
+    <input
+      autoFocus={!!picker && renaming}
+      onFocus={picker ? () => setRenaming(true) : undefined}
+      onBlur={picker ? () => setRenaming(false) : undefined}
+      onKeyDown={(e) => {
+        if (picker && e.key === 'Enter') e.currentTarget.blur();
+      }}
+      value={shown.title}
+      onChange={(e) =>
+        setDraft((d) => (d ? { ...d, title: e.target.value } : d))
+      }
+      placeholder="Rubric title"
+      aria-label="Rubric title"
+      {...tourFieldAttr('quiz-grading.rubric-table-field', 'quiz', 'title')}
+      className={
+        picker
+          ? 'min-w-0 flex-1 rounded-l-md bg-transparent px-2 py-1.5 text-base font-bold text-slate-900 placeholder:text-slate-400 focus:outline-hidden'
+          : `${fieldBase} py-1.5 text-base font-bold focus:ring-white/70`
+      }
+    />
+  );
+  const pickerAnchors = {
+    triggerAnchor: tourTypeAttr('quiz-rubric.builder-library', 'quiz'),
+    itemAnchor: (path: string) =>
+      tourFieldAttr('quiz-rubric.builder-library-row', 'quiz', path),
+  };
   // One bar: back, title, type, Print, order, then points on the right.
   const header = (
     <div
@@ -661,48 +722,64 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       )}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <div
-          className={`flex min-w-0 items-center gap-2 ${editing && !titleAsText ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
+          className={`flex min-w-0 items-center gap-2 ${editing ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
         >
-          {titleAsText ? (
-            <>
-              <h3 className="min-w-0 break-words text-lg font-bold text-white">
-                {shown.title}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setRenaming(true)}
-                aria-label="Rename rubric"
-                title="Rename rubric"
-                {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
-                className={`${headerButton} touch-target-expand relative`}
-              >
-                <Pencil className="h-4 w-4" aria-hidden />
-              </button>
-            </>
-          ) : editing ? (
-            <input
-              autoFocus={renaming}
-              onFocus={() => {
-                if (controlled?.picker) setRenaming(true);
-              }}
-              onBlur={() => setRenaming(false)}
-              onKeyDown={(e) => {
-                if (controlled?.picker && e.key === 'Enter')
-                  e.currentTarget.blur();
-              }}
-              value={shown.title}
-              onChange={(e) =>
-                setDraft((d) => (d ? { ...d, title: e.target.value } : d))
-              }
-              placeholder="Rubric title"
-              aria-label="Rubric title"
-              {...tourFieldAttr(
-                'quiz-grading.rubric-table-field',
-                'quiz',
-                'title'
+          {picker ? (
+            <div
+              ref={titleFieldRef}
+              className="flex min-w-0 flex-1 items-center rounded-md border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-white/70"
+            >
+              {titleTyping ? (
+                titleInput
+              ) : (
+                <>
+                  {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
+                  <button
+                    type="button"
+                    data-click-outside-ignore="true"
+                    onClick={() => setPickerOpen((o) => !o)}
+                    aria-hidden
+                    tabIndex={-1}
+                    className="min-w-0 truncate py-1.5 pl-2 text-left text-base font-bold text-slate-900"
+                  >
+                    {shown.title}
+                  </button>
+                  <IconButton
+                    icon={<Pencil className="h-4 w-4" aria-hidden />}
+                    label="Rename rubric"
+                    variant="muted"
+                    size="xs"
+                    onClick={() => setRenaming(true)}
+                    {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
+                    className="ml-1"
+                  />
+                  {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
+                  <button
+                    type="button"
+                    data-click-outside-ignore="true"
+                    onClick={() => setPickerOpen((o) => !o)}
+                    aria-hidden
+                    tabIndex={-1}
+                    className="flex-1 self-stretch"
+                  />
+                </>
               )}
-              className={`${fieldBase} py-1.5 text-base font-bold focus:ring-white/70`}
-            />
+              <OverflowMenu
+                items={picker}
+                ariaLabel="Select a rubric"
+                triggerTitle="Select a rubric"
+                triggerIcon={ChevronDown}
+                triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+                fieldRef={titleFieldRef}
+                placement="bottom-start"
+                destructiveLast={false}
+                {...pickerAnchors}
+              />
+            </div>
+          ) : editing ? (
+            titleInput
           ) : (
             <h3 className="min-w-0 break-words text-lg font-bold text-white">
               {shown.title}
@@ -718,23 +795,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
               <Pencil className="h-4 w-4" aria-hidden />
               Edit
             </button>
-          )}
-          {controlled?.picker && (
-            <OverflowMenu
-              items={controlled.picker}
-              ariaLabel="Select a rubric"
-              triggerTitle="Select a rubric"
-              triggerIcon={ChevronDown}
-              triggerClassName="relative touch-target-expand rounded-md text-white hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-white"
-              triggerAnchor={tourTypeAttr(
-                'quiz-rubric.builder-library',
-                'quiz'
-              )}
-              itemAnchor={(path) =>
-                tourFieldAttr('quiz-rubric.builder-library-row', 'quiz', path)
-              }
-              destructiveLast={false}
-            />
           )}
         </div>
         {(levelEdits || (!actionRow && (canPrint || !guideEditing))) && (
@@ -917,32 +977,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       )}
       {actions}
       {controlled?.toolbar}
-      {editing ? (
-        <textarea
-          ref={autoGrow}
-          rows={1}
-          value={shown.description ?? ''}
-          onChange={(e) => {
-            const v = e.target.value;
-            setDraft((d) => (d ? { ...d, description: v } : d));
-            autoGrow(e.target);
-          }}
-          placeholder="Rubric description"
-          aria-label="Rubric description"
-          {...tourFieldAttr(
-            'quiz-grading.rubric-table-field',
-            'quiz',
-            'description'
-          )}
-          className={`${growField} mb-4 text-sm`}
-        />
-      ) : (
-        rubric.description && (
-          <p className="mb-4 text-sm leading-relaxed text-slate-600">
-            {rubric.description}
-          </p>
-        )
-      )}
+      {!actionRow && descriptionField}
       {guideEditing ? (
         <div className="divide-y divide-slate-200 rounded-xl border border-slate-200">
           {shown.criteria.map((criterion, ri) => (
