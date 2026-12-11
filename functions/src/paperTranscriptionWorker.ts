@@ -51,6 +51,7 @@ import {
 } from './paperWrittenTypes';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
+import { runAsDistrictCaller } from './districtScope';
 
 /** Longer than the 300 s function timeout, so a live run never loses its lease. */
 export const JOB_LEASE_MS = 6 * 60 * 1000;
@@ -600,11 +601,13 @@ export async function runPaperTranscriptionJob(
 
   let transcript: PaperPageTranscript;
   try {
-    transcript = await transcribePresentCrops(live, quota.modelTier, deps, {
-      uid,
-      response: responseSnap.data() ?? {},
-      answers,
-    });
+    transcript = await runAsDistrictCaller({ uid }, () =>
+      transcribePresentCrops(live, quota.modelTier, deps, {
+        uid,
+        response: responseSnap.data() ?? {},
+        answers,
+      })
+    );
   } catch (error) {
     console.error(
       '[paperTranscriptionWorker] transcribe failed',

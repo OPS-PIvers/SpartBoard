@@ -2,6 +2,7 @@
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import * as admin from './firebaseAdmin';
 import { isExcludedFrom } from './permissionExclusion';
 import { Type, type Schema } from '@google/genai';
@@ -363,7 +364,7 @@ export const writeWebTourTextV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth?.uid)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -373,5 +374,5 @@ export const writeWebTourTextV1 = onCall(
       request.auth.token,
       defaultDeps(admin.firestore())
     );
-  }
+  })
 );

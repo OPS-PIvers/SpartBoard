@@ -3,6 +3,7 @@ import type * as admin from '../firebaseAdmin';
 import { isLiveAdmin } from '../authz';
 import { canonicalizeBuildingIdsServer } from '../buildingIds';
 import { isExcludedFrom } from '../permissionExclusion';
+import { packageAllowsWidget, type DistrictPackage } from '../districtPackages';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import { WIDGET_TYPE_LIST } from './widgetTypeList';
 import {
@@ -34,7 +35,11 @@ export interface WidgetAccessContext {
   /** The teacher's saved Time Tool starting length in seconds; 0 or missing means the building default. */
   timeToolStartSeconds?: number;
   /** Filled on first use so a board of gated widgets reads tier and beta grants once. */
-  cache?: { tier?: Promise<string>; beta?: Map<string, Promise<boolean>> };
+  cache?: {
+    tier?: Promise<string>;
+    beta?: Map<string, Promise<boolean>>;
+    pkg?: Promise<DistrictPackage | null>;
+  };
 }
 
 export async function loadWidgetAccessContext(
@@ -111,6 +116,16 @@ export async function canUseWidget(
   )
     return noAccess;
   const cache = (ctx.cache ??= {});
+  const scope = await import('../districtScope');
+  const pkg = await (cache.pkg ??= scope.resolveCallerPackage(ctx.db, {
+    email: ctx.email,
+  }));
+  if (!packageAllowsWidget(pkg, type))
+    return {
+      ok: false,
+      reason: 'no-access',
+      message: `The "${type}" widget isn't in this district's SpartBoard package`,
+    };
   const tier = () =>
     (cache.tier ??= ctx.email
       ? archive.deriveTeacherTier(ctx.db, ctx.email)

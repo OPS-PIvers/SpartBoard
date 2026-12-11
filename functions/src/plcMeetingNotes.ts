@@ -2,6 +2,7 @@
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { runAsDistrictCaller, withDistrictCaller } from './districtScope';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import * as logger from 'firebase-functions/logger';
 import * as admin from './firebaseAdmin';
@@ -479,12 +480,15 @@ export async function runMeetingNotesJob(
     if (!job) return;
     const rec = (await recordingRef(deps.db, plcId, recordingId).get()).data();
     if (!rec) return;
+    // The teacher who asked pays, through their district's ledger.
+    const requestedBy =
+      typeof rec.requestedBy === 'string' ? rec.requestedBy : null;
     try {
-      if (job === 'transcribe') {
-        await runTranscribe(deps, plcId, recordingId, jobId, rec);
-      } else {
-        await runSummarize(deps, plcId, recordingId, jobId, rec);
-      }
+      await runAsDistrictCaller({ uid: requestedBy }, () =>
+        job === 'transcribe'
+          ? runTranscribe(deps, plcId, recordingId, jobId, rec)
+          : runSummarize(deps, plcId, recordingId, jobId, rec)
+      );
     } catch (err) {
       await failJob(deps, plcId, recordingId, jobId, err);
     }
@@ -723,7 +727,7 @@ export const requestPlcMeetingNotesV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     const { uid, token } = requireAuth(request);
     return requestMeetingNotes(
@@ -732,7 +736,7 @@ export const requestPlcMeetingNotesV1 = onCall(
       token,
       defaultDeps()
     );
-  }
+  })
 );
 
 export const resolvePlcMeetingNotesDraftV1 = onCall(
@@ -742,7 +746,7 @@ export const resolvePlcMeetingNotesDraftV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request);
     const { uid, token } = requireAuth(request);
     return resolveMeetingNotesDraft(
@@ -751,7 +755,7 @@ export const resolvePlcMeetingNotesDraftV1 = onCall(
       token,
       defaultDeps()
     );
-  }
+  })
 );
 
 export const runPlcMeetingNotesJob = onDocumentCreated(
