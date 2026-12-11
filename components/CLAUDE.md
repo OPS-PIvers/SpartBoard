@@ -78,7 +78,7 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 
 ## Buttons
 
-- A text button is `Button` (`variant` primary, outline, quiet, danger-solid and more; `textCase="sentence"` for normal case, `size` xs to lg, `fullWidth`), an icon-only button is `IconButton`, and an AI action is `AiActionButton` (always the Wand2 icon; `variant="solid"` only when it submits). `tests/rawButton.static.test.ts` fails on a new raw `<button>` styled like one of these; its baseline only shrinks. Toggles, list rows and picture tiles stay raw.
+- A text button is `Button` (`variant` primary, outline, quiet, danger-solid and more; `textCase="sentence"` for normal case, `size` xs to lg, `fullWidth`), an icon-only button is `IconButton` (`variant` ghost, muted or on-dark; `size` xs to xl; `shape` circle, square, rounded or tight), and an AI action is `AiActionButton` (always the Wand2 icon; `variant="solid"` only when it submits). `tests/rawButton.static.test.ts` fails on a new raw `<button>` styled like one of these; its baseline only shrinks. Toggles, list rows and picture tiles stay raw.
 
 ## Design Context
 

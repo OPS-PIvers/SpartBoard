@@ -104,6 +104,8 @@ export const ICON_BUTTON_VARIANTS = [
   'danger',
   'brand-danger-ghost',
   'glass',
+  'muted',
+  'on-dark',
 ] as const;
 const SIZES_SM_LG = ['sm', 'md', 'lg'] as const;
 
@@ -172,13 +174,13 @@ export const PIECE_MANIFEST = {
         name: 'size',
         label: 'Size',
         kind: 'choice',
-        options: [...SIZES_SM_LG, 'xl'],
+        options: ['xs', ...SIZES_SM_LG, 'xl'],
       },
       {
         name: 'shape',
         label: 'Shape',
         kind: 'choice',
-        options: ['circle', 'square'],
+        options: ['circle', 'square', 'rounded', 'tight'],
       },
       { name: 'active', label: 'Active', kind: 'boolean' },
       { name: 'disabled', label: 'Disabled', kind: 'boolean' },

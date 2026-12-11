@@ -35,6 +35,33 @@ describe('IconButton', () => {
     expect(button.className).toContain('text-red-500');
   });
 
+  it('builds the muted and on-dark tones, the xs size and the tight shapes', () => {
+    const { rerender } = render(
+      <IconButton
+        icon={<span>Icon</span>}
+        label="Tone"
+        variant="muted"
+        size="xs"
+        shape="tight"
+      />
+    );
+    let button = screen.getByRole('button');
+    expect(button.className).toContain('text-slate-500');
+    expect(button.classList.contains('p-1')).toBe(true);
+    expect(button.classList.contains('rounded-sm')).toBe(true);
+    rerender(
+      <IconButton
+        icon={<span>Icon</span>}
+        label="Tone"
+        variant="on-dark"
+        shape="rounded"
+      />
+    );
+    button = screen.getByRole('button');
+    expect(button.className).toContain('text-white/80');
+    expect(button.classList.contains('rounded-md')).toBe(true);
+  });
+
   it('applies active classes', () => {
     render(
       <IconButton

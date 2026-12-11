@@ -1,32 +1,544 @@
 {
+  "components/activityWall/render/DatedTimelineLayout.tsx": {
+    "icon": 2
+  },
+  "components/activityWall/render/SubmissionCard.tsx": {
+    "icon": 8
+  },
+  "components/activityWall/submission/ComposerSheet.tsx": {
+    "icon": 1
+  },
+  "components/admin/Announcements/Widget.tsx": {
+    "icon": 5
+  },
+  "components/admin/BackgroundManager/GridPresetCard.tsx": {
+    "icon": 1
+  },
+  "components/admin/BackgroundManager/ListPresetRow.tsx": {
+    "icon": 1
+  },
+  "components/admin/BloomsTaxonomyConfigurationModal.tsx": {
+    "icon": 1
+  },
+  "components/admin/CalendarConfigurationModal.tsx": {
+    "icon": 1
+  },
+  "components/admin/CatalystConfigurationModal.tsx": {
+    "icon": 4
+  },
+  "components/admin/DashboardTemplatesManager.tsx": {
+    "icon": 1
+  },
+  "components/admin/DistrictLibrary/DistrictLibraryFolderView.tsx": {
+    "icon": 1
+  },
+  "components/admin/EmbedConfigurationPanel.tsx": {
+    "icon": 1
+  },
+  "components/admin/GenericConfigurationModal.tsx": {
+    "icon": 1
+  },
+  "components/admin/GettingStarted/GettingStartedPanel.tsx": {
+    "icon": 3
+  },
+  "components/admin/GraphicOrganizerConfigurationModal.tsx": {
+    "icon": 2
+  },
+  "components/admin/ImportBlockList/ImportBlockListPanel.tsx": {
+    "icon": 1
+  },
+  "components/admin/InstructionalRoutinesManager.tsx": {
+    "icon": 1
+  },
+  "components/admin/LinkShortenerManager.tsx": {
+    "icon": 2
+  },
+  "components/admin/MaterialsConfigurationPanel.tsx": {
+    "icon": 1
+  },
+  "components/admin/MiniAppLibraryModal.tsx": {
+    "icon": 3
+  },
+  "components/admin/MusicLibraryModal.tsx": {
+    "icon": 1
+  },
+  "components/admin/NumberLineConfigurationPanel.tsx": {
+    "icon": 2
+  },
+  "components/admin/PdfLibraryModal.tsx": {
+    "icon": 3
+  },
+  "components/admin/Playground/PlaygroundTab.tsx": {
+    "icon": 1
+  },
+  "components/admin/PlcResourcesManager/BuildingGroupsManager.tsx": {
+    "icon": 1
+  },
+  "components/admin/PlcResourcesManager/PlcResourcesManager.tsx": {
+    "icon": 3
+  },
+  "components/admin/QuizConfigurationModal.tsx": {
+    "icon": 1
+  },
+  "components/admin/ScheduleConfigurationPanel.tsx": {
+    "icon": 2
+  },
+  "components/admin/ShortLinkQuickCreate.tsx": {
+    "icon": 1
+  },
+  "components/admin/SoundboardConfigurationPanel.tsx": {
+    "icon": 1
+  },
+  "components/admin/SpecialistScheduleConfigurationModal.tsx": {
+    "icon": 1
+  },
+  "components/admin/StarterPackConfigModal.tsx": {
+    "icon": 2
+  },
+  "components/admin/StarterPackConfigurationModal.tsx": {
+    "icon": 5
+  },
+  "components/admin/StickerLibraryModal.tsx": {
+    "icon": 1
+  },
+  "components/admin/SubjectsPanel.tsx": {
+    "icon": 1
+  },
+  "components/admin/SupportStaff/SupportStaffAdminPanel.tsx": {
+    "icon": 1
+  },
+  "components/admin/UrlConfigurationPanel.tsx": {
+    "icon": 1
+  },
+  "components/admin/VideoActivityConfigurationModal.tsx": {
+    "icon": 1
+  },
+  "components/assignmentsHub/AssignmentsHubModal.tsx": {
+    "icon": 1
+  },
+  "components/backgroundsModal/BackgroundsModal.tsx": {
+    "icon": 1
+  },
+  "components/boardsModal/BoardCard.tsx": {
+    "icon": 3
+  },
+  "components/classes/course/CourseGroupActions.tsx": {
+    "icon": 1
+  },
+  "components/classes/GroupReminderSections.tsx": {
+    "icon": 2
+  },
+  "components/classes/RosterEditorModal.tsx": {
+    "icon": 2
+  },
+  "components/common/AbsentStudentsModal.tsx": {
+    "icon": 1
+  },
+  "components/common/AIGeneratorOverlay.tsx": {
+    "icon": 1
+  },
   "components/common/ChecklistSelect.tsx": {
     "outline": 1
+  },
+  "components/common/DialogContainer.tsx": {
+    "icon": 1
   },
   "components/common/dictate/TidyUpPreview.tsx": {
     "primary": 1
   },
+  "components/common/DriveDisconnectBanner.tsx": {
+    "icon": 2
+  },
+  "components/common/DriveOfflineGrantCard.tsx": {
+    "icon": 1
+  },
+  "components/common/EditorModalShell.tsx": {
+    "icon": 1
+  },
+  "components/common/imagePicker/ImagePicker.tsx": {
+    "icon": 2
+  },
+  "components/common/library/assignStepper/ClassChecklist.tsx": {
+    "icon": 1
+  },
+  "components/common/library/assignStepper/ModificationsView.tsx": {
+    "icon": 1
+  },
+  "components/common/library/assignStepper/SupportsEditor.tsx": {
+    "icon": 1
+  },
+  "components/common/library/AssignStudentPicker.tsx": {
+    "icon": 1
+  },
+  "components/common/library/DeleteFolderDialog.tsx": {
+    "icon": 1
+  },
   "components/common/library/importer/AiRetryLink.tsx": {
     "ai": 1
   },
+  "components/common/library/importer/ImportWizard.tsx": {
+    "icon": 2
+  },
+  "components/common/library/PublishScoresModal.tsx": {
+    "icon": 1
+  },
+  "components/common/ModalHeader.tsx": {
+    "icon": 1
+  },
+  "components/groupReminders/GroupReminderCard.tsx": {
+    "icon": 1
+  },
+  "components/help/HelpCenterModal.tsx": {
+    "icon": 1
+  },
+  "components/import/course/CourseImportScreen.tsx": {
+    "icon": 1
+  },
+  "components/import/ImportScreen.tsx": {
+    "icon": 2
+  },
+  "components/layout/dock/PastePickerModal.tsx": {
+    "icon": 1
+  },
+  "components/layout/dock/ToolDockItem.tsx": {
+    "icon": 1
+  },
+  "components/layout/dock/UrlPickerModal.tsx": {
+    "icon": 2
+  },
+  "components/layout/dock/WidgetLibrary.tsx": {
+    "icon": 1
+  },
+  "components/layout/ImportInboxNotice.tsx": {
+    "icon": 1
+  },
+  "components/layout/sidebar/PlcEditModal.tsx": {
+    "icon": 2
+  },
+  "components/layout/sidebar/PlcInvitesModal.tsx": {
+    "icon": 1
+  },
+  "components/layout/sidebar/SidebarClassRow.tsx": {
+    "icon": 1
+  },
+  "components/layout/UpdateNotification.tsx": {
+    "icon": 1
+  },
+  "components/libraryPage/MiniAppsSection.tsx": {
+    "icon": 1
+  },
+  "components/plc/bodies/MembersBody.tsx": {
+    "icon": 2
+  },
+  "components/plc/bodies/NotesBody.tsx": {
+    "icon": 3
+  },
+  "components/plc/bodies/PlcFlashcardsBody.tsx": {
+    "icon": 1
+  },
+  "components/plc/bodies/PlcQuestionBanksBody.tsx": {
+    "icon": 1
+  },
+  "components/plc/bodies/PlcRubricLibraryBody.tsx": {
+    "icon": 1
+  },
+  "components/plc/bodies/PlcVideoActivitiesBody.tsx": {
+    "icon": 3
+  },
+  "components/plc/comments/PlcCommentsThread.tsx": {
+    "icon": 1
+  },
+  "components/plc/docs/PlcAddDocModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/goals/GoalEditorModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/notes/NoteActionItems.tsx": {
+    "icon": 1
+  },
+  "components/plc/notes/NotesSidePanels.tsx": {
+    "icon": 1
+  },
+  "components/plc/PlcAssignmentImportModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/PlcQuizImportModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/PlcSharePickerModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/PlcShareTargetModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/PlcVideoActivityImportModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/recording/RecordControl.tsx": {
+    "icon": 1
+  },
+  "components/plc/recording/RecordingPlayer.tsx": {
+    "icon": 2
+  },
+  "components/plc/redesignMockup/HeaderPanels.tsx": {
+    "icon": 1
+  },
+  "components/plc/redesignMockup/LayoutEditorModal.tsx": {
+    "icon": 1
+  },
+  "components/plc/resources/PlcGroupLinks.tsx": {
+    "icon": 1
+  },
+  "components/plc/search/PlcSearchBox.tsx": {
+    "icon": 1
+  },
+  "components/plc/settings/LearningTargetsManager.tsx": {
+    "icon": 2
+  },
+  "components/plc/teams/shell/LayoutEditorView.tsx": {
+    "icon": 1
+  },
+  "components/plc/teams/shell/TeamHeaderPanels.tsx": {
+    "icon": 1
+  },
+  "components/quickAccessModal/QuickAccessModal.tsx": {
+    "icon": 1
+  },
+  "components/quiz/paper/PaperCropPanel.tsx": {
+    "icon": 3
+  },
   "components/quiz/QuizReviewScreen.tsx": {
+    "icon": 1,
     "primary": 1
+  },
+  "components/quiz/targets/TargetPicker.tsx": {
+    "icon": 1
+  },
+  "components/quiz/whiteboard/StimulusDrawer.tsx": {
+    "icon": 1
+  },
+  "components/settingsModal/SettingsModal.tsx": {
+    "icon": 2
+  },
+  "components/share/ImportLinkedCollectionModal.tsx": {
+    "icon": 1
+  },
+  "components/share/ImportShareModePicker.tsx": {
+    "icon": 2
+  },
+  "components/share/ShareLinkCreatorModal.tsx": {
+    "icon": 1
+  },
+  "components/share/ShareStatusBanner.tsx": {
+    "icon": 1
+  },
+  "components/student/project/ProjectGroupWork.tsx": {
+    "icon": 2
   },
   "components/subs/SubProfileToolbar.tsx": {
     "outline": 1
   },
+  "components/tours/editor/shell/TourEditorShell.tsx": {
+    "icon": 1
+  },
+  "components/tours/editor/TourEditorPanel.tsx": {
+    "icon": 1
+  },
+  "components/tours/web/WebTourEditor.tsx": {
+    "icon": 1
+  },
+  "components/tours/web/WebTourWriting.tsx": {
+    "icon": 1
+  },
+  "components/viewAs/PendingChangesPanel.tsx": {
+    "icon": 1
+  },
+  "components/widgets/ActivityWall/editor/WallEditorModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/ActivityWall/ShareModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/DrawingWidget/PageStrip.tsx": {
+    "icon": 1
+  },
+  "components/widgets/GuidedLearning/components/EditorHeader.tsx": {
+    "icon": 2
+  },
+  "components/widgets/GuidedLearning/components/GuidedLearningAIGenerator.tsx": {
+    "icon": 1
+  },
+  "components/widgets/GuidedLearning/components/GuidedLearningEditor.tsx": {
+    "icon": 2
+  },
   "components/widgets/GuidedLearning/components/GuidedLearningPlayer.tsx": {
     "primary": 1
+  },
+  "components/widgets/GuidedLearning/components/recorder/FrameReview.tsx": {
+    "icon": 1
   },
   "components/widgets/GuidedLearning/components/recorder/TourRecorder.tsx": {
     "quiet": 6
   },
+  "components/widgets/GuidedLearning/components/ScreenCaptureModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/GuidedLearning/components/studio/GuidedLearningStudio.tsx": {
+    "icon": 5
+  },
+  "components/widgets/GuidedLearning/components/studio/StudioFilmstrip.tsx": {
+    "icon": 2
+  },
+  "components/widgets/GuidedLearning/components/studio/StudioQuestionFields.tsx": {
+    "icon": 3
+  },
+  "components/widgets/GuidedLearning/components/studio/StudioShortcutSheet.tsx": {
+    "icon": 1
+  },
+  "components/widgets/LiveControl.tsx": {
+    "icon": 1
+  },
+  "components/widgets/MaterialsWidget/settingsFields.tsx": {
+    "icon": 3
+  },
+  "components/widgets/MiniApp/components/MiniAppKeyPanel.tsx": {
+    "icon": 1
+  },
+  "components/widgets/MiniApp/components/MiniAppTryAsStudent.tsx": {
+    "icon": 1
+  },
+  "components/widgets/MusicWidget/PersonalSpotifyPanel.tsx": {
+    "icon": 1
+  },
+  "components/widgets/MusicWidget/settingsFields.tsx": {
+    "icon": 1
+  },
+  "components/widgets/NeedDoPutThen/settingsFields.tsx": {
+    "icon": 2
+  },
+  "components/widgets/PollWidget/settingsFields.tsx": {
+    "icon": 2
+  },
+  "components/widgets/Projects/components/board/GroupViewModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/Projects/components/ProjectGrader.tsx": {
+    "icon": 1
+  },
+  "components/widgets/Projects/components/ProjectGroupsManager.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/AnswerKeyFill.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/BankPickerModal.tsx": {
+    "icon": 3
+  },
+  "components/widgets/QuizWidget/components/BankSlotRow.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/CalcQuestionFields.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/CartridgeBankImportModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/DistrictLibraryModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/FibBlanksEditor.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/FibBlankTypeEditor.tsx": {
+    "icon": 4
+  },
+  "components/widgets/QuizWidget/components/FreeResponseGrader.tsx": {
+    "icon": 5
+  },
+  "components/widgets/QuizWidget/components/PaperImportModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/PaperPrintModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/PaperQuestionTextModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/PaperSheetStimuliSection.tsx": {
+    "icon": 3
+  },
+  "components/widgets/QuizWidget/components/PrintStudentTree.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/QuizAssignmentImportModeModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/QuizEditor.tsx": {
+    "icon": 2
+  },
+  "components/widgets/QuizWidget/components/results/ShowResultsDialog.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/ResultsPrintModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/RubricGuideFields.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/RubricTableModal.tsx": {
+    "icon": 2
+  },
+  "components/widgets/QuizWidget/components/SaveToBankModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/SchoologyInboxModal.tsx": {
+    "icon": 2
+  },
+  "components/widgets/QuizWidget/components/SectionRow.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/SharePlcResultsModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/StimulusManagerPanel.tsx": {
+    "icon": 1
+  },
+  "components/widgets/QuizWidget/components/TimedNotesList.tsx": {
+    "icon": 1
+  },
   "components/widgets/RevealGrid/settingsFields.tsx": {
     "ai": 1
+  },
+  "components/widgets/Schedule/components/SortableScheduleItem.tsx": {
+    "icon": 1
+  },
+  "components/widgets/Schedule/settingsFields.tsx": {
+    "icon": 2
+  },
+  "components/widgets/Scoreboard/settingsFields.tsx": {
+    "icon": 1
+  },
+  "components/widgets/SeatingChart/FurnitureItemRenderer.tsx": {
+    "icon": 3
+  },
+  "components/widgets/SeatingChart/SeatingPlanPicker.tsx": {
+    "icon": 2
+  },
+  "components/widgets/SeatingChart/SeatingRulesModal.tsx": {
+    "icon": 1
+  },
+  "components/widgets/Stations/components/SavedPresetsPanel.tsx": {
+    "icon": 1
+  },
+  "components/widgets/Stations/components/StationEditor.tsx": {
+    "icon": 3
   },
   "components/widgets/TimeTool/TimeToolWidget.tsx": {
     "primary": 1
   },
   "components/widgets/VideoActivityWidget/components/Creator.tsx": {
+    "icon": 1,
     "ai": 1
   }
 }
