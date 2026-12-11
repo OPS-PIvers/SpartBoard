@@ -17,3 +17,7 @@ export const framesSelection = (ids: string[]): Selection =>
 /** The Frames a selection holds whole. */
 export const selectedFrameIds = (sel: Selection): string[] =>
   sel?.kind === 'frame' ? [sel.id] : sel?.kind === 'frames' ? sel.ids : [];
+
+/** The one Frame a paste goes into: the selected Frame, or the Frame of the selected layers. */
+export const selectionFrameId = (sel: Selection): string | null =>
+  sel?.kind === 'frame' ? sel.id : sel?.kind === 'pieces' ? sel.frameId : null;

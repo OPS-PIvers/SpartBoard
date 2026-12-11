@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEmptySketch } from '@/utils/sketch';
-import type { Sketch, SketchPiece } from '@/types/sketch';
+import type { Sketch, SketchFrame, SketchPiece } from '@/types/sketch';
 import {
   addFrame,
   addWidgetFrame,
@@ -25,6 +25,8 @@ import {
   borderPx,
   copyPieces,
   pastePieces,
+  keyboardPasteInto,
+  movePiecesToFrame,
   distributePieces,
   duplicateFrame,
   duplicatePieces,
@@ -34,6 +36,7 @@ import {
   removePieces,
   reorderPiece,
   reparentPiece,
+  updatePiece,
   resizeFrame,
 } from './sketchOps';
 import { measureMarks } from './measure';
@@ -637,6 +640,81 @@ describe('copy and paste', () => {
     const r = pastePieces(gone, clip, 16);
     expect(r.sketch.pieces).toHaveLength(1);
     expect(piece(r.sketch, r.ids[0])).toMatchObject({ parentId: null });
+  });
+
+  it('pastes with Ctrl+V into the selected Frame, not the one copied from', () => {
+    const { s: s0, ids } = withBoxes(1);
+    const second = addFrame(s0, 'blank');
+    const s = second.sketch;
+    const clip = copyPieces(s, ids);
+    const into = keyboardPasteInto(s, clip, second.frameId, 16);
+    expect(into?.frameId).toBe(second.frameId);
+    const r = pastePieces(s, clip, 16, into);
+    expect(r.frameId).toBe(second.frameId);
+    expect(piece(r.sketch, r.ids[0])).toMatchObject({
+      frameId: second.frameId,
+      x: 16,
+      y: 16,
+    });
+  });
+
+  it('keeps Ctrl+V in the source Frame when that Frame is selected', () => {
+    const { s, ids } = withBoxes(1);
+    const clip = copyPieces(s, ids);
+    expect(keyboardPasteInto(s, clip, frameId(s), 16)).toBeUndefined();
+    expect(keyboardPasteInto(s, clip, null, 16)).toBeUndefined();
+  });
+
+  it('keeps a Ctrl+V paste inside a smaller Frame', () => {
+    const { s: s0, ids } = withBoxes(1);
+    const moved = updatePiece(s0, ids[0], (p) => ({ ...p, x: 900, y: 700 }));
+    const second = addFrame(moved, 'blank');
+    const frame = second.sketch.frames.find((f) => f.id === second.frameId);
+    const p = piece(second.sketch, ids[0]);
+    const into = keyboardPasteInto(
+      second.sketch,
+      copyPieces(second.sketch, ids),
+      second.frameId,
+      16
+    );
+    expect(into?.at).toEqual({
+      x: Math.max(0, (frame?.w ?? 0) - p.w),
+      y: Math.max(0, (frame?.h ?? 0) - p.h),
+    });
+  });
+});
+
+describe('moving layers between Frames', () => {
+  it('moves a dropped layer and its children into the Frame under it', () => {
+    const { s: s0, ids } = withBoxes(2);
+    const nested = reparentPiece(s0, ids[1], ids[0], { x: 0, y: 0 });
+    const second = addFrame(nested, 'blank');
+    const s = second.sketch;
+    const from = s.frames[0];
+    const to = s.frames.find((f) => f.id === second.frameId) as SketchFrame;
+    const at = { x: to.x - from.x + 30, y: to.y - from.y + 40 };
+    const r = movePiecesToFrame(s, [ids[0]], to.id, new Map([[ids[0], at]]));
+    expect(piece(r, ids[0])).toMatchObject({
+      frameId: to.id,
+      parentId: null,
+      x: 30,
+      y: 40,
+    });
+    expect(piece(r, ids[1])).toMatchObject({
+      frameId: to.id,
+      parentId: ids[0],
+    });
+  });
+
+  it('leaves layers alone when dropped back on their own Frame', () => {
+    const { s, ids } = withBoxes(1);
+    const r = movePiecesToFrame(
+      s,
+      ids,
+      frameId(s),
+      new Map([[ids[0], { x: 5, y: 5 }]])
+    );
+    expect(r).toBe(s);
   });
 });
 
