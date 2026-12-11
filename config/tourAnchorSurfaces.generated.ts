@@ -1585,6 +1585,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'library-shell.assigned-left-open-leave': ['library.shell'],
     'library-shell.assigned-close-all': ['library.shell'],
     'library-shell.assigned-move-to-done': ['library.shell'],
+    'library-shell.assigned-schedule-later': ['library.shell'],
     'library-shell.assigned-reopen': ['library.shell'],
     'library-shell.assigned-status': ['library.shell'],
     'library-shell.assigned-status-option': ['library.shell'],

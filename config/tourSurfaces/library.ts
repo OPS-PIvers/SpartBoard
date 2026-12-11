@@ -18,6 +18,7 @@ export const SURFACES: TourSurfaceMap = {
       'library-shell.assigned-status-option': 'library-shell.assigned-status',
       'library-shell.assigned-publish-option': 'library-shell.assigned-publish',
       'library-shell.assigned-move-to-done': 'library-shell.archive-menu',
+      'library-shell.assigned-schedule-later': 'library-shell.archive-menu',
       'library-shell.assigned-reopen': 'library-shell.assigned-status',
       'assigned-reopen.class': 'library-shell.assigned-reopen',
       'assigned-reopen.who': 'library-shell.assigned-reopen',

@@ -1,19 +1,21 @@
 import { Button } from '@/components/common/Button';
-import React, { useState } from 'react';
+import React from 'react';
 import { CalendarClock } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { HeldStudent } from '@/utils/assignedStatus';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
 import type { PassHold } from '@/types';
-import { useDialog } from '@/context/useDialog';
+import type { PassDocs } from '@/utils/heldStudentTime';
+import { useHeldEditor, type HeldEditor } from './useHeldEditor';
 import {
-  quizPassDocs,
-  setHeldStudentTime,
-  type PassDocs,
-} from '@/utils/heldStudentTime';
-import { logError } from '@/utils/logError';
-import { SetStudentTimeDialog } from '@/components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog';
-import { heldRows, useHeldStudentNames } from './heldStudentsData';
+  heldCountLabel,
+  heldRows,
+  useHeldStudentNames,
+  type HeldRun,
+} from './heldStudentsData';
+import { BadgePopover } from '@/components/common/BadgePopover';
+import { Z_INDEX } from '@/config/zIndex';
+import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 /** Where an edit or removal of a held student's time is written. */
 export interface HeldStudentEditTarget {
@@ -39,6 +41,8 @@ export const HeldStudentsList: React.FC<{
   /** Lines the time up under the row's status column. */
   rowColumns?: boolean;
   edit?: HeldStudentEditTarget | null;
+  /** Edit and Remove owned by a host, so the edit dialog outlives a popover. */
+  editor?: HeldEditor | null;
   /** Reports a failed write, as the caller shows errors. */
   onError?: (message: string) => void;
 }> = ({
@@ -47,71 +51,14 @@ export const HeldStudentsList: React.FC<{
   fontSize = '14px',
   rowColumns = false,
   edit,
+  editor,
   onError,
 }) => {
-  const { showConfirm } = useDialog();
-  const [editing, setEditing] = useState<{ uid: string; name: string } | null>(
-    null
-  );
-  const [busy, setBusy] = useState<string | null>(null);
-  const write = async (
-    uid: string,
-    time: { from: number; until: number } | null
-  ) => {
-    if (!edit) return;
-    await setHeldStudentTime(
-      edit.docs ?? quizPassDocs(edit.teacherUid, edit.assignmentId),
-      edit.hold,
-      uid,
-      time
-    );
-  };
-  const remove = async (uid: string, name: string) => {
-    const ok = await showConfirm(
-      `${name} loses access to this ${edit?.noun ?? 'quiz'}.`,
-      {
-        title: 'Remove scheduled time',
-        variant: 'warning',
-        confirmLabel: 'Remove',
-      }
-    );
-    if (!ok) return;
-    setBusy(uid);
-    try {
-      await write(uid, null);
-    } catch (err) {
-      logError('HeldStudents.remove', err);
-      onError?.('Could not remove the time. Try again.');
-    } finally {
-      setBusy(null);
-    }
-  };
-  const current = editing
-    ? students.find((s) => s.uid === editing.uid)
-    : undefined;
+  const own = useHeldEditor(students, editor ? null : edit, onError);
+  const ed = editor ?? own;
   return (
     <>
-      {editing && edit && (
-        <SetStudentTimeDialog
-          studentName={editing.name}
-          current={
-            current?.from != null
-              ? { from: current.from, until: current.until }
-              : null
-          }
-          dueAt={edit.dueAt}
-          onClose={() => setEditing(null)}
-          onSave={async (time) => {
-            try {
-              await write(editing.uid, time);
-            } catch (err) {
-              logError('HeldStudents.edit', err);
-              onError?.('Could not save the time. Try again.');
-              throw err;
-            }
-          }}
-        />
-      )}
+      {!editor && own?.dialog}
       <ul className="divide-y divide-slate-200" style={{ fontSize }}>
         {heldRows(students, names).map((r) => (
           <li
@@ -145,13 +92,13 @@ export const HeldStudentsList: React.FC<{
                 />
                 {r.time}
               </span>
-              {edit && (
+              {ed && (
                 <span className="inline-flex" style={{ gap: '0.9em' }}>
                   {/* no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one */}
                   <button
                     type="button"
-                    disabled={busy === r.uid}
-                    onClick={() => setEditing({ uid: r.uid, name: r.name })}
+                    disabled={ed.busy === r.uid}
+                    onClick={() => ed.onEdit(r.uid, r.name)}
                     aria-label={`Edit the time for ${r.name}`}
                     className={LINK}
                   >
@@ -160,8 +107,8 @@ export const HeldStudentsList: React.FC<{
                   {/* no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one */}
                   <button
                     type="button"
-                    disabled={busy === r.uid}
-                    onClick={() => void remove(r.uid, r.name)}
+                    disabled={ed.busy === r.uid}
+                    onClick={() => ed.onRemove(r.uid, r.name)}
                     aria-label={`Remove the time for ${r.name}`}
                     className={`${LINK} !text-brand-red-primary`}
                   >
@@ -177,39 +124,79 @@ export const HeldStudentsList: React.FC<{
   );
 };
 
-/** The Assigned row's list of students scheduled for later. */
-export const AssignedHeldStudents: React.FC<{
-  assignmentId: string;
-  classIds?: string[];
+/** The count on an Assigned row that opens a quick view of who is scheduled and when. */
+export const HeldPopover: React.FC<{
   students: readonly HeldStudent[];
+  names: ReadonlyMap<string, StudentName> | null;
+  anchor?: TourAnchorAttrs;
+  /** Gives each row Edit and Remove, where the row has no class list to hold them. */
   edit?: HeldStudentEditTarget | null;
   onError?: (message: string) => void;
-  /** False drops the "Scheduled for later" heading, where the row's toggle names the list. */
-  heading?: boolean;
-}> = ({ assignmentId, classIds, students, edit, onError, heading = true }) => {
-  const names = useHeldStudentNames(assignmentId, classIds, true);
+}> = ({ students, names, anchor, edit, onError }) => {
+  const label = heldCountLabel(students.length);
+  const editor = useHeldEditor(students, edit, onError);
   return (
-    <div className="border-t border-slate-200/70">
-      {heading && (
-        <div
-          className="font-semibold text-slate-600"
-          style={{
-            fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
-            paddingTop: 'min(4px, 1cqmin)',
-          }}
-        >
-          Scheduled for later
-        </div>
-      )}
-      <HeldStudentsList
-        students={students}
-        names={names}
-        fontSize="min(12.5px, 3.6cqmin)"
-        rowColumns
-        edit={edit}
-        onError={onError}
-      />
-    </div>
+    <>
+      {editor?.dialog}
+      <BadgePopover
+        triggerLabel={label}
+        dialogLabel="Scheduled for later"
+        triggerClassName="touch-target-expand relative min-w-0 text-left"
+        triggerAttrs={anchor}
+        panelZIndex={Z_INDEX.popover}
+        panelWidth={360}
+        panel={(close) => (
+          <div>
+            <div className="pb-1 text-xs font-bold uppercase tracking-wide text-slate-500">
+              Scheduled for later
+            </div>
+            <HeldStudentsList
+              students={students}
+              names={names}
+              fontSize="13px"
+              // The quick view closes so the edit dialog and the confirm sit on top.
+              editor={
+                editor && {
+                  ...editor,
+                  onEdit: (uid, name) => {
+                    close();
+                    editor.onEdit(uid, name);
+                  },
+                  onRemove: (uid, name) => {
+                    close();
+                    editor.onRemove(uid, name);
+                  },
+                }
+              }
+            />
+          </div>
+        )}
+      >
+        <span className="min-w-0 font-semibold text-brand-blue-primary underline decoration-current/40 underline-offset-2 hover:decoration-current">
+          {label}
+        </span>
+      </BadgePopover>
+    </>
+  );
+};
+
+/** The Assigned row's scheduled-for-later count, resolving names itself. */
+export const AssignedHeldStudents: React.FC<{
+  run: HeldRun;
+  students: readonly HeldStudent[];
+  anchor?: TourAnchorAttrs;
+  edit?: HeldStudentEditTarget | null;
+  onError?: (message: string) => void;
+}> = ({ run, students, anchor, edit, onError }) => {
+  const names = useHeldStudentNames(run, true);
+  return (
+    <HeldPopover
+      students={students}
+      names={names}
+      anchor={anchor}
+      edit={edit}
+      onError={onError}
+    />
   );
 };
 
@@ -257,15 +244,14 @@ export const HeldStudentsDialog: React.FC<{
 
 /** The Close notice outside the monitor, resolving names itself. */
 export const AssignedHeldDialog: React.FC<{
-  assignmentId: string;
-  classIds?: string[];
+  run: HeldRun;
   classLabel: string | null;
   students: readonly HeldStudent[];
   accent?: string;
   edit?: HeldStudentEditTarget | null;
   onError?: (message: string) => void;
   onClose: () => void;
-}> = ({ assignmentId, classIds, ...rest }) => {
-  const names = useHeldStudentNames(assignmentId, classIds, true);
+}> = ({ run, ...rest }) => {
+  const names = useHeldStudentNames(run, true);
   return <HeldStudentsDialog names={names} {...rest} />;
 };

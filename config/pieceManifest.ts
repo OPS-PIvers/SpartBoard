@@ -1363,6 +1363,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   BellReminderCard: 'Needs live assignment data.',
   HeldStudentsList: 'Needs live assignment data.',
   AssignedHeldStudents: 'Needs live assignment data.',
+  HeldPopover: 'Needs live assignment data.',
   HeldStudentsDialog: 'A whole dialog.',
   AssignedHeldDialog: 'A whole dialog.',
   MakeUpDialog: 'A whole dialog.',

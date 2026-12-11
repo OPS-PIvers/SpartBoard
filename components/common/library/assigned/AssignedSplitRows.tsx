@@ -1,13 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { Eye, Pause, PowerOff, RotateCcw, Users2 } from 'lucide-react';
 import {
-  ChevronDown,
-  Eye,
-  Pause,
-  PowerOff,
-  RotateCcw,
-  Users2,
-} from 'lucide-react';
-import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+  tourFieldAttr,
+  tourTypeAttr,
+  type TourAnchorAttrs,
+} from '@/config/tourAnchors';
 import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { LibraryMenuAction } from '../types';
@@ -59,7 +56,11 @@ export interface AssignedSplitRowsProps {
   /** Where the kind edits classes in another dialog, its header names that job too. */
   onEditClasses?: () => void;
   meta?: React.ReactNode;
-  held?: { count: number; list: React.ReactNode } | null;
+  /** The scheduled-for-later count that opens its quick view, given its tour anchor. */
+  held?: {
+    count: number;
+    list: (anchor: TourAnchorAttrs) => React.ReactNode;
+  } | null;
 }
 
 const CLASS_ICON = {
@@ -96,7 +97,6 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   meta,
   held,
 }) => {
-  const [heldOpen, setHeldOpen] = useState(false);
   useCountsWhenShown(status.id, classCounts, status.countsKnown);
   const counts = classCounts && status.countsKnown;
   const one = classKey != null;
@@ -165,29 +165,15 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           }));
 
   const heldCount = held?.count ?? 0;
-  const heldToggle = heldCount > 0 && (
-    <button
-      type="button"
-      aria-expanded={heldOpen}
-      onClick={() => setHeldOpen(!heldOpen)}
-      {...tourFieldAttr(
+  const heldToggle =
+    heldCount > 0 &&
+    held?.list(
+      tourFieldAttr(
         'library-shell.assigned-held-toggle',
         tourWidgetType,
         `row-${index + 1}`
-      )}
-      className="relative touch-target-expand inline-flex items-center font-semibold text-brand-blue-primary hover:underline"
-      style={{ gap: 'min(3px, 0.8cqmin)' }}
-    >
-      {heldCount === 1
-        ? '1 student scheduled'
-        : `${heldCount} students scheduled`}
-      <ChevronDown
-        aria-hidden="true"
-        className={`shrink-0 transition-transform ${heldOpen ? 'rotate-180' : ''}`}
-        style={{ width: 'min(13px, 3.6cqmin)', height: 'min(13px, 3.6cqmin)' }}
-      />
-    </button>
-  );
+      )
+    );
 
   const rowsFor = (offset: number) =>
     shown.map((c, n) => (
@@ -212,13 +198,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
       />
     ));
 
-  if (one)
-    return (
-      <>
-        {rowsFor(index)}
-        {heldOpen && held?.list}
-      </>
-    );
+  if (one) return <>{rowsFor(index)}</>;
 
   const headerMenu: LibraryMenuAction[] = [
     ...(viewOnly || !onResults || menuActions.some((m) => m.id === 'results')
@@ -289,7 +269,6 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           />
         )}
       </div>
-      {heldOpen && held?.list}
       <div>{rowsFor(0)}</div>
     </>
   );

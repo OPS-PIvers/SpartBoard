@@ -220,3 +220,21 @@ describe('closeText and classBellText', () => {
     ).toBe('Closes manually');
   });
 });
+
+describe('detailText on a closed run with students scheduled for later', () => {
+  it('says each fact once: no scheduled count and no Needs grading beside Grade', () => {
+    const s = derive(
+      {
+        periodAccess: { P1: row('P1', { closedAt: NOW - 1000 }) },
+        passHold: {
+          until: NOW + 3_600_000,
+          students: { u1: { from: NOW + 60_000, until: NOW + 3_600_000 } },
+        },
+      },
+      { responses: [done('P1')], needsGrading: 1 }
+    );
+    expect(s.line.kind).toBe('students-scheduled');
+    expect(s.action.kind).toBe('grade');
+    expect(detailText(s, NOW, false)).toBe('');
+  });
+});

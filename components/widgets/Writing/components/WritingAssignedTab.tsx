@@ -1,3 +1,4 @@
+import { heldOf } from '@/utils/assignedStatus';
 import React, {
   useCallback,
   useContext,
@@ -708,11 +709,16 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
             status.line.kind === 'students-scheduled'
               ? {
                   count: status.line.students.length,
-                  list: (
+                  list: (anchor) => (
                     <AssignedHeldStudents
-                      assignmentId={r.id}
-                      classIds={r.classIds}
-                      students={status.line.students}
+                      run={{
+                        id: r.id,
+                        classIds: r.classIds,
+                        targetMode: r.targetMode,
+                        targetStudents: r.targetStudents,
+                      }}
+                      anchor={anchor}
+                      students={heldOf(status)}
                       edit={
                         uid === r.teacherUid
                           ? {
@@ -725,7 +731,6 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
                           : null
                       }
                       onError={(m) => addToast(m, 'error')}
-                      heading={false}
                     />
                   ),
                 }
