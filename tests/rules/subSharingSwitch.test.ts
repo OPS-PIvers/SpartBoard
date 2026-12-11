@@ -68,6 +68,7 @@ type SwitchState =
   | 'beta'
   | 'beta-with-sub'
   | 'excluded'
+  | 'excluded-mixed-case'
   | 'partial-rollout'
   | 'partial-rollout-with-sub'
   | 'null-rollout'
@@ -91,6 +92,11 @@ const SWITCH_DOCS: Record<Exclude<SwitchState, 'missing'>, object> = {
     accessLevel: 'public',
     betaUsers: [SUB_EMAIL],
     excludedUsers: [SUB_EMAIL, ADMIN_EMAIL],
+  },
+  'excluded-mixed-case': {
+    enabled: true,
+    accessLevel: 'public',
+    excludedUsers: ['Sub.SW@orono.k12.mn.us'],
   },
   'partial-rollout': {
     enabled: true,
@@ -375,6 +381,16 @@ describe('substitute sharing switch', () => {
     for (const { kind, read } of READS) {
       it(`denies the sub the ${kind}`, async () => {
         await assertFails(read(asSubCaps()));
+      });
+    }
+  });
+
+  // Rules can't lower-case a list, so a stored mixed-case entry misses; the editor and lowercase-excluded-users.mjs store it lower-case.
+  describe('Public with the sub excluded by a legacy mixed-case entry', () => {
+    beforeEach(() => setSwitch('excluded-mixed-case'));
+    for (const { kind, read } of READS) {
+      it(`still lets the sub read the ${kind}`, async () => {
+        await assertSucceeds(read(asSub()));
       });
     }
   });

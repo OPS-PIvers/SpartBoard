@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   excludedUsersFix,
   lowercasedList,
+  resolveProject,
 } from './lowercase-excluded-users.mjs';
 
 describe('lowercasedList', () => {
@@ -36,5 +37,22 @@ describe('excludedUsersFix', () => {
       ['a@b.org']
     );
     expect(excludedUsersFix({ excludedUsers: ['  '] })).toEqual([]);
+  });
+});
+
+describe('resolveProject', () => {
+  it('maps dev and prod to their project ids', () => {
+    expect(resolveProject('dev', undefined)).toEqual({
+      projectId: 'spartboard-dev',
+    });
+    expect(resolveProject('prod', 'spartboard')).toEqual({
+      projectId: 'spartboard',
+    });
+  });
+
+  it('refuses a missing project, a raw id and a clash with GOOGLE_CLOUD_PROJECT', () => {
+    expect(resolveProject(null, undefined).error).toBeTruthy();
+    expect(resolveProject('spartboard', undefined).error).toBeTruthy();
+    expect(resolveProject('prod', 'spartboard-dev').error).toMatch(/refusing/);
   });
 });

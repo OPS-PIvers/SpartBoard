@@ -30,7 +30,9 @@ export function excludedUsersFix(data) {
   return same ? null : next;
 }
 
-function parseArgs(argv) {
+export const PROJECTS = { dev: 'spartboard-dev', prod: 'spartboard' };
+
+export function parseArgs(argv) {
   const args = { apply: false, project: null, help: false };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -41,11 +43,23 @@ function parseArgs(argv) {
   return args;
 }
 
-function credential(project) {
+/** The project id for --project dev|prod, or an error when it is missing or clashes with GOOGLE_CLOUD_PROJECT. */
+export function resolveProject(project, envProject) {
+  const projectId = PROJECTS[project];
+  if (!projectId) return { error: 'Pass --project dev or --project prod.' };
+  if (envProject && envProject !== projectId)
+    return {
+      error: `GOOGLE_CLOUD_PROJECT is ${envProject} but --project names ${projectId}; refusing to run.`,
+    };
+  return { projectId };
+}
+
+// cloud-run.sh sets FIREBASE_SERVICE_ACCOUNT to a proxy stand-in its preload turns into the injected token.
+function credential(projectId) {
   if (process.env.FIREBASE_SERVICE_ACCOUNT) {
     return cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT));
   }
-  if (project === 'spartboard') {
+  if (projectId === 'spartboard') {
     const keyPath = join(
       dirname(fileURLToPath(import.meta.url)),
       'service-account-key.json'
@@ -61,17 +75,22 @@ function credential(project) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (args.help || !args.project) {
+  if (args.help) {
     console.log(
-      'Usage: node scripts/lowercase-excluded-users.mjs --project <spartboard|spartboard-dev> [--apply]'
+      'Usage: node scripts/lowercase-excluded-users.mjs --project <dev|prod> [--apply]'
     );
-    process.exit(args.help ? 0 : 1);
+    process.exit(0);
+  }
+  const { projectId, error } = resolveProject(
+    args.project,
+    process.env.GOOGLE_CLOUD_PROJECT
+  );
+  if (error) {
+    console.error(error);
+    process.exit(1);
   }
 
-  initializeApp({
-    credential: credential(args.project),
-    projectId: args.project,
-  });
+  initializeApp({ credential: credential(projectId), projectId });
   const db = getFirestore();
 
   const plans = [];
@@ -87,7 +106,7 @@ async function main() {
           next,
         });
     }
-    console.log(`${args.project}: ${name} has ${snap.size} docs.`);
+    console.log(`${projectId}: ${name} has ${snap.size} docs.`);
   }
 
   console.log(
@@ -106,12 +125,13 @@ async function main() {
   for (const p of plans) {
     try {
       // Re-read inside a transaction so an admin's save during the run is not overwritten.
-      await db.runTransaction(async (tx) => {
+      const updated = await db.runTransaction(async (tx) => {
         const live = await tx.get(p.ref);
         const next = live.exists ? excludedUsersFix(live.data()) : null;
         if (next) tx.update(p.ref, { excludedUsers: next });
+        return next !== null;
       });
-      wrote++;
+      if (updated) wrote++;
     } catch (err) {
       failed++;
       console.error(`  ${p.path}: ${err?.message ?? err}`);

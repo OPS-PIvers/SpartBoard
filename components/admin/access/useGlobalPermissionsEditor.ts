@@ -434,6 +434,9 @@ export const useGlobalPermissionsEditor = () => {
             ? new Map(prev).set(featureId, {
                 ...cur,
                 ...extra,
+                ...(extra?.excludedUsers
+                  ? { excludedUsers: lowercasedEmails(extra.excludedUsers) }
+                  : {}),
                 betaUsers: mergeBetaEdits(
                   permission.betaUsers,
                   edited.betaUsers,
