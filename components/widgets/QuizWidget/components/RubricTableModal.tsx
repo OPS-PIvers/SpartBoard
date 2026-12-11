@@ -730,22 +730,10 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
               className="flex min-w-0 flex-1 items-center rounded-md border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-white/70"
             >
               {titleTyping ? (
-                <>
-                  {titleInput}
-                  <OverflowMenu
-                    items={picker}
-                    ariaLabel="Select a rubric"
-                    triggerTitle="Select a rubric"
-                    triggerIcon={ChevronDown}
-                    triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
-                    fieldRef={titleFieldRef}
-                    placement="bottom-start"
-                    destructiveLast={false}
-                    {...pickerAnchors}
-                  />
-                </>
+                titleInput
               ) : (
                 <>
+                  {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
                   <button
                     type="button"
                     data-click-outside-ignore="true"
@@ -766,6 +754,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                   >
                     <Pencil className="h-4 w-4" aria-hidden />
                   </button>
+                  {/* no-tour-anchor: a click area of the field; tours point at the chevron */}
                   <button
                     type="button"
                     data-click-outside-ignore="true"
@@ -774,21 +763,21 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                     tabIndex={-1}
                     className="flex-1 self-stretch"
                   />
-                  <OverflowMenu
-                    items={picker}
-                    ariaLabel="Select a rubric"
-                    triggerTitle="Select a rubric"
-                    triggerIcon={ChevronDown}
-                    triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
-                    open={pickerOpen}
-                    onOpenChange={setPickerOpen}
-                    fieldRef={titleFieldRef}
-                    placement="bottom-start"
-                    destructiveLast={false}
-                    {...pickerAnchors}
-                  />
                 </>
               )}
+              <OverflowMenu
+                items={picker}
+                ariaLabel="Select a rubric"
+                triggerTitle="Select a rubric"
+                triggerIcon={ChevronDown}
+                triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+                open={pickerOpen}
+                onOpenChange={setPickerOpen}
+                fieldRef={titleFieldRef}
+                placement="bottom-start"
+                destructiveLast={false}
+                {...pickerAnchors}
+              />
             </div>
           ) : editing ? (
             titleInput
