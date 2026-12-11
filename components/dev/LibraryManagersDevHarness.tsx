@@ -50,6 +50,8 @@ import { AssignedHeldDialog } from '@/components/common/library/assigned/HeldStu
 import {
   HeldNamesFixture,
   HeldRefKeysFixture,
+  HeldLayoutFixture,
+  type HeldLayout,
 } from '@/components/common/library/assigned/heldStudentsData';
 import { heldStudents } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -1174,13 +1176,20 @@ const WithoutAssignmentPage: React.FC<{ children: React.ReactNode }> = ({
     <>{children}</>
   );
 };
+// ?held=count puts held students behind a count in each class line instead of rows.
+const HELD_LAYOUT: HeldLayout =
+  new URLSearchParams(window.location.search).get('held') === 'count'
+    ? 'count'
+    : 'rows';
 export const QuizAssignedView: React.FC = () => (
   <WithoutAssignmentPage>
     <AssignedResponsesFixture.Provider value={ASSIGNED_RESPONSES}>
       <HeldNamesFixture.Provider value={HELD_NAMES}>
         <HeldRefKeysFixture.Provider value={HELD_REF_KEYS}>
-          <QuizView assigned />
-          {HELD_DIALOG && <HeldDialogPreview />}
+          <HeldLayoutFixture.Provider value={HELD_LAYOUT}>
+            <QuizView assigned />
+            {HELD_DIALOG && <HeldDialogPreview />}
+          </HeldLayoutFixture.Provider>
         </HeldRefKeysFixture.Provider>
       </HeldNamesFixture.Provider>
     </AssignedResponsesFixture.Provider>

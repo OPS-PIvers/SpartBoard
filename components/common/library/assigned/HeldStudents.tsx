@@ -1,7 +1,10 @@
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import { CalendarClock } from 'lucide-react';
+import { CalendarClock, Pencil, Trash2 } from 'lucide-react';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { libraryMenuProps } from '../libraryMenuProps';
+import { PANEL_GRID } from './assignedGrid';
 import { Modal } from '@/components/common/Modal';
 import type { HeldStudent } from '@/utils/assignedStatus';
 import type { StudentName } from '@/hooks/useAssignmentPseudonyms';
@@ -30,10 +33,7 @@ export interface HeldStudentEditTarget {
   noun?: string;
 }
 
-const LINK =
-  'touch-target-expand relative rounded font-semibold text-brand-blue-primary hover:underline disabled:opacity-40';
-
-/** Hairline rows of held students and their times, each with Edit and Remove when `edit` is given. */
+/** Hairline rows of held students and their times, each with a ⋯ menu to edit or remove the time when `edit` is given. */
 export const HeldStudentsList: React.FC<{
   students: readonly HeldStudent[];
   names: ReadonlyMap<string, StudentName> | null;
@@ -61,65 +61,94 @@ export const HeldStudentsList: React.FC<{
     <>
       {!editor && own?.dialog}
       <ul className="divide-y divide-slate-200" style={{ fontSize }}>
-        {heldRows(students, names).map((r) => (
-          <li
-            key={r.uid}
-            className={
-              rowColumns
-                ? 'grid grid-cols-[minmax(0,2fr)_minmax(0,2.4fr)] items-baseline [@container(max-width:600px)]:grid-cols-1'
-                : 'flex flex-col'
-            }
-            style={{
-              columnGap: rowColumns ? 'var(--asg-gap)' : '0.75em',
-              rowGap: '0.15em',
-              padding: '0.45em 0',
-            }}
-          >
+        {heldRows(students, names).map((r) => {
+          const menu = ed && (
+            // no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one
+            <OverflowMenu
+              items={[
+                {
+                  id: 'edit',
+                  label: 'Edit time',
+                  icon: Pencil,
+                  disabled: ed.busy === r.uid,
+                  onClick: () => ed.onEdit(r.uid, r.name),
+                },
+                {
+                  id: 'remove',
+                  label: 'Remove time',
+                  icon: Trash2,
+                  destructive: true,
+                  disabled: ed.busy === r.uid,
+                  onClick: () => ed.onRemove(r.uid, r.name),
+                },
+              ]}
+              ariaLabel={`Actions for ${r.name}`}
+              {...libraryMenuProps({ widgetType: '', archive: true })}
+            />
+          );
+          const time = (
+            <span
+              className="inline-flex items-center text-slate-600 tabular-nums"
+              style={{ gap: '0.35em' }}
+            >
+              <CalendarClock
+                aria-hidden
+                className="shrink-0"
+                style={{ width: '1.05em', height: '1.05em' }}
+              />
+              {r.time}
+            </span>
+          );
+          const name = (
             <span className="min-w-0 font-semibold text-slate-800 [overflow-wrap:anywhere]">
               {r.name}
             </span>
-            <span
-              className="flex flex-wrap items-center justify-between"
-              style={{ columnGap: '0.75em', rowGap: '0.15em' }}
+          );
+          return rowColumns ? (
+            <li
+              key={r.uid}
+              className={PANEL_GRID}
+              style={{
+                columnGap: 'var(--asg-gap)',
+                rowGap: '0.15em',
+                padding: '0.3em 0',
+              }}
             >
               <span
-                className="inline-flex items-center text-slate-600 tabular-nums"
-                style={{ gap: '0.35em' }}
+                className="min-w-0"
+                style={{ paddingLeft: 'min(14px, 3.2cqmin)' }}
               >
-                <CalendarClock
-                  aria-hidden
-                  className="shrink-0"
-                  style={{ width: '1.05em', height: '1.05em' }}
-                />
-                {r.time}
+                {name}
               </span>
-              {ed && (
-                <span className="inline-flex" style={{ gap: '0.9em' }}>
-                  {/* no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one */}
-                  <button
-                    type="button"
-                    disabled={ed.busy === r.uid}
-                    onClick={() => ed.onEdit(r.uid, r.name)}
-                    aria-label={`Edit the time for ${r.name}`}
-                    className={LINK}
-                  >
-                    Edit
-                  </button>
-                  {/* no-tour-anchor: rows exist only for real scheduled students, so no tour can count on one */}
-                  <button
-                    type="button"
-                    disabled={ed.busy === r.uid}
-                    onClick={() => ed.onRemove(r.uid, r.name)}
-                    aria-label={`Remove the time for ${r.name}`}
-                    className={`${LINK} !text-brand-red-primary`}
-                  >
-                    Remove
-                  </button>
+              <span
+                className="col-span-2 min-w-0 [@container(max-width:600px)]:col-span-full [@container(max-width:600px)]:row-start-2"
+                style={{ paddingLeft: 'min(14px, 3.2cqmin)' }}
+              >
+                {time}
+              </span>
+              <span className="flex justify-end [@container(max-width:600px)]:col-start-2 [@container(max-width:600px)]:row-start-1">
+                <span
+                  className="flex justify-center"
+                  style={{ width: 'var(--asg-ic)' }}
+                >
+                  {menu}
                 </span>
-              )}
-            </span>
-          </li>
-        ))}
+              </span>
+            </li>
+          ) : (
+            <li
+              key={r.uid}
+              className="flex items-center justify-between"
+              style={{ gap: '0.75em', padding: '0.45em 0' }}
+            >
+              <span className="flex min-w-0 flex-col" style={{ gap: '0.15em' }}>
+                {name}
+                {time}
+              </span>
+              {menu}
+            </li>
+          );
+        })}
       </ul>
     </>
   );

@@ -51,6 +51,10 @@ export const HeldNamesFixture = createContext<ReadonlyMap<
 > | null>(null);
 
 /** Dev harness uid to class-list student keys, standing in for the lookup. */
+/** Where held students' times and actions sit; the harness switches it to compare layouts. */
+export type HeldLayout = 'rows' | 'count';
+export const HeldLayoutFixture = createContext<HeldLayout>('rows');
+
 export const HeldRefKeysFixture = createContext<ReadonlyMap<
   string,
   string

@@ -52,6 +52,7 @@ import {
   HeldStudentsList,
 } from '@/components/common/library/assigned/HeldStudents';
 import {
+  HeldLayoutFixture,
   useHeldPeople,
   type HeldPerson,
 } from '@/components/common/library/assigned/heldStudentsData';
@@ -1065,6 +1066,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     rosters,
     classRosters
   );
+  const heldLayout = useContext(HeldLayoutFixture);
   const heldListOf = (list: readonly HeldPerson[]) => (
     <HeldStudentsList
       students={list}
@@ -1150,6 +1152,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
         selectAnchor={selectAnchor}
         picked={picked}
         periodAccess={a.periodAccess}
+        heldCount={heldNow.length}
         held={
           heldNow.length > 0
             ? (anchor) => (
@@ -1157,20 +1160,32 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
                   students={heldNow}
                   names={heldNames}
                   anchor={anchor}
+                  edit={heldLayout === 'count' ? heldEdit(null) : null}
+                  onError={(m) => addToast(m, 'error')}
                 />
               )
             : null
         }
         heldIn={(key) => {
           const list = (heldPeople ?? []).filter((p) => p.classKey === key);
-          return list.length > 0
+          if (list.length === 0) return null;
+          const names = list.flatMap((p) =>
+            p.rosterName ? [p.rosterName] : []
+          );
+          return heldLayout === 'count'
             ? {
-                list: heldListOf(list),
-                names: list.flatMap((p) =>
-                  p.rosterName ? [p.rosterName] : []
+                names,
+                count: (anchor) => (
+                  <HeldPopover
+                    students={list}
+                    names={heldNames}
+                    anchor={anchor}
+                    edit={heldEdit(null)}
+                    onError={(m) => addToast(m, 'error')}
+                  />
                 ),
               }
-            : null;
+            : { names, list: heldListOf(list) };
         }}
         heldElsewhere={
           heldElsewhere.length > 0 ? heldListOf(heldElsewhere) : undefined

@@ -29,6 +29,7 @@ import {
   unplacedGroups,
   type PickedStudents,
 } from '@/utils/assignedStudents';
+import { PANEL_GRID } from './assignedGrid';
 import { StudentNameList } from '@/components/common/StudentNameList';
 import type { PeriodAccess } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -82,9 +83,15 @@ export interface AssignedRowProps {
   /** The "N scheduled for later" count in the status line, given its tour anchor. */
   held?: ((anchor: TourAnchorAttrs) => React.ReactNode) | null;
   /** One class's scheduled students, with the names they replace in its assigned-student list. */
-  heldIn?: (
-    classKey: string
-  ) => { list: React.ReactNode; names: readonly string[] } | null;
+  heldIn?: (classKey: string) => {
+    /** Rows under the class, one per scheduled student. */
+    list?: React.ReactNode;
+    /** Or a count in the class's status line that opens them. */
+    count?: (anchor: TourAnchorAttrs) => React.ReactNode;
+    names: readonly string[];
+  } | null;
+  /** How many are scheduled, so the line drops a student count that only repeats it. */
+  heldCount?: number;
   /** Scheduled students no class of the run lists. */
   heldElsewhere?: React.ReactNode;
 }
@@ -143,7 +150,6 @@ const GREY_TEXT: React.CSSProperties = {
 };
 // Title, status word and grey text share the first three tracks in the row and in its panel.
 const ROW_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_var(--asg-btn)_var(--asg-ic)_var(--asg-ic)]`;
-const PANEL_GRID = `grid items-center grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1.4fr)_calc(var(--asg-btn)+2*var(--asg-ic)+2*var(--asg-gap))] [@container(max-width:600px)]:grid-cols-[minmax(0,1fr)_calc(var(--asg-btn)+2*var(--asg-ic)+2*var(--asg-gap))]`;
 // The status word and grey text are two cells when wide and one wrapped line when narrow.
 const STATUS_CELLS = `contents [@container(max-width:600px)]:col-span-full [@container(max-width:600px)]:row-start-2 [@container(max-width:600px)]:flex [@container(max-width:600px)]:flex-wrap [@container(max-width:600px)]:items-center`;
 
@@ -210,6 +216,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
   periodAccess,
   held,
   heldIn,
+  heldCount = 0,
   heldElsewhere,
 }) => {
   const [expanded, setExpanded] = useState(false);
@@ -420,9 +427,11 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 </div>
               )}
               {greyText && <span className="min-w-0">{greyText}</span>}
-              {picked && !hasWholeClasses(picked) && (
-                <span>{studentCountLabel(picked.count)}</span>
-              )}
+              {picked &&
+                !hasWholeClasses(picked) &&
+                !(held && heldCount === picked.count) && (
+                  <span>{studentCountLabel(picked.count)}</span>
+                )}
               {held && (
                 <span className="inline-flex min-w-0" onClick={stop}>
                   {held(
@@ -572,10 +581,21 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                 >
                   <StatusWord badge={classBadge(c)} />
                   <div
-                    className="min-w-0 text-slate-500 tabular-nums"
-                    style={GREY_TEXT}
+                    className="flex min-w-0 flex-wrap items-center text-slate-500 tabular-nums [&>*+*]:before:mr-[min(8px,2cqmin)] [&>*+*]:before:content-['·']"
+                    style={{ ...GREY_TEXT, columnGap: 'min(8px, 2cqmin)' }}
                   >
-                    {text}
+                    {text && <span>{text}</span>}
+                    {heldFor(c.key)?.count && (
+                      <span className="inline-flex min-w-0">
+                        {heldFor(c.key)?.count?.(
+                          tourFieldAttr(
+                            'library-shell.assigned-held-toggle',
+                            tourWidgetType,
+                            `${rowKey}-class-${ci + 1}`
+                          )
+                        )}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div
@@ -613,13 +633,8 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                     }}
                   />
                 )}
-                {heldFor(c.key) && (
-                  <div
-                    className="col-span-full"
-                    style={{ marginLeft: 'min(14px, 3.2cqmin)' }}
-                  >
-                    {heldFor(c.key)?.list}
-                  </div>
+                {heldFor(c.key)?.list && (
+                  <div className="col-span-full">{heldFor(c.key)?.list}</div>
                 )}
               </div>
             );
@@ -627,10 +642,7 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
           {heldElsewhere && (
             <div
               className="border-b border-slate-200/70"
-              style={{
-                padding:
-                  'min(7px, 1.6cqmin) 0 min(7px, 1.6cqmin) min(14px, 3.2cqmin)',
-              }}
+              style={{ padding: 'min(7px, 1.6cqmin) 0' }}
             >
               {heldElsewhere}
             </div>
