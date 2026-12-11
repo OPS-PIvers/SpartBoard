@@ -2174,8 +2174,6 @@
       "manualStatus": "PIN/manuell — kein SSO-Status",
       "manualCount": "{{count}} manuell",
       "unresolvedStudent": "Schüler",
-      "modified": "angepasst",
-      "modifiedWithCount": "angepasst ({{selected}} von {{total}} Fragen)",
       "removedStatus": "Entfernt — Arbeit bleibt erhalten",
       "edit": "Bearbeiten",
       "closeNow": "Jetzt schließen",

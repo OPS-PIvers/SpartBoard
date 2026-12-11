@@ -67,6 +67,7 @@ import {
   dropPinLoginFromOtherSession,
   markPinLoginInThisTab,
 } from '@/utils/pinLoginScope';
+import { teacherActionMark } from '@/utils/teacherActionMark';
 import { db, auth, functions } from '@/config/firebase';
 import { turnInResponses } from '@/utils/quizFinalizeOpenResponses';
 import { signInAnonymously, signInWithCustomToken } from 'firebase/auth';
@@ -1548,6 +1549,7 @@ export const useQuizSessionTeacher = (
         unlocked: true,
         unlockedAt: Date.now(),
         unlockKind: reopen ? 'reopen' : deleteField(),
+        supportAction: teacherActionMark(reopen ? 'reopen' : 'unlock'),
         // An attempt whose time already ran out reopens with a fresh limit.
         ...(clockRanOut
           ? { timeUp: deleteField(), attemptStartedAt: serverTimestamp() }
@@ -1615,7 +1617,11 @@ export const useQuizSessionTeacher = (
           { questionIds, completenessModel },
           Date.now()
         );
-        if (update) tx.update(responseRef, update);
+        if (update)
+          tx.update(responseRef, {
+            ...update,
+            supportAction: teacherActionMark('end'),
+          });
       });
     },
     [sessionId, session?.publicQuestions, session?.completenessModel]

@@ -89,9 +89,6 @@ const RosterRow: React.FC<{
         <p className="text-sm font-medium text-slate-700 truncate">
           {row.displayName}
         </p>
-        {row.modifiedNote && (
-          <p className="text-xs text-slate-400">{row.modifiedNote}</p>
-        )}
         {progress?.byUid &&
           !row.skipped &&
           !row.removed &&
@@ -388,7 +385,7 @@ export const AssignmentDetailPane: React.FC<{
     row.targetMode === 'students' ? row.targetStudents : undefined
   );
 
-  const { statusByUid, totalQuestions, loading } = useAssignmentRosterStatus(
+  const { statusByUid, loading } = useAssignmentRosterStatus(
     row.kind,
     row.sessionId
   );
@@ -414,8 +411,6 @@ export const AssignmentDetailPane: React.FC<{
         targetMode: row.targetMode,
         targetStudents: row.targetStudents ?? [],
         matchedRosters,
-        overridesBySourcedId: row.overridesBySourcedId,
-        totalQuestions,
         pseudonyms,
         statusByUid,
         removedStudentRefs: row.removedStudentRefs,
@@ -427,8 +422,6 @@ export const AssignmentDetailPane: React.FC<{
       row.targetMode,
       row.targetStudents,
       matchedRosters,
-      row.overridesBySourcedId,
-      totalQuestions,
       pseudonyms,
       statusByUid,
       row.removedStudentRefs,

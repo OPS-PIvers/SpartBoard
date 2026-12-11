@@ -49,7 +49,6 @@ import {
 } from './rosterStyles';
 import {
   RosterIdleChip,
-  RosterSupportChip,
   RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
@@ -332,6 +331,7 @@ const RowMenu: React.FC<{
         `row-${tourRow}`
       )}
       items={items}
+      supportMark={r.supportAction}
     />
   );
 };
@@ -593,7 +593,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             {r.status !== 'completed' && deadline != null && (
               <RosterTimeLeft deadline={deadline} />
             )}
-            {isStudentPaused(r) && r.supportAction?.action !== 'pause' && (
+            {isStudentPaused(r) && (
               <span
                 className="font-sans font-semibold text-brand-blue-dark"
                 style={{
@@ -604,7 +604,6 @@ export const RosterList: React.FC<RosterListProps> = ({
                 Paused
               </span>
             )}
-            <RosterSupportChip mark={r.supportAction} />
             {r.paperBatchId && paperBatchIds?.has(r.paperBatchId) && (
               <span
                 className="inline-flex items-center text-brand-gray-primary font-sans"

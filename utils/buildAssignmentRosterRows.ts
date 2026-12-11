@@ -1,12 +1,12 @@
 /**
  * buildAssignmentRosterRows — pure row-building for the Assignments hub
  * detail pane (M17 spec §5 D2). Kept separate from the component so status
- * derivation, name resolution, and the "modified"/manual-row states are
- * unit-testable without rendering.
+ * derivation, name resolution, and the manual-row state are unit-testable
+ * without rendering. Rows never carry an accommodation or modification mark.
  */
 
 import type { TFunction } from 'i18next';
-import type { ClassRoster, StudentOverride, StudentTargetRef } from '@/types';
+import type { ClassRoster, StudentTargetRef } from '@/types';
 import type { AssignmentStudentStatus } from '@/components/assignmentsHub/AssignmentStatusChip';
 import type { AssignmentKind } from '@/components/assignmentsHub/useUnifiedAssignments';
 import type { AssignmentPseudonymMaps } from '@/hooks/useAssignmentPseudonyms';
@@ -15,7 +15,6 @@ import {
   resolveStudentTargetRef,
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
-import { studentOverrideModifiedNote } from '@/utils/studentOverrideModifiedNote';
 
 export interface AssignmentRosterRow {
   /** Stable row key: studentUid when resolved, else the target-ref key or roster student id. */
@@ -24,7 +23,6 @@ export interface AssignmentRosterRow {
   /** null for manually-created (PIN/no-SSO) students — they have no fan-out status. */
   status: AssignmentStudentStatus | null;
   manual: boolean;
-  modifiedNote: string | null;
   /** True for a student removed via the hub (M17 §5 D3) whose submitted work is retained. */
   removed: boolean;
   /** True for a student the teacher skipped: they never received the assignment. */
@@ -37,8 +35,6 @@ export function buildAssignmentRosterRows(params: {
   targetStudents: StudentTargetRef[];
   /** Rosters resolved from the assignment's `rosterIds` (class mode only). */
   matchedRosters: ClassRoster[];
-  overridesBySourcedId: Record<string, StudentOverride> | undefined;
-  totalQuestions: number | null;
   pseudonyms: AssignmentPseudonymMaps;
   /** Response/submission doc id -> status. Mini-app doc ids are assignmentPseudonyms; all other kinds are studentUids (spec's `useAssignmentPseudonyms.ts:5-13` contract). */
   statusByUid: Map<string, AssignmentStudentStatus>;
@@ -53,8 +49,6 @@ export function buildAssignmentRosterRows(params: {
     targetMode,
     targetStudents,
     matchedRosters,
-    overridesBySourcedId,
-    totalQuestions,
     pseudonyms,
     statusByUid,
     removedStudentRefs,
@@ -94,7 +88,6 @@ export function buildAssignmentRosterRows(params: {
     const name = docId
       ? formatStudentName(nameByDocId.get(docId)) || fallbackName
       : fallbackName;
-    const override = overridesBySourcedId?.[refKey];
     const skipped = excludedKeys.has(refKey);
     return {
       key: docId ?? refKey,
@@ -107,9 +100,6 @@ export function buildAssignmentRosterRows(params: {
           ? (statusByUid.get(docId) ?? 'not-started')
           : 'not-started',
       manual: false,
-      modifiedNote: skipped
-        ? null
-        : studentOverrideModifiedNote(override, totalQuestions, t),
       removed: false,
       skipped,
     };
@@ -135,7 +125,6 @@ export function buildAssignmentRosterRows(params: {
             displayName: fallbackName,
             status: null,
             manual: true,
-            modifiedNote: null,
             removed: false,
             skipped: false,
           });
@@ -176,7 +165,6 @@ export function buildAssignmentRosterRows(params: {
       displayName: name,
       status,
       manual: false,
-      modifiedNote: null,
       removed: true,
       skipped: false,
     });

@@ -3492,8 +3492,6 @@
       "manualStatus": "PIN/manual — no SSO status",
       "manualCount": "{{count}} manual",
       "unresolvedStudent": "Student",
-      "modified": "modified",
-      "modifiedWithCount": "modified ({{selected}} of {{total}} Qs)",
       "removedStatus": "Removed — work retained",
       "edit": "Edit",
       "closeNow": "Close now",
