@@ -43,6 +43,10 @@ import {
 import { assertViewAsAllowed } from './viewAsGuard';
 import { studentTokenReachesSession } from './studentSessionGate';
 import { safeErr } from './safeLog';
+import {
+  withoutAnswerVerdict,
+  type AnswerVerdictFields,
+} from './quizAnswerVerdict';
 
 /** Crops are capped at 2 MB on upload; the slack covers Drive's copy. */
 export const MAX_CROP_BYTES = 3 * 1024 * 1024;
@@ -275,7 +279,9 @@ export async function handleSetPaperBubbleAnswer(
         'Only bubbled paper answers can be changed here.'
       );
     }
-    const rest = { ...answers[index] };
+    const rest: Rec = withoutAnswerVerdict(
+      answers[index] as Rec & AnswerVerdictFields
+    );
     delete rest.unresponded;
     const next = text
       ? { ...rest, answer: text, paperBubbleEditedAt: deps.now() }
