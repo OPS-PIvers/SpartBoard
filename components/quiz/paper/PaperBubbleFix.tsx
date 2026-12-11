@@ -61,7 +61,7 @@ export const PaperBubbleFix: React.FC<{
     'h-9 shrink-0 rounded-md border text-sm font-bold shadow-sm transition-colors disabled:cursor-wait [-webkit-tap-highlight-color:transparent]';
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
+    <div className="flex flex-col gap-2">
       {edit.rows.map((row, r) => (
         <div key={r} className="flex flex-nowrap items-center gap-2">
           <span className="min-w-8 text-sm font-semibold text-slate-700">

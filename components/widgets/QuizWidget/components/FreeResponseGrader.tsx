@@ -3043,9 +3043,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   <PaperScanPanel
                     scan={paperScan}
                     view={mode === 'student' ? 'page' : 'question'}
-                  />
+                  >
+                    {paperBubbleFix}
+                  </PaperScanPanel>
                 )}
-                {(studentAnswer || !isPaperAnswer) && (
+                {!paperBubbleFix && (studentAnswer || !isPaperAnswer) && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
                     <SectionLabel
                       as="h4"
@@ -3081,34 +3083,33 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     {gradedChip}
                   </div>
                 )}
-                {paperBubbleFix ??
-                  (showPlayback && recordView != null ? (
-                    <div key={targetKey}>{recordView}</div>
-                  ) : showPlayback && writingPlayback ? (
-                    <AnswerWritingPlayback
-                      key={targetKey}
-                      playback={writingPlayback}
+                {paperBubbleFix ? null : showPlayback && recordView != null ? (
+                  <div key={targetKey}>{recordView}</div>
+                ) : showPlayback && writingPlayback ? (
+                  <AnswerWritingPlayback
+                    key={targetKey}
+                    playback={writingPlayback}
+                  />
+                ) : studentAnswer ? (
+                  <ResponseQuotesFrame showQuotes={showQuotes}>
+                    <AnnotatedResponseView
+                      key={hydrateKey}
+                      mode="edit"
+                      snapshot={snapshotForList}
+                      annotations={draftAnnotations}
+                      authorUid={teacherUid}
+                      onChange={handleAnnotationsChange}
+                      activeId={activeAnnotationId}
+                      onActiveIdChange={setActiveAnnotationId}
+                      rubric={taggableRubric}
+                      autoTagSingleStrand
                     />
-                  ) : studentAnswer ? (
-                    <ResponseQuotesFrame showQuotes={showQuotes}>
-                      <AnnotatedResponseView
-                        key={hydrateKey}
-                        mode="edit"
-                        snapshot={snapshotForList}
-                        annotations={draftAnnotations}
-                        authorUid={teacherUid}
-                        onChange={handleAnnotationsChange}
-                        activeId={activeAnnotationId}
-                        onActiveIdChange={setActiveAnnotationId}
-                        rubric={taggableRubric}
-                        autoTagSingleStrand
-                      />
-                    </ResponseQuotesFrame>
-                  ) : isPaperAnswer ? null : (
-                    <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm italic text-slate-500">
-                      {tg('noTextAnswer')}
-                    </div>
-                  ))}
+                  </ResponseQuotesFrame>
+                ) : isPaperAnswer ? null : (
+                  <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm italic text-slate-500">
+                    {tg('noTextAnswer')}
+                  </div>
+                )}
                 {!paperBubbleFix && (studentAnswer || hasReplay) && (
                   <div className="-mt-2 flex flex-wrap items-start justify-end gap-1">
                     {!isMedia && normingFlag && (
