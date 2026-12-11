@@ -4109,7 +4109,26 @@
       "comments": "Teacher comments"
     },
     "grading": {
-      "title": "Grade Free Response",
+      "title": "Grade responses",
+      "scan": {
+        "heading": "Scanned sheet",
+        "pageN": "Page {{number}}",
+        "alt": "Scanned sheet, page {{number}}",
+        "loading": "Loading scanned page",
+        "unavailable": "Page {{number}} could not load."
+      },
+      "bubbles": {
+        "heading": "Answer verification",
+        "letter": "Question {{label}}: {{letter}}",
+        "letterKey": "Question {{label}}: {{letter}}, correct answer",
+        "pickedRight": "Question {{label}}: {{letter}}, picked, correct",
+        "pickedWrong": "Question {{label}}: {{letter}}, picked, incorrect",
+        "blankLabel": "Question {{label}}: blank",
+        "blank": "Blank",
+        "saving": "Saving",
+        "failed": "This answer could not save. Try again.",
+        "hint": "Select a bubble to change the student's answer."
+      },
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -4242,10 +4261,6 @@
         "emptyAnnotations": "Can't save annotations: the student didn't answer this question."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Attach rubric",
       "emptyQuestions": {
         "title": "No Free Response questions in this quiz",
@@ -4416,7 +4431,7 @@
       "dictated": "Dictated"
     },
     "results": {
-      "gradeButton": "Grade Free Response"
+      "gradeButton": "Grade responses"
     },
     "playback": {
       "label": "Your recorded answer",

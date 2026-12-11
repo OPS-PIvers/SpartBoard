@@ -72,6 +72,7 @@ export {
   getPaperWrittenCropV1,
   getPaperPageV1,
   updatePaperTranscriptV1,
+  setPaperBubbleAnswerV1,
   applyPaperNewerScanV1,
   transcribePaperBlankV1,
 } from './paperWrittenCallables';

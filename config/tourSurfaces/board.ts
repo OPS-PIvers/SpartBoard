@@ -425,7 +425,11 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'modal',
     opensWith: 'quiz-grading.open:quiz',
     needs: ['student-data'],
-    files: ['components/quiz/paper/PaperCropPanel.tsx'],
+    files: [
+      'components/quiz/paper/PaperCropPanel.tsx',
+      'components/quiz/paper/PaperScanPanel.tsx',
+      'components/quiz/paper/PaperBubbleFix.tsx',
+    ],
   },
   // Image markup on a handwritten answer, inside the paper scan panel behind paper-image-markup.
   'board.paper-markup': {

@@ -5256,6 +5256,17 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.paper-bubble': {
+    label:
+      'Bubble letter buttons for a paper answer in the Quiz grader, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-grading.paper-bubble-blank': {
+    label: 'Blank for a paper answer in the Quiz grader, by item',
+    perField: true,
+    panel: true,
+  },
   'quiz-grading.rail-expand': {
     label: 'Expand student list in the Quiz grader',
     perWidgetType: true,
@@ -5335,20 +5346,8 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-grading.full-credit': {
-    label: 'Full credit in the Quiz grader',
-    perWidgetType: true,
-    persists: true,
-    panel: true,
-  },
   'quiz-grading.clear-paper-override': {
     label: 'Clear override of a paper score in the Quiz grader',
-    perWidgetType: true,
-    persists: true,
-    panel: true,
-  },
-  'quiz-grading.no-credit': {
-    label: 'No credit in the Quiz grader',
     perWidgetType: true,
     persists: true,
     panel: true,

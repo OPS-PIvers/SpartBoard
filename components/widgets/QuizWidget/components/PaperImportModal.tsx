@@ -10,6 +10,7 @@
  * page when the teacher keeps pages (kept-pages K5, K6).
  */
 
+import { BubbleLetterButton } from '@/components/quiz/paper/BubbleLetterButton';
 import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
@@ -2162,9 +2163,10 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                         ? !!a.marked?.includes(c)
                         : settled && a.choice === c;
                       return (
-                        <button
+                        <BubbleLetterButton
                           key={letter}
-                          type="button"
+                          letter={letter}
+                          on={on}
                           {...tourFieldAttr(
                             'quiz-import.paper-answer-letter',
                             'quiz',
@@ -2177,14 +2179,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                               ? setMarked(sheet.seat, a.question, c)
                               : setAnswer(sheet.seat, a.question, c)
                           }
-                          className={`h-7 w-7 rounded-full border text-xs font-bold ${
-                            on
-                              ? 'border-slate-900 bg-slate-900 text-white'
-                              : 'border-slate-300 text-slate-700 hover:bg-brand-blue-lighter/40'
-                          }`}
-                        >
-                          {letter}
-                        </button>
+                        />
                       );
                     })}
                     {meta.multi ? (

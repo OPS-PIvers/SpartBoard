@@ -2781,7 +2781,7 @@
       "comments": "Commentaires de l'enseignant"
     },
     "grading": {
-      "title": "Noter les réponses libres",
+      "title": "Noter les réponses",
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -2914,10 +2914,6 @@
         "emptyAnnotations": "Impossible d'enregistrer les annotations : l'élève n'a pas répondu à cette question."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Joindre une grille d'évaluation",
       "emptyQuestions": {
         "title": "Ce quiz ne contient aucune question à réponse libre",
@@ -3084,7 +3080,7 @@
       "dictated": "Dicté"
     },
     "results": {
-      "gradeButton": "Noter les réponses libres"
+      "gradeButton": "Noter les réponses"
     },
     "playback": {
       "label": "Your recorded answer",

@@ -2141,6 +2141,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'grader-paper-scan': {
+    label: 'Scanned sheets in the grader',
+    icon: ScanLine,
+    description:
+      "The grader shows each paper student's scanned sheet, cut to the question being graded.",
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'modification-levels': {
     label: 'Quiz: modified versions at two levels',
     icon: Layers,

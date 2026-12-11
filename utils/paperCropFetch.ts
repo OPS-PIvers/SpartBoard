@@ -132,6 +132,7 @@ export interface PaperWrittenActions {
   ) => Promise<{ scanId: string; paperTranscript: 'pending' | 'blank' }>;
   transcribeBlank: (req: AnswerRef) => Promise<unknown>;
   retry: (req: AnswerRef) => Promise<unknown>;
+  setBubble?: (req: AnswerRef & { answer: string }) => Promise<unknown>;
 }
 
 export const PAPER_WRITTEN_CALLABLES = {
@@ -139,6 +140,7 @@ export const PAPER_WRITTEN_CALLABLES = {
   applyNewerScan: 'applyPaperNewerScanV1',
   transcribeBlank: 'transcribePaperBlankV1',
   retry: 'retryPaperTranscriptionV1',
+  setBubble: 'setPaperBubbleAnswerV1',
 } as const;
 
 /** `updatePaperTranscriptV1` refuses until the teacher confirms dropping highlights. */

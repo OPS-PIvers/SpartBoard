@@ -21290,6 +21290,50 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "quiz-grading.paper-bubble",
+    "label": "Bubble letter buttons for a paper answer in the Quiz grader, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.paper-scan-panel",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-grading.paper-bubble-blank",
+    "label": "Blank for a paper answer in the Quiz grader, by item",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.paper-scan-panel",
+        "kind": "modal",
+        "path": [
+          "library-shell.tab:quiz#archive",
+          "library-shell.archive-primary-action:quiz#row-1",
+          "quiz-grading.open:quiz"
+        ],
+        "needs": [
+          "student-data",
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "quiz-grading.rail-expand",
     "label": "Expand student list in the Quiz grader",
     "scope": "widget type",
@@ -21660,60 +21704,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-grading.full-credit",
-    "label": "Full credit in the Quiz grader",
-    "scope": "widget type",
-    "panel": true,
-    "persists": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.grader",
-        "kind": "modal",
-        "path": [
-          "library-shell.tab:quiz#archive",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-grading.open:quiz"
-        ],
-        "needs": [
-          "student-data",
-          "library-item",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
     "id": "quiz-grading.clear-paper-override",
     "label": "Clear override of a paper score in the Quiz grader",
-    "scope": "widget type",
-    "panel": true,
-    "persists": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.grader",
-        "kind": "modal",
-        "path": [
-          "library-shell.tab:quiz#archive",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-grading.open:quiz"
-        ],
-        "needs": [
-          "student-data",
-          "library-item",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-grading.no-credit",
-    "label": "No credit in the Quiz grader",
     "scope": "widget type",
     "panel": true,
     "persists": true,

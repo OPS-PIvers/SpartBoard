@@ -464,6 +464,7 @@ export const ClassroomAddonTeacherReview: React.FC<TeacherReviewProps> = ({
       applyNewerScan: call(PAPER_WRITTEN_CALLABLES.applyNewerScan),
       transcribeBlank: call(PAPER_WRITTEN_CALLABLES.transcribeBlank),
       retry: call(PAPER_WRITTEN_CALLABLES.retry),
+      setBubble: call(PAPER_WRITTEN_CALLABLES.setBubble),
     };
   }, []);
   const connectDrive = useCallback(async () => {
