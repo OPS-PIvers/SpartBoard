@@ -1705,7 +1705,14 @@ async function importSeat(
               ? existing.joinedAt
               : ctx.now,
           submittedAt: ctx.now,
-          ...(heldRun ? { supportRun: heldRun } : {}),
+          ...(heldRun
+            ? {
+                supportRun: {
+                  ...heldRun,
+                  pausedAt: admin.firestore.FieldValue.delete(),
+                },
+              }
+            : {}),
           status: 'completed',
           score: null,
           answers,

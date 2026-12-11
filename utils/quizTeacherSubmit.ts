@@ -73,7 +73,10 @@ export function buildTeacherSubmitUpdate(
   const heldAt = response.supportRun?.pausedAt;
   if (typeof heldAt === 'number') {
     update.supportRun = {
-      extraMs: (response.supportRun?.extraMs ?? 0) + Math.max(0, now - heldAt),
+      extraMs:
+        (typeof response.supportRun?.extraMs === 'number'
+          ? response.supportRun.extraMs
+          : 0) + Math.max(0, now - heldAt),
     };
   }
   if (finalAnswers.length > 0) {

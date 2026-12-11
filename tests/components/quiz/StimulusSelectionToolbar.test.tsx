@@ -150,6 +150,25 @@ describe('StimulusSelectionToolbar highlights', () => {
     ]);
   });
 
+  it('repositions an open note panel after a scroll frame', async () => {
+    render(<Live onApi={() => undefined} />);
+    await selectPassage();
+    fireEvent.click(screen.getByRole('button', { name: 'Blue highlight' }));
+    await flush();
+    const panelStyle = () =>
+      screen
+        .getByRole('textbox', { name: 'Note' })
+        .closest<HTMLElement>('[style]')
+        ?.getAttribute('style');
+    const before = panelStyle();
+    Range.prototype.getBoundingClientRect = () =>
+      ({ ...rect, top: 300, bottom: 320 }) as DOMRect;
+    fireEvent.scroll(window);
+    await flush();
+    expect(before).toBeTruthy();
+    expect(panelStyle()).not.toEqual(before);
+  });
+
   it('opens a new highlight with an empty note box', async () => {
     render(<Live onApi={() => undefined} />);
     await selectPassage();

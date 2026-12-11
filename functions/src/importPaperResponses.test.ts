@@ -42,6 +42,25 @@ import {
 type Doc = Record<string, unknown>;
 type Db = Parameters<typeof handleImportPaperResponses>[0];
 
+const isMap = (v: unknown): v is Doc =>
+  !!v && typeof v === 'object' && !Array.isArray(v);
+const hasDelete = (v: Doc): boolean =>
+  Object.values(v).some(
+    (x) => x === 'DELETE_FIELD' || (isMap(x) && hasDelete(x))
+  );
+
+// Shallow set-with-merge, except a map holding a deleted field merges key by key.
+function mergeDoc(base: Doc | undefined, patch: Doc): Doc {
+  const out: Doc = { ...base };
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === 'DELETE_FIELD') delete out[k];
+    else
+      out[k] =
+        isMap(v) && isMap(out[k]) && hasDelete(v) ? mergeDoc(out[k], v) : v;
+  }
+  return out;
+}
+
 function makeDb(docs: Record<string, Doc>) {
   const committed: string[][] = [];
   const apply = (
@@ -52,13 +71,7 @@ function makeDb(docs: Record<string, Doc>) {
         throw new Error(`already exists: ${s.path}`);
     }
     for (const s of staged) {
-      docs[s.path] = s.merge
-        ? Object.fromEntries(
-            Object.entries({ ...docs[s.path], ...s.data }).filter(
-              ([, v]) => v !== 'DELETE_FIELD'
-            )
-          )
-        : s.data;
+      docs[s.path] = s.merge ? mergeDoc(docs[s.path], s.data) : s.data;
     }
     committed.push(staged.map((s) => s.path));
   };
@@ -242,6 +255,19 @@ const call = (
 };
 
 describe('handleImportPaperResponses', () => {
+  it('ends a held one-student pause and keeps the held time in extraMs', async () => {
+    const docs = baseDocs();
+    docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`] = {
+      studentUid: 'pin-period_1-01',
+      paperBatchId: BATCH,
+      supportRun: { extraMs: 1000, pausedAt: NOW - 5000 },
+    };
+    await call(docs, [sheet(1)]);
+    expect(
+      docs[`quiz_sessions/${ASSIGNMENT}/responses/pin-period_1-01`].supportRun
+    ).toEqual({ extraMs: 6000 });
+  });
+
   it('keys an unindexed student by pin and period, as an anonymous joiner would be', async () => {
     const { result, docs } = await call(baseDocs(), [sheet(1)]);
     expect(result).toEqual({ written: [1], collisions: [] });
