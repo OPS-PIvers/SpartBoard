@@ -675,6 +675,29 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const picker = editing ? controlled?.picker : undefined;
   // With a picker the title field is the rubric menu; typing happens after Rename or on a blank title.
   const titleTyping = !!picker && (renaming || !shown.title.trim());
+  // One title box: inside the picker field it renames, without a picker it is the plain field.
+  const titleInput = (
+    <input
+      autoFocus={!!picker && renaming}
+      onFocus={picker ? () => setRenaming(true) : undefined}
+      onBlur={picker ? () => setRenaming(false) : undefined}
+      onKeyDown={(e) => {
+        if (picker && e.key === 'Enter') e.currentTarget.blur();
+      }}
+      value={shown.title}
+      onChange={(e) =>
+        setDraft((d) => (d ? { ...d, title: e.target.value } : d))
+      }
+      placeholder="Rubric title"
+      aria-label="Rubric title"
+      {...tourFieldAttr('quiz-grading.rubric-table-field', 'quiz', 'title')}
+      className={
+        picker
+          ? 'min-w-0 flex-1 rounded-l-md bg-transparent px-2 py-1.5 text-base font-bold text-slate-900 placeholder:text-slate-400 focus:outline-hidden'
+          : `${fieldBase} py-1.5 text-base font-bold focus:ring-white/70`
+      }
+    />
+  );
   const pickerAnchors = {
     triggerAnchor: tourTypeAttr('quiz-rubric.builder-library', 'quiz'),
     itemAnchor: (path: string) =>
@@ -708,26 +731,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
             >
               {titleTyping ? (
                 <>
-                  <input
-                    autoFocus={renaming}
-                    onFocus={() => setRenaming(true)}
-                    onBlur={() => setRenaming(false)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') e.currentTarget.blur();
-                    }}
-                    value={shown.title}
-                    onChange={(e) =>
-                      setDraft((d) => (d ? { ...d, title: e.target.value } : d))
-                    }
-                    placeholder="Rubric title"
-                    aria-label="Rubric title"
-                    {...tourFieldAttr(
-                      'quiz-grading.rubric-table-field',
-                      'quiz',
-                      'title'
-                    )}
-                    className="min-w-0 flex-1 rounded-l-md bg-transparent px-2 py-1.5 text-base font-bold text-slate-900 placeholder:text-slate-400 focus:outline-hidden"
-                  />
+                  {titleInput}
                   <OverflowMenu
                     items={picker}
                     ariaLabel="Select a rubric"
@@ -787,20 +791,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
               )}
             </div>
           ) : editing ? (
-            <input
-              value={shown.title}
-              onChange={(e) =>
-                setDraft((d) => (d ? { ...d, title: e.target.value } : d))
-              }
-              placeholder="Rubric title"
-              aria-label="Rubric title"
-              {...tourFieldAttr(
-                'quiz-grading.rubric-table-field',
-                'quiz',
-                'title'
-              )}
-              className={`${fieldBase} py-1.5 text-base font-bold focus:ring-white/70`}
-            />
+            titleInput
           ) : (
             <h3 className="min-w-0 break-words text-lg font-bold text-white">
               {shown.title}
