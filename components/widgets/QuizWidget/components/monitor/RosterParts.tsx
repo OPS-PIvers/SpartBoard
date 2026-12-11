@@ -188,7 +188,7 @@ export const RosterRowMenu: React.FC<{
   ariaLabel: string;
   triggerAnchor: TourAnchorAttrs;
   items: RosterMenuItem[];
-  /** Support staff's last step, under the actions; never alone, so the menu itself reveals nothing. */
+  /** The last teacher or Support staff step, under the actions; never alone, so the menu reveals nothing. */
   supportMark?: SupportRunMark | null;
 }> = ({ ariaLabel, triggerAnchor, items, supportMark }) => (
   <OverflowMenu

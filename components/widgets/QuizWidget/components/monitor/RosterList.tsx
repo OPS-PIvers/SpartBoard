@@ -593,7 +593,7 @@ export const RosterList: React.FC<RosterListProps> = ({
             {r.status !== 'completed' && deadline != null && (
               <RosterTimeLeft deadline={deadline} />
             )}
-            {isStudentPaused(r) && r.supportAction?.action !== 'pause' && (
+            {isStudentPaused(r) && (
               <span
                 className="font-sans font-semibold text-brand-blue-dark"
                 style={{
