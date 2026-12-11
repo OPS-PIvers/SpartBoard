@@ -4126,7 +4126,8 @@
         "blankLabel": "Question {{label}}: blank",
         "blank": "Blank",
         "saving": "Saving",
-        "failed": "This answer could not save. Try again."
+        "failed": "This answer could not save. Try again.",
+        "hint": "Select a bubble to change the student's answer."
       },
       "close": "Close",
       "student": "Student",

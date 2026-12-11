@@ -55,6 +55,7 @@ export const PaperBubbleFix: React.FC<{
         {tb('heading')}
       </SectionLabel>
       <div className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3">
+        <p className="text-xs text-slate-500">{tb('hint')}</p>
         {edit.rows.map((row, r) => {
           const blank = (bubbles[r] ?? []).length === 0;
           const keyBlank = (key[r] ?? []).length === 0;
