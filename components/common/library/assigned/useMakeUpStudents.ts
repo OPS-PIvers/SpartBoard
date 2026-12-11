@@ -47,7 +47,7 @@ export function useMakeUpStudents(
     orgId,
     students ? target?.targetStudents : undefined
   );
-  const { statusByUid, totalQuestions, loading } = useAssignmentRosterStatus(
+  const { statusByUid, loading } = useAssignmentRosterStatus(
     target?.kind ?? null,
     target?.sessionId ?? null
   );
@@ -72,8 +72,6 @@ export function useMakeUpStudents(
           )
         : [],
       matchedRosters: students ? [] : [roster],
-      overridesBySourcedId: undefined,
-      totalQuestions,
       pseudonyms,
       statusByUid,
       excludedTargets: target.excludedTargets,
@@ -117,7 +115,6 @@ export function useMakeUpStudents(
     loading,
     pseudonyms,
     statusByUid,
-    totalQuestions,
     t,
   ]);
 }

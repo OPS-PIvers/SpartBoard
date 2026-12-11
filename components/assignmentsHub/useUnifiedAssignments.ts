@@ -54,7 +54,7 @@ export interface UnifiedAssignmentRow {
   targetStudents?: StudentTargetRef[];
   /** Students skipped at assign time, so re-opening the editor shows the skip. */
   excludedTargets?: StudentTargetRef[];
-  /** Teacher's own per-student overrides, keyed by `studentTargetRefKey` (D2 "modified" marker). */
+  /** Teacher's own per-student overrides, keyed by `studentTargetRefKey`. */
   overridesBySourcedId?: Record<string, StudentOverride>;
   /** Individually-targeted refs removed via the hub (M17 §5 D3) — kept so a
    *  removed-but-submitted student's row still renders, marked "removed". */

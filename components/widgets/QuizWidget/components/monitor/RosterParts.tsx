@@ -398,7 +398,7 @@ const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {
   minute: '2-digit',
 });
 
-/** "Reopened by Kim Lee": the last thing Support staff did for this student (C10). */
+/** "Reopened by Kim Lee" for the caseload view only; never on a monitor row students may see. */
 export const RosterSupportChip: React.FC<{
   mark: SupportRunMark | null | undefined;
 }> = ({ mark }) => {

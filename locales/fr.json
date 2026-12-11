@@ -2174,8 +2174,6 @@
       "manualStatus": "PIN/manuel — pas de statut SSO",
       "manualCount": "{{count}} manuel",
       "unresolvedStudent": "Élève",
-      "modified": "modifié",
-      "modifiedWithCount": "modifié ({{selected}} sur {{total}} questions)",
       "removedStatus": "Retiré — travail conservé",
       "edit": "Modifier",
       "closeNow": "Fermer maintenant",

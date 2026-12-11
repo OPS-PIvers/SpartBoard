@@ -49,7 +49,6 @@ import {
 } from './rosterStyles';
 import {
   RosterIdleChip,
-  RosterSupportChip,
   RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
@@ -604,7 +603,6 @@ export const RosterList: React.FC<RosterListProps> = ({
                 Paused
               </span>
             )}
-            <RosterSupportChip mark={r.supportAction} />
             {r.paperBatchId && paperBatchIds?.has(r.paperBatchId) && (
               <span
                 className="inline-flex items-center text-brand-gray-primary font-sans"
