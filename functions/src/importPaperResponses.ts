@@ -67,6 +67,7 @@ import {
   readPaperHandwritingQuota,
   splitPagesByQuota,
 } from './paperHandwritingQuota';
+import { finalizedSupportRun } from './quizFinalize';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertPointerKeyUnclaimed } from './studentAssignmentTargets';
 
@@ -1680,6 +1681,7 @@ async function importSeat(
     Object.keys(paperGrades).length > 0
       ? { grading: { ...grading, ...paperGrades } }
       : {};
+  const heldRun = finalizedSupportRun(existing?.supportRun, ctx.now);
   tx.set(
     ctx.ref,
     ctx.hybrid
@@ -1703,6 +1705,14 @@ async function importSeat(
               ? existing.joinedAt
               : ctx.now,
           submittedAt: ctx.now,
+          ...(heldRun
+            ? {
+                supportRun: {
+                  ...heldRun,
+                  pausedAt: admin.firestore.FieldValue.delete(),
+                },
+              }
+            : {}),
           status: 'completed',
           score: null,
           answers,

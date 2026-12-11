@@ -24,6 +24,9 @@ global.ResizeObserver = class ResizeObserver {
   disconnect = vi.fn();
 };
 
+// jsdom 31.1+ ships matchMedia for a fixed 1024px screen; tests stub it per case, as before.
+delete (window as { matchMedia?: unknown }).matchMedia;
+
 // Mock Canvas getContext
 HTMLCanvasElement.prototype.getContext = mockCanvasGetContext();
 // Globally mock useDialog so components using it don't need DialogProvider in tests

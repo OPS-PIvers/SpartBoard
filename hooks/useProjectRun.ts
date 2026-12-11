@@ -20,6 +20,7 @@ import type {
   ProjectStepState,
 } from '@/types';
 import { logError } from '@/utils/logError';
+import { useAuth } from '@/context/useAuth';
 import {
   loadColumnTargets,
   saveColumnTargets,
@@ -70,6 +71,8 @@ export function useProjectRun(
   projectId: string | undefined,
   actorUid: string | undefined
 ): UseProjectRunResult {
+  const { canAccessFeature } = useAuth();
+  const saveStandards = canAccessFeature('analysis');
   const runId = useMemo(
     () => (teacherUid && projectId ? runIdFor(teacherUid, projectId) : null),
     [teacherUid, projectId]
@@ -181,7 +184,7 @@ export function useProjectRun(
       }
       await setDoc(doc(db, RUNS_COLLECTION, id), payload, { merge: true });
       // Standards fill an empty column only, so tags set since in the Gradebook stay.
-      if (project.targets?.length) {
+      if (saveStandards && project.targets?.length) {
         const tags = project.targets;
         void loadColumnTargets(id)
           .then((saved) =>
@@ -195,7 +198,7 @@ export function useProjectRun(
       }
       return next;
     },
-    [run, teacherUid]
+    [run, teacherUid, saveStandards]
   );
 
   const setStepState = useCallback(

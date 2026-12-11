@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { WritingAssignmentDefinition } from '@/types';
 import { WritingEditorModal } from './WritingEditorModal';
+import { editedFields } from '../writingEditedFields';
 
 vi.mock('@/hooks/useRubricAiImport', () => ({
   FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
@@ -93,6 +94,14 @@ const closeEditor = () =>
 
 const saved = (onSave: ReturnType<typeof vi.fn>) =>
   onSave.mock.calls[0][0] as WritingAssignmentDefinition;
+
+describe('editedFields', () => {
+  it('treats an empty targets list as no targets', () => {
+    expect(editedFields(assignment({ targets: [] }))).toBe(
+      editedFields(assignment())
+    );
+  });
+});
 
 describe('WritingEditorModal', () => {
   beforeEach(() => {

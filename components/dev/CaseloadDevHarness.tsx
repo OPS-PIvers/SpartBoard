@@ -392,6 +392,8 @@ const NOW_FIXTURES: (NowFixture & { minutesLeft?: number })[] = [
     timed: false,
   },
   { studentSourcedId: 's7', sessionId: 'va-3', status: 'notStarted' },
+  { studentSourcedId: 's1', sessionId: 'ma-1', status: 'inProgress' },
+  { studentSourcedId: 's1', sessionId: 'fc-1', status: 'notStarted' },
 ];
 
 function nowRows(at: number): CaseloadNowRow[] {

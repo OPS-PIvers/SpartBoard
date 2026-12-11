@@ -77,6 +77,7 @@ import {
   ListTodo,
   UserX,
   Trash2,
+  Merge,
   PauseCircle,
 } from 'lucide-react';
 import type {
@@ -906,6 +907,21 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Rubric total points and scale',
+    group: 'questions',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // The rubric editor's Add scale on a Levels rubric (ADR 0023); needs rubric-score-scaling too.
+  'levels-rubric-scale': {
+    label: 'Scale on Levels rubrics',
+    icon: ClipboardCheck,
+    description:
+      'A Levels rubric can use a scale, like a scoring guide. Teachers also need Rubric total points and scale.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'quiz',
+    modalLabel: 'Scale on Levels rubrics',
     group: 'questions',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
@@ -2070,6 +2086,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Trash2,
     description:
       "Teachers delete one of a student's attempts from the monitor. Deleting the latest attempt brings back the one before it.",
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'merge-assignments': {
+    label: 'Merge assignments',
+    icon: Merge,
+    description:
+      'Teachers select finished assignments of the same quiz on the Assigned tab and merge them into one.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',

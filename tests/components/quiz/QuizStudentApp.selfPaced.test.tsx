@@ -305,25 +305,50 @@ describe('QuizStudentApp — self-paced flow', () => {
     );
   });
 
+  it('jumps to any question from the question list and forward arrow', async () => {
+    const user = userEvent.setup();
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Question 1 of 3/i }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: /Question 3/ })
+    );
+    expect(await screen.findByText(/Color of the sky/i)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Go to the next question' })
+    ).toBeDisabled();
+
+    await user.click(
+      screen.getByRole('button', { name: /Previous question/i })
+    );
+    expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: 'Go to the next question' })
+    );
+    expect(await screen.findByText(/Color of the sky/i)).toBeInTheDocument();
+    expect(mockSubmitAnswer).not.toHaveBeenCalled();
+  });
+
   it('shows a back button when self-paced and not on the first question', async () => {
     const user = userEvent.setup();
     render(<QuizStudentApp />);
 
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
-    // No back button on Q1.
+    // Back is disabled on Q1.
     expect(
-      screen.queryByRole('button', { name: /Previous question/i })
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: /Previous question/i })
+    ).toBeDisabled();
 
     // Advance to Q2.
     await user.click(screen.getByRole('button', { name: '4' }));
     await user.click(screen.getByRole('button', { name: /^NEXT/i }));
     expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
 
-    // Back button now visible.
+    // Back button now works.
     expect(
       screen.getByRole('button', { name: /Previous question/i })
-    ).toBeInTheDocument();
+    ).toBeEnabled();
   });
 
   it('hydrates the saved MC answer when the student navigates back', async () => {
@@ -1148,18 +1173,19 @@ describe('QuizStudentApp — current-answer ref + submit gating', () => {
     }
   });
 
-  it('keeps NEXT disabled until an option is cached, then enables it (gates on the cache, not the saved fallback)', async () => {
+  it('skips an unanswered question on NEXT without saving anything', async () => {
     const user = userEvent.setup();
     render(<QuizStudentApp />);
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
 
-    // Fresh question, nothing selected → no cache entry → the submit
-    // affordance is disabled. It gates on `submittableAnswer` (cache-backed),
-    // never on a Firestore fallback showing through `liveAnswer`.
-    expect(screen.getByRole('button', { name: /^NEXT/i })).toBeDisabled();
-
-    await user.click(screen.getByRole('button', { name: '4' }));
-    expect(screen.getByRole('button', { name: /^NEXT/i })).not.toBeDisabled();
+    // Nothing cached: NEXT moves on and writes no answer for the skipped question.
+    const next = screen.getByRole('button', { name: /^NEXT/i });
+    expect(next).toBeEnabled();
+    await user.click(next);
+    expect(await screen.findByText(/Capital of France/i)).toBeInTheDocument();
+    expect(
+      mockSubmitAnswer.mock.calls.some((c: unknown[]) => c[0] === 'q1')
+    ).toBe(false);
   });
 });
 
@@ -1263,8 +1289,8 @@ describe('QuizStudentApp — cross out choices', () => {
       screen.getByRole('button', { name: /^3\s*\(crossed out\)$/ })
     ).toBeInTheDocument();
     expect(mockSubmitAnswer).not.toHaveBeenCalled();
-    // Crossing out is not an answer, so NEXT stays disabled.
-    expect(screen.getByRole('button', { name: /^NEXT/i })).toBeDisabled();
+    // Crossing out is not an answer.
+    expect(screen.getByRole('button', { name: /^NEXT/i })).toBeEnabled();
 
     unmount();
     render(<QuizStudentApp />);

@@ -20,6 +20,7 @@ export interface QuizFinalizeResponse {
   completedAttempts?: number;
   answers?: unknown;
   servedQuestionIds?: unknown;
+  supportRun?: unknown;
 }
 
 export interface QuizFinalizeSession {
@@ -49,6 +50,23 @@ export function sessionQuestionIds(publicQuestions: unknown): string[] {
         : null
     )
     .filter((id): id is string => !!id);
+}
+
+/** Ends a one-student pause: the held time goes into `extraMs`; null when none is held. */
+export function finalizedSupportRun(
+  run: unknown,
+  now: number
+): { extraMs: number } | null {
+  if (!run || typeof run !== 'object') return null;
+  const { pausedAt, extraMs } = run as {
+    pausedAt?: unknown;
+    extraMs?: unknown;
+  };
+  if (typeof pausedAt !== 'number') return null;
+  return {
+    extraMs:
+      (typeof extraMs === 'number' ? extraMs : 0) + Math.max(0, now - pausedAt),
+  };
 }
 
 /** Promotes drafts, marks unreached questions, clears `unlocked`; null when already turned in. */
@@ -93,6 +111,8 @@ export function buildQuizFinalizeUpdate(
     answers: missing.length > 0 ? [...finalAnswers, ...missing] : finalAnswers,
     unlocked: false,
   };
+  const run = finalizedSupportRun(response.supportRun, now);
+  if (run) update.supportRun = run;
   if (finalAnswers.length > 0) {
     update.completedAttempts = (response.completedAttempts ?? 0) + 1;
   }

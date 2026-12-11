@@ -32,7 +32,6 @@ export function rubricTotalPointsOf(rubric: unknown): number {
 
 function scaleOf(rubric: unknown): number[] | null {
   if (!isRecord(rubric) || !Array.isArray(rubric.scale)) return null;
-  if (!criteriaOf(rubric).some((c) => c.guide)) return null;
   const scale = rubric.scale as unknown[];
   if (scale.length !== rubricMaxOf(rubric) + 1) return null;
   return scale.every(

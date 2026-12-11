@@ -216,6 +216,31 @@ describe('useGlobalPermissionsEditor opt-in', () => {
     });
     expect(setDocMock.mock.calls[0][1]).toMatchObject({ rolloutPercent: 10 });
   });
+
+  it('saves the exclude list lower-cased, trimmed and de-duplicated', async () => {
+    setDocMock.mockReset();
+    setDocMock.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useGlobalPermissionsEditor());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    act(() => {
+      result.current.updatePermission('substitute-sharing', {
+        excludedUsers: [
+          ' Sub@Orono.k12.mn.us',
+          'sub@orono.k12.mn.us',
+          'a@b.org',
+        ],
+      });
+    });
+    await act(async () => {
+      await result.current.savePermission('substitute-sharing', undefined, '');
+    });
+    expect(setDocMock.mock.calls[0][1]).toMatchObject({
+      excludedUsers: ['sub@orono.k12.mn.us', 'a@b.org'],
+    });
+    expect(
+      result.current.permissions.get('substitute-sharing')?.excludedUsers
+    ).toEqual(['sub@orono.k12.mn.us', 'a@b.org']);
+  });
 });
 
 describe('useGlobalPermissionsEditor read source', () => {

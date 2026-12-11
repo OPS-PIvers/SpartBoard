@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { ProjectDefinition, Rubric } from '@/types';
 import { ProjectEditorModal } from './ProjectEditorModal';
+import { targetsKey } from '../projectTargetsKey';
 
 vi.mock('@/hooks/useRubricAiImport', () => ({
   FIXTURE_RUBRIC_AI: { available: false, confirm: () => Promise.resolve(true) },
@@ -108,6 +109,15 @@ const closeEditor = () =>
   fireEvent.click(
     screen.getAllByRole('button', { name: 'Close' }).slice(-1)[0]
   );
+
+describe('targetsKey', () => {
+  it('treats an empty list as no list', () => {
+    expect(targetsKey([])).toBe(targetsKey(undefined));
+    expect(targetsKey([{ id: 'a', kind: 'standard', label: 'A' }])).not.toBe(
+      targetsKey(undefined)
+    );
+  });
+});
 
 describe('ProjectEditorModal', () => {
   beforeEach(() => {

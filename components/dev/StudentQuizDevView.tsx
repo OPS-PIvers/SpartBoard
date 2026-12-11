@@ -57,6 +57,48 @@ const SUPPORTS_OVERRIDE = {
   ],
 };
 
+/** An answer-any-3-of-5 section that opens on a choose all question. */
+const chooseNSession = (): QuizSession => {
+  const base = makeTimedQuizSession('active');
+  const mc = (
+    id: string,
+    text: string
+  ): QuizSession['publicQuestions'][number] => ({
+    id,
+    type: 'MC',
+    text,
+    timeLimit: 0,
+    choices: ['North', 'South', 'East', 'West'],
+  });
+  return {
+    ...base,
+    totalQuestions: 6,
+    publicQuestions: [
+      mc('cn-0', 'Which way does the Mississippi River flow?'),
+      {
+        id: 'cn-1',
+        type: 'MA',
+        text: 'Which of these are prime numbers?',
+        timeLimit: 0,
+        choices: ['2', '9', '11', '15', '17'],
+      },
+      mc('cn-2', 'Which direction does the sun rise?'),
+      mc('cn-3', 'Which direction does a compass needle point?'),
+      mc('cn-4', 'Which way is Canada from Minnesota?'),
+      mc('cn-5', 'Which coast is the Atlantic Ocean on?'),
+    ],
+    sections: [
+      {
+        id: 'sec-choose',
+        title: 'Geography and numbers',
+        directions: 'Read every question first.',
+        chooseCount: 3,
+        questionIds: ['cn-1', 'cn-2', 'cn-3', 'cn-4', 'cn-5'],
+      },
+    ],
+  };
+};
+
 /** The first question carries modified wording. */
 function modifiedSession() {
   const base = makeTimedQuizSession('active');
@@ -469,27 +511,29 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                                   ? makeStopQuizSession('active')
                                   : state === 'sq-passage-tools'
                                     ? makePassageToolsQuizSession()
-                                    : state === 'sq-cross-out'
-                                      ? {
-                                          ...makeTimedQuizSession('active'),
-                                          allowCrossOut: true,
-                                        }
-                                      : state === 'sq-fullscreen'
+                                    : state === 'sq-choose-n'
+                                      ? chooseNSession()
+                                      : state === 'sq-cross-out'
                                         ? {
                                             ...makeTimedQuizSession('active'),
-                                            tabAwayLimitSeconds: 30,
-                                            tabAwayAutoSubmit: true,
+                                            allowCrossOut: true,
                                           }
-                                        : state === 'sq-modified'
-                                          ? modifiedSession()
-                                          : state === 'sq-review-blank'
-                                            ? {
-                                                ...makeTimedQuizSession(
-                                                  'active'
-                                                ),
-                                                reviewStep: true,
-                                              }
-                                            : makeTimedQuizSession('active'),
+                                        : state === 'sq-fullscreen'
+                                          ? {
+                                              ...makeTimedQuizSession('active'),
+                                              tabAwayLimitSeconds: 30,
+                                              tabAwayAutoSubmit: true,
+                                            }
+                                          : state === 'sq-modified'
+                                            ? modifiedSession()
+                                            : state === 'sq-review-blank'
+                                              ? {
+                                                  ...makeTimedQuizSession(
+                                                    'active'
+                                                  ),
+                                                  reviewStep: true,
+                                                }
+                                              : makeTimedQuizSession('active'),
     [state]
   );
   // In the Playground, pressing outside the widget isn't a student leaving the page.

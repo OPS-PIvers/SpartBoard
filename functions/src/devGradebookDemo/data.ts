@@ -383,7 +383,14 @@ export type DemoQuestion = [string, string, string[], string];
 
 export interface DemoAssignment {
   key: string;
-  kind: 'quiz' | 'video-activity' | 'guided-learning';
+  kind:
+    | 'quiz'
+    | 'video-activity'
+    | 'guided-learning'
+    | 'flashcards'
+    | 'mini-app'
+    | 'writing'
+    | 'activity-wall';
   title: string;
   /** Due date in days from today. */
   due: number;
@@ -475,6 +482,32 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT1'],
     steps: 6,
+    questions: [
+      [
+        'Which unit fits the length of a pencil?',
+        'Centimeters',
+        ['Liters', 'Grams', 'Degrees'],
+        'LT1',
+      ],
+      [
+        'One kilometer equals how many meters?',
+        '1,000',
+        ['100', '10', '10,000'],
+        'LT1',
+      ],
+      [
+        'Which tool measures the volume of a liquid?',
+        'Graduated cylinder',
+        ['Balance', 'Ruler', 'Thermometer'],
+        'LT1',
+      ],
+      [
+        'What is the base unit of mass?',
+        'Gram',
+        ['Meter', 'Liter', 'Second'],
+        'LT1',
+      ],
+    ],
   },
   {
     key: 'a03',
@@ -570,6 +603,32 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT3'],
     steps: 8,
+    questions: [
+      [
+        'Which state of matter keeps its own shape?',
+        'Solid',
+        ['Liquid', 'Gas', 'Plasma'],
+        'LT3',
+      ],
+      [
+        'In which state do particles move fastest?',
+        'Gas',
+        ['Solid', 'Liquid', 'Crystal'],
+        'LT3',
+      ],
+      [
+        'Melting turns a solid into a:',
+        'Liquid',
+        ['Gas', 'Solid', 'Plasma'],
+        'LT3',
+      ],
+      [
+        'Which state spreads out to fill its whole container?',
+        'Gas',
+        ['Solid', 'Liquid', 'Ice'],
+        'LT3',
+      ],
+    ],
   },
   {
     key: 'a06',
@@ -704,6 +763,26 @@ export const ASSIGNMENTS: DemoAssignment[] = [
     category: 'practice',
     columnTargets: ['LT5'],
     steps: 7,
+    questions: [
+      [
+        'Elements in the same column share:',
+        'Similar properties',
+        ['The same mass', 'The same color', 'The same name'],
+        'LT5',
+      ],
+      [
+        'What does the atomic number count?',
+        'Protons',
+        ['Neutrons', 'Isotopes', 'Molecules'],
+        'LT5',
+      ],
+      [
+        'Where are most metals on the table?',
+        'Left side',
+        ['Right side', 'Top row only', 'Bottom row only'],
+        'LT5',
+      ],
+    ],
   },
   {
     key: 'a09',
@@ -985,6 +1064,160 @@ export const ASSIGNMENTS: DemoAssignment[] = [
         'LT3',
       ],
     ],
+  },
+  {
+    key: 'a15',
+    kind: 'flashcards',
+    title: 'States of Matter Vocabulary',
+    due: -12,
+    category: 'practice',
+    columnTargets: ['LT3'],
+    // Flashcards: [term, definition, [], target]; wrong choices are the other definitions.
+    questions: [
+      ['Solid', 'Matter with a fixed shape and volume', [], 'LT3'],
+      [
+        'Liquid',
+        'Matter with a fixed volume that takes the shape of its container',
+        [],
+        'LT3',
+      ],
+      ['Gas', 'Matter that fills its whole container', [], 'LT3'],
+      ['Melting', 'A solid changing into a liquid', [], 'LT4'],
+      ['Evaporation', 'A liquid changing into a gas', [], 'LT4'],
+      ['Condensation', 'A gas changing into a liquid', [], 'LT4'],
+      ['Freezing', 'A liquid changing into a solid', [], 'LT4'],
+      ['Particle', 'A tiny piece of matter that is always moving', [], 'LT3'],
+    ],
+  },
+  {
+    key: 'a16',
+    kind: 'flashcards',
+    title: 'Chemical Change Vocabulary',
+    due: 3,
+    category: 'practice',
+    columnTargets: ['LT6'],
+    live: 'active',
+    questions: [
+      ['Chemical change', 'A change that makes a new substance', [], 'LT6'],
+      [
+        'Physical change',
+        'A change in form that makes no new substance',
+        [],
+        'LT6',
+      ],
+      ['Precipitate', 'A solid that forms when two liquids mix', [], 'LT6'],
+      ['Reactant', 'A substance you start with in a reaction', [], 'LT7'],
+      ['Product', 'A substance a reaction makes', [], 'LT7'],
+      ['Conservation of mass', 'Mass stays the same in a reaction', [], 'LT7'],
+    ],
+  },
+  {
+    key: 'a17',
+    kind: 'mini-app',
+    title: 'Density Lab Practice',
+    due: -6,
+    category: 'practice',
+    columnTargets: ['LT2'],
+    questions: [
+      [
+        'A block has a mass of 20 g and a volume of 10 mL. What is its density?',
+        '2 g/mL',
+        ['0.5 g/mL', '30 g/mL', '200 g/mL'],
+        'LT2',
+      ],
+      [
+        'Which object floats in water?',
+        'One with a density below 1 g/mL',
+        [
+          'One with a density above 1 g/mL',
+          'Any heavy object',
+          'Any object made of metal',
+        ],
+        'LT2',
+      ],
+      [
+        'Cutting a block in half changes its density to:',
+        'The same density',
+        ['Half the density', 'Twice the density', 'Zero'],
+        'LT2',
+      ],
+      [
+        'Which tool measures mass?',
+        'Balance',
+        ['Graduated cylinder', 'Ruler', 'Thermometer'],
+        'LT1',
+      ],
+    ],
+  },
+  {
+    key: 'a18',
+    kind: 'mini-app',
+    title: 'Phase Change Sort',
+    due: 2,
+    category: 'practice',
+    columnTargets: ['LT4'],
+    live: 'active',
+    questions: [
+      [
+        'Ice turning into water is:',
+        'Melting',
+        ['Freezing', 'Condensation', 'Evaporation'],
+        'LT4',
+      ],
+      [
+        'Dew forming on grass is:',
+        'Condensation',
+        ['Melting', 'Evaporation', 'Freezing'],
+        'LT4',
+      ],
+      [
+        'When a liquid boils, its particles:',
+        'Gain energy and spread apart',
+        ['Lose energy', 'Stop moving', 'Get smaller'],
+        'LT3',
+      ],
+    ],
+  },
+  {
+    key: 'a19',
+    kind: 'writing',
+    title: 'Lab Report: The Density Mystery',
+    due: -4,
+    category: 'achievement',
+    columnTargets: ['LT2'],
+    freeResponse: {
+      text: 'Write a lab report on how you identified the mystery liquid. Use your density data as evidence.',
+      points: 10,
+      target: 'LT2',
+    },
+  },
+  {
+    key: 'a20',
+    kind: 'writing',
+    title: 'Explain a Phase Change',
+    due: 4,
+    category: 'practice',
+    columnTargets: ['LT4'],
+    live: 'active',
+    freeResponse: {
+      text: 'Pick one phase change you have seen at home. Explain what happens to the particles and the energy.',
+      points: 8,
+      target: 'LT4',
+    },
+  },
+  {
+    key: 'a21',
+    kind: 'activity-wall',
+    title: 'Where Do You See Density?',
+    due: 5,
+    category: 'practice',
+    counts: false,
+    live: 'active',
+    freeResponse: {
+      text: 'Post one place you see density at work outside of school.',
+      points: 1,
+      target: 'LT2',
+    },
   },
 ];
 

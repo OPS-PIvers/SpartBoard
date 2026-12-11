@@ -1,0 +1,120 @@
+/** Back, a question list to jump with, and forward, at the top of a self-paced quiz. */
+
+import React from 'react';
+import { useTranslation } from 'react-i18next';
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Lock,
+} from 'lucide-react';
+import {
+  OverflowMenu,
+  type OverflowMenuItem,
+} from '@/components/common/OverflowMenu';
+import type { ReviewRow } from '@/utils/quizReviewStep';
+import { tourAttr } from '@/config/tourAnchors';
+
+type IconProps = { size?: number; className?: string };
+const AnsweredIcon: React.FC<IconProps> = ({ className, ...p }) => (
+  <CheckCircle2 {...p} className={`${className ?? ''} text-emerald-600`} />
+);
+const OpenIcon: React.FC<IconProps> = ({ className, ...p }) => (
+  <Circle {...p} className={`${className ?? ''} text-amber-500`} />
+);
+const LockedIcon: React.FC<IconProps> = ({ className, ...p }) => (
+  <Lock {...p} className={`${className ?? ''} text-slate-400`} />
+);
+
+const arrowCls =
+  'touch-target-expand inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 shadow-xs transition-colors hover:border-slate-400 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary [-webkit-tap-highlight-color:transparent]';
+
+export const QuizQuestionNav: React.FC<{
+  index: number;
+  total: number;
+  rows: ReviewRow[];
+  /** False for a question in another part, which this one can't reach yet. */
+  canReach: (index: number) => boolean;
+  onJump: (index: number) => void;
+  /** True while Next is saving, so a jump can't race the advance. */
+  disabled?: boolean;
+}> = ({ index, total, rows, canReach, onJump, disabled = false }) => {
+  const { t } = useTranslation();
+  const statusText = (row: ReviewRow) => {
+    const status =
+      row.status === 'answered'
+        ? t('quizReview.answered', 'Answered')
+        : row.status === 'locked'
+          ? t('quizReview.locked', 'Locked')
+          : t('quizReview.unanswered', 'Not answered');
+    return row.marked
+      ? `${status} · ${t('quizReview.markedShort', 'marked for review')}`
+      : status;
+  };
+  const items: OverflowMenuItem[] = rows.map((row) => ({
+    id: row.id,
+    label: t('quizReview.questionN', 'Question {{n}}', { n: row.index + 1 }),
+    description: statusText(row),
+    icon:
+      row.status === 'answered'
+        ? AnsweredIcon
+        : row.status === 'locked'
+          ? LockedIcon
+          : OpenIcon,
+    checked: row.index === index,
+    disabled: disabled || !canReach(row.index),
+    onClick: () => onJump(row.index),
+  }));
+  const positionLabel = t(
+    'quizStudent.nav.questionOf',
+    'Question {{n}} of {{total}}',
+    {
+      n: index + 1,
+      total,
+    }
+  );
+  const canBack = !disabled && index > 0 && canReach(index - 1);
+  const canForward = !disabled && index < total - 1 && canReach(index + 1);
+  return (
+    <div className="flex items-center gap-2">
+      <button
+        {...tourAttr('student.quiz.previous')}
+        type="button"
+        onClick={() => onJump(index - 1)}
+        disabled={!canBack}
+        aria-label={t('quizStudent.nav.previous')}
+        className={arrowCls}
+      >
+        <ChevronLeft className="h-5 w-5" aria-hidden />
+      </button>
+      <OverflowMenu
+        items={items}
+        ariaLabel={positionLabel}
+        placement="bottom-start"
+        triggerAnchor={tourAttr('student.quiz.question-list')}
+        triggerClassName="inline-flex h-11 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3 text-base font-bold text-slate-800 shadow-xs transition-colors hover:border-slate-400 hover:bg-slate-50 [-webkit-tap-highlight-color:transparent]"
+        triggerContent={
+          <>
+            <span className="whitespace-nowrap">{positionLabel}</span>
+            <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+          </>
+        }
+      />
+      <button
+        {...tourAttr('student.quiz.forward')}
+        type="button"
+        onClick={() => onJump(index + 1)}
+        disabled={!canForward}
+        aria-label={t(
+          'quizStudent.nav.nextQuestionLabel',
+          'Go to the next question'
+        )}
+        className={arrowCls}
+      >
+        <ChevronRight className="h-5 w-5" aria-hidden />
+      </button>
+    </div>
+  );
+};

@@ -222,7 +222,7 @@ describe('QuizStudentApp — written answers on paper', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByText(/to go\./)).toBeNull();
-    const next = screen.getByRole('button', { name: /NEXT/i });
+    const next = screen.getByRole('button', { name: /^NEXT/i });
     expect(next).toBeEnabled();
     fireEvent.click(next);
     expect(await screen.findByText(/Second question/i)).toBeInTheDocument();
