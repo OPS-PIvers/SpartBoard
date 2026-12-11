@@ -167,12 +167,13 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
     const cached = sessionStorage.getItem(
       RESOLVED_ORG_CACHE_PREFIX + emailLower
     );
-    // A token still carrying the deactivation claim skips the cache so the resolver can report a cleared claim.
+    // A token still carrying a lockout claim skips the cache so the resolver can report a cleared claim.
     const claims = cached
       ? (await auth.currentUser?.getIdTokenResult().catch(() => undefined))
           ?.claims
       : undefined;
-    if (cached && claims?.deactivated !== true) return { orgId: cached };
+    if (cached && claims?.deactivated !== true && claims?.unlicensed !== true)
+      return { orgId: cached };
   } catch {
     // sessionStorage unavailable (private mode / SSR) — fall through to the call.
   }
@@ -184,11 +185,12 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
       enrollFailed?: true;
       rosterStudent?: true;
       claimCleared?: true;
+      unlicensed?: true;
     }
   >(functions, 'resolveOrgForUser');
   const { data } = await callable({});
-  // A cleared deactivation claim is still on the current ID token until it is refreshed.
-  if (data?.claimCleared) {
+  // A cleared or new lockout claim is not on the current ID token until it is refreshed.
+  if (data?.claimCleared || data?.unlicensed) {
     await auth.currentUser?.getIdToken(true).catch(() => undefined);
   }
   const orgId = data?.orgId ?? null;

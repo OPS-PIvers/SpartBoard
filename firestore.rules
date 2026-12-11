@@ -633,13 +633,14 @@ service cloud.firestore {
     // order as the inline form it replaces, so the cheap checks still short-circuit
     // before notDeactivated()'s get(). ownsUserTeacher also denies studentRole
     // tokens, which never own teacher-namespace docs.
+    // An `unlicensed` claim (signInLicense.ts) keeps a district with no license out of its own user docs.
     // shorthands: off (written out for compile time)
     function ownsUser(userId) {
-      return request.auth != null && authUid() == userId && notDeactivated();
+      return request.auth != null && authUid() == userId && request.auth.token.get('unlicensed', false) != true && notDeactivated();
     }
     function ownsUserTeacher(userId) {
       return request.auth != null && authUid() == userId &&
-             !(request.auth != null && request.auth.token.get('studentRole', false) == true) && notDeactivated();
+             !(request.auth != null && request.auth.token.get('studentRole', false) == true) && request.auth.token.get('unlicensed', false) != true && notDeactivated();
     }
     // shorthands: on
 

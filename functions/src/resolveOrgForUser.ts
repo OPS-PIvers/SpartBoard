@@ -72,6 +72,11 @@ import {
 } from './memberDeactivationClaim';
 import { safeErr } from './safeLog';
 import { syncOrgIdClaim } from './orgIdClaim';
+import {
+  enforceSignInLicense,
+  isLicensedOrgStatus,
+  readAllowlistEnforced,
+} from './signInLicense';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -86,6 +91,8 @@ export interface ResolveOrgForUserResponse {
   rosterStudent?: true;
   /** Set when a stale deactivation claim was lifted, so the client refreshes its ID token. */
   claimCleared?: true;
+  /** Set when the caller's district has no license (signInLicense.ts); orgId is then null. */
+  unlicensed?: true;
 }
 
 /** True when the caller's token carried a deactivation claim that the account no longer has. */
@@ -269,6 +276,13 @@ async function autoEnrollMember(
   // Per-org opt-out: only read the org doc on the rare doc-missing path.
   const orgSnap = await db.doc(`organizations/${orgId}`).get();
   if (orgSnap.get('autoEnrollDomainUsers') === false) return;
+  // An unlicensed district never gets new member docs once the allowlist is on.
+  if (
+    orgId !== OPERATOR_ORG_ID &&
+    !isLicensedOrgStatus(orgSnap.get('status')) &&
+    (await readAllowlistEnforced(db))
+  )
+    return;
   if (await isStudentDomain(db, orgId, domainWithAt)) return;
   // A student must never get a member doc; a ClassLink failure throws, so the next load retries.
   const rosterRole = await lookupRosterRole(db, orgId, email, {
@@ -408,9 +422,31 @@ export const resolveOrgForUser = onCall(
       read: true,
       allowDeactivated: true,
     });
-    const result = await resolveForCaller(request, viewAs);
+    let result = await resolveForCaller(request, viewAs);
     // View as never changes the target's account; a claim failure never fails resolution.
     if (!viewAs && request.auth) {
+      try {
+        const license = await enforceSignInLicense(
+          admin.firestore(),
+          admin.auth(),
+          request.auth.uid,
+          request.auth.token,
+          result.orgId
+        );
+        if (license.refused)
+          result = {
+            orgId: null,
+            unlicensed: true,
+            ...(result.claimCleared ? { claimCleared: true as const } : {}),
+          };
+        else if (license.claimCleared)
+          result = { ...result, claimCleared: true };
+      } catch (err) {
+        console.error(
+          '[resolveOrgForUser] sign-in license check failed:',
+          safeErr(err)
+        );
+      }
       try {
         await syncOrgIdClaim(
           admin.auth(),
