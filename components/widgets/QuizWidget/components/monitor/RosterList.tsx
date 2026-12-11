@@ -331,6 +331,7 @@ const RowMenu: React.FC<{
         `row-${tourRow}`
       )}
       items={items}
+      supportMark={r.supportAction}
     />
   );
 };

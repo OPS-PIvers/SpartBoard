@@ -188,9 +188,16 @@ export const RosterRowMenu: React.FC<{
   ariaLabel: string;
   triggerAnchor: TourAnchorAttrs;
   items: RosterMenuItem[];
-}> = ({ ariaLabel, triggerAnchor, items }) => (
+  /** Support staff's last step, under the actions; never alone, so the menu itself reveals nothing. */
+  supportMark?: SupportRunMark | null;
+}> = ({ ariaLabel, triggerAnchor, items, supportMark }) => (
   <OverflowMenu
     items={items.map(toOverflowItem)}
+    footer={
+      supportMark && SUPPORT_ACTION_WORDS[supportMark.action] ? (
+        <RosterSupportNote mark={supportMark} />
+      ) : undefined
+    }
     ariaLabel={ariaLabel}
     triggerIcon={MoreVertical}
     triggerAnchor={triggerAnchor}
@@ -397,6 +404,16 @@ const SUPPORT_MARK_WHEN = new Intl.DateTimeFormat(undefined, {
   hour: 'numeric',
   minute: '2-digit',
 });
+
+/** "Reopened by Kim Lee" in a row menu: students may see a row, so never on the row itself. */
+const RosterSupportNote: React.FC<{ mark: SupportRunMark }> = ({ mark }) => (
+  <div className="mt-1 border-t border-slate-100 px-3 pb-1 pt-2 text-xs">
+    <p className="font-medium text-slate-700">
+      {SUPPORT_ACTION_WORDS[mark.action]} by {mark.byName || 'Support staff'}
+    </p>
+    <p className="text-slate-500">{SUPPORT_MARK_WHEN.format(mark.at)}</p>
+  </div>
+);
 
 /** "Reopened by Kim Lee" for the caseload view only; never on a monitor row students may see. */
 export const RosterSupportChip: React.FC<{
