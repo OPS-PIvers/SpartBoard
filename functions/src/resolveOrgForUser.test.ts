@@ -561,6 +561,42 @@ describe('resolveOrgForUser auto-enrollment', () => {
     expect(docCreateMock).not.toHaveBeenCalled();
   });
 
+  it('stamps the orgId claim on sign-in, keeping other claims', async () => {
+    scriptDocs({ memberExists: true });
+    authMock.getUser
+      .mockReset()
+      .mockResolvedValue({ uid: 'uid-1', customClaims: { keep: 1 } });
+    authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
+    const res = await handler({ auth: verifiedAuth, data: {} });
+    expect(res).toEqual({ orgId: 'orono' });
+    expect(authMock.setCustomUserClaims).toHaveBeenCalledWith('uid-1', {
+      keep: 1,
+      orgId: 'orono',
+    });
+  });
+
+  it('never stamps the orgId claim from a View as tab', async () => {
+    scriptDocs({ memberExists: true });
+    authMock.getUser.mockReset().mockResolvedValue({ uid: 'uid-1' });
+    authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
+    const viewAs = { by: 'boss@x', sid: 's1', ro: true, adminTarget: false };
+    await handler({
+      auth: {
+        ...verifiedAuth,
+        token: { ...verifiedAuth.token, viewAs: { ...viewAs, exp: 9e15 } },
+      },
+      data: {},
+    });
+    expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it('still resolves when the orgId claim write fails', async () => {
+    scriptDocs({ memberExists: true });
+    authMock.getUser.mockReset().mockRejectedValue(new Error('auth down'));
+    const res = await handler({ auth: verifiedAuth, data: {} });
+    expect(res).toEqual({ orgId: 'orono' });
+  });
+
   it('never touches an existing member doc', async () => {
     scriptDocs({ memberExists: true });
     const res = await handler({ auth: verifiedAuth, data: {} });
@@ -671,7 +707,7 @@ describe('resolveOrgForUser auto-enrollment', () => {
     await handler({
       auth: {
         ...verifiedAuth,
-        token: { ...verifiedAuth.token, deactivated: true },
+        token: { ...verifiedAuth.token, deactivated: true, orgId: 'orono' },
       },
       data: {},
     });
