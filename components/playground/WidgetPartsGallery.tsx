@@ -202,6 +202,8 @@ export const WidgetPartsGallery: React.FC<{
           className="pointer-events-none fixed left-[-20000px] top-0 opacity-0"
         >
           <WorkingWidgetFrame
+            // A new widget gets a new page, so the last one is never read for it.
+            key={key}
             ref={iframeRef}
             widgetType={widget.widgetType}
             fixture={widget.fixture}

@@ -229,8 +229,16 @@ const readParts = new Map<string, WidgetPart[]>();
 export const cachedWidgetParts = (key: string): WidgetPart[] | undefined =>
   readParts.get(key);
 
+// Only the last few widgets are kept; their pictures can be large.
+const MAX_READ = 6;
+
 export const rememberWidgetParts = (key: string, parts: WidgetPart[]): void => {
+  readParts.delete(key);
   readParts.set(key, parts);
+  for (const old of readParts.keys()) {
+    if (readParts.size <= MAX_READ) break;
+    readParts.delete(old);
+  }
 };
 
 /** A part dropped from the gallery, found by its id. */
