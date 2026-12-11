@@ -199,14 +199,15 @@ describe('global pause (every session)', () => {
   });
 
   it('refuses finishing while paused', async () => {
-    await assertFails(
-      updateDoc(resp(), {
-        status: 'completed',
-        submittedAt: 5,
-        completedAttempts: increment(1),
-      })
-    );
+    const finish = () => ({
+      status: 'completed',
+      submittedAt: Date.now(),
+      completedAttempts: increment(1),
+    });
+    await assertFails(updateDoc(resp(), finish()));
     await assertFails(updateDoc(resp(), { status: 'completed' }));
+    await seedSession(S, { status: 'active' });
+    await assertSucceeds(updateDoc(resp(), finish()));
   });
 
   it('still takes tab, hand and period writes while paused', async () => {
@@ -241,14 +242,15 @@ describe('global pause (every session)', () => {
   });
 
   it('refuses finishing even inside the pause grace', async () => {
+    const finish = () => ({
+      status: 'completed',
+      submittedAt: Date.now(),
+      completedAttempts: increment(1),
+    });
     await seedSession(S, { status: 'paused', pausedAt: Date.now() - 2_000 });
-    await assertFails(
-      updateDoc(resp(), {
-        status: 'completed',
-        submittedAt: 5,
-        completedAttempts: increment(1),
-      })
-    );
+    await assertFails(updateDoc(resp(), finish()));
+    await seedSession(S, { status: 'active' });
+    await assertSucceeds(updateDoc(resp(), finish()));
   });
 
   it('takes answer writes once active again', async () => {

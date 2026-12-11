@@ -7,7 +7,11 @@ const NOW = 1_700_000_000_000;
 
 type Row = Pick<
   QuizResponse,
-  'status' | 'answers' | 'completedAttempts' | 'servedQuestionIds'
+  | 'status'
+  | 'answers'
+  | 'completedAttempts'
+  | 'servedQuestionIds'
+  | 'supportRun'
 >;
 
 const cases: [string, Row][] = [
@@ -31,10 +35,36 @@ const cases: [string, Row][] = [
       answers: [{ questionId: 'q2', answer: 'b', answeredAt: 2 }],
     },
   ],
+  [
+    'one-student pause with added time',
+    {
+      status: 'in-progress',
+      answers: [],
+      supportRun: { extraMs: 60_000, pausedAt: 5 },
+    },
+  ],
+  [
+    'one-student pause alone',
+    { status: 'in-progress', answers: [], supportRun: { pausedAt: 5 } },
+  ],
   ['already completed', { status: 'completed', answers: [] }],
 ];
 
 describe('quiz finalize: client and server agree', () => {
+  it('clears a one-student pause and keeps added time', () => {
+    const session = { questionIds: ['q1'], completenessModel: 0 };
+    const update = buildQuizFinalizeUpdate(
+      {
+        status: 'in-progress',
+        answers: [],
+        supportRun: { extraMs: 60_000, pausedAt: 5 },
+      },
+      session,
+      NOW
+    );
+    expect(update?.supportRun).toEqual({ extraMs: 60_000 });
+  });
+
   for (const completenessModel of [0, 1]) {
     const session = { questionIds: ['q1', 'q2', 'q3'], completenessModel };
     for (const [name, response] of cases) {

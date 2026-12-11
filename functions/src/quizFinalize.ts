@@ -20,6 +20,7 @@ export interface QuizFinalizeResponse {
   completedAttempts?: number;
   answers?: unknown;
   servedQuestionIds?: unknown;
+  supportRun?: unknown;
 }
 
 export interface QuizFinalizeSession {
@@ -93,6 +94,13 @@ export function buildQuizFinalizeUpdate(
     answers: missing.length > 0 ? [...finalAnswers, ...missing] : finalAnswers,
     unlocked: false,
   };
+  const run = response.supportRun as
+    { pausedAt?: unknown; extraMs?: unknown } | null | undefined;
+  // A one-student pause ends with the attempt; added time stays.
+  if (run && typeof run.pausedAt === 'number') {
+    update.supportRun =
+      typeof run.extraMs === 'number' ? { extraMs: run.extraMs } : {};
+  }
   if (finalAnswers.length > 0) {
     update.completedAttempts = (response.completedAttempts ?? 0) + 1;
   }
