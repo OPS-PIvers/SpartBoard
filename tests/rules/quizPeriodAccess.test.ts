@@ -588,14 +588,15 @@ describe('answer writes on a per-period session', () => {
   });
 
   it('refuses finishing while closed', async () => {
+    const finish = () => ({
+      status: 'completed',
+      submittedAt: Date.now(),
+      completedAttempts: increment(1),
+    });
     await withPeriod({ state: 'closed' });
-    await assertFails(
-      updateDoc(resp(), {
-        status: 'completed',
-        submittedAt: 5,
-        completedAttempts: increment(1),
-      })
-    );
+    await assertFails(updateDoc(resp(), finish()));
+    await withPeriod({ state: 'open' });
+    await assertSucceeds(updateDoc(resp(), finish()));
   });
 
   it('honours an unexpired Let in now pass, and only that', async () => {

@@ -51,7 +51,7 @@ const cases: [string, Row][] = [
 ];
 
 describe('quiz finalize: client and server agree', () => {
-  it('clears a one-student pause and keeps added time', () => {
+  it('ends a one-student pause and adds the held time to extraMs', () => {
     const session = { questionIds: ['q1'], completenessModel: 0 };
     const update = buildQuizFinalizeUpdate(
       {
@@ -62,7 +62,7 @@ describe('quiz finalize: client and server agree', () => {
       session,
       NOW
     );
-    expect(update?.supportRun).toEqual({ extraMs: 60_000 });
+    expect(update?.supportRun).toEqual({ extraMs: 60_000 + (NOW - 5) });
   });
 
   for (const completenessModel of [0, 1]) {
