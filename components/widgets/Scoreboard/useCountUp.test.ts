@@ -5,7 +5,6 @@ import { useCountUp } from './useCountUp';
 describe('useCountUp', () => {
   let now = 0;
   let queue: FrameRequestCallback[] = [];
-  let reducedMotion = false;
   const flush = (ms: number) => {
     now += ms;
     const run = queue;
@@ -16,13 +15,6 @@ describe('useCountUp', () => {
   beforeEach(() => {
     now = 0;
     queue = [];
-    reducedMotion = false;
-    // The hook caches its MediaQueryList, so the stub reads the flag live like the real one.
-    vi.stubGlobal('matchMedia', () => ({
-      get matches() {
-        return reducedMotion;
-      },
-    }));
     vi.spyOn(performance, 'now').mockImplementation(() => now);
     vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
       queue.push(cb);
@@ -51,7 +43,7 @@ describe('useCountUp', () => {
   });
 
   it('shows the new number at once with reduced motion', () => {
-    reducedMotion = true;
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
     const reduced = renderHook(({ v }) => useCountUp(v), {
       initialProps: { v: 1 },
     });
