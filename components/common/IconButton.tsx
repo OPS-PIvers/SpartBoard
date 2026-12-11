@@ -8,10 +8,12 @@ export type IconButtonVariant =
   | 'brand-ghost'
   | 'danger'
   | 'brand-danger-ghost'
-  | 'glass';
+  | 'glass'
+  | 'muted'
+  | 'on-dark';
 
-export type IconButtonSize = 'sm' | 'md' | 'lg' | 'xl';
-export type IconButtonShape = 'circle' | 'square';
+export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+export type IconButtonShape = 'circle' | 'square' | 'rounded' | 'tight';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon: React.ReactNode;
@@ -52,6 +54,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       'brand-danger-ghost':
         'text-brand-red-primary bg-brand-red-lighter/50 hover:bg-brand-red-primary hover:text-white shadow-xs',
       glass: 'text-slate-600 hover:bg-slate-800/10',
+      muted: 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
+      'on-dark': 'text-white/80 hover:bg-white/10 hover:text-white',
     };
 
     const activeStyles: Record<IconButtonVariant, string> = {
@@ -63,9 +67,12 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       danger: 'bg-red-50 text-red-700',
       'brand-danger-ghost': 'bg-brand-red-primary text-white shadow-md',
       glass: 'bg-slate-800/10 text-slate-800',
+      muted: 'bg-slate-100 text-slate-800',
+      'on-dark': 'bg-white/15 text-white',
     };
 
     const sizeStyles: Record<IconButtonSize, string> = {
+      xs: 'p-1',
       sm: 'p-1.5',
       md: 'p-2',
       lg: 'p-3',
@@ -75,6 +82,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     const shapeStyles: Record<IconButtonShape, string> = {
       circle: 'rounded-full',
       square: 'rounded-lg',
+      rounded: 'rounded-md',
+      tight: 'rounded-sm',
     };
 
     const computedClass = `

@@ -1,23 +1,10 @@
 import React from 'react';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import {
   pickedGroups,
   unnamedLabel,
   type PickedStudents,
 } from '@/utils/assignedStudents';
-
-/** One class's picked names on a wrapped line. */
-export const PickedNames: React.FC<{
-  names: readonly string[];
-  className?: string;
-  style?: React.CSSProperties;
-}> = ({ names, className = '', style }) => (
-  <p
-    className={`text-slate-600 [overflow-wrap:anywhere] ${className}`}
-    style={style}
-  >
-    {names.join(' · ')}
-  </p>
-);
 
 /** Every picked student, under a heading per class. */
 export const PickedStudentGroups: React.FC<{ picked: PickedStudents }> = ({
@@ -29,7 +16,7 @@ export const PickedStudentGroups: React.FC<{ picked: PickedStudents }> = ({
         <div className="font-bold text-brand-blue-dark [overflow-wrap:anywhere]">
           {g.label}
         </div>
-        <PickedNames names={g.names} />
+        <StudentNameList names={g.names} aria-label={g.label} />
       </div>
     ))}
     {picked.unnamed > 0 && (

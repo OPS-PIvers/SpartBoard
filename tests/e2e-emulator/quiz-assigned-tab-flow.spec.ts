@@ -152,7 +152,9 @@ test('a teacher runs a quiz class by class from the Assigned tab', async ({
     await page.getByRole('menuitem', { name: 'Move to Finished' }).click();
     await expectToast(page, `${QUIZ} moved to Finished.`);
     await reads('Nothing active');
-    await panel.getByRole('button', { name: 'Finished 1' }).click();
+    await expect(
+      panel.getByRole('button', { name: 'Finished 1' })
+    ).toHaveAttribute('aria-expanded', 'true');
     await status('Closed');
     expect(await rowMenuItems(page, library)).toEqual(['Delete']);
     await library.getByRole('button', { name: 'More actions' }).click();

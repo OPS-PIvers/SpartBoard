@@ -55,6 +55,29 @@ describe('StimulusSelectionToolbar', () => {
     });
   });
 
+  it('ignores scrolling while no tools are open and repositions an open panel after a frame', async () => {
+    render(<StimulusSelectionToolbar onQuote={vi.fn()} />);
+    const rafSpy = vi.spyOn(window, 'requestAnimationFrame');
+    fireEvent.scroll(window);
+    expect(rafSpy).not.toHaveBeenCalled();
+    await selectPassage();
+    rafSpy.mockClear();
+    const panelStyle = () =>
+      screen
+        .getByTestId('stimulus-quote-button')
+        .closest<HTMLElement>('[style]')
+        ?.getAttribute('style');
+    const before = panelStyle();
+    Range.prototype.getBoundingClientRect = () =>
+      ({ ...rect, top: 300, bottom: 320 }) as DOMRect;
+    fireEvent.scroll(window);
+    await flush();
+    expect(rafSpy).toHaveBeenCalled();
+    expect(before).toBeTruthy();
+    expect(panelStyle()).not.toEqual(before);
+    rafSpy.mockRestore();
+  });
+
   it('hides when the selection clears without a press', async () => {
     render(<StimulusSelectionToolbar onQuote={vi.fn()} />);
     await selectPassage();
@@ -125,6 +148,25 @@ describe('StimulusSelectionToolbar highlights', () => {
     expect(api?.list).toEqual([
       expect.objectContaining({ color: 'blue', note: 'Main idea' }),
     ]);
+  });
+
+  it('repositions an open note panel after a scroll frame', async () => {
+    render(<Live onApi={() => undefined} />);
+    await selectPassage();
+    fireEvent.click(screen.getByRole('button', { name: 'Blue highlight' }));
+    await flush();
+    const panelStyle = () =>
+      screen
+        .getByRole('textbox', { name: 'Note' })
+        .closest<HTMLElement>('[style]')
+        ?.getAttribute('style');
+    const before = panelStyle();
+    Range.prototype.getBoundingClientRect = () =>
+      ({ ...rect, top: 300, bottom: 320 }) as DOMRect;
+    fireEvent.scroll(window);
+    await flush();
+    expect(before).toBeTruthy();
+    expect(panelStyle()).not.toEqual(before);
   });
 
   it('opens a new highlight with an empty note box', async () => {

@@ -1,6 +1,7 @@
 // Runs a widget on a config kept in local state, so its views never write the board.
-import React, { useMemo, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { DashboardContext } from '@/context/DashboardContextValue';
+import { DashboardActionsContext } from '@/context/dashboardCanvasStore';
 import { useDashboard } from '@/context/useDashboard';
 import type { WidgetData } from '@/types';
 
@@ -26,11 +27,11 @@ export const LocalWidgetConfigScope: React.FC<LocalWidgetConfigScopeProps> = ({
     widget.config as WidgetConfigRecord
   );
   const widgetId = widget.id;
-  const realUpdate = dashboard.updateWidget;
-  const value = useMemo(
-    () => ({
-      ...dashboard,
-      updateWidget: (
+  const actions = useContext(DashboardActionsContext);
+  const realUpdate = actions?.updateWidget ?? dashboard.updateWidget;
+  const updateWidget = useMemo(
+    () =>
+      (
         id: string,
         updates: Partial<WidgetData>,
         opts?: {
@@ -52,8 +53,16 @@ export const LocalWidgetConfigScope: React.FC<LocalWidgetConfigScopeProps> = ({
         }
         if (Object.keys(rest).length > 0) realUpdate(id, rest, opts);
       },
-    }),
-    [dashboard, realUpdate, widgetId, onConfigPatch]
+    [realUpdate, widgetId, onConfigPatch]
+  );
+  const value = useMemo(
+    () => ({ ...dashboard, updateWidget }),
+    [dashboard, updateWidget]
+  );
+  // Widgets on the canvas hot path write through the actions context, so it gets the same local write.
+  const scopedActions = useMemo(
+    () => (actions ? { ...actions, updateWidget } : null),
+    [actions, updateWidget]
   );
   const localWidget = useMemo(
     (): WidgetData => ({
@@ -65,7 +74,9 @@ export const LocalWidgetConfigScope: React.FC<LocalWidgetConfigScopeProps> = ({
 
   return (
     <DashboardContext.Provider value={value}>
-      {children(localWidget)}
+      <DashboardActionsContext.Provider value={scopedActions}>
+        {children(localWidget)}
+      </DashboardActionsContext.Provider>
     </DashboardContext.Provider>
   );
 };

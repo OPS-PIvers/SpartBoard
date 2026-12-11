@@ -104,6 +104,8 @@ export const ICON_BUTTON_VARIANTS = [
   'danger',
   'brand-danger-ghost',
   'glass',
+  'muted',
+  'on-dark',
 ] as const;
 const SIZES_SM_LG = ['sm', 'md', 'lg'] as const;
 
@@ -172,13 +174,13 @@ export const PIECE_MANIFEST = {
         name: 'size',
         label: 'Size',
         kind: 'choice',
-        options: [...SIZES_SM_LG, 'xl'],
+        options: ['xs', ...SIZES_SM_LG, 'xl'],
       },
       {
         name: 'shape',
         label: 'Shape',
         kind: 'choice',
-        options: ['circle', 'square'],
+        options: ['circle', 'square', 'rounded', 'tight'],
       },
       { name: 'active', label: 'Active', kind: 'boolean' },
       { name: 'disabled', label: 'Disabled', kind: 'boolean' },
@@ -542,6 +544,16 @@ export const PIECE_MANIFEST = {
       accent: '',
     },
     size: { w: 480, h: 64 },
+  },
+  StudentNameList: {
+    label: 'Student names',
+    file: 'components/common/StudentNameList.tsx',
+    props: [{ name: 'names', label: 'Names', kind: 'list' }],
+    defaults: {
+      names:
+        'Aasheim, Alexander\nAlbers, Nicholas\nAllen, Elyn\nDarsow, Colton\nFlanagan, Thomas\nFox, Carter\nHaley, Ivy\nHallen, Jocie',
+    },
+    size: { w: 480, h: 96 },
   },
   AnswerDistributionBars: {
     label: 'Answer bars',
@@ -1227,6 +1239,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'A whole Assign settings section bound to its assignment.',
   AssignmentArchiveCard: 'Needs a saved assignment.',
   AssignmentClassNames: 'Reads the teacher rosters.',
+  AssignedMergeDialog: 'A whole dialog.',
   AssignmentClassesModal: 'A whole dialog.',
   AttemptLimitRow:
     'An Assign setting row bound to its assignment; use Assign setting row.',
@@ -1251,7 +1264,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   LibraryShell: 'A whole library page layout.',
   LibraryToolbar: 'Library toolbar bound to the library selection.',
   OverrideEditorRow: 'Needs a quiz question to override.',
-  PickedNames: 'Reads the teacher rosters.',
   PickedStudentGroups: 'Reads the teacher rosters.',
   PublishInProgressDialog: 'A whole dialog.',
   PublishScoresModal: 'A whole dialog.',

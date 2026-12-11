@@ -134,9 +134,14 @@ export const StimulusSelectionToolbar: React.FC<{
         else if (current?.kind === 'selection') setMode(null);
       });
     };
+    let scrollFrame = 0;
     const reposition = () => {
-      if (modeRef.current?.kind === 'selection') update();
-      else setTick((n) => n + 1);
+      if (!modeRef.current) return;
+      if (modeRef.current.kind === 'selection') update();
+      else {
+        cancelAnimationFrame(scrollFrame);
+        scrollFrame = requestAnimationFrame(() => setTick((n) => n + 1));
+      }
     };
     // A tap on a highlight opens its tools; a tap elsewhere closes them.
     const onClick = (e: MouseEvent) => {
@@ -186,6 +191,7 @@ export const StimulusSelectionToolbar: React.FC<{
     window.addEventListener('resize', reposition);
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(scrollFrame);
       document.removeEventListener('selectionchange', update);
       document.removeEventListener('pointerup', update);
       document.removeEventListener('keyup', onKey);

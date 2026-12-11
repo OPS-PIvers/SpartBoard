@@ -284,6 +284,10 @@ export const SURFACES: TourSurfaceMap = {
       'caseload.now-row': 'caseload.overview',
       'caseload.now-status': 'caseload.overview',
       'caseload.now-status-item': 'caseload.now-status:caseload#row-1',
+      'caseload.now-class': 'caseload.overview',
+      'caseload.now-class-item': 'caseload.now-class:caseload#row-1',
+      'caseload.now-work': 'caseload.overview',
+      'caseload.now-work-item': 'caseload.now-work:caseload#row-1',
       'caseload.now-time': 'caseload.overview',
       'caseload.accommodations-start-hold':
         'caseload.tab:caseload#accommodations',

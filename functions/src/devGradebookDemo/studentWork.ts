@@ -1,5 +1,7 @@
-// Dev-only: writes mock student work onto a real Quiz or Video Activity session, in the shapes the student app writes.
+// Dev-only: writes mock student work onto a real assignment session, in the shapes the student app and its server write.
 import * as admin from '../firebaseAdmin';
+import { STUDENT_SUBCOLLECTION } from '../gradebook/gradeIndex';
+import { testMemberName } from '../testClassNames';
 
 type Firestore = admin.firestore.Firestore;
 type Doc = Record<string, unknown>;
@@ -8,7 +10,14 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
-export type FillKind = 'quiz' | 'video-activity';
+export type FillKind =
+  | 'quiz'
+  | 'video-activity'
+  | 'guided-learning'
+  | 'flashcards'
+  | 'mini-app'
+  | 'writing'
+  | 'activity-wall';
 
 /** One answer-key row; formats match `QuizQuestion.correctAnswer` for each type. */
 export interface FillKeyQuestion {
@@ -27,6 +36,8 @@ export interface FillStudent {
   classId: string;
   /** Period label the student app stamps from `classPeriodByClassId`. */
   classPeriod?: string;
+  /** First and last name, as the test class lists them. */
+  name?: string;
 }
 
 /** Where the run is, which decides the mix of work. */
@@ -37,6 +48,11 @@ export type WorkState = 'none' | 'progress' | 'late' | 'done';
 const COLLECTION: Record<FillKind, string> = {
   quiz: 'quiz_sessions',
   'video-activity': 'video_activity_sessions',
+  'guided-learning': 'guided_learning_sessions',
+  flashcards: 'flashcard_sessions',
+  'mini-app': 'mini_app_sessions',
+  writing: 'writing_assignment_sessions',
+  'activity-wall': 'activity_wall_sessions',
 };
 
 const WRITTEN_ANSWERS = [
@@ -179,6 +195,8 @@ export interface PlannedWork {
   uid: string;
   state: WorkState;
   data: Doc;
+  /** Docs under the student's doc, by path below it. */
+  children?: Record<string, Doc>;
 }
 
 /** Builds each student's response doc; `none` students get no doc, like a student who never opened it. */
@@ -239,6 +257,163 @@ export function planWork(input: {
       ...(st.classPeriod ? { classPeriod: st.classPeriod } : {}),
     };
     const inProgress = state === 'progress';
+    if (kind === 'activity-wall') {
+      // A post is there or it isn't; the doc id stands in as the post id when it is written.
+      if (inProgress) continue;
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          activityId: session.activityId ?? '',
+          type: 'text',
+          content: WRITTEN_ANSWERS[Math.floor(r() * WRITTEN_ANSWERS.length)],
+          authorUid: st.uid,
+          isGuest: false,
+          participantLabel:
+            session.showNames === true && st.name ? st.name : 'Anonymous',
+          submittedAt: doneAt,
+          status: 'approved',
+        },
+      });
+      continue;
+    }
+    if (kind === 'writing') {
+      out.push(
+        writingWork(
+          st,
+          state,
+          { joinedAt, doneAt, live, key, teacherUid, now },
+          r
+        )
+      );
+      continue;
+    }
+    if (kind === 'mini-app') {
+      // An app has no saved progress: a student has submitted once or not at all.
+      if (inProgress) continue;
+      const graded = answers.map((a, i) => ({
+        id: a.questionId,
+        answer: a.answer,
+        correct: a.isCorrect,
+        earned: a.isCorrect ? (key[i].points ?? 1) : 0,
+        points: key[i].points ?? 1,
+        gradedBy: 'server',
+      }));
+      const score = graded.reduce((n, g) => n + g.earned, 0);
+      const maxScore = graded.reduce((n, g) => n + g.points, 0);
+      const items = answers.map((a) => ({
+        id: a.questionId,
+        answer: a.answer,
+      }));
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          submittedAt: doneAt,
+          studentUid: st.uid,
+          payload: { items },
+          attemptCount: 1,
+          best: {
+            score,
+            maxScore,
+            attemptNo: 1,
+            gradedBy: 'server',
+            items: graded.map((g) => ({
+              id: g.id,
+              correct: g.correct,
+              by: 'server',
+            })),
+          },
+          lastSubmittedAt: doneAt,
+        },
+        children: {
+          'attempts/1': {
+            attemptNo: 1,
+            submittedAt: doneAt,
+            studentUid: st.uid,
+            kind: 'result',
+            payload: { items },
+            items: graded,
+            score,
+            maxScore,
+            gradedBy: 'server',
+          },
+        },
+      });
+      continue;
+    }
+    if (kind === 'flashcards') {
+      // A Check taken as a multiple choice test; the server grades on submit, so done work carries its grade.
+      const at = (i: number) => answers[i]?.answeredAt ?? doneAt;
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          classId: st.classId,
+          cards: Object.fromEntries(
+            answers.map((a, i) => [
+              a.questionId,
+              {
+                s: a.isCorrect ? 1 : 0,
+                due: at(i),
+                c: a.isCorrect ? 1 : 0,
+                w: a.isCorrect ? 0 : 1,
+              },
+            ])
+          ),
+          starred: [],
+          round: 1,
+          studyMs: Math.max(MINUTE, doneAt - joinedAt),
+          modesUsed: ['test'],
+          tests: [],
+          lastActiveAt: doneAt,
+          attemptStartedAt: joinedAt,
+          ...(inProgress
+            ? {
+                checkLog: Object.fromEntries(
+                  answers.map((a) => [
+                    a.questionId,
+                    { response: a.answer, attempts: 1, done: false },
+                  ])
+                ),
+              }
+            : {
+                submittedAt: doneAt,
+                score: answers.filter((a) => a.isCorrect).length,
+                total: key.length,
+                answerLog: answers.map((a) => ({
+                  cardId: a.questionId,
+                  response: a.answer,
+                  type: 'mc',
+                  correct: a.isCorrect,
+                })),
+                completedAttempts: 1,
+              }),
+        },
+      });
+      continue;
+    }
+    if (kind === 'guided-learning') {
+      out.push({
+        uid: st.uid,
+        state,
+        data: {
+          sessionId,
+          studentUid: st.uid,
+          studentAnonymousId: st.uid,
+          ...where,
+          startedAt: joinedAt,
+          answers: answers.map(({ questionId, answer, isCorrect }) => ({
+            stepId: questionId,
+            answer,
+            isCorrect,
+          })),
+          completedAt: inProgress ? null : doneAt,
+          score: null,
+        },
+      });
+      continue;
+    }
     if (kind === 'video-activity') {
       out.push({
         uid: st.uid,
@@ -298,6 +473,116 @@ export function planWork(input: {
   return out;
 }
 
+/** One student's Writing piece: a draft in progress, or a submitted copy that past runs mostly grade and return. */
+function writingWork(
+  st: FillStudent,
+  state: WorkState,
+  t: {
+    joinedAt: number;
+    doneAt: number;
+    live: boolean;
+    key: FillKeyQuestion[];
+    teacherUid: string;
+    now: number;
+  },
+  r: Rand
+): PlannedWork {
+  const inProgress = state === 'progress';
+  const sentences = Array.from(
+    { length: inProgress ? 2 : 4 + Math.floor(r() * 3) },
+    () => WRITTEN_ANSWERS[Math.floor(r() * WRITTEN_ANSWERS.length)]
+  );
+  const html = sentences.map((x) => `<p>${x}</p>`).join('');
+  const wordCount = sentences.join(' ').split(/\s+/).length;
+  const summary = {
+    wordCount,
+    savedAt: t.doneAt,
+    writingMs: Math.max(MINUTE, t.doneAt - t.joinedAt),
+    sessions: 1,
+    pasteCount: 0,
+    pastedChars: 0,
+    untypedCount: 0,
+    untypedChars: 0,
+    awayMs: 0,
+    awayCount: 0,
+  };
+  const base: Doc = {
+    studentUid: st.uid,
+    classId: st.classId,
+    html,
+    summary,
+    saveCount: sentences.length,
+    tabId: 'sample',
+    logChunk: 0,
+    startedAt: t.joinedAt,
+    updatedAt: t.doneAt,
+  };
+  if (inProgress)
+    return {
+      uid: st.uid,
+      state,
+      data: { ...base, status: 'draft', draftCount: 0, draftSeq: 0 },
+    };
+  const max = t.key[0]?.points ?? 0;
+  const draft: Doc = {
+    number: 1,
+    seq: 1,
+    html,
+    summary,
+    turnedInAt: t.doneAt,
+    turnedInBy: 'student',
+    logMark: { chunk: 0, length: 0 },
+  };
+  const submitted: Doc = {
+    ...base,
+    status: 'turned-in',
+    draftCount: 1,
+    draftSeq: 1,
+    latestDraftId: '1',
+    turnedInAt: t.doneAt,
+    turnedInBy: 'student',
+  };
+  // Past pieces are mostly scored and returned; a few wait so the grader has work.
+  if (!t.live && max > 0 && r() < 0.8) {
+    const gradedAt = Math.min(t.now - 30 * MINUTE, t.doneAt + DAY);
+    const pointsAwarded = clamp(
+      Math.round(
+        studentAbility(st.uid, t.key[0]?.target) * max + (r() - 0.5) * 2
+      ),
+      0,
+      max
+    );
+    const grade = {
+      draftId: '1',
+      draftNumber: 1,
+      pointsAwarded,
+      maxPoints: max,
+      gradedAt,
+    };
+    return {
+      uid: st.uid,
+      state,
+      data: { ...submitted, status: 'returned', returnedAt: gradedAt, grade },
+      children: {
+        'drafts/1': {
+          ...draft,
+          feedback: { pointsAwarded, gradedBy: t.teacherUid, gradedAt },
+          feedbackAt: gradedAt,
+          grade,
+          returnedAt: gradedAt,
+          returnKind: 'return',
+        },
+      },
+    };
+  }
+  return {
+    uid: st.uid,
+    state,
+    data: submitted,
+    children: { 'drafts/1': draft },
+  };
+}
+
 /** Students the session reaches in the sample classes, minus the real mock student. */
 export async function sessionStudents(
   db: Firestore,
@@ -322,13 +607,16 @@ export async function sessionStudents(
       .get();
     const emails: unknown = snap.get('memberEmails');
     if (!Array.isArray(emails)) continue;
+    const names: unknown = snap.get('memberNames');
     const period = periods[classId];
     for (const e of emails) {
       if (typeof e !== 'string' || e.toLowerCase() === skipEmail) continue;
+      const name = testMemberName(names, e.toLowerCase());
       out.push({
         uid: uidFor(e.toLowerCase()),
         email: e.toLowerCase(),
         classId,
+        name: `${name.givenName} ${name.familyName}`.trim(),
         ...(typeof period === 'string' && period
           ? { classPeriod: period }
           : {}),
@@ -371,6 +659,8 @@ export async function fillSession(
     now: number;
     /** Replace work already there, for a sample rerun. */
     overwrite?: boolean;
+    /** The student's doc id when it is not their uid (Mini Apps key by a per-assignment pseudonym). */
+    docIdFor?: (uid: string, sessionId: string) => string;
   }
 ): Promise<FillResult> {
   const ref = db.collection(COLLECTION[input.kind]).doc(input.sessionId);
@@ -397,10 +687,12 @@ export async function fillSession(
     teacherUid: input.teacherUid,
     now: input.now,
   });
-  const responses = ref.collection('responses');
+  const responses = ref.collection(STUDENT_SUBCOLLECTION[input.kind]);
+  const docOf = (uid: string) =>
+    responses.doc(input.docIdFor ? input.docIdFor(uid, input.sessionId) : uid);
   const existing = new Set(
     plan.length > 0 && !input.overwrite
-      ? (await db.getAll(...plan.map((w) => responses.doc(w.uid))))
+      ? (await db.getAll(...plan.map((w) => docOf(w.uid))))
           .filter((s) => s.exists)
           .map((s) => s.id)
       : []
@@ -409,8 +701,19 @@ export async function fillSession(
   let n = 0;
   let written = 0;
   for (const w of plan) {
-    if (existing.has(w.uid)) continue;
-    batch.set(responses.doc(w.uid), w.data);
+    const studentRef = docOf(w.uid);
+    if (existing.has(studentRef.id)) continue;
+    batch.set(
+      studentRef,
+      input.kind === 'activity-wall' ? { ...w.data, id: studentRef.id } : w.data
+    );
+    for (const [path, child] of Object.entries(w.children ?? {})) {
+      batch.set(
+        studentRef.collection(path.split('/')[0]).doc(path.split('/')[1]),
+        child
+      );
+      n++;
+    }
     written++;
     if (++n >= 400) {
       await batch.commit();
@@ -434,7 +737,9 @@ export async function fillSession(
     inProgressKeys:
       input.kind === 'quiz' && phase === 'live'
         ? plan
-            .filter((w) => w.state === 'progress' && !existing.has(w.uid))
+            .filter(
+              (w) => w.state === 'progress' && !existing.has(docOf(w.uid).id)
+            )
             .map((w) => w.uid)
         : [],
   };

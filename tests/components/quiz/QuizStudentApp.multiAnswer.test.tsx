@@ -218,7 +218,7 @@ describe('QuizStudentApp — choose all that apply', () => {
 
     await screen.findByText('Choose all that apply');
     const submit = screen.getByRole('button', { name: /SUBMIT/i });
-    expect(submit).toBeDisabled();
+    expect(submit).toBeEnabled();
 
     fireEvent.click(box('3'));
     fireEvent.click(box('9'));
@@ -238,16 +238,22 @@ describe('QuizStudentApp — choose all that apply', () => {
     });
   });
 
-  it('disables submit again when every option is unchecked', async () => {
+  it('saves no blank answer when every option is unchecked', async () => {
     hookState.session = buildSession(maQuestion);
     hookState.myResponse = buildResponse(null);
     render(<QuizStudentApp />);
 
     await screen.findByText('Choose all that apply');
     fireEvent.click(box('4'));
-    const submit = screen.getByRole('button', { name: /SUBMIT/i });
-    await waitFor(() => expect(submit).toBeEnabled());
     fireEvent.click(box('4'));
-    await waitFor(() => expect(submit).toBeDisabled());
+    const submit = screen.getByRole('button', { name: /SUBMIT/i });
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(
+      mockSubmitAnswer.mock.calls.some(
+        (c: unknown[]) => c[0] === 'q1' && c[1] === '' && c[3] == null
+      )
+    ).toBe(false);
   });
 });

@@ -173,7 +173,7 @@ const CLASS_ORDER: Record<AssignedClass['status'], number> = {
   closed: 3,
 };
 
-/** One class's assignments: open first, then waiting, then closed; Finished folds away. */
+/** One class's assignments: open first, then waiting, then closed, then Finished. */
 function AssignedClassPane<R extends SplitRow>({
   label,
   entries,
@@ -185,7 +185,7 @@ function AssignedClassPane<R extends SplitRow>({
   host: SplitHost<R>;
   tourWidgetType: string;
 }): React.ReactElement {
-  const [showDone, setShowDone] = useState(false);
+  const [showDone, setShowDone] = useState(true);
   if (entries.length === 0)
     return (
       <ScaledEmptyState

@@ -1,6 +1,6 @@
 import type React from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PeriodAccess, QuizAssignment } from '@/types';
 import {
@@ -162,7 +162,12 @@ describe('AssignedRow', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Details for Cells quiz' })
     );
-    expect(screen.getByText('Adams, Ava · Diaz, Ben')).toBeTruthy();
+    const p1 = screen.getByRole('list', { name: 'Period 1' });
+    expect(
+      within(p1)
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
+    ).toEqual(['Adams, Ava', 'Diaz, Ben']);
     expect(screen.getByText('Period 9')).toBeTruthy();
     expect(screen.getByText('Kim, Ivy')).toBeTruthy();
     expect(screen.getByText('Not in these classes')).toBeTruthy();

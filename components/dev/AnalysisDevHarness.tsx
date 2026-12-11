@@ -152,6 +152,9 @@ const ASSIGN: {
   },
 ];
 
+// ?weak puts most of the class at Beginning on L.4, so Needs attention lists a Reteach group.
+const WEAK = new URLSearchParams(window.location.search).has('weak');
+
 function seeded(i: number, j: number): number {
   const x = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453;
   return x - Math.floor(x);
@@ -212,7 +215,7 @@ function build() {
                   Math.max(
                     0,
                     Math.min(1, pct + (seeded(n + k2, j) - 0.5) * 0.3)
-                  ) * 4
+                  ) * (WEAK && t === 'L.4' ? 2.6 : 4)
                 ),
                 possible: 4,
               })),

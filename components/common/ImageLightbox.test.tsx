@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { ImageLightbox } from './ImageLightbox';
+import { PortalRootContext } from './portalRoot';
 import { AnswerImageZoomButton } from '@/components/quiz/AnswerImage';
 
 describe('ImageLightbox focus', () => {
@@ -53,5 +54,23 @@ describe('ImageLightbox focus', () => {
       'h-8',
       'w-8'
     );
+  });
+});
+
+describe('ImageLightbox in a popped-out window', () => {
+  it('portals into the popup document and closes on its Escape', () => {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    const win = frame.contentWindow as Window;
+    const onClose = vi.fn();
+    render(
+      <PortalRootContext.Provider value={{ doc: win.document, win }}>
+        <ImageLightbox src="a.png" alt="Cat" onClose={onClose} />
+      </PortalRootContext.Provider>
+    );
+    expect(win.document.querySelector('[role="dialog"]')).toBeTruthy();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    fireEvent.keyDown(win.document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalled();
   });
 });

@@ -316,8 +316,8 @@ describe('QuizStudentApp — Stop checkpoint', () => {
     expect(mockResumePart).toHaveBeenCalledTimes(1);
     expect(await screen.findByText(/Color of the sky/i)).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: /Previous question/i })
-    ).not.toBeInTheDocument();
+      screen.getByRole('button', { name: /Previous question/i })
+    ).toBeDisabled();
   });
 
   it('goes straight on when Part 2 is already open for the period', async () => {

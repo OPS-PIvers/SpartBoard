@@ -247,6 +247,7 @@ describe('buildInsights', () => {
     );
     expect(out[2].text).toContain('50% of the class is Beginning');
     expect(out[2].reteachUids).toEqual(['ann']);
+    expect(out[2].reteachNames).toEqual(['Avery, Ann']);
     expect(out[3]).toMatchObject({ sensitive: false, sessionId: 'q3' });
   });
 

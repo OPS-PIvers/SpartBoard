@@ -7482,6 +7482,26 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'library-shell.assigned-merge': {
+    label:
+      'Merge in an Assigned row menu, for finished assignments of the same quiz',
+    panel: true,
+  },
+  'assigned-merge.pick': {
+    label:
+      'A result to keep for one student, in the Merge dialog of the Assigned tab',
+    perField: true,
+    panel: true,
+  },
+  'assigned-merge.cancel': {
+    label: 'Cancel or Close button in the Merge dialog of the Assigned tab',
+    panel: true,
+  },
+  'assigned-merge.confirm': {
+    label: 'Merge button in the Merge dialog of the Assigned tab',
+    panel: true,
+    persists: true,
+  },
   'library-shell.assigned-results': {
     label: 'Results in an expanded Assigned row',
     perField: true,
@@ -19111,6 +19131,23 @@ export const TOUR_ANCHORS = {
     label: "An action in a student's status menu on Caseload All students",
     perField: true,
   },
+  'caseload.now-class': {
+    label: "A student's Class menu in the Caseload All students table",
+    perField: true,
+  },
+  'caseload.now-class-item': {
+    label: "A class in a student's Class menu on Caseload All students",
+    perField: true,
+  },
+  'caseload.now-work': {
+    label: "A student's Assignment menu in the Caseload All students table",
+    perField: true,
+  },
+  'caseload.now-work-item': {
+    label:
+      "An assignment in a student's Assignment menu on Caseload All students",
+    perField: true,
+  },
   'caseload.now-time': {
     label: 'Time left and Add time in the Caseload All students table',
     perField: true,
@@ -21303,10 +21340,16 @@ export const TOUR_ANCHORS = {
     label: 'Dismiss on the leaving-the-tab warning during a quiz',
   },
   'student.quiz.previous': {
-    label: 'Previous question arrow',
+    label: 'Previous question arrow at the top of a quiz',
   },
   'student.quiz.next': {
     label: 'Next question button',
+  },
+  'student.quiz.forward': {
+    label: 'Next question arrow at the top of a quiz',
+  },
+  'student.quiz.question-list': {
+    label: 'Question list at the top of a quiz, to go to any question',
   },
   'student.quiz.submit': {
     label: 'Submit or Review button on the last question',

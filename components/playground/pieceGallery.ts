@@ -1039,6 +1039,12 @@ export const GALLERY: GalleryCategory[] = [
           props: { showCorrect: false },
         },
       },
+      {
+        id: 'student-names',
+        label: 'Student names',
+        wide: true,
+        spec: { kind: 'component', component: 'StudentNameList' },
+      },
     ],
   },
   {

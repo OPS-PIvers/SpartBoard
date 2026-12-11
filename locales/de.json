@@ -2359,7 +2359,9 @@
       "next": "WEITER",
       "nextQuestion": "NÄCHSTE FRAGE",
       "submitAnswer": "Antwort abgeben",
-      "submitResponse": "Antwort abgeben"
+      "submitResponse": "Antwort abgeben",
+      "questionOf": "Frage {{n}} von {{total}}",
+      "nextQuestionLabel": "Zur nächsten Frage"
     },
     "unlock": {
       "reopenedTitle": "Deine Lehrkraft hat dein Quiz wieder geöffnet",

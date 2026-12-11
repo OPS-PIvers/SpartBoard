@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FirebaseError } from 'firebase/app';
@@ -843,9 +844,7 @@ export const SupportStaffModal: React.FC<SupportStaffModalProps> = ({
                         {group.staffEmail}
                       </div>
                     )}
-                    <div className="text-xs text-slate-600 mt-1">
-                      {names.join('; ')}
-                    </div>
+                    <StudentNameList names={names} className="mt-1 text-xs" />
                     <div className="text-xs text-slate-500 mt-0.5">
                       {t('supportStaff.addedByAdmin', {
                         defaultValue: 'Added by {{admin}}.',

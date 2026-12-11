@@ -27,6 +27,7 @@ import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import { AnswerDistributionBars } from '@/components/common/AnswerDistributionBars';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import { StepSlider } from '@/components/common/StepSlider';
 import { FontSelect } from '@/components/common/FontSelect';
 import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButton';
@@ -228,8 +229,12 @@ const RENDERERS: Record<
       icon={iconNode(p.icon) ?? iconNode('Square')}
       label={str(p.label, 'Button')}
       variant={oneOf(p.variant, ICON_BUTTON_VARIANT_OPTIONS, 'ghost')}
-      size={oneOf(p.size, ['sm', 'md', 'lg', 'xl'] as const, 'md')}
-      shape={oneOf(p.shape, ['circle', 'square'] as const, 'circle')}
+      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg', 'xl'] as const, 'md')}
+      shape={oneOf(
+        p.shape,
+        ['circle', 'square', 'rounded', 'tight'] as const,
+        'circle'
+      )}
       active={bool(p.active)}
       disabled={bool(p.disabled)}
       onClick={() => set('active', !bool(p.active))}
@@ -373,6 +378,9 @@ const RENDERERS: Record<
         onClose={noop}
       />
     </div>
+  ),
+  StudentNameList: (p) => (
+    <StudentNameList names={lines(p.names)} className="w-full text-sm" />
   ),
   AnswerDistributionBars: (p) => {
     const rows = parseBarRows(p.rows);

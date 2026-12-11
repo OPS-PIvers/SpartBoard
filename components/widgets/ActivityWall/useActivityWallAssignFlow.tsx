@@ -4,8 +4,7 @@ import type { ActivityWallAssignment, ActivityWallLibraryEntry } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import {
   addClassesToSharedWall,
-  planWallAssign,
-  saveWallAssign,
+  assignWall,
   wallAssignmentsOf,
 } from '@/utils/activityWallAssign';
 import { logError } from '@/utils/logError';
@@ -44,22 +43,16 @@ export function useActivityWallAssignFlow({
       ...choices.rules,
       updatedAt: Date.now(),
     };
-    const picked = rosters.filter((r) => choices.rosterIds.includes(r.id));
-    const plan = planWallAssign({
-      uid,
-      entry,
-      mode: choices.mode,
-      picked,
-      existing: assignments,
-      now: Date.now(),
-    });
     try {
-      // A wall for each class still keeps the rules on the wall itself.
-      if (!plan.entry) {
-        await saveActivity(entry);
-        await writeMirror(entry);
-      }
-      await saveWallAssign(uid, entry, plan, saveActivity, writeMirror);
+      await assignWall({
+        uid,
+        entry,
+        mode: choices.mode,
+        picked: rosters.filter((r) => choices.rosterIds.includes(r.id)),
+        existing: assignments,
+        saveEntry: saveActivity,
+        writeMirror,
+      });
       addToast(`${entry.title || 'Untitled wall'} is assigned.`, 'success');
       setAssigning(null);
     } catch (err) {

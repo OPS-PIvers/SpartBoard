@@ -195,6 +195,7 @@ export async function restoreRubricRevision(
 }
 
 const TOTAL_POINTS_FEATURE = 'rubric-score-scaling';
+const LEVELS_SCALE_FEATURE = 'levels-rubric-scale';
 
 const totalPointsSchema = z
   .number()
@@ -210,15 +211,15 @@ const scaleSchema = z
   .min(2)
   .max(61)
   .describe(
-    'Scoring guides only (every criterion has examples). One percent for each possible rubric score, from 0 up to the criteria total, never going down: a 6-point guide takes 7 numbers, such as [60, 75, 80, 85, 90, 95, 100]. The score is that percent of total_points.'
+    'One percent for each possible rubric score, from 0 up to the criteria total, never going down: a 6-point rubric takes 7 numbers, such as [60, 75, 80, 85, 90, 95, 100]. The score is that percent of total_points.'
   );
 
-/** Mirrors withFittedScale in utils/rubricPoints.ts: saved rows kept, new totals at plain percent, none on a levels rubric. */
+/** Mirrors withFittedScale in utils/rubricPoints.ts: saved rows kept, new totals at plain percent. */
 export function fitScale(
   scale: number[] | undefined,
   criteria: RubricCriterion[]
 ): number[] | undefined {
-  if (!scale || !criteria.some((c) => c.guide)) return undefined;
+  if (!scale) return undefined;
   const max = rubricMaxPoints(criteria);
   return Array.from({ length: max + 1 }, (_, n) =>
     n < scale.length
@@ -229,16 +230,12 @@ export function fitScale(
   );
 }
 
-/** A Scale must fit the guide: one row per possible Rubric score, never decreasing. */
+/** A Scale must fit the rubric: one row per possible Rubric score, never decreasing. */
 function checkScale(scale: number[], criteria: RubricCriterion[]): void {
-  if (!criteria.every((c) => c.guide))
-    throw new ToolError(
-      'A scale needs a scoring guide: give every criterion examples.'
-    );
   const max = rubricMaxPoints(criteria);
   if (scale.length !== max + 1)
     throw new ToolError(
-      `This guide totals ${max} points, so the scale needs ${max + 1} percents, for scores 0 to ${max}.`
+      `This rubric totals ${max} points, so the scale needs ${max + 1} percents, for scores 0 to ${max}.`
     );
   if (scale.some((p, i) => i > 0 && p < scale[i - 1]))
     throw new ToolError(
@@ -258,6 +255,29 @@ async function assertTotalPointsAllowed(ctx: ToolContext): Promise<void> {
   )
     throw new ToolError(
       'Total points and scales are not turned on for this account yet. Leave out total_points and scale.'
+    );
+}
+
+const isGuide = (criteria: RubricCriterion[]): boolean =>
+  criteria.every((c) => c.guide);
+
+/** A Scale on a Levels rubric is its own preview feature. */
+async function levelsScaleAllowed(ctx: ToolContext): Promise<boolean> {
+  return isGlobalFeatureGranted(
+    ctx.db,
+    LEVELS_SCALE_FEATURE,
+    ctx.email,
+    ctx.uid
+  );
+}
+
+async function assertScaleAllowed(
+  ctx: ToolContext,
+  criteria: RubricCriterion[]
+): Promise<void> {
+  if (!isGuide(criteria) && !(await levelsScaleAllowed(ctx)))
+    throw new ToolError(
+      'A scale needs a scoring guide on this account: give every criterion examples.'
     );
 }
 
@@ -364,6 +384,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         if (input.scale) checkScale(input.scale, criteria);
         if (input.total_points !== undefined || input.scale)
           await assertTotalPointsAllowed(ctx);
+        if (input.scale) await assertScaleAllowed(ctx, criteria);
         await reserveWrite(ctx);
         const now = Date.now();
         const doc = rubricDoc({
@@ -419,7 +440,7 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
           .nullable()
           .optional()
           .describe(
-            'Scoring guides only: one percent per possible rubric score, from 0 up, never going down. Pass null to remove the scale. Send it again whenever the criteria total changes.'
+            'One percent per possible rubric score, from 0 up, never going down. Pass null to remove the scale. Send it again whenever the criteria total changes.'
           ),
       },
       annotations: OVERWRITES,
@@ -431,13 +452,22 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         const criteria = input.criteria
           ? buildCriteria(input.criteria, existing.criteria, randomUUID)
           : existing.criteria;
-        const scale =
+        let scale =
           input.scale === undefined
             ? existing.scale
             : (input.scale ?? undefined);
         if (input.scale) checkScale(input.scale, criteria);
         if (input.total_points != null || input.scale)
           await assertTotalPointsAllowed(ctx);
+        if (input.scale) await assertScaleAllowed(ctx, criteria);
+        // A guide turned into Levels keeps its Scale only where Levels may have one, as in the editor.
+        else if (
+          scale &&
+          isGuide(existing.criteria) &&
+          !isGuide(criteria) &&
+          !(await levelsScaleAllowed(ctx))
+        )
+          scale = undefined;
         await reserveWrite(ctx);
         const next: Rubric = {
           ...existing,

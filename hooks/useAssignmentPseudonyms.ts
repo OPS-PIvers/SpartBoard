@@ -223,6 +223,29 @@ function toError(reason: unknown): Error {
   return reason instanceof Error ? reason : new Error(String(reason));
 }
 
+/** One-shot names for an assignment's classes; a class that fails is skipped. */
+export async function fetchAssignmentStudentNames(
+  assignmentId: string,
+  classIds: readonly string[],
+  orgId: string | null | undefined,
+  teacherUid: string
+): Promise<Map<string, StudentName>> {
+  const out = new Map<string, StudentName>();
+  if (!teacherUid) return out;
+  const results = await Promise.allSettled(
+    classIds
+      .filter(isRosterResolvableClassId)
+      .map((id) =>
+        fetchPseudonymMaps(assignmentId, id, orgId ?? '', teacherUid)
+      )
+  );
+  for (const r of results)
+    if (r.status === 'fulfilled')
+      for (const [uid, name] of r.value.byStudentUid)
+        if (!out.has(uid)) out.set(uid, name);
+  return out;
+}
+
 export function formatStudentName(name: StudentName | undefined): string {
   if (!name) return '';
   const full = `${name.givenName} ${name.familyName}`.trim();
