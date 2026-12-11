@@ -2914,10 +2914,6 @@
         "emptyAnnotations": "Anmerkungen können nicht gespeichert werden: Der Schüler hat diese Frage nicht beantwortet."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Bewertungsraster anhängen",
       "emptyQuestions": {
         "title": "Dieses Quiz enthält keine Fragen mit freier Antwort",

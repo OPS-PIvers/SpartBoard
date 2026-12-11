@@ -2914,10 +2914,6 @@
         "emptyAnnotations": "Impossible d'enregistrer les annotations : l'élève n'a pas répondu à cette question."
       },
       "undoExcuse": "Undo excuse",
-      "autoScore": "Auto score: {{points}} / {{max}}",
-      "resetToAuto": "Reset to auto",
-      "fullCredit": "Full credit",
-      "noCredit": "No credit",
       "attachRubric": "Joindre une grille d'évaluation",
       "emptyQuestions": {
         "title": "Ce quiz ne contient aucune question à réponse libre",

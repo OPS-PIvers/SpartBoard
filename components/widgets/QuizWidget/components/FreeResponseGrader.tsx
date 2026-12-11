@@ -3394,10 +3394,23 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   <span className="whitespace-nowrap font-mono text-base text-slate-500">
                     / {maxPoints}
                   </span>
-                  {paperOverridden && (
+                  {paperOverridden ? (
                     <PaperScoreNote
                       onClearOverride={handleClearPaperOverride}
                     />
+                  ) : (
+                    autoPoints !== null &&
+                    savedGrade?.override &&
+                    onClearGrade && (
+                      <PaperScoreNote
+                        onClearOverride={() => void handleUndoExcuse()}
+                        anchor={tourTypeAttr(
+                          'quiz-grading.reset-to-auto',
+                          'quiz'
+                        )}
+                        disabled={clearing}
+                      />
+                    )
                   )}
                 </div>
               </div>
@@ -3406,63 +3419,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   {tg('errors.range', { max: maxPoints })}
                 </p>
               )}
-              {autoPoints !== null && (
-                <div className="mt-2 flex flex-col items-start gap-2 text-sm text-slate-600">
-                  <span
-                    className={
-                      savedGrade?.override ? 'line-through' : undefined
-                    }
-                  >
-                    {tg('autoScore', {
-                      points: Math.round(autoPoints * 100) / 100,
-                      max: maxPoints,
-                    })}
-                  </span>
-                  <div className="flex flex-nowrap gap-2 whitespace-nowrap">
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        editSourceRef.current = 'points';
-                        setPointsInput(String(maxPoints));
-                      }}
-                      {...tourTypeAttr('quiz-grading.full-credit', 'quiz')}
-                      variant="outline"
-                      textCase="sentence"
-                      size="sm"
-                    >
-                      {tg('fullCredit')}
-                    </Button>
-                    <Button
-                      type="button"
-                      onClick={() => {
-                        editSourceRef.current = 'points';
-                        setPointsInput('0');
-                      }}
-                      {...tourTypeAttr('quiz-grading.no-credit', 'quiz')}
-                      variant="outline"
-                      textCase="sentence"
-                      size="sm"
-                    >
-                      {tg('noCredit')}
-                    </Button>
-                  </div>
-                  {savedGrade?.override && onClearGrade && (
-                    <Button
-                      type="button"
-                      onClick={handleUndoExcuse}
-                      {...tourTypeAttr('quiz-grading.reset-to-auto', 'quiz')}
-                      disabled={clearing}
-                      variant="outline"
-                      textCase="sentence"
-                      size="sm"
-                    >
-                      <Undo2 aria-hidden className="h-3.5 w-3.5" />
-                      {tg('resetToAuto')}
-                    </Button>
-                  )}
-                </div>
-              )}
-
               {target &&
                 showPoints &&
                 effectiveRubric &&

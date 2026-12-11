@@ -418,6 +418,17 @@ export const PaperScanGraderDevHarness: React.FC = () => {
     }),
     []
   );
+  const onClearGrade = useCallback((responseKey: string, key: string) => {
+    setResponses((prev) =>
+      prev.map((r) => {
+        if (r._responseKey !== responseKey) return r;
+        const grading = { ...r.grading };
+        delete grading[key];
+        return { ...r, grading };
+      })
+    );
+    return Promise.resolve();
+  }, []);
   const params = new URLSearchParams(window.location.search);
   const startQuestion = params.get('q') ?? fixture.quiz.questions[4].id;
   const startStudent = params.get('student') ?? studentKey(0);
@@ -446,6 +457,7 @@ export const PaperScanGraderDevHarness: React.FC = () => {
             loadKeptPage={loadKeptPage}
             autoAdvance={false}
             onSaveGrade={onSaveGrade}
+            onClearGrade={onClearGrade}
             onClose={noop}
           />
           <DialogContainer />
