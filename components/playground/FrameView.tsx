@@ -13,6 +13,7 @@ import { frameShownSize, widgetWindowSize } from './sketchOps';
 import type { PiecePropValue } from '@/config/pieceManifest';
 import { tokenColor, tokenHex } from '@/config/playgroundTokens';
 import { frameFlagsKey, reportFrameFlags } from './frameFlags';
+import { frameWindowPiece } from './frameLayers';
 
 // Each name-row part's last shown width; the row is scaled by 1/zoom inside a canvas scaled by zoom, so these are screen px.
 const partWidths = new WeakMap<Element, { key: string; w: number }>();
@@ -132,6 +133,10 @@ export const FrameView: React.FC<Props> = ({
     [pieces, frame.id]
   );
   const childrenOf = (id: string) => byParent.get(id) ?? [];
+  // The window is the Frame, so it never lights up as a layer of its own.
+  const windowId = frameWindowPiece(frame, pieces)?.id;
+  const onHover = (id: string | null) =>
+    onPieceHover(id === windowId ? null : id);
   const frameBox = { w: frame.w, h: frame.h, radius: frameRadius(frame) };
   const labelScale = 1 / zoom;
   const fill = frame.content.kind === 'shell' && frame.content.shell === 'fill';
@@ -332,7 +337,7 @@ export const FrameView: React.FC<Props> = ({
               inFlow={false}
               frameBox={frameBox}
               onPointerDown={onPiecePointerDown}
-              onHover={onPieceHover}
+              onHover={onHover}
               onDoubleClick={onPieceDoubleClick}
               onComponentProps={onComponentProps}
             />
