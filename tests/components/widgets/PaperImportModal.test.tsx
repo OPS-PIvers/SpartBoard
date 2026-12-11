@@ -1,6 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 
 import { PaperImportModal } from '@/components/widgets/QuizWidget/components/PaperImportModal';
 import type {
@@ -207,6 +213,18 @@ const parkedReview = (): PaperPendingReview => ({
   targets: {},
 });
 
+// Rows read as blank wait on the teacher like a doubtful row does.
+const settleBlankRows = () => {
+  for (const reason of screen.queryAllByText('No mark found')) {
+    const item = reason.closest('li');
+    if (!item) continue;
+    const buttons = within(item).getAllByRole('button');
+    if (buttons.some((b) => b.getAttribute('aria-pressed') === 'true'))
+      continue;
+    fireEvent.click(within(item).getByRole('button', { name: /: blank$/ }));
+  }
+};
+
 const chooseFile = () => {
   const input = screen.getByLabelText('Scan file');
   const file = new File([new Uint8Array(4)], 'scan.pdf', {
@@ -241,6 +259,10 @@ describe('PaperImportModal', () => {
     expect(importButton).toBeDisabled();
     expect(screen.getByLabelText('Key for question 2')).toHaveValue('2');
     fireEvent.click(screen.getByLabelText('This key is correct'));
+    // Question 3 read as blank: the teacher confirms it first.
+    expect(screen.getByText('No mark found')).toBeInTheDocument();
+    expect(importButton).toBeDisabled();
+    settleBlankRows();
     expect(importButton).toBeEnabled();
     fireEvent.click(importButton);
 
@@ -309,6 +331,7 @@ describe('PaperImportModal', () => {
       expect(screen.getByText(/ready to import/)).toBeInTheDocument()
     );
     fireEvent.click(screen.getByLabelText('This key is correct'));
+    settleBlankRows();
     fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
     expect(onImport.mock.calls[0][1]).toBe('assignment-0');
@@ -326,6 +349,7 @@ describe('PaperImportModal', () => {
         { row: 0, choice: 1 },
         { row: 0, choice: 2 },
         { row: 1, choice: 3 },
+        { row: 2, choice: 0 },
       ]),
     ]);
     chooseFile();
@@ -336,6 +360,11 @@ describe('PaperImportModal', () => {
     expect(screen.getByText('More than one bubble')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Question 1: C'));
     expect(screen.queryByText(/row to check/)).toBeNull();
+    // The settled row stays listed with the teacher's pick.
+    expect(screen.getByLabelText('Question 1: C')).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     fireEvent.click(screen.getByLabelText('This key is correct'));
     fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
@@ -345,7 +374,7 @@ describe('PaperImportModal', () => {
     });
   });
 
-  it('imports an unresolved doubt as unclear rather than guessing', async () => {
+  it('holds the import until every doubtful and blank row is settled', async () => {
     const { onImport } = setup([
       page(4, [
         { row: 0, choice: 0 },
@@ -359,16 +388,31 @@ describe('PaperImportModal', () => {
     ]);
     chooseFile();
     await waitFor(() =>
-      expect(screen.getByText(/row to check/)).toBeInTheDocument()
+      expect(screen.getByText(/rows to check/)).toHaveTextContent(
+        /3 rows to check/
+      )
     );
+    expect(screen.getAllByText('No mark found')).toHaveLength(2);
+    expect(screen.getByAltText('Question 2 as scanned')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('This key is correct'));
-    fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
-    await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
-    expect(onImport.mock.calls[0][2][0].answers[0]).toEqual({
-      questionId: 's1',
-      answer: '',
-      unresponded: 'paper-unclear',
+    const importButton = screen.getByRole('button', {
+      name: /^Import 1 sheet$/,
     });
+    expect(importButton).toBeDisabled();
+    fireEvent.click(screen.getByLabelText('Question 1: blank'));
+    expect(importButton).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirm 2 blank rows' })
+    );
+    expect(screen.queryByText(/to check/)).toBeNull();
+    expect(importButton).toBeEnabled();
+    fireEvent.click(importButton);
+    await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
+    expect(onImport.mock.calls[0][2][0].answers).toEqual([
+      { questionId: 's1', answer: '', unresponded: 'passed' },
+      { questionId: 's2', answer: '', unresponded: 'passed' },
+      { questionId: 's3', answer: '', unresponded: 'passed' },
+    ]);
   });
 
   it('blocks a paper test whose key sheet is missing from the scan', async () => {
@@ -405,6 +449,7 @@ describe('PaperImportModal', () => {
       target: { value: 'r1/s2' },
     });
     fireEvent.click(screen.getByLabelText('This key is correct'));
+    settleBlankRows();
     fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
     expect(onImport.mock.calls[0][2][0]).toMatchObject({
@@ -450,6 +495,7 @@ describe('PaperImportModal', () => {
       expect(screen.getByText(/ready to import/)).toBeInTheDocument()
     );
     fireEvent.click(screen.getByLabelText('This key is correct'));
+    settleBlankRows();
     fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
     expect(
       await screen.findByText(/already has a response here/)
@@ -522,6 +568,7 @@ describe('PaperImportModal', () => {
     expect(parked?.keySheet?.seat).toBe(4);
 
     fireEvent.click(screen.getByLabelText('This key is correct'));
+    settleBlankRows();
     fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
     await screen.findByText(/1 response imported/);
@@ -550,6 +597,7 @@ describe('PaperImportModal', () => {
     );
     expect(screen.getByLabelText('This key is correct')).toBeChecked();
     fireEvent.click(screen.getByLabelText('Question 1: B'));
+    settleBlankRows();
     fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
     expect(onImport.mock.calls[0][2][0].answers).toEqual([
@@ -613,6 +661,7 @@ describe('PaperImportModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apply fake tag' }));
     expect(screen.getByText('Fractions')).toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('This key is correct'));
+    settleBlankRows();
     fireEvent.click(screen.getByRole('button', { name: /^Import 1 sheet$/ }));
     await waitFor(() => expect(onImport).toHaveBeenCalledOnce());
     const saved = onSaveQuiz.mock.calls[0][0];

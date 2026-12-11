@@ -3764,6 +3764,11 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'quiz-import.paper-confirm-blank': {
+    label: 'Confirm blank rows button in Quiz import, by item',
+    perField: true,
+    panel: true,
+  },
   'quiz-import.paper-score': {
     label: 'Score field for a doubtful score row in Quiz import, by item',
     perField: true,
