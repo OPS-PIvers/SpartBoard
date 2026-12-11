@@ -148,6 +148,14 @@ const sid = (c: number, n: number) => ({
 });
 
 export const ASSIGNED_FIXTURES: QuizAssignment[] = [
+  base('balancing', 'Balancing Equations Practice', {
+    createdAt: now - 2 * MIN,
+    periodAccess: rows((i) =>
+      i === 0
+        ? { state: 'paused', pausedAt: now - 10 * MIN }
+        : { state: 'open', openedAt: now - 30 * MIN }
+    ),
+  }),
   base(
     'cells',
     WORST

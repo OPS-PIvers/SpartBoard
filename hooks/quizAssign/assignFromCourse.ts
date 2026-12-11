@@ -20,6 +20,7 @@ import {
   applyAssignTargetsCall,
   buildAssignCreateOptions,
   buildAssignQuizRef,
+  buildAssignSessionTargets,
   buildAssignSettings,
   buildAssignTargetsCall,
   resolveAssignTargeting,
@@ -71,6 +72,7 @@ export async function assignFromCourse({
   rosters,
   linkedRosterIds,
   course,
+  perClass = false,
   teacherName,
   plc,
   plcLibrary,
@@ -89,6 +91,8 @@ export async function assignFromCourse({
   /** The SpartBoard rosters linked to the course, which expand to students. */
   linkedRosterIds: string[];
   course: AssignCourse;
+  /** Each roster gets its own class row, as a Quiz stepper assign does; a course launch stays one line. */
+  perClass?: boolean;
   teacherName: string | undefined;
   /** The PLC the teacher shares results with, if any. */
   plc: Plc | undefined;
@@ -136,6 +140,18 @@ export async function assignFromCourse({
     content.bankSlots
   );
 
+  const { periodGate, sessionPeriodAccess } = perClass
+    ? buildAssignSessionTargets({
+        mode,
+        rosters,
+        rosterIds: course.rosterIds,
+        periodPlan: targeting.periodPlan,
+        sharedWindow: targeting,
+        bellWindow: undefined,
+        manualStart: false,
+      })
+    : { periodGate: undefined, sessionPeriodAccess: null };
+
   const plcOptions = {
     plcMode: !!plcLinkage,
     // An empty name stays off the assignment.
@@ -174,8 +190,8 @@ export async function assignFromCourse({
       rosters,
       rosterIds: course.rosterIds,
       derived: course,
-      periodGate: undefined,
-      sessionPeriodAccess: null,
+      periodGate,
+      sessionPeriodAccess,
       resolvedTargeting,
       dueAt,
       dueAtByRosterId: undefined,
