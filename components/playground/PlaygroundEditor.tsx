@@ -3664,61 +3664,64 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                   />
                 ))}
               </TextEditContext.Provider>
-              {guides && guideOrigin && (
-                <div
-                  className="absolute pointer-events-none"
-                  data-sketch-picture="exclude"
-                  style={{ left: guideOrigin.x, top: guideOrigin.y }}
-                >
-                  <GuideMarks
-                    guides={guides.guides ?? EMPTY_GUIDES}
-                    zoom={zoom}
-                  />
-                </div>
-              )}
-              <LinkLayer
-                sketch={sketch}
-                pieceIds={linkIds}
-                zoom={zoom}
-                drag={linkDrag}
-                sources={linkRects.map}
-              />
-              {pieceOverlay}
-              {frameHandles}
-              {dropOverlay}
-              {marquee && (
-                <div
-                  aria-hidden
-                  data-sketch-picture="exclude"
-                  data-testid="playground-marquee"
-                  className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
-                  style={{
-                    left: marquee.x,
-                    top: marquee.y,
-                    width: marquee.w,
-                    height: marquee.h,
-                    borderWidth: 1 / zoom,
-                    borderStyle: 'solid',
-                  }}
+              {/* Selection, guides, links and notes stay above Frames lifted for hanging layers. */}
+              <div className="absolute left-0 top-0" style={{ zIndex: 3 }}>
+                {guides && guideOrigin && (
+                  <div
+                    className="absolute pointer-events-none"
+                    data-sketch-picture="exclude"
+                    style={{ left: guideOrigin.x, top: guideOrigin.y }}
+                  >
+                    <GuideMarks
+                      guides={guides.guides ?? EMPTY_GUIDES}
+                      zoom={zoom}
+                    />
+                  </div>
+                )}
+                <LinkLayer
+                  sketch={sketch}
+                  pieceIds={linkIds}
+                  zoom={zoom}
+                  drag={linkDrag}
+                  sources={linkRects.map}
                 />
-              )}
-              <InstructionsLayer
-                instructions={sketch.instructions}
-                selectedId={
-                  liveSelection?.kind === 'instruction'
-                    ? liveSelection.id
-                    : null
-                }
-                editingId={editingId}
-                zoom={zoom}
-                onPointerDown={onInstructionPointerDown}
-                onTextChange={(id, text) =>
-                  commit((s) =>
-                    updateInstruction(s, id, (i) => ({ ...i, text }))
-                  )
-                }
-                onEdit={setEditingId}
-              />
+                {pieceOverlay}
+                {frameHandles}
+                {dropOverlay}
+                {marquee && (
+                  <div
+                    aria-hidden
+                    data-sketch-picture="exclude"
+                    data-testid="playground-marquee"
+                    className="absolute pointer-events-none border-brand-blue-primary bg-brand-blue-primary/10"
+                    style={{
+                      left: marquee.x,
+                      top: marquee.y,
+                      width: marquee.w,
+                      height: marquee.h,
+                      borderWidth: 1 / zoom,
+                      borderStyle: 'solid',
+                    }}
+                  />
+                )}
+                <InstructionsLayer
+                  instructions={sketch.instructions}
+                  selectedId={
+                    liveSelection?.kind === 'instruction'
+                      ? liveSelection.id
+                      : null
+                  }
+                  editingId={editingId}
+                  zoom={zoom}
+                  onPointerDown={onInstructionPointerDown}
+                  onTextChange={(id, text) =>
+                    commit((s) =>
+                      updateInstruction(s, id, (i) => ({ ...i, text }))
+                    )
+                  }
+                  onEdit={setEditingId}
+                />
+              </div>
             </div>
             {showRulers && (
               <Rulers
