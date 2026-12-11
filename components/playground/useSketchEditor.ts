@@ -9,7 +9,8 @@ import {
   type SketchPerson,
 } from '@/types/sketch';
 import { capPictures, parseSketch } from '@/utils/sketch';
-import { fitWidgetFrames } from './sketchOps';
+import { fitWidgetFrames, piecesFingerprint } from './sketchOps';
+import { tidyUnpackedFrames } from './frameLayers';
 import { capBases, utf8Bytes } from '@/utils/sketchChanges';
 
 /** Under Firestore's 1 MiB document limit, with room for its own overhead. */
@@ -112,7 +113,10 @@ export const firestoreSketchStore: SketchStore = {
       (snap) =>
         next({
           sketch: snap.exists()
-            ? fitWidgetFrames(parseSketch(snap.id, snap.data()))
+            ? tidyUnpackedFrames(
+                fitWidgetFrames(parseSketch(snap.id, snap.data())),
+                piecesFingerprint
+              )
             : null,
           fromCache: snap.metadata.fromCache,
           hasPendingWrites: snap.metadata.hasPendingWrites,

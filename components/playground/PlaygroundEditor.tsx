@@ -149,6 +149,7 @@ import {
 import type { SaveComponentResult } from './SaveComponentButton';
 import { Rulers } from './Rulers';
 import { clickTarget } from './clickTarget';
+import { frameWindowPiece } from './frameLayers';
 import { dropGroup, floatGroup, selectedAround } from './groupMove';
 import { pieceDropTarget } from './dropTarget';
 import { MeasureMarks } from './MeasureMarks';
@@ -779,6 +780,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     const holdsSelection =
       !!around && !e.shiftKey && !(addMode && cur.length > 0);
     const piece = holdsSelection && around ? around : picked;
+    // The window is the Frame itself: a press on it acts on the Frame.
+    const pieceFrame = sketch.frames.find((f) => f.id === piece.frameId);
+    if (
+      !deep &&
+      pieceFrame &&
+      frameWindowPiece(pieceFrame, framePieces)?.id === piece.id
+    ) {
+      if (!e.shiftKey) onFramePointerDown(e, pieceFrame, 'body');
+      return;
+    }
     if (e.shiftKey || (addMode && cur.length > 0)) {
       ids = cur.includes(piece.id)
         ? cur.filter((x) => x !== piece.id)
@@ -2457,7 +2468,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
           onEmpty: el === pieceEl,
           deep: false,
         });
-        if (!cur.includes(piece.id))
+        if (
+          frameWindowPiece(hitFrame, piecesByFrame.get(hit.frameId) ?? [])
+            ?.id === piece.id
+        ) {
+          target = 'frame';
+          if (!selectedFrameIds(liveSelection).includes(hitFrame.id))
+            setSelection({ kind: 'frame', id: hitFrame.id });
+        } else if (!cur.includes(piece.id))
           setSelection({
             kind: 'pieces',
             frameId: hit.frameId,
@@ -2867,9 +2885,14 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
     if (liveSelection?.kind === 'pieces') {
       const first = sketch.pieces.find((p) => p.id === liveSelection.ids[0]);
       if (first) {
+        const frame = sketch.frames.find((f) => f.id === first.frameId);
+        const win = frame && frameWindowPiece(frame, sketch.pieces);
         const ids = sketch.pieces
           .filter(
-            (p) => p.frameId === first.frameId && p.parentId === first.parentId
+            (p) =>
+              p.frameId === first.frameId &&
+              p.parentId === first.parentId &&
+              p.id !== win?.id
           )
           .map((p) => p.id);
         return { kind: 'pieces', frameId: first.frameId, ids };
