@@ -585,15 +585,20 @@ export function buildAssignedInput(
       submitted: mine.filter((r) => r.submitted).length,
     };
   };
+  // Classes read in name order ("Period 2" before "Period 10"), not stored key order.
   const classes: AssignedClassInput[] = perClass
-    ? Object.entries(pa).map(([key, access]) => ({
-        key,
-        label: access.label,
-        access,
-        ...tally((r) => responseInClass(r, key, access.label)),
-        total: extras.classSizes?.[key] ?? null,
-        bell: extras.bellFor?.({ rosterId: access.rosterId ?? key }) ?? null,
-      }))
+    ? Object.entries(pa)
+        .sort(([, a], [, b]) =>
+          a.label.localeCompare(b.label, undefined, { numeric: true })
+        )
+        .map(([key, access]) => ({
+          key,
+          label: access.label,
+          access,
+          ...tally((r) => responseInClass(r, key, access.label)),
+          total: extras.classSizes?.[key] ?? null,
+          bell: extras.bellFor?.({ rosterId: access.rosterId ?? key }) ?? null,
+        }))
     : [
         {
           key: '',

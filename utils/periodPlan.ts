@@ -124,8 +124,14 @@ export function buildPeriodGate({
   | undefined {
   const minPeriods = manualStart || everyClass ? 1 : 2;
   const eachClass = !manualStart && plan?.eachClass === true;
+  // A Scheduled assign to several classes gives each class its own row, bell schedule or not.
+  const scheduledClasses = plan?.mode === 'assignment' && rosters.length >= 2;
   if (
-    (!bellWindow && !manualStart && !everyClass && !eachClass) ||
+    (!bellWindow &&
+      !manualStart &&
+      !everyClass &&
+      !eachClass &&
+      !scheduledClasses) ||
     rosters.length < minPeriods
   )
     return undefined;

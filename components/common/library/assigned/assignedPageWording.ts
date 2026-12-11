@@ -16,6 +16,8 @@ export interface RowSentence {
   lead: string;
   /** What happens next or what is left, joined with " · ". */
   detail: string[];
+  /** Classes paused while others are open, as in "2 paused"; null otherwise. */
+  alsoPaused?: string | null;
 }
 
 const submittedText = (classes: readonly AssignedClass[]) => {
@@ -125,7 +127,9 @@ export function rowSentence(s: AssignedStatus, nowMs: number): RowSentence {
       const left = leftText(s);
       if (left) detail.push(left);
     }
-    return { word, lead: forClasses(word, live), detail };
+    const alsoPaused =
+      open.length > 0 && paused.length > 0 ? `${paused.length} paused` : null;
+    return { word, lead: forClasses(word, live), detail, alsoPaused };
   }
   if (waiting.length > 0) {
     const next = nextParts(waiting, nowMs);

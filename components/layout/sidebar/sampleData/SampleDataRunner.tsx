@@ -33,7 +33,13 @@ import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
 import { useMiniAppLibrary } from '@/components/widgets/MiniApp/hooks/useMiniAppLibrary';
 import { assignMiniApp } from '@/components/widgets/MiniApp/miniAppAssign';
 import { DEFAULT_MINI_APP_RESULTS } from '@/utils/miniAppResults';
-import { deleteDoc, doc, setDoc } from 'firebase/firestore';
+import {
+  deleteDoc,
+  doc,
+  FieldPath,
+  setDoc,
+  writeBatch,
+} from 'firebase/firestore';
 import { useWritingAssignmentLibrary } from '@/hooks/useWritingAssignmentLibrary';
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
 import { buildWritingAssignSubmission } from '@/utils/writingAssign';
@@ -263,6 +269,7 @@ export const SampleDataRunner: React.FC<{
       dueAt: item.dueAt,
       rosters: live.current.rosters,
       linkedRosterIds: derived.rosterIds,
+      perClass: true,
       course: {
         className: 'Science 8',
         classIds: derived.classIds,
@@ -314,7 +321,8 @@ export const SampleDataRunner: React.FC<{
       },
       meta,
       classes.map((r) => r.id),
-      item.dueAt
+      item.dueAt,
+      sampleTargeting(item, classes)
     );
     return {
       key: item.key,
@@ -518,6 +526,38 @@ export const SampleDataRunner: React.FC<{
     for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
   };
 
+  /** A paused sample quiz pauses two of its classes and leaves the rest open, so the rows show each class's status. */
+  const pauseQuiz = async (id: string) => {
+    const rows = await until(
+      () =>
+        live.current.quizAssignments.assignments.find((a) => a.id === id) ??
+        null,
+      LIST_WAIT_MS
+    ).then((a) => a.periodAccess ?? {});
+    const keys = Object.keys(rows)
+      .sort((a, b) => rows[a].label.localeCompare(rows[b].label))
+      .slice(0, 2);
+    if (keys.length === 0 || !uid) {
+      await quizAssignments.pauseAssignment(id);
+      return;
+    }
+    const now = Date.now();
+    const pairs = keys.flatMap((k) => [
+      new FieldPath('periodAccess', k, 'state'),
+      'paused',
+      new FieldPath('periodAccess', k, 'pausedAt'),
+      now,
+    ]);
+    const [first, value, ...rest] = pairs;
+    const batch = writeBatch(db);
+    for (const ref of [
+      doc(db, 'quiz_sessions', id),
+      doc(db, 'users', uid, 'quiz_assignments', id),
+    ])
+      batch.update(ref, first as FieldPath, value, ...rest);
+    await batch.commit();
+  };
+
   const seed = async (): Promise<SampleJobResult> => {
     const prep = await call<PrepareResponse>({ action: 'prepare' });
     await importClasses(prep.classes);
@@ -547,7 +587,7 @@ export const SampleDataRunner: React.FC<{
       else if (e.kind === 'writing') await writingSessions.end(e.sessionId);
       else await vaAssignments.deactivateAssignment(e.sessionId);
     }
-    for (const id of seeded.pause) await quizAssignments.pauseAssignment(id);
+    for (const id of seeded.pause) await pauseQuiz(id);
     for (const p of seeded.studentPauses)
       await pauseStudents(p.sessionId, p.keys);
     await call({ action: 'finish' });

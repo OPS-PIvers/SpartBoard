@@ -316,7 +316,7 @@ describe('GuidedLearningWidget onAssign — per-period access', () => {
     expect(createAssignment.mock.calls[0][0]).not.toHaveProperty('periodGate');
   });
 
-  it('keeps several classes on the legacy session while the flag is off', async () => {
+  it('gives several classes their own periods without bell periods', async () => {
     extraRosters.push(PERIOD_ROSTER);
     const dialog = await openAssignModal({
       lastRosterIdsBySetId: { 'gl-1': ['roster-1', 'roster-2'] },
@@ -324,10 +324,12 @@ describe('GuidedLearningWidget onAssign — per-period access', () => {
     confirmAssign(dialog);
 
     await waitFor(() => expect(createSession).toHaveBeenCalledOnce());
-    expect(createSession.mock.calls[0][7]).toBeUndefined();
-    expect(
-      (createSession.mock.calls[0][5] as { openAt?: number }).openAt
-    ).toEqual(expect.any(Number));
+    const gate = createSession.mock.calls[0][7] as {
+      accessMode: string;
+      periodAccess: object;
+    };
+    expect(gate.accessMode).toBe('assignment');
+    expect(Object.keys(gate.periodAccess)).toHaveLength(2);
   });
 });
 

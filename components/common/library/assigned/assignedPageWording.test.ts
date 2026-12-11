@@ -85,6 +85,26 @@ describe('rowSentence', () => {
     expect(out.detail[1]).toMatch(/^Opens /);
   });
 
+  it('names paused classes beside open ones, with classes in name order', () => {
+    const s = derive({
+      periodAccess: {
+        P10: row('Period 10', { state: 'open', openedAt: NOW - HOUR }),
+        P2: row('Period 2', { state: 'paused', pausedAt: NOW - HOUR }),
+        P1: row('Period 1', { state: 'paused', pausedAt: NOW - HOUR }),
+        P3: row('Period 3', { state: 'open', openedAt: NOW - HOUR }),
+      },
+    });
+    expect(s.classes.map((c) => c.label)).toEqual([
+      'Period 1',
+      'Period 2',
+      'Period 3',
+      'Period 10',
+    ]);
+    const out = rowSentence(s, NOW);
+    expect(out.lead).toBe('Open for 2 classes');
+    expect(out.alsoPaused).toBe('2 paused');
+  });
+
   it('gives no status word before any class opens (V2)', () => {
     const s = derive({
       status: 'paused',

@@ -184,6 +184,9 @@ export function AssignedSplit<T extends SplitItem>({
           {s.word === 'Open' && <Dot className="bg-current" />}
           <span className="min-w-0 [overflow-wrap:anywhere]">
             {s.lead || s.detail[0] || ''}
+            {s.alsoPaused && (
+              <span className={WORD_CLASS.Paused}>{` · ${s.alsoPaused}`}</span>
+            )}
           </span>
         </span>
       </button>
