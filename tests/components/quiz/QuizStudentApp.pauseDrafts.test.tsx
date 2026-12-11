@@ -139,6 +139,13 @@ describe('ActiveQuiz keeps typing across a pause', () => {
         { isDraft: true }
       )
     );
+    await waitFor(() =>
+      expect(
+        Object.keys(localStorage).some((k) =>
+          k.startsWith('spartboard:quiz-draft:')
+        )
+      ).toBe(false)
+    );
   });
 
   it("starts a new attempt from the saved copy, not the last attempt's typing", async () => {
@@ -260,5 +267,56 @@ describe('ActiveQuiz keeps typing across a pause', () => {
 
     render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), noop));
     expect(await screen.findByLabelText('Essay')).toHaveValue('<p>Fun.</p>');
+  });
+
+  it('keeps typing whose save looked done but was refused after the screen closed', async () => {
+    let refuse: (err: Error) => void = () => undefined;
+    const pending = vi.fn(
+      () =>
+        new Promise<void>((_, reject) => {
+          refuse = reject;
+        })
+    );
+    const first = render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), pending));
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Pending.</p>' },
+    });
+    await waitFor(() => expect(pending).toHaveBeenCalled());
+    // The pending write already shows in the snapshot.
+    first.rerender(renderQuiz(ESSAY, joined('<p>Fun. Pending.</p>'), pending));
+    first.unmount();
+    refuse(new Error('permission-denied'));
+
+    const onAnswer = vi.fn(() => Promise.resolve());
+    render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), onAnswer));
+    expect(await screen.findByLabelText('Essay')).toHaveValue(
+      '<p>Fun. Pending.</p>'
+    );
+  });
+
+  it('lets newer text from another device win over a saved screen copy', async () => {
+    const onAnswer = vi.fn(() => Promise.resolve());
+    const first = render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), onAnswer));
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Here.</p>' },
+    });
+    await waitFor(() => expect(onAnswer).toHaveBeenCalled());
+    const newer = joined(null, {
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '<p>Other device.</p>',
+          answeredAt: Date.now() + 60_000,
+          status: 'draft',
+        },
+      ],
+    });
+    first.rerender(renderQuiz(ESSAY, newer, onAnswer));
+    first.unmount();
+
+    render(renderQuiz(ESSAY, newer, noop));
+    expect(await screen.findByLabelText('Essay')).toHaveValue(
+      '<p>Other device.</p>'
+    );
   });
 });

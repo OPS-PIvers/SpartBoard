@@ -90,56 +90,24 @@ export const quizDraftKey = (
   attempt: number
 ): string => `${sessionId}/${responseKey}/${joinedAt}/${attempt}`;
 
-/** The unsaved answers to put back on screen: only those the server hasn't replaced with something newer. */
-export function restoreQuizDrafts(
-  key: string | null,
-  saved: (questionId: string) => SavedQuizAnswer | undefined
-): Record<string, string> {
-  if (key === null) return {};
-  let drafts = tabDrafts.get(key);
-  if (!drafts) {
-    const storage = safeStorage();
-    if (storage) {
-      if (!pruned) {
-        pruned = true;
-        pruneOld(storage, Date.now());
-      }
-      drafts = readCopy(storage, PREFIX + key)?.drafts;
-    }
-  }
-  const restored: Record<string, string> = {};
-  for (const [qid, d] of Object.entries(drafts ?? {})) {
-    const server = saved(qid);
-    if (server?.answer === d.value) continue;
-    // Text saved after the student's last edit here (another device, a teacher change) wins.
-    if (server && (server.answeredAt ?? 0) > d.editedAt) continue;
-    restored[qid] = d.value;
-  }
-  return restored;
-}
+/** Lets an older save that waited behind another write still count as before the edit it raced. */
+const SAVE_SLACK_MS = 5000;
 
-/** Records which edited answers the server doesn't have yet, in this tab and on the device. */
-export function keepQuizDrafts(
-  key: string | null,
-  values: Record<string, string>,
-  edited: ReadonlySet<string>,
-  saved: (questionId: string) => SavedQuizAnswer | undefined,
-  now: number = Date.now()
-): void {
-  if (key === null) return;
-  const prev = tabDrafts.get(key) ?? {};
-  const next: Record<string, QuizDraft> = {};
-  for (const qid of edited) {
-    const value = values[qid];
-    if (value === undefined || value === (saved(qid)?.answer ?? '')) continue;
-    const before = prev[qid];
-    next[qid] = {
-      value,
-      editedAt: before?.value === value ? before.editedAt : now,
-    };
-  }
+const tabOrDeviceDrafts = (key: string): Record<string, QuizDraft> => {
+  const inTab = tabDrafts.get(key);
+  if (inTab) return inTab;
   const storage = safeStorage();
-  if (Object.keys(next).length === 0) {
+  if (!storage) return {};
+  if (!pruned) {
+    pruned = true;
+    pruneOld(storage, Date.now());
+  }
+  return readCopy(storage, PREFIX + key)?.drafts ?? {};
+};
+
+const store = (key: string, drafts: Record<string, QuizDraft>): void => {
+  const storage = safeStorage();
+  if (Object.keys(drafts).length === 0) {
     tabDrafts.delete(key);
     try {
       storage?.removeItem(PREFIX + key);
@@ -148,13 +116,81 @@ export function keepQuizDrafts(
     }
     return;
   }
-  tabDrafts.set(key, next);
+  tabDrafts.set(key, drafts);
   try {
-    const copy: DeviceCopy = { v: 2, drafts: next, savedAt: now };
+    const copy: DeviceCopy = { v: 2, drafts, savedAt: Date.now() };
     storage?.setItem(PREFIX + key, JSON.stringify(copy));
   } catch {
     // Full or blocked storage: the tab copy still covers a pause.
   }
+};
+
+/** Kept answers the server hasn't replaced with anything newer; the rest are dropped. */
+export function restoreQuizDrafts(
+  key: string | null,
+  saved: (questionId: string) => SavedQuizAnswer | undefined
+): Record<string, QuizDraft> {
+  if (key === null) return {};
+  const kept: Record<string, QuizDraft> = {};
+  for (const [qid, d] of Object.entries(tabOrDeviceDrafts(key))) {
+    const server = saved(qid);
+    // Text saved after the student's last edit here (another device, a teacher change) wins.
+    if (
+      server &&
+      server.answer !== d.value &&
+      (server.answeredAt ?? 0) > d.editedAt + SAVE_SLACK_MS
+    )
+      continue;
+    kept[qid] = d;
+  }
+  store(key, kept);
+  return kept;
+}
+
+/** Records edited answers until the server confirms it has them, in this tab and on the device. */
+export function keepQuizDrafts(
+  key: string | null,
+  values: Record<string, string>,
+  editedAt: Readonly<Record<string, number>>,
+  saved: (questionId: string) => SavedQuizAnswer | undefined
+): void {
+  if (key === null) return;
+  const prev = tabDrafts.get(key) ?? {};
+  const next: Record<string, QuizDraft> = { ...prev };
+  let changed = false;
+  for (const [qid, at] of Object.entries(editedAt)) {
+    const value = values[qid];
+    if (value === undefined) continue;
+    const before = prev[qid];
+    if (before?.value === value) continue;
+    // A value the screen shows as saved with no kept copy was confirmed already.
+    if (!before && value === (saved(qid)?.answer ?? '')) continue;
+    next[qid] = { value, editedAt: at };
+    changed = true;
+  }
+  if (changed) store(key, next);
+}
+
+/** Notes that the student just changed this answer. */
+export function stampQuizEdit(
+  editedAt: Record<string, number>,
+  questionId: string
+): void {
+  editedAt[questionId] = Date.now();
+}
+
+/** The server confirmed this answer; its kept copy is no longer needed. */
+export function markQuizDraftSaved(
+  key: string | null,
+  questionId: string,
+  value: string
+): void {
+  if (key === null) return;
+  const drafts = tabDrafts.get(key);
+  if (drafts?.[questionId]?.value !== value) return;
+  const rest = { ...drafts };
+  delete rest[questionId];
+  store(key, rest);
 }
 
 /** Forgets every kept answer for this response once the attempt is submitted. */

@@ -289,6 +289,8 @@ import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
 import {
   clearQuizDrafts,
   keepQuizDrafts,
+  markQuizDraftSaved,
+  stampQuizEdit,
   quizDraftKey,
   restoreQuizDrafts,
 } from './quizDraftStore';
@@ -2928,8 +2930,10 @@ export const ActiveQuiz: React.FC<{
       savedAnswers?.find((a) => a.questionId === qid)
     )
   );
-  const [answerCache, setAnswerCache] = useState<Record<string, string>>(
-    () => ({ ...restoredDrafts })
+  const [answerCache, setAnswerCache] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(restoredDrafts).map(([qid, d]) => [qid, d.value])
+    )
   );
   // Narrow ref mirror of ONLY the current question's cached value — not the
   // whole cache. The two imperative readers below (the timer auto-submit
@@ -2958,8 +2962,14 @@ export const ActiveQuiz: React.FC<{
   const touchedQuestionsRef = useRef<Set<string>>(
     new Set(Object.keys(restoredDrafts))
   );
+  // When the student last changed each answer here, for telling kept typing from newer saved text.
+  const editedAtRef = useRef<Record<string, number>>(
+    Object.fromEntries(
+      Object.entries(restoredDrafts).map(([qid, d]) => [qid, d.editedAt])
+    )
+  );
   useLayoutEffect(() => {
-    keepQuizDrafts(draftKey, answerCache, touchedQuestionsRef.current, (qid) =>
+    keepQuizDrafts(draftKey, answerCache, editedAtRef.current, (qid) =>
       savedAnswers?.find((a) => a.questionId === qid)
     );
   }, [draftKey, answerCache, savedAnswers]);
@@ -3207,7 +3217,7 @@ export const ActiveQuiz: React.FC<{
       answer,
       speedBonus,
       stamp ? { ...opts, locale: stamp } : opts
-    );
+    ).then(() => markQuizDraftSaved(draftKey, qId, answer));
   };
   // Mirror of `myResponse.status` for the visibility/unmount flush
   // handlers (which are scoped to `[]` deps and can't read state
@@ -3490,6 +3500,7 @@ export const ActiveQuiz: React.FC<{
     // Mark the question touched so the seed-from-server block above stops
     // mirroring later snapshots over this local edit.
     touchedQuestionsRef.current.add(currentQid);
+    stampQuizEdit(editedAtRef.current, currentQid);
     setAnswerCache((prev) => ({ ...prev, [currentQid]: value }));
     // Clear any stale save-error banner once the student resumes editing.
     // The deliberate-clear banner ("Click Submit to clear it") and other
@@ -3709,7 +3720,7 @@ export const ActiveQuiz: React.FC<{
 
   // Answers kept on other questions (after a pause or reload) save once when this screen comes back.
   const resendKeptDrafts = useEffectEvent(() => {
-    for (const [qid, value] of Object.entries(restoredDrafts)) {
+    for (const [qid, { value }] of Object.entries(restoredDrafts)) {
       if (qid === currentQid || value === '') continue;
       const prior = savedAnswers?.find((a) => a.questionId === qid);
       if (prior?.timedOut === true || prior?.unresponded) continue;
@@ -3725,14 +3736,16 @@ export const ActiveQuiz: React.FC<{
         )
       )
         continue;
-      void onAnswer(
-        qid,
-        value,
-        undefined,
-        revisit ? { isDraft: true, liveRevisit: true } : { isDraft: true }
-      ).catch((err: unknown) => {
-        logError('QuizStudentApp.keptDraftResend', err, { questionId: qid });
-      });
+      void onAnswerRef
+        .current(
+          qid,
+          value,
+          undefined,
+          revisit ? { isDraft: true, liveRevisit: true } : { isDraft: true }
+        )
+        .catch((err: unknown) => {
+          logError('QuizStudentApp.keptDraftResend', err, { questionId: qid });
+        });
     }
   });
   useEffect(() => {
