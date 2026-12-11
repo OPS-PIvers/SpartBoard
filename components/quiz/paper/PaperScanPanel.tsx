@@ -1,9 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { tourTypeAttr } from '@/config/tourAnchors';
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from '@/utils/paperSheetLayout';
 import type {
   PaperQuestionScan,
@@ -70,12 +68,11 @@ const WholePage: React.FC<{ page: ScanPage; url: string; alt: string }> = ({
   );
 };
 
-/** The student's scanned sheet in the grader: the open question cut from the page, or the whole page with it outlined. */
+/** The student's scanned sheet in the grader: the question cut out when grading by question, the whole page with it outlined when grading by student. */
 export const PaperScanPanel: React.FC<{
   scan: Extract<PaperQuestionScan, { status: 'ready' }>;
   view: ScanView;
-  onViewChange: (view: ScanView) => void;
-}> = ({ scan, view, onViewChange }) => {
+}> = ({ scan, view }) => {
   const { t } = useTranslation();
   const ts = (key: string, params?: Record<string, unknown>) =>
     t(`quizMediaResponse.grading.scan.${key}`, params);
@@ -85,24 +82,9 @@ export const PaperScanPanel: React.FC<{
       aria-label={ts('heading')}
       className="flex flex-col gap-2 rounded-lg border border-slate-200 bg-white p-3"
     >
-      <div className="flex flex-wrap items-center gap-2">
-        <SectionLabel as="h4" size="micro" tracking="wider" space="none">
-          {ts('heading')}
-        </SectionLabel>
-        <SegmentedControl
-          className="ml-auto"
-          size="xxs"
-          role="radiogroup"
-          ariaLabel={ts('viewLabel')}
-          anchor={tourTypeAttr('quiz-grading.scan-view', 'quiz')}
-          value={view}
-          onChange={onViewChange}
-          options={[
-            { value: 'question', label: ts('question') },
-            { value: 'page', label: ts('page') },
-          ]}
-        />
-      </div>
+      <SectionLabel as="h4" size="micro" tracking="wider" space="none">
+        {ts('heading')}
+      </SectionLabel>
       {scan.pages.map((page) => {
         const alt = ts('alt', { number: page.page });
         return (

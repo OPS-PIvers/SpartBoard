@@ -151,10 +151,8 @@ import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
 import { PaperScoreNote } from './PaperScoreNote';
 import { PaperScanPanel } from '@/components/quiz/paper/PaperScanPanel';
-import {
-  usePaperQuestionScan,
-  type ScanView,
-} from '@/components/quiz/paper/usePaperQuestionScan';
+import { PaperBubbleFix } from '@/components/quiz/paper/PaperBubbleFix';
+import { usePaperQuestionScan } from '@/components/quiz/paper/usePaperQuestionScan';
 import { useKeptPageLoader } from '@/hooks/useKeptPageLoader';
 import type { KeptPageLoader } from '@/utils/paperPageFetch';
 import {
@@ -1510,7 +1508,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     questionId: question?.id ?? '',
     load: loadBatch,
   });
-  const [scanView, setScanView] = useState<ScanView>('question');
   const keptPageLoader = useKeptPageLoader(
     loadKeptPage,
     'FreeResponseGrader.loadKeptPage'
@@ -1525,6 +1522,23 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     loadBatch,
     loadPage: keptPageLoader,
   });
+  const setBubble = paperActions?.setBubble;
+  const bubbleEdit = paperScan.status === 'ready' ? paperScan.bubbles : null;
+  const bubbleAnswer = response?.answers.find(
+    (a) => a.questionId === question?.id
+  )?.answer;
+  const paperBubbleFix =
+    bubbleEdit && setBubble && sessionId && responseKey && question ? (
+      <PaperBubbleFix
+        key={`${responseKey}|${question.id}`}
+        edit={bubbleEdit}
+        answer={typeof bubbleAnswer === 'string' ? bubbleAnswer : ''}
+        fieldKey={question.id}
+        onSave={(answer) =>
+          setBubble({ sessionId, responseKey, questionId: question.id, answer })
+        }
+      />
+    ) : null;
   const markupEditable = answerBox.status === 'ready';
   const scanNow = textEntry?.paperScanId;
   const editedMarkup = imageMarkupForSave({
@@ -3028,8 +3042,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 {paperScan.status === 'ready' && (
                   <PaperScanPanel
                     scan={paperScan}
-                    view={scanView}
-                    onViewChange={setScanView}
+                    view={mode === 'student' ? 'page' : 'question'}
                   />
                 )}
                 {(studentAnswer || !isPaperAnswer) && (
@@ -3068,33 +3081,34 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     {gradedChip}
                   </div>
                 )}
-                {showPlayback && recordView != null ? (
-                  <div key={targetKey}>{recordView}</div>
-                ) : showPlayback && writingPlayback ? (
-                  <AnswerWritingPlayback
-                    key={targetKey}
-                    playback={writingPlayback}
-                  />
-                ) : studentAnswer ? (
-                  <ResponseQuotesFrame showQuotes={showQuotes}>
-                    <AnnotatedResponseView
-                      key={hydrateKey}
-                      mode="edit"
-                      snapshot={snapshotForList}
-                      annotations={draftAnnotations}
-                      authorUid={teacherUid}
-                      onChange={handleAnnotationsChange}
-                      activeId={activeAnnotationId}
-                      onActiveIdChange={setActiveAnnotationId}
-                      rubric={taggableRubric}
-                      autoTagSingleStrand
+                {paperBubbleFix ??
+                  (showPlayback && recordView != null ? (
+                    <div key={targetKey}>{recordView}</div>
+                  ) : showPlayback && writingPlayback ? (
+                    <AnswerWritingPlayback
+                      key={targetKey}
+                      playback={writingPlayback}
                     />
-                  </ResponseQuotesFrame>
-                ) : isPaperAnswer ? null : (
-                  <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm italic text-slate-500">
-                    {tg('noTextAnswer')}
-                  </div>
-                )}
+                  ) : studentAnswer ? (
+                    <ResponseQuotesFrame showQuotes={showQuotes}>
+                      <AnnotatedResponseView
+                        key={hydrateKey}
+                        mode="edit"
+                        snapshot={snapshotForList}
+                        annotations={draftAnnotations}
+                        authorUid={teacherUid}
+                        onChange={handleAnnotationsChange}
+                        activeId={activeAnnotationId}
+                        onActiveIdChange={setActiveAnnotationId}
+                        rubric={taggableRubric}
+                        autoTagSingleStrand
+                      />
+                    </ResponseQuotesFrame>
+                  ) : isPaperAnswer ? null : (
+                    <div className="rounded-lg border border-slate-200 bg-white p-5 text-sm italic text-slate-500">
+                      {tg('noTextAnswer')}
+                    </div>
+                  ))}
                 {(studentAnswer || hasReplay) && (
                   <div className="-mt-2 flex flex-wrap items-start justify-end gap-1">
                     {!isMedia && normingFlag && (

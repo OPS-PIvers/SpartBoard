@@ -5251,10 +5251,15 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-grading.scan-view': {
+  'quiz-grading.paper-bubble': {
     label:
-      'This question or Whole page on the scanned sheet in the Quiz grader',
-    perWidgetType: true,
+      'Bubble letter buttons for a paper answer in the Quiz grader, by item',
+    perField: true,
+    panel: true,
+  },
+  'quiz-grading.paper-bubble-blank': {
+    label: 'Blank for a paper answer in the Quiz grader, by item',
+    perField: true,
     panel: true,
   },
   'quiz-grading.rail-expand': {

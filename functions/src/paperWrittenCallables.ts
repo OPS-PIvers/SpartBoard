@@ -50,7 +50,12 @@ export const MAX_CROP_BYTES = 3 * 1024 * 1024;
 export type CropMimeType = 'image/webp' | 'image/png';
 
 export type CropUnavailableReason =
-  'no-crop' | 'missing' | 'archiving' | 'deleted' | 'failed' | 'too-large';
+  | 'no-crop'
+  | 'missing'
+  | 'archiving'
+  | 'deleted'
+  | 'failed'
+  | 'too-large';
 
 export type CropResult =
   | {
@@ -230,6 +235,66 @@ async function requireSessionTeacher(
       'Only the teacher who imported these answers can change them.'
     );
   }
+}
+
+const MAX_BUBBLE_ANSWER_CHARS = 2000;
+
+export interface SetPaperBubbleResult {
+  answer: string;
+}
+
+/** A teacher's fix to a misread bubble: replaces the scanned answer to one bubbled question. */
+export async function handleSetPaperBubbleAnswer(
+  deps: PaperWrittenDeps,
+  rawCaller: Caller | null,
+  raw: unknown
+): Promise<SetPaperBubbleResult> {
+  const caller = requireTeacherCaller(rawCaller);
+  const target = parseTarget(raw);
+  const data = raw as Rec;
+  if (typeof data.answer !== 'string') {
+    throw new HttpsError('invalid-argument', 'answer is required.');
+  }
+  if (data.answer.length > MAX_BUBBLE_ANSWER_CHARS) {
+    throw new HttpsError('invalid-argument', 'This answer is too long.');
+  }
+  const text = data.answer;
+  await requireSessionTeacher(deps.db, target.sessionId, caller.uid);
+  const responseRef = responseRefOf(deps.db, target);
+  return deps.db.runTransaction(async (tx) => {
+    const response = (await tx.get(responseRef)).data();
+    if (!response) {
+      throw new HttpsError('not-found', 'Quiz response not found.');
+    }
+    if (typeof response.paperBatchId !== 'string') {
+      throw new HttpsError(
+        'failed-precondition',
+        'Only scanned paper answers can be changed here.'
+      );
+    }
+    const answers = answersOf(response);
+    const index = answers.findIndex((a) => a.questionId === target.questionId);
+    if (index < 0 || isPaperWritten(answers[index])) {
+      throw new HttpsError(
+        'failed-precondition',
+        'Only bubbled paper answers can be changed here.'
+      );
+    }
+    const rest = { ...answers[index] };
+    delete rest.unresponded;
+    const next = text
+      ? { ...rest, answer: text, paperBubbleEditedAt: deps.now() }
+      : {
+          ...rest,
+          answer: '',
+          unresponded: 'passed',
+          paperBubbleEditedAt: deps.now(),
+        };
+    tx.update(responseRef, {
+      answers: answers.map((a, i) => (i === index ? next : a)),
+    });
+    return { answer: text };
+  });
 }
 
 // ── Crop reads ────────────────────────────────────────────────────────────
@@ -1251,6 +1316,15 @@ export const updatePaperTranscriptV1 = onCall(
     );
   }
 );
+
+export const setPaperBubbleAnswerV1 = onCall(CALLABLE_OPTS, async (request) => {
+  await assertViewAsAllowed(request);
+  return handleSetPaperBubbleAnswer(
+    buildDefaultPaperWrittenDeps(),
+    callerOf(request.auth),
+    request.data
+  );
+});
 
 export const applyPaperNewerScanV1 = onCall(CALLABLE_OPTS, async (request) => {
   await assertViewAsAllowed(request);

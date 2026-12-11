@@ -17,7 +17,10 @@ import type {
   WrittenAnswerGrade,
 } from '@/types';
 import type { KeptPageLoader } from '@/utils/paperPageFetch';
-import type { PaperCropResolver } from '@/utils/paperCropFetch';
+import type {
+  PaperCropResolver,
+  PaperWrittenActions,
+} from '@/utils/paperCropFetch';
 import {
   CHOICE_LETTERS,
   PAGE_HEIGHT_MM,
@@ -277,9 +280,11 @@ function buildResponses(fixture: Fixture): QuizResponse[] {
     const sheet = fixture.sheets[i];
     const answers: QuizResponseAnswer[] = fixture.rowIds.flatMap((id, row) => {
       const at = sheet.filled[row];
-      return at === null
-        ? []
-        : [{ questionId: id, answer: fixture.order[id][at], answeredAt: 1 }];
+      return [
+        at === null
+          ? { questionId: id, answer: '', answeredAt: 1, unresponded: 'passed' }
+          : { questionId: id, answer: fixture.order[id][at], answeredAt: 1 },
+      ];
     });
     const written = fixture.quiz.questions.filter(
       (q) => q.type === 'free-response'
@@ -387,6 +392,32 @@ export const PaperScanGraderDevHarness: React.FC = () => {
     },
     []
   );
+  const paperActions = useMemo<PaperWrittenActions>(
+    () => ({
+      updateTranscript: () =>
+        Promise.resolve({ answer: '', snapshotRewritten: false }),
+      applyNewerScan: () =>
+        Promise.resolve({ scanId: 'scan-A', paperTranscript: 'blank' }),
+      transcribeBlank: () => Promise.resolve(),
+      retry: () => Promise.resolve(),
+      setBubble: ({ responseKey, questionId, answer }) => {
+        setResponses((prev) =>
+          prev.map((r) =>
+            r._responseKey === responseKey
+              ? {
+                  ...r,
+                  answers: r.answers.map((a) =>
+                    a.questionId === questionId ? { ...a, answer } : a
+                  ),
+                }
+              : r
+          )
+        );
+        return new Promise((resolve) => setTimeout(resolve, 300));
+      },
+    }),
+    []
+  );
   const params = new URLSearchParams(window.location.search);
   const startQuestion = params.get('q') ?? fixture.quiz.questions[4].id;
   const startStudent = params.get('student') ?? studentKey(0);
@@ -410,6 +441,7 @@ export const PaperScanGraderDevHarness: React.FC = () => {
             }
             overrideAutoScores
             resolvePaperCrop={resolveCrop}
+            paperActions={paperActions}
             loadPaperBatch={() => Promise.resolve(fixture.batch)}
             loadKeptPage={loadKeptPage}
             autoAdvance={false}

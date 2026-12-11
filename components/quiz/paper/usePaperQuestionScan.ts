@@ -11,6 +11,7 @@ import {
   type PaperQuestionRegion,
 } from '@/utils/paperQuestionRegions';
 import { paperSeatOf, type PaperBatchLoader } from './markup/usePaperAnswerBox';
+import { paperBubbleEdit, type PaperBubbleEdit } from '@/utils/paperBubbleEdit';
 
 export type ScanView = 'question' | 'page';
 
@@ -23,7 +24,7 @@ export interface ScanPage extends PaperQuestionRegion {
 export type PaperQuestionScan =
   | { status: 'off' }
   | { status: 'loading' }
-  | { status: 'ready'; pages: ScanPage[] };
+  | { status: 'ready'; pages: ScanPage[]; bubbles: PaperBubbleEdit | null };
 
 const pageKey = (ref: KeptPageRef) =>
   `${ref.responseKey}|${ref.page}|${ref.artifact.id}`;
@@ -70,6 +71,13 @@ export function usePaperQuestionScan(args: {
       batch && seatNo !== undefined && questionId
         ? paperQuestionRegions(quiz, batch, seatNo, questionId)
         : [],
+    [batch, seatNo, questionId, quiz]
+  );
+  const bubbles = useMemo(
+    () =>
+      batch && seatNo !== undefined && questionId
+        ? paperBubbleEdit(quiz, batch, seatNo, questionId)
+        : null,
     [batch, seatNo, questionId, quiz]
   );
   const refs = useMemo(
@@ -131,5 +139,5 @@ export function usePaperQuestionScan(args: {
       url: urls.has(k) ? (urls.get(k) ?? null) : undefined,
     });
   }
-  return pages.length ? { status: 'ready', pages } : { status: 'off' };
+  return pages.length ? { status: 'ready', pages, bubbles } : { status: 'off' };
 }

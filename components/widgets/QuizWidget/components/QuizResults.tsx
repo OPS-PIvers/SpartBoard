@@ -967,6 +967,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       applyNewerScan: call(PAPER_WRITTEN_CALLABLES.applyNewerScan),
       transcribeBlank: call(PAPER_WRITTEN_CALLABLES.transcribeBlank),
       retry: call(PAPER_WRITTEN_CALLABLES.retry),
+      setBubble: call(PAPER_WRITTEN_CALLABLES.setBubble),
     };
   }, []);
 

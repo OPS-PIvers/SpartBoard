@@ -13,6 +13,7 @@ import { FreeResponseGrader } from './FreeResponseGrader';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { PaperBatch, QuizData, QuizResponse } from '@/types';
 import type { AuthContextType } from '@/context/AuthContextValue';
+import type { PaperWrittenActions } from '@/utils/paperCropFetch';
 
 beforeAll(() => {
   Object.assign(URL, {
@@ -71,7 +72,11 @@ const paperResponse = (withPage: boolean, blank = false) =>
       : {}),
   }) as unknown as QuizResponse;
 
-const renderGrader = (response: QuizResponse, flagOn = true) => {
+const renderGrader = (
+  response: QuizResponse,
+  flagOn = true,
+  setBubble?: PaperWrittenActions['setBubble']
+) => {
   const loadKeptPage = vi.fn(() =>
     Promise.resolve(new Blob(['x'], { type: 'image/jpeg' }))
   );
@@ -91,6 +96,17 @@ const renderGrader = (response: QuizResponse, flagOn = true) => {
         initialTarget={{ questionId: 'q1', responseKey: 'ada' }}
         loadPaperBatch={() => Promise.resolve(batch)}
         loadKeptPage={loadKeptPage}
+        paperActions={
+          setBubble
+            ? {
+                updateTranscript: vi.fn(),
+                applyNewerScan: vi.fn(),
+                transcribeBlank: vi.fn(),
+                retry: vi.fn(),
+                setBubble,
+              }
+            : undefined
+        }
         onSaveGrade={() => Promise.resolve()}
         onClose={() => undefined}
       />
@@ -100,16 +116,30 @@ const renderGrader = (response: QuizResponse, flagOn = true) => {
 };
 
 describe('FreeResponseGrader scanned sheet', () => {
-  it("cuts the question from the student's kept page and shows the whole page on request", async () => {
+  it('cuts the question from the kept page by question and shows the whole page by student', async () => {
     const { loadKeptPage } = renderGrader(paperResponse(true));
     const img = await screen.findByAltText('Scanned sheet, page 1');
     expect(img.getAttribute('src')).toMatch(/^blob:/);
     expect(loadKeptPage).toHaveBeenCalledTimes(1);
     expect(img.className).toContain('absolute');
-    fireEvent.click(screen.getByRole('radio', { name: 'Whole page' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Student' }));
     expect(
       (await screen.findByAltText('Scanned sheet, page 1')).className
     ).toContain('w-full');
+  });
+
+  it("saves the teacher's bubble in place of the student response", async () => {
+    const setBubble = vi.fn(() => Promise.resolve());
+    renderGrader(paperResponse(true), true, setBubble);
+    const b = await screen.findByRole('button', { name: 'Question 1: B' });
+    expect(b.getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Question 1: C' }));
+    expect(setBubble).toHaveBeenCalledWith({
+      sessionId: 'session-1',
+      responseKey: 'ada',
+      questionId: 'q1',
+      answer: 'C',
+    });
   });
 
   it('lists a blank paper row so its scan can be checked and scored', async () => {

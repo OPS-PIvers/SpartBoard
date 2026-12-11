@@ -4112,13 +4112,18 @@
       "title": "Grade responses",
       "scan": {
         "heading": "Scanned sheet",
-        "viewLabel": "Scanned sheet view",
-        "question": "This question",
-        "page": "Whole page",
         "pageN": "Page {{number}}",
         "alt": "Scanned sheet, page {{number}}",
         "loading": "Loading scanned page",
         "unavailable": "Page {{number}} could not load."
+      },
+      "bubbles": {
+        "letter": "Question {{label}}: {{letter}}",
+        "blankLabel": "Question {{label}}: blank",
+        "blank": "Blank",
+        "none": "No bubble",
+        "saving": "Saving",
+        "failed": "This answer could not save. Try again."
       },
       "close": "Close",
       "student": "Student",

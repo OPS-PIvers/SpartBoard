@@ -428,6 +428,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/quiz/paper/PaperCropPanel.tsx',
       'components/quiz/paper/PaperScanPanel.tsx',
+      'components/quiz/paper/PaperBubbleFix.tsx',
     ],
   },
   // Image markup on a handwritten answer, inside the paper scan panel behind paper-image-markup.

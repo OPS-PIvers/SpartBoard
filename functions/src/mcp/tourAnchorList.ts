@@ -21270,29 +21270,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-grading.scan-view",
-    "label": "This question or Whole page on the scanned sheet in the Quiz grader",
-    "scope": "widget type",
-    "panel": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "board.paper-scan-panel",
-        "kind": "modal",
-        "path": [
-          "library-shell.tab:quiz#archive",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-grading.open:quiz"
-        ],
-        "needs": [
-          "student-data",
-          "library-item",
-          "widget-on-stage"
-        ]
-      }
-    ]
+    "id": "quiz-grading.paper-bubble",
+    "label": "Bubble letter buttons for a paper answer in the Quiz grader, by item",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "quiz-grading.paper-bubble-blank",
+    "label": "Blank for a paper answer in the Quiz grader, by item",
+    "scope": "field",
+    "panel": true
   },
   {
     "id": "quiz-grading.rail-expand",
