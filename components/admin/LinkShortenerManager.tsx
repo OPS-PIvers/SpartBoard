@@ -28,6 +28,7 @@ import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { TextField } from '@/components/common/TextField';
+import { IconButton } from '@/components/common/IconButton';
 
 const formatDate = (epoch: number | null | undefined): string => {
   if (!epoch) return '—';
@@ -310,15 +311,15 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
               {buildShortUrl(link.code)}
             </p>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close"
+            variant="muted"
+            size="sm"
+            shape="square"
             {...tourAttr('admin.links.modal-close')}
-            type="button"
             onClick={onClose}
-            aria-label="Close"
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
 
         <div className="flex flex-col gap-1">

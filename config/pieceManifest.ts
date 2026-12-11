@@ -105,6 +105,7 @@ export const ICON_BUTTON_VARIANTS = [
   'brand-danger-ghost',
   'glass',
   'muted',
+  'danger-hover',
   'on-dark',
 ] as const;
 const SIZES_SM_LG = ['sm', 'md', 'lg'] as const;

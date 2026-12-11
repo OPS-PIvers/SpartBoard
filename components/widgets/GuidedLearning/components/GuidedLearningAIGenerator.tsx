@@ -36,6 +36,7 @@ import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface Props {
   onClose: () => void;
@@ -395,16 +396,20 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         >
           Draft with AI
         </h4>
-        <button
+        <IconButton
+          icon={
+            <X
+              style={{
+                width: 'min(20px, 5cqmin)',
+                height: 'min(20px, 5cqmin)',
+              }}
+            />
+          }
+          label="Close generator"
+          size="sm"
           onClick={onClose}
-          className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 hover:text-slate-600 transition-colors"
           {...tourAttr('modal.close')}
-          aria-label="Close generator"
-        >
-          <X
-            style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
-          />
-        </button>
+        />
       </div>
 
       <div

@@ -35,6 +35,7 @@ import {
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface QuizConfigurationModalProps {
   isOpen: boolean;
@@ -206,14 +207,13 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label={t('quizAdmin.close', 'Close')}
+        variant="on-dark"
         {...tourTypeAttr('admin.widget-config.close', 'quiz')}
         onClick={() => void requestClose()}
-        aria-label={t('quizAdmin.close', 'Close')}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 

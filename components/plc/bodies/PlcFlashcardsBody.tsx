@@ -38,6 +38,7 @@ import { PlcSharePickerModal } from '@/components/plc/PlcSharePickerModal';
 import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnlyBadge';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcFlashcardsBodyProps {
   plc: Plc;
@@ -238,19 +239,19 @@ export const PlcFlashcardSetRow: React.FC<{
           })}
         </button>
         {canEdit && (
-          <button
-            {...tourAttr('plc-flashcards.unshare')}
-            type="button"
-            onClick={onUnshare}
-            disabled={busy}
-            aria-label={t('plcDashboard.flashcards.unshareLabel', {
+          <IconButton
+            icon={<Trash2 className="w-4 h-4" aria-hidden="true" />}
+            label={t('plcDashboard.flashcards.unshareLabel', {
               title: entry.title,
               defaultValue: 'Unshare {{title}}',
             })}
-            className="p-1.5 rounded-lg text-slate-400 hover:bg-red-50 hover:text-red-600 transition-colors disabled:opacity-40"
-          >
-            <Trash2 className="w-4 h-4" aria-hidden="true" />
-          </button>
+            variant="danger-hover"
+            size="sm"
+            shape="square"
+            {...tourAttr('plc-flashcards.unshare')}
+            onClick={onUnshare}
+            disabled={busy}
+          />
         )}
       </div>
     </div>

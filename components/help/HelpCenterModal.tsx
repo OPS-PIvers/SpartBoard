@@ -12,6 +12,7 @@ import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { SearchField } from '@/components/common/SearchField';
 import { useTourAuthor } from '@/components/tours/web/useTourAuthor';
+import { IconButton } from '@/components/common/IconButton';
 
 interface HelpCenterModalProps {
   isOpen: boolean;
@@ -101,15 +102,14 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
       />
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <WebToursLink />
-        <button
-          type="button"
+        <IconButton
+          icon={<X size={20} />}
+          label={t('helpCenter.close')}
+          variant="on-dark"
+          size="xs"
           onClick={onClose}
-          aria-label={t('helpCenter.close')}
-          className="p-1 rounded-full text-white/80 hover:bg-white/15 hover:text-white transition-colors"
           {...tourAttr('help-center.close')}
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
     </div>
   );

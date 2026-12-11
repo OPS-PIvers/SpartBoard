@@ -34,6 +34,7 @@ import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { HexColorField } from './HexColorField';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface GraphicOrganizerConfigurationModalProps {
   isOpen: boolean;
@@ -581,17 +582,17 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                           >
                             Edit
                           </Button>
-                          <button
+                          <IconButton
+                            icon={<Trash2 className="h-4 w-4" />}
+                            label="Delete Template"
+                            variant="danger"
+                            shape="square"
                             onClick={() => deleteTemplate(template.id)}
                             {...tourTypeAttr(
                               'admin.widget-config.remove',
                               'graphic-organizer'
                             )}
-                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                            title="Delete Template"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </button>
+                          />
                         </div>
                       </div>
                     ))}

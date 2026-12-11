@@ -8,6 +8,7 @@ import type { AutosaveStatus } from '@/hooks/useAutosave';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 interface EditorHeaderProps {
   title: string;
   onTitleChange: (next: string) => void;
@@ -113,16 +114,14 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
         </TextLinkButton>
       )}
       {!backLabel && (
-        <button
-          type="button"
+        <IconButton
+          icon={<X className="h-5 w-5" aria-hidden="true" />}
+          label={t('glStudio.close')}
+          variant="muted"
+          shape="square"
           {...tourAttr('modal.close')}
           onClick={onClose}
-          aria-label={t('glStudio.close')}
-          title={t('glStudio.close')}
-          className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700"
-        >
-          <X className="h-5 w-5" aria-hidden="true" />
-        </button>
+        />
       )}
     </header>
   );

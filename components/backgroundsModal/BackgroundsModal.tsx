@@ -22,6 +22,7 @@ import { BackgroundsGrid } from './BackgroundsGrid';
 import { BackgroundsUploadsPanel } from './BackgroundsUploadsPanel';
 import { BackgroundsCustomColorPicker } from './BackgroundsCustomColorPicker';
 import { BackgroundsCustomGradientPicker } from './BackgroundsCustomGradientPicker';
+import { IconButton } from '@/components/common/IconButton';
 
 interface BackgroundsModalProps {
   isOpen: boolean;
@@ -244,14 +245,14 @@ export const BackgroundsModal: React.FC<BackgroundsModalProps> = ({
           >
             {t('backgrounds.title', { defaultValue: 'Backgrounds' })}
           </h3>
-          <button
+          <IconButton
+            icon={<X size={20} />}
+            label={t('common.close', { defaultValue: 'Close' })}
+            variant="on-dark"
+            size="xs"
             {...tourAttr('backgrounds.close')}
             onClick={onClose}
-            className="p-1 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-            aria-label={t('common.close', { defaultValue: 'Close' })}
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       }
     >

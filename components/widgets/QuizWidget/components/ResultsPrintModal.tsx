@@ -77,6 +77,7 @@ import {
   type StudentReportTarget,
 } from '@/utils/quizStudentReportPrint';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface ResultsPrintModalProps {
   quiz: QuizData;
@@ -1170,15 +1171,16 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="h-5 w-5" />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
-            aria-label="Close"
             {...tourTypeAttr('quiz-print.results-close', 'quiz')}
-            className="shrink-0 rounded-lg p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          />
         </div>
       }
       footer={

@@ -21,6 +21,7 @@ import {
   type LinkShape,
 } from '@/components/widgets/UrlWidget/LinkShapePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export type UrlPickerSelection =
   | { type: 'qr' }
@@ -115,14 +116,14 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
         <div className="flex items-center justify-between px-6 pt-6 pb-4">
           <div className="flex items-center gap-2">
             {stage === 'customize' && (
-              <button
+              <IconButton
+                icon={<ArrowLeft className="w-4 h-4" />}
+                label="Back"
+                size="sm"
+                shape="square"
                 onClick={() => setStage('choose')}
                 {...tourAttr('dock.url-picker-back')}
-                className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-                aria-label="Back"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
+              />
             )}
             <div>
               <SectionLabel
@@ -143,14 +144,14 @@ export const UrlPickerModal: React.FC<UrlPickerModalProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label="Close"
+            size="sm"
+            shape="square"
             onClick={onClose}
             {...tourAttr('dock.url-picker-close')}
-            className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-            aria-label="Close"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         {/* URL preview — React renders {preview} as a text node, so no XSS risk */}

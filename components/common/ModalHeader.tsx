@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { FullscreenToggleButton } from './FullscreenToggleButton';
 import { PopOutToggleButton } from './PopOutToggleButton';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ModalHeaderProps {
   title?: React.ReactNode;
@@ -89,16 +90,16 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
       />
     )}
     {onClose && (
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={20} />}
+        label="Close"
+        variant="on-dark"
+        size="sm"
+        className="shrink-0"
         onClick={onClose}
         disabled={closeDisabled}
         {...closeAttrs}
-        className="p-1.5 rounded-full text-white/80 hover:bg-white/15 hover:text-white transition-colors shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-        aria-label="Close"
-      >
-        <X size={20} />
-      </button>
+      />
     )}
   </div>
 );

@@ -61,6 +61,7 @@ import { useRubricTemplateSwitch } from '@/hooks/useRubricTemplateSwitch';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useIsMobile } from '@/hooks/useIsMobile';
 import { printRubric } from '@/utils/rubricPrint';
+import { IconButton } from '@/components/common/IconButton';
 
 interface RubricTableModalProps {
   rubric: Rubric;
@@ -852,15 +853,14 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
             onToggle={() => setFullscreen(!fullscreen)}
             onAccent
           />
-          <button
-            type="button"
+          <IconButton
+            icon={<X size={20} />}
+            label="Close"
+            variant="on-dark"
+            size="xs"
             onClick={onClose}
             {...tourTypeAttr('quiz-grading.rubric-table-x', 'quiz')}
-            aria-label="Close"
-            className="rounded-full p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       )}
     </div>

@@ -17,6 +17,7 @@ import { formatUnmappedAnchors } from '@/components/tours/anchorQueue';
 import { redactImage, type RedactRect } from '../../utils/redactImage';
 import type { TourRecording } from './useTourCapture';
 import { keepFrames } from './recordingHandoff';
+import { IconButton } from '@/components/common/IconButton';
 
 /** Smallest drawn area, in image-%, so a stray click draws nothing. */
 const MIN_RECT_PCT = 1;
@@ -464,15 +465,14 @@ export const FrameReview: React.FC<FrameReviewProps> = ({
               {t('glRecorder.reviewBody')}
             </p>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="h-5 w-5" aria-hidden="true" />}
+            label={t('glRecorder.reviewDiscard')}
+            variant="muted"
+            size="sm"
             onClick={onDiscard}
             disabled={locked}
-            aria-label={t('glRecorder.reviewDiscard')}
-            className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          />
         </header>
 
         <div className="flex items-center justify-center rounded-xl bg-slate-100 p-2">

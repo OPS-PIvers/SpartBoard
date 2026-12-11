@@ -39,6 +39,7 @@ import {
 import { rasterizeScan, type RasterizedPage } from '@/utils/paperScanRaster';
 import type { RasterPage } from '@/utils/paperSheetReader';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PaperQuestionTextModalProps {
   quiz: QuizData;
@@ -301,15 +302,16 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
           </p>
         </div>
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="h-5 w-5" />}
+        label="Close"
+        variant="on-dark"
+        size="xs"
+        shape="square"
+        className="shrink-0"
         {...tourTypeAttr('quiz-import.paper-text-close', 'quiz')}
         onClick={onClose}
-        aria-label="Close"
-        className="shrink-0 rounded-lg p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-      >
-        <X className="h-5 w-5" />
-      </button>
+      />
     </div>
   );
 

@@ -61,6 +61,7 @@ import { DistrictLibraryTargetingEditor } from './DistrictLibraryTargetingEditor
 import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 /** 'all' is the top level (folders, then unfiled items); 'drafts' every unpublished one; anything else is a folder id. */
 export type AdminPlace = string;
@@ -911,10 +912,12 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
           <SectionLabel as="span" tracking="wider" block={false}>
             Folders
           </SectionLabel>
-          <button
-            type="button"
-            aria-label="New folder"
-            title="New folder"
+          <IconButton
+            icon={<FolderPlus className="h-4 w-4" aria-hidden />}
+            label="New folder"
+            variant="muted"
+            size="xs"
+            shape="rounded"
             disabled={working}
             onClick={() => {
               if (folderId)
@@ -922,10 +925,7 @@ export const DistrictLibraryFolderView: React.FC<Props> = ({
               setNaming({ parentId: folderId, value: '' });
             }}
             {...tourAttr('admin.district-library.new-folder')}
-            className="touch-target-expand relative rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
-          >
-            <FolderPlus className="h-4 w-4" aria-hidden />
-          </button>
+          />
         </div>
         <button
           type="button"

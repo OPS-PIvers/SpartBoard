@@ -31,6 +31,7 @@ import type { GuidedLearningMediaKind } from '@/utils/guidedLearningMedia';
 import { canCaptureDisplay, grabFrame } from '../utils/displayCapture';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
+import { IconButton } from '@/components/common/IconButton';
 
 export type CaptureMode = 'snap' | 'record' | 'video-file';
 
@@ -266,14 +267,15 @@ export const ScreenCaptureModal: React.FC<Props> = ({
               {MODE_HINTS[mode]}
             </p>
           </div>
-          <button
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label="Close capture"
+            size="sm"
+            shape="square"
+            className="shrink-0"
             onClick={onClose}
-            className="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors"
             {...tourAttr('modal.close')}
-            aria-label="Close capture"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          />
         </div>
 
         {/* Preview area */}

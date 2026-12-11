@@ -20,6 +20,7 @@ import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { FolderShareMode } from '@/components/common/library/folderShare';
+import { IconButton } from '@/components/common/IconButton';
 
 /** Folder sharing extras: Copy or Sync, and the PLCs the folder already syncs with. */
 export interface PlcShareFolderOptions {
@@ -124,18 +125,19 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            {...tourAttr('plc-share.close')}
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            aria-label={t('plcDashboard.shareTargetModal.close', {
+          <IconButton
+            icon={<X className="w-5 h-5" />}
+            label={t('plcDashboard.shareTargetModal.close', {
               defaultValue: 'Close',
             })}
-            className="shrink-0 rounded-lg p-1 text-white/80 hover:bg-white/15 hover:text-white transition-colors disabled:opacity-40"
-          >
-            <X className="w-5 h-5" />
-          </button>
+            variant="on-dark"
+            size="xs"
+            shape="square"
+            className="shrink-0"
+            {...tourAttr('plc-share.close')}
+            onClick={onClose}
+            disabled={submitting}
+          />
         </div>
       }
     >

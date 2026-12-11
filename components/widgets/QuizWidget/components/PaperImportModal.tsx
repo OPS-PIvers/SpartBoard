@@ -121,6 +121,7 @@ import {
 import { overAnsweredSections, sessionSectionsFor } from '@/utils/quizSections';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 const IMPORT_CHUNK = 200;
 /** Debounce for parking the review on the batch doc (plan Q26). */
@@ -1670,15 +1671,16 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           </p>
         </div>
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="h-5 w-5" />}
+        label="Close"
+        variant="on-dark"
+        size="xs"
+        shape="square"
+        className="shrink-0"
         {...tourTypeAttr('quiz-import.paper-close', 'quiz')}
         onClick={onClose}
-        aria-label="Close"
-        className="shrink-0 rounded-lg p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-      >
-        <X className="h-5 w-5" />
-      </button>
+      />
     </div>
   );
 

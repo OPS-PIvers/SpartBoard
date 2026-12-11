@@ -22,6 +22,7 @@ import { ProjectScoreCard } from '@/components/student/project/ProjectScoreCard'
 import { stepStateOf } from '../../projectSteps';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
+import { IconButton } from '@/components/common/IconButton';
 
 interface GroupViewModalProps {
   run: ProjectRun;
@@ -108,15 +109,14 @@ export const GroupViewModal: React.FC<GroupViewModalProps> = ({
                   How this is scored
                 </Button>
               )}
-              <button
-                type="button"
+              <IconButton
+                icon={<X size={20} />}
+                label="Close"
+                variant="on-dark"
+                size="xs"
                 onClick={onClose}
-                aria-label="Close"
                 {...tourTypeAttr('projects.view-close', 'projects')}
-                className="rounded-full p-1 text-white/80 transition-colors hover:bg-white/15 hover:text-white"
-              >
-                <X size={20} />
-              </button>
+              />
             </div>
           </div>
         }

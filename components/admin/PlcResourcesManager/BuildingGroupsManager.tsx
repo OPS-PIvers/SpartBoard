@@ -23,6 +23,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const inputClass =
   'w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary';
@@ -446,21 +447,21 @@ export const BuildingGroupsManager: React.FC = () => {
                         >
                           <Check className="h-4 w-4" aria-hidden="true" />
                         </button>
-                        <button
+                        <IconButton
+                          icon={<X className="h-4 w-4" aria-hidden="true" />}
+                          label={t('common.cancel', {
+                            defaultValue: 'Cancel',
+                          })}
+                          variant="muted"
+                          size="sm"
+                          shape="square"
                           {...tourFieldAttr(
                             'admin-plc.group-rename-cancel',
                             'plc',
                             g.id
                           )}
-                          type="button"
                           onClick={() => setRenamingId(null)}
-                          aria-label={t('common.cancel', {
-                            defaultValue: 'Cancel',
-                          })}
-                          className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100"
-                        >
-                          <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
+                        />
                       </form>
                     ) : (
                       <p className="truncate text-sm font-bold text-slate-800">

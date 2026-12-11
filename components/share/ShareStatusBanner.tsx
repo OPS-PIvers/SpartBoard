@@ -27,6 +27,7 @@ import { useDialog } from '@/context/useDialog';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export const ShareStatusBanner: React.FC = () => {
   const { activeDashboard, stopSharingDashboard } = useDashboard();
@@ -187,15 +188,15 @@ export const ShareStatusBanner: React.FC = () => {
                 </p>
               )}
             </div>
-            <button
-              type="button"
+            <IconButton
+              icon={<X className="w-3.5 h-3.5" />}
+              label="Close"
+              size="xs"
+              shape="rounded"
+              className="shrink-0 cursor-pointer"
               onClick={() => setOpen(false)}
-              aria-label="Close"
               {...tourAttr('share-status.close')}
-              className="shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors cursor-pointer"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+            />
           </div>
           <div className="px-4 py-3">
             <button

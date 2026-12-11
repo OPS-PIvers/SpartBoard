@@ -44,6 +44,7 @@ import { MarkupCommentList } from './markup/MarkupCommentList';
 import { EarlierScanNotice } from './markup/EarlierScanNotice';
 import { handleMarkupKey } from './markup/markupKeys';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 // Widths relative to the panel; 1 is fit to width.
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
@@ -441,40 +442,37 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
           >
             <Contrast aria-hidden className="h-4 w-4" />
           </button>
-          <button /* no-tour-anchor: zoom control on the scan, like Contrast */
-            type="button"
+          <IconButton
+            icon={<ZoomOut aria-hidden className="h-4 w-4" />}
+            label={tp('zoomOut')}
+            variant="muted"
+            size="xs"
+            shape="tight"
             onClick={() => setZoomIdx((i) => Math.max(0, i - 1))}
             disabled={zoomIdx === 0 || crop.kind !== 'ready'}
-            aria-label={tp('zoomOut')}
-            title={tp('zoomOut')}
-            className="touch-target-expand relative rounded-sm p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-          >
-            <ZoomOut aria-hidden className="h-4 w-4" />
-          </button>
-          <button /* no-tour-anchor: zoom control on the scan, like Contrast */
-            type="button"
+          />
+          <IconButton
+            icon={<Maximize2 aria-hidden className="h-4 w-4" />}
+            label={tp('zoomFit')}
+            variant="muted"
+            size="xs"
+            shape="tight"
             onClick={() => setZoomIdx(FIT_IDX)}
             disabled={zoomIdx === FIT_IDX || crop.kind !== 'ready'}
-            aria-label={tp('zoomFit')}
-            title={tp('zoomFit')}
-            className="touch-target-expand relative rounded-sm p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-          >
-            <Maximize2 aria-hidden className="h-4 w-4" />
-          </button>
-          <button /* no-tour-anchor: zoom control on the scan, like Contrast */
-            type="button"
+          />
+          <IconButton
+            icon={<ZoomIn aria-hidden className="h-4 w-4" />}
+            label={tp('zoomIn')}
+            variant="muted"
+            size="xs"
+            shape="tight"
             onClick={() =>
               setZoomIdx((i) => Math.min(ZOOM_STEPS.length - 1, i + 1))
             }
             disabled={
               zoomIdx === ZOOM_STEPS.length - 1 || crop.kind !== 'ready'
             }
-            aria-label={tp('zoomIn')}
-            title={tp('zoomIn')}
-            className="touch-target-expand relative rounded-sm p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-30"
-          >
-            <ZoomIn aria-hidden className="h-4 w-4" />
-          </button>
+          />
         </span>
       </div>
 

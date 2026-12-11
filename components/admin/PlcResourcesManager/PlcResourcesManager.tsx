@@ -15,6 +15,7 @@ import { PlcRecoveryPanel } from './PlcRecoveryPanel';
 import { PlcResourceKind } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 // English fallbacks only — the real, localized strings live at
 // plcDashboard.resources.kindBadge.<kind> in locales/*.json.
@@ -465,21 +466,22 @@ export const PlcResourcesManager: React.FC = () => {
                   >
                     <Pencil className="w-4 h-4" />
                   </button>
-                  <button
+                  <IconButton
+                    icon={<Trash2 className="w-4 h-4" />}
+                    label={t('plcDashboard.resources.deleteAction', {
+                      title: res.title,
+                      defaultValue: `Delete ${res.title}`,
+                    })}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr(
                       'admin-plc.resource-delete',
                       'plc',
                       res.id
                     )}
                     onClick={() => handleDelete(res.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-500 rounded-lg hover:bg-red-50 transition-colors"
-                    aria-label={t('plcDashboard.resources.deleteAction', {
-                      title: res.title,
-                      defaultValue: `Delete ${res.title}`,
-                    })}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  />
                 </div>
               </li>
             ))}

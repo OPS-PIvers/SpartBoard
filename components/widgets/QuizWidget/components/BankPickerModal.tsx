@@ -19,6 +19,7 @@ import type { QuizEditorBankApi } from './QuizEditorModal';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface BankPickerModalProps {
   bankApi: QuizEditorBankApi;
@@ -224,28 +225,28 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
       <div className="flex max-h-[85vh] min-h-0 flex-col">
         <div className="flex items-center gap-2 px-4 py-3 border-b border-slate-200">
           {source && (
-            <button
-              type="button"
+            <IconButton
+              icon={<ChevronLeft className="w-4 h-4" />}
+              label="Back to banks"
+              variant="muted"
+              size="xs"
+              shape="tight"
               {...tourTypeAttr('quiz-banks.picker-back', 'quiz')}
               onClick={() => setSource(null)}
-              aria-label="Back to banks"
-              className="p-1 rounded-sm text-slate-500 hover:bg-slate-100"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
+            />
           )}
           <h4 className="flex-1 text-sm font-bold text-slate-900 truncate">
             {source ? source.title : 'Add from question bank'}
           </h4>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="w-4 h-4" />}
+            label="Close"
+            variant="muted"
+            size="xs"
+            shape="tight"
             {...tourTypeAttr('quiz-banks.picker-close', 'quiz')}
             onClick={onClose}
-            aria-label="Close"
-            className="p-1 rounded-sm text-slate-500 hover:bg-slate-100"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          />
         </div>
 
         {!source ? (
@@ -304,8 +305,13 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                         )}
                       </div>
                       {bankApi.removeDistrictSource && (
-                        <button
-                          type="button"
+                        <IconButton
+                          icon={<X className="w-4 h-4" aria-hidden />}
+                          label={`Remove ${s.title} from your banks`}
+                          variant="muted"
+                          size="xs"
+                          shape="rounded"
+                          className="shrink-0"
                           disabled={removingKey === s.key}
                           onClick={() => void removeDistrict(s)}
                           {...tourFieldAttr(
@@ -314,11 +320,7 @@ export const BankPickerModal: React.FC<BankPickerModalProps> = ({
                             s.key
                           )}
                           title="Remove from your banks"
-                          aria-label={`Remove ${s.title} from your banks`}
-                          className="touch-target-expand relative shrink-0 rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50"
-                        >
-                          <X className="w-4 h-4" aria-hidden />
-                        </button>
+                        />
                       )}
                     </div>
                   ))}
