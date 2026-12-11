@@ -4109,7 +4109,17 @@
       "comments": "Teacher comments"
     },
     "grading": {
-      "title": "Grade Free Response",
+      "title": "Grade responses",
+      "scan": {
+        "heading": "Scanned sheet",
+        "viewLabel": "Scanned sheet view",
+        "question": "This question",
+        "page": "Whole page",
+        "pageN": "Page {{number}}",
+        "alt": "Scanned sheet, page {{number}}",
+        "loading": "Loading scanned page",
+        "unavailable": "Page {{number}} could not load."
+      },
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -4416,7 +4426,7 @@
       "dictated": "Dictated"
     },
     "results": {
-      "gradeButton": "Grade Free Response"
+      "gradeButton": "Grade responses"
     },
     "playback": {
       "label": "Your recorded answer",

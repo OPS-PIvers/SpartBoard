@@ -1073,6 +1073,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.auto-advance': ['quiz.grader'],
     'quiz-grading.advance-prev': ['quiz.grader'],
     'quiz-grading.advance-next': ['quiz.grader'],
+    'quiz-grading.scan-view': ['board.paper-scan-panel'],
     'quiz-grading.rail-expand': ['quiz.grader'],
     'quiz-grading.rail-collapse': ['quiz.grader'],
     'quiz-grading.class-filter': ['quiz.grader'],

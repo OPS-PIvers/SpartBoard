@@ -781,6 +781,13 @@ const PaperTestDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const PaperScanGraderDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/PaperScanGraderDevHarness').then((module) => ({
+        default: module.PaperScanGraderDevHarness,
+      }))
+    )
+  : null;
 const PaperMarkupDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/PaperMarkupDevHarness').then((module) => ({
@@ -2299,6 +2306,18 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <PaperMarkupDevHarness />
+      </Suspense>
+    );
+  }
+  // DEV-ONLY: the Quiz grader with each paper student's scanned sheet, for screenshots.
+  if (
+    import.meta.env.DEV &&
+    PaperScanGraderDevHarness &&
+    pathname === '/paper-scan-grader-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <PaperScanGraderDevHarness />
       </Suspense>
     );
   }

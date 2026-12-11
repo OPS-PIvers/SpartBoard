@@ -2782,7 +2782,7 @@
       "comments": "Comentarios del maestro"
     },
     "grading": {
-      "title": "Calificar respuestas libres",
+      "title": "Calificar respuestas",
       "close": "Close",
       "student": "Student",
       "questionLabel": "Question",
@@ -3085,7 +3085,7 @@
       "dictated": "Dictado"
     },
     "results": {
-      "gradeButton": "Calificar respuestas libres"
+      "gradeButton": "Calificar respuestas"
     },
     "playback": {
       "label": "Your recorded answer",

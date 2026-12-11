@@ -150,6 +150,13 @@ import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMem
 import { RubricStrandPills } from './RubricStrandChips';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
 import { PaperScoreNote } from './PaperScoreNote';
+import { PaperScanPanel } from '@/components/quiz/paper/PaperScanPanel';
+import {
+  usePaperQuestionScan,
+  type ScanView,
+} from '@/components/quiz/paper/usePaperQuestionScan';
+import { useKeptPageLoader } from '@/hooks/useKeptPageLoader';
+import type { KeptPageLoader } from '@/utils/paperPageFetch';
 import {
   paperRubricScores,
   resolvePaperRubric,
@@ -207,6 +214,16 @@ type GradeTarget =
 const owesAnswer = (response: QuizResponse, question: QuizQuestion) =>
   response.status === 'completed' &&
   isFreeResponseType(question.type) &&
+  (!response.servedQuestionIds ||
+    response.servedQuestionIds.includes(question.id));
+
+/** A blank row on a scanned paper sheet: listed with auto scores so the teacher can check the scan and score it. */
+const owesPaperRow = (response: QuizResponse, question: QuizQuestion) =>
+  response.status === 'completed' &&
+  !!response.paperBatchId &&
+  !isFreeResponseType(question.type) &&
+  question.type !== 'FIB' &&
+  !question.recording &&
   (!response.servedQuestionIds ||
     response.servedQuestionIds.includes(question.id));
 
@@ -299,6 +316,8 @@ export interface FreeResponseGraderProps {
   sessionId?: string;
   /** Reads a printed stack for its page maps; defaults to the teacher's Firestore copy. */
   loadPaperBatch?: PaperBatchLoader;
+  /** Reads a kept scan page; defaults to Drive, then the session callable. */
+  loadKeptPage?: KeptPageLoader;
   /** Class filter shared with the results view; hidden with fewer than two classes. */
   classFilter?: string;
   classOptions?: readonly string[];
@@ -686,7 +705,10 @@ function buildQueue(
           ? entry && (isPaperFibOwed(entry) || (overrideAuto && answered))
             ? [{ kind: 'text', key: question.id, entry, grade }]
             : []
-          : answered || grade || owesAnswer(response, question)
+          : answered ||
+              grade ||
+              owesAnswer(response, question) ||
+              (overrideAuto && owesPaperRow(response, question))
             ? [
                 {
                   kind: 'text',
@@ -798,6 +820,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   onConnectDrive,
   sessionId,
   loadPaperBatch,
+  loadKeptPage,
   classFilter = 'all',
   classOptions = [],
   onClassFilterChange,
@@ -1486,6 +1509,21 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     seat: paperSeat?.seat,
     questionId: question?.id ?? '',
     load: loadBatch,
+  });
+  const [scanView, setScanView] = useState<ScanView>('question');
+  const keptPageLoader = useKeptPageLoader(
+    loadKeptPage,
+    'FreeResponseGrader.loadKeptPage'
+  );
+  const paperScan = usePaperQuestionScan({
+    enabled: !!auth?.canAccessFeature('grader-paper-scan') && !isPaperAnswer,
+    quiz,
+    response,
+    responseKey,
+    questionId: question?.id,
+    sessionId,
+    loadBatch,
+    loadPage: keptPageLoader,
   });
   const markupEditable = answerBox.status === 'ready';
   const scanNow = textEntry?.paperScanId;
@@ -2987,6 +3025,13 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                       }
                     />
                   )}
+                {paperScan.status === 'ready' && (
+                  <PaperScanPanel
+                    scan={paperScan}
+                    view={scanView}
+                    onViewChange={setScanView}
+                  />
+                )}
                 {(studentAnswer || !isPaperAnswer) && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
                     <SectionLabel

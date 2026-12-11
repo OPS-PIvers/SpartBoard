@@ -5251,6 +5251,12 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.scan-view': {
+    label:
+      'This question or Whole page on the scanned sheet in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.rail-expand': {
     label: 'Expand student list in the Quiz grader',
     perWidgetType: true,
