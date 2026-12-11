@@ -21,18 +21,28 @@ export const PaperBubbleFix: React.FC<{
   const { t } = useTranslation();
   const tb = (key: string, params?: Record<string, unknown>) =>
     t(`quizMediaResponse.grading.bubbles.${key}`, params);
-  const [pending, setPending] = useState<number[][] | null>(null);
+  const [pending, setPending] = useState<{
+    marks: number[][];
+    from: string;
+  } | null>(null);
+  const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const bubbles = pending ?? bubblesOfAnswer(edit, answer);
+  // Keep the teacher's pick until the saved answer arrives from the listener.
+  if (pending && pending.from !== answer && !saving) setPending(null);
+  const bubbles = pending?.marks ?? bubblesOfAnswer(edit, answer);
 
   const save = (next: number[][]) => {
     const text = answerOfBubbles(edit, next);
     if (text === answer) return;
-    setPending(next);
+    setPending({ marks: next, from: answer });
+    setSaving(true);
     setFailed(false);
     onSave(text)
-      .catch(() => setFailed(true))
-      .finally(() => setPending(null));
+      .catch(() => {
+        setFailed(true);
+        setPending(null);
+      })
+      .finally(() => setSaving(false));
   };
   const pick = (row: number, c: number) =>
     save(
@@ -98,7 +108,7 @@ export const PaperBubbleFix: React.FC<{
                         { label: row.label, letter }
                       )}
                       aria-pressed={on}
-                      disabled={pending !== null}
+                      disabled={saving}
                       onClick={() => pick(r, c)}
                     />
                   );
@@ -112,7 +122,7 @@ export const PaperBubbleFix: React.FC<{
                   )}
                   aria-label={tb('blankLabel', { label: row.label })}
                   aria-pressed={blank}
-                  disabled={pending !== null}
+                  disabled={saving}
                   onClick={() => clear(r)}
                   variant={blank ? 'dark' : 'quiet'}
                   textCase="sentence"
@@ -123,7 +133,7 @@ export const PaperBubbleFix: React.FC<{
                   {tb('blank')}
                 </Button>
               </span>
-              {pending !== null && r === 0 && (
+              {saving && r === 0 && (
                 <Loader2
                   aria-label={tb('saving')}
                   className="h-4 w-4 animate-spin text-slate-400"
