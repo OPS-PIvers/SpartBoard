@@ -12271,6 +12271,10 @@ export const TOUR_ANCHORS = {
     label: 'A component of the selected widget in the Playground add panel',
     perField: true,
   },
+  'playground.widget-parts-show': {
+    label:
+      "Components or Pieces switch for the selected widget's parts in the Playground add panel",
+  },
   'playground.widget-parts-retry': {
     label:
       "Try again button when a widget's components can't load in the Playground add panel",

@@ -116,12 +116,21 @@ const partName = (
   return named.length ? named.join(' · ') : pieceLabel(p);
 };
 
-/** Every part of an unpacked widget page in reading order, each with what sits inside it; repeats appear once. */
+/** True when a Piece shows something on its own, without what sits inside it. */
+const showsAlone = (p: SketchPiece): boolean => {
+  if (p.w < 1 || p.h < 1) return false;
+  if (p.kind === 'text') return p.text.trim() !== '';
+  if (p.kind === 'box') return !!p.picture || drawsBox(p);
+  return true;
+};
+
+/** Every part of an unpacked widget page in reading order, each with what sits inside it; repeats appear once. With `single`, every Piece on its own instead. */
 export function widgetParts(
   pieces: readonly SketchPiece[],
   page: { w: number; h: number },
   idPrefix: string,
-  sourceKey = ''
+  sourceKey = '',
+  single = false
 ): WidgetPart[] {
   const byParent = new Map<string | null, SketchPiece[]>();
   for (const p of pieces) {
@@ -154,12 +163,13 @@ export function widgetParts(
     parentListed = false
   ) => {
     const at = { x: origin.x + p.x, y: origin.y + p.y };
-    const part =
-      isPart(p, insidePart) &&
-      p.w * p.h <= pageArea * MAX_PAGE_SHARE &&
-      !(parentListed && sameAsParent(p));
+    const part = single
+      ? showsAlone(p)
+      : isPart(p, insidePart) &&
+        p.w * p.h <= pageArea * MAX_PAGE_SHARE &&
+        !(parentListed && sameAsParent(p));
     if (part) {
-      const tree = subtree(p);
+      const tree = single ? [p] : subtree(p);
       if (tree.length <= MAX_COMPONENT_PIECES) {
         const ids = new Map(tree.map((t, i) => [t.id, `${i}`]));
         const local = tree.map((t, i) =>
@@ -223,18 +233,24 @@ export function widgetPartsKey(frame: SketchFrame): string | null {
   });
 }
 
-// Parts read so far, by Frame key, so reopening the panel is instant and a dragged tile can be found by id.
-const readParts = new Map<string, WidgetPart[]>();
+/** A widget's components, and every piece of it on its own. */
+export interface WidgetRead {
+  components: WidgetPart[];
+  pieces: WidgetPart[];
+}
 
-export const cachedWidgetParts = (key: string): WidgetPart[] | undefined =>
+// Parts read so far, by Frame key, so reopening the panel is instant and a dragged tile can be found by id.
+const readParts = new Map<string, WidgetRead>();
+
+export const cachedWidgetParts = (key: string): WidgetRead | undefined =>
   readParts.get(key);
 
 // Only the last few widgets are kept; their pictures can be large.
 const MAX_READ = 6;
 
-export const rememberWidgetParts = (key: string, parts: WidgetPart[]): void => {
+export const rememberWidgetParts = (key: string, read: WidgetRead): void => {
   readParts.delete(key);
-  readParts.set(key, parts);
+  readParts.set(key, read);
   for (const old of readParts.keys()) {
     if (readParts.size <= MAX_READ) break;
     readParts.delete(old);
@@ -243,8 +259,8 @@ export const rememberWidgetParts = (key: string, parts: WidgetPart[]): void => {
 
 /** A part dropped from the gallery, found by its id. */
 export function findWidgetPart(id: string): WidgetPart | undefined {
-  for (const list of readParts.values()) {
-    const hit = list.find((p) => p.id === id);
+  for (const read of readParts.values()) {
+    const hit = [...read.components, ...read.pieces].find((p) => p.id === id);
     if (hit) return hit;
   }
   return undefined;

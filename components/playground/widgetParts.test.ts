@@ -104,7 +104,7 @@ describe('widgetParts', () => {
       page,
       'drop'
     );
-    rememberWidgetParts('k', parts);
+    rememberWidgetParts('k', { components: parts, pieces: [] });
     expect(findWidgetPart(parts[0].id)).toBe(parts[0]);
   });
 });
@@ -140,6 +140,26 @@ describe('widgetParts names and repeats', () => {
     ];
     expect(widgetParts(pieces, page, 'p').map((p) => p.name)).toEqual([
       'Start warm-up',
+    ]);
+  });
+});
+
+describe('widgetParts one piece at a time', () => {
+  it('lists every piece on its own, without what is inside it', () => {
+    const pieces: SketchPiece[] = [
+      box('wrap', null, { x: 10, y: 20, w: 400, h: 200 }),
+      box('btn', 'wrap', {
+        x: 30,
+        y: 40,
+        name: 'Button',
+        style: { bg: 'bg-brand-blue-primary' },
+      }),
+      text('label', 'btn', 'Monitor', { x: 8, y: 4 }),
+    ];
+    const parts = widgetParts(pieces, page, 'p', 'k', true);
+    expect(parts.map((p) => [p.name, p.pieces.length, p.at])).toEqual([
+      ['Button · Monitor', 1, { x: 40, y: 60 }],
+      ['Monitor', 1, { x: 48, y: 64 }],
     ]);
   });
 });

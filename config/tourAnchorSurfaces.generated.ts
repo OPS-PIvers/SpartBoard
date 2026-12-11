@@ -2764,6 +2764,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'playground.add-piece': ['board.playground-page'],
     'playground.add-component': ['board.playground-page'],
     'playground.add-widget-part': ['board.playground-page'],
+    'playground.widget-parts-show': ['board.playground-page'],
     'playground.widget-parts-retry': ['board.playground-page'],
     'playground.component-delete': ['board.playground-page'],
     'playground.component-delete-confirm': ['board.playground-page'],

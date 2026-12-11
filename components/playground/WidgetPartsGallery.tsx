@@ -17,7 +17,9 @@ import {
   widgetParts,
   widgetPartsKey,
   type WidgetPart,
+  type WidgetRead,
 } from './widgetParts';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { GALLERY_GAP } from './galleryWidth';
 
 const PAD = 16;
@@ -62,8 +64,12 @@ const hashKey = (key: string): string => {
   return (h >>> 0).toString(36);
 };
 
-type Read =
-  { key: string; parts: WidgetPart[] } | { key: string; failed: true };
+type Read = { key: string; parts: WidgetRead } | { key: string; failed: true };
+type Show = 'components' | 'pieces';
+const SHOW_OPTIONS: { value: Show; label: string }[] = [
+  { value: 'components', label: 'Components' },
+  { value: 'pieces', label: 'Pieces' },
+];
 
 const PartTile: React.FC<{
   part: WidgetPart;
@@ -133,6 +139,7 @@ export const WidgetPartsGallery: React.FC<{
   const key = widgetPartsKey(frame) ?? '';
   const [read, setRead] = useState<Read | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [show, setShow] = useState<Show>('components');
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const cached = cachedWidgetParts(key);
   const shown: Read | null = cached
@@ -165,12 +172,12 @@ export const WidgetPartsGallery: React.FC<{
     const out = await unpackFrame(frame, doc);
     if (isStopped()) return;
     const page = doc.documentElement;
-    const parts = widgetParts(
-      out.pieces,
-      { w: page.clientWidth, h: page.clientHeight },
-      `wp-${hashKey(key)}`,
-      key
-    );
+    const size = { w: page.clientWidth, h: page.clientHeight };
+    const id = hashKey(key);
+    const parts: WidgetRead = {
+      components: widgetParts(out.pieces, size, `wp-${id}`, key),
+      pieces: widgetParts(out.pieces, size, `wpp-${id}`, key, true),
+    };
     rememberWidgetParts(key, parts);
     setRead({ key, parts });
   });
@@ -194,6 +201,15 @@ export const WidgetPartsGallery: React.FC<{
 
   return (
     <div className="flex flex-col gap-3" data-testid="widget-parts">
+      <SegmentedControl
+        value={show}
+        onChange={setShow}
+        options={SHOW_OPTIONS}
+        role="radiogroup"
+        ariaLabel="Show"
+        fullWidth
+        anchor={tourAttr('playground.widget-parts-show')}
+      />
       {reading && (
         <div
           aria-hidden
@@ -243,9 +259,9 @@ export const WidgetPartsGallery: React.FC<{
             Try again
           </Button>
         </div>
-      ) : shown.parts.length === 0 ? (
+      ) : shown.parts[show].length === 0 ? (
         <p className="py-6 text-center text-sm font-semibold text-slate-700">
-          No components found
+          {show === 'pieces' ? 'No pieces found' : 'No components found'}
         </p>
       ) : (
         <div
@@ -255,7 +271,7 @@ export const WidgetPartsGallery: React.FC<{
             gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
           }}
         >
-          {shown.parts.map((p) => (
+          {shown.parts[show].map((p) => (
             <PartTile
               key={p.id}
               part={p}
