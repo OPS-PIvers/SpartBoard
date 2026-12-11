@@ -1,6 +1,6 @@
 // Full rubric as a table, opened from the grader's rubric panel; picks are highlighted and the rubric can be edited in place.
 import { Button } from '@/components/common/Button';
-import React, { useContext, useState, type ReactNode } from 'react';
+import React, { useContext, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -262,6 +262,8 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const [fullscreen, setFullscreen] = useState(false);
   const [printError, setPrintError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const titleFieldRef = useRef<HTMLDivElement>(null);
   // A rubric loaded in place keeps the window (and full screen) but starts its editing state fresh.
   const loadKey = controlled?.loadKey ?? 0;
   const [seenLoadKey, setSeenLoadKey] = useState(loadKey);
@@ -700,7 +702,10 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
           className={`flex min-w-0 items-center gap-2 ${editing ? 'max-w-xl flex-[1_1_14rem]' : 'flex-[0_1_auto]'}`}
         >
           {picker ? (
-            <div className="flex min-w-0 flex-1 items-center rounded-md border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-white/70">
+            <div
+              ref={titleFieldRef}
+              className="flex min-w-0 flex-1 items-center rounded-md border border-slate-300 bg-white focus-within:ring-2 focus-within:ring-white/70"
+            >
               {titleTyping ? (
                 <>
                   <input
@@ -729,35 +734,56 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
                     triggerTitle="Select a rubric"
                     triggerIcon={ChevronDown}
                     triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
-                    placement="bottom-end"
+                    fieldRef={titleFieldRef}
+                    placement="bottom-start"
                     destructiveLast={false}
                     {...pickerAnchors}
                   />
                 </>
               ) : (
-                <div className="min-w-0 flex-1">
+                <>
+                  <button
+                    type="button"
+                    data-click-outside-ignore="true"
+                    onClick={() => setPickerOpen((o) => !o)}
+                    aria-hidden
+                    tabIndex={-1}
+                    className="min-w-0 truncate py-1.5 pl-2 text-left text-base font-bold text-slate-900"
+                  >
+                    {shown.title}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRenaming(true)}
+                    aria-label="Rename rubric"
+                    title="Rename rubric"
+                    {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
+                    className="relative touch-target-expand ml-1 shrink-0 rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+                  >
+                    <Pencil className="h-4 w-4" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    data-click-outside-ignore="true"
+                    onClick={() => setPickerOpen((o) => !o)}
+                    aria-hidden
+                    tabIndex={-1}
+                    className="flex-1 self-stretch"
+                  />
                   <OverflowMenu
                     items={picker}
                     ariaLabel="Select a rubric"
                     triggerTitle="Select a rubric"
-                    triggerContent={
-                      <span className="flex w-full items-center gap-2 px-2 py-1.5 text-left">
-                        <span className="min-w-0 flex-1 truncate text-base font-bold text-slate-900">
-                          {shown.title}
-                        </span>
-                        <ChevronDown
-                          className="h-4 w-4 shrink-0 text-slate-600"
-                          aria-hidden
-                        />
-                      </span>
-                    }
-                    triggerClassName="w-full rounded-md hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-white"
+                    triggerIcon={ChevronDown}
+                    triggerClassName="relative touch-target-expand mr-0.5 rounded-md text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+                    open={pickerOpen}
+                    onOpenChange={setPickerOpen}
+                    fieldRef={titleFieldRef}
                     placement="bottom-start"
-                    matchTriggerWidth
                     destructiveLast={false}
                     {...pickerAnchors}
                   />
-                </div>
+                </>
               )}
             </div>
           ) : editing ? (
@@ -779,18 +805,6 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
             <h3 className="min-w-0 break-words text-lg font-bold text-white">
               {shown.title}
             </h3>
-          )}
-          {picker && !titleTyping && (
-            <button
-              type="button"
-              onClick={() => setRenaming(true)}
-              aria-label="Rename rubric"
-              title="Rename rubric"
-              {...tourTypeAttr('quiz-rubric.builder-rename', 'quiz')}
-              className={`${headerButton} touch-target-expand relative`}
-            >
-              <Pencil className="h-4 w-4" aria-hidden />
-            </button>
           )}
           {onSave && !editing && !initialEditing && (
             <button

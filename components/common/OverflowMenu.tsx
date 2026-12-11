@@ -94,8 +94,8 @@ export interface OverflowMenuProps {
   look?: MenuPanelLook;
   /** A plain note under the rows, e.g. when a board is shared. */
   footer?: React.ReactNode;
-  /** Opens at least as wide as the trigger, like a dropdown field's list. */
-  matchTriggerWidth?: boolean;
+  /** Places the menu under this element at its width, e.g. a whole dropdown field around the trigger. */
+  fieldRef?: React.RefObject<HTMLElement | null>;
 }
 
 const MENU_MIN_WIDTH = 176;
@@ -178,7 +178,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   placement = 'bottom-end',
   look,
   footer,
-  matchTriggerWidth = false,
+  fieldRef,
 }) => {
   const { doc, win } = usePortalRoot();
   const [openState, setOpenState] = useState(false);
@@ -265,7 +265,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     if (!open) return;
     const rect = anchorPoint
       ? new DOMRect(anchorPoint.x, anchorPoint.y, 0, 0)
-      : triggerRef.current?.getBoundingClientRect();
+      : (fieldRef?.current ?? triggerRef.current)?.getBoundingClientRect();
     if (!rect) return;
     // Right-aligned to the trigger, or left-aligned when that would run off the left edge.
     const leftAlign =
@@ -279,7 +279,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
       ? win.innerWidth - left - EDGE
       : win.innerWidth - right - EDGE;
     const fieldWidth =
-      matchTriggerWidth && !anchorPoint ? Math.min(rect.width, room) : 0;
+      fieldRef?.current && !anchorPoint ? Math.min(rect.width, room) : 0;
     const minWidth = Math.max(MENU_MIN_WIDTH, fieldWidth);
     const maxWidth = Math.max(
       minWidth,
@@ -305,7 +305,7 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     anchorPoint,
     placement,
     win,
-    matchTriggerWidth,
+    fieldRef,
   ]);
 
   // Focus enters the menu once it is placed.
