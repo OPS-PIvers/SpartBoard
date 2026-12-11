@@ -52,6 +52,11 @@ import {
 } from './studentIdentity';
 import { safeErr } from './safeLog';
 import { recordClassMembers } from './classlinkClassMembers';
+import {
+  type ClassLinkCreds,
+  isClassLinkSourceUnavailable,
+  liveClassLinkCredsResolver,
+} from './classlinkCredentials';
 
 const DRIVE_API = 'https://www.googleapis.com/drive/v3';
 const DRIVE_UPLOAD_API = 'https://www.googleapis.com/upload/drive/v3';
@@ -93,7 +98,7 @@ export interface SyncSettings {
 
 export interface ClassLinkSyncDeps {
   getAccessToken: (uid: string) => Promise<string>;
-  /** Classes ClassLink says the roster owner teaches; null when the owner is not a verified non-student teacher. */
+  /** Classes ClassLink says the roster owner teaches; null when the owner is not a verified non-student teacher. Throws `ClassLinkSourceUnavailable` when the owner's district ClassLink can't be used. */
   getTaughtClassIds: (ownerUid: string) => Promise<ReadonlySet<string> | null>;
   /**
    * `complete: false` means the upstream list may be truncated. Because this
@@ -101,7 +106,8 @@ export interface ClassLinkSyncDeps {
    * be reconciled — it would read as a mass departure of real students.
    */
   fetchClassStudents: (
-    classId: string
+    classId: string,
+    ownerUid: string
   ) => Promise<{ students: ClassLinkStudent[]; complete: boolean }>;
   /** Remembers who ClassLink listed in the class, so results keep names after a student leaves. */
   recordClassMembers?: (
@@ -144,6 +150,8 @@ export interface SyncSummary {
   skippedNoFile: number;
   skippedTruncated: number;
   skippedNotTeacher: number;
+  /** Owner's district has its own ClassLink, but it is switched off or its keys can't be read. */
+  skippedNoCredentials: number;
   blocked: Record<ReconcileBlock, number>;
   conflicts: number;
   errors: number;
@@ -162,6 +170,7 @@ const emptySummary = (): SyncSummary => ({
   skippedNoFile: 0,
   skippedTruncated: 0,
   skippedNotTeacher: 0,
+  skippedNoCredentials: 0,
   blocked: { 'empty-upstream': 0, 'mass-removal': 0 },
   conflicts: 0,
   errors: 0,
@@ -391,7 +400,17 @@ async function syncOneRoster(
   // The roster doc is client-written, so ClassLink must confirm its owner teaches the class before any fetch.
   let taught = taughtCache.get(uid);
   if (taught === undefined) {
-    taught = await deps.getTaughtClassIds(uid);
+    try {
+      taught = await deps.getTaughtClassIds(uid);
+    } catch (err) {
+      // Never another district's keys, and never a pin_index wipe: touch nothing.
+      if (!isClassLinkSourceUnavailable(err)) throw err;
+      summary.skippedNoCredentials += 1;
+      console.warn(
+        `[classlinkRosterSync] ${rosterSnap.ref.path}: ${err.message}; skipping`
+      );
+      return false;
+    }
     taughtCache.set(uid, taught);
   }
   if (!taught?.has(classId)) {
@@ -421,7 +440,7 @@ async function syncOneRoster(
     return true;
   }
 
-  const upstream = await deps.fetchClassStudents(classId);
+  const upstream = await deps.fetchClassStudents(classId, uid);
   if (!upstream.complete) {
     summary.skippedTruncated += 1;
     console.warn(
@@ -616,10 +635,38 @@ function linkedEntries(
 }
 
 function buildLiveDeps(db: admin.firestore.Firestore): ClassLinkSyncDeps {
-  const tenantUrl = CLASSLINK_TENANT_URL.value().replace(/\/$/, '');
-  const clientId = CLASSLINK_CLIENT_ID.value();
-  const clientSecret = CLASSLINK_CLIENT_SECRET.value();
   const hmacSecret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
+  // Orono's keys, and the keys for every district without its own ClassLink config.
+  const defaultCreds = (): ClassLinkCreds => ({
+    classlinkClientId: CLASSLINK_CLIENT_ID.value(),
+    classlinkClientSecret: CLASSLINK_CLIENT_SECRET.value(),
+    tenantUrl: CLASSLINK_TENANT_URL.value(),
+  });
+  const credsForEmail = liveClassLinkCredsResolver(db, defaultCreds);
+
+  // uid -> verified owner email, or null when the owner is gone or unverified.
+  const ownerEmails = new Map<string, Promise<string | null>>();
+  const ownerEmail = (uid: string): Promise<string | null> => {
+    let hit = ownerEmails.get(uid);
+    if (!hit) {
+      hit = admin
+        .auth()
+        .getUser(uid)
+        .then(
+          (owner) => (owner.email && owner.emailVerified ? owner.email : null),
+          (err: unknown) => {
+            // Only a missing owner is a verdict; a transient Auth error must not skip or wipe anything.
+            if ((err as { code?: string })?.code === 'auth/user-not-found') {
+              return null;
+            }
+            throw err;
+          }
+        );
+      hit.catch(() => ownerEmails.delete(uid));
+      ownerEmails.set(uid, hit);
+    }
+    return hit;
+  };
 
   return {
     getAccessToken: async (uid) =>
@@ -629,8 +676,14 @@ function buildLiveDeps(db: admin.firestore.Firestore): ClassLinkSyncDeps {
         })
       ).accessToken,
 
-    fetchClassStudents: async (classId) => {
-      const url = `${tenantUrl}${ONEROSTER_BASE}/classes/${encodeURIComponent(
+    fetchClassStudents: async (classId, ownerUid) => {
+      const email = await ownerEmail(ownerUid);
+      // The taught check already passed for this owner, so this only guards a race.
+      if (!email) throw new Error('roster owner no longer verified');
+      const creds = await credsForEmail(email);
+      const clientId = creds.classlinkClientId;
+      const clientSecret = creds.classlinkClientSecret;
+      const url = `${creds.tenantUrl.replace(/\/$/, '')}${ONEROSTER_BASE}/classes/${encodeURIComponent(
         classId
       )}/students`;
       const students: ClassLinkStudent[] = [];
@@ -704,22 +757,9 @@ function buildLiveDeps(db: admin.firestore.Firestore): ClassLinkSyncDeps {
     getDriveVersion: driveGetVersion,
 
     getTaughtClassIds: async (ownerUid) => {
-      const owner = await admin
-        .auth()
-        .getUser(ownerUid)
-        .catch((err: unknown) => {
-          // Only a missing owner is a verdict; a transient Auth error must not skip or wipe anything.
-          if ((err as { code?: string })?.code === 'auth/user-not-found') {
-            return null;
-          }
-          throw err;
-        });
-      if (!owner?.email || !owner.emailVerified) return null;
-      return loadTeacherClassIds(owner.email, {
-        classlinkClientId: clientId,
-        classlinkClientSecret: clientSecret,
-        tenantUrl,
-      });
+      const email = await ownerEmail(ownerUid);
+      if (!email) return null;
+      return loadTeacherClassIds(email, await credsForEmail(email));
     },
 
     reconcilePinIndex: async (rosterRef, rosterData, students, enrolled) => {
@@ -801,6 +841,7 @@ export const classlinkRosterSync = onSchedule(
         `noGrant=${summary.skippedNoGrant} noFile=${summary.skippedNoFile} ` +
         `truncated=${summary.skippedTruncated} ` +
         `notTeacher=${summary.skippedNotTeacher} ` +
+        `noCredentials=${summary.skippedNoCredentials} ` +
         `blocked=${JSON.stringify(summary.blocked)} ` +
         `conflicts=${summary.conflicts} errors=${summary.errors} ` +
         `budgetExhausted=${summary.budgetExhausted} ` +
