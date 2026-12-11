@@ -10,6 +10,7 @@ import {
 import * as admin from './firebaseAdmin';
 import { ClassLinkStudent } from './classlinkShared';
 import { SyncStudent } from './classlinkRosterReconcile';
+import { ClassLinkSourceUnavailable } from './classlinkCredentials';
 
 /**
  * The runner's whole job is deciding what to write and what to refuse, so the
@@ -442,6 +443,50 @@ describe('runClassLinkRosterSync', () => {
     expect(harness.updated.size).toBe(0);
   });
 
+  it('skips a district whose ClassLink is unavailable without touching the pin index', async () => {
+    harness = buildHarness([
+      classlinkRoster(
+        'users/u1/rosters/r1',
+        'u1',
+        [student('Ada', '01', 's1')],
+        [up('s1', 'Ada'), up('s2', 'Grace')]
+      ),
+    ]);
+    harness.deps.getTaughtClassIds = () =>
+      Promise.reject(new ClassLinkSourceUnavailable('other', 'disabled'));
+
+    const out = await runClassLinkRosterSync(harness.db, harness.deps, ENABLED);
+
+    expect(out.skippedNoCredentials).toBe(1);
+    expect(out.skippedNotTeacher).toBe(0);
+    expect(out.errors).toBe(0);
+    expect(harness.pinIndexCalls).toEqual([]);
+    expect(harness.upstreamFetches).toEqual([]);
+    expect(harness.written.size).toBe(0);
+    expect(harness.updated.size).toBe(0);
+  });
+
+  it("fetches each class with its roster owner, so the owner's district keys are used", async () => {
+    harness = buildHarness([
+      classlinkRoster(
+        'users/u1/rosters/r1',
+        'u1',
+        [student('Ada', '01', 's1')],
+        [up('s1', 'Ada'), up('s2', 'Grace')]
+      ),
+    ]);
+    const owners: string[] = [];
+    const real = harness.deps.fetchClassStudents;
+    harness.deps.fetchClassStudents = (classId, ownerUid) => {
+      owners.push(ownerUid);
+      return real(classId, ownerUid);
+    };
+
+    await runClassLinkRosterSync(harness.db, harness.deps, ENABLED);
+
+    expect(owners).toEqual(['u1']);
+  });
+
   it('asks ClassLink about each owner once per run', async () => {
     harness = buildHarness([
       classlinkRoster(
@@ -808,8 +853,8 @@ describe('runClassLinkRosterSync resume and blocked state', () => {
     let t = 0;
     h.deps.now = () => t;
     const real = h.deps.fetchClassStudents;
-    h.deps.fetchClassStudents = async (c) => {
-      const out = await real(c);
+    h.deps.fetchClassStudents = async (c, o) => {
+      const out = await real(c, o);
       t += 9 * 60 * 1000;
       return out;
     };
