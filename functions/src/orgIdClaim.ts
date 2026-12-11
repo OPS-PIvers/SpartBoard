@@ -50,7 +50,7 @@ export async function syncOrgIdClaim(
 }
 
 /** True when the operator-org member doc for this address is revoked, the same check sign-in already makes. */
-async function hasRevokedOperatorMemberDoc(
+export async function hasRevokedOperatorMemberDoc(
   db: Firestore,
   email: string | undefined
 ): Promise<boolean> {

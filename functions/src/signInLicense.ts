@@ -1,7 +1,8 @@
 // Licensed-domains sign-in allowlist: once enforced, a verified Google sign-in from a district without an active license is refused.
 import type * as admin from './firebaseAdmin';
 import type { Firestore } from 'firebase-admin/firestore';
-import { OPERATOR_ORG_ID, isLiveAdmin } from './authz';
+import { DEACTIVATED_CLAIM, OPERATOR_ORG_ID, isLiveAdmin } from './authz';
+import { hasRevokedOperatorMemberDoc } from './orgIdClaim';
 
 /** Kill switch; ships off and is turned on only with the move to External Google sign-in. */
 export const SIGN_IN_ALLOWLIST_SETTINGS_DOC =
@@ -78,29 +79,32 @@ export function hasUnlicensedClaim(token: unknown): boolean {
   );
 }
 
-/** Sets or clears the unlicensed claim, keeping every other claim; 'set' also ends live sessions. Returns true when the account changed. */
+type ClaimAuth = Pick<admin.auth.Auth, 'getUser' | 'setCustomUserClaims'>;
+
+/** Sets or clears the unlicensed claim, keeping every other claim; true when the account changed. The new token shows it at the next refresh. */
 export async function applyUnlicensedClaim(
-  auth: Pick<
-    admin.auth.Auth,
-    'getUser' | 'setCustomUserClaims' | 'revokeRefreshTokens'
-  >,
+  auth: ClaimAuth,
+  db: Pick<Firestore, 'doc'>,
   uid: string,
   change: 'set' | 'clear'
 ): Promise<boolean> {
   const user = await auth.getUser(uid);
   const claims: Record<string, unknown> = { ...(user.customClaims ?? {}) };
+  // A deactivated account waits: a stale copy written now could undo a reactivation that lands mid-write.
+  if (claims[DEACTIVATED_CLAIM] === true) return false;
   const has = claims[UNLICENSED_CLAIM] === true;
-  if (change === 'set') {
-    if (!has) {
-      claims[UNLICENSED_CLAIM] = true;
-      await auth.setCustomUserClaims(uid, claims);
-    }
-    await auth.revokeRefreshTokens(uid);
-    return !has;
-  }
-  if (!has) return false;
-  delete claims[UNLICENSED_CLAIM];
+  if (change === 'set' ? has : !has) return false;
+  if (change === 'set') claims[UNLICENSED_CLAIM] = true;
+  else delete claims[UNLICENSED_CLAIM];
   await auth.setCustomUserClaims(uid, claims);
+  // A deactivation that landed between the read and the write would be lost; put it back.
+  if (await hasRevokedOperatorMemberDoc(db as Firestore, user.email)) {
+    const fresh = await auth.getUser(uid);
+    await auth.setCustomUserClaims(uid, {
+      ...(fresh.customClaims ?? {}),
+      [DEACTIVATED_CLAIM]: true,
+    });
+  }
   return true;
 }
 
@@ -114,10 +118,7 @@ export interface SignInLicenseResult {
 /** Applies the allowlist after org resolution; Orono callers without the claim cost no reads. */
 export async function enforceSignInLicense(
   db: Firestore,
-  auth: Pick<
-    admin.auth.Auth,
-    'getUser' | 'setCustomUserClaims' | 'revokeRefreshTokens'
-  >,
+  auth: ClaimAuth,
   uid: string,
   token: { email?: string; email_verified?: boolean; [claim: string]: unknown },
   orgId: string | null
@@ -131,7 +132,7 @@ export async function enforceSignInLicense(
 
   const enforced =
     orgId === OPERATOR_ORG_ID ? false : await readAllowlistEnforced(db);
-  const orgStatus =
+  const orgStatus: unknown =
     enforced && orgId
       ? (await db.doc(`organizations/${orgId}`).get()).get('status')
       : undefined;
@@ -144,13 +145,13 @@ export async function enforceSignInLicense(
   const licensed = licensedByOrg || (await isLiveAdmin(db, email, token));
 
   if (!licensed) {
-    await applyUnlicensedClaim(auth, uid, 'set');
+    await applyUnlicensedClaim(auth, db, uid, 'set');
     return { refused: true, claimCleared: false };
   }
   if (claimed) {
     return {
       refused: false,
-      claimCleared: await applyUnlicensedClaim(auth, uid, 'clear'),
+      claimCleared: await applyUnlicensedClaim(auth, db, uid, 'clear'),
     };
   }
   return ok;

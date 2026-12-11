@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/require-await -- fakes mirror async Admin SDK methods */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   SIGN_IN_ALLOWLIST_SETTINGS_DOC,
@@ -130,44 +131,83 @@ describe('readAllowlistEnforced', () => {
 
 describe('applyUnlicensedClaim', () => {
   const fakeAuth = (customClaims?: Record<string, unknown>) => ({
-    getUser: vi.fn(async () => ({ uid: 'u1', customClaims })),
+    getUser: vi.fn(async () => ({
+      uid: 'u1',
+      email: 't@district2.example.org',
+      customClaims,
+    })),
     setCustomUserClaims: vi.fn(async () => {}),
-    revokeRefreshTokens: vi.fn(async () => {}),
   });
+  const memberDb = (status?: string) =>
+    ({
+      doc: () => ({
+        get: async () => ({
+          exists: !!status,
+          get: () => status,
+        }),
+      }),
+    }) as never;
 
-  it('set keeps every other claim and ends sessions', async () => {
+  it('set keeps every other claim', async () => {
     const auth = fakeAuth({ orgId: 'district2', studentRole: false });
-    expect(await applyUnlicensedClaim(auth as never, 'u1', 'set')).toBe(true);
+    expect(
+      await applyUnlicensedClaim(auth as never, memberDb(), 'u1', 'set')
+    ).toBe(true);
     expect(auth.setCustomUserClaims).toHaveBeenCalledWith('u1', {
       orgId: 'district2',
       studentRole: false,
       [UNLICENSED_CLAIM]: true,
     });
-    expect(auth.revokeRefreshTokens).toHaveBeenCalledWith('u1');
   });
 
-  it('set on an already refused account only ends sessions', async () => {
+  it('set on an already refused account writes nothing', async () => {
     const auth = fakeAuth({ [UNLICENSED_CLAIM]: true });
-    expect(await applyUnlicensedClaim(auth as never, 'u1', 'set')).toBe(false);
+    expect(
+      await applyUnlicensedClaim(auth as never, memberDb(), 'u1', 'set')
+    ).toBe(false);
     expect(auth.setCustomUserClaims).not.toHaveBeenCalled();
-    expect(auth.revokeRefreshTokens).toHaveBeenCalled();
   });
 
   it('clear removes only the unlicensed claim', async () => {
-    const auth = fakeAuth({ [UNLICENSED_CLAIM]: true, deactivated: true });
-    expect(await applyUnlicensedClaim(auth as never, 'u1', 'clear')).toBe(true);
+    const auth = fakeAuth({ [UNLICENSED_CLAIM]: true, orgId: 'd2' });
+    expect(
+      await applyUnlicensedClaim(auth as never, memberDb(), 'u1', 'clear')
+    ).toBe(true);
     expect(auth.setCustomUserClaims).toHaveBeenCalledWith('u1', {
-      deactivated: true,
+      orgId: 'd2',
     });
-    expect(auth.revokeRefreshTokens).not.toHaveBeenCalled();
   });
 
   it('clear on an account without the claim writes nothing', async () => {
     const auth = fakeAuth(undefined);
-    expect(await applyUnlicensedClaim(auth as never, 'u1', 'clear')).toBe(
-      false
-    );
+    expect(
+      await applyUnlicensedClaim(auth as never, memberDb(), 'u1', 'clear')
+    ).toBe(false);
     expect(auth.setCustomUserClaims).not.toHaveBeenCalled();
+  });
+
+  it('a deactivated account is left alone', async () => {
+    for (const change of ['set', 'clear'] as const) {
+      const auth = fakeAuth({ deactivated: true, [UNLICENSED_CLAIM]: true });
+      expect(
+        await applyUnlicensedClaim(auth as never, memberDb(), 'u1', change)
+      ).toBe(false);
+      expect(auth.setCustomUserClaims).not.toHaveBeenCalled();
+    }
+  });
+
+  it('puts back a deactivation that landed mid-write', async () => {
+    const auth = fakeAuth({ [UNLICENSED_CLAIM]: true });
+    await applyUnlicensedClaim(
+      auth as never,
+      memberDb('inactive'),
+      'u1',
+      'clear'
+    );
+    expect(auth.setCustomUserClaims).toHaveBeenLastCalledWith('u1', {
+      [UNLICENSED_CLAIM]: true,
+      deactivated: true,
+    });
   });
 
   it('hasUnlicensedClaim reads only a true claim', () => {
@@ -202,7 +242,6 @@ describe('enforceSignInLicense', () => {
   const fakeAuth = (customClaims?: Record<string, unknown>) => ({
     getUser: vi.fn(async () => ({ uid: 'u1', customClaims })),
     setCustomUserClaims: vi.fn(async () => {}),
-    revokeRefreshTokens: vi.fn(async () => {}),
   });
   const ON = { [SIGN_IN_ALLOWLIST_SETTINGS_DOC]: { enabled: true } };
   const tok = (email: string, extra: Record<string, unknown> = {}) => ({
@@ -254,7 +293,6 @@ describe('enforceSignInLicense', () => {
     expect(auth.setCustomUserClaims).toHaveBeenCalledWith('u1', {
       [UNLICENSED_CLAIM]: true,
     });
-    expect(auth.revokeRefreshTokens).toHaveBeenCalledWith('u1');
   });
 
   it('refuses an archived district and admits an active one', async () => {
