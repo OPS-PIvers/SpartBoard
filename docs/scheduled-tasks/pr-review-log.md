@@ -5362,3 +5362,13 @@ rather than "no data") is also still open.
 - Reviews posted: 2
   - Ready: #7628 (docs-only move, no stale `plans/ANALYSIS.md` links, PT-437 unused elsewhere)
   - Needs changes (release sequencing): #7203 (code unchanged since 695e28fb; Paul still has to choose between opening `lunch-count-server-send` on prod first and splitting the release)
+
+## 2026-12-11
+
+- PRs reviewed: #7675 Analysis: label learning targets by code, not id; #7665 IconButton: xs size, rounded shapes, muted and on-dark tones; guard raw icon buttons; #7668 Move 120 raw icon buttons onto IconButton (stacked on #7665); #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 0 open inline threads on any PR. The only new comments were "review skipped, no extra usage" notices on #7675, #7668 and #7665, and the bot's "no concerns" summary on #7665. #7203 has no new comments or commits since the Dec 10 review. 0 fixed, 0 replies.
+- Fixes pushed: none
+- Reviews posted: 4
+  - Ready: #7675 (minor note: every `useTargetLookup` instance opens its own PLC listeners), #7665 (guard regexes over-count `hover:text-white` into the baseline, which fails safe)
+  - Ready with minor notes: #7668 (migrated buttons go from inline-block to `IconButton`'s `flex`; in non-flex parents such as `LearningTargetsManager` `td.text-right` the button stretches and the icon centers. CI has not run because the base is the #7665 branch)
+  - Needs changes (release sequencing): #7203 (unchanged since 695e28fb)
