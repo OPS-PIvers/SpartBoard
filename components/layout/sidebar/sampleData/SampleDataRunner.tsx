@@ -32,10 +32,7 @@ import { useMiniAppSessionTeacher } from '@/hooks/useMiniAppSession';
 import { useMiniAppAssignments } from '@/hooks/useMiniAppAssignments';
 import { useMiniAppLibrary } from '@/components/widgets/MiniApp/hooks/useMiniAppLibrary';
 import { assignMiniApp } from '@/components/widgets/MiniApp/miniAppAssign';
-import {
-  DEFAULT_MINI_APP_RESULTS,
-  miniAppResultsOn,
-} from '@/utils/miniAppResults';
+import { DEFAULT_MINI_APP_RESULTS } from '@/utils/miniAppResults';
 import { deleteDoc, doc, setDoc } from 'firebase/firestore';
 import { useWritingAssignmentLibrary } from '@/hooks/useWritingAssignmentLibrary';
 import { useWritingAssignmentSessions } from '@/hooks/useWritingAssignmentSessions';
@@ -345,7 +342,8 @@ export const SampleDataRunner: React.FC<{
         rosters: live.current.rosters,
         createSession: createGlSession,
         createAssignment: glAssignments.createAssignment,
-        assignmentMode: getAssignmentMode('guidedLearning'),
+        // Sample work needs a collecting assignment, whatever the org's default mode.
+        assignmentMode: 'submissions',
         addToast,
       },
       data,
@@ -408,8 +406,6 @@ export const SampleDataRunner: React.FC<{
     // The key first, as the editor saves it: never an app with questions and no key.
     await setDoc(doc(db, 'users', uid, 'mini_app_keys', app.id), key);
     await maLibrary.saveApp(app);
-    const mode = getAssignmentMode('miniApp');
-    const results = miniAppResultsOn(canAccessFeature, mode);
     const targeting = sampleTargeting(item, classes);
     const { sessionId } = await assignMiniApp(
       {
@@ -425,14 +421,15 @@ export const SampleDataRunner: React.FC<{
         app,
         assignmentName: app.title,
         selectedRosters: classes,
-        mode,
+        // Always scored results, so sample work shows whatever the account's flags are.
+        mode: 'submissions',
         targeting: { ...targeting, workKind: 'work' },
         expandedTargeting: expandClassTargeting(targeting, {
           rosters: live.current.rosters,
           selectedRosterIds: classes.map((r) => r.id),
         }),
-        ...(results ? { results: { ...DEFAULT_MINI_APP_RESULTS, key } } : {}),
-        resultsWork: results,
+        results: { ...DEFAULT_MINI_APP_RESULTS, key },
+        resultsWork: true,
       }
     );
     return {

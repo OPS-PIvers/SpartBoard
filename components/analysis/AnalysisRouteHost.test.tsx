@@ -25,6 +25,9 @@ vi.mock('@/context/useAuth', () => ({
 vi.mock('@/hooks/useStandardsCatalog', () => ({
   useStandardsCatalog: () => ({ benchmarks: [], loading: false, error: null }),
 }));
+vi.mock('@/hooks/useLearningTargets', () => ({
+  useLearningTargetSources: () => ({ sources: [], loading: false }),
+}));
 
 const ana: Student = { id: 's1', firstName: 'Ana', lastName: 'Ruiz', pin: '1' };
 const cy: Student = { id: 's3', firstName: 'Cy', lastName: 'Lee', pin: '3' };
