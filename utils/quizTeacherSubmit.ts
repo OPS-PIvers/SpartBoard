@@ -30,7 +30,11 @@ function servedQuestionIds(
 export function buildTeacherSubmitUpdate(
   response: Pick<
     QuizResponse,
-    'status' | 'answers' | 'completedAttempts' | 'servedQuestionIds'
+    | 'status'
+    | 'answers'
+    | 'completedAttempts'
+    | 'servedQuestionIds'
+    | 'supportRun'
   >,
   session: { questionIds: readonly string[]; completenessModel?: number },
   now: number
@@ -65,6 +69,16 @@ export function buildTeacherSubmitUpdate(
     answers: missing.length > 0 ? [...finalAnswers, ...missing] : finalAnswers,
     unlocked: false,
   };
+  // A one-student pause ends with the attempt; the held time goes back on the clock.
+  const heldAt = response.supportRun?.pausedAt;
+  if (typeof heldAt === 'number') {
+    update.supportRun = {
+      extraMs:
+        (typeof response.supportRun?.extraMs === 'number'
+          ? response.supportRun.extraMs
+          : 0) + Math.max(0, now - heldAt),
+    };
+  }
   if (finalAnswers.length > 0) {
     update.completedAttempts = (response.completedAttempts ?? 0) + 1;
   }
