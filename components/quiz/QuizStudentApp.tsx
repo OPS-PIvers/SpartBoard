@@ -285,6 +285,13 @@ import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/component
 import { useDialog } from '@/context/useDialog';
 import { StudentLeaderboard } from './StudentLeaderboard';
 import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
+import {
+  clearQuizDraft,
+  keepQuizDraftValues,
+  quizDraftEntry,
+  quizDraftKey,
+  restoreQuizDraft,
+} from './quizDraftStore';
 import { MatchingResponseInput } from './MatchingResponseInput';
 import { OrderingResponseInput } from './OrderingResponseInput';
 import {
@@ -2900,7 +2907,37 @@ export const ActiveQuiz: React.FC<{
   //   - MC: the chosen option string (absent if never clicked)
   //   - FIB: the typed string
   //   - Matching / Ordering: pipe-delimited serialization
-  const [answerCache, setAnswerCache] = useState<Record<string, string>>({});
+  // Kept in this tab and on the device, so a pause, closed class or reload can't drop unsaved typing.
+  const [draftKey] = useState(() =>
+    !watching && myResponse?._responseKey
+      ? quizDraftKey(session.id, myResponse._responseKey, attemptIndex)
+      : null
+  );
+  const savedAnswers = myResponse?.answers;
+  const savedAnswerOf = (qid: string): string | null =>
+    savedAnswers?.find((a) => a.questionId === qid)?.answer ?? null;
+  const [draftEntry] = useState(() => {
+    const entry = quizDraftEntry(draftKey);
+    restoreQuizDraft(draftKey, entry, savedAnswerOf);
+    return entry;
+  });
+  const [answerCache, setAnswerCache] = useState<Record<string, string>>(
+    () => ({ ...draftEntry.values })
+  );
+  const attemptFinal =
+    myResponse?.status === 'completed' && myResponse.unlocked !== true;
+  useLayoutEffect(() => {
+    if (attemptFinal) {
+      clearQuizDraft(draftKey);
+      return;
+    }
+    keepQuizDraftValues(
+      draftKey,
+      draftEntry,
+      answerCache,
+      (qid) => savedAnswers?.find((a) => a.questionId === qid)?.answer ?? null
+    );
+  }, [attemptFinal, draftKey, draftEntry, answerCache, savedAnswers]);
   // Narrow ref mirror of ONLY the current question's cached value — not the
   // whole cache. The two imperative readers below (the timer auto-submit
   // effect and the visibility/unmount flush handler) are scoped to `[]`/
@@ -2925,7 +2962,7 @@ export const ActiveQuiz: React.FC<{
   // keep tracking the freshest saved value, which keeps the autosave's
   // saved-equal short-circuit holding and prevents a stale seed from being
   // written back over a newer server answer.
-  const touchedQuestionsRef = useRef<Set<string>>(new Set());
+  const touchedQuestionsRef = useRef<Set<string>>(draftEntry.touched);
   // Questions whose cache entry was seeded from a Firestore saved value
   // (the seed-from-server block), NOT the student's own typing. The
   // `WrittenResponseEditor` seeds its `innerHTML` once on mount, so it must
@@ -3669,6 +3706,35 @@ export const ActiveQuiz: React.FC<{
     // fresh at flush time via refs synced in the render body, so this
     // effect has no React-tracked deps.
   }, []);
+
+  // Kept answers on other questions (after a pause or reload) save once when this screen comes back.
+  const resendKeptDrafts = useEffectEvent(() => {
+    for (const qid of draftEntry.touched) {
+      if (qid === currentQid) continue;
+      const value = answerCache[qid];
+      const prior = savedAnswers?.find((a) => a.questionId === qid);
+      if (
+        value === undefined ||
+        value === '' ||
+        value === (prior?.answer ?? '')
+      )
+        continue;
+      const revisit = !!prior && isAnswerSubmitted(prior);
+      const q = orderedPublicQuestions.find((x) => x.id === qid);
+      if (revisit && !(reopened || (q && isFreeResponseType(q.type)))) continue;
+      void onAnswer(
+        qid,
+        value,
+        undefined,
+        revisit ? { isDraft: true, liveRevisit: true } : { isDraft: true }
+      ).catch((err: unknown) => {
+        logError('QuizStudentApp.keptDraftResend', err, { questionId: qid });
+      });
+    }
+  });
+  useEffect(() => {
+    if (!watching) resendKeptDrafts();
+  }, [watching]);
 
   // Watch for teacher revealing answers after student already submitted.
   // Uses "adjusting state during render" pattern to avoid setState-in-effect.
