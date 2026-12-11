@@ -68,7 +68,7 @@ type Read = { key: string; parts: WidgetRead } | { key: string; failed: true };
 type Show = 'components' | 'pieces';
 const SHOW_OPTIONS: { value: Show; label: string }[] = [
   { value: 'components', label: 'Components' },
-  { value: 'pieces', label: 'Pieces' },
+  { value: 'pieces', label: 'Elements' },
 ];
 
 const PartTile: React.FC<{
@@ -261,7 +261,7 @@ export const WidgetPartsGallery: React.FC<{
         </div>
       ) : shown.parts[show].length === 0 ? (
         <p className="py-6 text-center text-sm font-semibold text-slate-700">
-          {show === 'pieces' ? 'No pieces found' : 'No components found'}
+          {show === 'pieces' ? 'No elements found' : 'No components found'}
         </p>
       ) : (
         <div

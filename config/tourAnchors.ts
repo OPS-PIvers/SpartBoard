@@ -12273,7 +12273,7 @@ export const TOUR_ANCHORS = {
   },
   'playground.widget-parts-show': {
     label:
-      "Components or Pieces switch for the selected widget's parts in the Playground add panel",
+      "Components or Elements switch for the selected widget's parts in the Playground add panel",
   },
   'playground.widget-parts-retry': {
     label:
