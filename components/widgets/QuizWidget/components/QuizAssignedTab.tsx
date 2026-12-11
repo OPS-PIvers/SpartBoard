@@ -52,7 +52,6 @@ import {
   HeldStudentsList,
 } from '@/components/common/library/assigned/HeldStudents';
 import {
-  HeldLayoutFixture,
   useHeldPeople,
   type HeldPerson,
 } from '@/components/common/library/assigned/heldStudentsData';
@@ -1066,7 +1065,6 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
     rosters,
     classRosters
   );
-  const heldLayout = useContext(HeldLayoutFixture);
   const heldListOf = (list: readonly HeldPerson[]) => (
     <HeldStudentsList
       students={list}
@@ -1160,7 +1158,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
                   students={heldNow}
                   names={heldNames}
                   anchor={anchor}
-                  edit={heldLayout === 'count' ? heldEdit(null) : null}
+                  edit={heldEdit(null)}
                   onError={(m) => addToast(m, 'error')}
                 />
               )
@@ -1172,20 +1170,18 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           const names = list.flatMap((p) =>
             p.rosterName ? [p.rosterName] : []
           );
-          return heldLayout === 'count'
-            ? {
-                names,
-                count: (anchor) => (
-                  <HeldPopover
-                    students={list}
-                    names={heldNames}
-                    anchor={anchor}
-                    edit={heldEdit(null)}
-                    onError={(m) => addToast(m, 'error')}
-                  />
-                ),
-              }
-            : { names, list: heldListOf(list) };
+          return {
+            names,
+            count: (anchor) => (
+              <HeldPopover
+                students={list}
+                names={heldNames}
+                anchor={anchor}
+                edit={heldEdit(null)}
+                onError={(m) => addToast(m, 'error')}
+              />
+            ),
+          };
         }}
         heldElsewhere={
           heldElsewhere.length > 0 ? heldListOf(heldElsewhere) : undefined

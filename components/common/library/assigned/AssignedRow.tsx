@@ -84,10 +84,8 @@ export interface AssignedRowProps {
   held?: ((anchor: TourAnchorAttrs) => React.ReactNode) | null;
   /** One class's scheduled students, with the names they replace in its assigned-student list. */
   heldIn?: (classKey: string) => {
-    /** Rows under the class, one per scheduled student. */
-    list?: React.ReactNode;
-    /** Or a count in the class's status line that opens them. */
-    count?: (anchor: TourAnchorAttrs) => React.ReactNode;
+    /** A count in the class's status line that opens them. */
+    count: (anchor: TourAnchorAttrs) => React.ReactNode;
     names: readonly string[];
   } | null;
   /** How many are scheduled, so the line drops a student count that only repeats it. */
@@ -632,9 +630,6 @@ export const AssignedRow: React.FC<AssignedRowProps> = ({
                       marginLeft: 'min(14px, 3.2cqmin)',
                     }}
                   />
-                )}
-                {heldFor(c.key)?.list && (
-                  <div className="col-span-full">{heldFor(c.key)?.list}</div>
                 )}
               </div>
             );
