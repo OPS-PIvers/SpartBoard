@@ -1,7 +1,7 @@
 // Per-district ClassLink credentials; an org without its own config keeps the CLASSLINK_* secrets.
 import { GoogleAuth } from 'google-auth-library';
 import type * as admin from './firebaseAdmin';
-import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
+import { normalizeEmailDomain } from './classlinkShared';
 import { safeErr } from './safeLog';
 
 export interface ClassLinkCreds {
@@ -29,7 +29,12 @@ export interface OrgClassLinkConfig {
 export class ClassLinkSourceUnavailable extends Error {
   constructor(
     readonly orgId: string,
-    readonly reason: 'disabled' | 'invalid-config' | 'secret-missing'
+    readonly reason:
+      | 'disabled'
+      | 'invalid-config'
+      | 'secret-missing'
+      | 'no-org'
+      | 'ambiguous-domain'
   ) {
     super(`ClassLink for org ${orgId} is unavailable (${reason})`);
     this.name = 'ClassLinkSourceUnavailable';
@@ -42,7 +47,15 @@ export function isClassLinkSourceUnavailable(
   return err instanceof ClassLinkSourceUnavailable;
 }
 
-/** https origin plus optional path, no credentials, query or fragment. */
+/** ClassLink's OneRoster hosts; a config can't point the signed requests anywhere else. */
+const TENANT_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.(oneroster|classlink)\.com$/;
+
+/** The only secret name an org's config may use, so one district can't name another's. */
+export function orgClassLinkSecretName(orgId: string): string {
+  return `CLASSLINK_ORG_${orgId.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
+}
+
+/** https ClassLink host plus optional path, no credentials, port, query or fragment. */
 function normalizeTenantUrl(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   let url: URL;
@@ -52,7 +65,8 @@ function normalizeTenantUrl(raw: unknown): string | null {
     return null;
   }
   if (url.protocol !== 'https:' || url.username || url.password) return null;
-  if (url.search || url.hash) return null;
+  if (url.search || url.hash || url.port) return null;
+  if (!TENANT_HOST.test(url.hostname)) return null;
   return `${url.origin}${url.pathname}`.replace(/\/+$/, '');
 }
 
@@ -70,7 +84,8 @@ export function parseOrgClassLinkConfig(
   if (
     !tenantUrl ||
     !clientId ||
-    !ORG_CLASSLINK_SECRET_NAME.test(clientSecretName)
+    !ORG_CLASSLINK_SECRET_NAME.test(clientSecretName) ||
+    clientSecretName !== orgClassLinkSecretName(orgId)
   ) {
     return null;
   }
@@ -129,7 +144,14 @@ export async function readSecretManagerSecret(
       : null;
   } catch (err) {
     const status = (err as { response?: { status?: number } }).response?.status;
-    if (status === 403 || status === 404) return null;
+    if (status === 404) return null;
+    // 403 is a missing IAM grant, not a missing secret: say so loudly.
+    if (status === 403) {
+      console.error(
+        `[classlinkCredentials] no access to secret ${name}; grant secretAccessor to the functions service account`
+      );
+      return null;
+    }
     throw err;
   }
 }
@@ -138,7 +160,8 @@ export interface ClassLinkCredsResolverDeps {
   /** The CLASSLINK_* secrets: Orono's keys, and today's keys for every org without its own config. */
   defaultCreds: () => ClassLinkCreds;
   loadConfigs: () => Promise<Map<string, OrgClassLinkConfig | null>>;
-  orgIdForDomain: (domainWithAt: string) => Promise<string | null>;
+  /** Every org with this verified domain (normally one). */
+  orgIdsForDomain: (domainWithAt: string) => Promise<string[]>;
   readSecret: (name: string) => Promise<string | null>;
 }
 
@@ -147,7 +170,7 @@ export function createClassLinkCredsResolver(
   deps: ClassLinkCredsResolverDeps
 ): (email: string) => Promise<ClassLinkCreds> {
   let configs: Promise<Map<string, OrgClassLinkConfig | null>> | null = null;
-  const orgByDomain = new Map<string, Promise<string | null>>();
+  const orgsByDomain = new Map<string, Promise<string[]>>();
   const credsByOrg = new Map<string, Promise<ClassLinkCreds>>();
 
   const credsForOrg = (
@@ -187,16 +210,23 @@ export function createClassLinkCredsResolver(
     const all = await configs;
     // No org has its own ClassLink: every caller keeps today's keys, untouched.
     if (all.size === 0) return deps.defaultCreds();
+    // Once any district has its own keys, an owner must resolve to exactly one org, so no district falls back to another's keys.
     const domain = normalizeEmailDomain(email);
-    if (!domain) return deps.defaultCreds();
-    let org = orgByDomain.get(domain);
-    if (!org) {
-      org = deps.orgIdForDomain(domain);
-      org.catch(() => orgByDomain.delete(domain));
-      orgByDomain.set(domain, org);
+    if (!domain) throw new ClassLinkSourceUnavailable('unknown', 'no-org');
+    let orgs = orgsByDomain.get(domain);
+    if (!orgs) {
+      orgs = deps.orgIdsForDomain(domain);
+      orgs.catch(() => orgsByDomain.delete(domain));
+      orgsByDomain.set(domain, orgs);
     }
-    const orgId = await org;
-    if (!orgId || !all.has(orgId)) return deps.defaultCreds();
+    const ids = [...new Set(await orgs)];
+    if (ids.length === 0)
+      throw new ClassLinkSourceUnavailable('unknown', 'no-org');
+    if (ids.length > 1) {
+      throw new ClassLinkSourceUnavailable(ids.join(','), 'ambiguous-domain');
+    }
+    const orgId = ids[0];
+    if (!all.has(orgId)) return deps.defaultCreds();
     return credsForOrg(orgId, all.get(orgId) ?? null);
   };
 }
@@ -209,7 +239,18 @@ export function liveClassLinkCredsResolver(
   return createClassLinkCredsResolver({
     defaultCreds,
     loadConfigs: () => loadOrgClassLinkConfigs(db),
-    orgIdForDomain: (domain) => resolveOrgIdForDomain(db, domain),
+    orgIdsForDomain: async (domain) => {
+      // Same verified-domain match as resolveOrgIdForDomain, but every hit, so a shared domain is refused.
+      const snap = await db
+        .collectionGroup('domains')
+        .where('domain', '==', domain)
+        .where('status', '==', 'verified')
+        .get();
+      return snap.docs
+        .map((d) => d.ref.path.split('/'))
+        .filter((seg) => seg.length === 4 && seg[0] === 'organizations')
+        .map((seg) => seg[1]);
+    },
     readSecret: async (name) => {
       try {
         return await readSecretManagerSecret(name);

@@ -16,7 +16,7 @@ const DEFAULT = {
 const other: OrgClassLinkConfig = {
   orgId: 'other',
   enabled: true,
-  tenantUrl: 'https://other.oneroster.example',
+  tenantUrl: 'https://other-mn-v2.oneroster.com',
   clientId: 'other-id',
   clientSecretName: 'CLASSLINK_ORG_OTHER',
 };
@@ -28,9 +28,15 @@ function harness(
   const deps = {
     defaultCreds: vi.fn(() => DEFAULT),
     loadConfigs: vi.fn(() => Promise.resolve(configs)),
-    orgIdForDomain: vi.fn((d: string) =>
+    orgIdsForDomain: vi.fn((d: string) =>
       Promise.resolve(
-        d === '@orono.k12.mn.us' ? 'orono' : d === '@other.org' ? 'other' : null
+        d === '@orono.k12.mn.us'
+          ? ['orono']
+          : d === '@other.org'
+            ? ['other']
+            : d === '@shared.org'
+              ? ['orono', 'other']
+              : []
       )
     ),
     readSecret: vi.fn((name: string) =>
@@ -46,7 +52,7 @@ describe('createClassLinkCredsResolver', () => {
     const { deps, resolve } = harness(new Map());
     expect(await resolve('t@orono.k12.mn.us')).toBe(DEFAULT);
     expect(await resolve('t@other.org')).toBe(DEFAULT);
-    expect(deps.orgIdForDomain).not.toHaveBeenCalled();
+    expect(deps.orgIdsForDomain).not.toHaveBeenCalled();
     expect(deps.readSecret).not.toHaveBeenCalled();
     expect(deps.loadConfigs).toHaveBeenCalledTimes(1);
   });
@@ -62,17 +68,24 @@ describe('createClassLinkCredsResolver', () => {
     expect(await resolve('a@other.org')).toEqual({
       classlinkClientId: 'other-id',
       classlinkClientSecret: 'other-secret',
-      tenantUrl: 'https://other.oneroster.example',
+      tenantUrl: 'https://other-mn-v2.oneroster.com',
     });
     await resolve('b@OTHER.org');
     expect(deps.readSecret).toHaveBeenCalledTimes(1);
-    expect(deps.orgIdForDomain).toHaveBeenCalledTimes(1);
+    expect(deps.orgIdsForDomain).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the default keys for an unknown or malformed domain', async () => {
+  it('refuses an unknown, malformed or shared domain once any district has its own keys', async () => {
     const { resolve } = harness(new Map([['other', other]]));
-    expect(await resolve('t@nowhere.org')).toBe(DEFAULT);
-    expect(await resolve('not-an-email')).toBe(DEFAULT);
+    await expect(resolve('t@nowhere.org')).rejects.toMatchObject({
+      reason: 'no-org',
+    });
+    await expect(resolve('not-an-email')).rejects.toMatchObject({
+      reason: 'no-org',
+    });
+    await expect(resolve('t@shared.org')).rejects.toMatchObject({
+      reason: 'ambiguous-domain',
+    });
   });
 
   it('never falls back to the default keys for a district that is switched off', async () => {
@@ -122,7 +135,7 @@ describe('createClassLinkCredsResolver', () => {
 
 describe('parseOrgClassLinkConfig', () => {
   const good = {
-    tenantUrl: 'https://other.oneroster.example/',
+    tenantUrl: 'https://other-mn-v2.oneroster.com/',
     clientId: ' other-id ',
     clientSecretName: 'CLASSLINK_ORG_OTHER',
   };
@@ -131,7 +144,7 @@ describe('parseOrgClassLinkConfig', () => {
     expect(parseOrgClassLinkConfig('other', good)).toEqual({
       orgId: 'other',
       enabled: true,
-      tenantUrl: 'https://other.oneroster.example',
+      tenantUrl: 'https://other-mn-v2.oneroster.com',
       clientId: 'other-id',
       clientSecretName: 'CLASSLINK_ORG_OTHER',
     });
@@ -144,10 +157,24 @@ describe('parseOrgClassLinkConfig', () => {
   });
 
   it.each([
-    ['http tenant', { tenantUrl: 'http://other.example' }],
-    ['tenant with credentials', { tenantUrl: 'https://u:p@other.example' }],
-    ['tenant with a query', { tenantUrl: 'https://other.example/?x=1' }],
+    ['http tenant', { tenantUrl: 'http://other-mn-v2.oneroster.com' }],
+    [
+      'tenant with credentials',
+      { tenantUrl: 'https://u:p@other-mn-v2.oneroster.com' },
+    ],
+    [
+      'tenant with a query',
+      { tenantUrl: 'https://other-mn-v2.oneroster.com/?x=1' },
+    ],
+    [
+      'tenant with a port',
+      { tenantUrl: 'https://other-mn-v2.oneroster.com:8443' },
+    ],
+    ['a non-ClassLink host', { tenantUrl: 'https://evil.example' }],
+    ['a look-alike host', { tenantUrl: 'https://oneroster.com.evil.example' }],
+    ['an IP host', { tenantUrl: 'https://10.0.0.1' }],
     ['not a url', { tenantUrl: 'other.example' }],
+    ["another district's secret", { clientSecretName: 'CLASSLINK_ORG_ORONO' }],
     ['missing client id', { clientId: '' }],
     [
       'a secret outside the ClassLink prefix',
