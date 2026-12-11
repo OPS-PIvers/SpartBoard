@@ -3,6 +3,7 @@ import type * as admin from './firebaseAdmin';
 import type { Firestore } from 'firebase-admin/firestore';
 import { DEACTIVATED_CLAIM, OPERATOR_ORG_ID, isLiveAdmin } from './authz';
 import { hasRevokedOperatorMemberDoc } from './orgIdClaim';
+import { safeErr } from './safeLog';
 
 /** Kill switch; ships off and is turned on only with the move to External Google sign-in. */
 export const SIGN_IN_ALLOWLIST_SETTINGS_DOC =
@@ -60,7 +61,10 @@ export async function readAllowlistEnforced(
     switchCache = { at: now, enforced };
     return enforced;
   } catch (err) {
-    console.error('[signInLicense] switch read failed; not enforcing:', err);
+    console.error(
+      '[signInLicense] switch read failed; not enforcing:',
+      safeErr(err)
+    );
     return false;
   }
 }
