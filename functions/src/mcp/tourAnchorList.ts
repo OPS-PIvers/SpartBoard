@@ -51543,7 +51543,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "playground.widget-parts-show",
     "label": "Components or Pieces switch for the selected widget's parts in the Playground add panel",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.playground-page",
+        "kind": "page",
+        "url": "/playground/",
+        "path": [],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "playground.widget-parts-retry",
