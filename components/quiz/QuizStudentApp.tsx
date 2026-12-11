@@ -121,6 +121,7 @@ import { logError } from '@/utils/logError';
 import { runBankDraw } from '@/utils/bankDrawRetry';
 import {
   getStudentPreview,
+  isViewAsTab,
   studentPreviewBlocksWrite,
 } from '@/utils/viewAsTab';
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
@@ -286,11 +287,10 @@ import { useDialog } from '@/context/useDialog';
 import { StudentLeaderboard } from './StudentLeaderboard';
 import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
 import {
-  clearQuizDraft,
-  keepQuizDraftValues,
-  quizDraftEntry,
+  clearQuizDrafts,
+  keepQuizDrafts,
   quizDraftKey,
-  restoreQuizDraft,
+  restoreQuizDrafts,
 } from './quizDraftStore';
 import { MatchingResponseInput } from './MatchingResponseInput';
 import { OrderingResponseInput } from './OrderingResponseInput';
@@ -1160,6 +1160,7 @@ const QuizJoinFlow: React.FC<{
       );
       const sessionId = session?.id;
       const responseKey = myResponse?._responseKey;
+      if (sessionId && responseKey) clearQuizDrafts(sessionId, responseKey);
       if (sessionId && responseKey && session?.mediaResponseEnabled === true) {
         void defaultTakeRecoveryStore()
           .removeForResponse(sessionId, responseKey)
@@ -2907,37 +2908,29 @@ export const ActiveQuiz: React.FC<{
   //   - MC: the chosen option string (absent if never clicked)
   //   - FIB: the typed string
   //   - Matching / Ordering: pipe-delimited serialization
-  // Kept in this tab and on the device, so a pause, closed class or reload can't drop unsaved typing.
+  // Unsaved answers are kept in this tab and on the device, so a pause, closed class or reload can't drop them.
   const [draftKey] = useState(() =>
-    !watching && myResponse?._responseKey
-      ? quizDraftKey(session.id, myResponse._responseKey, attemptIndex)
+    !watching &&
+    !studentPreviewBlocksWrite() &&
+    !isViewAsTab &&
+    myResponse?._responseKey
+      ? quizDraftKey(
+          session.id,
+          myResponse._responseKey,
+          myResponse.joinedAt ?? 0,
+          attemptIndex
+        )
       : null
   );
   const savedAnswers = myResponse?.answers;
-  const savedAnswerOf = (qid: string): string | null =>
-    savedAnswers?.find((a) => a.questionId === qid)?.answer ?? null;
-  const [draftEntry] = useState(() => {
-    const entry = quizDraftEntry(draftKey);
-    restoreQuizDraft(draftKey, entry, savedAnswerOf);
-    return entry;
-  });
-  const [answerCache, setAnswerCache] = useState<Record<string, string>>(
-    () => ({ ...draftEntry.values })
+  const [restoredDrafts] = useState(() =>
+    restoreQuizDrafts(draftKey, (qid) =>
+      savedAnswers?.find((a) => a.questionId === qid)
+    )
   );
-  const attemptFinal =
-    myResponse?.status === 'completed' && myResponse.unlocked !== true;
-  useLayoutEffect(() => {
-    if (attemptFinal) {
-      clearQuizDraft(draftKey);
-      return;
-    }
-    keepQuizDraftValues(
-      draftKey,
-      draftEntry,
-      answerCache,
-      (qid) => savedAnswers?.find((a) => a.questionId === qid)?.answer ?? null
-    );
-  }, [attemptFinal, draftKey, draftEntry, answerCache, savedAnswers]);
+  const [answerCache, setAnswerCache] = useState<Record<string, string>>(
+    () => ({ ...restoredDrafts })
+  );
   // Narrow ref mirror of ONLY the current question's cached value — not the
   // whole cache. The two imperative readers below (the timer auto-submit
   // effect and the visibility/unmount flush handler) are scoped to `[]`/
@@ -2962,7 +2955,14 @@ export const ActiveQuiz: React.FC<{
   // keep tracking the freshest saved value, which keeps the autosave's
   // saved-equal short-circuit holding and prevents a stale seed from being
   // written back over a newer server answer.
-  const touchedQuestionsRef = useRef<Set<string>>(draftEntry.touched);
+  const touchedQuestionsRef = useRef<Set<string>>(
+    new Set(Object.keys(restoredDrafts))
+  );
+  useLayoutEffect(() => {
+    keepQuizDrafts(draftKey, answerCache, touchedQuestionsRef.current, (qid) =>
+      savedAnswers?.find((a) => a.questionId === qid)
+    );
+  }, [draftKey, answerCache, savedAnswers]);
   // Questions whose cache entry was seeded from a Firestore saved value
   // (the seed-from-server block), NOT the student's own typing. The
   // `WrittenResponseEditor` seeds its `innerHTML` once on mount, so it must
@@ -3707,21 +3707,24 @@ export const ActiveQuiz: React.FC<{
     // effect has no React-tracked deps.
   }, []);
 
-  // Kept answers on other questions (after a pause or reload) save once when this screen comes back.
+  // Answers kept on other questions (after a pause or reload) save once when this screen comes back.
   const resendKeptDrafts = useEffectEvent(() => {
-    for (const qid of draftEntry.touched) {
-      if (qid === currentQid) continue;
-      const value = answerCache[qid];
+    for (const [qid, value] of Object.entries(restoredDrafts)) {
+      if (qid === currentQid || value === '') continue;
       const prior = savedAnswers?.find((a) => a.questionId === qid);
+      if (prior?.timedOut === true || prior?.unresponded) continue;
+      const q = orderedPublicQuestions.find((x) => x.id === qid);
+      if (!q || q.timeLimit > 0) continue;
+      const revisit = !!prior && isAnswerSubmitted(prior);
       if (
-        value === undefined ||
-        value === '' ||
-        value === (prior?.answer ?? '')
+        revisit &&
+        !(
+          isStudentPaced &&
+          (reopened || isFreeResponseType(q.type)) &&
+          !wordLimitStatus(countWords(value), q).blocked
+        )
       )
         continue;
-      const revisit = !!prior && isAnswerSubmitted(prior);
-      const q = orderedPublicQuestions.find((x) => x.id === qid);
-      if (revisit && !(reopened || (q && isFreeResponseType(q.type)))) continue;
       void onAnswer(
         qid,
         value,
@@ -3733,8 +3736,8 @@ export const ActiveQuiz: React.FC<{
     }
   });
   useEffect(() => {
-    if (!watching) resendKeptDrafts();
-  }, [watching]);
+    resendKeptDrafts();
+  }, []);
 
   // Watch for teacher revealing answers after student already submitted.
   // Uses "adjusting state during render" pattern to avoid setState-in-effect.

@@ -1,18 +1,20 @@
-// A student's live answers outlive the quiz screen: in this tab across a pause, and on the device across a reload, until the server has them.
+// A student's unsaved answers outlive the quiz screen: in this tab across a pause, and on the device across a reload, until the server has them.
 
-export interface QuizDraftEntry {
-  /** Live answer per question id, as the quiz screen's answer cache holds it. */
-  values: Record<string, string>;
-  /** Questions edited here; a server copy no longer replaces them. */
-  touched: Set<string>;
+/** One unsaved answer and when the student last changed it (this device's clock). */
+export interface QuizDraft {
+  value: string;
+  editedAt: number;
+}
+
+/** The server's saved answer for a question, as the response doc shows it. */
+export interface SavedQuizAnswer {
+  answer: string;
+  answeredAt?: number;
 }
 
 interface DeviceCopy {
-  v: 1;
-  /** Unsaved answer per question. */
-  values: Record<string, string>;
-  /** The saved answer each one was typed over (null when none). */
-  base: Record<string, string | null>;
+  v: 2;
+  drafts: Record<string, QuizDraft>;
   savedAt: number;
 }
 
@@ -20,9 +22,8 @@ const PREFIX = 'spartboard:quiz-draft:';
 /** A copy older than this is dropped on load. */
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
 
-const entries = new Map<string, QuizDraftEntry>();
-/** Device copies read for a key, waiting to be checked against the server's answers. */
-const pendingCopies = new Map<string, DeviceCopy>();
+/** This tab's unsaved answers per key; filled when the quiz screen commits. */
+const tabDrafts = new Map<string, Record<string, QuizDraft>>();
 
 const safeStorage = (): Storage | null => {
   try {
@@ -43,18 +44,26 @@ function parseCopy(raw: string | null): DeviceCopy | null {
   } catch {
     return null;
   }
-  if (!isRecord(v) || v.v !== 1 || typeof v.savedAt !== 'number') return null;
-  if (!isRecord(v.values) || !isRecord(v.base)) return null;
-  const values: Record<string, string> = {};
-  const base: Record<string, string | null> = {};
-  for (const [qid, value] of Object.entries(v.values)) {
-    const b = v.base[qid];
-    if (typeof value !== 'string' || (b !== null && typeof b !== 'string'))
-      continue;
-    values[qid] = value;
-    base[qid] = b;
+  if (!isRecord(v) || v.v !== 2 || typeof v.savedAt !== 'number') return null;
+  if (!isRecord(v.drafts)) return null;
+  const drafts: Record<string, QuizDraft> = {};
+  for (const [qid, d] of Object.entries(v.drafts)) {
+    if (
+      isRecord(d) &&
+      typeof d.value === 'string' &&
+      typeof d.editedAt === 'number'
+    )
+      drafts[qid] = { value: d.value, editedAt: d.editedAt };
   }
-  return { v: 1, values, base, savedAt: v.savedAt };
+  return { v: 2, drafts, savedAt: v.savedAt };
+}
+
+function readCopy(storage: Storage, key: string): DeviceCopy | null {
+  try {
+    return parseCopy(storage.getItem(key));
+  } catch {
+    return null;
+  }
 }
 
 /** Drops this device's copies past their age, so finished quizzes don't pile up. */
@@ -63,7 +72,7 @@ function pruneOld(storage: Storage, now: number): void {
     for (let i = storage.length - 1; i >= 0; i--) {
       const k = storage.key(i);
       if (!k?.startsWith(PREFIX)) continue;
-      const copy = parseCopy(storage.getItem(k));
+      const copy = readCopy(storage, k);
       if (!copy || now - copy.savedAt > MAX_AGE_MS) storage.removeItem(k);
     }
   } catch {
@@ -73,105 +82,93 @@ function pruneOld(storage: Storage, now: number): void {
 
 let pruned = false;
 
-function readCopy(storage: Storage, key: string): DeviceCopy | null {
-  try {
-    return parseCopy(storage.getItem(PREFIX + key));
-  } catch {
-    return null;
-  }
-}
-
-/** One entry per session, response doc and attempt, so a retake starts clean. */
+/** One key per session, response doc, join and attempt: a retake or a fresh join after a reset starts clean. */
 export const quizDraftKey = (
   sessionId: string,
   responseKey: string,
+  joinedAt: number,
   attempt: number
-): string => `${sessionId}/${responseKey}/${attempt}`;
+): string => `${sessionId}/${responseKey}/${joinedAt}/${attempt}`;
 
-/** The tab's entry for `key`, made on first use from this device's copy; `null` gets a throwaway entry (Live view, previews). */
-export function quizDraftEntry(key: string | null): QuizDraftEntry {
-  if (key === null) return { values: {}, touched: new Set() };
-  let entry = entries.get(key);
-  if (!entry) {
-    entry = { values: {}, touched: new Set() };
-    entries.set(key, entry);
+/** The unsaved answers to put back on screen: only those the server hasn't replaced with something newer. */
+export function restoreQuizDrafts(
+  key: string | null,
+  saved: (questionId: string) => SavedQuizAnswer | undefined
+): Record<string, string> {
+  if (key === null) return {};
+  let drafts = tabDrafts.get(key);
+  if (!drafts) {
     const storage = safeStorage();
     if (storage) {
       if (!pruned) {
         pruned = true;
         pruneOld(storage, Date.now());
       }
-      const copy = readCopy(storage, key);
-      if (copy) pendingCopies.set(key, copy);
+      drafts = readCopy(storage, PREFIX + key)?.drafts;
     }
   }
-  return entry;
-}
-
-/** Takes back this device's unsaved answers that still build on what the server holds; never over newer server text. */
-export function restoreQuizDraft(
-  key: string | null,
-  entry: QuizDraftEntry,
-  saved: (questionId: string) => string | null
-): void {
-  if (key === null) return;
-  const copy = pendingCopies.get(key);
-  if (!copy) return;
-  pendingCopies.delete(key);
-  for (const [qid, value] of Object.entries(copy.values)) {
-    if (entry.touched.has(qid)) continue;
+  const restored: Record<string, string> = {};
+  for (const [qid, d] of Object.entries(drafts ?? {})) {
     const server = saved(qid);
-    if (server === value || server !== copy.base[qid]) continue;
-    entry.values = { ...entry.values, [qid]: value };
-    entry.touched.add(qid);
+    if (server?.answer === d.value) continue;
+    // Text saved after the student's last edit here (another device, a teacher change) wins.
+    if (server && (server.answeredAt ?? 0) > d.editedAt) continue;
+    restored[qid] = d.value;
   }
+  return restored;
 }
 
-/** Records the screen's answers and keeps on the device only those the server doesn't have yet. */
-export function keepQuizDraftValues(
+/** Records which edited answers the server doesn't have yet, in this tab and on the device. */
+export function keepQuizDrafts(
   key: string | null,
-  entry: QuizDraftEntry,
   values: Record<string, string>,
-  saved: (questionId: string) => string | null
+  edited: ReadonlySet<string>,
+  saved: (questionId: string) => SavedQuizAnswer | undefined,
+  now: number = Date.now()
 ): void {
-  entry.values = values;
   if (key === null) return;
-  const storage = safeStorage();
-  if (!storage) return;
-  const unsaved: Record<string, string> = {};
-  const base: Record<string, string | null> = {};
-  for (const qid of entry.touched) {
+  const prev = tabDrafts.get(key) ?? {};
+  const next: Record<string, QuizDraft> = {};
+  for (const qid of edited) {
     const value = values[qid];
-    if (value === undefined) continue;
-    const server = saved(qid);
-    if (value === (server ?? '')) continue;
-    unsaved[qid] = value;
-    base[qid] = server;
-  }
-  try {
-    if (Object.keys(unsaved).length === 0) {
-      storage.removeItem(PREFIX + key);
-      return;
-    }
-    const copy: DeviceCopy = {
-      v: 1,
-      values: unsaved,
-      base,
-      savedAt: Date.now(),
+    if (value === undefined || value === (saved(qid)?.answer ?? '')) continue;
+    const before = prev[qid];
+    next[qid] = {
+      value,
+      editedAt: before?.value === value ? before.editedAt : now,
     };
-    storage.setItem(PREFIX + key, JSON.stringify(copy));
+  }
+  const storage = safeStorage();
+  if (Object.keys(next).length === 0) {
+    tabDrafts.delete(key);
+    try {
+      storage?.removeItem(PREFIX + key);
+    } catch {
+      // Blocked storage holds no copy to clear.
+    }
+    return;
+  }
+  tabDrafts.set(key, next);
+  try {
+    const copy: DeviceCopy = { v: 2, drafts: next, savedAt: now };
+    storage?.setItem(PREFIX + key, JSON.stringify(copy));
   } catch {
     // Full or blocked storage: the tab copy still covers a pause.
   }
 }
 
-/** Forgets the copies once the attempt is submitted. */
-export function clearQuizDraft(key: string | null): void {
-  if (key === null) return;
-  entries.delete(key);
-  pendingCopies.delete(key);
+/** Forgets every kept answer for this response once the attempt is submitted. */
+export function clearQuizDrafts(sessionId: string, responseKey: string): void {
+  const prefix = `${sessionId}/${responseKey}/`;
+  for (const k of [...tabDrafts.keys()])
+    if (k.startsWith(prefix)) tabDrafts.delete(k);
+  const storage = safeStorage();
+  if (!storage) return;
   try {
-    safeStorage()?.removeItem(PREFIX + key);
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const k = storage.key(i);
+      if (k?.startsWith(PREFIX + prefix)) storage.removeItem(k);
+    }
   } catch {
     // Blocked storage holds no copy to clear.
   }
@@ -179,14 +176,12 @@ export function clearQuizDraft(key: string | null): void {
 
 /** @internal test-only: a reload, which keeps only the device copies. */
 export function __forgetTabDraftsForTests(): void {
-  entries.clear();
-  pendingCopies.clear();
+  tabDrafts.clear();
 }
 
 /** @internal test-only reset. */
 export function __resetQuizDraftStoreForTests(): void {
-  entries.clear();
-  pendingCopies.clear();
+  tabDrafts.clear();
   pruned = false;
   try {
     const storage = safeStorage();
