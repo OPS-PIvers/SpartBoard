@@ -2715,9 +2715,10 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                         String(idx)
                       )}
                       aria-current={idx === studentIdx ? 'true' : undefined}
-                      className="flex min-w-0 flex-1 items-center gap-2 py-2 pl-4 text-left"
+                      className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 py-2 pl-4 text-left"
                     >
-                      <span className="min-w-0 flex-1 break-words">
+                      {/* Status chips drop under the name in a narrow list rather than split it mid-word. */}
+                      <span className="min-w-28 flex-1 break-words">
                         {nameFor(entry.response)}
                       </span>
                       {unsavedRows.has(entry.responseKey ?? '') && (
