@@ -1079,6 +1079,67 @@ export function pastePieces(
   };
 }
 
+/** Layers dropped over another Frame move into it, top level, where they were let go. */
+export function movePiecesToFrame(
+  s: Sketch,
+  rootIds: readonly string[],
+  toFrameId: string,
+  absAt: ReadonlyMap<string, { x: number; y: number }>
+): Sketch {
+  const to = s.frames.find((f) => f.id === toFrameId);
+  if (!to) return s;
+  const moved = new Set<string>();
+  const place = new Map<string, { x: number; y: number; order: number }>();
+  let order = nextOrder(s, toFrameId, null);
+  for (const id of rootIds) {
+    const p = s.pieces.find((x) => x.id === id);
+    const from = s.frames.find((f) => f.id === p?.frameId);
+    const at = absAt.get(id);
+    if (!p || !from || !at || from.id === toFrameId) continue;
+    for (const sub of subtreeIds(s, id)) moved.add(sub);
+    place.set(id, {
+      x: round(at.x + from.x - to.x),
+      y: round(at.y + from.y - to.y),
+      order: order++,
+    });
+  }
+  if (!moved.size) return s;
+  return {
+    ...s,
+    pieces: s.pieces.map((p) => {
+      if (!moved.has(p.id)) return p;
+      const root = place.get(p.id);
+      return root
+        ? { ...p, frameId: toFrameId, parentId: null, ...root }
+        : { ...p, frameId: toFrameId };
+    }),
+  };
+}
+
+/** Ctrl+V into a selected Frame the layers didn't come from: their old spot there, kept inside it. */
+export function keyboardPasteInto(
+  s: Sketch,
+  clip: PieceClipboard,
+  frameId: string | null,
+  shift: number
+): { frameId: string; at: { x: number; y: number } } | undefined {
+  const frame = frameId ? s.frames.find((f) => f.id === frameId) : undefined;
+  const roots = clip.pieces.filter((p) => clip.roots.includes(p.id));
+  if (!frame || !roots.length) return undefined;
+  if (roots.every((p) => p.frameId === frame.id)) return undefined;
+  const minX = Math.min(...roots.map((p) => p.x));
+  const minY = Math.min(...roots.map((p) => p.y));
+  const w = Math.max(...roots.map((p) => p.x + p.w)) - minX;
+  const h = Math.max(...roots.map((p) => p.y + p.h)) - minY;
+  return {
+    frameId: frame.id,
+    at: {
+      x: Math.max(0, Math.min(minX + shift, frame.w - w)),
+      y: Math.max(0, Math.min(minY + shift, frame.h - h)),
+    },
+  };
+}
+
 /** Rect of a Piece in its Frame's coordinates, following parents (flow children use laid-out positions). */
 export function absoluteRect(s: Sketch, id: string): Rect | null {
   const p = s.pieces.find((x) => x.id === id);

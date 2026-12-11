@@ -45,6 +45,8 @@ import {
   duplicateFrame,
   openConnectedView,
   duplicatePieces,
+  keyboardPasteInto,
+  movePiecesToFrame,
   pastePieces,
   type PieceClipboard,
   isPackedShell,
@@ -77,6 +79,7 @@ import {
 } from './sketchOps';
 import { copyElementImage } from '@/utils/copyElementImage';
 import { FrameView } from './FrameView';
+import { releasedUnheard } from './pointerRelease';
 import { isOneLineText, TextEditContext, type TextEdit } from './textEditing';
 import { withNewText } from './pieceHelpers';
 import { FramePackToggle } from './FramePackToggle';
@@ -164,7 +167,12 @@ import {
   measureTextHeight,
   rewrapTextStyle,
 } from './textBoxResize';
-import { framesSelection, selectedFrameIds, type Selection } from './selection';
+import {
+  framesSelection,
+  selectedFrameIds,
+  selectionFrameId,
+  type Selection,
+} from './selection';
 import {
   LONG_PRESS_MS,
   TOUCH_SLOP_PX,
@@ -964,6 +972,8 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
 
   const onHandlePointerDown = (e: React.PointerEvent, handle: Handle) => {
     e.stopPropagation();
+    // Keeps the release with us when it happens over a live widget's page.
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
     if (liveSelection?.kind === 'frame') {
       const frame0 = sketch.frames.find((f) => f.id === liveSelection.id);
       if (!frame0) return;
@@ -1848,6 +1858,27 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       setSelection({ kind: 'pieces', frameId: g.frameId, ids: [g.clickPick] });
       return;
     }
+    // Let go over another Frame, the layers move into it instead of hiding under it.
+    if (g.type === 'piece-move' && g.started) {
+      const vp = viewportPoint(e);
+      const over = frameAt(toCanvas(view, vp.x, vp.y), '');
+      if (over && over !== g.frameId) {
+        const at = new Map<string, { x: number; y: number }>();
+        if (g.ids.length === 1) {
+          if (g.last) at.set(g.ids[0], { x: g.last.x, y: g.last.y });
+        } else
+          for (const id of g.local0.keys()) {
+            const a = g.abs0.get(id);
+            if (a) at.set(id, { x: a.x + g.delta.x, y: a.y + g.delta.y });
+          }
+        if (at.size) {
+          preview((s) => movePiecesToFrame(s, [...at.keys()], over, at));
+          setSelection({ kind: 'pieces', frameId: over, ids: [...at.keys()] });
+          endGesture();
+          return;
+        }
+      }
+    }
     if (g.type === 'piece-move' && g.started && g.ids.length > 1) {
       const body = frameBodies.current.get(g.frameId);
       const roots = [...g.local0.keys()];
@@ -2012,7 +2043,12 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
   });
 
   useEffect(() => {
-    const move = (e: PointerEvent) => onPointerMove(e);
+    const move = (e: PointerEvent) => {
+      const g = gesture.current;
+      // The button came up where we never heard it, such as over a widget's page: end the drag.
+      if (g && g.type !== 'pinch' && releasedUnheard(e)) onPointerUp(e);
+      else onPointerMove(e);
+    };
     const up = (e: PointerEvent) => onPointerUp(e);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -2114,8 +2150,16 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
       frameId: null,
       ids: [],
     };
+    const target =
+      into ??
+      keyboardPasteInto(
+        sketch,
+        held.clip,
+        selectionFrameId(liveSelection),
+        16 * held.pastes
+      );
     commit((s) => {
-      const r = pastePieces(s, held.clip, 16 * held.pastes, into);
+      const r = pastePieces(s, held.clip, 16 * held.pastes, target);
       pasted = r;
       return r.sketch;
     });
@@ -3418,7 +3462,7 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
             onSelectMore={() => setAddMode((on) => !on)}
             canPaste={canPaste}
             onCopy={copySelection}
-            onPaste={pasteClipboard}
+            onPaste={() => pasteClipboard()}
             onDuplicate={() => {
               if (liveSelection?.kind !== 'frame') return duplicateSelection();
               let id = '';
@@ -3507,6 +3551,10 @@ export const PlaygroundEditor: React.FC<Props> = ({ editor, sketch }) => {
                     pieces={piecesByFrame.get(f.id) ?? []}
                     zoom={zoom}
                     selected={selectedFrameIds(liveSelection).includes(f.id)}
+                    holdsSelection={
+                      liveSelection?.kind === 'pieces' &&
+                      liveSelection.frameId === f.id
+                    }
                     chosen={sketch.chosenFrameId === f.id}
                     showGrid={showGrid}
                     bodyRef={(el) => {
