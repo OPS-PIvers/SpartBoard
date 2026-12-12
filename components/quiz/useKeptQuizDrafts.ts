@@ -17,6 +17,7 @@ import { wordLimitStatus } from '@/utils/wordLimit';
 import { logError } from '@/utils/logError';
 import { isViewAsTab, studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import {
+  dropOtherStudentsQuizDrafts,
   keepQuizDrafts,
   quizDraftKey,
   restoreQuizDrafts,
@@ -55,9 +56,11 @@ export function useKeptQuizDrafts(
         )
       : null
   );
-  const [restored] = useState<Record<string, QuizDraft>>(() =>
-    restoreQuizDrafts(draftKey, savedOf(response?.answers))
-  );
+  const [restored] = useState<Record<string, QuizDraft>>(() => {
+    // A student reaching the quiz screen drops what another student left here.
+    if (draftKey !== null) dropOtherStudentsQuizDrafts(auth.currentUser);
+    return restoreQuizDrafts(draftKey, savedOf(response?.answers));
+  });
   const editedAtRef = useRef<Record<string, number>>(
     Object.fromEntries(
       Object.entries(restored).map(([qid, d]) => [qid, d.editedAt])

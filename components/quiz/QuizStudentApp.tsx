@@ -287,7 +287,6 @@ import { StudentLeaderboard } from './StudentLeaderboard';
 import { QuizPausedPlaceholder } from './QuizPausedPlaceholder';
 import {
   clearQuizDrafts,
-  dropOtherStudentsQuizDrafts,
   markQuizDraftSaved,
   stampQuizEdit,
 } from './quizDraftStore';
@@ -1050,10 +1049,7 @@ const QuizJoinFlow: React.FC<{
     auth.currentUser?.uid ?? null
   );
   useEffect(() => {
-    return onAuthStateChanged(auth, (user) => {
-      dropOtherStudentsQuizDrafts(user);
-      setAuthedUid(user?.uid ?? null);
-    });
+    return onAuthStateChanged(auth, (user) => setAuthedUid(user?.uid ?? null));
   }, []);
 
   // Per-period gate, re-checked as the clock passes a window edge.
