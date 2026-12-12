@@ -1,4 +1,4 @@
-// Mirrors operator-org member deactivation onto the Auth account (uid-keyed claim plus refresh-token revocation).
+// Mirrors any district's member deactivation onto the Auth account (uid-keyed claim plus refresh-token revocation).
 import type * as admin from './firebaseAdmin';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
@@ -19,7 +19,7 @@ export function deactivationClaimSyncNeeded(
   before: MemberStatusFields | null,
   after: MemberStatusFields | null
 ): boolean {
-  if (orgId !== OPERATOR_ORG_ID) return false;
+  if (!orgId) return false;
   if (before === null || after === null) return true;
   return (
     isRevokedMemberStatus(before.status) !== isRevokedMemberStatus(after.status)
@@ -104,6 +104,20 @@ export async function applyDeactivationClaim(
     }
   }
   return changed;
+}
+
+/** True when the account is revoked in this district, the operator district or the district its orgId claim names; 'clear' never lifts another district's lock. */
+export async function holdsRevokedInDistricts(
+  db: Firestore,
+  orgId: string,
+  user: Pick<admin.auth.UserRecord, 'uid' | 'email' | 'customClaims'>
+): Promise<boolean> {
+  const claim: unknown = user.customClaims?.orgId;
+  const orgs = new Set([orgId, OPERATOR_ORG_ID]);
+  if (typeof claim === 'string' && claim) orgs.add(claim);
+  for (const org of orgs)
+    if (await holdsRevokedMember(db, org, user)) return true;
+  return false;
 }
 
 /** True when the account's current address is revoked or removed, or its uid has a removal tombstone or a revoked member doc. */

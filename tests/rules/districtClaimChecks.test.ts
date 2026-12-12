@@ -172,8 +172,9 @@ describe('own user docs follow the district that deactivated the member', () => 
     await assertSucceeds(deleteDoc(doc(db, 'users/d2-t/rosters/r1')));
   });
 
+  // Another district's deactivation reaches rules as the uid `deactivated` claim organizationMembersSync sets (and refresh tokens end).
   it('a teacher their own district deactivated is shut out of reads and writes', async () => {
-    const db = as('d2-gone', D2_GONE, claim(D2));
+    const db = as('d2-gone', D2_GONE, { ...claim(D2), deactivated: true });
     await assertFails(getDoc(doc(db, 'users/d2-gone/rosters/r1')));
     await assertFails(
       setDoc(doc(db, 'users/d2-gone/rosters/r2'), { name: 'P2' })
@@ -181,7 +182,10 @@ describe('own user docs follow the district that deactivated the member', () => 
     await assertFails(deleteDoc(doc(db, 'users/d2-gone/rosters/r1')));
   });
 
-  it('before the claim reaches the token, the Orono check applies as it always did', async () => {
+  it('until that claim lands, only the Orono member doc is read, as always', async () => {
+    await assertSucceeds(
+      getDoc(doc(as('d2-gone', D2_GONE, claim(D2)), 'users/d2-gone/rosters/r1'))
+    );
     const db = as('d2-gone-noclaim', D2_GONE);
     await assertSucceeds(getDoc(doc(db, 'users/d2-gone-noclaim/rosters/r1')));
   });

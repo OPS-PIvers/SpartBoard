@@ -3,13 +3,14 @@ import {
   applyDeactivationClaim,
   deactivationClaimSyncNeeded,
   deactivationClaimTarget,
+  holdsRevokedInDistricts,
   holdsRevokedMember,
 } from './memberDeactivationClaim';
 
 const noRevoked = () => Promise.resolve(false);
 
 describe('deactivationClaimSyncNeeded', () => {
-  it('fires on creates, deletes and revoked flips in the operator org only', () => {
+  it('fires on creates, deletes and revoked flips in every district', () => {
     const active = { status: 'active' };
     const inactive = { status: 'inactive' };
     expect(deactivationClaimSyncNeeded('orono', active, inactive)).toBe(true);
@@ -21,6 +22,9 @@ describe('deactivationClaimSyncNeeded', () => {
       deactivationClaimSyncNeeded('orono', active, { status: 'invited' })
     ).toBe(false);
     expect(deactivationClaimSyncNeeded('other-org', active, inactive)).toBe(
+      true
+    );
+    expect(deactivationClaimSyncNeeded('other-org', active, active)).toBe(
       false
     );
   });
@@ -264,5 +268,50 @@ describe('holdsRevokedMember (security #10)', () => {
         user
       )
     ).toBe(false);
+  });
+});
+
+describe('holdsRevokedInDistricts', () => {
+  const fakeDb = (docs: Record<string, Record<string, unknown>>) =>
+    ({
+      doc: (path: string) => ({
+        get: () =>
+          Promise.resolve({
+            exists: path in docs,
+            get: (k: string) => docs[path]?.[k],
+          }),
+      }),
+      collection: () => ({
+        where: () => ({
+          get: () => Promise.resolve({ empty: true, docs: [] }),
+        }),
+      }),
+    }) as never;
+
+  it("a reactivation in one district never lifts another district's lock", async () => {
+    const user = {
+      uid: 'u1',
+      email: 'b@district-b.example.org',
+      customClaims: { orgId: 'district-b' },
+    };
+    const lockedInB = fakeDb({
+      'organizations/district-b/members/b@district-b.example.org': {
+        status: 'inactive',
+      },
+    });
+    await expect(
+      holdsRevokedInDistricts(lockedInB, 'orono', user)
+    ).resolves.toBe(true);
+    const lockedInOrono = fakeDb({
+      'organizations/orono/members/b@district-b.example.org': {
+        status: 'inactive',
+      },
+    });
+    await expect(
+      holdsRevokedInDistricts(lockedInOrono, 'district-b', user)
+    ).resolves.toBe(true);
+    await expect(
+      holdsRevokedInDistricts(fakeDb({}), 'district-b', user)
+    ).resolves.toBe(false);
   });
 });
