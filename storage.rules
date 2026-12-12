@@ -54,12 +54,22 @@ service firebase.storage {
     }
 
     // District staff, as firestore.rules isDistrictStaff(): students share the domain, so staff needs an active, non-student Orono member doc.
+    // Stays Orono-only: the tour pictures it guards carry no district. A teacher's own uploads use ownDistrictStaff().
     function isDistrictStaff() {
       return request.auth != null &&
              request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$') &&
              request.auth.token.get('studentRole', false) != true &&
              districtStaffMember(firestore.get(/databases/(default)/documents/organizations/orono/members/$(request.auth.token.email.lower())));
+    }
+    // Staff of the caller's own district (orgId claim); a token without one, or an Orono one, passes only as isDistrictStaff() does.
+    function ownDistrictStaff() {
+      return request.auth != null &&
+             request.auth.token.get('email_verified', false) == true &&
+             (request.auth.token.get('orgId', 'orono') != 'orono' ||
+              request.auth.token.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$')) &&
+             request.auth.token.get('studentRole', false) != true &&
+             districtStaffMember(firestore.get(/databases/(default)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower())));
     }
     // As firestore.rules isTourAuthor(); list check first so no path makes more than two Firestore reads.
     function isTourAuthor() {
@@ -69,10 +79,10 @@ service firebase.storage {
               isDistrictStaff()) ||
              isAdmin();
     }
-    // As firestore.rules notDeactivated(): false only for an operator-org member whose status revokes access.
+    // As firestore.rules notDeactivated(): false only for a member of the caller's own district (Orono without an orgId claim) whose status revokes access.
     function notDeactivated() {
       return liveToken() && (request.auth.token.get('email', '') == '' ||
-             liveMember(firestore.get(/databases/(default)/documents/organizations/orono/members/$(request.auth.token.email.lower()))));
+             liveMember(firestore.get(/databases/(default)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower()))));
     }
     // No `deactivated` or `unlicensed` claim: not a deactivated operator-org member nor an unlicensed district, whatever its email.
     function liveToken() {
@@ -109,7 +119,7 @@ service firebase.storage {
     // Students share the staff domain, so the owner must also be district staff (162fP); no active web content.
     function userFileUpload(userId, maxBytes, typePattern) {
       return request.auth != null &&
-             ((request.auth.uid == userId && liveToken() && isDistrictStaff()) || isSiteAdmin()) &&
+             ((request.auth.uid == userId && liveToken() && ownDistrictStaff()) || isSiteAdmin()) &&
              viewAsWriteOk() &&
              !(request.resource.contentType is string &&
                request.resource.contentType.lower().matches('(text/html|application/xhtml[+]xml|.*javascript.*)(;.*)?')) &&
@@ -421,7 +431,7 @@ service firebase.storage {
         request.resource.size <= 2 * 1024 * 1024 &&
         request.resource.contentType in ['image/webp', 'image/png'] &&
         paperScanPathOk(scanId, seat) && fileName.matches('^[^/]{1,128}[.](webp|png)$') &&
-        (isDistrictStaff() || isAdmin());
+        (ownDistrictStaff() || isAdmin());
     }
 
     // Kept scanned sheet pages (paper-kept-pages): same contract as crops; only the server reads or deletes.
@@ -434,7 +444,7 @@ service firebase.storage {
         request.resource.size <= 2 * 1024 * 1024 &&
         request.resource.contentType in ['image/webp', 'image/png'] &&
         paperScanPathOk(scanId, seat) && fileName.matches('^[1-9][0-9]?[.]webp$') &&
-        (isDistrictStaff() || isAdmin());
+        (ownDistrictStaff() || isAdmin());
     }
 
     // Schoology quiz import pictures: only schoologyImportInboxV1 writes; the owning teacher reads them on the review screen.

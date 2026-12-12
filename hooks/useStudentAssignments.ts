@@ -786,14 +786,19 @@ interface UseStudentAssignmentsArgs {
   studentUid?: string | null;
   /** A pinLoginV1 token is scoped to one session, so it reads no pointers. */
   pinLogin?: boolean;
+  /** The student's district claim; outside Orono, class queries filter on it (firestore.rules listDistrictOk). */
+  orgId?: string | null;
 }
 
 export function useStudentAssignments({
   classIds,
   studentUid: claimUid,
   pinLogin = false,
+  orgId = null,
 }: UseStudentAssignmentsArgs): UseStudentAssignmentsResult {
   const studentUid = pinLogin ? null : claimUid;
+  // Section ids repeat across districts; Orono, no-district and PIN tokens keep today's queries.
+  const districtFilter = orgId && orgId !== 'orono' && !pinLogin ? orgId : null;
   const [byKindChannel, setByKindChannel] = useState<
     Record<string, AssignmentSummary[]>
   >({});
@@ -1193,10 +1198,12 @@ export function useStudentAssignments({
       chunkIds: string[]
     ): Query<DocumentData> => {
       const col = collection(db, config.collectionName);
-      const constraints: QueryConstraint[] =
+      const constraints: QueryConstraint[] = [
+        ...(districtFilter ? [where('orgId', '==', districtFilter)] : []),
         shape === 'list'
-          ? [where('classIds', 'array-contains-any', chunkIds)]
-          : [where('classId', 'in', chunkIds)];
+          ? where('classIds', 'array-contains-any', chunkIds)
+          : where('classId', 'in', chunkIds),
+      ];
       // Push the status filter server-side as an `==` (it composes with the
       // class disjunctive clause), keeping reads bounded. The planner expands
       // multi-value filters into one single-value plan each, so `statusValues`
@@ -1336,7 +1343,7 @@ export function useStudentAssignments({
       for (const t of retryTimers) clearTimeout(t);
       for (const u of unsubs.values()) u();
     };
-  }, [classIdsKey, retryNonce]);
+  }, [classIdsKey, districtFilter, retryNonce]);
 
   const assignments: AssignmentSummary[] = useMemo(() => {
     // Dedupe by (kind, sessionId): a row may show up in both Active and

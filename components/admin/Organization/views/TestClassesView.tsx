@@ -132,15 +132,15 @@ export const TestClassesView: React.FC<Props> = ({
                         <FlaskConical size={16} />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-slate-800 truncate">
+                        <div className="text-sm font-semibold text-slate-800 break-words">
                           {cls.title}
                         </div>
-                        <div className="text-xs font-mono text-slate-500 truncate">
+                        <div className="text-xs font-mono text-slate-500 break-all">
                           {cls.id}
                         </div>
                       </div>
                     </div>
-                    <div className="text-sm text-slate-700 truncate">
+                    <div className="text-sm text-slate-700 break-words">
                       {cls.subject ?? <span className="text-slate-400">—</span>}
                     </div>
                     <div className="text-right">

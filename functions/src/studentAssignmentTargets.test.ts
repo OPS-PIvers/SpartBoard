@@ -53,6 +53,7 @@ import {
   CLASSLINK_TIMEOUT_MS,
   CLASSLINK_TOTAL_BUDGET_MS,
   computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import {
   ASSIGNMENT_COLLECTION_BY_KIND,
@@ -339,10 +340,9 @@ const assignmentPath = () =>
   `users/${TEACHER_UID}/quiz_assignments/${ASSIGNMENT_ID}`;
 
 const pointerFor = (sourcedId = SOURCED_A) =>
-  state.docs.get(pointerPath(computeStudentUid(sourcedId, HMAC))) as Record<
-    string,
-    unknown
-  >;
+  state.docs.get(
+    pointerPath(computeStudentUid(sourcedId, HMAC, DEFAULT_CLASSLINK_ORG_ID))
+  ) as Record<string, unknown>;
 
 beforeEach(() => {
   state = { docs: new Map(), writes: [] };
@@ -362,13 +362,13 @@ beforeEach(() => {
 describe('uidForRef', () => {
   it('derives a ClassLink uid from the bare sourcedId', () => {
     expect(uidForRef({ kind: 'classlink', sourcedId: SOURCED_A }, HMAC)).toBe(
-      computeStudentUid(SOURCED_A, HMAC)
+      computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
   });
 
   it('derives a test-class uid from the `test:{emailLower}` namespace', () => {
     expect(uidForRef({ kind: 'test', email: 'kid@school.edu' }, HMAC)).toBe(
-      computeStudentUid('test:kid@school.edu', HMAC)
+      computeStudentUid('test:kid@school.edu', HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
   });
 
@@ -513,7 +513,7 @@ describe('handleSetAssignmentTargets', () => {
   it('writes one pointer doc per authorized student', async () => {
     const result = await run(baseInput());
     expect(result).toMatchObject({ written: 1, removed: 0 });
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     expect(state.docs.get(pointerPath(uid))).toMatchObject({
       kind: 'quiz',
       sessionId: ASSIGNMENT_ID,
@@ -534,7 +534,11 @@ describe('handleSetAssignmentTargets', () => {
       },
     ]);
     expect(
-      state.docs.get(pointerPath(computeStudentUid(SOURCED_FOREIGN, HMAC)))
+      state.docs.get(
+        pointerPath(
+          computeStudentUid(SOURCED_FOREIGN, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+        )
+      )
     ).toBeUndefined();
   });
 
@@ -554,7 +558,7 @@ describe('handleSetAssignmentTargets', () => {
   });
 
   it('clears individualTargeting AFTER the deletes on an explicit class-mode call', async () => {
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     await run(baseInput());
     state.writes = [];
     await run(
@@ -679,7 +683,7 @@ describe('handleSetAssignmentTargets', () => {
 
   it('is idempotent — a re-run keeps createdAt and the same doc set', async () => {
     await run(baseInput());
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const first = state.docs.get(pointerPath(uid)) as { createdAt: number };
     await run(baseInput());
     const second = state.docs.get(pointerPath(uid)) as { createdAt: number };
@@ -690,7 +694,7 @@ describe('handleSetAssignmentTargets', () => {
   });
 
   it('lets add win over remove for the same student (no double-write in one batch)', async () => {
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const result = await run(
       baseInput({ remove: [{ kind: 'classlink', sourcedId: SOURCED_A }] })
     );
@@ -761,7 +765,7 @@ describe('handleSetAssignmentTargets', () => {
         },
       })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const mirror = (
       state.docs.get(assignmentPath()) as {
         overridesByStudentUid: Record<string, unknown>;
@@ -839,7 +843,7 @@ describe('handleSetAssignmentTargets', () => {
         },
       })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     expect(state.docs.get(assignmentPath())).toMatchObject({
       overridesByStudentUid: { [uid]: { questionIds: ['q1', 'q2'] } },
     });
@@ -868,7 +872,7 @@ describe('handleSetAssignmentTargets', () => {
       })
     );
     await run(baseInput({ overridesBySourcedId: {} }));
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     expect(state.docs.get(assignmentPath())).toMatchObject({
       overridesByStudentUid: { [uid]: { timeMultiplier: 2 } },
     });
@@ -893,7 +897,7 @@ describe('handleSetAssignmentTargets', () => {
         },
       })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const stored = state.docs.get(assignmentPath()) as {
       overridesByStudentUid: Record<string, unknown>;
     };
@@ -911,7 +915,7 @@ describe('handleSetAssignmentTargets', () => {
     await run(
       baseInput({ overridesBySourcedId: { [`classlink:${SOURCED_A}`]: null } })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const stored = state.docs.get(assignmentPath()) as Record<string, unknown>;
     expect(
       uid in ((stored.overridesByStudentUid ?? {}) as Record<string, unknown>)
@@ -932,7 +936,7 @@ describe('handleSetAssignmentTargets', () => {
         remove: [{ kind: 'classlink', sourcedId: SOURCED_A }],
       })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const stored = state.docs.get(assignmentPath()) as Record<string, unknown>;
     expect(
       uid in ((stored.overridesByStudentUid ?? {}) as Record<string, unknown>)
@@ -968,7 +972,7 @@ describe('handleSetAssignmentTargets', () => {
       baseInput({ window: { openAt: 100, closeAt: 200, dueAt: null } })
     );
     const doc = state.docs.get(
-      pointerPath(computeStudentUid(SOURCED_A, HMAC))
+      pointerPath(computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID))
     ) as Record<string, unknown>;
     expect(doc.openAt).toBe(100);
     expect(doc.closeAt).toBe(200);
@@ -1049,7 +1053,11 @@ describe('handleSetAssignmentTargets', () => {
       reason: 'over-limit',
     });
     expect(
-      state.docs.get(pointerPath(computeStudentUid(SOURCED_A, HMAC)))
+      state.docs.get(
+        pointerPath(
+          computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+        )
+      )
     ).toBeUndefined();
     expect(state.docs.get(assignmentPath())?.targetStudents).toHaveLength(
       MAX_TARGET_REFS
@@ -1085,7 +1093,11 @@ describe('handleSetAssignmentTargets', () => {
     state.writes.length = 0;
     await run(baseInput({ window: { closeAt: 400 } }));
     const write = state.writes.find(
-      (w) => w.path === pointerPath(computeStudentUid(SOURCED_A, HMAC))
+      (w) =>
+        w.path ===
+        pointerPath(
+          computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+        )
     );
     expect(write?.data && 'override' in write.data).toBe(false);
     expect(pointerFor()).toMatchObject({ override: { timeMultiplier: 2 } });
@@ -1101,7 +1113,11 @@ describe('handleSetAssignmentTargets', () => {
     );
     expect(result.removed).toBe(1);
     expect(
-      state.docs.get(pointerPath(computeStudentUid(SOURCED_A, HMAC)))
+      state.docs.get(
+        pointerPath(
+          computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+        )
+      )
     ).toBeUndefined();
   });
 });
@@ -1139,7 +1155,7 @@ describe('handleSetAssignmentTargets — assignment id bound to the session', ()
     await run(baseInput({ ...input, assignmentId: 'arch-1' }));
     expect(
       state.docs.get(
-        `student_assignments/${computeStudentUid(SOURCED_A, HMAC)}/items/arch-1`
+        `student_assignments/${computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)}/items/arch-1`
       )
     ).toMatchObject({ sessionId: 'mini-s', teacherUid: TEACHER_UID });
     state.docs.set(`users/${TEACHER_UID}/miniapp_assignments/other`, {
@@ -1328,7 +1344,8 @@ describe('handleSetAssignmentTargets — a flood of copied keys locks no one out
 });
 
 describe('handleSetAssignmentTargets — pointers owned by another teacher', () => {
-  const uidA = () => computeStudentUid(SOURCED_A, HMAC);
+  const uidA = () =>
+    computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
   const victimPointer = (extra: Record<string, unknown> = {}) => ({
     kind: 'quiz',
     sessionId: 'victim-session',
@@ -1554,7 +1571,11 @@ describe('handleSetAssignmentTargets — already-targeted refresh', () => {
     expect('override' in pointerFor(SOURCED_B)).toBe(false);
     expect(
       state.writes.filter(
-        (w) => w.path === pointerPath(computeStudentUid(SOURCED_B, HMAC))
+        (w) =>
+          w.path ===
+          pointerPath(
+            computeStudentUid(SOURCED_B, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+          )
       )
     ).toHaveLength(0);
   });
@@ -1602,7 +1623,11 @@ describe('handleSetAssignmentTargets — already-targeted refresh', () => {
     );
     expect(result.updated).toBe(0);
     expect(
-      state.docs.get(pointerPath(computeStudentUid(SOURCED_B, HMAC)))
+      state.docs.get(
+        pointerPath(
+          computeStudentUid(SOURCED_B, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+        )
+      )
     ).toBeUndefined();
   });
 
@@ -1619,14 +1644,20 @@ describe('handleSetAssignmentTargets — already-targeted refresh', () => {
     );
     expect(state.docs.get(assignmentPath())).toMatchObject({
       overridesByStudentUid: {
-        [computeStudentUid(SOURCED_A, HMAC)]: { questionIds: ['q1'] },
+        [computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)]: {
+          questionIds: ['q1'],
+        },
       },
     });
   });
 
   it('never mirrors a uid for a forged stored ref the caller does not teach', async () => {
     const foreignKey = `classlink:${SOURCED_FOREIGN}`;
-    const foreignUid = computeStudentUid(SOURCED_FOREIGN, HMAC);
+    const foreignUid = computeStudentUid(
+      SOURCED_FOREIGN,
+      HMAC,
+      DEFAULT_CLASSLINK_ORG_ID
+    );
     state.docs.set(assignmentPath(), {
       id: ASSIGNMENT_ID,
       targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
@@ -1652,7 +1683,7 @@ describe('handleSetAssignmentTargets — already-targeted refresh', () => {
 
   it('lets an unbacked stored ref clear a mirror entry it already has', async () => {
     const key = `classlink:${SOURCED_B}`;
-    const uidB = computeStudentUid(SOURCED_B, HMAC);
+    const uidB = computeStudentUid(SOURCED_B, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     state.docs.set(assignmentPath(), {
       id: ASSIGNMENT_ID,
       targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_B }],
@@ -1701,7 +1732,11 @@ describe('handleSetAssignmentTargets — already-targeted refresh', () => {
 
   it('never mirrors a uid for a stored ref backed by another teacher pointer', async () => {
     const foreignKey = `classlink:${SOURCED_FOREIGN}`;
-    const foreignUid = computeStudentUid(SOURCED_FOREIGN, HMAC);
+    const foreignUid = computeStudentUid(
+      SOURCED_FOREIGN,
+      HMAC,
+      DEFAULT_CLASSLINK_ORG_ID
+    );
     state.docs.set(assignmentPath(), {
       id: ASSIGNMENT_ID,
       targetStudents: [{ kind: 'classlink', sourcedId: SOURCED_FOREIGN }],
@@ -2011,7 +2046,7 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
     );
     expect(result.written).toBe(1);
     const excludedPointer = state.docs.get(
-      pointerPath(computeStudentUid(SOURCED_B, HMAC))
+      pointerPath(computeStudentUid(SOURCED_B, HMAC, DEFAULT_CLASSLINK_ORG_ID))
     ) as Record<string, unknown>;
     expect(excludedPointer.excluded).toBe(true);
     expect(excludedPointer.override).toBeUndefined();
@@ -2042,7 +2077,11 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
       baseInput({ add: [{ kind: 'classlink', sourcedId: SOURCED_A }] })
     );
     expect(
-      state.docs.get(pointerPath(computeStudentUid(SOURCED_A, HMAC)))
+      state.docs.get(
+        pointerPath(
+          computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+        )
+      )
     ).toBeDefined();
     await run(
       baseInput({
@@ -2051,7 +2090,7 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
       })
     );
     const pointer = state.docs.get(
-      pointerPath(computeStudentUid(SOURCED_A, HMAC))
+      pointerPath(computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID))
     ) as Record<string, unknown>;
     expect(pointer.excluded).toBe(true);
     const assignment = state.docs.get(assignmentPath()) as Record<
@@ -2078,7 +2117,7 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
       })
     );
     const pointer = state.docs.get(
-      pointerPath(computeStudentUid(SOURCED_A, HMAC))
+      pointerPath(computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID))
     ) as Record<string, unknown>;
     expect(pointer.excluded).toBeUndefined();
   });
@@ -2098,7 +2137,7 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
         excludedTargets: [{ kind: 'classlink', sourcedId: SOURCED_A }],
       })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const pointer = state.docs.get(pointerPath(uid)) as Record<string, unknown>;
     expect(pointer.excluded).toBe(true);
     expect(pointer.override).toEqual({ language: 'es', readAloud: true });
@@ -2127,7 +2166,7 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
         overridesBySourcedId: { [`classlink:${SOURCED_A}`]: null },
       })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     const pointer = state.docs.get(pointerPath(uid)) as Record<string, unknown>;
     expect(pointer.excluded).toBe(true);
     expect(pointer.override).toBeUndefined();
@@ -2159,7 +2198,7 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
         remove: [{ kind: 'classlink', sourcedId: SOURCED_A }],
       })
     );
-    const uid = computeStudentUid(SOURCED_A, HMAC);
+    const uid = computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
     expect(state.docs.get(pointerPath(uid))).toBeUndefined();
     const assignment = state.docs.get(assignmentPath()) as Record<
       string,
@@ -2192,8 +2231,8 @@ describe('handleSetAssignmentTargets — excludedTargets', () => {
       unknown
     >;
     expect(assignment.servedLanguageByStudentUid).toEqual({
-      [computeStudentUid(SOURCED_A, HMAC)]: 'es',
-      [computeStudentUid(SOURCED_B, HMAC)]: 'fr',
+      [computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)]: 'es',
+      [computeStudentUid(SOURCED_B, HMAC, DEFAULT_CLASSLINK_ORG_ID)]: 'fr',
     });
   });
 
@@ -2380,7 +2419,11 @@ describe('handleSetAssignmentTargets — mixed class and student targets', () =>
         })
       );
       expect({ kind, skipped: result.skipped }).toEqual({ kind, skipped: [] });
-      state.docs.delete(pointerPath(computeStudentUid(SOURCED_A, HMAC)));
+      state.docs.delete(
+        pointerPath(
+          computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID)
+        )
+      );
     }
   });
 
@@ -3029,7 +3072,7 @@ describe('handleSetAssignmentTargets - read-aloud locale scope', () => {
     );
     expect(hook).toHaveBeenCalledWith(ASSIGNMENT_ID, ['es']);
     const pointer = state.docs.get(
-      pointerPath(computeStudentUid(SOURCED_A, HMAC))
+      pointerPath(computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID))
     ) as Record<string, unknown>;
     expect(pointer.excluded).toBeUndefined();
     expect(pointer.override).toEqual({ readAloud: true, language: 'es' });
@@ -3537,7 +3580,8 @@ describe('loadClassLinkMembership', () => {
 
 describe('handleSetAssignmentTargets — own Opens and Closes on a class-gated quiz', () => {
   const sessionPath = `quiz_sessions/${ASSIGNMENT_ID}`;
-  const uidA = () => computeStudentUid(SOURCED_A, HMAC);
+  const uidA = () =>
+    computeStudentUid(SOURCED_A, HMAC, DEFAULT_CLASSLINK_ORG_ID);
   const runPasses = (input: SetAssignmentTargetsInput) =>
     handleSetAssignmentTargets(
       makeDb(state) as never,

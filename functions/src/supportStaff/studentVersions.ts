@@ -8,7 +8,11 @@ import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import type { Firestore } from 'firebase-admin/firestore';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
-import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
+import {
+  ALLOWED_ORIGINS,
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import {
   CLASSLINK_CLIENT_ID,
   CLASSLINK_CLIENT_SECRET,
@@ -760,7 +764,7 @@ export async function handleGetMyStudentVersions(
     const uidOf = (sid: string) => {
       let uid = uidBySid.get(sid);
       if (uid === undefined) {
-        uid = computeStudentUid(sid, hmacSecret);
+        uid = computeStudentUid(sid, hmacSecret, DEFAULT_CLASSLINK_ORG_ID);
         uidBySid.set(sid, uid);
       }
       return uid;
@@ -820,7 +824,8 @@ function liveDeps(): VersionDeps {
     throw new HttpsError('internal', 'Server configuration missing.');
   return {
     enrollment: liveEnrollment,
-    studentUid: (sid) => computeStudentUid(sid, secret),
+    studentUid: (sid) =>
+      computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
   };
 }
 

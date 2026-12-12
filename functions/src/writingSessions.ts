@@ -212,6 +212,8 @@ export interface AssignWritingCaller {
   /** District staff or an admin; resolved by the callable. */
   staff: boolean;
   email?: string;
+  /** The caller's district outside Orono; its sessions carry it (firestore.rules listDistrictOk). */
+  orgId?: string;
 }
 
 const writingWidgetGranted = (db: Firestore, caller: AssignWritingCaller) =>
@@ -284,6 +286,7 @@ export async function handleAssignWriting(
     ...windows,
     ...gate,
     workKind: 'work',
+    ...(caller.orgId ? { orgId: caller.orgId } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -652,7 +655,14 @@ async function callerFrom(
     (token.email_verified === true &&
       email.length > 0 &&
       (await isLiveAdmin(db, email, token)));
-  return { uid: auth.uid, staff, ...(email ? { email } : {}) };
+  const orgId = typeof token.orgId === 'string' ? token.orgId : '';
+  return {
+    uid: auth.uid,
+    staff,
+    ...(email ? { email } : {}),
+    // Orono's sessions stay unstamped.
+    ...(orgId && orgId !== 'orono' ? { orgId } : {}),
+  };
 }
 
 const OPTIONS = {

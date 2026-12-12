@@ -2221,6 +2221,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'district-admins': {
+    label: 'District admins',
+    icon: Building2,
+    description:
+      "Another district's admins get a District page in Admin Settings. They turn widgets and features on or off for their teachers. Their substitutes can use the Substitute Portal.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assignments-hub': {
     label: 'Assignments hub',
     icon: ClipboardList,

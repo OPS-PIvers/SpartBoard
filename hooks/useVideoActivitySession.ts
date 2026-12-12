@@ -9,6 +9,7 @@
  *   /video_activity_sessions/{sessionId}/responses/{studentUid} — VideoActivityResponse
  */
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   useState,
   useEffect,
@@ -324,8 +325,9 @@ export const useVideoActivitySessionTeacher =
           window,
         });
 
+        const district = await sessionDistrictStamp();
         const batch = writeBatch(db);
-        setVideoActivitySessionDocs(batch, db, docs);
+        setVideoActivitySessionDocs(batch, db, docs, district);
         await batch.commit();
 
         return sessionId;

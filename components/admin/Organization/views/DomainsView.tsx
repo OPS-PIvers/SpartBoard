@@ -174,7 +174,7 @@ export const DomainsView: React.FC<Props> = ({ domains, onAdd, onRemove }) => {
                           )}
                         </div>
                         <div className="min-w-0">
-                          <div className="text-sm font-mono text-slate-800 truncate">
+                          <div className="text-sm font-mono text-slate-800 break-all">
                             {d.domain}
                           </div>
                           <div className="mt-0.5">

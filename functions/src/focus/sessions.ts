@@ -8,6 +8,8 @@ import {
   computeStudentUid,
   normalizeEmailDomain,
   resolveOrgIdForDomain,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from '../classlinkShared';
 import {
   shortId,
@@ -208,14 +210,16 @@ export async function taughtClassStudentUids(
       ? raw.filter((e): e is string => typeof e === 'string' && e.length > 0)
       : [];
     const uids = emails.map((e) =>
-      computeStudentUid(`test:${e.toLowerCase()}`, hmac)
+      computeTestStudentUid(e.toLowerCase(), hmac)
     );
     return { orgId: org, studentUids: [...new Set(uids)] };
   }
 
   const enrolled = await deps.taughtClassEnrollment(caller.email, classId);
   if (!enrolled) return null;
-  const uids = [...enrolled].map((id) => computeStudentUid(id, hmac));
+  const uids = [...enrolled].map((id) =>
+    computeStudentUid(id, hmac, DEFAULT_CLASSLINK_ORG_ID)
+  );
   return { orgId: org, studentUids: [...new Set(uids)] };
 }
 

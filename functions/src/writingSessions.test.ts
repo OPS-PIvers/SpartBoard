@@ -99,6 +99,19 @@ describe('assignWritingV1', () => {
     });
   });
 
+  it("stamps a district outside Orono on the session and leaves Orono's unstamped", async () => {
+    await assign({ classIds: ['c1'] });
+    expect(store.get('writing_assignment_sessions/S1')).not.toHaveProperty(
+      'orgId'
+    );
+    for (const path of [...store.keys()])
+      if (path.endsWith('/S1')) store.delete(path);
+    await assign({ classIds: ['c1'] }, { ...teacher, orgId: 'lakeview' });
+    expect(store.get('writing_assignment_sessions/S1')).toMatchObject({
+      orgId: 'lakeview',
+    });
+  });
+
   it('keeps scoring-guide example responses off the student-readable session and on the teacher record', async () => {
     const guide = {
       id: 'r2',

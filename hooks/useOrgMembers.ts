@@ -6,6 +6,7 @@ import { useAuth } from '@/context/useAuth';
 import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { MemberRecord, UserRecord } from '@/types/organization';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
+import { devOrgFixture } from '@/utils/devOrgFixture';
 
 // Response shape returned by the `createOrganizationInvites` callable
 // (see `functions/src/organizationInvites.ts`). Mirrored here so view code
@@ -262,12 +263,16 @@ export const useOrgMembers = (orgId: string | null) => {
     };
   }, [shouldSubscribe, orgId]);
 
+  const fixture = devOrgFixture(orgId);
+  const shownMembers = fixture?.members ?? members;
   const users = useMemo<UserRecord[]>(
     () =>
       orgId
-        ? members.map((m) => toUserRecord(m, orgId, activityMs.get(m.email)))
+        ? shownMembers.map((m) =>
+            toUserRecord(m, orgId, activityMs.get(m.email))
+          )
         : [],
-    [members, orgId, activityMs]
+    [shownMembers, orgId, activityMs]
   );
 
   const updateMember = async (
@@ -460,9 +465,9 @@ export const useOrgMembers = (orgId: string | null) => {
   };
 
   return {
-    members,
+    members: shownMembers,
     users,
-    loading,
+    loading: fixture ? false : loading,
     error,
     activityPartial: activityPartial.partial,
     activityFailedBatchCount: activityPartial.failedBatchCount,

@@ -43,6 +43,7 @@ import {
   normalizeEmailDomain,
   resolveOrgIdForDomain,
   type ClassLinkStudent,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 // SpartBoard's own web OAuth client; every caller-supplied Google token must be issued to it.
@@ -1212,7 +1213,11 @@ export const classroomAddonLoginV1 = onCall(
           (s) => (s.email ?? '').toLowerCase() === emailLower
         );
         if (match?.sourcedId) {
-          uid = computeStudentUid(match.sourcedId, hmacSecret);
+          uid = computeStudentUid(
+            match.sourcedId,
+            hmacSecret,
+            DEFAULT_CLASSLINK_ORG_ID
+          );
           // Carry BOTH the ClassLink sourcedId (so the monitor name pipeline and
           // any regular-SSO roster-mate resolve against the same class) AND the
           // courseId-scoped id. The class-gate (firestore.rules) authorizes a

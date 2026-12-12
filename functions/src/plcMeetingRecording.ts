@@ -3,6 +3,7 @@ import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { onObjectFinalized } from 'firebase-functions/v2/storage';
 import * as logger from 'firebase-functions/logger';
+import { withDistrictCaller } from './districtScope';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { autoQueueMeetingNotes } from './plcMeetingNotes';
@@ -31,7 +32,7 @@ export const finalizePlcRecordingV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request);
     const uid = requireUid(request);
     const { plcId, recordingId } = parseRecordingRequest(request.data);
@@ -46,7 +47,7 @@ export const finalizePlcRecordingV1 = onCall(
       await autoQueueMeetingNotes(plcId, recordingId, uid, request.auth.token);
     }
     return { status: result.status };
-  }
+  })
 );
 
 export const deletePlcRecordingAudioV1 = onCall(
@@ -56,7 +57,7 @@ export const deletePlcRecordingAudioV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request);
     const uid = requireUid(request);
     const { plcId, recordingId } = parseRecordingRequest(request.data);
@@ -67,7 +68,7 @@ export const deletePlcRecordingAudioV1 = onCall(
       plcId,
       recordingId
     );
-  }
+  })
 );
 
 export const finalizeStalePlcRecordings = onSchedule(

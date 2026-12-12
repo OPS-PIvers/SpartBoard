@@ -19,7 +19,7 @@ vi.mock('./studentIdentity', () => ({
 }));
 
 import { loadNames } from './adminActiveStudents';
-import { computeStudentUid } from './classlinkShared';
+import { computeStudentUid, DEFAULT_CLASSLINK_ORG_ID } from './classlinkShared';
 
 const emptyDb = {
   collectionGroup: () => ({
@@ -66,7 +66,7 @@ describe('loadNames page cap', () => {
         },
       })
     );
-    const uid = computeStudentUid('found', 'hmac');
+    const uid = computeStudentUid('found', 'hmac', DEFAULT_CLASSLINK_ORG_ID);
     const out = await loadNames(
       emptyDb,
       [{ uid, sectionIds: ['sec-1'], lastSignInMs: 1 }],

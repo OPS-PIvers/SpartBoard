@@ -1,5 +1,6 @@
 /** Live view of one project run and its groups, plus the writes against them (D13). */
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -169,7 +170,10 @@ export function useProjectRun(
         next.studentSubmit = true;
 
       // merge:true can't clear a field absent from `next` — deleteField() removed rubric/dueAt so "editable after launch" actually clears them.
-      const payload: Record<string, unknown> = { ...next };
+      const payload: Record<string, unknown> = {
+        ...next,
+        ...(await sessionDistrictStamp()),
+      };
       // commitProjectGroupsV1 owns classIds once the run exists.
       if (stored) delete payload.classIds;
       if (!project.rubric && stored?.rubric) payload.rubric = deleteField();

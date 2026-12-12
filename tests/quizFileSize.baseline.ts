@@ -12,7 +12,8 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   'hooks/useQuizSession.ts': 4465,
 
   // Passage tools: +5 to read the quiz-passage-tools flag and stamp the tools on new sessions.
-  'hooks/useQuizAssignments.ts': 3472,
+  // Second district: +5 to stamp the district on new sessions and shares.
+  'hooks/useQuizAssignments.ts': 3477,
 
   // Shared components: +41 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   // PR 7587: +3 for the shared Absent screen while the join waits.

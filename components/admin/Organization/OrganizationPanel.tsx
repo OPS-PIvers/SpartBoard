@@ -28,6 +28,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import type { Toast } from '@/types';
 import { isSuperAdminActor } from '@/utils/superAdmin';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 import { openViewAsTab, type ViewAsPage } from '@/utils/viewAsOpener';
 import { useAllPresetSubEmails } from '@/hooks/usePresetSubEmails';
 import { useOrganizations } from '@/hooks/useOrganizations';
@@ -59,7 +60,13 @@ import { StudentPageView } from './views/StudentPageView';
 import { TestClassesView } from './views/TestClassesView';
 import { MediaReviewSection } from './views/MediaReviewView';
 import { AppSettingsView } from './views/AppSettingsView';
-import { Btn, Confirm, LocalModal, OrgLogoTile } from './components/primitives';
+import {
+  Btn,
+  Confirm,
+  LocalModal,
+  OrgLogoTile,
+  Select,
+} from './components/primitives';
 import { copyText } from '@/utils/copyText';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -83,6 +90,9 @@ interface SectionDef {
   icon: React.ComponentType<{ size?: number; className?: string }>;
   superOnly?: boolean;
   domainAdminOnly?: boolean;
+  operatorOnly?: boolean;
+  /** Shown instead of sublabel to another district's admins. */
+  districtSublabel?: string;
 }
 
 const SECTIONS: SectionDef[] = [
@@ -97,6 +107,7 @@ const SECTIONS: SectionDef[] = [
     id: 'overview',
     label: 'Overview',
     sublabel: 'Org-level settings, plan & AI toggle.',
+    districtSublabel: 'District name, short code and primary admin.',
     icon: LayoutGrid,
   },
   {
@@ -138,6 +149,7 @@ const SECTIONS: SectionDef[] = [
     sublabel: 'Mock classes for PII-free SSO testing.',
     icon: FlaskConical,
     domainAdminOnly: true,
+    operatorOnly: true,
   },
   {
     id: 'mediaReview',
@@ -145,6 +157,7 @@ const SECTIONS: SectionDef[] = [
     sublabel: 'Review & delete recorded responses.',
     icon: ShieldAlert,
     domainAdminOnly: true,
+    operatorOnly: true,
   },
   {
     id: 'app',
@@ -152,6 +165,7 @@ const SECTIONS: SectionDef[] = [
     sublabel: 'Logo and admin edits.',
     icon: Palette,
     domainAdminOnly: true,
+    operatorOnly: true,
   },
 ];
 
@@ -190,6 +204,9 @@ export const OrganizationPanel: React.FC = () => {
   } = useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, memberRoleId, authOrgId);
   const actorRole = resolveActorRole(isSuperAdmin, isAdmin, memberRoleId);
+  // Another district's admins see only what they can use for their own district.
+  const otherDistrict =
+    !isSuperAdmin && authOrgId !== null && authOrgId !== OPERATOR_ORG_ID;
 
   // Super admins pick from the orgs list; everyone else is pinned to their
   // own org (from /organizations/{orgId}/members/{email}).
@@ -212,8 +229,8 @@ export const OrganizationPanel: React.FC = () => {
   }, [section]);
 
   const visibleSections = useMemo(
-    () => filterVisibleSections(SECTIONS, actorRole),
-    [actorRole]
+    () => filterVisibleSections(SECTIONS, actorRole, otherDistrict),
+    [actorRole, otherDistrict]
   );
 
   // Active section may need to fall back if hidden by scoping.
@@ -717,7 +734,7 @@ export const OrganizationPanel: React.FC = () => {
                   size="md"
                 />
                 <div className="min-w-0">
-                  <div className="text-sm font-bold text-slate-900 truncate">
+                  <div className="text-sm font-bold text-slate-900 break-words">
                     {activeOrg.name}
                   </div>
                   <div className="text-xs text-slate-500 font-mono">
@@ -746,7 +763,7 @@ export const OrganizationPanel: React.FC = () => {
                     size="md"
                   />
                   <div className="min-w-0">
-                    <div className="text-sm font-bold text-slate-900 truncate">
+                    <div className="text-sm font-bold text-slate-900 break-words">
                       {activeOrg.shortName}
                     </div>
                     <div className="text-xs text-slate-500 font-mono">
@@ -801,7 +818,8 @@ export const OrganizationPanel: React.FC = () => {
                         active ? 'text-brand-blue-dark/70' : 'text-slate-500'
                       }`}
                     >
-                      {s.sublabel}
+                      {(otherDistrict ? s.districtSublabel : undefined) ??
+                        s.sublabel}
                     </div>
                   </div>
                 </button>
@@ -837,7 +855,7 @@ export const OrganizationPanel: React.FC = () => {
                     : 'Building admin'}
               </div>
             </div>
-            <div className="text-xs text-slate-500 font-mono truncate mt-0.5">
+            <div className="text-xs text-slate-500 font-mono break-all mt-0.5">
               {user?.email ?? 'signed out'}
             </div>
           </div>
@@ -845,11 +863,11 @@ export const OrganizationPanel: React.FC = () => {
 
         {/* Mobile section selector */}
         <div className="md:hidden w-full">
-          <select
+          <Select
             value={effectiveSection}
             onChange={(e) => setSection(e.target.value as SectionId)}
             {...tourAttr('admin.org.section-select')}
-            className="w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm font-semibold mb-4"
+            className="font-semibold mb-4"
             aria-label="Organization section"
           >
             {visibleSections.map((s) => (
@@ -857,7 +875,7 @@ export const OrganizationPanel: React.FC = () => {
                 {s.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Main content */}
@@ -882,6 +900,7 @@ export const OrganizationPanel: React.FC = () => {
                     org={activeOrg}
                     isSuperAdmin={isSuperAdmin}
                     actorRole={actorRole}
+                    otherDistrict={otherDistrict}
                     onUpdate={handleUpdateOrg}
                     onArchive={handleArchiveOrg}
                   />

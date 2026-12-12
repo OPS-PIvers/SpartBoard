@@ -6,7 +6,10 @@ vi.mock('./grants', async (orig) => ({
 }));
 
 import { makeStubFirestore } from '../testing/stubFirestore';
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import {
   handleChooseStudentVersion,
   handleGetMyStudentVersions,
@@ -449,7 +452,8 @@ describe('mock classes off dev (AB-448)', () => {
 });
 
 describe('staff assigned check matches Caseload (AB-448)', () => {
-  const studentUid = (sid: string) => computeStudentUid(sid, SECRET);
+  const studentUid = (sid: string) =>
+    computeStudentUid(sid, SECRET, DEFAULT_CLASSLINK_ORG_ID);
 
   it('counts a run that reaches the Class through classIds or periodAccess', async () => {
     for (const sess of [
@@ -492,7 +496,7 @@ describe('staff assigned check matches Caseload (AB-448)', () => {
 describe('serving after the flag is off (AB-448)', () => {
   it('serves nothing and freezes nothing when Support staff is off for the teacher', async () => {
     const s = seed();
-    const uid1 = computeStudentUid('s1', SECRET);
+    const uid1 = computeStudentUid('s1', SECRET, DEFAULT_CLASSLINK_ORG_ID);
     await handleSaveStudentVersion(asDb(s), pat, save(), NOW);
     await s.db
       .doc(`quiz_sessions/a1/responses/${uid1}`)
@@ -513,7 +517,7 @@ describe('serving after the flag is off (AB-448)', () => {
 });
 
 describe('getMyStudentVersions', () => {
-  const uid1 = computeStudentUid('s1', SECRET);
+  const uid1 = computeStudentUid('s1', SECRET, DEFAULT_CLASSLINK_ORG_ID);
 
   it('serves only the caller’s versions, without the author', async () => {
     const s = seed();
@@ -580,7 +584,7 @@ describe('getMyStudentVersions', () => {
 });
 
 describe('getMyStudentVersions edge cases (review)', () => {
-  const uid1 = computeStudentUid('s1', SECRET);
+  const uid1 = computeStudentUid('s1', SECRET, DEFAULT_CLASSLINK_ORG_ID);
   const resp = `quiz_sessions/a1/responses/${uid1}`;
 
   it('keeps the class wording for an attempt already under way at the first ask', async () => {

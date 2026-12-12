@@ -44,7 +44,7 @@ vi.mock('firebase-functions/v2/https', () => ({
 }));
 
 import * as admin from './firebaseAdmin';
-import { computeStudentUid } from './classlinkShared';
+import { computeStudentUid, DEFAULT_CLASSLINK_ORG_ID } from './classlinkShared';
 import {
   cleanupMiniAppAssignmentPointers,
   cleanupQuizAssignmentPointers,
@@ -61,7 +61,8 @@ let docs: Map<string, Record<string, unknown>>;
 
 const pointerPath = (uid: string) =>
   `student_assignments/${uid}/items/${ASSIGNMENT_ID}`;
-const uidOf = (sourcedId: string) => computeStudentUid(sourcedId, HMAC);
+const uidOf = (sourcedId: string) =>
+  computeStudentUid(sourcedId, HMAC, DEFAULT_CLASSLINK_ORG_ID);
 const ownedPointer = (
   uid: string,
   extra: Record<string, unknown> = {}
@@ -154,7 +155,11 @@ describe('deletePointersForAssignment', () => {
     { kind: 'classlink' as const, sourcedId: 'sid-1' },
     { kind: 'test' as const, email: 'kid@school.edu' },
   ];
-  const testUid = computeStudentUid('test:kid@school.edu', HMAC);
+  const testUid = computeStudentUid(
+    'test:kid@school.edu',
+    HMAC,
+    DEFAULT_CLASSLINK_ORG_ID
+  );
 
   it('deletes the pointer doc of every targeted student the owner fanned out', async () => {
     ownedPointer(uidOf('sid-1'));

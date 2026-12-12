@@ -177,7 +177,7 @@ export const RolesView: React.FC<Props> = ({
                 <RoleDot color={role.color} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <div className="text-sm font-bold text-slate-900 truncate">
+                    <div className="text-sm font-bold text-slate-900 break-words">
                       {role.name}
                     </div>
                     {role.system && (

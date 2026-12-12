@@ -1,6 +1,6 @@
 // The Course copies on a Class page (docs/plans/COURSE_AND_AGENDA.md D11, D22): every teacher's for students, the teacher's own for the preview.
 import { useEffect, useMemo, useState } from 'react';
-import { collection, doc, onSnapshot } from 'firebase/firestore';
+import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import {
@@ -85,11 +85,14 @@ const EMPTY: ClassPageView = { agendas: [], links: [] };
 /** Live Class page content for `classId`; `teacherUid` limits it to that teacher's own copy (the preview). Errors show nothing. */
 export function useClassPageAgendas(
   classId: string | null,
-  teacherUid?: string | null
+  teacherUid?: string | null,
+  /** The student's district claim; outside Orono the list filters on it (firestore.rules studentDistrictOk). */
+  orgId?: string | null
 ): ClassPageView {
+  const districtFilter = orgId && orgId !== 'orono' ? orgId : '';
   const key =
     classId && !isAuthBypass && teacherUid !== null
-      ? `${classId}\u0000${teacherUid ?? ''}`
+      ? `${classId}\u0000${teacherUid ?? ''}\u0000${districtFilter}`
       : null;
   const [state, setState] = useState<{
     key: string | null;
@@ -119,7 +122,9 @@ export function useClassPageAgendas(
       );
     }
     return onSnapshot(
-      teachers,
+      districtFilter
+        ? query(teachers, where('orgId', '==', districtFilter))
+        : teachers,
       (snap) => {
         const copies = snap.docs
           .map((d) => readClassPageCopy(d.id, d.data()))
@@ -128,7 +133,7 @@ export function useClassPageAgendas(
       },
       onError
     );
-  }, [key, classId, teacherUid]);
+  }, [key, classId, teacherUid, districtFilter]);
 
   const copies = state.key === key ? state.copies : null;
   return useMemo(() => (copies ? classPageView(copies) : EMPTY), [copies]);

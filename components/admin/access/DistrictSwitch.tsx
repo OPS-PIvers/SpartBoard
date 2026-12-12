@@ -16,6 +16,7 @@ import { useAuth } from '@/context/useAuth';
 import { isSuperAdminActor } from '@/utils/superAdmin';
 import { switchForFeature } from './accessSearch';
 import { useRolloutSwitch } from './useRolloutSwitch';
+import { AdminSwitchRow } from './AdminSwitchRow';
 
 // True when the rules refuse this switch's write for the signed-in admin.
 const useSuperAdminLock = (sw: RolloutSwitch): boolean => {
@@ -202,36 +203,30 @@ export const RolloutOnlyRow: React.FC<{
   const state = useRolloutSwitch(sw);
   const locked = useSuperAdminLock(sw);
   return (
-    <div
-      data-testid={`rollout-row-${rolloutSwitchKey(sw)}`}
-      className="bg-white flex flex-wrap items-center gap-3 p-3"
-    >
-      <span className="flex min-w-[12rem] flex-1 items-center gap-3">
-        <span className="bg-brand-blue-lighter p-2 rounded-lg text-brand-blue-primary shrink-0">
-          <FlaskConical className="w-4 h-4" aria-hidden />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-bold text-slate-800 text-sm">
-            {sw.title}
-          </span>
-          <span className="block text-xs sm:text-xxs text-slate-500 sm:truncate">
-            {state.enabled === null
-              ? sw.description
-              : state.enabled
-                ? 'Live for: everyone'
-                : 'Off everywhere'}
-            {state.error ? ` · ${state.error}` : ''}
-            {locked ? ' · Super admins only' : ''}
-          </span>
-        </span>
-      </span>
-      <span className="ml-auto flex shrink-0 items-center gap-2">
-        {actions &&
-          state.enabled !== null &&
-          !state.failed &&
-          actions(state.enabled)}
-        <DistrictSwitch sw={sw} state={state} />
-      </span>
-    </div>
+    <AdminSwitchRow
+      testId={`rollout-row-${rolloutSwitchKey(sw)}`}
+      icon={<FlaskConical className="w-4 h-4" aria-hidden />}
+      title={sw.title}
+      detail={
+        <>
+          {state.enabled === null
+            ? sw.description
+            : state.enabled
+              ? 'Live for: everyone'
+              : 'Off everywhere'}
+          {state.error ? ` · ${state.error}` : ''}
+          {locked ? ' · Super admins only' : ''}
+        </>
+      }
+      controls={
+        <>
+          {actions &&
+            state.enabled !== null &&
+            !state.failed &&
+            actions(state.enabled)}
+          <DistrictSwitch sw={sw} state={state} />
+        </>
+      }
+    />
   );
 };

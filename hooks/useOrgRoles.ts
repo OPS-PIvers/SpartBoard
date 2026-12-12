@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
+import { devOrgFixture } from '@/utils/devOrgFixture';
 import { useAuth } from '@/context/useAuth';
 import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { CapabilityId, RoleRecord } from '@/types/organization';
@@ -139,9 +140,10 @@ export const useOrgRoles = (orgId: string | null) => {
     });
   };
 
+  const fixture = devOrgFixture(orgId);
   return {
-    roles,
-    loading,
+    roles: fixture?.roles ?? roles,
+    loading: fixture ? false : loading,
     error,
     saveRoles,
     resetRoles,

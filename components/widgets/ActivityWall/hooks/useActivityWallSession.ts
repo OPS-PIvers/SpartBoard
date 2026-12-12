@@ -1,5 +1,6 @@
 // Live session state + teacher actions for the active Activity Wall.
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -49,6 +50,7 @@ export const writeSessionMirror = async (
   const payload: Record<string, unknown> = {
     ...mirrorSessionFromEntry(entry, uid),
     ...overrides,
+    ...(await sessionDistrictStamp()),
     updatedAt: Date.now(),
   };
   await setDoc(doc(db, 'activity_wall_sessions', sessionId), payload, {
@@ -258,11 +260,17 @@ export const useActivityWallSession = (
       ...(JSON.parse(mirrorKey) as Record<string, unknown>),
       updatedAt: Date.now(),
     };
-    void setDoc(doc(db, 'activity_wall_sessions', sessionId), payload, {
-      merge: true,
-    }).catch((err) => {
-      console.error('[ActivityWall] Failed to mirror session doc:', err);
-    });
+    void sessionDistrictStamp()
+      .then((district) =>
+        setDoc(
+          doc(db, 'activity_wall_sessions', sessionId),
+          { ...payload, ...district },
+          { merge: true }
+        )
+      )
+      .catch((err) => {
+        console.error('[ActivityWall] Failed to mirror session doc:', err);
+      });
   }, [sessionId, mirrorKey, sandboxed]);
 
   const [shareInfo, setShareInfo] = useState<{

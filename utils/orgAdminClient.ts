@@ -25,7 +25,14 @@ export type OrgAdminRequest =
       deletes: string[];
     }
   | { action: 'updateMembers'; orgId: string; ids: string[]; patch: Data }
-  | { action: 'removeMembers'; orgId: string; ids: string[] };
+  | { action: 'removeMembers'; orgId: string; ids: string[] }
+  | {
+      action: 'setDistrictSwitch';
+      orgId: string;
+      kind: 'widget' | 'feature';
+      id: string;
+      on: boolean;
+    };
 
 // Same wording the Admin Settings toasts showed when these were direct Firestore writes.
 const MESSAGES: Record<string, string> = {
