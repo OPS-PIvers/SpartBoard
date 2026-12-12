@@ -36,6 +36,23 @@ vi.mock('@/utils/pinLoginScope', () => ({
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 import { bootstrapStudentAuth } from '@/hooks/useStudentAuthBootstrap';
+import {
+  __resetQuizDraftStoreForTests,
+  keepQuizDrafts,
+  quizDraftKey,
+} from '@/components/quiz/quizDraftStore';
+
+const keepFor = (uid: string) =>
+  keepQuizDrafts(
+    quizDraftKey('quiz-1', uid, 1, 0, uid),
+    { q1: 'Unsent' },
+    { q1: Date.now() },
+    () => undefined
+  );
+const keptKeys = () =>
+  Object.keys(localStorage).filter((k) =>
+    k.startsWith('spartboard:quiz-draft:')
+  );
 
 const ssoUser = (claims: Record<string, unknown>): MockUser => ({
   uid: 'sso-1',
@@ -137,5 +154,31 @@ describe('bootstrapStudentAuth', () => {
       continueOnHydrationError: true,
     });
     expect(r).toMatchObject({ failed: false, uid: 'anon-1' });
+  });
+});
+
+describe('bootstrapStudentAuth and kept quiz answers', () => {
+  beforeEach(() => {
+    __resetQuizDraftStoreForTests();
+  });
+
+  it("drops another student's kept answers when a signed-in student opens an app", async () => {
+    keepFor('someone-else');
+    keepFor('sso-1');
+    mockAuth.currentUser = ssoUser({ studentRole: true });
+
+    await bootstrapStudentAuth({ label: 't' });
+
+    expect(keptKeys()).toEqual([
+      'spartboard:quiz-draft:quiz-1/sso-1/1/0/sso-1',
+    ]);
+  });
+
+  it('drops nothing on an anonymous sign-in', async () => {
+    keepFor('pin-uid');
+
+    await bootstrapStudentAuth({ label: 't' });
+
+    expect(keptKeys()).toHaveLength(1);
   });
 });

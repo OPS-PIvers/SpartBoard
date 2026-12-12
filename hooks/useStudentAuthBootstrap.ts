@@ -4,6 +4,7 @@ import { auth } from '@/config/firebase';
 import { dropPinLogin, pinLoginProvenInThisTab } from '@/utils/pinLoginScope';
 import { logError } from '@/utils/logError';
 import { signOutStaleStudentSession } from '@/hooks/useStudentIdleTimeout';
+import { dropOtherStudentsQuizDrafts } from '@/components/quiz/quizDraftStore';
 
 export interface StudentAuthBootstrapOptions {
   /** False skips sign-in entirely (teacher preview links). */
@@ -58,6 +59,7 @@ export async function bootstrapStudentAuth(
     // Auth is shared by every tab, so quiz and video never sign out here; the join step drops an unproven PIN token.
     if (!options.keepPinLogin) await dropPinLogin(auth);
     const existing = auth.currentUser;
+    dropOtherStudentsQuizDrafts(existing);
     const user = existing ?? (await signInAnonymously(auth)).user;
     const result: StudentAuthBootstrap = {
       ...INITIAL,

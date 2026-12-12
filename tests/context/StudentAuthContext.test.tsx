@@ -7,6 +7,11 @@ import * as firebaseAuth from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { StudentAuthProvider } from '@/context/StudentAuthContext';
 import { useStudentAuth } from '@/context/useStudentAuth';
+import {
+  __resetQuizDraftStoreForTests,
+  keepQuizDrafts,
+  quizDraftKey,
+} from '@/components/quiz/quizDraftStore';
 
 /**
  * Tests for StudentAuthContext — claim-validation paths.
@@ -356,5 +361,105 @@ describe('StudentAuthContext — claim validation', () => {
     // claim validation. A null user already represents a signed-out
     // state, so no extra signOut is needed.
     expect(firebaseAuth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+const KEY_PREFIX = 'spartboard:quiz-draft:';
+const keptKeys = () =>
+  Object.keys(localStorage).filter((k) => k.startsWith(KEY_PREFIX));
+const keepFor = (uid: string) =>
+  keepQuizDrafts(
+    quizDraftKey('quiz-1', uid, 1, 0, uid),
+    { q1: `Unsent answer from ${uid}` },
+    { q1: Date.now() },
+    () => undefined
+  );
+const validStudent = (uid: string) =>
+  buildMockUser(uid, {
+    studentRole: true,
+    orgId: 'org-1',
+    classIds: ['c-1'],
+  });
+const signIn = async (user: unknown) => {
+  Object.defineProperty(auth, 'currentUser', {
+    configurable: true,
+    writable: true,
+    value: user,
+  });
+  const listener = captureListener();
+  await act(async () => {
+    listener(user);
+  });
+};
+
+describe('StudentAuthContext — kept quiz answers on a shared device', () => {
+  beforeEach(() => {
+    __resetQuizDraftStoreForTests();
+  });
+
+  it("clears the student's kept quiz answers when they sign out", async () => {
+    keepFor('pseudo-good');
+    expect(keptKeys()).toHaveLength(1);
+
+    const SignOutProbe: React.FC = () => {
+      const { signOut } = useStudentAuth();
+      return (
+        <button type="button" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      );
+    };
+    render(
+      <StudentAuthProvider>
+        <SignOutProbe />
+      </StudentAuthProvider>
+    );
+    await act(async () => {
+      screen.getByRole('button', { name: 'Sign out' }).click();
+    });
+
+    expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
+    expect(keptKeys()).toHaveLength(0);
+  });
+
+  it("drops another student's kept answers at sign-in and keeps this student's", async () => {
+    keepFor('pseudo-earlier');
+    keepFor('pseudo-good');
+    expect(keptKeys()).toHaveLength(2);
+
+    renderProvider();
+    await signIn(validStudent('pseudo-good'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status').textContent).toBe('authenticated');
+    });
+    expect(keptKeys()).toEqual([
+      `${KEY_PREFIX}quiz-1/pseudo-good/1/0/pseudo-good`,
+    ]);
+  });
+
+  it('keeps kept answers when the claims check fails (e.g. offline)', async () => {
+    keepFor('pseudo-good');
+    renderProvider();
+    await signIn({
+      uid: 'pseudo-good',
+      getIdTokenResult: vi.fn().mockRejectedValue(new Error('offline')),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('status').textContent).toBe('unauthenticated');
+    });
+    expect(keptKeys()).toHaveLength(1);
+  });
+
+  it('clears kept answers when the account is not a student', async () => {
+    keepFor('pseudo-good');
+    renderProvider();
+    await signIn(buildMockUser('pseudo-good', { orgId: 'org-1' }));
+
+    await waitFor(() => {
+      expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
+    });
+    expect(keptKeys()).toHaveLength(0);
   });
 });
