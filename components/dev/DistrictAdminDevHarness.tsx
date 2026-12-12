@@ -23,6 +23,7 @@ import type {
 import { ALL_CAPABILITY_IDS } from '@/config/organizationCapabilities';
 import { setDevOrgFixture } from '@/utils/devOrgFixture';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
+import { UnlicensedScreen } from '@/components/auth/UnlicensedScreen';
 
 const ORG = 'lakeview';
 const DOMAIN = 'lakeview.k12.mn.us';
@@ -198,10 +199,17 @@ const dashboardStub = {
   addToast: () => undefined,
 } as unknown as DashboardContextValue;
 
-/** DEV-only: Admin Settings as another district's admin sees it. ?tab=district-features opens Features. */
+/** DEV-only: Admin Settings as another district's admin sees it. ?tab=district-features opens Features; ?screen=unlicensed shows the not-licensed screen. */
 export const DistrictAdminDevHarness: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
+  if (params.get('screen') === 'unlicensed') {
+    return (
+      <AuthContext.Provider value={districtAdmin}>
+        <UnlicensedScreen />
+      </AuthContext.Provider>
+    );
+  }
   return (
     <AuthContext.Provider value={districtAdmin}>
       <DashboardContext.Provider value={dashboardStub}>
