@@ -522,6 +522,12 @@ export const studentLoginV1 = onCall(
             'permission-denied',
             'This SpartBoard is only available to schools that have signed up.'
           );
+        case 'unlicensed':
+          throw new HttpsError(
+            'permission-denied',
+            'This district does not have a SpartBoard license.',
+            { reason: 'unlicensed' }
+          );
         case 'not-in-roster':
           throw new HttpsError(
             'not-found',
