@@ -11191,6 +11191,18 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'admin.district.switch': {
+    label:
+      "Switch on a row of another district's District Widgets or Features tab",
+    perField: true,
+    persists: true,
+    panel: true,
+  },
+  'admin.district.search': {
+    label: "Search box on another district's District Widgets or Features tab",
+    perField: true,
+    panel: true,
+  },
   'admin.previews.district-switch': {
     label: 'District switch on a Previews row',
     perField: true,

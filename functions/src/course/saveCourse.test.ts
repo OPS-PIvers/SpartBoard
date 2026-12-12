@@ -91,6 +91,22 @@ describe('saveCourseV1 save', () => {
     });
   });
 
+  it('stamps the district on Class page copies outside Orono only', async () => {
+    await save({ ...base, rosterIds: ['p2'] }, { ...caller, orgId: 'orono' });
+    expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.orgId).toBeUndefined();
+    await save(
+      { id: 'id1', rosterIds: ['p2', 'p5'] },
+      { ...caller, orgId: 'lakeview' }
+    );
+    expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.orgId).toBe('lakeview');
+    expect(doc(`class_pages/cl-p5/teachers/${UID}`)?.orgId).toBe('lakeview');
+    expect(doc('course_page_links/id2')).toEqual({
+      classIds: ['cl-p2', 'cl-p5'],
+    });
+    await dropDeletedRoster(db, UID, 'p5', 3000, 'lakeview');
+    expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.orgId).toBe('lakeview');
+  });
+
   it('never writes a copy for a class ClassLink says the teacher does not teach', async () => {
     taught = new Set(['cl-p5']);
     const reply = await save({ ...base, rosterIds: ['p2', 'p5'] });

@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Check } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { FieldShell } from '@/components/common/FieldShell';
 import { fieldClass } from '@/components/common/fieldStyles';
@@ -243,12 +243,19 @@ export const Textarea: React.FC<
 export const Select: React.FC<
   React.SelectHTMLAttributes<HTMLSelectElement>
 > = ({ className = '', children, ...rest }) => (
-  <select
-    className={`w-full h-10 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 ${className}`}
-    {...rest}
-  >
-    {children}
-  </select>
+  <div className={`relative ${className}`}>
+    <select
+      className="w-full h-10 appearance-none pl-3 pr-9 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 cursor-pointer hover:bg-slate-50 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30"
+      {...rest}
+    >
+      {children}
+    </select>
+    <ChevronDown
+      size={16}
+      aria-hidden="true"
+      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
+    />
+  </div>
 );
 
 // Toggle: use the shared `@/components/common/Toggle` directly at call sites.

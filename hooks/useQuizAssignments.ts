@@ -11,6 +11,7 @@
  * submissions) or Inactive (URL dead, responses preserved).
  */
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   QUIZ_TIME_LIMIT_FEATURE,
   clampQuizTimeLimitMinutes,
@@ -969,6 +970,7 @@ export const useQuizAssignments = (
         };
       }
 
+      const district = await sessionDistrictStamp();
       // A batch can't be re-committed, so the class list retry rebuilds it.
       const commitCreate = () => {
         const batch = writeBatch(db);
@@ -980,7 +982,10 @@ export const useQuizAssignments = (
             ? { ...assignment, mediaResponseEnabled: true }
             : assignment
         );
-        batch.set(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId), sessionDoc);
+        batch.set(doc(db, QUIZ_SESSIONS_COLLECTION, assignmentId), {
+          ...sessionDoc,
+          ...district,
+        });
         // Written whenever the flag is on, so switching the setting on later has a key to grade with.
         // Review games always need it: checkQuizGameAnswerV1 grades from it (plan D31).
         if (scoreOnSubmitOn || mode === 'game') {
@@ -1887,10 +1892,10 @@ export const useQuizAssignments = (
         sharedAt: Date.now(),
         ...(shareSyncGroupId ? { syncGroupId: shareSyncGroupId } : {}),
       };
-      const ref = await addDoc(
-        collection(db, SHARED_ASSIGNMENTS_COLLECTION),
-        payload
-      );
+      const ref = await addDoc(collection(db, SHARED_ASSIGNMENTS_COLLECTION), {
+        ...payload,
+        ...(await sessionDistrictStamp()),
+      });
       return `${window.location.origin}${librarySharePath('assignment', ref.id)}`;
     },
     [userId]

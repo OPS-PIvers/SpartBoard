@@ -100,6 +100,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'dashboard-sharing': 'basic',
   'dashboard-import': 'basic',
   'substitute-sharing': 'basic',
+  'district-admins': 'basic',
   'share-link-tracking': 'basic',
   'share-content-safeguards': 'basic',
   'org-admin-writes': 'basic',

@@ -91,7 +91,7 @@ function endOfDay(now: number, offsetDays: number): number {
 const ymd = (ms: number): string =>
   new Date(ms - 5 * 3_600_000).toISOString().slice(0, 10);
 
-/** Same formula as computeStudentUid(`test:${email}`) in classlinkShared.ts. */
+/** Same formula as computeTestStudentUid in classlinkShared.ts. */
 export const demoStudentUid = (secret: string, email: string): string =>
   createHmac('sha256', secret)
     .update(`sid:test:${email.toLowerCase()}`)

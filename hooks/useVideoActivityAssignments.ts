@@ -12,6 +12,7 @@
  * (mirroring Quiz's `shareAssignment` / `importSharedAssignment` flows).
  */
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import {
   addDoc,
@@ -483,6 +484,7 @@ export const useVideoActivityAssignments = (
         window,
       });
 
+      const district = await sessionDistrictStamp();
       const batch = writeBatch(db);
       batch.set(
         doc(
@@ -494,7 +496,7 @@ export const useVideoActivityAssignments = (
         ),
         assignment
       );
-      setVideoActivitySessionDocs(batch, db, sessionDocs);
+      setVideoActivitySessionDocs(batch, db, sessionDocs, district);
       await batch.commit();
 
       // PLC dashboard index: when this VA assignment opts into PLC mode,
@@ -958,10 +960,10 @@ export const useVideoActivityAssignments = (
       // failure — we can't do better than logging.
       let ref;
       try {
-        ref = await addDoc(
-          collection(db, SHARED_VA_ASSIGNMENTS_COLLECTION),
-          payload
-        );
+        ref = await addDoc(collection(db, SHARED_VA_ASSIGNMENTS_COLLECTION), {
+          ...payload,
+          ...(await sessionDistrictStamp()),
+        });
       } catch (err) {
         if (mintedLinkage) {
           try {

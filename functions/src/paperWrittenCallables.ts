@@ -7,6 +7,7 @@ import type {
   Transaction,
 } from 'firebase-admin/firestore';
 import './functionsInit';
+import { withDistrictCaller } from './districtScope';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import {
   DRIVE_FILE_SCOPE,
@@ -1284,63 +1285,72 @@ const CALLABLE_OPTS = {
 
 export const getPaperWrittenCropV1 = onCall(
   { ...CALLABLE_OPTS, memory: '512MiB', secrets: QUIZ_MEDIA_GOOGLE_SECRETS },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { read: true });
     return handleGetPaperWrittenCrop(
       buildDefaultPaperWrittenDeps(),
       callerOf(request.auth),
       request.data
     );
-  }
+  })
 );
 
 export const getPaperPageV1 = onCall(
   { ...CALLABLE_OPTS, memory: '512MiB', secrets: QUIZ_MEDIA_GOOGLE_SECRETS },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { read: true });
     return handleGetPaperPage(
       buildDefaultPaperWrittenDeps(),
       callerOf(request.auth),
       request.data
     );
-  }
+  })
 );
 
 export const updatePaperTranscriptV1 = onCall(
   CALLABLE_OPTS,
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request);
     return handleUpdatePaperTranscript(
       buildDefaultPaperWrittenDeps(),
       callerOf(request.auth),
       request.data
     );
-  }
+  })
 );
 
-export const setPaperBubbleAnswerV1 = onCall(CALLABLE_OPTS, async (request) => {
-  await assertViewAsAllowed(request);
-  return handleSetPaperBubbleAnswer(
-    buildDefaultPaperWrittenDeps(),
-    callerOf(request.auth),
-    request.data
-  );
-});
+export const setPaperBubbleAnswerV1 = onCall(
+  CALLABLE_OPTS,
+  withDistrictCaller(async (request) => {
+    await assertViewAsAllowed(request);
+    return handleSetPaperBubbleAnswer(
+      buildDefaultPaperWrittenDeps(),
+      callerOf(request.auth),
+      request.data
+    );
+  })
+);
 
-export const applyPaperNewerScanV1 = onCall(CALLABLE_OPTS, async (request) => {
-  await assertViewAsAllowed(request);
-  return handleApplyPaperNewerScan(
-    buildDefaultPaperWrittenDeps(),
-    callerOf(request.auth),
-    request.data
-  );
-});
+export const applyPaperNewerScanV1 = onCall(
+  CALLABLE_OPTS,
+  withDistrictCaller(async (request) => {
+    await assertViewAsAllowed(request);
+    return handleApplyPaperNewerScan(
+      buildDefaultPaperWrittenDeps(),
+      callerOf(request.auth),
+      request.data
+    );
+  })
+);
 
-export const transcribePaperBlankV1 = onCall(CALLABLE_OPTS, async (request) => {
-  await assertViewAsAllowed(request, { outward: true });
-  return handleTranscribePaperBlank(
-    buildDefaultPaperWrittenDeps(),
-    callerOf(request.auth),
-    request.data
-  );
-});
+export const transcribePaperBlankV1 = onCall(
+  CALLABLE_OPTS,
+  withDistrictCaller(async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    return handleTranscribePaperBlank(
+      buildDefaultPaperWrittenDeps(),
+      callerOf(request.auth),
+      request.data
+    );
+  })
+);

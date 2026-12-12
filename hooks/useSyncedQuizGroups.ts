@@ -23,6 +23,7 @@
  * overwriting a peer's edit.
  */
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useEffect, useState } from 'react';
 import { DISTRICT_READ_ONLY_MESSAGE } from '@/utils/districtLibraryOrigin';
 import {
@@ -459,7 +460,10 @@ export async function createSyncedQuizGroup(input: {
     updatedAt: now,
     updatedBy: input.uid,
   };
-  await setDoc(doc(db, SYNCED_QUIZZES_COLLECTION, input.groupId), payload);
+  await setDoc(doc(db, SYNCED_QUIZZES_COLLECTION, input.groupId), {
+    ...payload,
+    ...(await sessionDistrictStamp()),
+  });
 }
 
 /**

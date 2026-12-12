@@ -945,6 +945,8 @@ export interface SubLaunchDeps {
     hostUid: string,
     rosterIds: readonly string[]
   ) => Promise<boolean>;
+  /** The host's district claim; '' or 'orono' leaves the session unstamped, as the host's own assign does. */
+  hostOrgId?: (hostUid: string) => Promise<string>;
 }
 
 /** The teacher client's own shape: six uppercase alphanumerics. */
@@ -977,6 +979,17 @@ async function liveHostHasFeature(
   return isGlobalFeatureGranted(db, featureId, email, hostUid).catch(
     () => false
   );
+}
+
+async function liveHostOrgId(hostUid: string): Promise<string> {
+  try {
+    const orgId: unknown = (await admin.auth().getUser(hostUid)).customClaims
+      ?.orgId;
+    return typeof orgId === 'string' ? orgId : '';
+  } catch {
+    // No district on an Auth error: Orono launches keep working, other districts' students fail closed.
+    return '';
+  }
 }
 
 async function liveHostAllowsAnonymousJoin(
@@ -1025,6 +1038,7 @@ export const liveSubLaunchDeps: SubLaunchDeps = {
   newCode: randomJoinCode,
   hostHasFeature: liveHostHasFeature,
   hostAllowsAnonymousJoin: liveHostAllowsAnonymousJoin,
+  hostOrgId: liveHostOrgId,
 };
 
 interface VaLaunchArgs {
@@ -1452,9 +1466,11 @@ export async function handleLaunchSubAssignment(
   const keySnap = await db.doc(bundlePath).get();
   const sessionId = deps.newId();
   const now = deps.now();
+  const hostOrgId = deps.hostOrgId ? await deps.hostOrgId(hostUid) : '';
   // Ownership, the ids and the monitor window are written here or not at all.
   const stamp = {
     teacherUid: hostUid,
+    ...(hostOrgId && hostOrgId !== 'orono' ? { orgId: hostOrgId } : {}),
     launchedBy: { uid: sub.uid, email, shareId },
     subMonitorUids: [sub.uid],
     subMonitorUntil: expiresAt,

@@ -21,6 +21,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { isViewAsTab } from '@/utils/viewAsTab';
+import { OPERATOR_ORG_ID } from '@/config/organization';
+import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
 
 const ALLOWED_DOMAIN = '@orono.k12.mn.us';
 
@@ -42,9 +44,20 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
     canAccessFeature,
     signInWithGoogle,
     signOut,
+    orgId,
   } = useAuth();
   const email = user?.email ?? null;
-  const allowed = isAllowedEmail(email);
+  const oronoEmail = isAllowedEmail(email);
+  // Another licensed district's staff once its District admins preview is open to them.
+  const otherDistrict = !oronoEmail && !!orgId && orgId !== OPERATOR_ORG_ID;
+  const deciding =
+    !!user && !oronoEmail && (!roleResolved || !globalPermissionsLoaded);
+  const allowed =
+    oronoEmail ||
+    (otherDistrict &&
+      roleResolved &&
+      globalPermissionsLoaded &&
+      canAccessFeature(DISTRICT_SETTINGS_FEATURE));
 
   // If a teacher signed in with a non-orono account elsewhere and lands
   // on /subs, sign them out so the next sign-in attempt enforces the
@@ -52,13 +65,13 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
   // into the sign-in panel.
   useEffect(() => {
     // A View as tab keeps its session: the banner's Exit ends it.
-    if (!loading && user && !allowed && !isViewAsTab) {
+    if (!loading && user && !deciding && !allowed && !isViewAsTab) {
       void signOut();
     }
-  }, [loading, user, allowed, signOut]);
+  }, [loading, user, deciding, allowed, signOut]);
 
   // Rules admit subs by their org member doc, which the first sign-in creates; wait for it.
-  if (loading || (user && allowed && !roleResolved)) {
+  if (loading || deciding || (user && allowed && !roleResolved)) {
     return (
       <PortalShell>
         <div className="flex flex-col items-center gap-3 text-slate-500">

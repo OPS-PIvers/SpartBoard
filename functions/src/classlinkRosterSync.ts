@@ -30,6 +30,7 @@ import {
 } from './secrets';
 import {
   ClassLinkStudent,
+  DEFAULT_CLASSLINK_ORG_ID,
   ONEROSTER_BASE,
   getOAuthHeaders,
 } from './classlinkShared';
@@ -668,6 +669,15 @@ function buildLiveDeps(db: admin.firestore.Firestore): ClassLinkSyncDeps {
     return hit;
   };
 
+  // The district whose ClassLink listed this roster's students, so their pseudonyms match that district's sign-ins.
+  const ownerSourceOrgId = async (
+    rosterRef: admin.firestore.DocumentReference
+  ): Promise<string> => {
+    const email = await ownerEmail(rosterRef.parent.parent?.id ?? '');
+    if (!email) throw new Error('roster owner no longer verified');
+    return (await credsForEmail(email)).sourceOrgId;
+  };
+
   return {
     getAccessToken: async (uid) =>
       (
@@ -769,7 +779,10 @@ function buildLiveDeps(db: admin.firestore.Firestore): ClassLinkSyncDeps {
         rosterRef,
         rosterData,
         entries,
-        hmacSecret
+        hmacSecret,
+        entries.length > 0
+          ? await ownerSourceOrgId(rosterRef)
+          : DEFAULT_CLASSLINK_ORG_ID
       );
       // All linked students (not just enrolled); an empty (owner unconfirmed) or capped list never prunes a retired PIN.
       const all = linkedEntries(rosterData, students, null);

@@ -5,6 +5,7 @@ import {
   Building,
   buildingRecordToBuilding,
 } from '@/config/buildings';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 
 /**
  * Returns the list of school buildings to display in admin UIs (widget
@@ -51,8 +52,8 @@ export function useAdminBuildings(): Building[] {
     if (orgBuildings && orgBuildings.length > 0) {
       return orgBuildings.map(buildingRecordToBuilding);
     }
-    // No org (external/free-tier or provider-less): never leak the Orono seed.
-    if (orgId === null) return [];
+    // No org, or another district: never leak the Orono seed.
+    if (orgId !== OPERATOR_ORG_ID) return [];
     // An org IS set but its buildings snapshot hasn't landed yet (or is empty):
     // keep the seed so the admin UI renders during the org-set-but-loading
     // window. Orono only hits this transiently before its Firestore buildings
@@ -91,8 +92,8 @@ export function useAdminBuildingsState(): {
     if (orgBuildings && orgBuildings.length > 0) {
       return orgBuildings.map(buildingRecordToBuilding);
     }
-    // No org (external/free-tier or provider-less): empty, never the Orono seed.
-    if (orgId === null) return [];
+    // No org, or another district: empty, never the Orono seed.
+    if (orgId !== OPERATOR_ORG_ID) return [];
     // Org set but buildings snapshot not yet landed: seed placeholder.
     return BUILDINGS;
   }, [orgBuildings, orgId]);

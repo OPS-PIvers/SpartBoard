@@ -770,3 +770,151 @@ describe('runOrgAdminAction', () => {
     ).rejects.toMatchObject(notAllowed);
   });
 });
+
+describe('setDistrictSwitch', () => {
+  const c = (email: string): Caller => ({
+    emailLower: email,
+    emailVerified: true,
+    viewAs: false,
+  });
+  const seed = (): Record<string, StubData> => ({
+    'organizations/orono/members/sa@x.edu': {
+      roleId: 'super_admin',
+      status: 'active',
+    },
+    'organizations/orono/members/oda@x.edu': {
+      roleId: 'domain_admin',
+      status: 'active',
+    },
+    'organizations/o/members/da@x.edu': {
+      roleId: 'domain_admin',
+      status: 'active',
+    },
+    'organizations/o/members/ba@x.edu': {
+      roleId: 'building_admin',
+      status: 'active',
+      buildingIds: ['b1'],
+    },
+    'organizations/o/members/t@x.edu': { roleId: 'teacher', status: 'active' },
+    'organizations/o/members/gone@x.edu': {
+      roleId: 'domain_admin',
+      status: 'inactive',
+    },
+    'organizations/p/members/pda@x.edu': {
+      roleId: 'domain_admin',
+      status: 'active',
+    },
+    'organizations/o': { id: 'o', name: 'Org' },
+    'organizations/orono': { id: 'orono', name: 'Orono' },
+  });
+  const sw = (orgId: string, extra: Record<string, unknown> = {}) => ({
+    action: 'setDistrictSwitch',
+    orgId,
+    kind: 'widget',
+    id: 'quiz',
+    on: false,
+    ...extra,
+  });
+  const open = () => Promise.resolve(true);
+  const run = (
+    db: unknown,
+    caller: Caller,
+    a: unknown,
+    gate: (e: string) => Promise<boolean> = open
+  ) =>
+    runOrgAdminAction(
+      db as admin.firestore.Firestore,
+      caller,
+      parseOrgAdminAction(a),
+      gate
+    );
+  const path = 'organizations/o/district_settings/access';
+
+  it('applies one switch at a time on top of the stored lists', async () => {
+    const s = seed();
+    s[path] = { widgetsOff: ['clock'], featuresOff: ['magic-layout'] };
+    const { db, store } = makeStubFirestore(s);
+    await run(db, c('da@x.edu'), sw('o'));
+    await run(db, c('da@x.edu'), sw('o', { id: 'clock', on: true }));
+    expect(store.get(path)).toMatchObject({
+      widgetsOff: ['quiz'],
+      featuresOff: ['magic-layout'],
+      updatedBy: 'da@x.edu',
+    });
+  });
+
+  it('lets a super admin save for any district, even with the preview closed', async () => {
+    const { db, store } = makeStubFirestore(seed());
+    await run(db, c('sa@x.edu'), sw('o'), () => Promise.resolve(false));
+    expect(store.get(path)?.updatedBy).toBe('sa@x.edu');
+  });
+
+  it('SECURITY: refuses a district admin while the District admins preview is closed to them', async () => {
+    const { db, store } = makeStubFirestore(seed());
+    await expect(
+      run(db, c('da@x.edu'), sw('o'), () => Promise.resolve(false))
+    ).rejects.toMatchObject(notAllowed);
+    expect(store.has(path)).toBe(false);
+  });
+
+  it('SECURITY: refuses building admins, teachers, deactivated admins and other districts', async () => {
+    for (const email of [
+      'ba@x.edu',
+      't@x.edu',
+      'gone@x.edu',
+      'pda@x.edu',
+      'oda@x.edu',
+    ]) {
+      const { db, store } = makeStubFirestore(seed());
+      await expect(run(db, c(email), sw('o'))).rejects.toMatchObject(
+        notAllowed
+      );
+      expect(store.has(path)).toBe(false);
+    }
+  });
+
+  it('ZERO CHANGE: never writes district settings for Orono, even for a super admin', async () => {
+    const { db, store } = makeStubFirestore(seed());
+    await expect(run(db, c('sa@x.edu'), sw('orono'))).rejects.toMatchObject(
+      notAllowed
+    );
+    expect(store.has('organizations/orono/district_settings/access')).toBe(
+      false
+    );
+  });
+
+  it('refuses unknown, Orono-only and locked ids, and bad shapes', async () => {
+    expect(() => parseOrgAdminAction(sw('o', { kind: 'nope' }))).toThrow(
+      expect.objectContaining({ reason: 'invalidArgument' })
+    );
+    expect(() => parseOrgAdminAction(sw('o', { on: 'no' }))).toThrow(
+      expect.objectContaining({ reason: 'invalidArgument' })
+    );
+    for (const bad of [
+      { id: 'not-a-widget' },
+      { id: 'lunchCount' },
+      { kind: 'feature', id: 'support-staff' },
+      { kind: 'feature', id: 'district-admins' },
+      { kind: 'feature', id: 'share-content-safeguards' },
+      { kind: 'feature', id: 'org-admin-writes' },
+      { id: 'toString' },
+    ]) {
+      const { db } = makeStubFirestore(seed());
+      await expect(run(db, c('da@x.edu'), sw('o', bad))).rejects.toMatchObject({
+        reason: 'invalidArgument',
+      });
+    }
+  });
+
+  it('refuses a district with no org doc', async () => {
+    const s = seed();
+    s['organizations/q/members/da@x.edu'] = {
+      roleId: 'domain_admin',
+      status: 'active',
+    };
+    const { db } = makeStubFirestore(s);
+    await expect(run(db, c('da@x.edu'), sw('q'))).rejects.toMatchObject({
+      reason: 'notFound',
+    });
+  });
+});

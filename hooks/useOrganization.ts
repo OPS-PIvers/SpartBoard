@@ -5,6 +5,7 @@ import { useAuth } from '@/context/useAuth';
 import { useOrgSubscriptionReset } from '@/hooks/useOrgSubscriptionReset';
 import type { OrgRecord } from '@/types/organization';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
+import { devOrgFixture } from '@/utils/devOrgFixture';
 
 /**
  * Subscribes to a single `/organizations/{orgId}` doc. Reads are gated at the
@@ -121,9 +122,10 @@ export const useOrganization = (orgId: string | null) => {
     });
   };
 
+  const fixture = devOrgFixture(orgId);
   return {
-    organization: shown,
-    loading,
+    organization: fixture?.organization ?? shown,
+    loading: fixture ? false : loading,
     error,
     updateOrg,
     archiveOrg,

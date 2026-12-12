@@ -395,6 +395,13 @@ const AnalysisDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const DistrictAdminDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/DistrictAdminDevHarness').then((module) => ({
+        default: module.DistrictAdminDevHarness,
+      }))
+    )
+  : null;
 const CaseloadDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/CaseloadDevHarness').then((module) => ({
@@ -1646,6 +1653,20 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <AnalysisDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: Admin Settings as another district's admin sees it.
+  if (
+    import.meta.env.DEV &&
+    DistrictAdminDevHarness &&
+    isAuthBypass &&
+    pathname === '/district-admin-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <DistrictAdminDevHarness />
       </Suspense>
     );
   }

@@ -1,5 +1,6 @@
 // Admin side of the District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29): list, upload, target, publish, delete.
 import { useEffect, useState } from 'react';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   collection,
   deleteField,
@@ -217,12 +218,12 @@ async function writeQuizCanonical(
   now: number
 ): Promise<{ groupId: string; version: number }> {
   const groupRef = doc(db, SYNCED_QUIZZES, groupId);
+  const district = await sessionDistrictStamp();
   return runTransaction(db, async (tx) => {
     const snap = await tx.get(groupRef);
     if (!snap.exists()) {
-      tx.set(
-        groupRef,
-        syncedQuizDocFor(quiz, {
+      tx.set(groupRef, {
+        ...syncedQuizDocFor(quiz, {
           groupId,
           itemId,
           version: 1,
@@ -231,8 +232,9 @@ async function writeQuizCanonical(
           createdAt: now,
           now,
           behavior,
-        })
-      );
+        }),
+        ...district,
+      });
       return { groupId, version: 1 };
     }
     const current = snap.data() as SyncedQuizGroup;

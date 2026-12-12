@@ -410,6 +410,22 @@ describe('assertOrgMediaAdmin', () => {
     ).resolves.toBeUndefined();
   });
 
+  it("refuses another district's own domain admin for its own district", async () => {
+    db.set('organizations/lakeview/members/admin@lakeview.org', {
+      roleId: 'domain_admin',
+    });
+    await expect(
+      assertOrgMediaAdmin(asFirestore(db), 'lakeview', 'admin@lakeview.org')
+    ).rejects.toThrow(/not authorized/i);
+  });
+
+  it('still lets a SpartBoard admin review another district', async () => {
+    db.set('admins/super@x.org', {});
+    await expect(
+      assertOrgMediaAdmin(asFirestore(db), 'lakeview', 'super@x.org')
+    ).resolves.toBeUndefined();
+  });
+
   it('accepts a SpartBoard admin with no member doc', async () => {
     db.set('admins/super@x.org', {});
     await expect(
