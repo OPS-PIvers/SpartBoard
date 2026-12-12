@@ -260,11 +260,17 @@ export const useActivityWallSession = (
       ...(JSON.parse(mirrorKey) as Record<string, unknown>),
       updatedAt: Date.now(),
     };
-    void setDoc(doc(db, 'activity_wall_sessions', sessionId), payload, {
-      merge: true,
-    }).catch((err) => {
-      console.error('[ActivityWall] Failed to mirror session doc:', err);
-    });
+    void sessionDistrictStamp()
+      .then((district) =>
+        setDoc(
+          doc(db, 'activity_wall_sessions', sessionId),
+          { ...payload, ...district },
+          { merge: true }
+        )
+      )
+      .catch((err) => {
+        console.error('[ActivityWall] Failed to mirror session doc:', err);
+      });
   }, [sessionId, mirrorKey, sandboxed]);
 
   const [shareInfo, setShareInfo] = useState<{
