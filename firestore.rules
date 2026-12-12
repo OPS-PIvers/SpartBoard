@@ -276,11 +276,12 @@ service cloud.firestore {
     // A doc's district is its orgId and the caller's is the orgId claim; either missing means Orono, as before districts. No doc has no district.
     // shorthands: off (written out for compile time)
     function myDistrictDoc(d) { return d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono'); }
+    function orgKept(d) { return incoming().get('orgId', 'orono') == d.get('orgId', 'orono'); }
     // The stored doc, or an empty one (Orono's district) when there is none.
     function cur() { return resource == null ? {} : resource.data; }
     // shorthands: on
     // An admin reaches only their own district's docs; a hand-made or super admin /admins doc reaches every district.
-    function docAdmin(d) { return isAdmin() && (d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono') || globalAdmin()); }
+    function docAdmin(d) { return isAdmin() && (myDistrictDoc(d) || globalAdmin()); }
     function docSiteAdmin(d) { return siteAdminT(d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono')); }
     // shorthands: off (written out for compile time)
     function globalAdmin() {
@@ -2123,7 +2124,7 @@ service cloud.firestore {
         unchanged('sessionId') &&
         unchanged('originalAuthor') &&
         unchanged('createdAt') &&
-        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
+        orgKept(existing());
       allow delete: if signedIn() &&
         (isOrigAuthor() || isSiteAdmin());
 
@@ -2325,7 +2326,7 @@ service cloud.firestore {
           && syncedQuizKeysOk()
           && sameId()
           && unchanged('participants')
-          && incoming().get('orgId', 'orono') == existing().get('orgId', 'orono')
+          && orgKept(existing())
           && incoming().version == existing().version + 1
           && incoming().updatedBy == u;
       }
@@ -2541,7 +2542,7 @@ service cloud.firestore {
           && syncedVideoKeysOk()
           && sameId()
           && unchanged('participants')
-          && incoming().get('orgId', 'orono') == existing().get('orgId', 'orono')
+          && orgKept(existing())
           && incoming().version == existing().version + 1
           && incoming().updatedBy == u;
       }
@@ -3993,7 +3994,7 @@ service cloud.firestore {
         isStr(k) &&
         isNumber('lastAttemptAt') &&
         incoming().teacherUid == s.teacherUid &&
-        incoming().get('orgId', 'orono') == s.get('orgId', 'orono') &&
+        orgKept(s) &&
         passesStudentClassGateList(s.get('classIds', []), s);
     }
 
@@ -4021,7 +4022,7 @@ service cloud.firestore {
       // Update split: STUDENT branch (increment by 1) and TEACHER branch (decrease/
       // reset). Identity fields immutable on both.
       allow update: if signedIn() && qlgUpdateOk(pinUid()) &&
-        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
+        orgKept(existing());
       function qlgUpdateOk(u) {
         return (
         // Student branch — increment by exactly 1, only on their own key.
@@ -4079,7 +4080,7 @@ service cloud.firestore {
       allow create: if signedIn() &&
         ledgerCreateOk(ledgerId, ledgerS('video_activity_sessions', ledgerId), 'activityId');
       allow update: if signedIn() && vlgUpdateOk(pinUid()) &&
-        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
+        orgKept(existing());
       function vlgUpdateOk(u) {
         return (
         (u == existing().studentUid &&
@@ -4368,7 +4369,7 @@ service cloud.firestore {
         allow create, update: if signedIn() && entryId == authUid() &&
           dbExists('nextup_sessions', sessionId) &&
           dbGet('nextup_sessions', sessionId).data.get('isActive', false) == true &&
-          incoming().get('orgId', 'orono') == dbGet('nextup_sessions', sessionId).data.get('orgId', 'orono') &&
+          orgKept(dbGet('nextup_sessions', sessionId).data) &&
           newKeys().hasOnly(['name', 'joinedAt', 'orgId']) &&
           isStr('name') &&
           incoming().name.size() > 0 &&
@@ -5539,7 +5540,7 @@ service cloud.firestore {
           let session = dbGet('poll_sessions', sessionId).data;
           let questionIndex = incoming().questionIndex;
           return session.get('active', false) == true &&
-            incoming().get('orgId', 'orono') == session.get('orgId', 'orono') &&
+            orgKept(session) &&
             questionIndex in session.get('textQuestions', []) &&
             !(questionIndex in session.get('lockedQuestions', []));
         }
@@ -6305,10 +6306,10 @@ service cloud.firestore {
       allow update: if coll in ['shared_assignments', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin() &&
         // shorthands: off (resource.data written out for compile cost)
-        shareSyncGroupKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
+        shareSyncGroupKept() && orgKept(resource.data));
       allow update: if coll in ['shared_quizzes', 'shared_rubrics'] && (signedIn() &&
         authorOrAdmin() &&
-        shareAuthorKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
+        shareAuthorKept() && orgKept(resource.data));
         // shorthands: on
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
         (coll != 'building_guided_learning' || myDistrictDoc(cur()) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
