@@ -18,7 +18,7 @@ The board runs as a teacher with no permission docs saved (`missingDocPublic` fe
 
 ## For Playwright
 
-Wait for `[data-grader-ready="true"]` or `window.__widgetGrader.ready`. `window.__widgetGrader.errors` collects `console.error`, uncaught errors and unhandled rejections from page load on. Ready means the window is mounted, no lazy chunk is still loading, fonts are loaded and the DOM has been quiet for 250 ms (or 4 s passed, which also records an error).
+Wait for `[data-grader-ready="true"]` or `window.__widgetGrader.ready`. `window.__widgetGrader.errors` collects `console.error`, uncaught errors and unhandled rejections from page load on. Ready means the window is mounted, no spinner shows in a widget window or portal, fonts are loaded and the DOM has been quiet for 250 ms. After 4 s it is ready anyway, and records an error only if the classic `border-b-2 border-blue-600` spinner or the settings drawer skeleton still shows.
 
 ## Adding a widget's fixtures
 
