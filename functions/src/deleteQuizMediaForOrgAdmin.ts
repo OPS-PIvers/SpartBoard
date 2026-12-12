@@ -45,7 +45,11 @@ import {
 } from './quizMediaArchive';
 import { PAPER_PAGE_SCANS, paperPageStoragePath } from './paperWrittenTypes';
 import { ALLOWED_ORIGINS } from './classlinkShared';
-import { isRevokedMemberStatus, isSiteSuperAdmin } from './authz';
+import {
+  isRevokedMemberStatus,
+  isSiteSuperAdmin,
+  OPERATOR_ORG_ID,
+} from './authz';
 import './functionsInit';
 import { withQuizSessionContent } from './quizSessionContent';
 import {
@@ -668,6 +672,13 @@ export async function assertOrgMediaAdmin(
     );
   }
   if (await isSiteSuperAdmin(db, callerEmailLower)) return;
+  // Student media review is the operator district's console only for now.
+  if (orgId !== OPERATOR_ORG_ID) {
+    throw new HttpsError(
+      'permission-denied',
+      'Not authorized for this organization.'
+    );
+  }
   const memberSnap = await db
     .doc(`organizations/${orgId}/members/${callerEmailLower}`)
     .get();

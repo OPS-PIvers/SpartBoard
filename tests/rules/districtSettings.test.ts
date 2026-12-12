@@ -151,3 +151,25 @@ describe('district settings writes', () => {
     }
   });
 });
+
+describe('test classes outside the operator district', () => {
+  const TC = `organizations/${ORG_ID}/testClasses/mock-1`;
+  it("refuses another district's own admin, reads and writes", async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), TC), { name: 'Mock' })
+    );
+    const db = signedIn('a1', ADMIN_EMAIL);
+    await assertFails(getDoc(doc(db, TC)));
+    await assertFails(
+      getDocs(collection(db, `organizations/${ORG_ID}/testClasses`))
+    );
+    await assertFails(setDoc(doc(db, TC), { name: 'Mine' }));
+    await assertFails(deleteDoc(doc(db, TC)));
+  });
+
+  it('still lets a super admin read and write them', async () => {
+    const db = signedIn('s1', SUPER_EMAIL);
+    await assertSucceeds(setDoc(doc(db, TC), { name: 'Mock' }));
+    await assertSucceeds(getDoc(doc(db, TC)));
+  });
+});

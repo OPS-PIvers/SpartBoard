@@ -492,8 +492,8 @@ export const UsersView: React.FC<Props> = ({
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-[0_1px_2px_rgba(29,42,93,.06)] overflow-hidden">
         <div className="overflow-x-auto">
-          <div className="min-w-[740px]">
-            <div className="grid grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center gap-4 px-5 py-3 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          <div className="xl:min-w-[740px]">
+            <div className="grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-4 gap-y-2 xl:gap-4 xl:grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center px-5 py-3 border-b border-slate-200 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               <div>
                 <Checkbox
                   anchor={tourAttr('admin.org.user-select-all')}
@@ -506,10 +506,10 @@ export const UsersView: React.FC<Props> = ({
                 />
               </div>
               <div>Name</div>
-              <div>Role</div>
-              <div>Buildings</div>
-              <div>Status</div>
-              <div>Last active</div>
+              <div className="hidden xl:block">Role</div>
+              <div className="hidden xl:block">Buildings</div>
+              <div className="hidden xl:block">Status</div>
+              <div className="hidden xl:block">Last active</div>
               <div />
             </div>
             {filtered.map((u) => {
@@ -823,7 +823,7 @@ const BulkBuildingModal: React.FC<{
                       )
                     }
                   />
-                  <span className="flex-1 truncate">{b.name}</span>
+                  <span className="flex-1 break-words">{b.name}</span>
                   <Badge color="slate">{b.grades}</Badge>
                 </label>
               );
@@ -919,7 +919,7 @@ const UserRow: React.FC<{
 
   return (
     <div
-      className={`grid grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center gap-4 px-5 py-2 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors ${
+      className={`grid grid-cols-[32px_minmax(0,1fr)_auto] gap-x-4 gap-y-2 xl:gap-4 xl:grid-cols-[32px_2.2fr_1.3fr_1.5fr_1fr_1fr_auto] items-center px-5 py-2 border-b border-slate-100 last:border-b-0 hover:bg-slate-50 transition-colors ${
         selected ? 'bg-brand-blue-lighter/30' : ''
       } ${!inScope ? 'opacity-60' : ''}`}
     >
@@ -935,279 +935,299 @@ const UserRow: React.FC<{
       <div className="flex items-center gap-3 min-w-0">
         <Avatar name={user.name} />
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-slate-900 truncate">
+          <div className="text-sm font-semibold text-slate-900 break-words">
             {user.name}
           </div>
-          <div className="text-xs font-mono text-slate-500 truncate">
-            {user.email}
+          <div className="text-xs text-slate-500 break-words">
+            {user.email.split('@')[0]}
+            {user.email.includes('@') && (
+              <>
+                @<wbr />
+                {user.email.slice(user.email.indexOf('@') + 1)}
+              </>
+            )}
           </div>
         </div>
       </div>
 
-      {/* Role cell */}
-      <div className="relative">
-        <button
-          {...tourAttr('admin.org.user-role-cell')}
-          ref={roleTriggerRef}
-          type="button"
-          disabled={!canEditRole}
-          onClick={() => setRolePopoverOpen((o) => !o)}
-          className="inline-flex items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
-          title={
-            isSelfLocked
-              ? 'You cannot change your own role'
-              : !canEditRole
-                ? 'Domain admin only'
-                : undefined
-          }
-        >
-          {roleRecord ? (
-            <Badge color={ROLE_COLOR[roleRecord.id] ?? 'slate'}>
-              {roleRecord.name}
-            </Badge>
-          ) : (
-            <span className="text-sm text-slate-500">Unassigned</span>
-          )}
-        </button>
-        <CellPopover
-          open={rolePopoverOpen}
-          onClose={() => setRolePopoverOpen(false)}
-          anchorRef={roleTriggerRef}
-        >
-          {roles.map((r) => (
-            <PopoverOption
-              key={r.id}
-              anchor={tourFieldAttr(
-                'admin.org.user-role-option',
-                'admin',
-                r.id
-              )}
-              onClick={() => {
-                onUpdate({ role: r.id });
-                setRolePopoverOpen(false);
-              }}
-              selected={r.id === user.role}
-              label={r.name}
-              description={r.blurb}
-              icon={
-                <span
-                  className={`h-5 w-5 rounded flex items-center justify-center text-[10px] font-bold ${(() => {
-                    const c = ROLE_COLOR[r.id];
-                    return c
-                      ? ROLE_ICON_CLASSES[c]
-                      : 'bg-slate-100 text-slate-700';
-                  })()}`}
-                >
-                  {r.name[0]}
-                </span>
-              }
-            />
-          ))}
-        </CellPopover>
-      </div>
-
-      {/* Buildings cell */}
-      <div className="relative">
-        <button
-          {...tourAttr('admin.org.user-buildings-cell')}
-          ref={buildingTriggerRef}
-          type="button"
-          disabled={!canEditBuildings}
-          onClick={() => setBuildingPopoverOpen((o) => !o)}
-          className="inline-flex flex-wrap items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30 text-left"
-          title={!canEditBuildings ? 'Domain admin only' : undefined}
-        >
-          {userBuildings.length === 0 ? (
-            <span className="text-sm text-slate-400">No buildings</span>
-          ) : (
-            <>
-              {userBuildings.slice(0, 2).map((b) => (
-                <Badge key={b.id} color="indigo">
-                  {b.name}
-                </Badge>
-              ))}
-              {userBuildings.length > 2 && (
-                <span className="text-xs font-semibold text-slate-500">
-                  +{userBuildings.length - 2}
-                </span>
-              )}
-            </>
-          )}
-        </button>
-        <CellPopover
-          open={buildingPopoverOpen}
-          onClose={() => setBuildingPopoverOpen(false)}
-          anchorRef={buildingTriggerRef}
-          className="min-w-[280px]"
-        >
-          <div className="p-2">
-            <Input
-              {...tourAttr('admin.org.user-building-search')}
-              placeholder="Search buildings"
-              value={bSearch}
-              onChange={(e) => setBSearch(e.target.value)}
-            />
-          </div>
-          <div className="max-h-56 overflow-y-auto">
-            {buildings
-              .filter(
-                (b) =>
-                  !bSearch ||
-                  b.name.toLowerCase().includes(bSearch.toLowerCase())
-              )
-              .map((b) => {
-                const checked = user.buildingIds.includes(b.id);
-                return (
-                  <button
-                    {...tourFieldAttr(
-                      'admin.org.user-building-option',
-                      'admin',
-                      b.id
-                    )}
-                    key={b.id}
-                    type="button"
-                    onClick={() => {
-                      const next = checked
-                        ? user.buildingIds.filter((id) => id !== b.id)
-                        : [...user.buildingIds, b.id];
-                      onUpdate({ buildingIds: next });
-                    }}
-                    className="w-full px-3 py-2 flex items-center gap-2.5 rounded-lg hover:bg-slate-50 text-sm text-left"
+      {/* Below xl the cells stack under the name; at xl the wrapper drops out and they become columns. */}
+      <div className="col-start-2 row-start-2 flex flex-wrap items-center gap-x-4 gap-y-2 xl:contents">
+        {/* Role cell */}
+        <div className="relative">
+          <button
+            {...tourAttr('admin.org.user-role-cell')}
+            ref={roleTriggerRef}
+            type="button"
+            disabled={!canEditRole}
+            onClick={() => setRolePopoverOpen((o) => !o)}
+            className="inline-flex items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
+            title={
+              isSelfLocked
+                ? 'You cannot change your own role'
+                : !canEditRole
+                  ? 'Domain admin only'
+                  : undefined
+            }
+          >
+            {roleRecord ? (
+              <Badge color={ROLE_COLOR[roleRecord.id] ?? 'slate'}>
+                {roleRecord.name}
+              </Badge>
+            ) : (
+              <span className="text-sm text-slate-500">Unassigned</span>
+            )}
+          </button>
+          <CellPopover
+            open={rolePopoverOpen}
+            onClose={() => setRolePopoverOpen(false)}
+            anchorRef={roleTriggerRef}
+          >
+            {roles.map((r) => (
+              <PopoverOption
+                key={r.id}
+                anchor={tourFieldAttr(
+                  'admin.org.user-role-option',
+                  'admin',
+                  r.id
+                )}
+                onClick={() => {
+                  onUpdate({ role: r.id });
+                  setRolePopoverOpen(false);
+                }}
+                selected={r.id === user.role}
+                label={r.name}
+                description={r.blurb}
+                icon={
+                  <span
+                    className={`h-5 w-5 rounded flex items-center justify-center text-[10px] font-bold ${(() => {
+                      const c = ROLE_COLOR[r.id];
+                      return c
+                        ? ROLE_ICON_CLASSES[c]
+                        : 'bg-slate-100 text-slate-700';
+                    })()}`}
                   >
-                    <span
-                      className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
-                        checked
-                          ? 'bg-brand-blue-primary border-brand-blue-primary'
-                          : 'border-slate-300'
-                      }`}
+                    {r.name[0]}
+                  </span>
+                }
+              />
+            ))}
+          </CellPopover>
+        </div>
+
+        {/* Buildings cell */}
+        <div className="relative">
+          <button
+            {...tourAttr('admin.org.user-buildings-cell')}
+            ref={buildingTriggerRef}
+            type="button"
+            disabled={!canEditBuildings}
+            onClick={() => setBuildingPopoverOpen((o) => !o)}
+            className="inline-flex flex-wrap items-center gap-1 -mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30 text-left"
+            title={!canEditBuildings ? 'Domain admin only' : undefined}
+          >
+            {userBuildings.length === 0 ? (
+              <span className="text-sm text-slate-400">No buildings</span>
+            ) : (
+              <>
+                {userBuildings.slice(0, 2).map((b) => (
+                  <Badge key={b.id} color="indigo">
+                    {b.name}
+                  </Badge>
+                ))}
+                {userBuildings.length > 2 && (
+                  <span className="text-xs font-semibold text-slate-500">
+                    +{userBuildings.length - 2}
+                  </span>
+                )}
+              </>
+            )}
+          </button>
+          <CellPopover
+            open={buildingPopoverOpen}
+            onClose={() => setBuildingPopoverOpen(false)}
+            anchorRef={buildingTriggerRef}
+            className="min-w-[280px]"
+          >
+            <div className="p-2">
+              <Input
+                {...tourAttr('admin.org.user-building-search')}
+                placeholder="Search buildings"
+                value={bSearch}
+                onChange={(e) => setBSearch(e.target.value)}
+              />
+            </div>
+            <div className="max-h-56 overflow-y-auto">
+              {buildings
+                .filter(
+                  (b) =>
+                    !bSearch ||
+                    b.name.toLowerCase().includes(bSearch.toLowerCase())
+                )
+                .map((b) => {
+                  const checked = user.buildingIds.includes(b.id);
+                  return (
+                    <button
+                      {...tourFieldAttr(
+                        'admin.org.user-building-option',
+                        'admin',
+                        b.id
+                      )}
+                      key={b.id}
+                      type="button"
+                      onClick={() => {
+                        const next = checked
+                          ? user.buildingIds.filter((id) => id !== b.id)
+                          : [...user.buildingIds, b.id];
+                        onUpdate({ buildingIds: next });
+                      }}
+                      className="w-full px-3 py-2 flex items-center gap-2.5 rounded-lg hover:bg-slate-50 text-sm text-left"
                     >
-                      {checked && <Check size={12} className="text-white" />}
-                    </span>
-                    <span className="flex-1 text-slate-800">{b.name}</span>
-                    <Badge color="slate">{b.grades}</Badge>
-                  </button>
-                );
-              })}
-          </div>
-        </CellPopover>
-      </div>
+                      <span
+                        className={`h-4 w-4 rounded border flex items-center justify-center shrink-0 ${
+                          checked
+                            ? 'bg-brand-blue-primary border-brand-blue-primary'
+                            : 'border-slate-300'
+                        }`}
+                      >
+                        {checked && <Check size={12} className="text-white" />}
+                      </span>
+                      <span className="flex-1 text-slate-800">{b.name}</span>
+                      <Badge color="slate">{b.grades}</Badge>
+                    </button>
+                  );
+                })}
+            </div>
+          </CellPopover>
+        </div>
 
-      {/* Status cell — building admins CAN toggle this for in-scope members. */}
-      <div className="relative">
-        <button
-          {...tourAttr('admin.org.user-status-cell')}
-          ref={statusTriggerRef}
-          type="button"
-          disabled={!canEditStatus}
-          onClick={() => setStatusPopoverOpen((o) => !o)}
-          title={isSelfLocked ? 'You cannot change your own status' : undefined}
-          className="-mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
+        {/* Status cell — building admins CAN toggle this for in-scope members. */}
+        <div className="relative">
+          <button
+            {...tourAttr('admin.org.user-status-cell')}
+            ref={statusTriggerRef}
+            type="button"
+            disabled={!canEditStatus}
+            onClick={() => setStatusPopoverOpen((o) => !o)}
+            title={
+              isSelfLocked ? 'You cannot change your own status' : undefined
+            }
+            className="-mx-2 px-2 py-1 rounded-md hover:bg-slate-100 disabled:hover:bg-transparent disabled:cursor-not-allowed focus:outline-hidden focus-visible:ring-[3px] focus-visible:ring-brand-blue-primary/30"
+          >
+            <StatusPill status={user.status} />
+          </button>
+          <CellPopover
+            open={statusPopoverOpen}
+            onClose={() => setStatusPopoverOpen(false)}
+            anchorRef={statusTriggerRef}
+          >
+            {(['active', 'invited', 'inactive'] as UserStatus[]).map((s) => (
+              <PopoverOption
+                key={s}
+                anchor={tourFieldAttr(
+                  'admin.org.user-status-option',
+                  'admin',
+                  s
+                )}
+                onClick={() => {
+                  onUpdate({ status: s });
+                  setStatusPopoverOpen(false);
+                }}
+                selected={user.status === s}
+                label={STATUS_META[s].label}
+                description={STATUS_META[s].description}
+                icon={
+                  <span
+                    className={`h-2 w-2 rounded-full mt-1.5 ${
+                      s === 'active'
+                        ? 'bg-emerald-500'
+                        : s === 'invited'
+                          ? 'bg-amber-500'
+                          : 'bg-slate-400'
+                    }`}
+                  />
+                }
+              />
+            ))}
+          </CellPopover>
+        </div>
+
+        <div
+          className={`text-sm text-slate-500 font-mono ${user.lastActive ? '' : 'hidden xl:block'}`}
         >
-          <StatusPill status={user.status} />
-        </button>
-        <CellPopover
-          open={statusPopoverOpen}
-          onClose={() => setStatusPopoverOpen(false)}
-          anchorRef={statusTriggerRef}
-        >
-          {(['active', 'invited', 'inactive'] as UserStatus[]).map((s) => (
-            <PopoverOption
-              key={s}
-              anchor={tourFieldAttr('admin.org.user-status-option', 'admin', s)}
-              onClick={() => {
-                onUpdate({ status: s });
-                setStatusPopoverOpen(false);
-              }}
-              selected={user.status === s}
-              label={STATUS_META[s].label}
-              description={STATUS_META[s].description}
-              icon={
-                <span
-                  className={`h-2 w-2 rounded-full mt-1.5 ${
-                    s === 'active'
-                      ? 'bg-emerald-500'
-                      : s === 'invited'
-                        ? 'bg-amber-500'
-                        : 'bg-slate-400'
-                  }`}
-                />
-              }
-            />
-          ))}
-        </CellPopover>
+          <span className="xl:hidden font-sans">Last active </span>
+          {user.lastActive
+            ? new Date(user.lastActive).toLocaleDateString(undefined, {
+                month: 'short',
+                day: 'numeric',
+              })
+            : '—'}
+        </div>
       </div>
 
-      <div className="text-sm text-slate-500 font-mono">
-        {user.lastActive
-          ? new Date(user.lastActive).toLocaleDateString(undefined, {
-              month: 'short',
-              day: 'numeric',
-            })
-          : '—'}
+      <div className="col-start-3 row-start-1 xl:col-start-auto xl:row-start-auto">
+        <RowMenu
+          items={[
+            ...(onViewAs
+              ? [
+                  {
+                    label: 'View as',
+                    icon: <Eye size={14} />,
+                    onClick: onViewAs,
+                    disabled: user.status !== 'active',
+                  },
+                ]
+              : []),
+            ...(onViewAsSub
+              ? [
+                  {
+                    label: 'View as sub',
+                    icon: <GraduationCap size={14} />,
+                    onClick: onViewAsSub,
+                    disabled: user.status !== 'active',
+                  },
+                ]
+              : []),
+            {
+              label: 'Edit',
+              icon: <Edit3 size={14} />,
+              onClick: onEdit,
+              disabled: !canManage || !inScope,
+            },
+            {
+              label: 'Resend invite',
+              icon: <Mail size={14} />,
+              onClick: onResendInvite,
+              disabled: !canManage || !inScope || user.status !== 'invited',
+            },
+            {
+              label: 'Reset password',
+              icon: <KeyRound size={14} />,
+              onClick: onResetPassword,
+              disabled: !canManage || !inScope,
+            },
+            user.status === 'inactive'
+              ? {
+                  label: 'Reactivate',
+                  icon: <UserCheck size={14} />,
+                  onClick: () => onUpdate({ status: 'active' }),
+                  disabled: !canEditStatus,
+                }
+              : {
+                  label: 'Deactivate',
+                  icon: <UserMinus size={14} />,
+                  onClick: () => onUpdate({ status: 'inactive' }),
+                  disabled: !canEditStatus,
+                },
+            {
+              label: 'Delete account',
+              icon: <Trash2 size={14} />,
+              onClick: onDelete,
+              danger: true,
+              disabled: !canDelete,
+            },
+          ]}
+        />
       </div>
-
-      <RowMenu
-        items={[
-          ...(onViewAs
-            ? [
-                {
-                  label: 'View as',
-                  icon: <Eye size={14} />,
-                  onClick: onViewAs,
-                  disabled: user.status !== 'active',
-                },
-              ]
-            : []),
-          ...(onViewAsSub
-            ? [
-                {
-                  label: 'View as sub',
-                  icon: <GraduationCap size={14} />,
-                  onClick: onViewAsSub,
-                  disabled: user.status !== 'active',
-                },
-              ]
-            : []),
-          {
-            label: 'Edit',
-            icon: <Edit3 size={14} />,
-            onClick: onEdit,
-            disabled: !canManage || !inScope,
-          },
-          {
-            label: 'Resend invite',
-            icon: <Mail size={14} />,
-            onClick: onResendInvite,
-            disabled: !canManage || !inScope || user.status !== 'invited',
-          },
-          {
-            label: 'Reset password',
-            icon: <KeyRound size={14} />,
-            onClick: onResetPassword,
-            disabled: !canManage || !inScope,
-          },
-          user.status === 'inactive'
-            ? {
-                label: 'Reactivate',
-                icon: <UserCheck size={14} />,
-                onClick: () => onUpdate({ status: 'active' }),
-                disabled: !canEditStatus,
-              }
-            : {
-                label: 'Deactivate',
-                icon: <UserMinus size={14} />,
-                onClick: () => onUpdate({ status: 'inactive' }),
-                disabled: !canEditStatus,
-              },
-          {
-            label: 'Delete account',
-            icon: <Trash2 size={14} />,
-            onClick: onDelete,
-            danger: true,
-            disabled: !canDelete,
-          },
-        ]}
-      />
     </div>
   );
 };
@@ -1359,7 +1379,7 @@ const InviteModal: React.FC<{
                         );
                       }}
                     />
-                    <span className="flex-1 truncate">{b.name}</span>
+                    <span className="flex-1 break-words">{b.name}</span>
                     <Badge color="slate">{b.grades}</Badge>
                   </label>
                 );
@@ -1708,7 +1728,7 @@ const EditUserModal: React.FC<{
                         );
                       }}
                     />
-                    <span className="flex-1 truncate">{b.name}</span>
+                    <span className="flex-1 break-words">{b.name}</span>
                     <Badge color="slate">{b.grades}</Badge>
                   </label>
                 );
