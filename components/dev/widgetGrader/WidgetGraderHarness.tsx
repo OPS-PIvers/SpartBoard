@@ -38,6 +38,10 @@ const ORIGIN = 120;
 const GAP = 40;
 const QUIET_MS = 250;
 const SETTLE_TIMEOUT_MS = 4000;
+// Any spinner (a lazy chunk's Suspense fallback included) delays ready; only the classic one counts as stalled.
+const STALLED_SELECTOR =
+  ':is([data-draggable-window], [data-widget-portal]) .animate-spin.border-b-2.border-blue-600, [data-testid="settings-drawer-skeleton"]';
+const PENDING_SELECTOR = `${STALLED_SELECTOR}, :is([data-draggable-window], [data-widget-portal]) .animate-spin`;
 
 // A non-default global style for the V5 theming check.
 const ALT_GLOBAL_STYLE: GlobalStyle = {
@@ -117,16 +121,10 @@ const useSettledSignal = (expected: number): boolean => {
     let quietTimer: number | undefined;
     let cancelled = false;
     const started = performance.now();
-    const settled = (): boolean => {
+    const settled = (selector = PENDING_SELECTOR): boolean =>
       // Maximized and spotlighted windows portal to body, so look document-wide.
-      const windows = document.querySelectorAll('[data-draggable-window]');
-      return (
-        windows.length >= expected &&
-        !document.querySelector(
-          ':is([data-draggable-window], [data-widget-portal]) .animate-spin.border-b-2.border-blue-600, [data-testid="settings-drawer-skeleton"]'
-        )
-      );
-    };
+      document.querySelectorAll('[data-draggable-window]').length >= expected &&
+      !document.querySelector(selector);
     const finish = () => {
       if (cancelled) return;
       cancelled = true;
@@ -137,7 +135,7 @@ const useSettledSignal = (expected: number): boolean => {
     const check = () => {
       window.clearTimeout(quietTimer);
       if (performance.now() - started > SETTLE_TIMEOUT_MS) {
-        if (!settled())
+        if (!settled(STALLED_SELECTOR))
           status.errors.push('Grader harness: widget never settled');
         finish();
         return;
