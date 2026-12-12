@@ -84,3 +84,23 @@ describe('SubsAuthGate for another district', () => {
     expect(auth.signOut).toHaveBeenCalled();
   });
 });
+
+describe('SubsAuthGate for an unlicensed district', () => {
+  const u = auth as typeof auth & {
+    orgId?: string | null;
+    signInUnlicensed?: boolean;
+  };
+  beforeEach(() => {
+    u.user = { uid: 'sub-3', email: 'sub@unlicensed.example' };
+    u.orgId = null;
+    u.signInUnlicensed = true;
+    auth.signOut.mockClear();
+  });
+
+  it('shows the not-licensed screen and keeps the account signed in until Sign out', () => {
+    render(<SubsAuthGate>portal</SubsAuthGate>);
+    expect(screen.queryByText('portal')).toBeNull();
+    expect(screen.getByText(/doesn’t have a .* license/)).toBeTruthy();
+    expect(auth.signOut).not.toHaveBeenCalled();
+  });
+});

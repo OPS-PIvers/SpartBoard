@@ -11,7 +11,7 @@ vi.mock('@/context/useAuth', () => ({
 describe('UnlicensedScreen', () => {
   it('explains the district has no license and offers only Sign out', () => {
     render(<UnlicensedScreen />);
-    expect(screen.getByText(/doesn.t have a .* license/)).toBeInTheDocument();
+    expect(screen.getByText(/doesn’t have a .* license/)).toBeInTheDocument();
     expect(
       screen.getByText('Signed in as teacher@lakeview.example')
     ).toBeInTheDocument();
