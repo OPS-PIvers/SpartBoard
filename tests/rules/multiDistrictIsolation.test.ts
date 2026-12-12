@@ -971,13 +971,9 @@ describe('sessions carry their district', () => {
     await assertFails(wall('lakeview', 'new-4', { orgId: 'orono' }));
   });
 
-  // Session writes need staffMemberOk, which only reads Orono's members until slice B.
-  it.fails(
-    `a lakeview teacher creates a session stamped lakeview [known gap: ${OWN_DISTRICT_GAP}]`,
-    async () => {
-      await assertSucceeds(wall('lakeview', 'new-5', { orgId: 'lakeview' }));
-    }
-  );
+  it('a lakeview teacher creates a session stamped lakeview', async () => {
+    await assertSucceeds(wall('lakeview', 'new-5', { orgId: 'lakeview' }));
+  });
 
   it("a session's district never changes", async () => {
     const ref = `activity_wall_sessions/${uidOf('orono', 'teacher')}_session`;
