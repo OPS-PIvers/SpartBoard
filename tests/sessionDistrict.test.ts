@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const authMock = vi.hoisted(() => ({ currentUser: null }));
+const authMock = vi.hoisted((): { currentUser: unknown } => ({
+  currentUser: null,
+}));
 vi.mock('@/config/firebase', () => ({ auth: authMock }));
 
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
