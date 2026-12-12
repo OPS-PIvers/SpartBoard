@@ -33,7 +33,7 @@ import type { LandingTab } from './landing/types';
 const REFOCUS_RESELECT_MS = 10 * 60 * 1000;
 
 const MyAssignmentsPage: React.FC = () => {
-  const { classIds, pseudonymUid, firstName, signOut, pinLogin } =
+  const { classIds, pseudonymUid, firstName, signOut, pinLogin, orgId } =
     useStudentAuth();
 
   const [initialPath] = useState(() =>
@@ -54,6 +54,7 @@ const MyAssignmentsPage: React.FC = () => {
       classIds,
       studentUid: pseudonymUid,
       pinLogin,
+      orgId,
     });
 
   const turnIns = useStudentTurnIns(assignments, pseudonymUid);

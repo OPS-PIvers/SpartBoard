@@ -9,6 +9,7 @@
  *   /guided_learning_sessions/{sessionId}/responses/{studentUid}
  */
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   collection,
@@ -295,7 +296,7 @@ export const useGuidedLearningSessionTeacher = (
         );
         // One batch: the content rule checks the session's teacher via getAfter.
         await writeBatch(db)
-          .set(sessionRef, session)
+          .set(sessionRef, { ...session, ...(await sessionDistrictStamp()) })
           .set(
             doc(
               db,
@@ -308,7 +309,10 @@ export const useGuidedLearningSessionTeacher = (
           )
           .commit();
       } else {
-        await setDoc(sessionRef, session);
+        await setDoc(sessionRef, {
+          ...session,
+          ...(await sessionDistrictStamp()),
+        });
       }
 
       return `${window.location.origin}/guided-learning/${sessionId}`;
