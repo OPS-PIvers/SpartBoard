@@ -636,10 +636,12 @@ describe('web_tour_pictures storage', () => {
         rules
       )?.[1] ?? '';
     expect(body).toContain(
-      'allow get: if (isDistrictStaff() && viewAsReadOk()) || isAdmin();'
+      'allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();'
     );
     expect(body).toContain('allow list, delete: if isTourAuthor();');
-    expect(body).toContain('allow create: if isTourAuthor() &&');
+    expect(body).toContain(
+      'allow create: if uploadStampOk() && isTourAuthor() &&'
+    );
     expect(body).not.toContain('update');
     expect(body).toContain('request.resource.size <= 5 * 1024 * 1024');
     expect(body).toContain("contentType.matches('image/(png|jpeg|webp)')");

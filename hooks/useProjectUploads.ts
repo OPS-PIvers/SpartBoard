@@ -20,6 +20,7 @@ import {
   projectUploadStoragePath,
   validateProjectUpload,
 } from '@/components/widgets/Projects/projectUploads';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 export const RUNS_COLLECTION = 'project_runs';
 
@@ -95,6 +96,7 @@ export function useProjectUploads(
 
       await uploadBytes(ref(storage, storagePath), file, {
         contentType: file.type,
+        ...(await uploadDistrictMetadata()),
       });
 
       const record: ProjectUpload = {

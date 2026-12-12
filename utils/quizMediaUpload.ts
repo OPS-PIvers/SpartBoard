@@ -2,6 +2,7 @@ import { ref, uploadBytesResumable } from 'firebase/storage';
 import { httpsCallable } from 'firebase/functions';
 import { storage, functions } from '@/config/firebase';
 import type { ArtifactUploadState } from '@/types';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 /** Transit-buffer root; must match `storage.rules` and the archival callable. */
 export const QUIZ_MEDIA_STORAGE_ROOT = 'quiz_response_media';
@@ -96,6 +97,7 @@ const defaultDeps: QuizMediaUploadDeps = {
   uploadBlob: async (storagePath, blob, mimeType) => {
     const task = uploadBytesResumable(ref(storage, storagePath), blob, {
       contentType: mimeType,
+      ...(await uploadDistrictMetadata()),
     });
     await new Promise<void>((resolve, reject) => {
       task.on('state_changed', undefined, reject, resolve);
