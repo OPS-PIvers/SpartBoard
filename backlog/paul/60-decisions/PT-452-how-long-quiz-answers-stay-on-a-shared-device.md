@@ -1,0 +1,2 @@
+- [ ] **PT-452 🤖 How long a /quiz student's unsent answers stay on a shared device** (AB-506). A signed-in student's kept answers are now cleared when they sign out or idle out. A student who joins by code on `/quiz` never signs out, so unsent answers stay in that browser until they submit or 14 days pass. Pick one: keep them only until the tab closes (a reload still restores them, a closed tab loses them), shorten the 14 days, or leave it.
+  > Show me the trade-offs for AB-506 with one example of each, ask which I want, then do AB-506.
