@@ -1707,6 +1707,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     everResolvedOrgIdRef.current = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- a new user starts unflagged until their membership resolves
     setRoleUnconfirmed(false);
+    setUnlicensedUid(null);
     if (!user?.email) {
       setOrgId(null);
       setRoleId(null);
@@ -1830,8 +1831,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       .then(
         ({ orgId: resolvedOrgId, rosterStudent, enrollFailed, unlicensed }) => {
           if (cancelled || auth.currentUser?.uid !== startUid) return;
+          setUnlicensedUid(unlicensed ? startUid : null);
           if (unlicensed) {
-            setUnlicensedUid(startUid);
             setOrgId(null);
             setRoleId(null);
             setBuildingIds([]);
@@ -1860,6 +1861,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       )
       .catch((error) => {
         if (cancelled || auth.currentUser?.uid !== startUid) return;
+        setUnlicensedUid(null);
         // Resolver unavailable (mid-deploy / transient outage). Fall back to
         // the operator org so existing internal members keep working; external
         // users simply find no member doc there and resolve to the free tier.
