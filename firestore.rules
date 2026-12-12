@@ -97,8 +97,11 @@ service cloud.firestore {
     }
     // shorthands: on
     // Site admin as storage.rules isSiteAdmin(): a synced building_admin never reaches other teachers' student data.
+    // A stored doc of another district (its orgId) is reached only by a super admin or a hand-made /admins doc (Paul, Dec 12).
+    // Lists keep today's reach: Orono's admin queries don't filter on orgId yet (pinned queries come before go-live).
     function isSiteAdmin() {
-      return isAdmin() && siteAdminDoc(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data);
+      return isAdmin() && siteAdminIn(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data,
+        request.method == 'list' || (resource == null ? 'orono' : resource.data.get('orgId', 'orono')) == request.auth.token.get('orgId', 'orono'));
     }
     function siteAdminDoc(a) {
       return a.get('source', '') != 'organizationMembersSync' ||
@@ -1928,14 +1931,16 @@ service cloud.firestore {
     // inlined so recipients import without a second read). No list — share docs
     // are fetched only by known id, preventing enumeration.
     match /shared_rubrics/{shareId} {
-      allow get: if signedIn();
+      // A rubric link opens only in the sharer's district (Paul, Dec 12).
+      allow get: if signedIn() && myDistrictDoc(cur());
       allow create: if staffSignedIn()
                     && myOrigAuthor()
                     && newKeys().hasOnly([
                          'id', 'title', 'description', 'criteria',
                          'createdAt', 'updatedAt', 'originalAuthor', 'sharedAt',
-                         'totalPoints', 'scale'
+                         'totalPoints', 'scale', 'orgId'
                        ])
+                    && myDistrictDoc(incoming())
                     && isStr('title')
                     && isList('criteria')
                     && isStr('originalAuthor')
@@ -3529,7 +3534,7 @@ service cloud.firestore {
         allow read: if signedIn() && qrReadOk(pinUid());
         function qrReadOk(u) {
           return liveU(sessionTeacherUid(), u) ||
-          isSiteAdmin() ||
+          docSiteAdmin(sessionData()) ||
           isSubMonitor(sessionData(), u) ||
           (passesStudentClassGateList(sessionClassIds(), sessionData()) &&
            (resource == null ? responseKey == u : u == existing().studentUid));
@@ -3776,11 +3781,11 @@ service cloud.firestore {
           // The teacher can update any field but the student identity the gradebook keys on (a missing class may be filled in); another admin also can't touch the server-written archive, override and paper fields.
           (liveU(sessionTeacherUid(), u) && !changed(['studentUid']) &&
            (!changed(['classId']) || existing().get('classId', null) in [null, ''])) ||
-          (isSiteAdmin() && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
+          (docSiteAdmin(sessionData()) && !changed(['studentUid', 'artifactArchive', 'hasStuckArchive', 'resultsOverride', 'paperSeat', 'paperBatchId', 'paperWrittenBatchId', 'paperWrittenSeat', 'backTranslations', 'liveView', 'countedChoices']))
           );
         }
         allow delete: if signedIn() &&
-          (liveU(sessionTeacherUid(), pinUid()) || isSiteAdmin());
+          (liveU(sessionTeacherUid(), pinUid()) || docSiteAdmin(sessionData()));
 
         // Append-only snapshot log of overwritten answers — captures a prior
         // answers[i] before it's replaced (see submitAnswer in useQuizSession.ts),
@@ -3793,7 +3798,7 @@ service cloud.firestore {
           // Read: teacher, admin, or the owning student (class-gated like the parent response).
           allow read: if signedIn() && qhReadOk(pinUid());
           function qhReadOk(u) {
-            return isSiteAdmin() ||
+            return docSiteAdmin(sessionData()) ||
             liveU(sessionTeacherUid(), u) ||
             (u == parentStudentUid() && passesStudentClassGateList(sessionClassIds(), sessionData()));
           }
@@ -3812,7 +3817,7 @@ service cloud.firestore {
             incoming().snapshotAt == request.time;
           // Immutable from clients. Teachers/admins may clean up.
           allow delete: if signedIn() &&
-            (liveU(sessionTeacherUid(), pinUid()) || isSiteAdmin());
+            (liveU(sessionTeacherUid(), pinUid()) || docSiteAdmin(sessionData()));
         }
 
         // Live view: the question a watched student is showing. The owning student writes
@@ -3840,10 +3845,10 @@ service cloud.firestore {
         match /attempts/{attemptId} {
           allow read: if signedIn() && qaReadOk(pinUid());
           function qaReadOk(u) {
-            return liveU(sessionTeacherUid(), u) || isSiteAdmin() ||
+            return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
             isSubMonitor(sessionData(), u);
           }
-          allow update: if signedIn() && (liveU(sessionTeacherUid(), pinUid()) || isSiteAdmin()) &&
+          allow update: if signedIn() && (liveU(sessionTeacherUid(), pinUid()) || docSiteAdmin(sessionData())) &&
             existing().get('closed', false) == true &&
             incoming().diff(existing()).affectedKeys().hasOnly(['grading']) &&
             isMap('grading');
@@ -3855,7 +3860,7 @@ service cloud.firestore {
       match /live/{docId} {
         allow read: if signedIn() && qlReadOk(pinUid());
         function qlReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || isSiteAdmin() ||
+          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
           isSubMonitor(sessionData(), u) ||
           dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u;
         }
@@ -3866,7 +3871,7 @@ service cloud.firestore {
       match /attemptScores/{responseKey} {
         allow read: if signedIn() && qsScoreReadOk(pinUid());
         function qsScoreReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || isSiteAdmin() ||
+          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
           isSubMonitor(sessionData(), u);
         }
       }
@@ -3904,14 +3909,14 @@ service cloud.firestore {
           return dbGet('quiz_sessions', sessionId).data.teacherUid;
         }
         allow read: if signedIn() && (
-          liveU(sessionTeacherUidArch(), pinUid()) || isSiteAdmin()
+          liveU(sessionTeacherUidArch(), pinUid()) || docSiteAdmin(dbGet('quiz_sessions', sessionId).data)
         );
         // Teacher or admin can archive (symmetric with the parent delete rule,
         // else an admin's archive+delete batch rolls back). archivedBy ==
         // auth.uid (no proxy writes); archiveReason constrained to a small set.
         allow create: if signedIn() && qarCreateOk(pinUid());
         function qarCreateOk(u) {
-          return (liveU(sessionTeacherUidArch(), u) || isSiteAdmin()) &&
+          return (liveU(sessionTeacherUidArch(), u) || docSiteAdmin(dbGet('quiz_sessions', sessionId).data)) &&
           incoming().archivedBy == u &&
           isNumber('archivedAt') &&
           incoming().get('archiveReason', '') in
@@ -3919,7 +3924,7 @@ service cloud.firestore {
         }
         // Archive is otherwise immutable from the client. Future
         // cleanup (delete after N days) will run via admin SDK only.
-        allow update, delete: if isSiteAdmin();
+        allow update, delete: if docSiteAdmin(dbGet('quiz_sessions', sessionId).data);
       }
 
       // View tracking for view-only Share links — each pageview appends an
@@ -4351,7 +4356,7 @@ service cloud.firestore {
       }
       // Student tokens are non-anonymous, so they never count as the owner.
       function vaOwner(s, u) {
-        return signedIn() && ((liveU(s.teacherUid, u) && !isStudentRoleUser()) || isSiteAdmin());
+        return signedIn() && ((liveU(s.teacherUid, u) && !isStudentRoleUser()) || docSiteAdmin(s));
       }
       // `get` stays permissive (see quiz_sessions); `list` is scoped so a signed-in
       // caller can't enumerate every teacher's sessions.
@@ -4665,7 +4670,7 @@ service cloud.firestore {
         // summaryHidden (immutable) keeps the summary teacher-only; the student
         // reads their receipt below instead.
         allow read: if signedIn() && (
-          isSiteAdmin() || maSubReadOk(authUid())
+          docSiteAdmin(maSessionData()) || maSubReadOk(authUid())
         );
         function maSubReadOk(u) {
           return maOwner(u) ||
@@ -4712,14 +4717,14 @@ service cloud.firestore {
         // Only the owning teacher or an admin may delete submissions —
         // used when a teacher wipes an assignment.
         allow delete: if signedIn() && (
-          isSiteAdmin() ||
+          docSiteAdmin(maSessionData()) ||
           maOwner(authUid())
         );
 
         // v2 attempt history, written only by submitMiniAppResultV1.
         match /attempts/{attemptId} {
           allow read, delete: if signedIn() && (
-            isSiteAdmin() ||
+            docSiteAdmin(maSessionData()) ||
             maOwner(authUid())
           );
         }
@@ -4773,7 +4778,7 @@ service cloud.firestore {
       function aiUseOk(u) {
         return signedIn() && (
         (usageId >= u + '_' && usageId < u + '_' + '\uf8ff') ||
-        isAdmin()
+        docAdmin(cur())
       );
       }
       // No client write — quota increments are performed server-side via Admin SDK only.
@@ -4820,7 +4825,7 @@ service cloud.firestore {
         return passesStudentClassGateList(glSession().get('classIds', []), glSession());
       }
       function glIsTeacher(u) {
-        return isSiteAdmin() || (liveU(glSession().teacherUid, u) && !isStudentRoleUser());
+        return docSiteAdmin(glSession()) || (liveU(glSession().teacherUid, u) && !isStudentRoleUser());
       }
       // GL stores assignment mode under `assignmentMode` (its `mode` is
       // play-mode: structured/guided/explore); other widgets use `mode`.
@@ -5247,7 +5252,7 @@ service cloud.firestore {
                    : ((d.get('type', 'text') in ['text', 'word', 'link'] &&
                        !d.keys().hasAny(['storagePath', 'fileName', 'mimeType', 'sizeBytes']) &&
                        awBoardMemberOk(true, u)) ||
-                      (isSiteAdmin() && awStoragePathOk() && awUploadPathOk())));
+                      (docSiteAdmin(awSession()) && awStoragePathOk() && awUploadPathOk())));
         }
         // Teacher/admins read+delete submissions, EXCEPT a published view-only gallery
         // (publiclyShared) is readable by any authed caller. Delete stays teacher/admin-only.
@@ -5259,7 +5264,7 @@ service cloud.firestore {
         // audience reads approved posts while the teacher keeps the wall visible.
         allow read: if signedIn() && awPostReadOk(authUid());
         function awPostReadOk(u) {
-          return (sessionId.matches(u + '_.*') ? notDeactivated() : isSiteAdmin()) ||
+          return (sessionId.matches(u + '_.*') ? notDeactivated() : docSiteAdmin(awSession())) ||
                  (awSession().get('publiclyShared', false) == true &&
                   (!awIsPadletSession() ||
                    existing().status == 'approved')) ||
@@ -5271,7 +5276,7 @@ service cloud.firestore {
                  (existing().status == 'approved' && awBoardMemberOk(false, u));
         }
         allow delete: if signedIn() &&
-                            (sessionId.matches(authUid() + '_.*') ? notDeactivated() : isSiteAdmin());
+                            (sessionId.matches(authUid() + '_.*') ? notDeactivated() : docSiteAdmin(awSession()));
         // Students may retract their own post while the wall is open and the
         // teacher enabled deletion (Padlet-lite sessions only).
         allow delete: if signedIn() &&
@@ -5286,7 +5291,7 @@ service cloud.firestore {
         // doc AFTER merge - untouched existing fields (e.g. driveFileId) stay present and
         // must pass the whitelist too. See create's comment for why an extra field matters.
         allow update: if signedIn() &&
-                            (sessionId.matches(authUid() + '_.*') ? notDeactivated() : isSiteAdmin()) &&
+                            (sessionId.matches(authUid() + '_.*') ? notDeactivated() : docSiteAdmin(awSession())) &&
                             incoming().keys().hasOnly([
                               'id', 'activityId', 'content', 'submittedAt', 'status',
                               'participantLabel', 'storagePath', 'archiveStatus',

@@ -15,3 +15,12 @@ export async function sessionDistrictStamp(): Promise<{ orgId?: string }> {
     return {};
   }
 }
+
+/** Upload metadata outside Orono: the district goes in customMetadata.orgId (storage.rules uploadStampOk); Orono uploads stay as they were. */
+export async function uploadDistrictMetadata(
+  extra?: Record<string, string>
+): Promise<{ customMetadata?: Record<string, string> }> {
+  const { orgId } = await sessionDistrictStamp();
+  if (orgId) return { customMetadata: { ...extra, orgId } };
+  return extra ? { customMetadata: extra } : {};
+}

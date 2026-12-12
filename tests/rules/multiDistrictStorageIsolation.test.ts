@@ -78,8 +78,21 @@ function tokenFor(d: District, r: Role): TokenOptions {
   };
 }
 
+// Each handle remembers its district, so an upload carries the orgId metadata that district's writers stamp.
+const uploaderDistrict = new WeakMap<FirebaseStorage, District>();
+const tagged = (st: FirebaseStorage, d: District): FirebaseStorage => {
+  uploaderDistrict.set(st, d);
+  return st;
+};
+/** The custom metadata a writer in `d` stamps: none in Orono. */
+const stampOf = (d: District | undefined) =>
+  d && d !== 'orono' ? { customMetadata: { orgId: d } } : {};
+
 const as = (d: District, r: Role): FirebaseStorage =>
-  testEnv.authenticatedContext(uidOf(d, r), tokenFor(d, r)).storage();
+  tagged(
+    testEnv.authenticatedContext(uidOf(d, r), tokenFor(d, r)).storage(),
+    d
+  );
 
 const asSuperAdmin = (): FirebaseStorage =>
   testEnv
@@ -97,7 +110,8 @@ const asViewAs = (
   d: District,
   ro = true,
   sid = `mdis-view-${d}`
-): FirebaseStorage =>
+): FirebaseStorage => tagged(viewAsStorage(d, ro, sid), d);
+const viewAsStorage = (d: District, ro: boolean, sid: string) =>
   testEnv
     .authenticatedContext(uidOf(d, 'teacher'), {
       ...tokenFor(d, 'teacher'),
@@ -325,6 +339,7 @@ afterAll(async () => {
 async function seedObject(path: string): Promise<void> {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await uploadBytes(ref(ctx.storage(), path), new Uint8Array(16), {
+      ...stampOf(path.includes('lakeview') ? 'lakeview' : 'orono'),
       contentType: path.endsWith('.pdf')
         ? 'application/pdf'
         : path.endsWith('.webm')
@@ -342,64 +357,8 @@ async function reseedObjects(): Promise<void> {
   );
 }
 
-const SITE_ADMIN_GAP =
-  'slice B: an Orono domain_admin mirrored into /admins passes isAdmin()/isSiteAdmin() in storage.rules on every district';
-const OWN_DISTRICT_GAP =
-  'slice B: storage.rules isDistrictStaff() only knows @orono, so another district’s teachers cannot upload their own files';
-
-const STAFF_GAP =
-  'slice B: storage.rules isDistrictStaff() admits any Orono staff to files with no district';
-const BUILDING_ADMIN_GAP =
-  'slice B: an Orono building_admin mirrored into /admins passes isAdmin() (not isSiteAdmin()) on every district';
-const LIBRARY_GAP =
-  'decision: district library pictures open to any signed-in account, from any district';
-
-/** Cases whose result is wrong today (a leak allowed, or a district refused its own files); each runs as it.fails until its line is deleted. */
-const KNOWN_GAPS: Record<string, string> = {
-  'lakeview teacher reads its own web tour picture': OWN_DISTRICT_GAP,
-  'lakeview teacher cannot read orono district library picture': LIBRARY_GAP,
-  'lakeview admin cannot read orono district library picture': LIBRARY_GAP,
-  'lakeview building cannot read orono district library picture': LIBRARY_GAP,
-  'lakeview student cannot read orono district library picture': LIBRARY_GAP,
-  'orono admin cannot read lakeview teacher screenshots': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview teacher screenshots': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview teacher stickers': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview teacher stickers': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview teacher display_images': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview teacher display_images': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview teacher notebooks': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview teacher notebooks': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview teacher pdfs': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview teacher pdfs': SITE_ADMIN_GAP,
-  'orono teacher cannot read lakeview web tour picture': STAFF_GAP,
-  'orono admin cannot read lakeview web tour picture': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview web tour picture': SITE_ADMIN_GAP,
-  'orono building cannot read lakeview web tour picture': BUILDING_ADMIN_GAP,
-  'orono building cannot delete lakeview web tour picture': BUILDING_ADMIN_GAP,
-  'orono teacher cannot read lakeview district library picture': LIBRARY_GAP,
-  'orono admin cannot read lakeview district library picture': LIBRARY_GAP,
-  'orono admin cannot delete lakeview district library picture': LIBRARY_GAP,
-  'orono building cannot read lakeview district library picture': LIBRARY_GAP,
-  'orono student cannot read lakeview district library picture': LIBRARY_GAP,
-  'orono building cannot read lakeview hotspot image': BUILDING_ADMIN_GAP,
-  'a View as tab on the orono teacher cannot read lakeview web tour picture':
-    STAFF_GAP,
-  'a View as tab on the orono teacher cannot read lakeview district library picture':
-    LIBRARY_GAP,
-  'a View as tab on the lakeview teacher cannot read orono district library picture':
-    LIBRARY_GAP,
-  'orono admin cannot read lakeview quiz response recording': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview quiz response recording': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview Activity Wall photo': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview Activity Wall post media': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview Activity Wall post media': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview project upload': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview project upload': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview teacher background': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview teacher background': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview hotspot image': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview hotspot image': SITE_ADMIN_GAP,
-};
+/** Cases whose result is wrong today (a leak allowed, or a district refused its own files); each runs as it.fails until its line is deleted. None are open. */
+const KNOWN_GAPS: Record<string, string> = {};
 
 function denies(name: string, fn: () => Promise<unknown>): void {
   const gap = KNOWN_GAPS[name];
@@ -417,7 +376,10 @@ async function tryDelete(st: FirebaseStorage, path: string): Promise<void> {
 }
 
 const upload = (st: FirebaseStorage, path: string, contentType: string) =>
-  uploadBytes(ref(st, path), new Uint8Array(16), { contentType });
+  uploadBytes(ref(st, path), new Uint8Array(16), {
+    contentType,
+    ...stampOf(uploaderDistrict.get(st)),
+  });
 
 describe('stored files are readable by their own district', () => {
   for (const d of DISTRICTS) {

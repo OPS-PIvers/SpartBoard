@@ -14,7 +14,25 @@ service firebase.storage {
              request.auth.token.get('email_verified', false) == true &&
              request.auth.token.get('viewAs', null) == null &&
              liveToken() &&
-             firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email.lower()));
+             firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email.lower())) &&
+             (fileInMyDistrict() ||
+              globalAdminRecord(firestore.get(/databases/(default)/documents/admins/$(request.auth.token.email.lower())).data));
+    }
+    // A file's district is its orgId metadata (none = Orono); the caller's is the orgId claim (none = Orono).
+    function fileOrg(f) {
+      return f == null || f.metadata == null ? 'orono' : f.metadata.get('orgId', 'orono');
+    }
+    function fileInMyDistrict() {
+      return fileOrg(resource != null ? resource : request.resource) == request.auth.token.get('orgId', 'orono');
+    }
+    // Only a super admin or a hand-made /admins doc reaches another district's files (Paul, Dec 12).
+    function globalAdminRecord(adminDoc) {
+      return adminDoc.get('source', '') != 'organizationMembersSync' ||
+             (adminDoc.get('orgId', '') == 'orono' && adminDoc.get('roleId', '') == 'super_admin');
+    }
+    // An upload outside Orono carries its uploader's district, so other districts' admins never reach it.
+    function uploadStampOk() {
+      return fileOrg(request.resource) == request.auth.token.get('orgId', 'orono');
     }
 
     // Site-wide admin: a hand-made /admins doc, or one organizationMembersSync mirrored from an orono super/domain admin.
@@ -120,6 +138,7 @@ service firebase.storage {
     function userFileUpload(userId, maxBytes, typePattern) {
       return request.auth != null &&
              ((request.auth.uid == userId && liveToken() && ownDistrictStaff()) || isSiteAdmin()) &&
+             uploadStampOk() &&
              viewAsWriteOk() &&
              !(request.resource.contentType is string &&
                request.resource.contentType.lower().matches('(text/html|application/xhtml[+]xml|.*javascript.*)(;.*)?')) &&
@@ -230,7 +249,8 @@ service firebase.storage {
     // District library pictures (QUIZ_MCA_PRACTICE.md M31): site admins upload, one folder per item version;
     // quizzes load them by download URL, so students in a session see them without a staff account.
     match /district_library/{itemId}/{allPaths=**} {
-      allow get: if request.auth != null;
+      // Each district's pictures load only in that district (Paul, Dec 12); quizzes keep loading them by download URL.
+      allow get: if request.auth != null && (fileInMyDistrict() || isSiteAdmin());
       allow list: if isSiteAdmin();
       allow create, update: if isSiteAdmin() &&
         request.resource.size <= 10 * 1024 * 1024 &&
@@ -332,7 +352,7 @@ service firebase.storage {
       // No per-student object cap here:
       // the Firestore submission cap is the enforcement point and the 7-day
       // sweeper reclaims orphaned objects.
-      allow create: if request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
+      allow create: if uploadStampOk() && request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
         (submissionId == request.auth.uid ||
          submissionId.matches('^' + request.auth.uid + '__.*')) &&
         firestore.exists(
@@ -394,7 +414,7 @@ service firebase.storage {
         );
       // Create only (no update): the caller must own the response doc at this key.
       // Audio takes, plus a whiteboard take's PNG picture and JSON drawing log.
-      allow create: if request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
+      allow create: if uploadStampOk() && request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
         (
           (request.resource.contentType.matches('audio/.*') &&
             request.resource.size < 5 * 1024 * 1024) ||
@@ -553,7 +573,7 @@ service firebase.storage {
           /databases/(default)/documents/project_runs/$(runId)/groups/$(groupId)
         ).data.get('submittedAt', 0) == 0;
       }
-      allow create: if noViewAs() && request.resource.size < 25 * 1024 * 1024 &&
+      allow create: if uploadStampOk() && noViewAs() && request.resource.size < 25 * 1024 * 1024 &&
         pjAllowedType() &&
         (pjIsRunTeacher() || (pjIsGroupMember() && pjRunAccepting() && pjGroupOpen()));
       // A closed run freezes what each group handed in; only the teacher or a site admin deletes then.
@@ -561,12 +581,12 @@ service firebase.storage {
         (pjIsRunTeacher() || isSiteAdmin() || (pjIsGroupMember() && pjRunAccepting() && pjGroupOpen()));
     }
 
-    // Web tour step pictures (CHROME_EXTENSION.md T6): district staff and admins get through the SDK; admins and tour authors list and write.
+    // Web tour step pictures (CHROME_EXTENSION.md T6): staff of the picture's district and admins get through the SDK; admins and tour authors list and write.
     match /web_tour_pictures/{setId}/{fileName} {
-      allow get: if (isDistrictStaff() && viewAsReadOk()) || isAdmin();
+      allow get: if (fileInMyDistrict() && ownDistrictStaff() && viewAsReadOk()) || isAdmin();
       allow list, delete: if isTourAuthor();
       // Create only: a live tour's picture is never replaced in place, so changes go through publish.
-      allow create: if isTourAuthor() &&
+      allow create: if uploadStampOk() && isTourAuthor() &&
         request.resource.size <= 5 * 1024 * 1024 &&
         request.resource.contentType is string &&
         request.resource.contentType.matches('image/(png|jpeg|webp)');

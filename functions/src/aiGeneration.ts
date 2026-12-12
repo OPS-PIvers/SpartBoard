@@ -498,7 +498,7 @@ export interface AiUsageCharge {
 /** Non-admin gate for a dedicated AI function: `gemini-functions`, then the widget's own doc, then both daily caps. */
 async function enforceAiFeatureAccess(
   db: admin.firestore.Firestore,
-  token: { email?: string; email_verified?: boolean },
+  token: { email?: string; email_verified?: boolean; orgId?: unknown },
   uid: string,
   featureId: string,
   missingDocAllowed: boolean,
@@ -568,6 +568,7 @@ async function enforceAiFeatureAccess(
   // W7: classify before the transaction (collectionGroup reads can't run inside it).
   const isExternal = await isExternalCaller(db, token);
   const email = token.email ?? null;
+  const district = usageDistrict(token);
   const today = new Date().toISOString().split('T')[0];
   const overallRef = db.collection('ai_usage').doc(`${uid}_${today}`);
   const specificRef = db
@@ -615,18 +616,18 @@ async function enforceAiFeatureAccess(
       const lastUsed = admin.firestore.FieldValue.serverTimestamp();
       transaction.set(
         overallRef,
-        { count: overallUsage + 1, email, lastUsed },
+        { count: overallUsage + 1, email, lastUsed, ...district },
         { merge: true }
       );
       transaction.set(
         specificRef,
-        { count: specificUsage + 1, email, lastUsed },
+        { count: specificUsage + 1, email, lastUsed, ...district },
         { merge: true }
       );
       if (extraRef) {
         transaction.set(
           extraRef,
-          { count: extraUsage + 1, email, lastUsed },
+          { count: extraUsage + 1, email, lastUsed, ...district },
           { merge: true }
         );
       }
@@ -642,10 +643,16 @@ async function enforceAiFeatureAccess(
   };
 }
 
+/** A usage counter outside Orono carries the caller's district, so only that district's admins (and super admins) read it. */
+export function usageDistrict(token: { orgId?: unknown }): { orgId?: string } {
+  const o = token.orgId;
+  return typeof o === 'string' && o !== '' && o !== 'orono' ? { orgId: o } : {};
+}
+
 /** Counts an admin's AI call with no limit checks, so admin use still shows in analytics; never throws. */
 async function recordAiUsage(
   db: admin.firestore.Firestore,
-  token: { email?: string },
+  token: { email?: string; orgId?: unknown },
   uid: string,
   featureId: string,
   extraKey?: string
@@ -665,7 +672,12 @@ async function recordAiUsage(
         const count = (snap.data()?.count as number) || 0;
         transaction.set(
           refs[i],
-          { count: count + 1, email: token.email ?? null, lastUsed },
+          {
+            count: count + 1,
+            email: token.email ?? null,
+            lastUsed,
+            ...usageDistrict(token),
+          },
           { merge: true }
         );
       });
