@@ -1,4 +1,5 @@
 import { scoresShown } from '@/utils/assignedStatus';
+import { bringBackEndedRun } from '@/utils/bringBackEndedRun';
 import {
   pickedClassSizes,
   pickedStudents,
@@ -811,18 +812,10 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const endScheduling = useCallback(() => setScheduling(null), []);
   const ended = a.status === 'inactive';
   // An ended run comes back with every class still closed, so only the scheduled students get in.
-  const bringBack = useCallback(async () => {
-    if (!ended) return;
-    const end = () => lifecycle.deactivateAssignment(a.id);
-    await lifecycle.reopenAssignment(a.id);
-    try {
-      await lifecycle.resumeAssignment(a.id);
-    } catch (err) {
-      await end().catch((e: unknown) => logError('QuizAssignedTab.reEnd', e));
-      throw err;
-    }
-    return end;
-  }, [ended, lifecycle, a.id]);
+  const bringBack = useCallback(
+    () => (ended ? bringBackEndedRun(a, lifecycle) : Promise.resolve()),
+    [ended, lifecycle, a]
+  );
   const schedulingClass =
     scheduling?.key != null
       ? status.classes.find((c) => c.key === scheduling.key)

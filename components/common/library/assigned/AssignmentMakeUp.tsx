@@ -151,7 +151,9 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
       }}
       onCancel={() => {
         if (prior === null) return onDone(false);
-        void Promise.resolve(undoAfter.current?.())
+        const undo = undoAfter.current;
+        undoAfter.current = null;
+        void Promise.resolve(undo?.())
           .catch((err: unknown) => logError('AssignmentMakeUp.undoAfter', err))
           .then(() => restorePasses(docs, prior))
           .catch((err: unknown) => logError('AssignmentMakeUp.unschedule', err))

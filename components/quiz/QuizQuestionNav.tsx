@@ -71,8 +71,10 @@ export const QuizQuestionNav: React.FC<{
       onClick: () => onJump(row.index),
     }));
   // The menu hides itself with no items, so a closed one holds a stand-in.
+  const openItems = menuOpen ? rowItems() : [];
+  if (menuOpen && openItems.length === 0) setMenuOpen(false);
   const items: OverflowMenuItem[] = menuOpen
-    ? rowItems()
+    ? openItems
     : [{ id: 'closed', label: '', onClick: () => undefined }];
   const positionLabel = t(
     'quizStudent.nav.questionOf',
