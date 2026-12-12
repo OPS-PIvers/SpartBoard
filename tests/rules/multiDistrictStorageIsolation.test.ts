@@ -33,11 +33,12 @@ const DOMAIN: Record<District, string> = {
 };
 const other = (d: District): District => (d === 'orono' ? 'lakeview' : 'orono');
 
-type Role = 'teacher' | 'admin' | 'student';
-const ROLES: readonly Role[] = ['teacher', 'admin', 'student'];
+type Role = 'teacher' | 'admin' | 'building' | 'student';
+// `building` is a building_admin: organizationMembersSync mirrors Orono's into /admins as a non-site admin.
+const ROLES: readonly Role[] = ['teacher', 'admin', 'building', 'student'];
 // Ids carry an `mdis-` prefix so they never meet another suite's docs in this shared project.
 const uidOf = (d: District, r: Role) => `mdis-${d}-${r}`;
-const emailOf = (d: District, r: 'teacher' | 'admin') =>
+const emailOf = (d: District, r: Exclude<Role, 'student'>) =>
   `mdis.${r}@${DOMAIN[d]}`;
 const SUPER_ADMIN_EMAIL = 'mdis.super@orono.k12.mn.us';
 const CLASS_ID = 'mdis-class-101';
@@ -92,14 +93,18 @@ const asSuperAdmin = (): FirebaseStorage =>
     .storage();
 
 /** A super admin's View as tab on district `d`'s teacher (read-only unless `ro` is false). */
-const asViewAs = (d: District, ro = true): FirebaseStorage =>
+const asViewAs = (
+  d: District,
+  ro = true,
+  sid = `mdis-view-${d}`
+): FirebaseStorage =>
   testEnv
     .authenticatedContext(uidOf(d, 'teacher'), {
       ...tokenFor(d, 'teacher'),
       firebase: { sign_in_provider: 'custom' },
       viewAs: {
         by: SUPER_ADMIN_EMAIL,
-        sid: `mdis-view-${d}`,
+        sid,
         ro,
         adminTarget: false,
         exp: Date.now() + 30 * 60 * 1000,
@@ -112,6 +117,7 @@ const studentOf = (d: District) => uidOf(d, 'student');
 const quizSession = (d: District) => `mdis-${d}-quiz`;
 const wallSession = (d: District) => `${teacherOf(d)}_wall`;
 const projectRun = (d: District) => `${teacherOf(d)}_project`;
+const plcOf = (d: District) => `mdis-${d}-plc`;
 
 /** Stored objects one district owns, and which of its own roles may read each. */
 interface OwnedObject {
@@ -153,6 +159,34 @@ const OWNED_OBJECTS: OwnedObject[] = [
     path: (d) => `paper_written_crops/${teacherOf(d)}/scan-1/1/q1.webp`,
     reader: 'none',
   },
+  ...['screenshots', 'stickers', 'display_images', 'notebooks', 'pdfs'].map(
+    (folder): OwnedObject => ({
+      label: `teacher ${folder}`,
+      path: (d) =>
+        `users/${teacherOf(d)}/${folder}/file.${folder === 'pdfs' ? 'pdf' : 'png'}`,
+      reader: 'teacher',
+    })
+  ),
+  {
+    label: 'PLC meeting recording',
+    path: (d) => `plc_meeting_audio/${plcOf(d)}/rec-1/0/0.webm`,
+    reader: 'teacher',
+  },
+  {
+    label: 'PLC norming clip',
+    path: (d) => `plc_norming_media/${plcOf(d)}/clip.webm`,
+    reader: 'teacher',
+  },
+  {
+    label: 'web tour picture',
+    path: (d) => `web_tour_pictures/mdis-${d}-tour/step.png`,
+    reader: 'teacher',
+  },
+  {
+    label: 'district library picture',
+    path: (d) => `district_library/mdis-${d}-item/q1.png`,
+    reader: 'teacher',
+  },
   {
     label: 'teacher background',
     path: (d) => `users/${teacherOf(d)}/backgrounds/bg.png`,
@@ -183,6 +217,23 @@ function firestoreFixtures(
       orgId: d,
       roleId: 'domain_admin',
       status: 'active',
+    },
+    [`organizations/${d}/members/${emailOf(d, 'building')}`]: {
+      email: emailOf(d, 'building'),
+      orgId: d,
+      roleId: 'building_admin',
+      status: 'active',
+    },
+    [`plcs/${plcOf(d)}`]: {
+      orgId: d,
+      memberUids: [teacher],
+      members: { [teacher]: { role: 'editor' } },
+    },
+    [`plcs/${plcOf(d)}/recordings/rec-1`]: { recorderUid: teacher },
+    [`view_as_sessions/mdis-view-ended-${d}`]: {
+      by: SUPER_ADMIN_EMAIL,
+      targetUid: teacher,
+      endedAt: Date.now(),
     },
     [`quiz_sessions/${quizSession(d)}`]: {
       teacherUid: teacher,
@@ -247,6 +298,11 @@ beforeAll(async () => {
         orgId: 'orono',
         roleId: 'domain_admin',
       }),
+      setDoc(doc(db, `admins/${emailOf('orono', 'building')}`), {
+        source: 'organizationMembersSync',
+        orgId: 'orono',
+        roleId: 'building_admin',
+      }),
       setDoc(doc(db, `admins/${SUPER_ADMIN_EMAIL}`), {
         email: SUPER_ADMIN_EMAIL,
       }),
@@ -291,8 +347,49 @@ const SITE_ADMIN_GAP =
 const OWN_DISTRICT_GAP =
   'slice B: storage.rules isDistrictStaff() only knows @orono, so another district’s teachers cannot upload their own files';
 
-/** Cases the rules still allow; each runs as it.fails until its line is deleted. */
+const STAFF_GAP =
+  'slice B: storage.rules isDistrictStaff() admits any Orono staff to files with no district';
+const BUILDING_ADMIN_GAP =
+  'slice B: an Orono building_admin mirrored into /admins passes isAdmin() (not isSiteAdmin()) on every district';
+const LIBRARY_GAP =
+  'decision: district library pictures open to any signed-in account, from any district';
+
+/** Cases whose result is wrong today (a leak allowed, or a district refused its own files); each runs as it.fails until its line is deleted. */
 const KNOWN_GAPS: Record<string, string> = {
+  'lakeview teacher reads its own web tour picture': OWN_DISTRICT_GAP,
+  'lakeview teacher cannot read orono district library picture': LIBRARY_GAP,
+  'lakeview admin cannot read orono district library picture': LIBRARY_GAP,
+  'lakeview building cannot read orono district library picture': LIBRARY_GAP,
+  'lakeview student cannot read orono district library picture': LIBRARY_GAP,
+  'orono admin cannot read lakeview teacher screenshots': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview teacher screenshots': SITE_ADMIN_GAP,
+  'orono admin cannot read lakeview teacher stickers': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview teacher stickers': SITE_ADMIN_GAP,
+  'orono admin cannot read lakeview teacher display_images': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview teacher display_images': SITE_ADMIN_GAP,
+  'orono admin cannot read lakeview teacher notebooks': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview teacher notebooks': SITE_ADMIN_GAP,
+  'orono admin cannot read lakeview teacher pdfs': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview teacher pdfs': SITE_ADMIN_GAP,
+  'orono teacher cannot read lakeview web tour picture': STAFF_GAP,
+  'orono admin cannot read lakeview web tour picture': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview web tour picture': SITE_ADMIN_GAP,
+  'orono building cannot read lakeview web tour picture': BUILDING_ADMIN_GAP,
+  'orono building cannot delete lakeview web tour picture': BUILDING_ADMIN_GAP,
+  'orono teacher cannot read lakeview district library picture': LIBRARY_GAP,
+  'orono admin cannot read lakeview district library picture': LIBRARY_GAP,
+  'orono admin cannot delete lakeview district library picture': LIBRARY_GAP,
+  'orono building cannot read lakeview district library picture': LIBRARY_GAP,
+  'orono student cannot read lakeview district library picture': LIBRARY_GAP,
+  'orono building cannot read lakeview hotspot image': BUILDING_ADMIN_GAP,
+  'a View as tab on the orono teacher cannot read lakeview web tour picture':
+    STAFF_GAP,
+  'a View as tab on the orono teacher cannot read lakeview district library picture':
+    LIBRARY_GAP,
+  'a View as tab on the lakeview teacher cannot read orono district library picture':
+    LIBRARY_GAP,
+  'an unlocked View as tab on the lakeview teacher uploads to that teacher’s folder':
+    OWN_DISTRICT_GAP,
   'lakeview teacher uploads its own background': OWN_DISTRICT_GAP,
   'lakeview teacher uploads its own paper scan page': OWN_DISTRICT_GAP,
   'orono admin cannot read lakeview quiz response recording': SITE_ADMIN_GAP,
@@ -330,7 +427,7 @@ describe('stored files are readable by their own district', () => {
   for (const d of DISTRICTS) {
     for (const item of OWNED_OBJECTS) {
       if (item.reader === 'none') continue;
-      it(`${d} ${item.reader} reads its own ${item.label}`, async () => {
+      denies(`${d} ${item.reader} reads its own ${item.label}`, async () => {
         await assertSucceeds(
           getBytes(ref(as(d, item.reader as Role), item.path(d)))
         );
@@ -392,6 +489,18 @@ describe('no district reads, deletes or plants another district’s files', () =
         }
       );
       denies(
+        `${attacker} ${role} cannot add audio to a ${victim} PLC recording`,
+        async () => {
+          await assertFails(
+            upload(
+              as(attacker, role),
+              `plc_meeting_audio/${plcOf(victim)}/rec-1/1/1.webm`,
+              'audio/webm'
+            )
+          );
+        }
+      );
+      denies(
         `${attacker} ${role} cannot add a file to a ${victim} project group`,
         async () => {
           await assertFails(
@@ -436,11 +545,11 @@ describe('View as stays inside the viewed teacher’s district', () => {
       );
     }
     denies(
-      `a read-only View as tab on the ${d} teacher cannot upload`,
+      `an unlocked View as tab on the ${d} teacher uploads to that teacher’s folder`,
       async () => {
-        await assertFails(
+        await assertSucceeds(
           upload(
-            asViewAs(d),
+            asViewAs(d, false),
             `users/${teacherOf(d)}/backgrounds/viewas-${d}.png`,
             'image/png'
           )
@@ -460,6 +569,27 @@ describe('View as stays inside the viewed teacher’s district', () => {
       }
     );
   }
+});
+
+describe('View as write locks (Orono, the district that can upload today)', () => {
+  it('a read-only tab cannot upload', async () => {
+    await assertFails(
+      upload(
+        asViewAs('orono'),
+        `users/${teacherOf('orono')}/backgrounds/ro.png`,
+        'image/png'
+      )
+    );
+  });
+  it('an unlocked tab cannot upload once the session has ended', async () => {
+    await assertFails(
+      upload(
+        asViewAs('orono', false, 'mdis-view-ended-orono'),
+        `users/${teacherOf('orono')}/backgrounds/ended.png`,
+        'image/png'
+      )
+    );
+  });
 });
 
 describe('super admins keep their reach across districts', () => {
