@@ -22,8 +22,11 @@ export async function uploadDistrictMetadata(
   /** The session or run doc, whose district a joiner without the claim (anonymous) stamps. */
   parent?: unknown
 ): Promise<{ customMetadata?: Record<string, string> }> {
+  // The parent's district wins: a PIN token's orgId claim is the ClassLink org, not the district.
   const orgId =
-    (await sessionDistrictStamp()).orgId ?? districtOf(parent).orgId;
+    parent === undefined
+      ? (await sessionDistrictStamp()).orgId
+      : districtOf(parent).orgId;
   if (orgId) return { customMetadata: { ...extra, orgId } };
   return extra ? { customMetadata: extra } : {};
 }

@@ -10,7 +10,15 @@ import {
   assertSucceeds,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, type Firestore } from 'firebase/firestore';
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+  updateDoc,
+  type Firestore,
+} from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-multi-district-child-docs';
 const RULES_PATH = fileURLToPath(
@@ -129,6 +137,9 @@ function fixtures(d: District): Record<string, Record<string, unknown>> {
       ...stampOf(d),
     },
     [`shared_activity_walls/${d}-wall-share`]: {
+      id: `${d}-wall-share`,
+      sessionId: `${teacher}_wall`,
+      createdAt: 1,
       originalAuthor: teacher,
       revoked: true,
       ...stampOf(d),
@@ -349,4 +360,28 @@ describe('writers stamp the session district', () => {
       );
     });
   }
+});
+
+describe('list queries and later edits keep the district', () => {
+  const lists: readonly [string, (d: District) => string][] = [
+    ['poll typed answers', (d) => `poll_sessions/${pollId(d)}/answers`],
+    ['poll hidden words', (d) => `poll_sessions/${pollId(d)}/hidden_words`],
+    ['Next Up entries', (d) => `nextup_sessions/${nextUpId(d)}/entries`],
+  ];
+  for (const [label, path] of lists) {
+    it(`Orono's domain admin lists Orono's ${label}, as today`, async () => {
+      await assertSucceeds(getDocs(collection(asOronoAdmin(), path('orono'))));
+    });
+    it(`Orono's domain admin cannot list lakeview's ${label}`, async () => {
+      await assertFails(getDocs(collection(asOronoAdmin(), path('lakeview'))));
+    });
+  }
+  it("a wall share's author cannot drop or change its district", async () => {
+    const ref = doc(
+      asTeacher('lakeview'),
+      'shared_activity_walls/lakeview-wall-share'
+    );
+    await assertFails(updateDoc(ref, { orgId: 'orono' }));
+    await assertSucceeds(updateDoc(ref, { revoked: true }));
+  });
 });

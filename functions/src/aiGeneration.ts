@@ -941,6 +941,7 @@ export const generateWithAI = onCall(
             count: currentOverallUsage + 1,
             email: email,
             lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+            ...usageDistrict(callerToken),
           },
           { merge: true }
         );
@@ -952,6 +953,7 @@ export const generateWithAI = onCall(
               count: currentSpecificUsage + 1,
               email: email,
               lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(callerToken),
             },
             { merge: true }
           );
@@ -2294,6 +2296,7 @@ export const transcribeVideoWithGemini = onCall(
               count: currentOverallUsage + 1,
               email,
               lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(request.auth?.token ?? {}),
             },
             { merge: true }
           );
@@ -2304,6 +2307,7 @@ export const transcribeVideoWithGemini = onCall(
               count: currentSpecUsage + 1,
               email,
               lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(request.auth?.token ?? {}),
             },
             { merge: true }
           );

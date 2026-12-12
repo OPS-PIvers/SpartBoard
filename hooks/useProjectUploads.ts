@@ -98,7 +98,10 @@ export function useProjectUploads(
 
       await uploadBytes(ref(storage, storagePath), file, {
         contentType: file.type,
-        ...(await uploadDistrictMetadata(undefined, { orgId: runOrgId })),
+        ...(await uploadDistrictMetadata(
+          undefined,
+          runOrgId ? { orgId: runOrgId } : undefined
+        )),
       });
 
       const record: ProjectUpload = {

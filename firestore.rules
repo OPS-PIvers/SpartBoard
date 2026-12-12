@@ -2101,7 +2101,8 @@ service cloud.firestore {
         sameId() &&
         unchanged('sessionId') &&
         unchanged('originalAuthor') &&
-        unchanged('createdAt');
+        unchanged('createdAt') &&
+        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
       allow delete: if signedIn() &&
         (isOrigAuthor() || isSiteAdmin());
 
@@ -3997,7 +3998,8 @@ service cloud.firestore {
         ledgerCreateOk(ledgerId, ledgerS('quiz_sessions', ledgerId), 'quizId');
       // Update split: STUDENT branch (increment by 1) and TEACHER branch (decrease/
       // reset). Identity fields immutable on both.
-      allow update: if signedIn() && qlgUpdateOk(pinUid());
+      allow update: if signedIn() && qlgUpdateOk(pinUid()) &&
+        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
       function qlgUpdateOk(u) {
         return (
         // Student branch — increment by exactly 1, only on their own key.
@@ -4054,7 +4056,8 @@ service cloud.firestore {
       }
       allow create: if signedIn() &&
         ledgerCreateOk(ledgerId, ledgerS('video_activity_sessions', ledgerId), 'activityId');
-      allow update: if signedIn() && vlgUpdateOk(pinUid());
+      allow update: if signedIn() && vlgUpdateOk(pinUid()) &&
+        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
       function vlgUpdateOk(u) {
         return (
         (u == existing().studentUid &&
@@ -4352,7 +4355,7 @@ service cloud.firestore {
         // Only teacher and admin can read/delete entries (buffer processing)
         // Path-based ownership check ensures query safety for the teacher's listener
         allow read, delete: if signedIn() &&
-                            (isSiteAdmin() || (sessionStaff() && mySid(sessionId)));
+                            ((sessionStaff() && mySid(sessionId)) || docSiteAdmin(dbGet('nextup_sessions', sessionId).data));
       }
     }
 
@@ -5538,7 +5541,7 @@ service cloud.firestore {
         allow read: if pollAnsReadOk(authUid());
         function pollAnsReadOk(u) {
           return signedIn() &&
-          (isSiteAdmin() ||
+          (docSiteAdmin(dbGet('poll_sessions', sessionId).data) ||
             mySidU(sessionId, u) ||
             answerId.matches('[0-9]+_' + u));
         }
@@ -5552,7 +5555,7 @@ service cloud.firestore {
       // that every member of a shared board can read.
       match /hidden_words/{questionId} {
         allow read, delete: if signedIn() &&
-          (isSiteAdmin() || mySid(sessionId));
+          (mySid(sessionId) || docSiteAdmin(dbGet('poll_sessions', sessionId).data));
         allow create, update: if signedIn() &&
           notAnon() &&
           mySid(sessionId) &&
