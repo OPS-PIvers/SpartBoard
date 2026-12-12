@@ -8,6 +8,7 @@
  * Teachers create, list, rename, and end sessions here.
  */
 
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
   doc,
@@ -184,10 +185,11 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
       };
 
       const sessionRef = doc(db, SESSIONS_COLLECTION, sessionId);
+      const stamped = { ...session, ...(await sessionDistrictStamp()) };
       const key = results?.key ?? null;
       if (inContent || key) {
         // One batch: the content and key rules check the session's teacher via getAfter.
-        const batch = writeBatch(db).set(sessionRef, session);
+        const batch = writeBatch(db).set(sessionRef, stamped);
         if (inContent)
           batch.set(
             doc(
@@ -206,7 +208,7 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
           );
         await batch.commit();
       } else {
-        await setDoc(sessionRef, session);
+        await setDoc(sessionRef, stamped);
       }
       return sessionId;
     },

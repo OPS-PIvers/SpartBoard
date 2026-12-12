@@ -381,7 +381,7 @@ const STAFF_GAP =
 const OWN_DISTRICT_GAP =
   'slice B: isDistrictStaff() only knows @orono, so another district cannot reach its own district-wide docs';
 const CLASS_ID_GAP =
-  'slice A: ClassLink class ids are unique per tenant only, so class ids in tokens and sessions need the district (then update tokenFor())';
+  "AB backlog: an Orono student's list query has no orgId filter, so it still matches another district's session doc by raw class id until class ids carry the district";
 const LINK_GAP =
   'decision: a rubric share link opens for anyone signed in, from any district';
 const SETTINGS_GAP =
@@ -400,21 +400,6 @@ const KNOWN_GAPS: Record<string, string> = {
     SITE_ADMIN_GAP,
   'orono admin cannot delete lakeview district library item': SITE_ADMIN_GAP,
   'orono admin cannot delete lakeview building guided learning': SITE_ADMIN_GAP,
-  'lakeview student cannot join the orono session for class-101': CLASS_ID_GAP,
-  'lakeview student cannot list orono quiz_sessions by class-101': CLASS_ID_GAP,
-  'lakeview student cannot list orono video_activity_sessions by class-101':
-    CLASS_ID_GAP,
-  'lakeview student cannot list orono guided_learning_sessions by class-101':
-    CLASS_ID_GAP,
-  'lakeview student cannot list orono mini_app_sessions by class-101':
-    CLASS_ID_GAP,
-  'lakeview student cannot list orono activity_wall_sessions by class-101':
-    CLASS_ID_GAP,
-  'lakeview student cannot list orono writing_assignment_sessions by class-101':
-    CLASS_ID_GAP,
-  'lakeview student cannot list orono flashcard_sessions by class-101':
-    CLASS_ID_GAP,
-  'orono student cannot join the lakeview session for class-101': CLASS_ID_GAP,
   'orono student cannot list lakeview quiz_sessions by class-101': CLASS_ID_GAP,
   'orono student cannot list lakeview video_activity_sessions by class-101':
     CLASS_ID_GAP,
@@ -884,6 +869,122 @@ describe('a student holding the same raw ClassLink class id as the other distric
       );
     }
   }
+});
+
+describe('sessions carry their district', () => {
+  const ALL_SESSIONS = ['quiz_sessions', ...ASSIGNMENT_KINDS.map(([c]) => c)];
+
+  it('an Orono student lists and joins a session with no orgId, as today', async () => {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(
+        doc(
+          ctx.firestore() as unknown as Firestore,
+          'quiz_sessions/legacy-orono'
+        ),
+        {
+          teacherUid: uidOf('orono', 'teacher'),
+          classIds: [SHARED_CLASS_ID],
+          status: 'active',
+        }
+      )
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(as('orono', 'student'), 'quiz_sessions'),
+          where('classIds', 'array-contains-any', [SHARED_CLASS_ID])
+        )
+      )
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(
+          asNewStudent('orono'),
+          'quiz_sessions/legacy-orono/responses/orono-new-student-uid'
+        ),
+        joinPayload('orono-new-student-uid')
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(
+          asNewStudent('lakeview'),
+          'quiz_sessions/legacy-orono/responses/lakeview-new-student-uid'
+        ),
+        joinPayload('lakeview-new-student-uid')
+      )
+    );
+  });
+
+  for (const coll of ALL_SESSIONS) {
+    it(`a lakeview student lists its own ${coll} when it filters on its orgId`, async () => {
+      await assertSucceeds(
+        getDocs(
+          query(
+            collection(as('lakeview', 'student'), coll),
+            where('orgId', '==', 'lakeview'),
+            where('classIds', 'array-contains-any', [SHARED_CLASS_ID])
+          )
+        )
+      );
+    });
+  }
+
+  it("a lakeview student's own-district filter never reaches Orono's sessions", async () => {
+    await assertFails(
+      getDocs(
+        query(
+          collection(as('lakeview', 'student'), 'quiz_sessions'),
+          where('orgId', '==', 'orono'),
+          where('classIds', 'array-contains-any', [SHARED_CLASS_ID])
+        )
+      )
+    );
+  });
+
+  const wall = (d: District, id: string, extra: Record<string, unknown>) =>
+    setDoc(
+      doc(
+        as(d, 'teacher'),
+        `activity_wall_sessions/${uidOf(d, 'teacher')}_${id}`
+      ),
+      {
+        teacherUid: uidOf(d, 'teacher'),
+        classIds: [SHARED_CLASS_ID],
+        ...extra,
+      }
+    );
+
+  it('an Orono teacher creates a session with no orgId, as today', async () => {
+    await assertSucceeds(wall('orono', 'new-1', {}));
+  });
+
+  it('an Orono teacher cannot stamp another district on a session', async () => {
+    await assertFails(wall('orono', 'new-2', { orgId: 'lakeview' }));
+  });
+
+  it("a lakeview teacher's session cannot leave out or misname its district", async () => {
+    await assertFails(wall('lakeview', 'new-3', {}));
+    await assertFails(wall('lakeview', 'new-4', { orgId: 'orono' }));
+  });
+
+  // Session writes need staffMemberOk, which only reads Orono's members until slice B.
+  it.fails(
+    `a lakeview teacher creates a session stamped lakeview [known gap: ${OWN_DISTRICT_GAP}]`,
+    async () => {
+      await assertSucceeds(wall('lakeview', 'new-5', { orgId: 'lakeview' }));
+    }
+  );
+
+  it("a session's district never changes", async () => {
+    const ref = `activity_wall_sessions/${uidOf('orono', 'teacher')}_session`;
+    await assertFails(
+      updateDoc(doc(as('orono', 'teacher'), ref), { orgId: 'lakeview' })
+    );
+    await assertSucceeds(
+      updateDoc(doc(as('orono', 'teacher'), ref), { status: 'active' })
+    );
+  });
 });
 
 describe('shares, sub plans and district-wide copies stay inside their district', () => {

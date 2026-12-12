@@ -1,3 +1,4 @@
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useCallback, useContext, useEffect, useState } from 'react';
 import {
   collection,
@@ -358,8 +359,12 @@ export const useFlashcardAssignments = (
         ...audienceSessionFields(input.audience),
       };
 
+      const district = await sessionDistrictStamp();
       const batch = writeBatch(db);
-      batch.set(doc(db, FLASHCARD_SESSIONS_COLLECTION, id), session);
+      batch.set(doc(db, FLASHCARD_SESSIONS_COLLECTION, id), {
+        ...session,
+        ...district,
+      });
       if (periodGate) {
         // Same batch: the content rule checks the session's teacher via getAfter.
         const content: FlashcardSessionContent = { cards };

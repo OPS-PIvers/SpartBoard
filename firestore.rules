@@ -318,12 +318,32 @@ service cloud.firestore {
     // Session class gate: passes for non-studentRole users, for sessions with no
     // class targeting (empty/missing list — open to any studentRole user with the
     // link), or when any session classId is in the caller's classIds claim.
-    function passesStudentClassGateList(sessionClassIds) {
+    // `s` is the session: section ids repeat across districts, so the student must also be in its district.
+    function passesStudentClassGateList(sessionClassIds, s) {
+      return !isStudentRoleUser() ||
+             (studentDistrictOk(s) &&
+              (!(sessionClassIds is list) ||
+               sessionClassIds.size() == 0 ||
+               (request.auth.token.classIds is list &&
+                sessionClassIds.hasAny(request.auth.token.classIds))));
+    }
+    // The class part alone, for a student's update of a response it already joined (the join checked the district; this path is near the 1,000-expression limit).
+    function passesStudentClassGateIds(sessionClassIds) {
       return !isStudentRoleUser() ||
              !(sessionClassIds is list) ||
              sessionClassIds.size() == 0 ||
              (request.auth.token.classIds is list &&
               sessionClassIds.hasAny(request.auth.token.classIds));
+    }
+    // A session with no orgId is Orono's. A token with no district or a PIN token (it carries ClassLink's org id) keeps today's path.
+    function studentDistrictOk(s) {
+      let to = request.auth.token.get('orgId', '');
+      return to == '' || isPinLoginToken() || s.get('orgId', 'orono') == to;
+    }
+    // The list form: a student outside Orono must filter on its own orgId; Orono's queries stay unchanged.
+    function listDistrictOk(s) {
+      let to = request.auth.token.get('orgId', '');
+      return to in ['', 'orono'] || isPinLoginToken() || s.get('orgId', '') == to;
     }
 
     // M17 session close window for session data `s`. closeAt/openAt are
@@ -509,13 +529,13 @@ service cloud.firestore {
     // either: that makes the clause unprovable, so it can only ever be false.
     function sessionListScoped() {
       return (existing().get('teacherUid', '') == authUid() && notDeactivated()) ||
-             (tok().get('classIds', []) is list &&
+             (tok().get('classIds', []) is list && listDistrictOk(existing()) &&
               (existing().get('classIds', []).hasAny(tok().get('classIds', [])) ||
                existing().get('classId', '') in tok().get('classIds', [])));
     }
     function sessionListScopedPin() {
       return (existing().get('teacherUid', '') == pinUid() && notDeactivated()) ||
-             (tok().get('classIds', []) is list &&
+             (tok().get('classIds', []) is list && listDistrictOk(existing()) &&
               (existing().get('classIds', []).hasAny(tok().get('classIds', [])) ||
                existing().get('classId', '') in tok().get('classIds', [])));
     }
@@ -528,7 +548,13 @@ service cloud.firestore {
     function classTargetsWriteOk(u) {
       let t = classTargets(incoming());
       let added = t.removeAll(classTargets(noDoc() ? {} : existing()));
-      return added.size() == 0 || onVerifiedList(added, t[0], u);
+      return sessionOrgOk() && (added.size() == 0 || onVerifiedList(added, t[0], u));
+    }
+    // A session carries its teacher's district from create (none = Orono) and never moves.
+    function sessionOrgOk() {
+      let c = tok().get('orgId', '');
+      let o = incoming().get('orgId', null);
+      return noDoc() ? (o == null && c in ['', 'orono']) || (o == c && c != '') : o == existing().get('orgId', null);
     }
     function newTeacherTargetsOk(u) { return liveU(incoming().teacherUid, u) && classTargetsWriteOk(u); }
     function onVerifiedList(added, first, u) {
@@ -3455,7 +3481,7 @@ service cloud.firestore {
           return liveU(sessionTeacherUid(), u) ||
           isSiteAdmin() ||
           isSubMonitor(sessionData(), u) ||
-          (passesStudentClassGateList(sessionClassIds()) &&
+          (passesStudentClassGateList(sessionClassIds(), sessionData()) &&
            (resource == null ? responseKey == u : u == existing().studentUid));
         }
         // Create runs only when the doc is absent, so the deterministic key gives
@@ -3496,7 +3522,7 @@ service cloud.firestore {
           (sessionData().get('sessionMode', '') != 'game' ||
            incoming().get('answers', []).size() == 0) &&
           // studentRole users must be enrolled in the session's class
-          passesStudentClassGateList(sessionClassIds()) &&
+          passesStudentClassGateList(sessionClassIds(), sessionData()) &&
           // Block submissions on view-only sessions (mode is frozen at creation)
           sessionMode() == 'submissions' &&
           // Block joins after the assignment's close time (M17) or the run's end.
@@ -3519,7 +3545,7 @@ service cloud.firestore {
           // Read once: the cap check and statusMoveOk both use it.
           let lim = s.get('attemptLimit', null);
           return u == existing().studentUid &&
-           passesStudentClassGateList(s.get('classIds', [])) &&
+           passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
            // The teacher branch below is unaffected — grading continues after close.
            (runOpen(s) ||
@@ -3719,13 +3745,13 @@ service cloud.firestore {
           function qhReadOk(u) {
             return isSiteAdmin() ||
             liveU(sessionTeacherUid(), u) ||
-            (u == parentStudentUid() && passesStudentClassGateList(sessionClassIds()));
+            (u == parentStudentUid() && passesStudentClassGateList(sessionClassIds(), sessionData()));
           }
           // Create: only the owning student of the parent response (class-gated like the read); strict shape;
           // snapshotAt == request.time forces server stamping.
           allow create: if signedIn() &&
             pinUid() == parentStudentUid() &&
-            passesStudentClassGateList(sessionClassIds()) &&
+            passesStudentClassGateList(sessionClassIds(), sessionData()) &&
             newKeys().hasOnly(
               ['questionId', 'answer', 'answeredAt', 'status', 'snapshotAt']
             ) &&
@@ -3884,7 +3910,7 @@ service cloud.firestore {
         isStr(k) &&
         isNumber('lastAttemptAt') &&
         incoming().teacherUid == s.teacherUid &&
-        passesStudentClassGateList(s.get('classIds', []));
+        passesStudentClassGateList(s.get('classIds', []), s);
     }
 
     // Quiz Attempt Ledger — top-level cross-launch attempt counter per
@@ -4347,7 +4373,7 @@ service cloud.firestore {
       // Mirrors the Quiz keying contract (computeResponseKey / encodeResponseKeySegment).
       match /responses/{responseDocId} {
         function vaGate() {
-          return passesStudentClassGateList(vaS().get('classIds', []));
+          return passesStudentClassGateList(vaS().get('classIds', []), vaS());
         }
         // An appended answer: no takeIndex, never one for a question the server recorded this attempt.
         function vaNewAnswerOk(a) {
@@ -4609,7 +4635,7 @@ service cloud.firestore {
           return maOpen(u) &&
           // v2 sessions write only through submitMiniAppResultV1 (MINI_APP_RESULTS.md D6).
           maSessionData().get('resultsVersion', 1) != 2 &&
-          passesStudentClassGateList(maSessionClassIds()) &&
+          passesStudentClassGateList(maSessionClassIds(), maSessionData()) &&
           (isStudentRoleUser() || submissionId == u) &&
           incoming().studentUid == u &&
           // An update keeps the submission its writer's own.
@@ -4741,7 +4767,7 @@ service cloud.firestore {
       }
       // Shared by responses and progress.
       function glClassGate() {
-        return passesStudentClassGateList(glSession().get('classIds', []));
+        return passesStudentClassGateList(glSession().get('classIds', []), glSession());
       }
       function glIsTeacher(u) {
         return isSiteAdmin() || (liveU(glSession().teacherUid, u) && !isStudentRoleUser());
@@ -4907,7 +4933,7 @@ service cloud.firestore {
       // teacher opted into guests. Legacy sessions (no layout) never match.
       function awStudentAudienceOk() {
         return 'layout' in awParentSession() &&
-               passesStudentClassGateList(awParentSession().get('classIds', [])) &&
+               passesStudentClassGateList(awParentSession().get('classIds', []), awParentSession()) &&
                (isStudentRoleUser() || awParentSession().get('allowGuests', false) == true);
       }
       // Session-level twin of the submissions block's awAcceptingResponses():
@@ -5105,7 +5131,7 @@ service cloud.firestore {
           !('authorRole' in incoming()) &&
           viewAsOk() &&
           exists(/databases/$(database)/documents/activity_wall_sessions/$(sessionId)) &&
-          passesStudentClassGateList(awSession().get('classIds', [])) &&
+          passesStudentClassGateList(awSession().get('classIds', []), awSession()) &&
           awStudentPostOk(incoming(), authUid());
         // `d` is the incoming doc, bound once: both post rules run close to the 1,000-expression limit.
         // authorUid is an ownership claim on every session shape, not just padlet ones.
@@ -5581,9 +5607,10 @@ service cloud.firestore {
       // No `is list` / `size()` guard on sessionClassIds: hasAny() alone is what
       // the query planner can prove from the client's array-contains-any filter,
       // and either guard makes every student list query unprovable and denied.
-      function fcInSessionClass(sessionClassIds) {
+      function fcInSessionClass(sessionClassIds, s) {
         return isStudentRoleUser()
                && tok().classIds is list
+               && listDistrictOk(s)
                && sessionClassIds.hasAny(tok().classIds);
       }
 
@@ -5596,7 +5623,7 @@ service cloud.firestore {
 
       allow get: if signedIn() && (
         fcSessReadOk(authUid()) ||
-        fcInSessionClass(existing().get('classIds', [])) ||
+        fcInSessionClass(existing().get('classIds', []), existing()) ||
         (isStudentRoleUser() && ptrOk(authUid(), sessionId, existing().teacherUid)) ||
         (existing().get('audience', '') == 'staff' && isDistrictStaff())
       );
@@ -5607,7 +5634,7 @@ service cloud.firestore {
       allow list: if signedIn()
                   && notAnon()
                   && (myOldTeacher()
-                      || fcInSessionClass(existing().get('classIds', [])));
+                      || fcInSessionClass(existing().get('classIds', []), existing()));
       allow create: if liveStaffSignedIn()
                     && sessionStaff()
                     && fcNewOk(authUid())
@@ -5736,7 +5763,7 @@ service cloud.firestore {
                  && staffJoinOk(fcSession(), incoming())
                  && (fcSession().get('audience', '') == 'staff' ||
                      (isStudentRoleUser() &&
-                      (fcInSessionClass(fcSession().get('classIds', [])) ||
+                      (fcInSessionClass(fcSession().get('classIds', []), fcSession()) ||
                        ptrOk(u, sessionId, fcSession().teacherUid))))
                  && fcWithinWindow() && fcOpen(u)
                  && (noDoc() || !('submittedAt' in existing()))
@@ -5790,7 +5817,7 @@ service cloud.firestore {
       allow get: if wrGetOk(authUid());
       function wrGetOk(u) {
         return liveU(existing().teacherUid, u) ||
-        existing().get('classIds', []).hasAny(tok().get('classIds', [])) ||
+        (existing().get('classIds', []).hasAny(tok().get('classIds', [])) && studentDistrictOk(existing())) ||
         ptrOk(u, sid, existing().teacherUid);
       }
       allow list: if sessionListScoped();
