@@ -79,6 +79,8 @@ export const DistrictSwitchesPanel: React.FC<{ kind: Kind }> = ({ kind }) => {
   const [pending, setPending] = useState<Map<string, boolean>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
+  // Switches wait for the saved lists, so a tap never saves over lists it hasn't read.
+  const loaded = !!districtOffLists;
   const saved = {
     widget: districtOffLists?.widgetsOff ?? new Set<string>(),
     feature: districtOffLists?.featuresOff ?? new Set<string>(),
@@ -104,24 +106,13 @@ export const DistrictSwitchesPanel: React.FC<{ kind: Kind }> = ({ kind }) => {
       : Object.values(FEATURE_CATEGORY_LABELS)
   );
 
+  // Each tap saves one switch; saves run one at a time, so two quick taps both land.
   const change = async (id: string, on: boolean) => {
-    if (!orgId) return;
+    if (!orgId || !loaded) return;
     setError(null);
-    const next = new Map(pending).set(id, on);
-    setPending(next);
-    const target = new Set(saved[kind]);
-    for (const [pid, pon] of next) {
-      if (pon) target.delete(pid);
-      else target.add(pid);
-    }
-    const other: Kind = kind === 'widget' ? 'feature' : 'widget';
+    setPending((p) => new Map(p).set(id, on));
     try {
-      await callOrgAdmin({
-        action: 'saveDistrictSettings',
-        orgId,
-        widgetsOff: kind === 'widget' ? [...target] : [...saved[other]],
-        featuresOff: kind === 'feature' ? [...target] : [...saved[other]],
-      });
+      await callOrgAdmin({ action: 'setDistrictSwitch', orgId, kind, id, on });
     } catch {
       setError("Couldn't save this change. Try again.");
       setPending((p) => {
@@ -184,6 +175,7 @@ export const DistrictSwitchesPanel: React.FC<{ kind: Kind }> = ({ kind }) => {
                     <Toggle
                       checked={on}
                       onChange={(next) => void change(row.id, next)}
+                      disabled={!loaded}
                       size="sm"
                       label={`${row.label} for your teachers`}
                       anchor={tourFieldAttr(

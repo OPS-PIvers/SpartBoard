@@ -39,17 +39,24 @@ export function offListsFromDoc(data: unknown): DistrictOffLists {
   return {
     widgetsOff: new Set(strings(d.widgetsOff)),
     featuresOff: new Set(
-      strings(d.featuresOff).filter((id) => id !== DISTRICT_SETTINGS_FEATURE)
+      strings(d.featuresOff).filter((id) => !LOCKED_FEATURES.includes(id))
     ),
   };
 }
 
-/** Whether an id is one a district may switch off: known, and not operator-only. */
+/** Safeguards and the district's own admin tools, which a district can never switch off. */
+export const LOCKED_FEATURES: readonly string[] = [
+  DISTRICT_SETTINGS_FEATURE,
+  'share-content-safeguards',
+  'org-admin-writes',
+];
+
+/** Whether an id is one a district may switch off: known, not operator-only and not locked. */
 export function isDistrictSwitchable(
   kind: 'widget' | 'feature',
   id: string
 ): boolean {
-  if (kind === 'feature' && id === DISTRICT_SETTINGS_FEATURE) return false;
+  if (kind === 'feature' && LOCKED_FEATURES.includes(id)) return false;
   const table = kind === 'widget' ? WIDGET_PACKAGES : FEATURE_PACKAGES;
   const slot = Object.prototype.hasOwnProperty.call(table, id)
     ? table[id]
@@ -57,20 +64,24 @@ export function isDistrictSwitchable(
   return slot !== undefined && slot !== 'operator';
 }
 
-const MAX_IDS = 400;
-
-/** Checks and normalizes a save; throws on an unknown or operator-only id. */
-export function normalizeOffList(
+/** The stored doc after one switch changes; refuses an id a district can't switch. */
+export function applyDistrictSwitch(
+  existing: unknown,
   kind: 'widget' | 'feature',
-  raw: unknown
-): string[] {
-  if (!Array.isArray(raw) || raw.length > MAX_IDS) throw new Error('invalid');
-  const ids = raw.map((v) => {
-    if (typeof v !== 'string' || !isDistrictSwitchable(kind, v))
-      throw new Error('invalid');
-    return v;
-  });
-  return [...new Set(ids)].sort();
+  id: string,
+  on: boolean
+): { widgetsOff: string[]; featuresOff: string[] } {
+  if (!isDistrictSwitchable(kind, id)) throw new Error('invalid');
+  const lists = offListsFromDoc(existing);
+  const widgetsOff = new Set(lists.widgetsOff);
+  const featuresOff = new Set(lists.featuresOff);
+  const target = kind === 'widget' ? widgetsOff : featuresOff;
+  if (on) target.delete(id);
+  else target.add(id);
+  return {
+    widgetsOff: [...widgetsOff].sort(),
+    featuresOff: [...featuresOff].sort(),
+  };
 }
 
 const CACHE_MS = 60_000;
@@ -111,7 +122,7 @@ export async function districtSettingAllows(
   kind: 'widget' | 'feature',
   id: string
 ): Promise<boolean> {
-  if (kind === 'feature' && id === DISTRICT_SETTINGS_FEATURE) return true;
+  if (kind === 'feature' && LOCKED_FEATURES.includes(id)) return true;
   const orgId = await resolveCallerOrgId(db, caller);
   if (!orgId || orgId === OPERATOR_ORG_ID || orgId === LOOKUP_FAILED)
     return true;

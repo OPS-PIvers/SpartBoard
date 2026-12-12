@@ -52,7 +52,7 @@ export interface AuthContextType {
   userTier: UserTier;
   /** The district's licensed package; null for Orono and anyone outside a district. Optional so test doubles can omit it. */
   districtPackage?: DistrictPackage | null;
-  /** The district's own widget and feature off lists; null for Orono and anyone outside a district. */
+  /** The district's own widget and feature off lists; null for Orono and anyone outside a district, undefined while loading. */
   districtOffLists?: DistrictOffLists | null;
   /** What the package and app-wide permissions offer this user, before the district's off lists (District page rows). */
   districtOffers?: {

@@ -14,6 +14,7 @@ const auth = vi.hoisted(() => ({
   orgId: 'other-district',
   flagOn: true,
   widgetsOff: new Set<string>(),
+  listsLoaded: true,
 }));
 const callOrgAdmin = vi.hoisted(() => vi.fn(() => Promise.resolve()));
 
@@ -25,7 +26,9 @@ vi.mock('@/context/useAuth', () => ({
     roleId: auth.roleId,
     orgId: auth.orgId,
     canAccessFeature: (id: string) => id === 'district-admins' && auth.flagOn,
-    districtOffLists: { widgetsOff: auth.widgetsOff, featuresOff: new Set() },
+    districtOffLists: auth.listsLoaded
+      ? { widgetsOff: auth.widgetsOff, featuresOff: new Set() }
+      : undefined,
     districtOffers: {
       widget: (t: string) => t === 'clock' || t === 'dice',
       feature: (id: string) => id === 'magic-layout',
@@ -48,6 +51,7 @@ beforeEach(() => {
     orgId: 'other-district',
     flagOn: true,
     widgetsOff: new Set<string>(),
+    listsLoaded: true,
   });
   callOrgAdmin.mockClear();
   window.localStorage.removeItem('spart.adminSettings.lastTab');
@@ -74,12 +78,25 @@ describe('District page', () => {
     );
     await waitFor(() =>
       expect(callOrgAdmin).toHaveBeenCalledWith({
-        action: 'saveDistrictSettings',
+        action: 'setDistrictSwitch',
         orgId: 'other-district',
-        widgetsOff: ['clock'],
-        featuresOff: [],
+        kind: 'widget',
+        id: 'clock',
+        on: false,
       })
     );
+  });
+
+  it('keeps switches off-limits until the saved lists load', () => {
+    auth.listsLoaded = false;
+    render(<AdminSettings onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole('tab', { name: /widgets/i }));
+    const clock = screen.getByRole('switch', {
+      name: /clock for your teachers/i,
+    });
+    expect(clock).toBeDisabled();
+    fireEvent.click(clock);
+    expect(callOrgAdmin).not.toHaveBeenCalled();
   });
 
   it('shows a saved off widget as off', () => {

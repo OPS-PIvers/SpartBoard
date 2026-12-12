@@ -28,6 +28,13 @@ describe('district settings', () => {
     expect(client.isDistrictSwitchable('feature', 'district-admins')).toBe(
       false
     );
+    expect(
+      client.isDistrictSwitchable('feature', 'share-content-safeguards')
+    ).toBe(false);
+    expect(client.isDistrictSwitchable('feature', 'org-admin-writes')).toBe(
+      false
+    );
+    expect(server.LOCKED_FEATURES).toEqual(client.LOCKED_FEATURES);
     expect(client.isDistrictSwitchable('widget', 'clock')).toBe(true);
     expect(client.isDistrictSwitchable('widget', 'toString')).toBe(false);
   });

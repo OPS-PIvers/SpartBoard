@@ -27,10 +27,11 @@ export type OrgAdminRequest =
   | { action: 'updateMembers'; orgId: string; ids: string[]; patch: Data }
   | { action: 'removeMembers'; orgId: string; ids: string[] }
   | {
-      action: 'saveDistrictSettings';
+      action: 'setDistrictSwitch';
       orgId: string;
-      widgetsOff: string[];
-      featuresOff: string[];
+      kind: 'widget' | 'feature';
+      id: string;
+      on: boolean;
     };
 
 // Same wording the Admin Settings toasts showed when these were direct Firestore writes.

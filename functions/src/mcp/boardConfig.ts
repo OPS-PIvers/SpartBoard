@@ -138,7 +138,7 @@ export async function canUseWidget(
     return {
       ok: false,
       reason: 'no-access',
-      message: `This district turned off the "${type}" widget`,
+      message: `The "${type}" widget is off in this district's SpartBoard settings`,
     };
   const tier = () =>
     (cache.tier ??= ctx.email

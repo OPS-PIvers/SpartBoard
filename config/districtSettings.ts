@@ -8,6 +8,13 @@ export const DISTRICT_SETTINGS_DOC = 'access';
 /** The flag that opens the District page; a district can never turn it off. */
 export const DISTRICT_SETTINGS_FEATURE: GlobalFeature = 'district-admins';
 
+/** Safeguards and the district's own admin tools, which a district can never switch off. */
+export const LOCKED_FEATURES: readonly string[] = [
+  DISTRICT_SETTINGS_FEATURE,
+  'share-content-safeguards',
+  'org-admin-writes',
+];
+
 export interface DistrictOffLists {
   widgetsOff: ReadonlySet<string>;
   featuresOff: ReadonlySet<string>;
@@ -27,7 +34,7 @@ export function offListsFromDoc(data: unknown): DistrictOffLists {
   return {
     widgetsOff: new Set(strings(d.widgetsOff)),
     featuresOff: new Set(
-      strings(d.featuresOff).filter((id) => id !== DISTRICT_SETTINGS_FEATURE)
+      strings(d.featuresOff).filter((id) => !LOCKED_FEATURES.includes(id))
     ),
   };
 }
@@ -37,7 +44,7 @@ export function isDistrictSwitchable(
   kind: 'widget' | 'feature',
   id: string
 ): boolean {
-  if (kind === 'feature' && id === DISTRICT_SETTINGS_FEATURE) return false;
+  if (kind === 'feature' && LOCKED_FEATURES.includes(id)) return false;
   const table: Record<string, string> =
     kind === 'widget' ? WIDGET_PACKAGES : FEATURE_PACKAGES;
   const slot = Object.prototype.hasOwnProperty.call(table, id)
@@ -46,13 +53,13 @@ export function isDistrictSwitchable(
   return slot !== undefined && slot !== 'operator';
 }
 
-/** False only when the district switched this widget off; null lists never limit. */
+/** False only when the district switched this widget off; null (no district) or undefined (loading) never limit. */
 export const districtAllowsWidget = (
-  lists: DistrictOffLists | null,
+  lists: DistrictOffLists | null | undefined,
   type: string
 ): boolean => !lists?.widgetsOff.has(type);
 
 export const districtAllowsFeature = (
-  lists: DistrictOffLists | null,
+  lists: DistrictOffLists | null | undefined,
   id: string
-): boolean => id === DISTRICT_SETTINGS_FEATURE || !lists?.featuresOff.has(id);
+): boolean => LOCKED_FEATURES.includes(id) || !lists?.featuresOff.has(id);
