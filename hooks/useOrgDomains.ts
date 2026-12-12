@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
 import { callOrgAdmin } from '@/utils/orgAdminClient';
+import { devOrgFixture } from '@/utils/devOrgFixture';
 import { useAuth } from '@/context/useAuth';
 import type {
   AuthMethod,
@@ -88,9 +89,10 @@ export const useOrgDomains = (orgId: string | null) => {
     await callOrgAdmin({ action: 'removeDomain', orgId, id });
   };
 
+  const fixture = devOrgFixture(orgId);
   return {
-    domains,
-    loading,
+    domains: fixture?.domains ?? domains,
+    loading: fixture ? false : loading,
     error,
     addDomain,
     removeDomain,
