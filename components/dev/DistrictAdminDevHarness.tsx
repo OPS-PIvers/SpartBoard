@@ -22,6 +22,7 @@ import type {
 } from '@/types/organization';
 import { ALL_CAPABILITY_IDS } from '@/config/organizationCapabilities';
 import { setDevOrgFixture } from '@/utils/devOrgFixture';
+import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
 
 const ORG = 'lakeview';
 const DOMAIN = 'lakeview.k12.mn.us';
@@ -204,6 +205,7 @@ export const DistrictAdminDevHarness: React.FC = () => {
   return (
     <AuthContext.Provider value={districtAdmin}>
       <DashboardContext.Provider value={dashboardStub}>
+        <AppPickersSwitch isStudentRole={false} />
         <AdminSettings
           onClose={() => undefined}
           tabRequest={
