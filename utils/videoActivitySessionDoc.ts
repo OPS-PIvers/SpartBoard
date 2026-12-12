@@ -191,10 +191,15 @@ export function buildVideoActivitySessionDoc(
 export function setVideoActivitySessionDocs(
   batch: WriteBatch,
   db: Firestore,
-  docs: VideoActivitySessionDocs
+  docs: VideoActivitySessionDocs,
+  /** From sessionDistrictStamp(): the orgId a session outside Orono carries. */
+  district: { orgId?: string } = {}
 ): void {
   const id = docs.session.id;
-  batch.set(doc(db, VIDEO_ACTIVITY_SESSIONS_COLLECTION, id), docs.session);
+  batch.set(doc(db, VIDEO_ACTIVITY_SESSIONS_COLLECTION, id), {
+    ...docs.session,
+    ...district,
+  });
   batch.set(
     doc(
       db,

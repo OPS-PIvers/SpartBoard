@@ -1,4 +1,4 @@
-import { districtStamp } from '@/utils/districtStamp';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   addDoc,
   collection,
@@ -48,7 +48,7 @@ export async function shareMiniApp(
   };
   const ref = await addDoc(collection(db, SHARED_MINI_APPS_COLLECTION), {
     ...shared,
-    ...(await districtStamp()),
+    ...(await sessionDistrictStamp()),
   });
   return `${window.location.origin}${librarySharePath('miniApp', ref.id)}`;
 }
