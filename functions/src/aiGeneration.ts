@@ -643,9 +643,6 @@ async function enforceAiFeatureAccess(
     id: randomUUID(),
   };
 }
-
-export { usageDistrict };
-
 /** Counts an admin's AI call with no limit checks, so admin use still shows in analytics; never throws. */
 async function recordAiUsage(
   db: admin.firestore.Firestore,
