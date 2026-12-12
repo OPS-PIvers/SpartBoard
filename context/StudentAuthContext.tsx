@@ -18,6 +18,7 @@ import { Loader2 } from 'lucide-react';
 import { isCourseLinkPath } from '@/utils/myAssignmentsPath';
 import { StudentIdleWarning } from '@/components/student/StudentIdleWarning';
 import { auth, isAuthBypass } from '@/config/firebase';
+import { dropOtherStudentsQuizDrafts } from '@/components/quiz/quizDraftStore';
 import {
   idleLoginWithNext,
   isStudentSessionStale,
@@ -29,6 +30,7 @@ import {
   StudentAuthContext,
   STUDENT_FIRST_NAME_KEY,
   clearStudentDeviceData,
+  clearStudentFirstName,
   type StudentAuthStatus,
   type StudentAuthValue,
 } from './StudentAuthContextValue';
@@ -297,7 +299,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             !studentPreviewBlocksWrite() && (await isStudentSessionStale(user));
           if (!mountedRef.current || auth.currentUser?.uid !== user.uid) return;
           if (stale) {
-            clearStudentDeviceData();
+            clearStudentFirstName();
             setState(UNAUTH_STATE);
             void firebaseSignOut(auth)
               .catch(() => undefined)
@@ -305,6 +307,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             return;
           }
 
+          dropOtherStudentsQuizDrafts(user.uid);
           setState({
             status: 'authenticated',
             pseudonymUid: user.uid,
@@ -318,7 +321,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
           if (!mountedRef.current) return;
           // Claim resolution threw — no firstName remains valid for this
           // session. Clear before bouncing back to login.
-          clearStudentDeviceData();
+          clearStudentFirstName();
           setState(UNAUTH_STATE);
           redirectToLoginIfProtected('invalid-claims');
         }

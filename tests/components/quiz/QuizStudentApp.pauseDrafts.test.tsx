@@ -61,6 +61,9 @@ const ESSAY = buildSession([
 
 const noop = () => Promise.resolve();
 
+const keptOnDevice = () =>
+  Object.keys(localStorage).some((k) => k.startsWith('spartboard:quiz-draft:'));
+
 const renderQuiz = (
   session: ReturnType<typeof buildSession>,
   myResponse: QuizResponse,
@@ -277,6 +280,56 @@ describe('ActiveQuiz keeps typing across a pause', () => {
 
     render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), noop));
     expect(await screen.findByLabelText('Essay')).toHaveValue('<p>Fun.</p>');
+  });
+
+  it('lets a saved answer with a null save time win over kept typing', async () => {
+    const first = render(
+      renderQuiz(ESSAY, joined('<p>Fun.</p>'), () =>
+        Promise.reject(new Error('offline'))
+      )
+    );
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Old typing.</p>' },
+    });
+    first.unmount();
+    __forgetTabDraftsForTests();
+    const nullDated = joined(null, {
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '<p>Saved text.</p>',
+          answeredAt: null,
+          status: 'draft',
+        },
+      ] as unknown as QuizResponse['answers'],
+    });
+
+    render(renderQuiz(ESSAY, nullDated, noop));
+    expect(await screen.findByLabelText('Essay')).toHaveValue(
+      '<p>Saved text.</p>'
+    );
+  });
+
+  it('keeps nothing more on the page after the device is cleared', async () => {
+    const refused = () => Promise.reject(new Error('offline'));
+    const view = render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), refused));
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Unsent.</p>' },
+    });
+    expect(keptOnDevice()).toBe(true);
+    clearAllQuizDrafts();
+    view.rerender(renderQuiz(ESSAY, joined('<p>Fun. Saved.</p>'), refused));
+    fireEvent.change(screen.getByLabelText('Essay'), {
+      target: { value: '<p>Fun. Typed after.</p>' },
+    });
+    expect(keptOnDevice()).toBe(false);
+  });
+
+  it('leaves other keys on the device alone when clearing', () => {
+    localStorage.setItem('sb_student_last_activity', '123');
+    clearAllQuizDrafts();
+    expect(localStorage.getItem('sb_student_last_activity')).toBe('123');
+    localStorage.removeItem('sb_student_last_activity');
   });
 
   it('starts clean after the teacher resets the student', async () => {

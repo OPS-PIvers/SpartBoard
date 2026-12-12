@@ -11,6 +11,7 @@ import {
   type QuizPublicQuestion,
   type QuizResponse,
 } from '@/types';
+import { auth } from '@/config/firebase';
 import { countWords } from '@/utils/wordCount';
 import { wordLimitStatus } from '@/utils/wordLimit';
 import { logError } from '@/utils/logError';
@@ -49,7 +50,8 @@ export function useKeptQuizDrafts(
           sessionId,
           response._responseKey,
           response.joinedAt ?? 0,
-          attempt
+          attempt,
+          auth.currentUser?.uid ?? response.studentUid
         )
       : null
   );

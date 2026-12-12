@@ -14,7 +14,7 @@
 import { useEffect, useState } from 'react';
 import { signOut as firebaseSignOut, type User } from 'firebase/auth';
 import { auth } from '@/config/firebase';
-import { clearStudentDeviceData } from '@/context/StudentAuthContextValue';
+import { clearStudentFirstName } from '@/context/StudentAuthContextValue';
 import { resolveNextTarget } from '@/utils/studentJoinRouting';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 
@@ -136,7 +136,7 @@ export async function signOutStaleStudentSession(): Promise<boolean> {
   } catch {
     return false;
   }
-  clearStudentDeviceData();
+  clearStudentFirstName();
   knownSession = null;
   await firebaseSignOut(auth).catch(() => undefined);
   // A PIN student enters the PIN again on this page; a ClassLink student signs in again.
@@ -170,7 +170,7 @@ export function useStudentIdleTimeout(
       // claim-rejection path. Without this, a tab that idles out on a
       // shared cart leaves the previous student's greeting in
       // sessionStorage until the next successful login overwrites it.
-      clearStudentDeviceData();
+      clearStudentFirstName();
       knownSession = null;
       // Redirect after sign-out settles so the provider's bare login redirect can't replace ?reason=idle.
       let redirected = false;
