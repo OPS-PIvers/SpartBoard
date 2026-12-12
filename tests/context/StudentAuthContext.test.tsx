@@ -7,6 +7,7 @@ import * as firebaseAuth from 'firebase/auth';
 import { auth } from '@/config/firebase';
 import { StudentAuthProvider } from '@/context/StudentAuthContext';
 import { useStudentAuth } from '@/context/useStudentAuth';
+import { keepQuizDrafts, quizDraftKey } from '@/components/quiz/quizDraftStore';
 
 /**
  * Tests for StudentAuthContext — claim-validation paths.
@@ -356,5 +357,41 @@ describe('StudentAuthContext — claim validation', () => {
     // claim validation. A null user already represents a signed-out
     // state, so no extra signOut is needed.
     expect(firebaseAuth.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe('StudentAuthContext — sign-out on a shared device', () => {
+  it("clears the student's kept quiz answers when they sign out", async () => {
+    keepQuizDrafts(
+      quizDraftKey('quiz-1', 'pseudo-good', 1, 0),
+      { q1: 'Unsent answer' },
+      { q1: Date.now() },
+      () => undefined
+    );
+    const kept = () =>
+      Object.keys(localStorage).some((k) =>
+        k.startsWith('spartboard:quiz-draft:')
+      );
+    expect(kept()).toBe(true);
+
+    const SignOutProbe: React.FC = () => {
+      const { signOut } = useStudentAuth();
+      return (
+        <button type="button" onClick={() => void signOut()}>
+          Sign out
+        </button>
+      );
+    };
+    render(
+      <StudentAuthProvider>
+        <SignOutProbe />
+      </StudentAuthProvider>
+    );
+    await act(async () => {
+      screen.getByRole('button', { name: 'Sign out' }).click();
+    });
+
+    expect(firebaseAuth.signOut).toHaveBeenCalledWith(auth);
+    expect(kept()).toBe(false);
   });
 });

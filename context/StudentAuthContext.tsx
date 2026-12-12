@@ -28,7 +28,7 @@ import {
 import {
   StudentAuthContext,
   STUDENT_FIRST_NAME_KEY,
-  clearStudentFirstName,
+  clearStudentDeviceData,
   type StudentAuthStatus,
   type StudentAuthValue,
 } from './StudentAuthContextValue';
@@ -283,7 +283,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             // the login screen can explain the bounce. Clear the cached
             // first name so a non-student bounce doesn't leave the
             // previous session's greeting parked in sessionStorage.
-            clearStudentFirstName();
+            clearStudentDeviceData();
             void firebaseSignOut(auth).catch(() => {
               // Swallow — the redirect below is the actual remediation.
             });
@@ -297,7 +297,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             !studentPreviewBlocksWrite() && (await isStudentSessionStale(user));
           if (!mountedRef.current || auth.currentUser?.uid !== user.uid) return;
           if (stale) {
-            clearStudentFirstName();
+            clearStudentDeviceData();
             setState(UNAUTH_STATE);
             void firebaseSignOut(auth)
               .catch(() => undefined)
@@ -318,7 +318,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
           if (!mountedRef.current) return;
           // Claim resolution threw — no firstName remains valid for this
           // session. Clear before bouncing back to login.
-          clearStudentFirstName();
+          clearStudentDeviceData();
           setState(UNAUTH_STATE);
           redirectToLoginIfProtected('invalid-claims');
         }
@@ -348,7 +348,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
     // Always clear the first-name cache before tearing down the session so
     // the next student on a shared device doesn't inherit the previous
     // student's greeting.
-    clearStudentFirstName();
+    clearStudentDeviceData();
     if (isAuthBypass) {
       // Bypass mode: simulate a sign-out by flipping to unauthenticated and
       // redirecting. Real Firebase Auth isn't involved.

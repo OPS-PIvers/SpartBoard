@@ -134,11 +134,12 @@ export function restoreQuizDrafts(
   const kept: Record<string, QuizDraft> = {};
   for (const [qid, d] of Object.entries(tabOrDeviceDrafts(key))) {
     const server = saved(qid);
-    // Text saved after the student's last edit here (another device, a teacher change) wins.
+    // Text saved after the student's last edit here (another device, a teacher change), or with no save time, wins.
     if (
       server &&
       server.answer !== d.value &&
-      (server.answeredAt ?? 0) > d.editedAt + SAVE_SLACK_MS
+      (server.answeredAt === undefined ||
+        server.answeredAt > d.editedAt + SAVE_SLACK_MS)
     )
       continue;
     kept[qid] = d;
@@ -210,15 +211,9 @@ export function clearQuizDrafts(sessionId: string, responseKey: string): void {
   }
 }
 
-/** @internal test-only: a reload, which keeps only the device copies. */
-export function __forgetTabDraftsForTests(): void {
+/** Forgets every kept answer on this device, so the next student on a shared device can't read them. */
+export function clearAllQuizDrafts(): void {
   tabDrafts.clear();
-}
-
-/** @internal test-only reset. */
-export function __resetQuizDraftStoreForTests(): void {
-  tabDrafts.clear();
-  pruned = false;
   try {
     const storage = safeStorage();
     if (!storage) return;
@@ -227,6 +222,17 @@ export function __resetQuizDraftStoreForTests(): void {
       if (k?.startsWith(PREFIX)) storage.removeItem(k);
     }
   } catch {
-    // Nothing to clear.
+    // Blocked storage holds no copy to clear.
   }
+}
+
+/** @internal test-only: a reload, which keeps only the device copies. */
+export function __forgetTabDraftsForTests(): void {
+  tabDrafts.clear();
+}
+
+/** @internal test-only reset. */
+export function __resetQuizDraftStoreForTests(): void {
+  pruned = false;
+  clearAllQuizDrafts();
 }

@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import { clearAllQuizDrafts } from '@/components/quiz/quizDraftStore';
 
 /**
  * Authentication status for a protected student page.
@@ -58,10 +59,9 @@ export interface StudentAuthValue {
 export const STUDENT_FIRST_NAME_KEY = 'sb_student_first_name';
 
 /**
- * Remove the student's first name from tab-scoped `sessionStorage`. Must be
- * called on every sign-out path (explicit `signOut()`, idle-timeout
- * auto-logout, and the StudentAuthContext claim-rejection path) so the
- * next student on a shared device never inherits the previous student's
+ * Remove the student's first name from tab-scoped `sessionStorage`. Every
+ * sign-out path calls it through `clearStudentDeviceData` so the next
+ * student on a shared device never inherits the previous student's
  * greeting. Safe to call when storage is empty or disabled.
  */
 export const clearStudentFirstName = (): void => {
@@ -72,6 +72,12 @@ export const clearStudentFirstName = (): void => {
     // Storage disabled — nothing to clear; the value couldn't have been
     // written either.
   }
+};
+
+/** Clears what a signed-in student leaves on the device: the greeting name and kept quiz answers. */
+export const clearStudentDeviceData = (): void => {
+  clearStudentFirstName();
+  clearAllQuizDrafts();
 };
 
 export const StudentAuthContext = createContext<StudentAuthValue | undefined>(

@@ -6,7 +6,7 @@ import { renderHook, act } from '@testing-library/react';
 // clears the cached first name before redirecting. None of those side
 // effects should touch a real Firebase instance in the unit test.
 const signOutMock = vi.fn().mockResolvedValue(undefined);
-const clearStudentFirstNameMock = vi.fn();
+const clearStudentDeviceDataMock = vi.fn();
 
 vi.mock('firebase/auth', () => ({
   signOut: (...args: unknown[]): Promise<void> =>
@@ -27,8 +27,8 @@ vi.mock('@/utils/viewAsTab', () => ({
   studentPreviewBlocksWrite: () => false,
 }));
 vi.mock('@/context/StudentAuthContextValue', () => ({
-  clearStudentFirstName: (): void => {
-    clearStudentFirstNameMock();
+  clearStudentDeviceData: (): void => {
+    clearStudentDeviceDataMock();
   },
 }));
 
@@ -96,7 +96,7 @@ describe('useStudentIdleTimeout', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     signOutMock.mockClear();
-    clearStudentFirstNameMock.mockClear();
+    clearStudentDeviceDataMock.mockClear();
     localStorage.clear();
     installLocation();
     resetStudentSessionForTest();
@@ -120,7 +120,7 @@ describe('useStudentIdleTimeout', () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(clearStudentFirstNameMock).toHaveBeenCalledTimes(1);
+    expect(clearStudentDeviceDataMock).toHaveBeenCalledTimes(1);
     expect(signOutMock).toHaveBeenCalledTimes(1);
     await flushSignOut();
     expect(assignMock).toHaveBeenCalledWith(
@@ -167,7 +167,7 @@ describe('useStudentIdleTimeout', () => {
     });
     await flushSignOut();
     // Ordering matters — a stale greeting must be wiped before nav.
-    const clearOrder = clearStudentFirstNameMock.mock.invocationCallOrder[0];
+    const clearOrder = clearStudentDeviceDataMock.mock.invocationCallOrder[0];
     const assignOrder = assignMock.mock.invocationCallOrder[0];
     expect(clearOrder).toBeLessThan(assignOrder);
   });

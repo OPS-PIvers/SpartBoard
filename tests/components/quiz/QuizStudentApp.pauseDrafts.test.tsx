@@ -6,6 +6,7 @@ import { buildStudentViewSession } from '@/utils/quizStudentViewSession';
 import {
   __forgetTabDraftsForTests,
   __resetQuizDraftStoreForTests,
+  clearAllQuizDrafts,
   clearQuizDrafts,
 } from '@/components/quiz/quizDraftStore';
 
@@ -232,6 +233,50 @@ describe('ActiveQuiz keeps typing across a pause', () => {
     expect(await screen.findByLabelText('Essay')).toHaveValue(
       '<p>Written on another device.</p>'
     );
+  });
+
+  it('lets a saved answer with no save time win over kept typing', async () => {
+    const first = render(
+      renderQuiz(ESSAY, joined('<p>Fun.</p>'), () =>
+        Promise.reject(new Error('offline'))
+      )
+    );
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Old typing.</p>' },
+    });
+    first.unmount();
+    __forgetTabDraftsForTests();
+    const undated = joined(null, {
+      answers: [
+        { questionId: 'q1', answer: '<p>Saved text.</p>', status: 'draft' },
+      ] as unknown as QuizResponse['answers'],
+    });
+
+    render(renderQuiz(ESSAY, undated, noop));
+    expect(await screen.findByLabelText('Essay')).toHaveValue(
+      '<p>Saved text.</p>'
+    );
+  });
+
+  it('forgets every kept answer on the device', async () => {
+    const first = render(
+      renderQuiz(ESSAY, joined('<p>Fun.</p>'), () =>
+        Promise.reject(new Error('offline'))
+      )
+    );
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Unsent.</p>' },
+    });
+    first.unmount();
+    clearAllQuizDrafts();
+    expect(
+      Object.keys(localStorage).some((k) =>
+        k.startsWith('spartboard:quiz-draft:')
+      )
+    ).toBe(false);
+
+    render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), noop));
+    expect(await screen.findByLabelText('Essay')).toHaveValue('<p>Fun.</p>');
   });
 
   it('starts clean after the teacher resets the student', async () => {
