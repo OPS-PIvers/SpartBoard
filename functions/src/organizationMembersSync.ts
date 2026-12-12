@@ -6,7 +6,8 @@ import {
   applyDeactivationClaim,
   deactivationClaimSyncNeeded,
   deactivationClaimTarget,
-  holdsRevokedMember,
+  accountInDistrict,
+  holdsRevokedInDistricts,
 } from './memberDeactivationClaim';
 
 // Ensure admin is initialized exactly once. `index.ts` also calls
@@ -258,7 +259,10 @@ export const organizationMembersSync = onDocumentWritten(
             afterData?.uid ?? beforeData?.uid,
             claimChange,
             (email) => liveOperatorMember(orgId, email),
-            (user) => holdsRevokedMember(admin.firestore(), orgId, user)
+            (user) => holdsRevokedInDistricts(admin.firestore(), orgId, user),
+            orgId === OPERATOR_ORG_ID
+              ? undefined
+              : (user) => accountInDistrict(admin.firestore(), orgId, user)
           );
           logger.info('organizationMembersSync: deactivation claim', {
             orgId,

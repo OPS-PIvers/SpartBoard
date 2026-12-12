@@ -388,10 +388,6 @@ const KNOWN_GAPS: Record<string, string> = {
     LIBRARY_GAP,
   'a View as tab on the lakeview teacher cannot read orono district library picture':
     LIBRARY_GAP,
-  'an unlocked View as tab on the lakeview teacher uploads to that teacher’s folder':
-    OWN_DISTRICT_GAP,
-  'lakeview teacher uploads its own background': OWN_DISTRICT_GAP,
-  'lakeview teacher uploads its own paper scan page': OWN_DISTRICT_GAP,
   'orono admin cannot read lakeview quiz response recording': SITE_ADMIN_GAP,
   'orono admin cannot delete lakeview quiz response recording': SITE_ADMIN_GAP,
   'orono admin cannot read lakeview Activity Wall photo': SITE_ADMIN_GAP,
