@@ -5372,3 +5372,12 @@ rather than "no data") is also still open.
   - Ready: #7675 (minor note: every `useTargetLookup` instance opens its own PLC listeners), #7665 (guard regexes over-count `hover:text-white` into the baseline, which fails safe)
   - Ready with minor notes: #7668 (migrated buttons go from inline-block to `IconButton`'s `flex`; in non-flex parents such as `LearningTargetsManager` `td.text-right` the button stretches and the icon centers. CI has not run because the base is the #7665 branch)
   - Needs changes (release sequencing): #7203 (unchanged since 695e28fb)
+
+## 2026-12-12
+
+- PRs reviewed: #7734 Second district: Paul's decisions (admin reach, same-district links and pictures, not licensed screen); #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 0 open inline threads on either PR. #7734 had 3 new comments: the rules-size note, plus 2 bot summaries with no bugs. All 3 got one reply comment saying why no code change was made (Paul's labels; a go-live follow-up already listed). #7203 has no new comments or commits since the Dec 11 review. 0 fixed, 1 reply.
+- Fixes pushed: none
+- Reviews posted: 2
+  - Ready with minor notes: #7734. Rules Size Budget fails and needs the `rules-compile-ok` and `rules-size-ok` labels. The `isSiteAdmin()` list branch needs a tracked follow-up before go-live. `uidUsageDistrict` swallows Auth errors silently. The `usageDistrict` re-export from `aiGeneration.ts` is unused.
+  - Needs changes (release sequencing): #7203 (unchanged since 695e28fb)
