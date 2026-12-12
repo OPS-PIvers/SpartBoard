@@ -230,6 +230,11 @@ const DeactivatedScreen = lazy(() =>
     default: module.DeactivatedScreen,
   }))
 );
+const UnlicensedScreen = lazy(() =>
+  import('./components/auth/UnlicensedScreen').then((module) => ({
+    default: module.UnlicensedScreen,
+  }))
+);
 const RoleUnconfirmedScreen = lazy(() =>
   import('./components/auth/RoleUnconfirmedScreen').then((module) => ({
     default: module.RoleUnconfirmedScreen,
@@ -894,6 +899,7 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
     loading,
     accessDeactivated,
     roleUnconfirmed,
+    signInUnlicensed,
     isAdmin,
     signOut,
   } = useAuth();
@@ -935,6 +941,15 @@ const AuthenticatedApp: React.FC<{ isRemote?: boolean }> = ({
     return (
       <Suspense fallback={<FullPageLoader />}>
         <SignInPage minimal={isRemote} />
+      </Suspense>
+    );
+  }
+
+  // The resolver refuses an unlicensed district only while the sign-in list switch is on.
+  if (signInUnlicensed) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <UnlicensedScreen />
       </Suspense>
     );
   }

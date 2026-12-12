@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { Modal } from '@/components/common/Modal';
 import { EditorTabs } from '@/components/common/EditorTabs';
 import { useDashboardActions } from '@/context/dashboardCanvasStore';
@@ -222,10 +223,10 @@ export const ActivityWallShareModal: React.FC<ActivityWallShareModalProps> = ({
         return;
       }
       // Share doc first, so the hourly relock sweep never sees an unlocked session with no live share.
-      await setDoc(
-        doc(db, 'shared_activity_walls', shareId),
-        sharedDoc as unknown as Record<string, unknown>
-      );
+      await setDoc(doc(db, 'shared_activity_walls', shareId), {
+        ...sharedDoc,
+        ...(await sessionDistrictStamp()),
+      } as unknown as Record<string, unknown>);
 
       await updateDoc(doc(db, 'activity_wall_sessions', sessionId), {
         publiclyShared: true,

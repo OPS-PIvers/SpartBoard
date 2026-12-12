@@ -87,6 +87,7 @@ export const NextUpStudentApp: React.FC = () => {
       await setDoc(doc(entriesRef, auth.currentUser.uid), {
         name: name.trim(),
         joinedAt: Date.now(),
+        ...(session?.orgId ? { orgId: session.orgId } : {}),
       });
       setSubmitted(true);
     } catch (err) {

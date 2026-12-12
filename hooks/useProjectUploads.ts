@@ -20,6 +20,7 @@ import {
   projectUploadStoragePath,
   validateProjectUpload,
 } from '@/components/widgets/Projects/projectUploads';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 export const RUNS_COLLECTION = 'project_runs';
 
@@ -37,7 +38,9 @@ export function useProjectUploads(
   runId: string | null | undefined,
   groupId: string | null | undefined,
   actorUid: string | undefined,
-  actorRole: 'student' | 'teacher'
+  actorRole: 'student' | 'teacher',
+  /** The run's district, which a member without the claim stamps on uploads. */
+  runOrgId?: string
 ): UseProjectUploadsResult {
   const [uploads, setUploads] = useState<ProjectUpload[]>([]);
   const [loading, setLoading] = useState(Boolean(runId && groupId));
@@ -95,6 +98,10 @@ export function useProjectUploads(
 
       await uploadBytes(ref(storage, storagePath), file, {
         contentType: file.type,
+        ...(await uploadDistrictMetadata(
+          undefined,
+          runOrgId ? { orgId: runOrgId } : undefined
+        )),
       });
 
       const record: ProjectUpload = {
@@ -147,7 +154,7 @@ export function useProjectUploads(
         logError('useProjectUploads.logEvent', eventError, { runId, groupId });
       }
     },
-    [actorRole, actorUid, groupId, runId]
+    [actorRole, actorUid, groupId, runId, runOrgId]
   );
 
   const removeUpload = useCallback(

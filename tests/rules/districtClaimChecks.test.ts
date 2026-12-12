@@ -541,3 +541,31 @@ describe('new shares and synced groups carry the author district', () => {
     );
   });
 });
+
+describe('rubric share links stay in the sharer district', () => {
+  const rubric = (extra: Record<string, unknown> = {}) => ({
+    title: 'Essay',
+    criteria: [],
+    originalAuthor: 'author',
+    sharedAt: 1,
+    ...extra,
+  });
+  it('ZERO CHANGE: an Orono teacher shares unstamped and Orono reads it', async () => {
+    const orono = as('author', ORONO_TEACHER, claim(ORONO));
+    await assertSucceeds(setDoc(doc(orono, 'shared_rubrics/r1'), rubric()));
+    await assertSucceeds(
+      getDoc(doc(as('other', ORONO_TEACHER), 'shared_rubrics/r1'))
+    );
+  });
+  it('another district shares stamped, and only that district opens it', async () => {
+    const d2 = as('author', D2_TEACHER, claim(D2));
+    await assertFails(setDoc(doc(d2, 'shared_rubrics/r2'), rubric()));
+    await assertSucceeds(
+      setDoc(doc(d2, 'shared_rubrics/r3'), rubric({ orgId: D2 }))
+    );
+    await assertSucceeds(getDoc(doc(d2, 'shared_rubrics/r3')));
+    await assertFails(
+      getDoc(doc(as('o', ORONO_TEACHER, claim(ORONO)), 'shared_rubrics/r3'))
+    );
+  });
+});

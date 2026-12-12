@@ -10,6 +10,7 @@
  * per-question source hashes; it never writes a sidecar itself.
  */
 import './functionsInit';
+import { usageDistrict } from './usageDistrict';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { withDistrictCaller } from './districtScope';
@@ -248,7 +249,8 @@ export async function reserveTranslationUnit(
   db: Firestore,
   uid: string,
   settings: QuizTranslationSettings,
-  nowMs: number
+  nowMs: number,
+  district: { orgId?: string } = {}
 ): Promise<{ remaining: number; total: number }> {
   const { monthlyRef, dailyRef } = usageRefs(db, uid, nowMs);
   const permRef = db.collection('global_permissions').doc('quiz-translation');
@@ -286,7 +288,11 @@ export async function reserveTranslationUnit(
     if (config.dailyLimitEnabled !== false && num(daily, 'count') >= dailyLimit)
       block('daily', 'Daily translation limit reached. Try again tomorrow.');
     tx.set(monthlyRef, { units: inc(1), updatedAt: nowMs }, { merge: true });
-    tx.set(dailyRef, { count: inc(1), updatedAt: nowMs }, { merge: true });
+    tx.set(
+      dailyRef,
+      { count: inc(1), updatedAt: nowMs, ...district },
+      { merge: true }
+    );
     return { remaining: Math.max(0, remaining - 1), total };
   });
 }
@@ -319,7 +325,8 @@ export async function billTranslationTokens(
 export async function reserveBackTranslationUnit(
   db: Firestore,
   uid: string,
-  nowMs: number
+  nowMs: number,
+  district: { orgId?: string } = {}
 ): Promise<void> {
   const { monthlyRef, dailyRef } = usageRefs(db, uid, nowMs);
   const permRef = db.collection('global_permissions').doc('quiz-translation');
@@ -342,7 +349,11 @@ export async function reserveBackTranslationUnit(
         'resource-exhausted',
         'Daily back-translation limit reached. Try again tomorrow.'
       );
-    tx.set(dailyRef, { backCount: inc(1), updatedAt: nowMs }, { merge: true });
+    tx.set(
+      dailyRef,
+      { backCount: inc(1), updatedAt: nowMs, ...district },
+      { merge: true }
+    );
     tx.set(
       monthlyRef,
       { backUnits: inc(1), updatedAt: nowMs },
@@ -873,7 +884,8 @@ export const isEnglishSource = (lang: string | undefined): boolean =>
 export async function translateQuiz(
   request: TranslateQuizRequest,
   uid: string,
-  deps: TranslationDeps
+  deps: TranslationDeps,
+  district: { orgId?: string } = {}
 ): Promise<TranslateQuizResponse> {
   if (request.bankSlots != null)
     throw new HttpsError(
@@ -924,7 +936,13 @@ export async function translateQuiz(
   // generate call plus its single repair retry; real spend stays bounded by the
   // outputTokens ceiling regardless.
   const nowMs = deps.now();
-  const cap = await reserveTranslationUnit(deps.db, uid, settings, nowMs);
+  const cap = await reserveTranslationUnit(
+    deps.db,
+    uid,
+    settings,
+    nowMs,
+    district
+  );
 
   let outputTokens = 0;
   let shaped: {
@@ -1019,7 +1037,8 @@ export async function translateQuiz(
 export async function translateResponse(
   input: { text: string; sourceLocale: string },
   uid: string,
-  deps: TranslationDeps
+  deps: TranslationDeps,
+  district: { orgId?: string } = {}
 ): Promise<{ text: string; model: string }> {
   const settings = await loadTranslationSettings(deps.db);
   if (!settings.enabledLanguages.includes(input.sourceLocale))
@@ -1031,7 +1050,7 @@ export async function translateResponse(
   // Reserve before the model call: a rejected or truncated generation still
   // costs real tokens and must not be retryable for free (mirrors translateQuiz).
   const nowMs = deps.now();
-  await reserveBackTranslationUnit(deps.db, uid, nowMs);
+  await reserveBackTranslationUnit(deps.db, uid, nowMs, district);
 
   let outputTokens = 0;
   try {
@@ -1137,7 +1156,8 @@ export const translateQuizV1 = onCall(
     return translateQuiz(
       parseTranslateQuizRequest(request.data),
       request.auth.uid,
-      deps
+      deps,
+      usageDistrict(request.auth.token)
     );
   })
 );
@@ -1183,6 +1203,11 @@ export const translateResponseV1 = onCall(
       request.auth.uid
     );
     await assertGeminiEnabled(deps.db, request.auth.token.email);
-    return translateResponse({ text, sourceLocale }, request.auth.uid, deps);
+    return translateResponse(
+      { text, sourceLocale },
+      request.auth.uid,
+      deps,
+      usageDistrict(request.auth.token)
+    );
   })
 );

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AuthContext } from '@/context/AuthContextValue';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { mockAuth } from '@/components/student/studentMocks';
 import { AdminSettings } from '@/components/admin/AdminSettings';
 import {
@@ -23,6 +23,11 @@ import type {
 import { ALL_CAPABILITY_IDS } from '@/config/organizationCapabilities';
 import { setDevOrgFixture } from '@/utils/devOrgFixture';
 import { AppPickersSwitch } from '@/components/common/AppPickersSwitch';
+import {
+  UnlicensedNotice,
+  UnlicensedScreen,
+} from '@/components/auth/UnlicensedScreen';
+import { SubsAuthGate } from '@/components/subs/SubsAuthGate';
 
 const ORG = 'lakeview';
 const DOMAIN = 'lakeview.k12.mn.us';
@@ -191,17 +196,37 @@ const districtAdmin = {
       FEATURE_DEFAULTS[id].stage === 'permanent' &&
       FEATURE_DEFAULTS[id].missingDocPublic,
   },
-} as unknown as React.ContextType<typeof AuthContext>;
+} as unknown as AuthContextType;
 
 // The Organization tab only needs toasts from the board.
 const dashboardStub = {
   addToast: () => undefined,
 } as unknown as DashboardContextValue;
 
-/** DEV-only: Admin Settings as another district's admin sees it. ?tab=district-features opens Features. */
+/** DEV-only: Admin Settings as another district's admin sees it. ?tab=district-features opens Features; ?screen=unlicensed(-subs|-student) shows the not-licensed screen. */
 export const DistrictAdminDevHarness: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
+  const screenParam = params.get('screen');
+  if (screenParam === 'unlicensed') {
+    return (
+      <AuthContext.Provider value={districtAdmin}>
+        <UnlicensedScreen />
+      </AuthContext.Provider>
+    );
+  }
+  if (screenParam === 'unlicensed-subs') {
+    return (
+      <AuthContext.Provider
+        value={{ ...districtAdmin, orgId: null, signInUnlicensed: true }}
+      >
+        <SubsAuthGate>{null}</SubsAuthGate>
+      </AuthContext.Provider>
+    );
+  }
+  if (screenParam === 'unlicensed-student') {
+    return <UnlicensedNotice onSignOut={() => undefined} />;
+  }
   return (
     <AuthContext.Provider value={districtAdmin}>
       <DashboardContext.Provider value={dashboardStub}>

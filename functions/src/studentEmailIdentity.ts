@@ -12,6 +12,8 @@ import {
   computeTestStudentUid,
   DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
+import { OPERATOR_ORG_ID } from './authz';
+import { isLicensedOrgStatus, readAllowlistEnforced } from './signInLicense';
 
 export const STUDENT_LOGIN_CLASS_IDS_MAX = 20;
 
@@ -70,6 +72,7 @@ export type ResolvedStudent =
 export type StudentLookupFailure =
   | 'malformed-email'
   | 'rejected-domain'
+  | 'unlicensed'
   | 'not-in-roster'
   | 'roster-unavailable';
 
@@ -98,6 +101,12 @@ export async function resolveStudentByEmail(
     // Counter for monitoring alert on misconfiguration / unregistered schools.
     console.warn(`[${logTag}] students_rejected_domain`);
     throw new StudentLookupError('rejected-domain');
+  }
+  // While the sign-in list switch is on, a district without a license is refused before any roster lookup.
+  if (orgId !== OPERATOR_ORG_ID && (await readAllowlistEnforced(db))) {
+    const orgSnap = await db.doc(`organizations/${orgId}`).get();
+    if (!isLicensedOrgStatus(orgSnap.get('status')))
+      throw new StudentLookupError('unlicensed');
   }
 
   // Admin-managed testClasses exercise the student flow without ClassLink; `test:` uids never collide with sourcedId ones.

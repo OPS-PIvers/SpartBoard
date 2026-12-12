@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 
 vi.mock('firebase/auth', () => ({ signInWithCustomToken: vi.fn() }));
 vi.mock('firebase/functions', () => ({
@@ -88,5 +88,29 @@ describe('StudentLoginPage', () => {
     );
     expect(idApi.prompt).toHaveBeenCalledTimes(1);
     expect(idApi.disableAutoSelect).not.toHaveBeenCalled();
+  });
+
+  it('shows the shared not-licensed screen when the district has no license', async () => {
+    const { httpsCallable } = await import('firebase/functions');
+    (httpsCallable as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
+      vi.fn(() =>
+        Promise.reject(
+          Object.assign(new Error('unlicensed'), {
+            code: 'functions/permission-denied',
+            details: { reason: 'unlicensed' },
+          })
+        )
+      )
+    );
+    window.history.replaceState({}, '', '/student/login');
+    await renderPage();
+    const { callback } = idApi.initialize.mock.calls[0][0] as {
+      callback: (r: { credential: string }) => Promise<void>;
+    };
+    await act(async () => {
+      await callback({ credential: 'token' });
+    });
+    expect(screen.getByText(/doesn’t have a .* license/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
   });
 });

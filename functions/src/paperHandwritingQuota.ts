@@ -1,5 +1,6 @@
 // Page quota for handwritten paper answers (plan D25): read-only checks and a charge-once write.
 import * as admin from './firebaseAdmin';
+import { uidUsageDistrict } from './usageDistrict';
 import { isExcludedFrom } from './permissionExclusion';
 import type {
   DocumentReference,
@@ -122,6 +123,8 @@ export async function preparePaperPageCharge(
   );
   const usage = await tx.get(usageRef);
   const used = countOf(usage.data());
+  // The job's teacher, not a request: their account's claim names the district.
+  const district = await uidUsageDistrict(opts.uid, opts.nowMs);
   return {
     alreadyCharged,
     used,
@@ -133,6 +136,7 @@ export async function preparePaperPageCharge(
           count: used + 1,
           featureId: PAPER_HANDWRITTEN_FEATURE,
           lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+          ...district,
         },
         { merge: true }
       );

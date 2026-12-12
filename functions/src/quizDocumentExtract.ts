@@ -11,6 +11,7 @@
 // as a written response with a note, which the teacher fixes in the review
 // table — an invented answer key would be marked wrong on a student's paper.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { usageDistrict } from './usageDistrict';
 import { withDistrictCaller } from './districtScope';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
@@ -123,7 +124,11 @@ export interface ExtractDocumentDeps {
   isGeminiGranted: (uid: string, email: string | null) => Promise<boolean>;
   isAiReaderGranted: (uid: string, email: string | null) => Promise<boolean>;
   /** Throws `resource-exhausted` past the teacher's daily quiz allowance. */
-  chargeQuiz: (uid: string, email: string | null) => Promise<void>;
+  chargeQuiz: (
+    uid: string,
+    email: string | null,
+    district: { orgId?: string }
+  ) => Promise<void>;
   /** PDFs only; a Word file has no fixed page count. */
   pdfPageCount: (bytes: Buffer) => Promise<number>;
   extract: (
@@ -1176,6 +1181,7 @@ export async function extractQuizFromDocument(
     email: string | null;
     emailVerified: boolean;
     studentRole: boolean;
+    orgId?: string;
   },
   deps: ExtractDocumentDeps
 ): Promise<AiExtractedQuiz | ExtractedTestSet> {
@@ -1237,7 +1243,7 @@ export async function extractQuizFromDocument(
 
   // Charged once the request is going to be sent, and once per import
   // whatever the page count or the number of calls (D19, V11).
-  await deps.chargeQuiz(caller.uid, email);
+  await deps.chargeQuiz(caller.uid, email, usageDistrict(caller));
 
   const fallbackTitle =
     request.fileName.replace(/\.[^.]+$/, '').trim() || 'Imported Quiz';
@@ -1341,7 +1347,8 @@ export async function chargeQuizQuota(
   db: Firestore,
   uid: string,
   email: string | null,
-  nowMs: number
+  nowMs: number,
+  district: { orgId?: string } = {}
 ): Promise<void> {
   const today = new Date(nowMs).toISOString().slice(0, 10);
   const isAdmin = email ? await isLiveAdmin(db, email) : false;
@@ -1375,10 +1382,19 @@ export async function chargeQuizQuota(
     const stamp = admin.firestore.FieldValue.serverTimestamp();
     tx.set(
       specificRef,
-      { count: inc(1), lastUsed: stamp, featureId: QUIZ_QUOTA_FEATURE_ID },
+      {
+        count: inc(1),
+        lastUsed: stamp,
+        featureId: QUIZ_QUOTA_FEATURE_ID,
+        ...district,
+      },
       { merge: true }
     );
-    tx.set(overallRef, { count: inc(1), lastUsed: stamp }, { merge: true });
+    tx.set(
+      overallRef,
+      { count: inc(1), lastUsed: stamp, ...district },
+      { merge: true }
+    );
   });
 }
 
@@ -1392,7 +1408,8 @@ export function buildDefaultExtractDocumentDeps(): ExtractDocumentDeps {
       isGlobalFeatureGranted(db, GEMINI_FEATURE_ID, email, uid),
     isAiReaderGranted: (uid, email) =>
       isGlobalFeatureGranted(db, QUIZ_QUOTA_FEATURE_ID, email, uid),
-    chargeQuiz: (uid, email) => chargeQuizQuota(db, uid, email, Date.now()),
+    chargeQuiz: (uid, email, district) =>
+      chargeQuizQuota(db, uid, email, Date.now(), district),
     pdfPageCount: pdfPageCountOf,
     extract: geminiExtract,
     generate: geminiGenerate,
@@ -1425,6 +1442,7 @@ export const extractQuizFromDocumentV1 = onCall(
         email: request.auth.token.email ?? null,
         emailVerified: request.auth.token.email_verified === true,
         studentRole: request.auth.token.studentRole === true,
+        ...usageDistrict(request.auth.token),
       },
       buildDefaultExtractDocumentDeps()
     );
