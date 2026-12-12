@@ -823,7 +823,7 @@ const BulkBuildingModal: React.FC<{
                       )
                     }
                   />
-                  <span className="flex-1 truncate">{b.name}</span>
+                  <span className="flex-1 break-words">{b.name}</span>
                   <Badge color="slate">{b.grades}</Badge>
                 </label>
               );
@@ -935,11 +935,17 @@ const UserRow: React.FC<{
       <div className="flex items-center gap-3 min-w-0">
         <Avatar name={user.name} />
         <div className="min-w-0">
-          <div className="text-sm font-semibold text-slate-900 truncate">
+          <div className="text-sm font-semibold text-slate-900 break-words">
             {user.name}
           </div>
-          <div className="text-xs font-mono text-slate-500 truncate">
-            {user.email}
+          <div className="text-xs text-slate-500 break-words">
+            {user.email.split('@')[0]}
+            {user.email.includes('@') && (
+              <>
+                @<wbr />
+                {user.email.slice(user.email.indexOf('@') + 1)}
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -1359,7 +1365,7 @@ const InviteModal: React.FC<{
                         );
                       }}
                     />
-                    <span className="flex-1 truncate">{b.name}</span>
+                    <span className="flex-1 break-words">{b.name}</span>
                     <Badge color="slate">{b.grades}</Badge>
                   </label>
                 );
@@ -1708,7 +1714,7 @@ const EditUserModal: React.FC<{
                         );
                       }}
                     />
-                    <span className="flex-1 truncate">{b.name}</span>
+                    <span className="flex-1 break-words">{b.name}</span>
                     <Badge color="slate">{b.grades}</Badge>
                   </label>
                 );

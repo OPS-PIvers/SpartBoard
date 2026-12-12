@@ -739,7 +739,8 @@ service cloud.firestore {
       // assignment class pickers read to expose test targets. Invisible to
       // non-admin teachers.
       match /testClasses/{classId} {
-        allow read, write: if orgAdmin(orgId);
+        // Another district's admins don't manage test classes; super admins still do.
+        allow read, write: if isSuperAdmin() || (orgId == 'orono' && isDomainAdmin(orgId));
       }
 
       // Cached analytics snapshot, written nightly by recomputeAdminAnalytics
