@@ -47,7 +47,7 @@ export function clearDistrictScopeCache(): void {
 
 /** A request's caller from its verified token: email plus the server-set orgId claim. */
 export function districtCallerOf(
-  auth: { token: Record<string, unknown> } | null | undefined
+  auth: { uid?: string; token: Record<string, unknown> } | null | undefined
 ): DistrictCaller {
   if (!auth) return {};
   const { email, orgId, email_verified: verified } = auth.token;
@@ -55,8 +55,17 @@ export function districtCallerOf(
   return {
     email: hasEmail && verified === true ? email.toLowerCase() : null,
     orgId: typeof orgId === 'string' && orgId ? orgId : null,
+    ...(auth.uid ? { uid: auth.uid } : {}),
     ...(hasEmail && verified !== true ? { unverified: true } : {}),
   };
+}
+
+/** The caller for a server check about one teacher: their email plus uid, so the account's orgId claim decides the district. */
+export function teacherCaller(
+  email: string | null | undefined,
+  uid: string | null | undefined
+): DistrictCaller {
+  return { email: email ? email.toLowerCase() : null, uid: uid || null };
 }
 
 const isOperatorEmail = (email: string | null | undefined): boolean => {
@@ -64,7 +73,7 @@ const isOperatorEmail = (email: string | null | undefined): boolean => {
   return !!domain && INTERNAL_TIER_DOMAINS.includes(domain);
 };
 
-/** The caller's district: the operator's own domain first (no reads), then the orgId claim, then a verified-domain lookup. */
+/** The caller's district: the operator's own domain first (no reads), then the orgId claim (token, then account), then a verified-domain lookup. */
 export async function resolveCallerOrgId(
   db: Firestore,
   given: DistrictCaller
@@ -75,6 +84,11 @@ export async function resolveCallerOrgId(
       : given;
   if (isOperatorEmail(caller.email)) return OPERATOR_ORG_ID;
   if (caller.orgId) return caller.orgId;
+  // A token minted before the claim existed: the account may carry it already.
+  if (caller === given && given.uid) {
+    const claimed = (await callerFromUid(given.uid)).orgId;
+    if (claimed) return claimed;
+  }
   const domain = caller.email ? normalizeEmailDomain(caller.email) : null;
   if (!domain) return null;
   const now = Date.now();
@@ -95,9 +109,8 @@ async function callerFromUid(uid: string): Promise<DistrictCaller> {
   const now = Date.now();
   const cached = uidCache.get(uid);
   if (cached && now - cached.at < CACHE_MS) return cached.caller;
-  const { auth } = await import('./firebaseAdmin');
-  const user = await auth()
-    .getUser(uid)
+  const user = await import('./firebaseAdmin')
+    .then((m) => m.auth().getUser(uid))
     .catch(() => null);
   // A failed lookup isn't cached; it stays ungated so an Auth hiccup never blocks Orono.
   if (!user) return {};
@@ -124,12 +137,13 @@ export async function resolveCallerPackage(
   const now = Date.now();
   const cached = packageCache.get(orgId);
   if (cached && now - cached.at < CACHE_MS) return cached.pkg;
-  // An unreadable org doc falls back to the smallest package, never to unrestricted.
+  // An unreadable org doc falls back to the smallest package, never to unrestricted, and isn't cached so the next call retries.
   const snap = await db
     .doc(`organizations/${orgId}`)
     .get()
     .catch(() => null);
-  const pkg = packageFromOrgDoc(snap?.exists ? snap.data() : null);
+  if (!snap) return SMALLEST;
+  const pkg = packageFromOrgDoc(snap.exists ? snap.data() : null);
   remember(packageCache, orgId, { pkg, at: now });
   return pkg;
 }

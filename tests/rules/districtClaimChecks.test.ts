@@ -1,0 +1,313 @@
+// Rules tests for district checks that follow the orgId claim: staff, deactivation and org membership use the caller's own
+// district, a token without the claim falls back to the Orono check it always had, and Orono behaves exactly as before.
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails,
+  type RulesTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+
+const PROJECT_ID = 'spartboard-district-claim-checks-rules-test';
+const RULES_PATH = fileURLToPath(
+  new URL('../../firestore.rules', import.meta.url)
+);
+
+const ORONO = 'orono';
+const D2 = 'district2';
+const ORONO_TEACHER = 'teacher@orono.k12.mn.us';
+const ORONO_GONE = 'gone@orono.k12.mn.us';
+const D2_TEACHER = 'teacher@district2.example.org';
+const D2_GONE = 'gone@district2.example.org';
+const D2_STUDENT = 'kid@district2.example.org';
+const D2_ADMIN = 'admin@district2.example.org';
+
+let testEnv: RulesTestEnvironment;
+
+beforeAll(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules: readFileSync(RULES_PATH, 'utf8'),
+      host: process.env.FIRESTORE_EMULATOR_HOST?.split(':')[0] ?? '127.0.0.1',
+      port: Number(
+        process.env.FIRESTORE_EMULATOR_HOST?.split(':')[1] ?? '8080'
+      ),
+    },
+  });
+});
+
+afterAll(async () => {
+  await testEnv?.cleanup();
+});
+
+const member = (
+  orgId: string,
+  email: string,
+  roleId: string,
+  status = 'active'
+) => ({
+  email,
+  orgId,
+  roleId,
+  status,
+  buildingIds: [],
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const seeds: Array<[string, Record<string, unknown>]> = [
+      [`organizations/${ORONO}`, { id: ORONO, name: 'Orono' }],
+      [`organizations/${D2}`, { id: D2, name: 'District 2' }],
+      [
+        `organizations/${ORONO}/members/${ORONO_TEACHER}`,
+        member(ORONO, ORONO_TEACHER, 'teacher'),
+      ],
+      [
+        `organizations/${ORONO}/members/${ORONO_GONE}`,
+        member(ORONO, ORONO_GONE, 'teacher', 'inactive'),
+      ],
+      [
+        `organizations/${D2}/members/${D2_TEACHER}`,
+        member(D2, D2_TEACHER, 'teacher'),
+      ],
+      [
+        `organizations/${D2}/members/${D2_GONE}`,
+        member(D2, D2_GONE, 'teacher', 'inactive'),
+      ],
+      [
+        `organizations/${D2}/members/${D2_STUDENT}`,
+        member(D2, D2_STUDENT, 'student'),
+      ],
+      [
+        `organizations/${D2}/members/${D2_ADMIN}`,
+        member(D2, D2_ADMIN, 'teacher'),
+      ],
+      [`admins/${D2_ADMIN}`, { email: D2_ADMIN }],
+      [
+        'grading_period_sets/orono-set',
+        {
+          name: 'Orono quarters',
+          orgId: ORONO,
+          buildingIds: [],
+          periods: [],
+          updatedAt: 1,
+        },
+      ],
+      [
+        'grading_period_sets/d2-set',
+        {
+          name: 'D2 quarters',
+          orgId: D2,
+          buildingIds: [],
+          periods: [],
+          updatedAt: 1,
+        },
+      ],
+    ];
+    for (const [path, data] of seeds) await setDoc(doc(db, path), data);
+    for (const uid of [
+      'orono-t',
+      'orono-t-noclaim',
+      'orono-gone',
+      'orono-gone-noclaim',
+      'd2-t',
+      'd2-gone',
+      'd2-gone-noclaim',
+    ])
+      await setDoc(doc(db, `users/${uid}/rosters/r1`), { name: 'Period 1' });
+  });
+});
+
+const as = (uid: string, email: string, extra: Record<string, unknown> = {}) =>
+  testEnv
+    .authenticatedContext(uid, {
+      email,
+      email_verified: true,
+      firebase: { sign_in_provider: 'google.com' },
+      ...extra,
+    })
+    .firestore();
+const claim = (orgId: string) => ({ orgId });
+
+describe('own user docs follow the district that deactivated the member', () => {
+  it('ZERO CHANGE: an active Orono teacher reads and writes, with or without the claim', async () => {
+    const withClaim = as('orono-t', ORONO_TEACHER, claim(ORONO));
+    await assertSucceeds(getDoc(doc(withClaim, 'users/orono-t/rosters/r1')));
+    await assertSucceeds(
+      setDoc(doc(withClaim, 'users/orono-t/rosters/r2'), { name: 'P2' })
+    );
+    const noClaim = as('orono-t-noclaim', ORONO_TEACHER);
+    await assertSucceeds(
+      getDoc(doc(noClaim, 'users/orono-t-noclaim/rosters/r1'))
+    );
+    await assertSucceeds(
+      setDoc(doc(noClaim, 'users/orono-t-noclaim/rosters/r2'), { name: 'P2' })
+    );
+  });
+
+  it('ZERO CHANGE: a deactivated Orono teacher is shut out, with or without the claim', async () => {
+    for (const [uid, db] of [
+      ['orono-gone', as('orono-gone', ORONO_GONE, claim(ORONO))],
+      ['orono-gone-noclaim', as('orono-gone-noclaim', ORONO_GONE)],
+    ] as const) {
+      await assertFails(getDoc(doc(db, `users/${uid}/rosters/r1`)));
+      await assertFails(
+        setDoc(doc(db, `users/${uid}/rosters/r2`), { name: 'P2' })
+      );
+    }
+  });
+
+  it('an active teacher in another district reads and writes their own docs', async () => {
+    const db = as('d2-t', D2_TEACHER, claim(D2));
+    await assertSucceeds(getDoc(doc(db, 'users/d2-t/rosters/r1')));
+    await assertSucceeds(
+      setDoc(doc(db, 'users/d2-t/rosters/r2'), { name: 'P2' })
+    );
+    await assertSucceeds(deleteDoc(doc(db, 'users/d2-t/rosters/r1')));
+  });
+
+  it('a teacher their own district deactivated is shut out of reads and writes', async () => {
+    const db = as('d2-gone', D2_GONE, claim(D2));
+    await assertFails(getDoc(doc(db, 'users/d2-gone/rosters/r1')));
+    await assertFails(
+      setDoc(doc(db, 'users/d2-gone/rosters/r2'), { name: 'P2' })
+    );
+    await assertFails(deleteDoc(doc(db, 'users/d2-gone/rosters/r1')));
+  });
+
+  it('before the claim reaches the token, the Orono check applies as it always did', async () => {
+    const db = as('d2-gone-noclaim', D2_GONE);
+    await assertSucceeds(getDoc(doc(db, 'users/d2-gone-noclaim/rosters/r1')));
+  });
+});
+
+describe('join codes and sessions need staff in the caller own district', () => {
+  const code = (uid: string) => ({ teacherUid: uid, createdAt: 1 });
+
+  it('ZERO CHANGE: Orono staff claim a code with or without the claim, and anyone signed in reads it', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(as('orono-t', ORONO_TEACHER, claim(ORONO)), 'quiz_join_codes/ORO1'),
+        code('orono-t')
+      )
+    );
+    await assertSucceeds(
+      setDoc(
+        doc(as('orono-t-noclaim', ORONO_TEACHER), 'quiz_join_codes/ORO2'),
+        code('orono-t-noclaim')
+      )
+    );
+    await assertSucceeds(
+      getDoc(doc(as('d2-t', D2_TEACHER, claim(D2)), 'quiz_join_codes/ORO1'))
+    );
+  });
+
+  it('staff of another district claim a code once the claim is on the token', async () => {
+    const db = as('d2-t', D2_TEACHER, claim(D2));
+    await assertSucceeds(
+      setDoc(doc(db, 'quiz_join_codes/DTWO1'), code('d2-t'))
+    );
+    await assertSucceeds(getDoc(doc(db, 'quiz_join_codes/DTWO1')));
+  });
+
+  it('without the claim, another district staff member gets only what they had before (nothing)', async () => {
+    await assertFails(
+      setDoc(
+        doc(as('d2-t-noclaim', D2_TEACHER), 'quiz_join_codes/DTWO2'),
+        code('d2-t-noclaim')
+      )
+    );
+  });
+
+  it('SECURITY: a Google-signed-in student carrying the claim is never staff', async () => {
+    await assertFails(
+      setDoc(
+        doc(as('d2-kid', D2_STUDENT, claim(D2)), 'quiz_join_codes/KID1'),
+        code('d2-kid')
+      )
+    );
+  });
+
+  it('SECURITY: deactivated and unlicensed callers claim no code', async () => {
+    await assertFails(
+      setDoc(
+        doc(as('d2-gone', D2_GONE, claim(D2)), 'quiz_join_codes/GONE1'),
+        code('d2-gone')
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(
+          as('d2-t', D2_TEACHER, { ...claim(D2), unlicensed: true }),
+          'quiz_join_codes/UNL1'
+        ),
+        code('d2-t')
+      )
+    );
+  });
+});
+
+describe('org membership is pinned to the claimed district', () => {
+  it('ZERO CHANGE: an Orono teacher reads Orono with or without the claim', async () => {
+    await assertSucceeds(
+      getDoc(
+        doc(
+          as('orono-t', ORONO_TEACHER, claim(ORONO)),
+          `organizations/${ORONO}`
+        )
+      )
+    );
+    await assertSucceeds(
+      getDoc(
+        doc(as('orono-t-noclaim', ORONO_TEACHER), `organizations/${ORONO}`)
+      )
+    );
+    await assertSucceeds(
+      getDoc(
+        doc(
+          as('orono-t', ORONO_TEACHER, claim(ORONO)),
+          'grading_period_sets/orono-set'
+        )
+      )
+    );
+  });
+
+  it('a teacher in another district reads their own district, never Orono', async () => {
+    const db = as('d2-t', D2_TEACHER, claim(D2));
+    await assertSucceeds(getDoc(doc(db, `organizations/${D2}`)));
+    await assertSucceeds(getDoc(doc(db, 'grading_period_sets/d2-set')));
+    await assertFails(getDoc(doc(db, `organizations/${ORONO}`)));
+    await assertFails(getDoc(doc(db, 'grading_period_sets/orono-set')));
+  });
+
+  it('SECURITY: an unlicensed district is no member of anything', async () => {
+    const db = as('d2-t', D2_TEACHER, { ...claim(D2), unlicensed: true });
+    await assertFails(getDoc(doc(db, `organizations/${D2}`)));
+    await assertFails(getDoc(doc(db, 'grading_period_sets/d2-set')));
+  });
+
+  it("SECURITY: another district's admin writes org-scoped settings only for their own district", async () => {
+    const db = as('d2-admin', D2_ADMIN, claim(D2));
+    const set = (orgId: string) => ({
+      name: 'Q',
+      orgId,
+      buildingIds: [],
+      periods: [],
+      updatedAt: 2,
+    });
+    await assertSucceeds(
+      setDoc(doc(db, 'grading_period_sets/d2-new'), set(D2))
+    );
+    await assertFails(
+      setDoc(doc(db, 'grading_period_sets/orono-new'), set(ORONO))
+    );
+    await assertFails(deleteDoc(doc(db, 'grading_period_sets/orono-set')));
+    await assertSucceeds(deleteDoc(doc(db, 'grading_period_sets/d2-set')));
+  });
+});

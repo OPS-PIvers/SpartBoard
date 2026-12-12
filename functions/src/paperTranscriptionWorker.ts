@@ -51,7 +51,7 @@ import {
 } from './paperWrittenTypes';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { safeErr } from './safeLog';
-import { runAsDistrictCaller } from './districtScope';
+import { runAsDistrictCaller, withDistrictCaller } from './districtScope';
 
 /** Longer than the 300 s function timeout, so a live run never loses its lease. */
 export const JOB_LEASE_MS = 6 * 60 * 1000;
@@ -1062,7 +1062,7 @@ export const retryPaperTranscriptionV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     const caller = request.auth
       ? {
@@ -1078,5 +1078,5 @@ export const retryPaperTranscriptionV1 = onCall(
       request.data,
       Date.now()
     );
-  }
+  })
 );
