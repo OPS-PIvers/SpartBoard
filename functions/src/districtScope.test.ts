@@ -8,6 +8,7 @@ import {
   resolveCallerOrgId,
   resolveCallerPackage,
   runAsDistrictCaller,
+  teacherCaller,
   withDistrictCaller,
 } from './districtScope';
 import { isGlobalFeatureGranted, isWidgetGranted } from './featureGrant';
@@ -134,6 +135,30 @@ describe('failing safe', () => {
       resolveCallerPackage(db, { email: 'a@district-b.example.org' })
     ).resolves.toEqual({ plan: 'full', aiAddOn: true });
   });
+
+  it('an unreadable district doc limits this call only and is not cached', async () => {
+    addDistrict('district-b', 'full', true);
+    const broken = {
+      ...db,
+      doc: (path: string) =>
+        path === 'organizations/district-b'
+          ? {
+              get: async () => {
+                throw new Error('down');
+              },
+            }
+          : db.doc(path),
+    };
+    const caller = { email: null, orgId: 'district-b' };
+    await expect(resolveCallerPackage(broken, caller)).resolves.toEqual({
+      plan: 'basic',
+      aiAddOn: false,
+    });
+    await expect(resolveCallerPackage(db, caller)).resolves.toEqual({
+      plan: 'full',
+      aiAddOn: true,
+    });
+  });
 });
 
 describe('district callers', () => {
@@ -147,6 +172,28 @@ describe('district callers', () => {
       { email: null, orgId: null, unverified: true }
     );
     expect(districtCallerOf(null)).toEqual({});
+    expect(
+      districtCallerOf({
+        uid: 'u1',
+        token: { email: 'a@b.org', email_verified: true },
+      })
+    ).toEqual({ email: 'a@b.org', orgId: null, uid: 'u1' });
+    expect(
+      districtCallerOf({
+        uid: 'kid',
+        token: { studentRole: true, orgId: 'district-b' },
+      })
+    ).toEqual({ email: null, orgId: 'district-b' });
+    expect(
+      districtCallerOf({
+        uid: 'anon',
+        token: { firebase: { sign_in_provider: 'anonymous' } },
+      })
+    ).toEqual({ email: null, orgId: null });
+    expect(teacherCaller('A@B.org', '')).toEqual({
+      email: 'a@b.org',
+      uid: null,
+    });
   });
 
   it('carries the caller through async work inside a wrapped handler', async () => {
@@ -230,13 +277,19 @@ describe('server gates follow the package', () => {
 vi.mock('./firebaseAdmin', () => ({
   auth: () => ({
     getUser: async (uid: string) =>
-      uid === 'b-teacher'
+      uid === 'claimed-teacher'
         ? {
-            email: 'b@district-b.example.org',
+            email: 'c@outside.example.net',
             emailVerified: true,
-            customClaims: {},
+            customClaims: { orgId: 'district-c' },
           }
-        : { email: 'x@orono.k12.mn.us', emailVerified: true },
+        : uid === 'b-teacher'
+          ? {
+              email: 'b@district-b.example.org',
+              emailVerified: true,
+              customClaims: {},
+            }
+          : { email: 'x@orono.k12.mn.us', emailVerified: true },
   }),
 }));
 
@@ -249,5 +302,44 @@ describe('background callers by uid', () => {
     await expect(resolveCallerOrgId(db, { uid: 'o-teacher' })).resolves.toBe(
       'orono'
     );
+  });
+
+  it("a token minted before the claim uses the account's orgId claim", async () => {
+    addDistrict('district-c', 'basic');
+    await expect(
+      resolveCallerOrgId(
+        db,
+        districtCallerOf({
+          uid: 'claimed-teacher',
+          token: { email: 'c@outside.example.net', email_verified: true },
+        })
+      )
+    ).resolves.toBe('district-c');
+  });
+
+  it('featureGrant and MCP checks read the teacher account claim', async () => {
+    addDistrict('district-c', 'basic');
+    await expect(
+      resolveCallerPackage(
+        db,
+        teacherCaller('c@outside.example.net', 'claimed-teacher')
+      )
+    ).resolves.toEqual({ plan: 'basic', aiAddOn: false });
+    store.set('feature_permissions/quiz', {
+      enabled: true,
+      accessLevel: 'public',
+    });
+    await expect(
+      isWidgetGranted(db, 'quiz', 'c@outside.example.net', 'claimed-teacher')
+    ).resolves.toBe(false);
+  });
+
+  it('ZERO CHANGE: an Orono address never looks up the account', async () => {
+    await expect(
+      resolveCallerOrgId(
+        db,
+        teacherCaller('t@orono.k12.mn.us', 'claimed-teacher')
+      )
+    ).resolves.toBe('orono');
   });
 });

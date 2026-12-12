@@ -149,7 +149,7 @@ const upload = (
 ) => uploadBytes(ref(ctx.storage(), path), bytes(size), { contentType });
 
 // The Storage emulator cannot resolve the staff member lookup, so a token flag stands in for it; the real check is pinned by source below.
-const STAFF_GATE = '(isDistrictStaff() || isAdmin())';
+const STAFF_GATE = '(ownDistrictStaff() || isAdmin())';
 function emulatorStorageRules(): string {
   const rules = readFileSync(STORAGE_RULES, 'utf8');
   const swapped = rules.replaceAll(
@@ -278,7 +278,7 @@ describe('Storage paper_written_crops', () => {
       expect(block.slice(0, block.indexOf('\n    }'))).toContain(STAFF_GATE);
     }
     expect(rules).toContain(
-      'districtStaffMember(firestore.get(/databases/(default)/documents/organizations/orono/members/$(request.auth.token.email.lower())))'
+      "districtStaffMember(firestore.get(/databases/(default)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower())))"
     );
   });
 

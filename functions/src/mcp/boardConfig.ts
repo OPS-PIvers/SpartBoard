@@ -117,9 +117,8 @@ export async function canUseWidget(
     return noAccess;
   const cache = (ctx.cache ??= {});
   const scope = await import('../districtScope');
-  const pkg = await (cache.pkg ??= scope.resolveCallerPackage(ctx.db, {
-    email: ctx.email,
-  }));
+  const caller = scope.teacherCaller(ctx.email, ctx.uid);
+  const pkg = await (cache.pkg ??= scope.resolveCallerPackage(ctx.db, caller));
   if (!packageAllowsWidget(pkg, type))
     return {
       ok: false,
