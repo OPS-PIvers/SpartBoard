@@ -3508,6 +3508,16 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                 },
               }
             : {})}
+          {...(onArchiveEditSettings
+            ? {
+                onEditOpen: (id: string) => {
+                  const target = assignments.find((a) => a.id === id);
+                  if (!target) return;
+                  resetAssign();
+                  onArchiveEditSettings(target);
+                },
+              }
+            : {})}
         />
       )}
 

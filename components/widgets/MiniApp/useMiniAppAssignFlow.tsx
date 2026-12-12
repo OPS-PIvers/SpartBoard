@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { collection, getDocs, limit, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
-import type { AssignmentMode, MiniAppItem } from '@/types';
+import type { AssignmentMode, MiniAppAssignment, MiniAppItem } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
@@ -59,6 +59,8 @@ export interface MiniAppAssignFlowOptions {
   rememberRosters?: (appId: string, rosterIds: string[]) => void;
   /** Called after an assignment is created. */
   onAssigned?: () => void;
+  /** Opens a live assignment's Edit classes, from Assign's live-class choice. */
+  onEditAssignment?: (assignment: MiniAppAssignment) => void;
 }
 
 export function useMiniAppAssignFlow({
@@ -68,6 +70,7 @@ export function useMiniAppAssignFlow({
   rememberedRosterIds,
   rememberRosters,
   onAssigned,
+  onEditAssignment,
 }: MiniAppAssignFlowOptions) {
   const { user, getAssignmentMode, canAccessFeature } = useAuth();
   const joinCodeAllowed = canShowJoinCode(useAuth());
@@ -361,6 +364,16 @@ export function useMiniAppAssignFlow({
       onClose={closeAssign}
       resultsDefault={resultsOn ? DEFAULT_MINI_APP_RESULTS : undefined}
       openAssignments={openInputs(assigningApp.id)}
+      {...(onEditAssignment
+        ? {
+            onEditOpen: (id: string) => {
+              const target = assignments.find((a) => a.id === id);
+              if (!target) return;
+              closeAssign();
+              onEditAssignment(target);
+            },
+          }
+        : {})}
       onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
         const added = await addToOpenAssignment({
           assignments,

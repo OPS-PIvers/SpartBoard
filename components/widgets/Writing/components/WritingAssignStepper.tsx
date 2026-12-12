@@ -69,6 +69,7 @@ export interface WritingAssignStepperProps {
   onAssign: (submission: WritingAssignSubmission) => Promise<boolean | void>;
   /** This item's assignments, to lock classes it is open for. */
   openAssignments?: AssignOpenProps['openAssignments'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
 }
 
 const CTX = { kind: 'work' as const };
@@ -80,6 +81,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   onClose,
   onAssign,
   openAssignments,
+  onEditOpen,
 }) => {
   const { t } = useTranslation();
   const auth = useContext(AuthContext);
@@ -115,7 +117,9 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
   const openCheck = useAssignOpenCheck(
     openAssignments,
     rosters.filter((r) => !r.loadError),
-    classes
+    classes,
+    undefined,
+    { onEdit: onEditOpen, noun: 'writing assignment', editLabel: 'Monitor' }
   );
   const timedStudents = useStudentsToTime(classes, rosters);
   const disabledReason = openCheck.pickedOpen

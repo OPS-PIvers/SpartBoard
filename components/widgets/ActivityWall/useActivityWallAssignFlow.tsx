@@ -18,10 +18,13 @@ export function useActivityWallAssignFlow({
   uid,
   assignments,
   saveActivity,
+  onEdit,
 }: {
   uid: string | undefined;
   assignments: readonly ActivityWallAssignment[];
   saveActivity: ((entry: ActivityWallLibraryEntry) => Promise<void>) | null;
+  /** Opens the wall's editor, where its rules live. */
+  onEdit?: (entry: ActivityWallLibraryEntry) => void;
 }): {
   openAssign: ((entry: ActivityWallLibraryEntry) => void) | null;
   dialog: React.ReactNode;
@@ -95,6 +98,14 @@ export function useActivityWallAssignFlow({
         assignments={wallAssignmentsOf(assignments, assigning.id)}
         onSubmit={(choices) => submit(assigning, choices)}
         onAddToOpen={(id, rosterIds) => addToOpen(assigning, id, rosterIds)}
+        {...(onEdit
+          ? {
+              onEditOpen: () => {
+                setAssigning(null);
+                onEdit(assigning);
+              },
+            }
+          : {})}
         onClose={() => setAssigning(null)}
       />
     ) : null,

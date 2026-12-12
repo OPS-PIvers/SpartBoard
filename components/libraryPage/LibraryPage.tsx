@@ -173,9 +173,14 @@ export const LibraryPage: React.FC<{
   }, []);
   const sectionLabel =
     SECTIONS.find((entry) => entry.id === section)?.label ?? 'Library';
+  const [assignmentToOpen, setAssignmentToOpen] = useState<string | null>(null);
+  const openAssignment = useCallback((assignmentId: string) => {
+    setAssignmentToOpen(assignmentId);
+    setSection('assigned');
+  }, []);
   const chrome = useMemo<LibraryPageChrome>(
-    () => ({ title: sectionLabel, folderSlot, setRootHandler }),
-    [sectionLabel, folderSlot, setRootHandler]
+    () => ({ title: sectionLabel, folderSlot, setRootHandler, openAssignment }),
+    [sectionLabel, folderSlot, setRootHandler, openAssignment]
   );
   const selectSection = (id: LibrarySection) => {
     if (id === section) rootHandler.current?.();
@@ -249,7 +254,10 @@ export const LibraryPage: React.FC<{
           <main className="flex min-h-0 min-w-0 flex-1 flex-col">
             {section === 'rubrics' && <RubricsSection source={rubricsSource} />}
             {section === 'assigned' && (
-              <AssignedSection pageFixture={assignmentPageFixture} />
+              <AssignedSection
+                pageFixture={assignmentPageFixture}
+                initialOpenId={assignmentToOpen}
+              />
             )}
             {quizTab &&
               (renderQuizzes ? (

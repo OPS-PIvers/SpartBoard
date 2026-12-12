@@ -12557,6 +12557,8 @@ export type GlobalFeature =
   | 'delete-attempt'
   /** Quiz Assigned tab: a teacher merges finished assignments of the same quiz into one. */
   | 'merge-assignments'
+  /** Assign dialog: a class the item is already live for offers Edit or New copy. */
+  | 'assign-live-choice'
   /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
   | 'student-pause'
   /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */

@@ -8,6 +8,8 @@ export interface LibraryPageChrome {
   folderSlot: HTMLElement | null;
   /** The folder list calls this so selecting the section returns to its top level. */
   setRootHandler: (handler: (() => void) | null) => void;
+  /** Opens one assignment's page under Assigned. */
+  openAssignment?: (assignmentId: string) => void;
 }
 
 export const LibraryPageChromeContext = createContext<LibraryPageChrome | null>(

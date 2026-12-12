@@ -189,6 +189,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
 
   const assign = useMiniAppAssignFlow({
     archive,
+    onEditAssignment: setEditingClasses,
     sessionTeacher,
     whenReviewed: claudeReview.whenReviewed,
     // Prefer unified roster memory; fall back to the legacy ClassLink-sourcedId map.

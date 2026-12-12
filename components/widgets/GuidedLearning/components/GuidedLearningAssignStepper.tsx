@@ -69,6 +69,7 @@ export const GuidedLearningAssignStepper: React.FC<{
   onAssign: (assign: GuidedLearningStepperAssign) => void | Promise<void>;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
 }> = ({
   title,
   rosters,
@@ -80,6 +81,7 @@ export const GuidedLearningAssignStepper: React.FC<{
   onAssign,
   openAssignments,
   onAddToOpen,
+  onEditOpen,
 }) => {
   const { t } = useTranslation();
   const visibleRosters = rosters.filter((r) => !r.loadError);
@@ -114,7 +116,9 @@ export const GuidedLearningAssignStepper: React.FC<{
   const openCheck = useAssignOpenCheck(
     staff || !onAddToOpen ? null : openAssignments,
     visibleRosters,
-    classes
+    classes,
+    undefined,
+    { onEdit: onEditOpen, noun: 'activity' }
   );
 
   const picked = staff

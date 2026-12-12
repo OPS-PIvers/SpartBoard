@@ -1707,6 +1707,17 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
                 },
               }
             : {})}
+          {...((onArchiveEditClasses ?? onArchiveEditSettings) && !activePending
+            ? {
+                onEditOpen: (id: string) => {
+                  const target = assignments.find((a) => a.id === id);
+                  const open = onArchiveEditClasses ?? onArchiveEditSettings;
+                  if (!target || !open) return;
+                  closeAssign();
+                  open(target);
+                },
+              }
+            : {})}
         />
       )}
 
