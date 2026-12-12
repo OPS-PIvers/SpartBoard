@@ -20,6 +20,7 @@ import {
 import type { BuildingRecord } from '@/types/organization';
 import type { AdminDocProvenance } from '@/utils/superAdmin';
 import type { DistrictPackage } from '@/config/districtPackages';
+import type { DistrictOffLists } from '@/config/districtSettings';
 
 /** Keys writable via `updateUserPreference`. Grows as more per-user numeric prefs land. */
 export type UserPreferenceKey = 'settingsDrawerWidth' | 'timeToolStartSeconds';
@@ -51,6 +52,13 @@ export interface AuthContextType {
   userTier: UserTier;
   /** The district's licensed package; null for Orono and anyone outside a district. Optional so test doubles can omit it. */
   districtPackage?: DistrictPackage | null;
+  /** The district's own widget and feature off lists; null for Orono and anyone outside a district. */
+  districtOffLists?: DistrictOffLists | null;
+  /** What the package and app-wide permissions offer this user, before the district's off lists (District page rows). */
+  districtOffers?: {
+    widget: (widgetType: WidgetType) => boolean;
+    feature: (featureId: GlobalFeature) => boolean;
+  };
   /**
    * True when the user belongs to an organization (`orgId !== null`). This is
    * `false` both for genuine no-org users AND during the membership-loading

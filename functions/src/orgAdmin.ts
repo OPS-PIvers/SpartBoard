@@ -7,6 +7,11 @@ import {
   isStrictSuperAdminData,
 } from './authz';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
+import {
+  DISTRICT_SETTINGS_COLLECTION,
+  DISTRICT_SETTINGS_DOC,
+  normalizeOffList,
+} from './districtSettings';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -47,7 +52,13 @@ export type OrgAdminAction =
       deletes: string[];
     }
   | { action: 'updateMembers'; orgId: string; ids: string[]; patch: Data }
-  | { action: 'removeMembers'; orgId: string; ids: string[] };
+  | { action: 'removeMembers'; orgId: string; ids: string[] }
+  | {
+      action: 'saveDistrictSettings';
+      orgId: string;
+      widgetsOff: string[];
+      featuresOff: string[];
+    };
 
 export interface Caller {
   emailLower: string;
@@ -247,6 +258,26 @@ export function planOrgUpdate(
     return next;
   }
   return deny();
+}
+
+/** Another district's own widget and feature off lists; Orono keeps Admin Settings > Access instead. */
+export function planDistrictSettings(
+  t: CallerTier,
+  orgId: string,
+  widgetsOff: string[],
+  featuresOff: string[],
+  now: string
+): Data {
+  if (orgId === OPERATOR_ORG_ID || !orgAdmin(t)) deny();
+  return { widgetsOff, featuresOff, updatedAt: now, updatedBy: t.emailLower };
+}
+
+function offList(raw: Data, key: string, kind: 'widget' | 'feature') {
+  try {
+    return normalizeOffList(kind, raw[key]);
+  } catch {
+    throw new OrgAdminError('invalidArgument');
+  }
 }
 
 export function planOrgCreate(t: CallerTier, record: Data): Data {
@@ -529,6 +560,13 @@ export function parseOrgAdminAction(input: unknown): OrgAdminAction {
         orgId: str(raw, 'orgId'),
         ids: idList(raw, 'ids'),
       };
+    case 'saveDistrictSettings':
+      return {
+        action: 'saveDistrictSettings',
+        orgId: str(raw, 'orgId'),
+        widgetsOff: offList(raw, 'widgetsOff', 'widget'),
+        featuresOff: offList(raw, 'featuresOff', 'feature'),
+      };
     default:
       throw new OrgAdminError('invalidArgument');
   }
@@ -689,6 +727,24 @@ export async function runOrgAdminAction(
         if (!existing) throw new OrgAdminError('notFound');
         planBuildingUpdate(t, action.id, existing, action.patch);
         tx.update(db.doc(path), action.patch);
+        return { changed: 1 };
+      });
+    }
+    case 'saveDistrictSettings': {
+      const path = `organizations/${action.orgId}/${DISTRICT_SETTINGS_COLLECTION}/${DISTRICT_SETTINGS_DOC}`;
+      return db.runTransaction(async (tx) => {
+        const read = txReader(db, tx);
+        const t = await authorized(read);
+        const doc = planDistrictSettings(
+          t,
+          action.orgId,
+          action.widgetsOff,
+          action.featuresOff,
+          new Date().toISOString()
+        );
+        if (!(await read(`organizations/${action.orgId}`)))
+          throw new OrgAdminError('notFound');
+        tx.set(db.doc(path), doc);
         return { changed: 1 };
       });
     }

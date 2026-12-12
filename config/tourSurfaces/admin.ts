@@ -48,6 +48,14 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.settings.tab:admin#ai',
     needs: ['admin'],
   },
+  'admin.district.switches': {
+    label: "Another district's own Widgets and Features tabs",
+    kind: 'panel',
+    files: ['components/admin/District/'],
+    opensWith: 'admin.settings.tab:admin#district-widgets',
+    alsoOpensWith: ['admin.settings.tab:admin#district-features'],
+    needs: ['admin'],
+  },
   'admin.shared.access-controls': {
     label: 'Feature switch rows, search, tier and beta tester controls',
     kind: 'shared',
