@@ -14,6 +14,8 @@ import {
   CLASSLINK_TOTAL_BUDGET_MS,
   normalizeEmailDomain,
   resolveOrgIdForDomain,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import {
   MAX_TAUGHT_CLASSES,
@@ -420,11 +422,13 @@ export const commitProjectGroupsV1 = onCall(
       const minted = [
         ...group.classLinkSourcedIds
           .filter((sourcedId) => enrolledFor(group).has(sourcedId))
-          .map((sourcedId) => computeStudentUid(sourcedId, hmacSecret)),
+          .map((sourcedId) =>
+            computeStudentUid(sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+          ),
         // Matches the uid studentLoginV1 mints for a test-class sign-in.
         ...group.testEmails
           .filter((email) => inTestClass?.has(email))
-          .map((email) => computeStudentUid(`test:${email}`, hmacSecret)),
+          .map((email) => computeTestStudentUid(email, hmacSecret)),
       ];
       // Never trust a client uid: a kept member must already be on this group.
       const stored = storedMembers.get(group.id);

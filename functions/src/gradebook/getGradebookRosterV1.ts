@@ -13,6 +13,8 @@ import {
   ALLOWED_ORIGINS,
   CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
   computeStudentUid,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from '../classlinkShared';
 import {
   loadClassLinkMembership,
@@ -82,7 +84,11 @@ export async function handleGetGradebookRoster(
       if (classId !== classlinkClassId) continue;
       students.push({
         refKey: `classlink:${sourcedId}`,
-        studentUid: computeStudentUid(sourcedId, hmacSecret),
+        studentUid: computeStudentUid(
+          sourcedId,
+          hmacSecret,
+          DEFAULT_CLASSLINK_ORG_ID
+        ),
       });
     }
     return {
@@ -106,7 +112,7 @@ export async function handleGetGradebookRoster(
       if (classId !== testClassId) continue;
       students.push({
         refKey: `test:${emailLower}`,
-        studentUid: computeStudentUid(`test:${emailLower}`, hmacSecret),
+        studentUid: computeTestStudentUid(emailLower, hmacSecret),
       });
     }
     return { rosterId, source: 'test', classId: testClassId, students };

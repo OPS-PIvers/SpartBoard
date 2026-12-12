@@ -23,7 +23,7 @@ import {
   AGS_SCOPE_SCORE,
   NRPS_SCOPE,
 } from './config';
-import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
+import { ALLOWED_ORIGINS, computeTestStudentUid } from '../classlinkShared';
 import { loadTestClassMembership } from '../studentAssignmentTargets';
 import { getAgsAccessToken, pacedScorePoster, postScore } from './ags';
 import { fetchNrpsMembers, type NrpsMember } from './nrps';
@@ -483,7 +483,7 @@ async function buildDeps(
       ]);
       const out = new Map<string, string>();
       for (const mail of membership.keys()) {
-        out.set(mail, computeStudentUid(`test:${mail}`, hmac));
+        out.set(mail, computeTestStudentUid(mail, hmac));
       }
       return out;
     },

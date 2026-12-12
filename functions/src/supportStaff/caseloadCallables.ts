@@ -12,7 +12,11 @@ import {
   CLASSLINK_TENANT_URL,
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from '../secrets';
-import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
+import {
+  ALLOWED_ORIGINS,
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { assertSupportStaffFeature, hasSupportStaffCaseload } from './grants';
 import { classLive } from './classLive';
@@ -197,7 +201,8 @@ export const getCaseloadV1 = onCall(
     return buildCaseload(db, email, {
       now: Date.now(),
       classLive: classLive(db),
-      studentUid: (sid) => computeStudentUid(sid, secret),
+      studentUid: (sid) =>
+        computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
       names: loadNames,
       teacherName,
     });
@@ -253,7 +258,8 @@ export const getCaseloadStudentV1 = onCall(
     return buildCaseloadStudent(db, email, parseStudentInput(request.data), {
       now: Date.now(),
       classLive: classLive(db),
-      studentUid: (sid) => computeStudentUid(sid, secret),
+      studentUid: (sid) =>
+        computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
       teacherName,
       scorer: (kind, sessionId) => sessionScorer(db, kind, sessionId),
     });
@@ -279,7 +285,8 @@ export const getCaseloadWorkV1 = onCall(
     const result = await buildCaseloadWork(db, email, input, {
       now,
       classLive: classLive(db),
-      studentUid: (sid) => computeStudentUid(sid, secret),
+      studentUid: (sid) =>
+        computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
       quizQuestions: (teacherUid, sessionId, session) =>
         frozenQuizQuestions(db, teacherUid, sessionId, session),
       sessionContent: async (ref, session) => {

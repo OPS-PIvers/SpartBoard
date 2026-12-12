@@ -24,7 +24,10 @@
 
 import type * as admin from '../firebaseAdmin';
 
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 // Reuse the existing OneRoster seam (and its test-spy point) rather than
 // re-implementing the signed fetch.
 import { classroomAddonNet } from '../classroomAddonAuth';
@@ -201,7 +204,10 @@ export async function oneRosterUidsByEmail(
   for (const s of students) {
     const email = (s.email ?? '').toLowerCase();
     if (email && s.sourcedId && !out.has(email)) {
-      out.set(email, computeStudentUid(s.sourcedId, hmacSecret));
+      out.set(
+        email,
+        computeStudentUid(s.sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+      );
     }
   }
   return out;

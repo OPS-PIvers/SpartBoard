@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as admin from '../firebaseAdmin';
 import { Timestamp } from 'firebase-admin/firestore';
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import {
   focusEndReasonAt,
   handleFocusAddSite,
@@ -26,7 +29,8 @@ const WINDOW_END = Date.UTC(2026, 9, 27, 21, 0, 0);
 const HMAC = 'test-hmac';
 const CLASS = 'class-1';
 const OTHER_CLASS = 'class-2';
-const uidOf = (sourcedId: string) => computeStudentUid(sourcedId, HMAC);
+const uidOf = (sourcedId: string) =>
+  computeStudentUid(sourcedId, HMAC, DEFAULT_CLASSLINK_ORG_ID);
 
 const teacher = (over: Partial<FocusCaller> = {}): FocusCaller => ({
   uid: 'teacher-1',
@@ -276,7 +280,11 @@ describe('focusStartV1', () => {
       .set({ testClassId: 'mock-1', name: 'Mock' });
     const reply = await start(teacher(), { classId: 'mock-1' });
     expect((await sessionDoc(reply.sessionId)).studentUids).toEqual([
-      computeStudentUid('test:kid@orono.k12.mn.us', HMAC),
+      computeStudentUid(
+        'test:kid@orono.k12.mn.us',
+        HMAC,
+        DEFAULT_CLASSLINK_ORG_ID
+      ),
     ]);
   });
 

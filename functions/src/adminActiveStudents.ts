@@ -16,6 +16,7 @@ import {
   computeStudentUid,
   getOAuthHeaders,
   type ClassLinkStudent,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import { isRevokedMemberStatus, isSiteSuperAdmin } from './authz';
 import { loadConfirmableTeacherClassIds } from './studentIdentity';
@@ -657,7 +658,11 @@ export async function loadNames(
           const batch = res.data.users ?? [];
           for (const st of batch) {
             if (!st.sourcedId) continue;
-            const uid = computeStudentUid(st.sourcedId, hmacSecret);
+            const uid = computeStudentUid(
+              st.sourcedId,
+              hmacSecret,
+              DEFAULT_CLASSLINK_ORG_ID
+            );
             if (!wanted.has(uid) || namesByUid.has(uid)) continue;
             const name = [st.givenName, st.familyName]
               .filter((p) => typeof p === 'string' && p.trim())
