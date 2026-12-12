@@ -8,6 +8,10 @@ import {
   __resetQuizDraftStoreForTests,
   clearAllQuizDrafts,
   clearQuizDrafts,
+  dropOtherStudentsQuizDrafts,
+  keepQuizDrafts,
+  quizDraftKey,
+  restoreQuizDrafts,
 } from '@/components/quiz/quizDraftStore';
 
 vi.mock('@/components/quiz/WrittenResponseEditor', () => ({
@@ -323,6 +327,40 @@ describe('ActiveQuiz keeps typing across a pause', () => {
       target: { value: '<p>Fun. Typed after.</p>' },
     });
     expect(keptOnDevice()).toBe(false);
+  });
+
+  it("keeps a PIN student's answers through an anonymous sign-in until they sign back in", () => {
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid');
+    keepQuizDrafts(
+      key,
+      { q1: '<p>Unsent.</p>' },
+      { q1: Date.now() },
+      () => undefined
+    );
+    __forgetTabDraftsForTests();
+
+    dropOtherStudentsQuizDrafts({ uid: 'anon-1', isAnonymous: true });
+    dropOtherStudentsQuizDrafts({ uid: 'pin-uid', isAnonymous: false });
+
+    expect(restoreQuizDrafts(key, () => undefined).q1?.value).toBe(
+      '<p>Unsent.</p>'
+    );
+  });
+
+  it("drops another student's answers when a student signs in", () => {
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid');
+    keepQuizDrafts(
+      key,
+      { q1: '<p>Unsent.</p>' },
+      { q1: Date.now() },
+      () => undefined
+    );
+    __forgetTabDraftsForTests();
+
+    dropOtherStudentsQuizDrafts({ uid: 'next-student', isAnonymous: false });
+
+    expect(keptOnDevice()).toBe(false);
+    expect(restoreQuizDrafts(key, () => undefined)).toEqual({});
   });
 
   it('leaves other keys on the device alone when clearing', () => {

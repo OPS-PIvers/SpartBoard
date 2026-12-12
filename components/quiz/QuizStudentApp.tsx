@@ -1051,7 +1051,7 @@ const QuizJoinFlow: React.FC<{
   );
   useEffect(() => {
     return onAuthStateChanged(auth, (user) => {
-      if (user) dropOtherStudentsQuizDrafts(user.uid);
+      dropOtherStudentsQuizDrafts(user);
       setAuthedUid(user?.uid ?? null);
     });
   }, []);

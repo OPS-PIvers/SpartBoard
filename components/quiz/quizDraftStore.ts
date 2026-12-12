@@ -240,9 +240,12 @@ export function clearAllQuizDrafts(): void {
   removeWhere(() => true);
 }
 
-/** At sign-in, drops kept answers another student left on this device; this student's own come back. */
-export function dropOtherStudentsQuizDrafts(uid: string): void {
-  removeWhere((key) => ownerOf(key) !== uid);
+/** At a student sign-in, drops kept answers another student left on this device; anonymous sign-ins drop nothing. */
+export function dropOtherStudentsQuizDrafts(
+  user: { uid: string; isAnonymous: boolean } | null
+): void {
+  if (!user || user.isAnonymous) return;
+  removeWhere((key) => ownerOf(key) !== user.uid);
 }
 
 /** @internal test-only: a reload, which keeps only the device copies. */

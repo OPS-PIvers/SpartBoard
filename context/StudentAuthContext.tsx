@@ -307,7 +307,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             return;
           }
 
-          dropOtherStudentsQuizDrafts(user.uid);
+          dropOtherStudentsQuizDrafts(user);
           setState({
             status: 'authenticated',
             pseudonymUid: user.uid,
