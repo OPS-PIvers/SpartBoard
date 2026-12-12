@@ -819,9 +819,10 @@ service cloud.firestore {
       // space. commitRosterPinIndexV1 writes and pinLoginV1 reads via Admin SDK;
       // clients have NO write path (load-bearing for cap enforcement). Owner/admin
       // read only, for support/debugging.
+      // Its orgId field is the ClassLink org; the district is districtId (none = Orono), set by reconcileRosterPinIndex.
       match /pin_index/{indexKey} {
         allow read: if signedIn() &&
-          (authUid() == userId || isSiteAdmin());
+          (authUid() == userId || docSiteAdmin({'orgId': cur().get('districtId', 'orono')}));
       }
     }
 
@@ -2077,8 +2078,9 @@ service cloud.firestore {
         newKeys().hasOnly([
           'id', 'sessionId', 'originalAuthor', 'title', 'prompt', 'mode',
           'identificationMode', 'allowComments', 'allowCommentResponses',
-          'allowLikes', 'createdAt', 'expiresAt', 'revoked'
+          'allowLikes', 'createdAt', 'expiresAt', 'revoked', 'orgId'
         ]) &&
+        myDistrictDoc(incoming()) &&
         isStr('title') &&
         isStr('prompt') &&
         incoming().mode in ['text', 'photo'] &&
@@ -2118,7 +2120,7 @@ service cloud.firestore {
         // though the parent doc read is now closed.
         allow read: if signedIn() && (
           parentShare().get('originalAuthor', null) == authUid()
-          || isSiteAdmin()
+          || docSiteAdmin(parentShare())
           || (
             parentShare().get('revoked', false) != true
             && (parentShare().get('expiresAt', null) == null
@@ -2150,7 +2152,7 @@ service cloud.firestore {
           (
             existing().get('authorUid', null) == u ||
             parentShare().get('originalAuthor', null) == u ||
-            isSiteAdmin()
+            docSiteAdmin(parentShare())
           );
         }
       }
@@ -2165,7 +2167,7 @@ service cloud.firestore {
         // only while the parent share is neither revoked nor past expiresAt.
         allow read: if signedIn() && (
           parentShare().get('originalAuthor', null) == authUid()
-          || isSiteAdmin()
+          || docSiteAdmin(parentShare())
           || (
             parentShare().get('revoked', false) != true
             && (parentShare().get('expiresAt', null) == null
@@ -2189,7 +2191,7 @@ service cloud.firestore {
           (
             existing().get('authorUid', null) == u ||
             parentShare().get('originalAuthor', null) == u ||
-            isSiteAdmin()
+            docSiteAdmin(parentShare())
           );
         }
       }
@@ -3007,7 +3009,8 @@ service cloud.firestore {
       // Shape-checks only the keys a write sets, so a legacy doc can still be ended, frozen or switched.
       function liveSessionOk(k) {
         return k.hasOnly(['id', 'isActive', 'activeWidgetId', 'activeWidgetType',
-            'activeWidgetConfig', 'background', 'code', 'frozen', 'createdAt']) &&
+            'activeWidgetConfig', 'background', 'code', 'frozen', 'createdAt', 'orgId']) &&
+          myDistrictDoc(incoming()) &&
           (request.method == 'update' || k.hasAll(['isActive', 'frozen', 'code'])) &&
           (!('isActive' in k) || isBool('isActive')) && (!('frozen' in k) || isBool('frozen')) &&
           (!('activeWidgetConfig' in k) || isMap('activeWidgetConfig')) &&
@@ -3030,7 +3033,7 @@ service cloud.firestore {
         allow read: if liveStuReadOk(authUid());
         function liveStuReadOk(u) {
           return signedIn() &&
-          (liveU(userId, u) || u == studentId || isSiteAdmin());
+          (liveU(userId, u) || u == studentId || docSiteAdmin(dbGet('sessions', userId).data));
         }
         // Matches the client's exact write shape (useLiveSession.ts `newStudent`) - without
         // it, any caller who learns a sessionId could spray unbounded arbitrary-shape docs
@@ -3060,7 +3063,7 @@ service cloud.firestore {
         function liveStuUpdOk(u) {
           return signedIn() &&
           (
-            ((liveU(userId, u) || isSiteAdmin()) &&
+            ((liveU(userId, u) || docSiteAdmin(dbGet('sessions', userId).data)) &&
              changedOnly(['status']) &&
              incoming().status in ['active', 'frozen', 'disconnected']) ||
             (u == studentId &&
@@ -3073,7 +3076,7 @@ service cloud.firestore {
           );
         }
         allow delete: if signedIn() &&
-          (liveUid(userId) || isSiteAdmin());
+          (liveUid(userId) || docSiteAdmin(dbGet('sessions', userId).data));
       }
     }
 
@@ -3967,6 +3970,7 @@ service cloud.firestore {
         isStr(k) &&
         isNumber('lastAttemptAt') &&
         incoming().teacherUid == s.teacherUid &&
+        incoming().get('orgId', 'orono') == s.get('orgId', 'orono') &&
         passesStudentClassGateList(s.get('classIds', []), s);
     }
 
@@ -4318,13 +4322,13 @@ service cloud.firestore {
       // Only the teacher (session owner, never an anonymous or student account) writes the session.
       // sessionId is formatted as [teacherUid]_[widgetId]
       function nuKeys() {
-        return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease'];
+        return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease', 'orgId'];
       }
       // Hosting is staff-only (sessionStaff), and the owner's teacherUid is pinned to the caller.
       allow create, update: if nuOk(authUid()) &&
                    (noDoc() ? newKeys().hasOnly(nuKeys()) : changedOnly(nuKeys()));
       function nuOk(u) {
-        return isSiteAdmin() || (sessionStaff() && mySidU(sessionId, u) && incoming().get('teacherUid', u) == u);
+        return isSiteAdmin() || (sessionStaff() && mySidU(sessionId, u) && myDistrictDoc(incoming()) && incoming().get('teacherUid', u) == u);
       }
       allow delete: if signedIn() && (isSiteAdmin() || mySid(sessionId));
 
@@ -4339,7 +4343,8 @@ service cloud.firestore {
         allow create, update: if signedIn() && entryId == authUid() &&
           dbExists('nextup_sessions', sessionId) &&
           dbGet('nextup_sessions', sessionId).data.get('isActive', false) == true &&
-          newKeys().hasOnly(['name', 'joinedAt']) &&
+          incoming().get('orgId', 'orono') == dbGet('nextup_sessions', sessionId).data.get('orgId', 'orono') &&
+          newKeys().hasOnly(['name', 'joinedAt', 'orgId']) &&
           isStr('name') &&
           incoming().name.size() > 0 &&
           incoming().name.size() <= 100 &&
@@ -5446,6 +5451,7 @@ service cloud.firestore {
                             (isSiteAdmin() ||
                               (quizStaff() &&
                                 mySidU(sessionId, u) &&
+                                myDistrictDoc(incoming()) &&
                                 incoming().get('teacherUid', u) == u));
       }
 
@@ -5508,6 +5514,7 @@ service cloud.firestore {
           let session = dbGet('poll_sessions', sessionId).data;
           let questionIndex = incoming().questionIndex;
           return session.get('active', false) == true &&
+            incoming().get('orgId', 'orono') == session.get('orgId', 'orono') &&
             questionIndex in session.get('textQuestions', []) &&
             !(questionIndex in session.get('lockedQuestions', []));
         }
@@ -5515,7 +5522,7 @@ service cloud.firestore {
         allow create, update: if pollAnsWriteOk(authUid());
         function pollAnsWriteOk(u) {
           return signedIn() &&
-          newKeys().hasOnly(['questionIndex', 'text', 'votedAt', 'answeredAt']) &&
+          newKeys().hasOnly(['questionIndex', 'text', 'votedAt', 'answeredAt', 'orgId']) &&
           isInt('questionIndex') &&
           isStr('text') &&
           isInt('votedAt') &&
@@ -5549,7 +5556,7 @@ service cloud.firestore {
         allow create, update: if signedIn() &&
           notAnon() &&
           mySid(sessionId) &&
-          newKeys().hasOnly(['words']) &&
+          newKeys().hasOnly(['words', 'orgId']) && myDistrictDoc(incoming()) &&
           isList('words') &&
           incoming().words.size() <= 500;
       }

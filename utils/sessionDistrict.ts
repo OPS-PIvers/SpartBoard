@@ -18,9 +18,20 @@ export async function sessionDistrictStamp(): Promise<{ orgId?: string }> {
 
 /** Upload metadata outside Orono: the district goes in customMetadata.orgId (storage.rules uploadStampOk); Orono uploads stay as they were. */
 export async function uploadDistrictMetadata(
-  extra?: Record<string, string>
+  extra?: Record<string, string>,
+  /** The session or run doc, whose district a joiner without the claim (anonymous) stamps. */
+  parent?: unknown
 ): Promise<{ customMetadata?: Record<string, string> }> {
-  const { orgId } = await sessionDistrictStamp();
+  const orgId =
+    (await sessionDistrictStamp()).orgId ?? districtOf(parent).orgId;
   if (orgId) return { customMetadata: { ...extra, orgId } };
   return extra ? { customMetadata: extra } : {};
+}
+
+/** The stamp a child doc copies from its parent session doc (none for Orono's unstamped sessions). */
+export function districtOf(parent: unknown): { orgId?: string } {
+  const orgId = (parent as { orgId?: unknown } | null | undefined)?.orgId;
+  return typeof orgId === 'string' && orgId !== '' && orgId !== 'orono'
+    ? { orgId }
+    : {};
 }

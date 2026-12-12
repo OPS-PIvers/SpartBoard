@@ -20,6 +20,7 @@
  */
 
 import { servedLevelOf } from '@/utils/quizModificationLevels';
+import { districtOf } from '@/utils/sessionDistrict';
 import { Button } from '@/components/common/Button';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
@@ -1232,6 +1233,7 @@ const QuizJoinFlow: React.FC<{
   // artifact (same storagePath) instead of pretending something is retrying.
   const retryableTakesRef = useRef(new Map<string, Blob>());
 
+  const sessionOrgId = districtOf(session).orgId;
   const runRecordingUpload = useCallback(
     async (questionId: string, artifact: ResponseArtifact, blob: Blob) => {
       const sessionId = session?.id;
@@ -1246,6 +1248,7 @@ const QuizJoinFlow: React.FC<{
         artifactId: artifact.id,
         blob,
         mimeType: artifact.mimeType ?? blob.type,
+        ...(sessionOrgId ? { orgId: sessionOrgId } : {}),
       };
       // Kept on the device until SpartBoard has it, so Submit or a closed tab can't lose it.
       await defaultRecordingOutbox()
@@ -1274,6 +1277,7 @@ const QuizJoinFlow: React.FC<{
       authedUid,
       myResponse?._responseKey,
       session?.id,
+      sessionOrgId,
       uploadActions,
       uploadGate,
     ]

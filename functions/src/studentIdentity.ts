@@ -1861,6 +1861,7 @@ export async function reconcileRosterPinIndex(
         orgId: string;
         period: string;
         updatedAt: number;
+        districtId?: string;
       }
     >();
     const now = Date.now();
@@ -1877,6 +1878,8 @@ export async function reconcileRosterPinIndex(
         orgId: classlinkOrgId,
         period: entry.period,
         updatedAt: now,
+        // orgId above is the ClassLink org; the rules read the district from districtId (none = Orono).
+        ...(sourceOrgId !== 'orono' ? { districtId: sourceOrgId } : {}),
       });
     }
 

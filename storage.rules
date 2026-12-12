@@ -352,7 +352,9 @@ service firebase.storage {
       // No per-student object cap here:
       // the Firestore submission cap is the enforcement point and the 7-day
       // sweeper reclaims orphaned objects.
-      allow create: if uploadStampOk() && request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
+      // A joiner without the district claim (anonymous) stamps the wall's district instead.
+      allow create: if (uploadStampOk() || fileOrg(request.resource) == awSession().get('orgId', 'orono')) &&
+        request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
         (submissionId == request.auth.uid ||
          submissionId.matches('^' + request.auth.uid + '__.*')) &&
         firestore.exists(
@@ -414,7 +416,11 @@ service firebase.storage {
         );
       // Create only (no update): the caller must own the response doc at this key.
       // Audio takes, plus a whiteboard take's PNG picture and JSON drawing log.
-      allow create: if uploadStampOk() && request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
+      // A joiner without the district claim (anonymous) stamps the session's district instead.
+      allow create: if (uploadStampOk() || fileOrg(request.resource) == firestore.get(
+          /databases/(default)/documents/quiz_sessions/$(sessionId)
+        ).data.get('orgId', 'orono')) &&
+        request.auth != null && viewAsWriteOk() && pinScopeOk(sessionId) &&
         (
           (request.resource.contentType.matches('audio/.*') &&
             request.resource.size < 5 * 1024 * 1024) ||
@@ -573,7 +579,11 @@ service firebase.storage {
           /databases/(default)/documents/project_runs/$(runId)/groups/$(groupId)
         ).data.get('submittedAt', 0) == 0;
       }
-      allow create: if uploadStampOk() && noViewAs() && request.resource.size < 25 * 1024 * 1024 &&
+      // A member without the district claim (anonymous) stamps the run's district instead.
+      allow create: if (uploadStampOk() || fileOrg(request.resource) == firestore.get(
+          /databases/(default)/documents/project_runs/$(runId)
+        ).data.get('orgId', 'orono')) &&
+        noViewAs() && request.resource.size < 25 * 1024 * 1024 &&
         pjAllowedType() &&
         (pjIsRunTeacher() || (pjIsGroupMember() && pjRunAccepting() && pjGroupOpen()));
       // A closed run freezes what each group handed in; only the teacher or a site admin deletes then.

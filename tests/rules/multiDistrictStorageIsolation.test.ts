@@ -126,6 +126,14 @@ const viewAsStorage = (d: District, ro: boolean, sid: string) =>
     })
     .storage();
 
+/** A joiner with no district claim, as an anonymous code join signs in. */
+const anonOf = (d: District) => `mdis-${d}-anon`;
+const asAnon = (d: District): FirebaseStorage =>
+  testEnv
+    .authenticatedContext(anonOf(d), {
+      firebase: { sign_in_provider: 'anonymous' },
+    })
+    .storage();
 const teacherOf = (d: District) => uidOf(d, 'teacher');
 const studentOf = (d: District) => uidOf(d, 'student');
 const quizSession = (d: District) => `mdis-${d}-quiz`;
@@ -257,6 +265,10 @@ function firestoreFixtures(
     [`quiz_sessions/${quizSession(d)}/responses/${student}`]: {
       studentUid: student,
       status: 'submitted',
+    },
+    [`quiz_sessions/${quizSession(d)}/responses/${anonOf(d)}`]: {
+      studentUid: anonOf(d),
+      status: 'in-progress',
     },
     [`activity_wall_sessions/${wallSession(d)}`]: {
       teacherUid: teacher,
@@ -560,4 +572,34 @@ describe('super admins keep their reach across districts', () => {
       }
     });
   }
+});
+
+describe('a joiner without the district claim stamps the session district', () => {
+  const path = (d: District, name: string) =>
+    `quiz_response_media/${quizSession(d)}/${anonOf(d)}/${name}.webm`;
+  const put = (d: District, name: string, orgId?: string) =>
+    uploadBytes(ref(asAnon(d), path(d, name)), new Uint8Array(16), {
+      contentType: 'audio/webm',
+      ...(orgId ? { customMetadata: { orgId } } : {}),
+    });
+  it('an Orono joiner uploads with no stamp, as today', async () => {
+    await assertSucceeds(put('orono', 'take-1'));
+  });
+  it('a lakeview joiner uploads stamped with the session district', async () => {
+    await assertSucceeds(put('lakeview', 'take-1', 'lakeview'));
+  });
+  it('a joiner cannot stamp a district its session is not in', async () => {
+    await assertFails(put('orono', 'take-2', 'lakeview'));
+    await assertFails(put('lakeview', 'take-2', 'elsewhere'));
+  });
+  it("Orono's domain admin cannot read the lakeview joiner's take", async () => {
+    await assertFails(
+      getBytes(ref(as('orono', 'admin'), path('lakeview', 'take-1')))
+    );
+  });
+  it('a super admin reads it', async () => {
+    await assertSucceeds(
+      getBytes(ref(asSuperAdmin(), path('lakeview', 'take-1')))
+    );
+  });
 });

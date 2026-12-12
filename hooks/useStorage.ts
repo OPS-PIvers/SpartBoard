@@ -78,9 +78,10 @@ export const useStorage = () => {
     try {
       const storageRef = ref(storage, path);
       // A teacher's own folder carries their district; shared admin assets stay as they were.
-      const snapshot = path.startsWith('users/')
-        ? await uploadBytes(storageRef, file, await uploadDistrictMetadata())
-        : await uploadBytes(storageRef, file);
+      const metadata = path.startsWith('users/')
+        ? await uploadDistrictMetadata()
+        : undefined;
+      const snapshot = await uploadBytes(storageRef, file, metadata);
       const url = await getDownloadURL(snapshot.ref);
       return url;
     } finally {

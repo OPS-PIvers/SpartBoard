@@ -1,6 +1,7 @@
 // Authoring-time text extraction for image/pdf quiz stimuli
 // (docs/plans/shipped/QUIZ_READ_ALOUD.md §4.2): PDF text layer first, Gemini OCR fallback.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { usageDistrict } from './usageDistrict';
 import { withDistrictCaller } from './districtScope';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
@@ -55,7 +56,11 @@ export interface ExtractDeps {
   pdfFirstPages: (bytes: Buffer, count: number) => Promise<Buffer>;
   ocr: (bytes: Buffer, mimeType: string) => Promise<string>;
   /** Throws `resource-exhausted` past the teacher's daily OCR allowance. */
-  chargeOcr: (uid: string, email: string | null) => Promise<void>;
+  chargeOcr: (
+    uid: string,
+    email: string | null,
+    district: { orgId?: string }
+  ) => Promise<void>;
   now: () => number;
 }
 
@@ -173,6 +178,7 @@ export async function extractStimulusReadAloudText(
     email: string | null;
     emailVerified: boolean;
     studentRole: boolean;
+    orgId?: string;
   },
   deps: ExtractDeps
 ): Promise<ExtractResult> {
@@ -233,7 +239,11 @@ export async function extractStimulusReadAloudText(
   const remaining = OCR_DEADLINE_MS - (deps.now() - startedAt);
   if (remaining <= 0) return { text: '', source: 'needs-manual' };
   // An unverified (self-reported) email must never reach the admin bypass.
-  await deps.chargeOcr(caller.uid, caller.emailVerified ? caller.email : null);
+  await deps.chargeOcr(
+    caller.uid,
+    caller.emailVerified ? caller.email : null,
+    usageDistrict(caller)
+  );
   let outcome: Awaited<ReturnType<typeof withDeadline<string>>>;
   try {
     outcome = await withDeadline(deps.ocr(ocrBytes, mimeType), remaining);
@@ -360,7 +370,8 @@ export async function chargeOcrQuota(
   db: Firestore,
   uid: string,
   email: string | null,
-  nowMs: number
+  nowMs: number,
+  district: { orgId?: string } = {}
 ): Promise<void> {
   const today = new Date(nowMs).toISOString().slice(0, 10);
   const isAdmin = email ? await isLiveAdmin(db, email) : false;
@@ -409,10 +420,15 @@ export async function chargeOcrQuota(
         readAloudCount: inc(1),
         lastUsed: stamp,
         featureId: OCR_FEATURE_ID,
+        ...district,
       },
       { merge: true }
     );
-    tx.set(overallRef, { count: inc(1), lastUsed: stamp }, { merge: true });
+    tx.set(
+      overallRef,
+      { count: inc(1), lastUsed: stamp, ...district },
+      { merge: true }
+    );
   });
 }
 
@@ -454,7 +470,8 @@ export function buildDefaultExtractDeps(): ExtractDeps {
     pdfText: pdfTextLayer,
     pdfFirstPages: pdfFirstPagesBytes,
     ocr: geminiOcr,
-    chargeOcr: (uid, email) => chargeOcrQuota(db, uid, email, Date.now()),
+    chargeOcr: (uid, email, district) =>
+      chargeOcrQuota(db, uid, email, Date.now(), district),
     now: () => Date.now(),
   };
 }
@@ -482,6 +499,7 @@ export const extractStimulusReadAloudTextV1 = onCall(
         email: request.auth.token.email ?? null,
         emailVerified: request.auth.token.email_verified === true,
         studentRole: request.auth.token.studentRole === true,
+        ...usageDistrict(request.auth.token),
       },
       buildDefaultExtractDeps()
     );

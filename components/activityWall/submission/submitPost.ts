@@ -251,7 +251,7 @@ export const createPost = async ({
     const task = uploadBytesResumable(
       ref(storage, storagePath),
       uploadFile,
-      await uploadDistrictMetadata()
+      await uploadDistrictMetadata(undefined, session)
     );
     await new Promise<void>((resolve, reject) => {
       task.on(

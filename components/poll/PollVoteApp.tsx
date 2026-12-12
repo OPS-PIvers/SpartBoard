@@ -119,6 +119,8 @@ export const PollVoteApp: React.FC = () => {
   const [uid, setUid] = useState('');
   const sessionId = state.phase === 'ready' ? state.sessionId : '';
   const voterId = state.phase === 'ready' ? state.voterId : '';
+  const sessionOrgId =
+    state.phase === 'ready' ? state.session.orgId : undefined;
 
   // Sign in anonymously, then resolve the join code to its session doc. Both
   // are external-system calls — the correct use of an effect.
@@ -251,6 +253,10 @@ export const PollVoteApp: React.FC = () => {
           votedAt: Date.now(),
           // Typed answers list newest first by the server's clock, which a student can't set.
           ...(target === 'answers' ? { answeredAt: serverTimestamp() } : {}),
+          // Typed answers carry the session's district outside Orono.
+          ...(target === 'answers' && sessionOrgId
+            ? { orgId: sessionOrgId }
+            : {}),
         }
       );
       dispatch({ type: 'voteSaved' });
