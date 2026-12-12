@@ -365,6 +365,19 @@ describe('admins keep district-wide docs in their own district', () => {
     );
   });
 
+  it('ZERO CHANGE: Orono lists building guides and the index with no district filter', async () => {
+    await assertSucceeds(
+      getDocs(collection(admin(), 'building_guided_learning'))
+    );
+    await assertSucceeds(
+      getDocs(collection(admin(), 'building_guided_learning_index'))
+    );
+    const noClaim = as('da', ORONO_DOMAIN_ADMIN);
+    await assertSucceeds(
+      getDocs(collection(noClaim, 'building_guided_learning'))
+    );
+  });
+
   it('SECURITY: an Orono domain admin neither reads nor moves docs into another district', async () => {
     await assertFails(getDoc(doc(admin(), 'building_guided_learning/d2-high')));
     await assertFails(

@@ -987,10 +987,8 @@ async function liveHostOrgId(hostUid: string): Promise<string> {
       ?.orgId;
     return typeof orgId === 'string' ? orgId : '';
   } catch {
-    throw new HttpsError(
-      'unavailable',
-      'Could not start this activity. Try again.'
-    );
+    // No district on an Auth error: Orono launches keep working, other districts' students fail closed.
+    return '';
   }
 }
 

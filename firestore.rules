@@ -828,8 +828,10 @@ service cloud.firestore {
     // courses: rules are in the shared match /{coll}/{collDocId} under its parent path.
     // One copy per teacher, so co-teachers never overwrite each other (D22); a student reads their own classes' copies.
     match /class_pages/{classId}/teachers/{teacherUid} {
-      // A copy outside Orono carries its teacher's orgId; a student reads only their own district's.
-      allow read: if studentRoleCanAccessClass(classId) && studentDistrictOk(cur()) ||
+      // A copy outside Orono carries its teacher's orgId; a student reads only their own district's; Orono's unfiltered lists keep today's path.
+      allow get: if studentRoleCanAccessClass(classId) && studentDistrictOk(cur()) ||
+        (signedIn() && authUid() == teacherUid);
+      allow list: if studentRoleCanAccessClass(classId) && listDistrictOk(cur()) ||
         (signedIn() && authUid() == teacherUid);
     }
     // The Course's student class ids only; the link id is the capability.
@@ -6256,7 +6258,9 @@ service cloud.firestore {
         // shorthands: on
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
-      allow read: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
+      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
+      // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
+      allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin()) || docStaff(cur()) || docAdmin(cur())));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());
       allow read: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (signedIn() && (isOrgMember(existing().orgId) || isSuperAdmin()));
