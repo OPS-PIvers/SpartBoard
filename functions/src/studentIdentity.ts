@@ -1,5 +1,6 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { testMemberName } from './testClassNames';
+import { uidUsageDistrict } from './usageDistrict';
 import * as admin from './firebaseAdmin';
 import axios from 'axios';
 import { OAuth2Client } from 'google-auth-library';
@@ -1861,9 +1862,15 @@ export async function reconcileRosterPinIndex(
         orgId: string;
         period: string;
         updatedAt: number;
+        districtId?: string;
       }
     >();
     const now = Date.now();
+    // The roster owner's district claim; ClassLink keys may still be Orono's for another district.
+    const ownerUid = rosterRef.parent?.parent?.id;
+    const ownerDistrict = ownerUid
+      ? (await uidUsageDistrict(ownerUid, now)).orgId
+      : undefined;
     for (const entry of entries) {
       const key = pinIndexKey(entry.period, entry.pin);
       // Last-write-wins on intra-batch dupes (same encoded period+pin).
@@ -1877,6 +1884,8 @@ export async function reconcileRosterPinIndex(
         orgId: classlinkOrgId,
         period: entry.period,
         updatedAt: now,
+        // orgId above is the ClassLink org; the rules read the district from districtId (none = Orono).
+        ...(ownerDistrict ? { districtId: ownerDistrict } : {}),
       });
     }
 

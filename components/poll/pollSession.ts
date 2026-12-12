@@ -16,6 +16,7 @@ import type {
   PollSessionQuestion,
 } from '@/types';
 import { generatePollCode, normalizePollCode } from '@/utils/pollCode';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   clampQuestionIndex,
   getPollQuestions,
@@ -195,6 +196,7 @@ const writeSessionDoc = async (
     startedAt: state.startedAt,
     updatedAt: Date.now(),
     ...toSessionResultsState(config),
+    ...(await sessionDistrictStamp()),
   };
   await setDoc(
     doc(db, POLL_SESSIONS, makePollSessionId(teacherUid, code)),
@@ -478,7 +480,7 @@ export const hidePollWord = async (
 ): Promise<void> => {
   await setDoc(
     hiddenWordsDoc(teacherUid, sessionId, questionId),
-    { words: arrayUnion(word) },
+    { words: arrayUnion(word), ...(await sessionDistrictStamp()) },
     { merge: true }
   );
 };

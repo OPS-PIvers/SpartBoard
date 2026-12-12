@@ -73,6 +73,8 @@ export interface QuizMediaUploadJob {
   artifactId: string;
   blob: Blob;
   mimeType: string;
+  /** The session's district, outside Orono. */
+  orgId?: string;
 }
 
 export interface QuizMediaUploadResult {
@@ -86,7 +88,8 @@ export interface QuizMediaUploadDeps {
   uploadBlob: (
     storagePath: string,
     blob: Blob,
-    mimeType: string
+    mimeType: string,
+    orgId?: string
   ) => Promise<void>;
   archiveArtifact: (
     job: QuizMediaUploadJob
@@ -94,10 +97,10 @@ export interface QuizMediaUploadDeps {
 }
 
 const defaultDeps: QuizMediaUploadDeps = {
-  uploadBlob: async (storagePath, blob, mimeType) => {
+  uploadBlob: async (storagePath, blob, mimeType, orgId) => {
     const task = uploadBytesResumable(ref(storage, storagePath), blob, {
       contentType: mimeType,
-      ...(await uploadDistrictMetadata()),
+      ...(await uploadDistrictMetadata(undefined, { orgId })),
     });
     await new Promise<void>((resolve, reject) => {
       task.on('state_changed', undefined, reject, resolve);
@@ -154,7 +157,7 @@ async function runUpload(
     };
   }
   try {
-    await deps.uploadBlob(storagePath, job.blob, job.mimeType);
+    await deps.uploadBlob(storagePath, job.blob, job.mimeType, job.orgId);
   } catch (error) {
     return { storagePath, uploadState: 'failed', error: errorMessage(error) };
   }
@@ -237,7 +240,7 @@ export async function resendRecording(
     job.mimeType
   );
   try {
-    await deps.uploadBlob(storagePath, job.blob, job.mimeType);
+    await deps.uploadBlob(storagePath, job.blob, job.mimeType, job.orgId);
   } catch (error) {
     // Storage refuses a second create of the same object; anything else is the network.
     if ((error as { code?: unknown })?.code !== 'storage/unauthorized')

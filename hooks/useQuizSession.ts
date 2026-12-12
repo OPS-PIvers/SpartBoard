@@ -15,6 +15,7 @@ import {
 } from '@/utils/quizPublicLevel2';
 import { calcAnswerAccepted, calcAttemptKey } from '@/utils/quizCalculated';
 import { useBlockReload } from '@/utils/reloadBlockers';
+import { districtOf } from '@/utils/sessionDistrict';
 import { fillCalcPublicQuestion } from '@/utils/quizCalcResponse';
 import { isAnswerKeyboard } from '@/config/studentKeyboards';
 import { alignedOrderingImages } from '@/utils/quizOrderingImages';
@@ -2010,6 +2011,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
   // but adds a per-submit round-trip.
   const quizIdRef = useRef<string | null>(null);
   const teacherUidRef = useRef<string | null>(null);
+  const sessionDistrictRef = useRef<{ orgId?: string }>({});
   // Snapshot the join-time anonymity flag so `completeQuiz` can decide
   // whether to write the cross-launch ledger using the value from the
   // moment the student joined — not whatever `auth.currentUser` reports
@@ -2733,6 +2735,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         responseKeyRef.current = responseKey;
         quizIdRef.current = sessionData.quizId ?? null;
         teacherUidRef.current = sessionData.teacherUid ?? null;
+        sessionDistrictRef.current = districtOf(sessionData);
         // Stamp the join-time anonymity flag (post-bridge if the bridge
         // succeeded). `completeQuiz` reads this rather than re-querying
         // `auth.currentUser` so a token refresh between join and submit
@@ -3929,6 +3932,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
     const responseKey = responseKeyRef.current;
     const quizId = quizIdRef.current;
     const teacherUid = teacherUidRef.current;
+    const district = sessionDistrictRef.current;
     if (!sessionId || !responseKey) return;
     const signalSaves: Promise<void>[] = [];
     document.dispatchEvent(
@@ -4060,6 +4064,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
               completedAttempts: 1,
               lastAttemptAt: submittedAt,
               lastSessionId: sessionId,
+              ...district,
             };
             tx.set(ledgerRef, newLedger);
           }

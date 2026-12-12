@@ -9,7 +9,7 @@
  *   /video_activity_sessions/{sessionId}/responses/{studentUid} — VideoActivityResponse
  */
 
-import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   useState,
   useEffect,
@@ -1430,6 +1430,7 @@ export const useVideoActivitySessionStudent =
       [sessionId, responseDocId]
     );
 
+    const sessionOrgId = districtOf(session).orgId;
     const completeActivity = useCallback(async (): Promise<void> => {
       if (!sessionId || !responseDocId || studentPreviewBlocksWrite()) return;
 
@@ -1512,13 +1513,20 @@ export const useVideoActivitySessionStudent =
                 completedAttempts: 1,
                 lastAttemptAt: completedAt,
                 lastSessionId: sessionId,
+                ...districtOf({ orgId: sessionOrgId }),
               };
               tx.set(ledgerRef, newLedger);
             }
           }
         })
       );
-    }, [sessionId, responseDocId, session?.activityId, session?.teacherUid]);
+    }, [
+      sessionId,
+      responseDocId,
+      session?.activityId,
+      session?.teacherUid,
+      sessionOrgId,
+    ]);
 
     // Track the latest response value in a ref so `reportTabSwitch` can
     // read the current counter without re-binding (and re-attaching the

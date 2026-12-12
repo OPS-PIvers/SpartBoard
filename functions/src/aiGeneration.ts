@@ -1,4 +1,5 @@
 import './functionsInit';
+import { usageDistrict } from './usageDistrict';
 import { hasDeactivatedClaim, isLiveAdmin } from './authz';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -643,11 +644,7 @@ async function enforceAiFeatureAccess(
   };
 }
 
-/** A usage counter outside Orono carries the caller's district, so only that district's admins (and super admins) read it. */
-export function usageDistrict(token: { orgId?: unknown }): { orgId?: string } {
-  const o = token.orgId;
-  return typeof o === 'string' && o !== '' && o !== 'orono' ? { orgId: o } : {};
-}
+export { usageDistrict };
 
 /** Counts an admin's AI call with no limit checks, so admin use still shows in analytics; never throws. */
 async function recordAiUsage(
@@ -944,6 +941,7 @@ export const generateWithAI = onCall(
             count: currentOverallUsage + 1,
             email: email,
             lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+            ...usageDistrict(callerToken),
           },
           { merge: true }
         );
@@ -955,6 +953,7 @@ export const generateWithAI = onCall(
               count: currentSpecificUsage + 1,
               email: email,
               lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(callerToken),
             },
             { merge: true }
           );
@@ -2297,6 +2296,7 @@ export const transcribeVideoWithGemini = onCall(
               count: currentOverallUsage + 1,
               email,
               lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(request.auth?.token ?? {}),
             },
             { merge: true }
           );
@@ -2307,6 +2307,7 @@ export const transcribeVideoWithGemini = onCall(
               count: currentSpecUsage + 1,
               email,
               lastUsed: admin.firestore.FieldValue.serverTimestamp(),
+              ...usageDistrict(request.auth?.token ?? {}),
             },
             { merge: true }
           );

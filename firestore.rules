@@ -819,9 +819,10 @@ service cloud.firestore {
       // space. commitRosterPinIndexV1 writes and pinLoginV1 reads via Admin SDK;
       // clients have NO write path (load-bearing for cap enforcement). Owner/admin
       // read only, for support/debugging.
+      // Its orgId field is the ClassLink org; the district is districtId (none = Orono), set by reconcileRosterPinIndex.
       match /pin_index/{indexKey} {
         allow read: if signedIn() &&
-          (authUid() == userId || isSiteAdmin());
+          (authUid() == userId || docSiteAdmin({'orgId': cur().get('districtId', 'orono')}));
       }
     }
 
@@ -831,8 +832,10 @@ service cloud.firestore {
     // courses: rules are in the shared match /{coll}/{collDocId} under its parent path.
     // One copy per teacher, so co-teachers never overwrite each other (D22); a student reads their own classes' copies.
     match /class_pages/{classId}/teachers/{teacherUid} {
-      // A copy outside Orono carries its teacher's orgId; a student reads only their own district's.
-      allow read: if studentRoleCanAccessClass(classId) && studentDistrictOk(cur()) ||
+      // A copy outside Orono carries its teacher's orgId; a student reads only their own district's; Orono's unfiltered lists keep today's path.
+      allow get: if studentRoleCanAccessClass(classId) && studentDistrictOk(cur()) ||
+        (signedIn() && authUid() == teacherUid);
+      allow list: if studentRoleCanAccessClass(classId) && listDistrictOk(cur()) ||
         (signedIn() && authUid() == teacherUid);
     }
     // The Course's student class ids only; the link id is the capability.
@@ -2075,8 +2078,9 @@ service cloud.firestore {
         newKeys().hasOnly([
           'id', 'sessionId', 'originalAuthor', 'title', 'prompt', 'mode',
           'identificationMode', 'allowComments', 'allowCommentResponses',
-          'allowLikes', 'createdAt', 'expiresAt', 'revoked'
+          'allowLikes', 'createdAt', 'expiresAt', 'revoked', 'orgId'
         ]) &&
+        myDistrictDoc(incoming()) &&
         isStr('title') &&
         isStr('prompt') &&
         incoming().mode in ['text', 'photo'] &&
@@ -2097,7 +2101,8 @@ service cloud.firestore {
         sameId() &&
         unchanged('sessionId') &&
         unchanged('originalAuthor') &&
-        unchanged('createdAt');
+        unchanged('createdAt') &&
+        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
       allow delete: if signedIn() &&
         (isOrigAuthor() || isSiteAdmin());
 
@@ -2116,7 +2121,7 @@ service cloud.firestore {
         // though the parent doc read is now closed.
         allow read: if signedIn() && (
           parentShare().get('originalAuthor', null) == authUid()
-          || isSiteAdmin()
+          || docSiteAdmin(parentShare())
           || (
             parentShare().get('revoked', false) != true
             && (parentShare().get('expiresAt', null) == null
@@ -2148,7 +2153,7 @@ service cloud.firestore {
           (
             existing().get('authorUid', null) == u ||
             parentShare().get('originalAuthor', null) == u ||
-            isSiteAdmin()
+            docSiteAdmin(parentShare())
           );
         }
       }
@@ -2163,7 +2168,7 @@ service cloud.firestore {
         // only while the parent share is neither revoked nor past expiresAt.
         allow read: if signedIn() && (
           parentShare().get('originalAuthor', null) == authUid()
-          || isSiteAdmin()
+          || docSiteAdmin(parentShare())
           || (
             parentShare().get('revoked', false) != true
             && (parentShare().get('expiresAt', null) == null
@@ -2187,7 +2192,7 @@ service cloud.firestore {
           (
             existing().get('authorUid', null) == u ||
             parentShare().get('originalAuthor', null) == u ||
-            isSiteAdmin()
+            docSiteAdmin(parentShare())
           );
         }
       }
@@ -3005,7 +3010,8 @@ service cloud.firestore {
       // Shape-checks only the keys a write sets, so a legacy doc can still be ended, frozen or switched.
       function liveSessionOk(k) {
         return k.hasOnly(['id', 'isActive', 'activeWidgetId', 'activeWidgetType',
-            'activeWidgetConfig', 'background', 'code', 'frozen', 'createdAt']) &&
+            'activeWidgetConfig', 'background', 'code', 'frozen', 'createdAt', 'orgId']) &&
+          myDistrictDoc(incoming()) &&
           (request.method == 'update' || k.hasAll(['isActive', 'frozen', 'code'])) &&
           (!('isActive' in k) || isBool('isActive')) && (!('frozen' in k) || isBool('frozen')) &&
           (!('activeWidgetConfig' in k) || isMap('activeWidgetConfig')) &&
@@ -3028,7 +3034,7 @@ service cloud.firestore {
         allow read: if liveStuReadOk(authUid());
         function liveStuReadOk(u) {
           return signedIn() &&
-          (liveU(userId, u) || u == studentId || isSiteAdmin());
+          (liveU(userId, u) || u == studentId || docSiteAdmin(dbGet('sessions', userId).data));
         }
         // Matches the client's exact write shape (useLiveSession.ts `newStudent`) - without
         // it, any caller who learns a sessionId could spray unbounded arbitrary-shape docs
@@ -3058,7 +3064,7 @@ service cloud.firestore {
         function liveStuUpdOk(u) {
           return signedIn() &&
           (
-            ((liveU(userId, u) || isSiteAdmin()) &&
+            ((liveU(userId, u) || docSiteAdmin(dbGet('sessions', userId).data)) &&
              changedOnly(['status']) &&
              incoming().status in ['active', 'frozen', 'disconnected']) ||
             (u == studentId &&
@@ -3071,7 +3077,7 @@ service cloud.firestore {
           );
         }
         allow delete: if signedIn() &&
-          (liveUid(userId) || isSiteAdmin());
+          (liveUid(userId) || docSiteAdmin(dbGet('sessions', userId).data));
       }
     }
 
@@ -3965,6 +3971,7 @@ service cloud.firestore {
         isStr(k) &&
         isNumber('lastAttemptAt') &&
         incoming().teacherUid == s.teacherUid &&
+        incoming().get('orgId', 'orono') == s.get('orgId', 'orono') &&
         passesStudentClassGateList(s.get('classIds', []), s);
     }
 
@@ -3991,7 +3998,8 @@ service cloud.firestore {
         ledgerCreateOk(ledgerId, ledgerS('quiz_sessions', ledgerId), 'quizId');
       // Update split: STUDENT branch (increment by 1) and TEACHER branch (decrease/
       // reset). Identity fields immutable on both.
-      allow update: if signedIn() && qlgUpdateOk(pinUid());
+      allow update: if signedIn() && qlgUpdateOk(pinUid()) &&
+        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
       function qlgUpdateOk(u) {
         return (
         // Student branch — increment by exactly 1, only on their own key.
@@ -4048,7 +4056,8 @@ service cloud.firestore {
       }
       allow create: if signedIn() &&
         ledgerCreateOk(ledgerId, ledgerS('video_activity_sessions', ledgerId), 'activityId');
-      allow update: if signedIn() && vlgUpdateOk(pinUid());
+      allow update: if signedIn() && vlgUpdateOk(pinUid()) &&
+        incoming().get('orgId', 'orono') == existing().get('orgId', 'orono');
       function vlgUpdateOk(u) {
         return (
         (u == existing().studentUid &&
@@ -4316,13 +4325,13 @@ service cloud.firestore {
       // Only the teacher (session owner, never an anonymous or student account) writes the session.
       // sessionId is formatted as [teacherUid]_[widgetId]
       function nuKeys() {
-        return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease'];
+        return ['id', 'teacherUid', 'sessionName', 'activeDriveFileId', 'isActive', 'createdAt', 'lastUpdated', 'boardId', 'buildingId', 'drainLease', 'orgId'];
       }
       // Hosting is staff-only (sessionStaff), and the owner's teacherUid is pinned to the caller.
       allow create, update: if nuOk(authUid()) &&
                    (noDoc() ? newKeys().hasOnly(nuKeys()) : changedOnly(nuKeys()));
       function nuOk(u) {
-        return isSiteAdmin() || (sessionStaff() && mySidU(sessionId, u) && incoming().get('teacherUid', u) == u);
+        return isSiteAdmin() || (sessionStaff() && mySidU(sessionId, u) && myDistrictDoc(incoming()) && incoming().get('teacherUid', u) == u);
       }
       allow delete: if signedIn() && (isSiteAdmin() || mySid(sessionId));
 
@@ -4337,7 +4346,8 @@ service cloud.firestore {
         allow create, update: if signedIn() && entryId == authUid() &&
           dbExists('nextup_sessions', sessionId) &&
           dbGet('nextup_sessions', sessionId).data.get('isActive', false) == true &&
-          newKeys().hasOnly(['name', 'joinedAt']) &&
+          incoming().get('orgId', 'orono') == dbGet('nextup_sessions', sessionId).data.get('orgId', 'orono') &&
+          newKeys().hasOnly(['name', 'joinedAt', 'orgId']) &&
           isStr('name') &&
           incoming().name.size() > 0 &&
           incoming().name.size() <= 100 &&
@@ -4345,7 +4355,7 @@ service cloud.firestore {
         // Only teacher and admin can read/delete entries (buffer processing)
         // Path-based ownership check ensures query safety for the teacher's listener
         allow read, delete: if signedIn() &&
-                            (isSiteAdmin() || (sessionStaff() && mySid(sessionId)));
+                            ((sessionStaff() && mySid(sessionId)) || docSiteAdmin(dbGet('nextup_sessions', sessionId).data));
       }
     }
 
@@ -5444,6 +5454,7 @@ service cloud.firestore {
                             (isSiteAdmin() ||
                               (quizStaff() &&
                                 mySidU(sessionId, u) &&
+                                myDistrictDoc(incoming()) &&
                                 incoming().get('teacherUid', u) == u));
       }
 
@@ -5506,6 +5517,7 @@ service cloud.firestore {
           let session = dbGet('poll_sessions', sessionId).data;
           let questionIndex = incoming().questionIndex;
           return session.get('active', false) == true &&
+            incoming().get('orgId', 'orono') == session.get('orgId', 'orono') &&
             questionIndex in session.get('textQuestions', []) &&
             !(questionIndex in session.get('lockedQuestions', []));
         }
@@ -5513,7 +5525,7 @@ service cloud.firestore {
         allow create, update: if pollAnsWriteOk(authUid());
         function pollAnsWriteOk(u) {
           return signedIn() &&
-          newKeys().hasOnly(['questionIndex', 'text', 'votedAt', 'answeredAt']) &&
+          newKeys().hasOnly(['questionIndex', 'text', 'votedAt', 'answeredAt', 'orgId']) &&
           isInt('questionIndex') &&
           isStr('text') &&
           isInt('votedAt') &&
@@ -5529,7 +5541,7 @@ service cloud.firestore {
         allow read: if pollAnsReadOk(authUid());
         function pollAnsReadOk(u) {
           return signedIn() &&
-          (isSiteAdmin() ||
+          (docSiteAdmin(dbGet('poll_sessions', sessionId).data) ||
             mySidU(sessionId, u) ||
             answerId.matches('[0-9]+_' + u));
         }
@@ -5543,11 +5555,11 @@ service cloud.firestore {
       // that every member of a shared board can read.
       match /hidden_words/{questionId} {
         allow read, delete: if signedIn() &&
-          (isSiteAdmin() || mySid(sessionId));
+          (mySid(sessionId) || docSiteAdmin(dbGet('poll_sessions', sessionId).data));
         allow create, update: if signedIn() &&
           notAnon() &&
           mySid(sessionId) &&
-          newKeys().hasOnly(['words']) &&
+          newKeys().hasOnly(['words', 'orgId']) && myDistrictDoc(incoming()) &&
           isList('words') &&
           incoming().words.size() <= 500;
       }
@@ -6261,7 +6273,9 @@ service cloud.firestore {
         // shorthands: on
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
-      allow read: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
+      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
+      // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
+      allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin()) || docStaff(cur()) || docAdmin(cur())));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());
       allow read: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (signedIn() && (isOrgMember(existing().orgId) || isSuperAdmin()));

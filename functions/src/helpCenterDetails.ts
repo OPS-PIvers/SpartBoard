@@ -1,5 +1,6 @@
 // Generate with AI on Admin Settings > Help Center: one model call fills a live tour item's title, description, category, audience and widgets.
 import './functionsInit';
+import { usageDistrict } from './usageDistrict';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { withDistrictCaller } from './districtScope';
@@ -307,6 +308,7 @@ async function chargeDaily(
           count: ((snap.data()?.count as number) || 0) + 1,
           email: token.email ?? null,
           lastUsed,
+          ...usageDistrict(token),
         },
         { merge: true }
       )
