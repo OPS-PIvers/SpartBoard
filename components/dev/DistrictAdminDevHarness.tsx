@@ -1,5 +1,5 @@
 import React from 'react';
-import { AuthContext } from '@/context/AuthContextValue';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import { mockAuth } from '@/components/student/studentMocks';
 import { AdminSettings } from '@/components/admin/AdminSettings';
 import {
@@ -196,7 +196,7 @@ const districtAdmin = {
       FEATURE_DEFAULTS[id].stage === 'permanent' &&
       FEATURE_DEFAULTS[id].missingDocPublic,
   },
-} as unknown as React.ContextType<typeof AuthContext>;
+} as unknown as AuthContextType;
 
 // The Organization tab only needs toasts from the board.
 const dashboardStub = {
