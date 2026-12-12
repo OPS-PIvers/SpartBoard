@@ -29,6 +29,8 @@ import {
   normalizeEmailDomain,
   resolveOrgIdForDomain,
   CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import { normalizeQuizCode } from './quizCode';
 import { quizJoinCodeOwner } from './quizJoinCodeOwner';
@@ -106,7 +108,8 @@ const ROSTER_UNAVAILABLE_TTL_MS = 15 * 1000;
 
 // Every owner, staff included, counts only for sections ClassLink says they teach.
 type RosterOwnerKind =
-  { kind: 'candidate'; email: string } | { kind: 'rejected' };
+  | { kind: 'candidate'; email: string; orgId: string | null }
+  | { kind: 'rejected' };
 const rosterOwnerCache = new BoundedLruMap<
   string,
   { owner: RosterOwnerKind; at: number }
@@ -181,7 +184,7 @@ async function rosterOwnerKinds(
             ? await db.doc(`organizations/${orgId}/members/${email}`).get()
             : null;
           if (member?.data()?.roleId === 'student') return;
-          kinds.set(user.uid, { kind: 'candidate', email });
+          kinds.set(user.uid, { kind: 'candidate', email, orgId });
         })
       );
       for (const [uid, owner] of kinds) {
@@ -226,10 +229,20 @@ async function candidateTaughtClasses(
   return lookup;
 }
 
-/** Roster docs whose owner ClassLink confirms teaches the section, grouped by `classlinkClassId`; `uncertain` when ClassLink could not answer for an owner, and `uncertainIds` the sections that owner had a roster for. */
+/** Whether a roster owner may count for a student of `studentOrgId`; Orono (and a token with no district) keeps today's check, other districts need their own teachers. */
+export function ownerInStudentDistrict(
+  ownerOrgId: string | null,
+  studentOrgId: string
+): boolean {
+  if (!studentOrgId || studentOrgId === DEFAULT_CLASSLINK_ORG_ID) return true;
+  return ownerOrgId === studentOrgId;
+}
+
+/** Roster docs whose owner ClassLink confirms teaches the section, grouped by `classlinkClassId`; `uncertain` when ClassLink could not answer for an owner, and `uncertainIds` the sections that owner had a roster for. Section ids repeat across districts, so only owners in the student's district count. */
 async function lookupRostersBySection(
   db: FirebaseFirestore.Firestore,
-  ids: readonly string[]
+  ids: readonly string[],
+  studentOrgId: string
 ): Promise<{
   matches: Map<string, RosterSnap[]>;
   uncertain: boolean;
@@ -245,7 +258,10 @@ async function lookupRostersBySection(
     const taught = new Map<string, TaughtClasses>();
     await Promise.all(
       [...kinds].map(async ([uid, owner]) => {
-        if (owner.kind === 'candidate') {
+        if (
+          owner.kind === 'candidate' &&
+          ownerInStudentDistrict(owner.orgId, studentOrgId)
+        ) {
           const ids = await candidateTaughtClasses(uid, owner.email);
           if (ids === 'unavailable') uncertain = true;
           taught.set(uid, ids);
@@ -263,8 +279,10 @@ async function lookupRostersBySection(
     const unverified = new Set<string>();
     for (const doc of docs) {
       const ids = taught.get(ownerOf(doc));
+      const owner = kinds.get(ownerOf(doc));
       const ok =
-        kinds.get(ownerOf(doc))?.kind === 'candidate' &&
+        owner?.kind === 'candidate' &&
+        ownerInStudentDistrict(owner.orgId, studentOrgId) &&
         ids instanceof Set &&
         ids.has(classId);
       if (!ok) {
@@ -559,7 +577,7 @@ export const studentLoginV1 = onCall(
     try {
       [{ matches: rosterMatches, uncertainIds }, previousClaim] =
         await Promise.all([
-          lookupRostersBySection(db, sectionIds),
+          lookupRostersBySection(db, sectionIds, orgId),
           readPreviousClaim(db, uid, orgId),
         ]);
     } catch (err) {
@@ -820,7 +838,8 @@ export const getStudentClassDirectoryV1 = onCall(
 
     const { matches: rosterMatches, uncertain } = await lookupRostersBySection(
       db,
-      candidateIds
+      candidateIds,
+      orgId
     );
 
     // Test classes only ever arrive on the token (stored sections are real
@@ -1149,10 +1168,7 @@ export const getPseudonymsForAssignmentV1 = onCall(
           const emailLower = rawEmail.toLowerCase();
           // Mirrors `studentLoginV1` test-bypass UID minting at
           // functions/src/index.ts ~2868: HMAC over "sid:test:{emailLower}".
-          const studentUid = computeStudentUid(
-            `test:${emailLower}`,
-            hmacSecret
-          );
+          const studentUid = computeTestStudentUid(emailLower, hmacSecret);
           const name = testMemberName(testClassData.memberNames, emailLower);
           // Key by the lowercased email (no `sourcedId` exists for test
           // students). The client-side hook only iterates `Object.values`
@@ -1296,7 +1312,11 @@ export const getPseudonymsForAssignmentV1 = onCall(
       > = {};
       for (const s of students) {
         if (!s.sourcedId) continue;
-        const studentUid = computeStudentUid(s.sourcedId, hmacSecret);
+        const studentUid = computeStudentUid(
+          s.sourcedId,
+          hmacSecret,
+          DEFAULT_CLASSLINK_ORG_ID
+        );
         pseudonyms[s.sourcedId] = {
           studentUid,
           // Mirrors `studentTargetRefKey()` (utils/studentTargetRef.ts) so
@@ -1324,7 +1344,11 @@ export const getPseudonymsForAssignmentV1 = onCall(
       > = {};
       for (const st of former) {
         if (!st.sourcedId || pseudonyms[st.sourcedId]) continue;
-        const studentUid = computeStudentUid(st.sourcedId, hmacSecret);
+        const studentUid = computeStudentUid(
+          st.sourcedId,
+          hmacSecret,
+          DEFAULT_CLASSLINK_ORG_ID
+        );
         formerPseudonyms[st.sourcedId] = {
           studentUid,
           assignmentPseudonym: computeAssignmentPseudonym(
@@ -1739,7 +1763,9 @@ export const commitRosterPinIndexV1 = onCall(
       rosterRef,
       rosterData,
       verifiedEntries,
-      hmacSecret
+      hmacSecret,
+      // Enrollment above was read with the CLASSLINK_* keys.
+      DEFAULT_CLASSLINK_ORG_ID
     );
     if (!result.skippedReason) {
       // The owner's own list: a retired PIN only ever blocks joins on this teacher's sessions.
@@ -1767,7 +1793,9 @@ export async function reconcileRosterPinIndex(
   rosterRef: admin.firestore.DocumentReference,
   rosterData: admin.firestore.DocumentData,
   entries: readonly CommitRosterPinIndexEntry[],
-  hmacSecret: string
+  hmacSecret: string,
+  /** The district whose ClassLink confirmed these sourcedIds. */
+  sourceOrgId: string
 ): Promise<{
   wrote: number;
   deleted: number;
@@ -1815,7 +1843,11 @@ export async function reconcileRosterPinIndex(
       const key = pinIndexKey(entry.period, entry.pin);
       // Last-write-wins on intra-batch dupes (same encoded period+pin).
       desired.set(key, {
-        pseudonym: computeStudentUid(entry.classlinkSourcedId, hmacSecret),
+        pseudonym: computeStudentUid(
+          entry.classlinkSourcedId,
+          hmacSecret,
+          sourceOrgId
+        ),
         classId: classlinkClassId,
         orgId: classlinkOrgId,
         period: entry.period,

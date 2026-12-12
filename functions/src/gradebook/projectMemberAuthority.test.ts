@@ -37,7 +37,11 @@ vi.mock('firebase-functions/logger', () => ({
 }));
 
 import * as logger from 'firebase-functions/logger';
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import {
   __resetClassLinkSweepCache,
   loadClassStudentUids,
@@ -53,8 +57,9 @@ import { makeStubFirestore } from '../testing/stubFirestore';
 
 const db = {} as never;
 const teacher = { email: 't@school.edu', emailVerified: true };
-const uidOf = (sourcedId: string) => computeStudentUid(sourcedId, 'hmac');
-const testUidOf = (email: string) => computeStudentUid(`test:${email}`, 'hmac');
+const uidOf = (sourcedId: string) =>
+  computeStudentUid(sourcedId, 'hmac', DEFAULT_CLASSLINK_ORG_ID);
+const testUidOf = (email: string) => computeTestStudentUid(email, 'hmac');
 const noTestClasses = { membership: new Map(), authorized: false };
 
 beforeEach(() => {

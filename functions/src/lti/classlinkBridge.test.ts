@@ -14,7 +14,10 @@
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import { classroomAddonNet } from '../classroomAddonAuth';
 import { resolveClasslinkIdentity } from './classlinkBridge';
 
@@ -102,7 +105,7 @@ describe('resolveClasslinkIdentity — live match', () => {
     linkSection();
     const result = await resolveClasslinkIdentity(db, input());
     expect(result).toEqual({
-      uid: computeStudentUid('sid-alice', HMAC),
+      uid: computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classlinkClassId: 'class-7',
       live: true,
     });
@@ -114,14 +117,20 @@ describe('resolveClasslinkIdentity — live match', () => {
       db,
       input({ email: 'BOB@SCHOOL.EDU' })
     );
-    expect(result?.uid).toBe(computeStudentUid('sid-bob', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-bob', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
   });
 
   it('records the sticky mapping keyed by the sub-derived uid', async () => {
     linkSection();
     await resolveClasslinkIdentity(db, input());
     expect(store.get('lti_identity_bridge/sub-uid-alice')).toMatchObject({
-      classlinkUid: computeStudentUid('sid-alice', HMAC),
+      classlinkUid: computeStudentUid(
+        'sid-alice',
+        HMAC,
+        DEFAULT_CLASSLINK_ORG_ID
+      ),
       classlinkClassId: 'class-7',
     });
   });
@@ -144,7 +153,7 @@ describe('resolveClasslinkIdentity — co-teachers', () => {
     );
     const result = await resolveClasslinkIdentity(db, input());
     expect(result).toEqual({
-      uid: computeStudentUid('sid-alice', HMAC),
+      uid: computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classlinkClassId: 'class-8',
       live: true,
     });
@@ -245,7 +254,7 @@ describe('resolveClasslinkIdentity — stickiness', () => {
 
     const result = await resolveClasslinkIdentity(db, input());
     expect(result).toEqual({
-      uid: computeStudentUid('sid-alice', HMAC),
+      uid: computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classlinkClassId: 'class-7',
       live: false,
     });
@@ -257,7 +266,9 @@ describe('resolveClasslinkIdentity — stickiness', () => {
     store.delete('lti_course_links/ctx-1');
 
     const result = await resolveClasslinkIdentity(db, input());
-    expect(result?.uid).toBe(computeStudentUid('sid-alice', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
     expect(result?.live).toBe(false);
   });
 
@@ -269,7 +280,9 @@ describe('resolveClasslinkIdentity — stickiness', () => {
       db,
       input({ contextId: null, email: null })
     );
-    expect(result?.uid).toBe(computeStudentUid('sid-alice', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
   });
 
   it('prefers a fresh live match over the stored one after a roster change', async () => {
@@ -280,10 +293,12 @@ describe('resolveClasslinkIdentity — stickiness', () => {
     ]);
 
     const result = await resolveClasslinkIdentity(db, input());
-    expect(result?.uid).toBe(computeStudentUid('sid-alice-renamed', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice-renamed', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
     expect(result?.live).toBe(true);
     expect(store.get('lti_identity_bridge/sub-uid-alice')?.classlinkUid).toBe(
-      computeStudentUid('sid-alice-renamed', HMAC)
+      computeStudentUid('sid-alice-renamed', HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
   });
 
@@ -325,6 +340,8 @@ describe('resolveClasslinkIdentity — never blocks the student', () => {
     } as unknown as Parameters<typeof resolveClasslinkIdentity>[0];
 
     const result = await resolveClasslinkIdentity(failingDb, input());
-    expect(result?.uid).toBe(computeStudentUid('sid-alice', HMAC));
+    expect(result?.uid).toBe(
+      computeStudentUid('sid-alice', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
   });
 });

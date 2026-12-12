@@ -9,6 +9,8 @@ import {
   ALLOWED_ORIGINS,
   CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
   computeStudentUid,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
 import {
@@ -500,13 +502,13 @@ export const resolveTeacherStudents: PeerNameResolver = (teacherUid) => {
     const blank = { givenName: '', familyName: '' };
     for (const sourcedId of dir.ctx.classIdBySourcedId.keys())
       out.set(
-        computeStudentUid(sourcedId, hmac),
+        computeStudentUid(sourcedId, hmac, DEFAULT_CLASSLINK_ORG_ID),
         dir.namesByRefKey.get(`classlink:${sourcedId}`) ?? blank
       );
     if (dir.ctx.testClassAuthorized)
       for (const email of dir.ctx.classIdByTestEmail.keys())
         out.set(
-          computeStudentUid(`test:${email}`, hmac),
+          computeTestStudentUid(email, hmac),
           dir.namesByRefKey.get(`test:${email}`) ?? blank
         );
     return out;

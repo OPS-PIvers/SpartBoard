@@ -428,7 +428,7 @@ import {
   __resetRosterOwnerCache,
 } from './studentIdentity';
 import { studentFirstName } from './studentFirstName';
-import { computeStudentUid } from './classlinkShared';
+import { computeStudentUid, DEFAULT_CLASSLINK_ORG_ID } from './classlinkShared';
 import * as admin from './firebaseAdmin';
 import { __resetAiCallerGateCache } from './aiCallerGate';
 
@@ -598,7 +598,12 @@ describe('studentLoginV1', () => {
     expect(res.orgId).toBe('org-orono');
     expect(res.classCount).toBe(1);
     expect(res.customToken).toBe(
-      'ct:' + computeStudentUid('test:kid@orono.k12.mn.us', HMAC)
+      'ct:' +
+        computeStudentUid(
+          'test:kid@orono.k12.mn.us',
+          HMAC,
+          DEFAULT_CLASSLINK_ORG_ID
+        )
     );
     expect(h.lastCustomToken?.claims).toEqual({
       studentRole: true,
@@ -628,7 +633,9 @@ describe('studentLoginV1', () => {
 
     expect(res.orgId).toBe('org-orono');
     expect(res.classCount).toBe(2);
-    expect(h.lastCustomToken?.uid).toBe(computeStudentUid('SID-1', HMAC));
+    expect(h.lastCustomToken?.uid).toBe(
+      computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID)
+    );
     expect(h.lastCustomToken?.claims).toEqual({
       studentRole: true,
       orgId: 'org-orono',
@@ -671,7 +678,7 @@ describe('studentLoginV1', () => {
       sso: true,
       firstName: 'Student',
     });
-    const uid = computeStudentUid('SID-1', HMAC);
+    const uid = computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID);
     expect(h.docStore.get(`student_sections/${uid}`)).toMatchObject({
       orgId: 'org-orono',
       sectionIds: ['HOMEROOM', 'ENG', 'LUNCH', 'BIO'],
@@ -741,7 +748,8 @@ describe('studentLoginV1', () => {
   });
 
   describe('when ClassLink cannot confirm a teacher', () => {
-    const uid = () => computeStudentUid('SID-1', HMAC);
+    const uid = () =>
+      computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID);
     let teacherDown = false;
     const seed = () => {
       seedDomain('org-orono', '@orono.k12.mn.us');
@@ -1268,11 +1276,43 @@ describe('getStudentClassDirectoryV1', () => {
         emailVerified: true,
       });
       stubClassLink(['CL4', 'CL4B']);
-      const res = await callDirectory({ auth: studentAuth(['CL4', 'CL4B']) });
+      // Orono's real district id keeps today's owner check.
+      const res = await callDirectory({
+        auth: studentAuth(['CL4', 'CL4B'], 'orono'),
+      });
       expect(res.classes.map((c) => c.name).sort()).toEqual([
         'Class of elsewhere',
         'Class of inactive',
       ]);
+    });
+
+    it("counts only owners in the student's own district outside Orono", async () => {
+      seedOwner('inactive', { roleId: 'teacher', status: 'inactive' });
+      h.docStore.set('users/elsewhere/rosters/r1', {
+        classlinkClassId: 'CL4B',
+        name: 'Class of elsewhere',
+      });
+      h.authUsers.set('elsewhere', {
+        email: 'elsewhere@unmapped.example',
+        emailVerified: true,
+      });
+      seedDomain('org-other', '@other.example');
+      h.docStore.set('users/other/rosters/r1', {
+        classlinkClassId: 'CL4',
+        name: 'Class of other',
+      });
+      h.authUsers.set('other', {
+        email: 'other@other.example',
+        emailVerified: true,
+      });
+      stubClassLink(['CL4', 'CL4B']);
+      // 'org-orono' stands in for a second district here: only its own teacher counts.
+      const res = await callDirectory({ auth: studentAuth(['CL4', 'CL4B']) });
+      expect(res.classes.map((c) => c.name)).toEqual(['Class of inactive']);
+      const otherRes = await callDirectory({
+        auth: studentAuth(['CL4', 'CL4B'], 'org-other'),
+      });
+      expect(otherRes.classes.map((c) => c.name)).toEqual(['Class of other']);
     });
 
     it('drops a non-staff owner that ClassLink does not confirm for the section', async () => {
@@ -2269,7 +2309,7 @@ describe('commitRosterPinIndexV1', () => {
       'users/teacher1/rosters/r1/pin_index/1__123456'
     );
     expect(written).toMatchObject({
-      pseudonym: computeStudentUid('SID-1', HMAC),
+      pseudonym: computeStudentUid('SID-1', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       classId: 'CL1',
       orgId: 'org-orono',
       period: '1',
@@ -3087,10 +3127,13 @@ describe('getPseudonymsForAssignmentV1', () => {
     });
     expect(Object.keys(res.pseudonyms).sort()).toEqual(['SID-A', 'SID-B']);
     expect(res.pseudonyms['SID-A'].studentUid).toBe(
-      computeStudentUid('SID-A', HMAC)
+      computeStudentUid('SID-A', HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
     expect(res.pseudonyms['SID-A'].assignmentPseudonym).toBe(
-      assignmentPseudonym(computeStudentUid('SID-A', HMAC), ASSIGNMENT)
+      assignmentPseudonym(
+        computeStudentUid('SID-A', HMAC, DEFAULT_CLASSLINK_ORG_ID),
+        ASSIGNMENT
+      )
     );
     expect(res.pseudonyms['SID-A'].targetRefKey).toBe('classlink:SID-A');
     expect(res.skipped).toBeUndefined();
@@ -3140,7 +3183,7 @@ describe('getPseudonymsForAssignmentV1', () => {
     expect(Object.keys(res.pseudonyms).sort()).toEqual(['SID-A', 'SID-B']);
     expect(Object.keys(res.formerPseudonyms ?? {})).toEqual(['SID-OLD']);
     expect(res.formerPseudonyms?.['SID-OLD']).toMatchObject({
-      studentUid: computeStudentUid('SID-OLD', HMAC),
+      studentUid: computeStudentUid('SID-OLD', HMAC, DEFAULT_CLASSLINK_ORG_ID),
       givenName: 'Sam',
       familyName: 'Moved',
     });
@@ -3165,10 +3208,13 @@ describe('getPseudonymsForAssignmentV1', () => {
     expect(Object.keys(res.pseudonyms)).toEqual(['SID-B']);
     expect(res.pseudonyms['SID-B'].givenName).toBe('Pat');
     expect(res.pseudonyms['SID-B'].studentUid).toBe(
-      computeStudentUid('SID-B', HMAC)
+      computeStudentUid('SID-B', HMAC, DEFAULT_CLASSLINK_ORG_ID)
     );
     expect(res.pseudonyms['SID-B'].assignmentPseudonym).toBe(
-      assignmentPseudonym(computeStudentUid('SID-B', HMAC), ASSIGNMENT)
+      assignmentPseudonym(
+        computeStudentUid('SID-B', HMAC, DEFAULT_CLASSLINK_ORG_ID),
+        ASSIGNMENT
+      )
     );
     expect(res.skipped).toEqual([]);
   });
@@ -3245,7 +3291,11 @@ describe('getPseudonymsForAssignmentV1', () => {
       },
     });
 
-    const uid = computeStudentUid('test:kid@orono.k12.mn.us', HMAC);
+    const uid = computeStudentUid(
+      'test:kid@orono.k12.mn.us',
+      HMAC,
+      DEFAULT_CLASSLINK_ORG_ID
+    );
     expect(res.pseudonyms['kid@orono.k12.mn.us'].studentUid).toBe(uid);
     expect(res.pseudonyms['kid@orono.k12.mn.us'].givenName).toBe('kid');
     expect(res.pseudonyms['kid@orono.k12.mn.us'].targetRefKey).toBe(

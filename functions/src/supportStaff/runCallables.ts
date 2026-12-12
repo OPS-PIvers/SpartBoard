@@ -15,7 +15,11 @@ import {
   GOOGLE_OAUTH_REFRESH_TOKEN_KEY,
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from '../secrets';
-import { ALLOWED_ORIGINS, computeStudentUid } from '../classlinkShared';
+import {
+  ALLOWED_ORIGINS,
+  computeStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import { assertViewAsAllowed } from '../viewAsGuard';
 import { classLive } from './classLive';
 import { frozenQuizQuestions } from './caseloadCallables';
@@ -80,7 +84,8 @@ function depsFor(
   return {
     now: Date.now(),
     classLive: classLive(db, { throwOnOutage }),
-    studentUid: (sid) => computeStudentUid(sid, secret),
+    studentUid: (sid) =>
+      computeStudentUid(sid, secret, DEFAULT_CLASSLINK_ORG_ID),
     featureOn: async (featureId) => {
       const { isGlobalFeatureGranted } = await import('../featureGrant');
       return isGlobalFeatureGranted(db, featureId, caller.email, caller.uid);
