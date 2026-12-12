@@ -37,7 +37,11 @@
  * `autoEnrollDomainUsers: false` on its org doc. Anyone else joins by invite.
  * Enrollment failures are logged but never fail resolution.
  */
-import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import {
+  onCall,
+  HttpsError,
+  type CallableRequest,
+} from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import {
   isSafeEmailForOneRosterFilter,
@@ -67,6 +71,12 @@ import {
   holdsRevokedMember,
 } from './memberDeactivationClaim';
 import { safeErr } from './safeLog';
+import { syncOrgIdClaim } from './orgIdClaim';
+import {
+  enforceSignInLicense,
+  isLicensedOrgStatus,
+  readAllowlistEnforced,
+} from './signInLicense';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -81,6 +91,8 @@ export interface ResolveOrgForUserResponse {
   rosterStudent?: true;
   /** Set when a stale deactivation claim was lifted, so the client refreshes its ID token. */
   claimCleared?: true;
+  /** Set when the caller's district has no license (signInLicense.ts); orgId is then null. */
+  unlicensed?: true;
 }
 
 /** True when the caller's token carried a deactivation claim that the account no longer has. */
@@ -264,6 +276,13 @@ async function autoEnrollMember(
   // Per-org opt-out: only read the org doc on the rare doc-missing path.
   const orgSnap = await db.doc(`organizations/${orgId}`).get();
   if (orgSnap.get('autoEnrollDomainUsers') === false) return;
+  // An unlicensed district never gets new member docs once the allowlist is on.
+  if (
+    orgId !== OPERATOR_ORG_ID &&
+    !isLicensedOrgStatus(orgSnap.get('status')) &&
+    (await readAllowlistEnforced(db))
+  )
+    return;
   if (await isStudentDomain(db, orgId, domainWithAt)) return;
   // A student must never get a member doc; a ClassLink failure throws, so the next load retries.
   const rosterRole = await lookupRosterRole(db, orgId, email, {
@@ -403,73 +422,120 @@ export const resolveOrgForUser = onCall(
       read: true,
       allowDeactivated: true,
     });
-    if (!request.auth) {
-      throw new HttpsError(
-        'unauthenticated',
-        'The function must be called while authenticated.'
-      );
-    }
-
-    // Read the domain from the verified token ONLY — never from request.data —
-    // so the resolution is always scoped to the caller's own identity.
-    const token = request.auth.token as {
-      email?: string;
-      hd?: string;
-      email_verified?: boolean;
-      name?: string;
-    };
-    const candidates = resolveDomainCandidates(token.hd, token.email);
-    if (candidates.length === 0) {
-      // No usable domain (e.g. anonymous/SSO-student token with no email
-      // claim). No org to resolve — free tier.
-      return { orgId: null };
-    }
-    // Unverified claims can't prove domain ownership (email/password sign-in allows a self-reported address) — same rail as studentLoginV1/isExternalCaller.
-    if (token.email_verified !== true) {
-      return { orgId: null };
-    }
-
-    const db = admin.firestore();
-    // Try `hd` first, then the email domain — first registered match wins.
-    // At most two sequential lookups (usually one after dedup).
-    for (const domain of candidates) {
-      const orgId = await resolveOrgIdForDomain(db, domain);
-      if (orgId) {
-        // First-sign-in provisioning; a failure here must not fail resolution
-        // (the client would fall back to the operator org and lose the
-        // resolved orgId entirely). The next app load retries.
-        try {
-          // View as never provisions the target (ADMIN_VIEW_AS.md D6).
-          if (!viewAs) {
-            const enrolled = await autoEnrollMember(
-              db,
-              orgId,
-              domain,
-              request.auth.uid,
-              token
-            );
-            const cleared = await claimWasCleared(request.auth.uid, token);
-            const extra = cleared ? { claimCleared: true as const } : {};
-            if (enrolled === 'student') {
-              return { orgId, rosterStudent: true, ...extra };
-            }
-            return { orgId, ...extra };
-          }
-        } catch (err) {
-          console.error(
-            `[resolveOrgForUser] auto-enroll failed for org ${orgId}:`,
-            safeErr(err)
-          );
-          const cleared = await claimWasCleared(request.auth.uid, token);
-          return {
-            orgId,
-            enrollFailed: true,
-            ...(cleared ? { claimCleared: true as const } : {}),
+    let result = await resolveForCaller(request, viewAs);
+    // View as never changes the target's account; a claim failure never fails resolution.
+    if (!viewAs && request.auth) {
+      try {
+        const license = await enforceSignInLicense(
+          admin.firestore(),
+          admin.auth(),
+          request.auth.uid,
+          request.auth.token,
+          result.orgId
+        );
+        if (license.refused)
+          result = {
+            orgId: null,
+            unlicensed: true,
+            ...(result.claimCleared ? { claimCleared: true as const } : {}),
           };
-        }
-        return { orgId };
+        else if (license.claimCleared)
+          result = { ...result, claimCleared: true };
+      } catch (err) {
+        console.error(
+          '[resolveOrgForUser] sign-in license check failed:',
+          safeErr(err)
+        );
+      }
+      try {
+        await syncOrgIdClaim(
+          admin.auth(),
+          admin.firestore(),
+          request.auth.uid,
+          request.auth.token,
+          result.orgId
+        );
+      } catch (err) {
+        console.error(
+          '[resolveOrgForUser] orgId claim sync failed:',
+          safeErr(err)
+        );
       }
     }
-    return { orgId: null };
+    return result;
   }
 );
+
+async function resolveForCaller(
+  request: CallableRequest,
+  viewAs: unknown
+): Promise<ResolveOrgForUserResponse> {
+  if (!request.auth) {
+    throw new HttpsError(
+      'unauthenticated',
+      'The function must be called while authenticated.'
+    );
+  }
+
+  // Read the domain from the verified token ONLY — never from request.data —
+  // so the resolution is always scoped to the caller's own identity.
+  const token = request.auth.token as {
+    email?: string;
+    hd?: string;
+    email_verified?: boolean;
+    name?: string;
+  };
+  const candidates = resolveDomainCandidates(token.hd, token.email);
+  if (candidates.length === 0) {
+    // No usable domain (e.g. anonymous/SSO-student token with no email
+    // claim). No org to resolve — free tier.
+    return { orgId: null };
+  }
+  // Unverified claims can't prove domain ownership (email/password sign-in allows a self-reported address) — same rail as studentLoginV1/isExternalCaller.
+  if (token.email_verified !== true) {
+    return { orgId: null };
+  }
+
+  const db = admin.firestore();
+  // Try `hd` first, then the email domain — first registered match wins.
+  // At most two sequential lookups (usually one after dedup).
+  for (const domain of candidates) {
+    const orgId = await resolveOrgIdForDomain(db, domain);
+    if (orgId) {
+      // First-sign-in provisioning; a failure here must not fail resolution
+      // (the client would fall back to the operator org and lose the
+      // resolved orgId entirely). The next app load retries.
+      try {
+        // View as never provisions the target (ADMIN_VIEW_AS.md D6).
+        if (!viewAs) {
+          const enrolled = await autoEnrollMember(
+            db,
+            orgId,
+            domain,
+            request.auth.uid,
+            token
+          );
+          const cleared = await claimWasCleared(request.auth.uid, token);
+          const extra = cleared ? { claimCleared: true as const } : {};
+          if (enrolled === 'student') {
+            return { orgId, rosterStudent: true, ...extra };
+          }
+          return { orgId, ...extra };
+        }
+      } catch (err) {
+        console.error(
+          `[resolveOrgForUser] auto-enroll failed for org ${orgId}:`,
+          safeErr(err)
+        );
+        const cleared = await claimWasCleared(request.auth.uid, token);
+        return {
+          orgId,
+          enrollFailed: true,
+          ...(cleared ? { claimCleared: true as const } : {}),
+        };
+      }
+      return { orgId };
+    }
+  }
+  return { orgId: null };
+}

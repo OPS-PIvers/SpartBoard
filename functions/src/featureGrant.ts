@@ -2,6 +2,8 @@ import type * as admin from './firebaseAdmin';
 import { isLiveAdmin } from './authz';
 import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
+import { packageAllowsFeature, packageAllowsWidget } from './districtPackages';
+import { resolveCallerPackage } from './districtScope';
 import { missingDocAccess } from './featureMissingDoc';
 import { isExcludedFrom } from './permissionExclusion';
 import { inRollout } from './rolloutBucket';
@@ -84,8 +86,11 @@ export async function isGlobalFeatureGranted(
   teacherEmail: string | null,
   teacherUid: string
 ): Promise<boolean> {
-  const snap = await db.collection('global_permissions').doc(featureId).get();
   const email = (teacherEmail ?? '').toLowerCase();
+  // The district's package comes first: no flag or admin role opens what the district hasn't licensed.
+  const pkg = await resolveCallerPackage(db, { email });
+  if (!packageAllowsFeature(pkg, featureId)) return false;
+  const snap = await db.collection('global_permissions').doc(featureId).get();
   const isAdmin = async (): Promise<boolean> =>
     !!email && (await isLiveAdmin(db, email));
   if (!snap.exists) {
@@ -168,6 +173,8 @@ export async function isWidgetGranted(
   teacherUid: string
 ): Promise<boolean> {
   const email = (teacherEmail ?? '').toLowerCase();
+  const pkg = await resolveCallerPackage(db, { email });
+  if (!packageAllowsWidget(pkg, widgetType)) return false;
   const [snap, isAdmin] = await Promise.all([
     db.collection('feature_permissions').doc(widgetType).get(),
     email ? isLiveAdmin(db, email) : false,

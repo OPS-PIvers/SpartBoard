@@ -11,6 +11,7 @@
 // as a written response with a note, which the teacher fixes in the review
 // table — an invented answer key would be marked wrong on a student's paper.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
 import type { Firestore } from 'firebase-admin/firestore';
@@ -1411,7 +1412,7 @@ export const extractQuizFromDocumentV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -1427,5 +1428,5 @@ export const extractQuizFromDocumentV1 = onCall(
       },
       buildDefaultExtractDocumentDeps()
     );
-  }
+  })
 );

@@ -14,6 +14,7 @@
  * counter flips new synthesis to Standard voices past the admin cap.
  */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { recordDistrictUsage } from './districtUsage';
 import * as admin from './firebaseAdmin';
 import { createHash } from 'node:crypto';
 import { v1beta1, protos } from '@google-cloud/text-to-speech';
@@ -964,13 +965,21 @@ export async function synthesizePart(
           markToTiming(tp.markName, Math.round(tp.timeSeconds * 1000))
         )
       : undefined;
-  await billSynthesis(
-    deps.db,
-    teacherUid,
-    chars,
-    useStandard ? 'standard' : 'neural2',
-    nowMs
-  );
+  await Promise.all([
+    billSynthesis(
+      deps.db,
+      teacherUid,
+      chars,
+      useStandard ? 'standard' : 'neural2',
+      nowMs
+    ),
+    recordDistrictUsage(
+      deps.db,
+      { uid: teacherUid },
+      { kind: 'tts', voice, chars },
+      nowMs
+    ),
+  ]);
   const durationMs = mp3DurationMs(audio) ?? undefined;
   await deps.saveFile(path, audio, {
     chars: String(chars),

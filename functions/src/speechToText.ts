@@ -1,5 +1,6 @@
 // Paid dictation: transcribe one clip and tidy one passage (docs/plans/shipped/SPEECH_TO_TEXT.md D8-D11, D15).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import { ThinkingLevel } from '@google/genai';
 import * as admin from './firebaseAdmin';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -918,23 +919,29 @@ const OPTIONS = {
   secrets: [ANTHROPIC_API_KEY],
 };
 
-export const transcribeSpeechV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request, { outward: true });
-  return transcribeSpeech(
-    parseTranscribeRequest(request.data),
-    speechCallerOf(request.auth),
-    buildDefaultDeps()
-  );
-});
+export const transcribeSpeechV1 = onCall(
+  OPTIONS,
+  withDistrictCaller(async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    return transcribeSpeech(
+      parseTranscribeRequest(request.data),
+      speechCallerOf(request.auth),
+      buildDefaultDeps()
+    );
+  })
+);
 
-export const tidyDictationV1 = onCall(OPTIONS, async (request) => {
-  await assertViewAsAllowed(request, { outward: true });
-  return tidyDictation(
-    parseTidyRequest(request.data),
-    speechCallerOf(request.auth),
-    buildDefaultDeps()
-  );
-});
+export const tidyDictationV1 = onCall(
+  OPTIONS,
+  withDistrictCaller(async (request) => {
+    await assertViewAsAllowed(request, { outward: true });
+    return tidyDictation(
+      parseTidyRequest(request.data),
+      speechCallerOf(request.auth),
+      buildDefaultDeps()
+    );
+  })
+);
 
 // Flags only and no model call, so it carries no provider secret.
 export const getSpeechToTextAccessV1 = onCall(
@@ -945,12 +952,12 @@ export const getSpeechToTextAccessV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     return speechToTextAccess(
       parseAccessRequest(request.data),
       speechCallerOf(request.auth),
       buildDefaultDeps()
     );
-  }
+  })
 );
