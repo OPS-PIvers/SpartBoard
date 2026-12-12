@@ -4905,7 +4905,7 @@ export const ActiveQuiz: React.FC<{
                   <QuizQuestionNav
                     index={localIndex}
                     total={effectiveTotalQuestions}
-                    rows={currentReviewRows()}
+                    getRows={currentReviewRows}
                     canReach={(i) =>
                       partOf(orderedPublicQuestions[i]) ===
                       partOf(currentQuestion)

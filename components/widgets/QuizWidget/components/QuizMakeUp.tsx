@@ -14,8 +14,8 @@ export interface QuizMakeUpProps {
   step?: string;
   /** B3: the class already closed, so only students are scheduled and the run's hold is recorded. */
   scheduleOnly?: boolean;
-  /** Runs once the passes are written. */
-  afterSchedule?: () => Promise<void>;
+  /** Runs once the passes are written; may return how to put things back on cancel. */
+  afterSchedule?: () => Promise<(() => Promise<void>) | void>;
   /** Replaces the straight-away close when nobody is left to schedule. */
   onNobody?: () => void;
   /** Closes the class; runs after any passes are written. */

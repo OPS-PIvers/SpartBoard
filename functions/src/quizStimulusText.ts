@@ -1,6 +1,7 @@
 // Authoring-time text extraction for image/pdf quiz stimuli
 // (docs/plans/shipped/QUIZ_READ_ALOUD.md §4.2): PDF text layer first, Gemini OCR fallback.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import { isLiveAdmin } from './authz';
 import * as admin from './firebaseAdmin';
 import axios from 'axios';
@@ -468,7 +469,7 @@ export const extractStimulusReadAloudTextV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -484,5 +485,5 @@ export const extractStimulusReadAloudTextV1 = onCall(
       },
       buildDefaultExtractDeps()
     );
-  }
+  })
 );

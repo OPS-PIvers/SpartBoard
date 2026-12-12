@@ -1,4 +1,5 @@
 // Teacher-only gate for callables that spend on AI, OCR or speech: staff or admin, never anonymous, student or unverified.
+import { hasUnlicensedClaim } from './signInLicense';
 import { hasDeactivatedClaim, isLiveAdmin } from './authz';
 import { HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -39,7 +40,12 @@ export async function isAiTeacherCaller(
   db: admin.firestore.Firestore,
   token: AiCallerToken
 ): Promise<boolean> {
-  if (!isTeacherShapedToken(token) || hasDeactivatedClaim(token)) return false;
+  if (
+    !isTeacherShapedToken(token) ||
+    hasDeactivatedClaim(token) ||
+    hasUnlicensedClaim(token)
+  )
+    return false;
   const email = (token.email as string).trim().toLowerCase();
   const cachedAt = teacherCache.get(email);
   if (cachedAt !== undefined && Date.now() - cachedAt < TEACHER_CACHE_TTL_MS)

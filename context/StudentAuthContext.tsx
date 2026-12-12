@@ -18,6 +18,7 @@ import { Loader2 } from 'lucide-react';
 import { isCourseLinkPath } from '@/utils/myAssignmentsPath';
 import { StudentIdleWarning } from '@/components/student/StudentIdleWarning';
 import { auth, isAuthBypass } from '@/config/firebase';
+import { dropOtherStudentsQuizDrafts } from '@/components/quiz/quizDraftStore';
 import {
   idleLoginWithNext,
   isStudentSessionStale,
@@ -28,6 +29,7 @@ import {
 import {
   StudentAuthContext,
   STUDENT_FIRST_NAME_KEY,
+  clearStudentDeviceData,
   clearStudentFirstName,
   type StudentAuthStatus,
   type StudentAuthValue,
@@ -283,7 +285,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             // the login screen can explain the bounce. Clear the cached
             // first name so a non-student bounce doesn't leave the
             // previous session's greeting parked in sessionStorage.
-            clearStudentFirstName();
+            clearStudentDeviceData();
             void firebaseSignOut(auth).catch(() => {
               // Swallow — the redirect below is the actual remediation.
             });
@@ -305,6 +307,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
             return;
           }
 
+          dropOtherStudentsQuizDrafts(user);
           setState({
             status: 'authenticated',
             pseudonymUid: user.uid,
@@ -348,7 +351,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
     // Always clear the first-name cache before tearing down the session so
     // the next student on a shared device doesn't inherit the previous
     // student's greeting.
-    clearStudentFirstName();
+    clearStudentDeviceData();
     if (isAuthBypass) {
       // Bypass mode: simulate a sign-out by flipping to unauthenticated and
       // redirecting. Real Firebase Auth isn't involved.

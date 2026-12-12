@@ -6,7 +6,12 @@ import { buildStudentViewSession } from '@/utils/quizStudentViewSession';
 import {
   __forgetTabDraftsForTests,
   __resetQuizDraftStoreForTests,
+  clearAllQuizDrafts,
   clearQuizDrafts,
+  dropOtherStudentsQuizDrafts,
+  keepQuizDrafts,
+  quizDraftKey,
+  restoreQuizDrafts,
 } from '@/components/quiz/quizDraftStore';
 
 vi.mock('@/components/quiz/WrittenResponseEditor', () => ({
@@ -59,6 +64,9 @@ const ESSAY = buildSession([
 ]);
 
 const noop = () => Promise.resolve();
+
+const keptOnDevice = () =>
+  Object.keys(localStorage).some((k) => k.startsWith('spartboard:quiz-draft:'));
 
 const renderQuiz = (
   session: ReturnType<typeof buildSession>,
@@ -232,6 +240,134 @@ describe('ActiveQuiz keeps typing across a pause', () => {
     expect(await screen.findByLabelText('Essay')).toHaveValue(
       '<p>Written on another device.</p>'
     );
+  });
+
+  it('lets a saved answer with no save time win over kept typing', async () => {
+    const first = render(
+      renderQuiz(ESSAY, joined('<p>Fun.</p>'), () =>
+        Promise.reject(new Error('offline'))
+      )
+    );
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Old typing.</p>' },
+    });
+    first.unmount();
+    __forgetTabDraftsForTests();
+    const undated = joined(null, {
+      answers: [
+        { questionId: 'q1', answer: '<p>Saved text.</p>', status: 'draft' },
+      ] as unknown as QuizResponse['answers'],
+    });
+
+    render(renderQuiz(ESSAY, undated, noop));
+    expect(await screen.findByLabelText('Essay')).toHaveValue(
+      '<p>Saved text.</p>'
+    );
+  });
+
+  it('forgets every kept answer on the device', async () => {
+    const first = render(
+      renderQuiz(ESSAY, joined('<p>Fun.</p>'), () =>
+        Promise.reject(new Error('offline'))
+      )
+    );
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Unsent.</p>' },
+    });
+    first.unmount();
+    clearAllQuizDrafts();
+    expect(
+      Object.keys(localStorage).some((k) =>
+        k.startsWith('spartboard:quiz-draft:')
+      )
+    ).toBe(false);
+
+    render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), noop));
+    expect(await screen.findByLabelText('Essay')).toHaveValue('<p>Fun.</p>');
+  });
+
+  it('lets a saved answer with a null save time win over kept typing', async () => {
+    const first = render(
+      renderQuiz(ESSAY, joined('<p>Fun.</p>'), () =>
+        Promise.reject(new Error('offline'))
+      )
+    );
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Old typing.</p>' },
+    });
+    first.unmount();
+    __forgetTabDraftsForTests();
+    const nullDated = joined(null, {
+      answers: [
+        {
+          questionId: 'q1',
+          answer: '<p>Saved text.</p>',
+          answeredAt: null,
+          status: 'draft',
+        },
+      ] as unknown as QuizResponse['answers'],
+    });
+
+    render(renderQuiz(ESSAY, nullDated, noop));
+    expect(await screen.findByLabelText('Essay')).toHaveValue(
+      '<p>Saved text.</p>'
+    );
+  });
+
+  it('keeps nothing more on the page after the device is cleared', async () => {
+    const refused = () => Promise.reject(new Error('offline'));
+    const view = render(renderQuiz(ESSAY, joined('<p>Fun.</p>'), refused));
+    fireEvent.change(await screen.findByLabelText('Essay'), {
+      target: { value: '<p>Fun. Unsent.</p>' },
+    });
+    expect(keptOnDevice()).toBe(true);
+    clearAllQuizDrafts();
+    view.rerender(renderQuiz(ESSAY, joined('<p>Fun. Saved.</p>'), refused));
+    fireEvent.change(screen.getByLabelText('Essay'), {
+      target: { value: '<p>Fun. Typed after.</p>' },
+    });
+    expect(keptOnDevice()).toBe(false);
+  });
+
+  it("keeps a PIN student's answers through an anonymous sign-in until they sign back in", () => {
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid');
+    keepQuizDrafts(
+      key,
+      { q1: '<p>Unsent.</p>' },
+      { q1: Date.now() },
+      () => undefined
+    );
+    __forgetTabDraftsForTests();
+
+    dropOtherStudentsQuizDrafts({ uid: 'anon-1', isAnonymous: true });
+    dropOtherStudentsQuizDrafts({ uid: 'pin-uid', isAnonymous: false });
+
+    expect(restoreQuizDrafts(key, () => undefined).q1?.value).toBe(
+      '<p>Unsent.</p>'
+    );
+  });
+
+  it("drops another student's answers when a student signs in", () => {
+    const key = quizDraftKey(ESSAY.id, 'pin-1-1234', 1, 0, 'pin-uid');
+    keepQuizDrafts(
+      key,
+      { q1: '<p>Unsent.</p>' },
+      { q1: Date.now() },
+      () => undefined
+    );
+    __forgetTabDraftsForTests();
+
+    dropOtherStudentsQuizDrafts({ uid: 'next-student', isAnonymous: false });
+
+    expect(keptOnDevice()).toBe(false);
+    expect(restoreQuizDrafts(key, () => undefined)).toEqual({});
+  });
+
+  it('leaves other keys on the device alone when clearing', () => {
+    localStorage.setItem('sb_student_last_activity', '123');
+    clearAllQuizDrafts();
+    expect(localStorage.getItem('sb_student_last_activity')).toBe('123');
+    localStorage.removeItem('sb_student_last_activity');
   });
 
   it('starts clean after the teacher resets the student', async () => {

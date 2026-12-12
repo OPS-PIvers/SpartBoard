@@ -12,6 +12,7 @@
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { withDistrictCaller } from './districtScope';
 import * as admin from './firebaseAdmin';
 import { Type, Schema, ThinkingLevel } from '@google/genai';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -1113,7 +1114,7 @@ export const translateQuizV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign-in required.');
@@ -1138,7 +1139,7 @@ export const translateQuizV1 = onCall(
       request.auth.uid,
       deps
     );
-  }
+  })
 );
 
 export const translateResponseV1 = onCall(
@@ -1150,7 +1151,7 @@ export const translateResponseV1 = onCall(
     invoker: 'public',
     secrets: [ANTHROPIC_API_KEY],
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth)
       throw new HttpsError('unauthenticated', 'Sign-in required.');
@@ -1183,5 +1184,5 @@ export const translateResponseV1 = onCall(
     );
     await assertGeminiEnabled(deps.db, request.auth.token.email);
     return translateResponse({ text, sourceLocale }, request.auth.uid, deps);
-  }
+  })
 );

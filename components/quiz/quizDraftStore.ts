@@ -82,13 +82,19 @@ function pruneOld(storage: Storage, now: number): void {
 
 let pruned = false;
 
-/** One key per session, response doc, join and attempt: a retake or a fresh join after a reset starts clean. */
+/** True after an explicit sign-out cleared the device: nothing is kept again until the page reloads. */
+let cleared = false;
+
+/** One key per session, response doc, join, attempt and signed-in student: a retake or a fresh join after a reset starts clean. */
 export const quizDraftKey = (
   sessionId: string,
   responseKey: string,
   joinedAt: number,
-  attempt: number
-): string => `${sessionId}/${responseKey}/${joinedAt}/${attempt}`;
+  attempt: number,
+  ownerUid: string
+): string => `${sessionId}/${responseKey}/${joinedAt}/${attempt}/${ownerUid}`;
+
+const ownerOf = (key: string): string => key.slice(key.lastIndexOf('/') + 1);
 
 /** Lets an older save that waited behind another write still count as before the edit it raced. */
 const SAVE_SLACK_MS = 5000;
@@ -106,6 +112,7 @@ const tabOrDeviceDrafts = (key: string): Record<string, QuizDraft> => {
 };
 
 const store = (key: string, drafts: Record<string, QuizDraft>): void => {
+  if (cleared) return;
   const storage = safeStorage();
   if (Object.keys(drafts).length === 0) {
     tabDrafts.delete(key);
@@ -130,15 +137,16 @@ export function restoreQuizDrafts(
   key: string | null,
   saved: (questionId: string) => SavedQuizAnswer | undefined
 ): Record<string, QuizDraft> {
-  if (key === null) return {};
+  if (key === null || cleared) return {};
   const kept: Record<string, QuizDraft> = {};
   for (const [qid, d] of Object.entries(tabOrDeviceDrafts(key))) {
     const server = saved(qid);
-    // Text saved after the student's last edit here (another device, a teacher change) wins.
+    // Text saved after the student's last edit here (another device, a teacher change), or with no save time, wins.
     if (
       server &&
       server.answer !== d.value &&
-      (server.answeredAt ?? 0) > d.editedAt + SAVE_SLACK_MS
+      (typeof server.answeredAt !== 'number' ||
+        server.answeredAt > d.editedAt + SAVE_SLACK_MS)
     )
       continue;
     kept[qid] = d;
@@ -154,7 +162,7 @@ export function keepQuizDrafts(
   editedAt: Readonly<Record<string, number>>,
   saved: (questionId: string) => SavedQuizAnswer | undefined
 ): void {
-  if (key === null) return;
+  if (key === null || cleared) return;
   const prev = tabDrafts.get(key) ?? {};
   const next: Record<string, QuizDraft> = { ...prev };
   let changed = false;
@@ -210,6 +218,36 @@ export function clearQuizDrafts(sessionId: string, responseKey: string): void {
   }
 }
 
+/** Removes kept answers whose key matches, in this tab and on the device. */
+function removeWhere(match: (key: string) => boolean): void {
+  for (const k of [...tabDrafts.keys()]) if (match(k)) tabDrafts.delete(k);
+  try {
+    const storage = safeStorage();
+    if (!storage) return;
+    for (let i = storage.length - 1; i >= 0; i--) {
+      const k = storage.key(i);
+      if (k?.startsWith(PREFIX) && match(k.slice(PREFIX.length)))
+        storage.removeItem(k);
+    }
+  } catch {
+    // Blocked storage holds no copy to clear.
+  }
+}
+
+/** Forgets every kept answer on this device after an explicit sign-out, and keeps nothing more on this page. */
+export function clearAllQuizDrafts(): void {
+  cleared = true;
+  removeWhere(() => true);
+}
+
+/** At a student sign-in, drops kept answers another student left on this device; anonymous sign-ins drop nothing. */
+export function dropOtherStudentsQuizDrafts(
+  user: { uid: string; isAnonymous: boolean } | null
+): void {
+  if (!user || user.isAnonymous) return;
+  removeWhere((key) => ownerOf(key) !== user.uid);
+}
+
 /** @internal test-only: a reload, which keeps only the device copies. */
 export function __forgetTabDraftsForTests(): void {
   tabDrafts.clear();
@@ -217,16 +255,7 @@ export function __forgetTabDraftsForTests(): void {
 
 /** @internal test-only reset. */
 export function __resetQuizDraftStoreForTests(): void {
-  tabDrafts.clear();
   pruned = false;
-  try {
-    const storage = safeStorage();
-    if (!storage) return;
-    for (let i = storage.length - 1; i >= 0; i--) {
-      const k = storage.key(i);
-      if (k?.startsWith(PREFIX)) storage.removeItem(k);
-    }
-  } catch {
-    // Nothing to clear.
-  }
+  removeWhere(() => true);
+  cleared = false;
 }

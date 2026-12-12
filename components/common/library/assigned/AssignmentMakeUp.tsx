@@ -39,8 +39,8 @@ export interface AssignmentMakeUpProps {
   scheduleOnly?: boolean;
   /** Runs once before the first passes are written, e.g. lifting a passed close. */
   beforeSchedule?: () => Promise<void>;
-  /** Runs once the passes are written, e.g. bringing an ended run back for them. */
-  afterSchedule?: () => Promise<void>;
+  /** Runs once the passes are written, e.g. bringing an ended run back; may return how to put it back. */
+  afterSchedule?: () => Promise<(() => Promise<void>) | void>;
   /** Replaces the straight-away close when nobody is left to schedule. */
   onNobody?: () => void;
   /** Closes the class; runs after any passes are written. */
@@ -70,6 +70,7 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   const [prior, setPrior] = useState<Record<string, HeldPass | null> | null>(
     null
   );
+  const undoAfter = useRef<(() => Promise<void>) | null>(null);
   const { featurePermissions } = useAuth();
   const { addToast } = useDashboard();
   const [nowMs] = useState(() => Date.now());
@@ -124,7 +125,7 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
       onSchedule={async (times) => {
         const uids = Object.keys(times);
         if (prior === null) {
-          let before: Record<string, HeldPass | null>;
+          let before: Record<string, HeldPass | null> | undefined;
           try {
             before = await readPasses(docs, uids);
             await beforeSchedule?.();
@@ -133,10 +134,15 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
               times,
               scheduleOnly ? { current: hold } : undefined
             );
-            await afterSchedule?.();
+            undoAfter.current = (await afterSchedule?.()) ?? null;
           } catch (err) {
             logError('AssignmentMakeUp.schedule', err);
             addToast('Could not schedule the students. Try again.', 'error');
+            if (before) {
+              await restorePasses(docs, before).catch((e: unknown) =>
+                logError('AssignmentMakeUp.unschedule', e)
+              );
+            }
             return;
           }
           setPrior(before);
@@ -145,7 +151,11 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
       }}
       onCancel={() => {
         if (prior === null) return onDone(false);
-        void restorePasses(docs, prior)
+        const undo = undoAfter.current;
+        undoAfter.current = null;
+        void Promise.resolve(undo?.())
+          .catch((err: unknown) => logError('AssignmentMakeUp.undoAfter', err))
+          .then(() => restorePasses(docs, prior))
           .catch((err: unknown) => logError('AssignmentMakeUp.unschedule', err))
           .finally(() => onDone(false));
       }}

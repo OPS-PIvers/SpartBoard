@@ -28,6 +28,11 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import {
+  packageAllowsFeature,
+  packageAllowsWidget,
+} from '@/config/districtPackages';
+import { useDistrictPackage } from '@/hooks/useDistrictPackage';
+import {
   auth,
   googleProvider,
   driveConsentProvider,
@@ -167,12 +172,13 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
     const cached = sessionStorage.getItem(
       RESOLVED_ORG_CACHE_PREFIX + emailLower
     );
-    // A token still carrying the deactivation claim skips the cache so the resolver can report a cleared claim.
+    // A token still carrying a lockout claim skips the cache so the resolver can report a cleared claim.
     const claims = cached
       ? (await auth.currentUser?.getIdTokenResult().catch(() => undefined))
           ?.claims
       : undefined;
-    if (cached && claims?.deactivated !== true) return { orgId: cached };
+    if (cached && claims?.deactivated !== true && claims?.unlicensed !== true)
+      return { orgId: cached };
   } catch {
     // sessionStorage unavailable (private mode / SSR) — fall through to the call.
   }
@@ -184,11 +190,12 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
       enrollFailed?: true;
       rosterStudent?: true;
       claimCleared?: true;
+      unlicensed?: true;
     }
   >(functions, 'resolveOrgForUser');
   const { data } = await callable({});
-  // A cleared deactivation claim is still on the current ID token until it is refreshed.
-  if (data?.claimCleared) {
+  // A cleared or new lockout claim is not on the current ID token until it is refreshed.
+  if (data?.claimCleared || data?.unlicensed) {
     await auth.currentUser?.getIdToken(true).catch(() => undefined);
   }
   const orgId = data?.orgId ?? null;
@@ -3407,6 +3414,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     userTier === 'free' &&
     !isStudentRole;
 
+  // The district's package (OrgRecord.plan); null for Orono and anyone not in a district, so nothing changes for them.
+  const districtPackage = useDistrictPackage({
+    bypass: isAuthBypass,
+    signedIn: !!user,
+    isStudentRole,
+    userTier,
+    orgId,
+    membershipResolved,
+  });
+
   // Check if user can access a specific widget
   // Wrapped in useCallback to prevent unnecessary re-renders since this function
   // is passed through context and used in component dependencies
@@ -3416,6 +3433,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (isAuthBypass) return true;
 
       if (!user) return false;
+      if (!packageAllowsWidget(districtPackage, widgetType)) return false;
 
       return resolveWidgetAccess(
         widgetType,
@@ -3431,7 +3449,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         }
       );
     },
-    [user, featurePermissions, isAdmin, isBetaUser, selectedBuildings, userTier]
+    [
+      user,
+      featurePermissions,
+      isAdmin,
+      isBetaUser,
+      selectedBuildings,
+      userTier,
+      districtPackage,
+    ]
   );
 
   /**
@@ -3510,6 +3536,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         return override ?? true;
       }
       if (!user) return false;
+      if (!packageAllowsFeature(districtPackage, featureId)) return false;
 
       const permission = globalPermissions.find(
         (p) => p.featureId === featureId
@@ -3533,7 +3560,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       }
       return resolvePermissionAccess(permission, user.email);
     },
-    [user, globalPermissions, resolvePermissionAccess, isAdmin, userTier]
+    [
+      user,
+      globalPermissions,
+      resolvePermissionAccess,
+      isAdmin,
+      userTier,
+      districtPackage,
+    ]
   );
 
   usePageSpellCheck(!spellCheckEnabled);
@@ -3563,6 +3597,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   // so tier and buildings apply. Auth bypass is NOT granted here: this gate
   // must read the same as production.
   const canAccessQuizMediaResponseBound = useCallback((): boolean => {
+    if (!packageAllowsFeature(districtPackage, QUIZ_MEDIA_FEATURE_ID))
+      return false;
     return canAccessQuizMediaResponse({
       permission: globalPermissions.find(
         (p) => p.featureId === QUIZ_MEDIA_FEATURE_ID
@@ -3570,7 +3606,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       email: user?.email ?? null,
       resolveAccess: resolvePermissionAccess,
     });
-  }, [globalPermissions, resolvePermissionAccess, user]);
+  }, [globalPermissions, resolvePermissionAccess, user, districtPackage]);
 
   const signInWithGoogle = useCallback(async () => {
     // A fresh sign-in attempt clears any sticky deactivation from a prior
@@ -3691,6 +3727,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       canAccessWidget,
       canAccessFeature,
       userTier,
+      districtPackage,
       hasOrg,
       isExternalUser,
       getAssignmentMode,
@@ -3777,6 +3814,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       canAccessWidget,
       canAccessFeature,
       userTier,
+      districtPackage,
       hasOrg,
       isExternalUser,
       getAssignmentMode,
