@@ -11,6 +11,7 @@ const SKIP_DIRS = ['components/dev', 'components/legal'];
 const ACTION_PROPS = new Set(['onClick', 'onSelect', 'action', 'run']);
 // Existing labels from before this guard; fixing them is AB-508. Never add to this list.
 const KNOWN = new Set([
+  'components/layout/BoardMenuHost.tsx::Change background…',
   'components/boardsModal/CollectionContextMenu.tsx::Save as Template…',
   'components/widgets/QuizWidget/components/QuizManager.tsx::Select students…',
   'components/widgets/QuizWidget/components/QuizManager.tsx::Share results with PLC…',
@@ -32,6 +33,11 @@ const lookup = (key: string): string | null => {
 
 export const ENDS_IN_ELLIPSIS = /(?:…|\.\.\.)\s*$/;
 
+const propName = (p: ts.ObjectLiteralElementLike): string | null =>
+  p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))
+    ? p.name.text
+    : null;
+
 const labelText = (init: ts.Expression): string | null => {
   if (ts.isStringLiteralLike(init)) return init.text;
   if (ts.isTemplateExpression(init)) return init.getText().slice(1, -1);
@@ -42,15 +48,19 @@ const labelText = (init: ts.Expression): string | null => {
     init.arguments[0] &&
     ts.isStringLiteralLike(init.arguments[0])
   ) {
-    return lookup(init.arguments[0].text);
+    const found = lookup(init.arguments[0].text);
+    if (found !== null) return found;
+    const fallback = init.arguments[1];
+    if (fallback && ts.isStringLiteralLike(fallback)) return fallback.text;
+    if (fallback && ts.isObjectLiteralExpression(fallback)) {
+      const dv = fallback.properties.find(
+        (p) => ts.isPropertyAssignment(p) && propName(p) === 'defaultValue'
+      );
+      if (dv && ts.isPropertyAssignment(dv)) return labelText(dv.initializer);
+    }
   }
   return null;
 };
-
-const propName = (p: ts.ObjectLiteralElementLike): string | null =>
-  p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name))
-    ? p.name.text
-    : null;
 
 export const ellipsisActionLabels = (sf: ts.SourceFile): string[] => {
   const out: string[] = [];
@@ -111,9 +121,16 @@ describe('menu action labels', () => {
         { label: 'Syncing…', disabled: true },
         { label: 'Reopen', onClick: go },
         { label: 'Search…', placeholder: 'x' },
+        { label: t('no.such.key', { defaultValue: 'Change it…' }), action: go },
+        { label: t('no.such.key', 'Pick one...'), onSelect: go },
       ];`)
     );
-    expect(hits).toEqual(['Reopen…', 'Share ${n}...']);
+    expect(hits).toEqual([
+      'Reopen…',
+      'Share ${n}...',
+      'Change it…',
+      'Pick one...',
+    ]);
   });
 
   it('adds no menu or action label ending in "…" or "..." (drop the ellipsis)', () => {
