@@ -1,6 +1,6 @@
 import { auth } from '@/config/firebase';
 
-/** The `orgId` a new session carries outside Orono (firestore.rules sessionOrgOk); Orono's sessions stay unstamped. */
+/** The `orgId` a new session, share or synced group carries outside Orono; Orono docs stay unstamped. */
 export async function sessionDistrictStamp(): Promise<{ orgId?: string }> {
   try {
     const user = auth.currentUser;

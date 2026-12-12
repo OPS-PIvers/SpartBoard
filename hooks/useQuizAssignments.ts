@@ -1892,10 +1892,10 @@ export const useQuizAssignments = (
         sharedAt: Date.now(),
         ...(shareSyncGroupId ? { syncGroupId: shareSyncGroupId } : {}),
       };
-      const ref = await addDoc(
-        collection(db, SHARED_ASSIGNMENTS_COLLECTION),
-        payload
-      );
+      const ref = await addDoc(collection(db, SHARED_ASSIGNMENTS_COLLECTION), {
+        ...payload,
+        ...(await sessionDistrictStamp()),
+      });
       return `${window.location.origin}${librarySharePath('assignment', ref.id)}`;
     },
     [userId]

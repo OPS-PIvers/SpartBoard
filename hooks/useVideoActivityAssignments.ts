@@ -960,10 +960,10 @@ export const useVideoActivityAssignments = (
       // failure — we can't do better than logging.
       let ref;
       try {
-        ref = await addDoc(
-          collection(db, SHARED_VA_ASSIGNMENTS_COLLECTION),
-          payload
-        );
+        ref = await addDoc(collection(db, SHARED_VA_ASSIGNMENTS_COLLECTION), {
+          ...payload,
+          ...(await sessionDistrictStamp()),
+        });
       } catch (err) {
         if (mintedLinkage) {
           try {

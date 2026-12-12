@@ -259,6 +259,7 @@ const MyAssignmentsPage: React.FC = () => {
       onTabChange={handleLandingTabChange}
       gradesEnabled={gradesEnabled}
       onSignOut={handleDone}
+      orgId={pinLogin ? null : orgId}
       notice={
         hasErrors ? (
           <PartialFailureBanner onRetry={retry} className="mb-4" />

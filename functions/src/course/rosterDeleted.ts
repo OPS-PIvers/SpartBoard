@@ -8,6 +8,15 @@ export const courseRosterDeleted = onDocumentDeleted(
   { document: 'users/{uid}/rosters/{rosterId}', maxInstances: 10 },
   async (event) => {
     const { uid, rosterId } = event.params;
-    await dropDeletedRoster(admin.firestore(), uid, rosterId, Date.now());
+    // The rewritten copies keep the teacher's district; a failed lookup leaves them untouched rather than unstamped.
+    const orgId: unknown = (await admin.auth().getUser(uid)).customClaims
+      ?.orgId;
+    await dropDeletedRoster(
+      admin.firestore(),
+      uid,
+      rosterId,
+      Date.now(),
+      typeof orgId === 'string' ? orgId : ''
+    );
   }
 );

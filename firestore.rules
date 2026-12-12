@@ -249,26 +249,36 @@ service cloud.firestore {
     function myOldOwner() { return existing().ownerUid == authUid(); }
     // The share's original author, or an admin.
     function isOrigAuthor() { return existing().get('originalAuthor', null) == authUid(); }
-    function authorOrAdmin() { return existing().get('originalAuthor', null) == authUid() || docAdmin(cur()); }
+    function authorOrAdmin() { return resource.data.get('originalAuthor', null) == authUid() || docAdmin(cur()); }
     // A doc's district is its orgId and the caller's is the orgId claim; either missing means Orono, as before districts. No doc has no district.
-    function myDistrictDoc(d) { return d.get('orgId', 'orono') == tok().get('orgId', 'orono'); }
+    // shorthands: off (written out for compile time)
+    function myDistrictDoc(d) { return d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono'); }
+    // shorthands: on
     // The stored doc, or an empty one (Orono's district) when there is none.
     function cur() { return resource == null ? {} : resource.data; }
     // An admin reaches only their own district's docs; a hand-made or super admin /admins doc reaches every district.
-    function docAdmin(d) { return isAdmin() && (myDistrictDoc(d) || globalAdmin()); }
-    function docSiteAdmin(d) { return isSiteAdmin() && (myDistrictDoc(d) || globalAdmin()); }
+    function docAdmin(d) { return isAdmin() && (d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono') || globalAdmin()); }
+    function docSiteAdmin(d) { return isAdmin() && siteAdminIn(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data, d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono')); }
+    function siteAdminIn(a, mine) { return a.get('source', '') != 'organizationMembersSync' || a.get('orgId', '') == 'orono' && (a.get('roleId', '') == 'super_admin' || mine && a.get('roleId', '') == 'domain_admin'); }
+    // shorthands: off (written out for compile time)
     function globalAdmin() {
-      let a = dbGet('admins', myEmail()).data;
-      return a.get('source', '') != 'organizationMembersSync' || (a.get('roleId', '') == 'super_admin' && a.get('orgId', '') == 'orono');
+      let a = get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data;
+      return a.get('source', '') != 'organizationMembersSync' || a.get('roleId', '') == 'super_admin' && a.get('orgId', '') == 'orono';
     }
-    // Staff of the doc's district: an Orono doc keeps isDistrictStaff(); another district's doc needs that district's live staff.
+    // shorthands: on
+    // Staff of the doc's district (as isDistrictStaff(), whose @orono check stays for Orono docs), on a token of that district.
+    // shorthands: off (written out for compile time)
     function docStaff(d) {
-      return d.get('orgId', 'orono') == 'orono' ? isDistrictStaff() :
-        tok().get('orgId', '') == d.orgId && emailVerified() && tok().get('studentRole', false) != true &&
-        tok().get('unlicensed', false) != true &&
-        tok().get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis() &&
-        staffMemberOk(get(/databases/$(database)/documents/organizations/$(d.orgId)/members/$(myEmail())));
+      let o = d.get('orgId', 'orono');
+      let t = request.auth.token;
+      return o == t.get('orgId', 'orono') &&
+             t.get('email_verified', false) == true &&
+             (o != 'orono' || t.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$')) &&
+             t.get('studentRole', false) != true && t.get('unlicensed', false) != true &&
+             staffMemberOk(get(/databases/$(database)/documents/organizations/$(o)/members/$(t.email.lower()))) &&
+             t.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis();
     }
+    // shorthands: on
     // A counter a student may only raise.
     // shorthands: off (see changed above)
     function notDecreased(k) {
@@ -817,7 +827,8 @@ service cloud.firestore {
     // courses: rules are in the shared match /{coll}/{collDocId} under its parent path.
     // One copy per teacher, so co-teachers never overwrite each other (D22); a student reads their own classes' copies.
     match /class_pages/{classId}/teachers/{teacherUid} {
-      allow read: if studentRoleCanAccessClass(classId) ||
+      // A copy outside Orono carries its teacher's orgId; a student reads only their own district's.
+      allow read: if studentRoleCanAccessClass(classId) && studentDistrictOk(cur()) ||
         (signedIn() && authUid() == teacherUid);
     }
     // The Course's student class ids only; the link id is the capability.
@@ -1316,14 +1327,14 @@ service cloud.firestore {
     // A published tour is district staff only (it can carry sample answers); a missing doc stays readable (_meta, unpublished ids).
     match /building_guided_learning_tours/{setId} {
       // A student reads only a snapshot published from a students Help item.
-      allow get: if (staffSignedIn() && (noDoc() || docStaff(cur()) || docAdmin(cur())))
+      allow get: if (staffSignedIn() && (noDoc() || docStaff(resource.data) || docAdmin(resource.data)))
         || (isStudentRoleUser() && existing().get('audience', '') == 'students' && existing().get('surface', 'spartboard') == 'spartboard');
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin());
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
       allow create: if docAdmin(incoming()) || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
-      allow update: if docAdmin(cur()) && (myDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
+      allow update: if isAdmin() && (myDistrictDoc(resource.data) && myDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
         return isTourAuthor() &&
@@ -1414,9 +1425,9 @@ service cloud.firestore {
         noDoc()
         || existing().get('intendedMode', null) != 'substitute'
         || isOrigAuthor()
-        || docAdmin(cur())
+        || docAdmin(resource.data)
         || (
-          docStaff(cur())
+          docStaff(resource.data)
           && existing().get('expiresAt', 0) > nowMs()
           && subSharingOn()
         )
@@ -1902,7 +1913,7 @@ service cloud.firestore {
     // Read by id: see the shared get rule at the bottom.
     match /shared_quizzes/{shareId} {
       allow create: if staffSignedIn() &&
-        myOrigAuthor();
+        myOrigAuthor() && myDistrictDoc(incoming());
     }
 
     // Shared rubrics (M12) — link-based rubric sharing, same author-write
@@ -1932,8 +1943,9 @@ service cloud.firestore {
                     && myOrigAuthor()
                     && newKeys().hasOnly([
                          'title', 'html', 'collectsResults', 'manifest',
-                         'answerKey', 'originalAuthor', 'sharedAt'
+                         'answerKey', 'originalAuthor', 'sharedAt', 'orgId'
                        ])
+                    && myDistrictDoc(incoming())
                     && isStr('title')
                     && isStr('html')
                     && isInt('sharedAt');
@@ -1946,8 +1958,9 @@ service cloud.firestore {
                     && myOrigAuthor()
                     && newKeys().hasOnly([
                          'library', 'title', 'folders', 'items',
-                         'originalAuthor', 'sharedAt'
+                         'originalAuthor', 'sharedAt', 'orgId'
                        ])
+                    && myDistrictDoc(incoming())
                     && incoming().library in ['quiz', 'miniApp']
                     && isStr('title')
                     && isList('folders') && incoming().folders.size() <= 100
@@ -1970,7 +1983,7 @@ service cloud.firestore {
 
     match /shared_assignments/{shareId} {
       allow create: if staffSignedIn() &&
-        myOrigAuthor() &&
+        myOrigAuthor() && myDistrictDoc(incoming()) &&
         shareSyncGroupOk('synced_quizzes');
     }
 
@@ -2172,7 +2185,7 @@ service cloud.firestore {
       return newKeys().hasOnly([
         'id', 'version', 'title', 'questions', 'participants', 'plcId', 'createdAt',
         'updatedAt', 'updatedBy', 'behavior', 'stimuli', 'paperSheetStimuli',
-        'translations', 'bankSlots', 'order', 'sections', 'districtItemId'
+        'translations', 'bankSlots', 'order', 'sections', 'districtItemId', 'orgId'
       ]);
     }
     // A District library canonical is written only by a site admin; `member` (participant or owner) counts only on unmarked docs (M27).
@@ -2233,6 +2246,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && syncedQuizKeysOk()
         && incoming().id == groupId
+        && myDistrictDoc(incoming())
         && isInt('version')
         && incoming().version == 1
         && syncCreatorOk(authUid())
@@ -2273,6 +2287,7 @@ service cloud.firestore {
           && syncedQuizKeysOk()
           && sameId()
           && unchanged('participants')
+          && incoming().get('orgId', 'orono') == existing().get('orgId', 'orono')
           && incoming().version == existing().version + 1
           && incoming().updatedBy == u;
       }
@@ -2450,14 +2465,14 @@ service cloud.firestore {
 
     match /shared_video_activity_assignments/{shareId} {
       allow create: if staffSignedIn() &&
-        myOrigAuthor() &&
+        myOrigAuthor() && myDistrictDoc(incoming()) &&
         shareSyncGroupOk('synced_video_activities');
     }
 
     function syncedVideoKeysOk() {
       return newKeys().hasOnly([
         'id', 'version', 'title', 'youtubeUrl', 'questions', 'participants', 'plcId',
-        'createdAt', 'updatedAt', 'updatedBy', 'behavior', 'clip', 'notes'
+        'createdAt', 'updatedAt', 'updatedBy', 'behavior', 'clip', 'notes', 'orgId'
       ]) && optMap(incoming(), 'clip') && optList(incoming(), 'notes');
     }
 
@@ -2469,6 +2484,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && syncedVideoKeysOk()
         && incoming().id == groupId
+        && myDistrictDoc(incoming())
         && isInt('version')
         && incoming().version == 1
         && syncCreatorOk(authUid())
@@ -2487,6 +2503,7 @@ service cloud.firestore {
           && syncedVideoKeysOk()
           && sameId()
           && unchanged('participants')
+          && incoming().get('orgId', 'orono') == existing().get('orgId', 'orono')
           && incoming().version == existing().version + 1
           && incoming().updatedBy == u;
       }
@@ -5950,7 +5967,7 @@ service cloud.firestore {
       // the whole rule rather than falling through to the student branch.
       allow get: if signedIn()
                  && (liveUid(existing().get('teacherUid', ''))
-                     || pjStudentInAnyClass(existing().get('classIds', [])));
+                     || pjStudentInAnyClass(existing().get('classIds', [])) && studentDistrictOk(existing()));
       // A list rule is evaluated ONCE against the query with an EMPTY resource,
       // so every clause must be provable from the client's own filters. These
       // are the only two query shapes the app sends: the teacher's own
@@ -5966,7 +5983,7 @@ service cloud.firestore {
         return liveUid(existing().get('teacherUid', '')) ||
                (tok().get('classIds', []) is list &&
                 existing().get('classIds', [])
-                  .hasAny(tok().get('classIds', [])));
+                  .hasAny(tok().get('classIds', [])) && listDistrictOk(existing()));
       }
       allow list: if signedIn()
                   && notAnon()
@@ -6226,8 +6243,8 @@ service cloud.firestore {
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));
       allow get: if coll in ['synced_quizzes', 'synced_video_activities'] && (staffSignedIn() && syncedGetOk(authUid()));
       function syncedGetOk(u) {
-        return noDoc() || u in existing().get('participants', {}) || docStaff(cur()) ||
-               (existing().get('plcId', '') != '' && plcMemberU(existing().plcId, u)) || docAdmin(cur());
+        return noDoc() || u in existing().get('participants', {}) || docStaff(resource.data) ||
+               (existing().get('plcId', '') != '' && plcMemberU(existing().plcId, u)) || docAdmin(resource.data);
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
       allow read: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
@@ -6237,12 +6254,12 @@ service cloud.firestore {
       allow read, write: if coll in ['feature_permissions', 'tour_anchor_batches', 'tour_anchor_queue', 'tour_authors'] && (isAdmin());
       allow update: if coll in ['shared_assignments', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin() &&
-        shareSyncGroupKept());
+        shareSyncGroupKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
       allow update: if coll in ['shared_quizzes', 'shared_rubrics'] && (signedIn() &&
         authorOrAdmin() &&
-        shareAuthorKept());
+        shareAuthorKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
-        (coll != 'building_guided_learning' || docAdmin(cur()) && (request.resource == null || myDistrictDoc(incoming()) || globalAdmin())));
+        (coll != 'building_guided_learning' || myDistrictDoc(cur()) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
     }
   }
 }

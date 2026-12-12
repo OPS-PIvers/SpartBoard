@@ -414,6 +414,19 @@ describe('handleLaunchSubAssignment', () => {
     }
   });
 
+  it('stamps the host’s district outside Orono and leaves Orono unstamped', async () => {
+    for (const [claim, want] of [
+      ['lakeview', 'lakeview'],
+      ['orono', undefined],
+      ['', undefined],
+    ] as const) {
+      const withOrg = { ...deps, hostOrgId: () => Promise.resolve(claim) };
+      const { run, written } = launch({}, SUB, input(), withOrg);
+      await run();
+      expect(written[0].data.orgId).toBe(want);
+    }
+  });
+
   // The stamp is what the `isSubMonitor` rule reads, and the tag the teacher
   // sees in Results; the caller cannot supply either.
   it('stamps who launched it and how long they may watch', async () => {

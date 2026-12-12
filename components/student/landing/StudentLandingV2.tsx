@@ -50,6 +50,8 @@ interface StudentLandingV2Props {
   gradesEnabled: boolean;
   onSignOut: () => void;
   notice?: React.ReactNode;
+  /** The student's district claim, for the Class page query; null for a PIN sign-in. */
+  orgId?: string | null;
 }
 
 const LOCKED_MESSAGE =
@@ -71,12 +73,13 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
   gradesEnabled,
   onSignOut,
   notice,
+  orgId = null,
 }) => {
   const nowMs = useServerNow(60_000);
   const { showAlert } = useDialog();
   const gradesOn = gradesEnabled && !!pseudonymUid;
   const grades = useStudentGrades(pseudonymUid, selectedClassId, gradesOn);
-  const classPage = useClassPageAgendas(selectedClassId);
+  const classPage = useClassPageAgendas(selectedClassId, undefined, orgId);
 
   const landingClasses = useMemo<LandingClass[]>(
     () =>
