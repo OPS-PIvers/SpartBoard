@@ -12,7 +12,7 @@ export const courseRosterDeleted = onDocumentDeleted(
     const orgId: unknown = await admin
       .auth()
       .getUser(uid)
-      .then((u) => u.customClaims?.orgId)
+      .then((u): unknown => u.customClaims?.orgId)
       .catch(() => '');
     await dropDeletedRoster(
       admin.firestore(),

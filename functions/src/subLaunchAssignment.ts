@@ -983,7 +983,8 @@ async function liveHostHasFeature(
 
 async function liveHostOrgId(hostUid: string): Promise<string> {
   try {
-    const orgId = (await admin.auth().getUser(hostUid)).customClaims?.orgId;
+    const orgId: unknown = (await admin.auth().getUser(hostUid)).customClaims
+      ?.orgId;
     return typeof orgId === 'string' ? orgId : '';
   } catch {
     throw new HttpsError(

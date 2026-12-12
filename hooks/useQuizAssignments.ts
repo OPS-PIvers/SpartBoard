@@ -11,10 +11,7 @@
  * submissions) or Inactive (URL dead, responses preserved).
  */
 
-<<<<<<< HEAD
-=======
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
->>>>>>> origin/integration/multi-district-isolation
 import {
   QUIZ_TIME_LIMIT_FEATURE,
   clampQuizTimeLimitMinutes,
