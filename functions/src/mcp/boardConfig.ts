@@ -117,9 +117,8 @@ export async function canUseWidget(
     return noAccess;
   const cache = (ctx.cache ??= {});
   const scope = await import('../districtScope');
-  const pkg = await (cache.pkg ??= scope.resolveCallerPackage(ctx.db, {
-    email: ctx.email,
-  }));
+  const caller = scope.teacherCaller(ctx.email, ctx.uid);
+  const pkg = await (cache.pkg ??= scope.resolveCallerPackage(ctx.db, caller));
   if (!packageAllowsWidget(pkg, type))
     return {
       ok: false,
@@ -127,14 +126,7 @@ export async function canUseWidget(
       message: `The "${type}" widget isn't in this district's SpartBoard package`,
     };
   const settings = await import('../districtSettings');
-  if (
-    !(await settings.districtSettingAllows(
-      ctx.db,
-      { email: ctx.email },
-      'widget',
-      type
-    ))
-  )
+  if (!(await settings.districtSettingAllows(ctx.db, caller, 'widget', type)))
     return {
       ok: false,
       reason: 'no-access',

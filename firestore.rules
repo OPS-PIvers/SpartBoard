@@ -130,6 +130,7 @@ service cloud.firestore {
     // District staff: a verified @orono address (email/password sign-in allows a
     // self-reported one) that holds an active, non-student Orono member doc.
     // Students share the domain, so the address alone never proves staff.
+    // Stays Orono-only on purpose: the shares, tours and library it guards carry no district yet.
     // shorthands: off (written out for compile time)
     function isDistrictStaff() {
       return request.auth.token.get('email_verified', false) == true &&
@@ -598,9 +599,11 @@ service cloud.firestore {
     // (a demoted student or deactivated member keeps only the self-read of their own doc).
     // email_verified is REQUIRED, same reason as isAdmin() above.
     // shorthands: off (written out for compile time)
+    // An unlicensed district is never a member.
     function isOrgMember(orgId) {
       return request.auth != null && request.auth.token.email != null &&
              request.auth.token.get('email_verified', false) == true &&
+             request.auth.token.get('unlicensed', false) != true &&
              request.auth.token.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis() &&
              staffMemberOk(get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.token.email.lower())));
     }
@@ -619,9 +622,10 @@ service cloud.firestore {
     // throw on tokens with no email claim. The uid-keyed `deactivated` claim
     // (organizationMembersSync) holds whatever email the token carries.
     // No helper calls inside, for compile time (see authUid); the member get runs once instead of twice.
+    // The orgId claim picks the caller's own district; a token without one (claims land within the hour) checks Orono, as before.
     // shorthands: off
     function notDeactivated() {
-      let m = get(/databases/$(database)/documents/organizations/orono/members/$(request.auth.token.email.lower()));
+      let m = get(/databases/$(database)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower()));
       return !(request.auth != null &&
                (request.auth.token.get('deactivated', false) == true ||
                 (request.auth.token.get('email', '') != '' &&
@@ -3188,13 +3192,14 @@ service cloud.firestore {
     // /sessions/{sessionId} map the code to that owner's sessions; join resolves a
     // code only through them (the code is a path segment, so knowing it is the gate).
     // Reads are open to any authed caller including anonymous K-2 PIN students.
-    // Only staff (active non-student member doc) claim codes or create sessions.
+    // Only staff (active non-student member doc in their own district, Orono without an orgId claim) claim codes or create sessions.
     // shorthands: off (written out for compile time)
     function quizStaff() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
         !(request.auth != null && request.auth.token.get('studentRole', false) == true) &&
         request.auth.token.get('email_verified', false) == true &&
-        staffMemberOk(get(/databases/$(database)/documents/organizations/orono/members/$(request.auth.token.email.lower())));
+        request.auth.token.get('unlicensed', false) != true &&
+        staffMemberOk(get(/databases/$(database)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower())));
     }
     // shorthands: on
     // Student-facing sessions and public pages: staff or an admin, never a student's own district account.

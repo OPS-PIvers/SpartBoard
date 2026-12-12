@@ -3,6 +3,7 @@ import './functionsInit';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { GoogleAuth } from 'google-auth-library';
 import * as admin from './firebaseAdmin';
+import { withDistrictCaller } from './districtScope';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { resolveCallerIsAdmin } from './aiGeneration';
 import { assertViewAsAllowed } from './viewAsGuard';
@@ -715,7 +716,7 @@ export const freshserviceV1 = onCall(
     cors: ALLOWED_ORIGINS,
     invoker: 'public',
   },
-  async (request) => {
+  withDistrictCaller(async (request) => {
     await assertViewAsAllowed(request, { outward: true });
     if (!request.auth?.uid)
       throw new HttpsError('unauthenticated', 'Sign in required.');
@@ -725,5 +726,5 @@ export const freshserviceV1 = onCall(
       request.auth.token,
       defaultDeps(admin.firestore())
     );
-  }
+  })
 );

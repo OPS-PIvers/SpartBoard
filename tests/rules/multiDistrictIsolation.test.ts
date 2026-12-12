@@ -349,6 +349,13 @@ beforeAll(async () => {
         status: 'active',
       }),
       setDoc(doc(db, 'admin_settings/user_roles'), { roles: {} }),
+      ...DISTRICTS.map((d) =>
+        setDoc(doc(db, `view_as_sessions/view-${d}`), {
+          by: SUPER_ADMIN_EMAIL,
+          targetUid: uidOf(d, 'teacher'),
+          endedAt: null,
+        })
+      ),
       ...ORONO_SHARED_CONFIG.map((path) =>
         setDoc(doc(db, path), { emails: [emailOf('orono', 'teacher')] })
       ),
@@ -385,6 +392,14 @@ const CLASS_ID_GAP =
 const LINK_GAP =
   'decision: a rubric share link opens for anyone signed in, from any district';
 const KNOWN_GAPS: Record<string, string> = {
+  'a View as tab on the orono teacher cannot read lakeview shared quiz link (answer key)':
+    STAFF_GAP,
+  'a View as tab on the orono teacher cannot read lakeview synced quiz':
+    STAFF_GAP,
+  'a View as tab on the orono teacher cannot read lakeview district library item':
+    STAFF_GAP,
+  'a View as tab on the orono teacher cannot read lakeview building guided learning':
+    STAFF_GAP,
   'orono admin cannot delete lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot delete lakeview video_activity_sessions responses':
     SITE_ADMIN_GAP,
@@ -951,6 +966,79 @@ describe('Orono-owned global settings stay out of other districts’ reach', () 
       getDoc(doc(asSuperAdmin(), 'admin_settings/user_roles'))
     );
   });
+});
+
+/** A super admin's View as tab on district `d`'s teacher (read-only unless `ro` is false). */
+const asViewAs = (d: District, ro = true): Firestore =>
+  testEnv
+    .authenticatedContext(uidOf(d, 'teacher'), {
+      ...tokenFor(d, 'teacher'),
+      firebase: { sign_in_provider: 'custom' },
+      viewAs: {
+        by: SUPER_ADMIN_EMAIL,
+        sid: `view-${d}`,
+        ro,
+        adminTarget: false,
+        exp: Date.now() + 30 * 60 * 1000,
+      },
+    })
+    .firestore() as unknown as Firestore;
+
+describe('View as stays inside the viewed teacher’s district', () => {
+  for (const d of DISTRICTS) {
+    const o = other(d);
+    it(`a View as tab on the ${d} teacher reads that teacher’s board`, async () => {
+      await assertSucceeds(
+        getDoc(
+          doc(asViewAs(d), `users/${uidOf(d, 'teacher')}/dashboards/board-1`)
+        )
+      );
+    });
+    it(`an unlocked View as tab on the ${d} teacher edits that teacher’s board`, async () => {
+      await assertSucceeds(
+        updateDoc(
+          doc(
+            asViewAs(d, false),
+            `users/${uidOf(d, 'teacher')}/dashboards/board-1`
+          ),
+          { viewedBy: 'super' }
+        )
+      );
+    });
+    for (const item of OWNED_DOCS) {
+      denies(
+        `a View as tab on the ${d} teacher cannot read ${o} ${item.label}`,
+        async () => {
+          await assertFails(getDoc(doc(asViewAs(d), item.path(o))));
+        }
+      );
+    }
+    denies(
+      `a read-only View as tab on the ${d} teacher cannot edit the board`,
+      async () => {
+        await assertFails(
+          updateDoc(
+            doc(asViewAs(d), `users/${uidOf(d, 'teacher')}/dashboards/board-1`),
+            { viewedBy: 'super' }
+          )
+        );
+      }
+    );
+    denies(
+      `an unlocked View as tab on the ${d} teacher cannot edit a ${o} board`,
+      async () => {
+        await assertFails(
+          updateDoc(
+            doc(
+              asViewAs(d, false),
+              `users/${uidOf(o, 'teacher')}/dashboards/board-1`
+            ),
+            { viewedBy: 'super' }
+          )
+        );
+      }
+    );
+  }
 });
 
 describe('super admins keep their reach across districts', () => {
