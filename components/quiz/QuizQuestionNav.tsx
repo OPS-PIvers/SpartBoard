@@ -1,6 +1,6 @@
 /** Back, a question list to jump with, and forward, at the top of a self-paced quiz. */
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   CheckCircle2,
@@ -34,14 +34,16 @@ const arrowCls =
 export const QuizQuestionNav: React.FC<{
   index: number;
   total: number;
-  rows: ReviewRow[];
+  /** Builds the list rows; called only while the menu is open. */
+  getRows: () => ReviewRow[];
   /** False for a question in another part, which this one can't reach yet. */
   canReach: (index: number) => boolean;
   onJump: (index: number) => void;
   /** True while Next is saving, so a jump can't race the advance. */
   disabled?: boolean;
-}> = ({ index, total, rows, canReach, onJump, disabled = false }) => {
+}> = ({ index, total, getRows, canReach, onJump, disabled = false }) => {
   const { t } = useTranslation();
+  const [menuOpen, setMenuOpen] = useState(false);
   const statusText = (row: ReviewRow) => {
     const status =
       row.status === 'answered'
@@ -53,20 +55,25 @@ export const QuizQuestionNav: React.FC<{
       ? `${status} · ${t('quizReview.markedShort', 'marked for review')}`
       : status;
   };
-  const items: OverflowMenuItem[] = rows.map((row) => ({
-    id: row.id,
-    label: t('quizReview.questionN', 'Question {{n}}', { n: row.index + 1 }),
-    description: statusText(row),
-    icon:
-      row.status === 'answered'
-        ? AnsweredIcon
-        : row.status === 'locked'
-          ? LockedIcon
-          : OpenIcon,
-    checked: row.index === index,
-    disabled: disabled || !canReach(row.index),
-    onClick: () => onJump(row.index),
-  }));
+  const rowItems = (): OverflowMenuItem[] =>
+    getRows().map((row) => ({
+      id: row.id,
+      label: t('quizReview.questionN', 'Question {{n}}', { n: row.index + 1 }),
+      description: statusText(row),
+      icon:
+        row.status === 'answered'
+          ? AnsweredIcon
+          : row.status === 'locked'
+            ? LockedIcon
+            : OpenIcon,
+      checked: row.index === index,
+      disabled: disabled || !canReach(row.index),
+      onClick: () => onJump(row.index),
+    }));
+  // The menu hides itself with no items, so a closed one holds a stand-in.
+  const items: OverflowMenuItem[] = menuOpen
+    ? rowItems()
+    : [{ id: 'closed', label: '', onClick: () => undefined }];
   const positionLabel = t(
     'quizStudent.nav.questionOf',
     'Question {{n}} of {{total}}',
@@ -91,6 +98,8 @@ export const QuizQuestionNav: React.FC<{
       </button>
       <OverflowMenu
         items={items}
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
         ariaLabel={positionLabel}
         placement="bottom-start"
         triggerAnchor={tourAttr('student.quiz.question-list')}
