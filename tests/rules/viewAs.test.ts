@@ -713,6 +713,68 @@ describe('storage paths at the two-read cap', () => {
   });
 });
 
+// The view_as read, the wall and the post check would be three reads, so View as never posts media on another teacher's wall.
+describe("View as on another teacher's wall", () => {
+  const wall = 'other-uid_wall';
+  const mine = `activity_wall_media/${wall}/${TEACHER_UID}__p1/a.png`;
+  type Ctx = ReturnType<typeof asViewAs>;
+  const put = (ctx: Ctx, path: string) =>
+    uploadBytes(ref(ctx.storage(), path), new Uint8Array(8), {
+      contentType: 'image/png',
+    });
+  const seedPost = () =>
+    testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), mine), new Uint8Array(8), {
+        contentType: 'image/png',
+      });
+      await setDoc(
+        doc(
+          ctx.firestore(),
+          `activity_wall_sessions/${wall}/submissions/${TEACHER_UID}__p1`
+        ),
+        { status: 'approved' }
+      );
+    });
+
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `activity_wall_sessions/${wall}`), {
+        layout: 'grid',
+        allowGuests: true,
+        allowStudentDelete: true,
+        allowedTypes: { photo: true },
+      });
+    });
+  });
+
+  it('the real teacher posts media as a guest', async () => {
+    await assertSucceeds(put(asTeacher(), mine));
+  });
+
+  it('a live unlocked tab cannot', async () => {
+    await assertFails(put(asViewAs({ ro: false }), mine));
+  });
+
+  it('a live unlocked tab rolls back an object with no post yet', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await uploadBytes(ref(ctx.storage(), mine), new Uint8Array(8), {
+        contentType: 'image/png',
+      });
+    });
+    await assertSucceeds(
+      deleteObject(ref(asViewAs({ ro: false }).storage(), mine))
+    );
+  });
+
+  it('only the real teacher deletes media from a written post', async () => {
+    await seedPost();
+    await assertFails(
+      deleteObject(ref(asViewAs({ ro: false }).storage(), mine))
+    );
+    await assertSucceeds(deleteObject(ref(asTeacher().storage(), mine)));
+  });
+});
+
 describe('email-keyed self-writes under a view-as token', () => {
   const member = `organizations/orono/members/${TEACHER_EMAIL}`;
   const invite = 'plc_invitations/inv-1';

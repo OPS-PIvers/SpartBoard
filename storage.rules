@@ -334,7 +334,9 @@ service firebase.storage {
          awSession().get('acceptingResponses', true) != false ||
          isSiteAdmin()) &&
         // Uploads come before the post; nobody else adds media to a post already written.
-        (sessionId.matches(request.auth.uid + '_.*') || !awSubmissionExists()) &&
+        // View as stays on the target's own walls: the post check here would be a third read.
+        (sessionId.matches(request.auth.uid + '_.*') ||
+         (noViewAs() && !awSubmissionExists())) &&
         awCallerAllowed() &&
         awStudentClassOk() &&
         (
@@ -361,7 +363,7 @@ service firebase.storage {
          ((submissionId == request.auth.uid ||
            submissionId.matches('^' + request.auth.uid + '__.*')) &&
           (!awSubmissionExists() ||
-           (awSession().get('allowStudentDelete', false) == true &&
+           (noViewAs() && awSession().get('allowStudentDelete', false) == true &&
             awSession().get('acceptingResponses', true) != false))) ||
          isSiteAdmin());
     }
