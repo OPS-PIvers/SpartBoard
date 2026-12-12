@@ -73,6 +73,8 @@ export const saveCourseV1 = onCall(
             uid: auth.uid,
             email: staffEmailFromToken(auth.token),
             name: typeof auth.token.name === 'string' ? auth.token.name : null,
+            orgId:
+              typeof auth.token.orgId === 'string' ? auth.token.orgId : null,
           }
         : null,
       request.data,

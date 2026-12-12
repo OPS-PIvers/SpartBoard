@@ -9,7 +9,16 @@ import {
   assertFails,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { deleteDoc, doc, getDoc, setDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  where,
+} from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-district-claim-checks-rules-test';
 const RULES_PATH = fileURLToPath(
@@ -375,6 +384,128 @@ describe('admins keep district-wide docs in their own district', () => {
         orgId: D2,
         sets: [],
       })
+    );
+  });
+});
+
+describe('student class pages and project runs stay in the district', () => {
+  const ORONO_KID = { studentRole: true, classIds: ['c1'], orgId: ORONO };
+  const D2_KID = { studentRole: true, classIds: ['c1'], orgId: D2 };
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'class_pages/c1/teachers/orono-t'), {
+        courseName: 'Orono',
+      });
+      await setDoc(doc(db, 'class_pages/c1/teachers/d2-t'), {
+        courseName: 'D2',
+        orgId: D2,
+      });
+      await setDoc(doc(db, 'project_runs/orono-t_r1'), {
+        teacherUid: 'orono-t',
+        classIds: ['c1'],
+      });
+      await setDoc(doc(db, 'project_runs/d2-t_r1'), {
+        teacherUid: 'd2-t',
+        classIds: ['c1'],
+        orgId: D2,
+      });
+    });
+  });
+  const kid = (extra: Record<string, unknown>) =>
+    testEnv.authenticatedContext('kid', extra).firestore();
+
+  it('ZERO CHANGE: an Orono student reads and lists Orono copies and runs', async () => {
+    const db = kid(ORONO_KID);
+    await assertSucceeds(getDoc(doc(db, 'class_pages/c1/teachers/orono-t')));
+    await assertSucceeds(getDoc(doc(db, 'project_runs/orono-t_r1')));
+    await assertSucceeds(getDocs(collection(db, 'class_pages/c1/teachers')));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(db, 'project_runs'),
+          where('classIds', 'array-contains-any', ['c1'])
+        )
+      )
+    );
+    const noClaim = kid({ studentRole: true, classIds: ['c1'] });
+    await assertSucceeds(
+      getDoc(doc(noClaim, 'class_pages/c1/teachers/orono-t'))
+    );
+    await assertSucceeds(getDoc(doc(noClaim, 'project_runs/orono-t_r1')));
+  });
+
+  it("SECURITY: a student never reads another district's copy or run with the same class id", async () => {
+    const orono = kid(ORONO_KID);
+    await assertFails(getDoc(doc(orono, 'class_pages/c1/teachers/d2-t')));
+    await assertFails(getDoc(doc(orono, 'project_runs/d2-t_r1')));
+    const d2 = kid(D2_KID);
+    await assertFails(getDoc(doc(d2, 'class_pages/c1/teachers/orono-t')));
+    await assertFails(getDoc(doc(d2, 'project_runs/orono-t_r1')));
+  });
+
+  it('a student outside Orono reads and lists their own district with the orgId filter', async () => {
+    const d2 = kid(D2_KID);
+    await assertSucceeds(getDoc(doc(d2, 'class_pages/c1/teachers/d2-t')));
+    await assertSucceeds(getDoc(doc(d2, 'project_runs/d2-t_r1')));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(d2, 'class_pages/c1/teachers'),
+          where('orgId', '==', D2)
+        )
+      )
+    );
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(d2, 'project_runs'),
+          where('classIds', 'array-contains-any', ['c1']),
+          where('orgId', '==', D2)
+        )
+      )
+    );
+    await assertFails(getDocs(collection(d2, 'class_pages/c1/teachers')));
+    await assertFails(
+      getDocs(
+        query(
+          collection(d2, 'project_runs'),
+          where('classIds', 'array-contains-any', ['c1'])
+        )
+      )
+    );
+  });
+});
+
+describe('new shares and synced groups carry the author district', () => {
+  const share = (extra: Record<string, unknown> = {}) => ({
+    title: 'Quiz',
+    originalAuthor: 'author',
+    ...extra,
+  });
+  it('ZERO CHANGE: an Orono teacher creates an unstamped share, with or without the claim', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(as('author', ORONO_TEACHER, claim(ORONO)), 'shared_quizzes/s1'),
+        share()
+      )
+    );
+    await assertSucceeds(
+      setDoc(doc(as('author', ORONO_TEACHER), 'shared_quizzes/s2'), share())
+    );
+  });
+
+  it('a teacher in another district creates a share only stamped with their own district', async () => {
+    const d2 = as('author', D2_TEACHER, claim(D2));
+    await assertSucceeds(
+      setDoc(doc(d2, 'shared_quizzes/s3'), share({ orgId: D2 }))
+    );
+    await assertFails(setDoc(doc(d2, 'shared_quizzes/s4'), share()));
+    await assertFails(
+      setDoc(
+        doc(as('author', ORONO_TEACHER, claim(ORONO)), 'shared_quizzes/s5'),
+        share({ orgId: D2 })
+      )
     );
   });
 });

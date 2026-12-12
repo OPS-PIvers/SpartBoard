@@ -36,6 +36,8 @@ export interface CourseCaller {
   /** Verified staff address (staffEmailFromToken), or null. */
   email: string | null;
   name: string | null;
+  /** The token's district claim; a copy outside Orono carries it so students of other districts never read it. */
+  orgId?: string | null;
 }
 
 export interface CourseDeps {
@@ -126,7 +128,12 @@ function readCourse(id: string, data: Data | undefined): Course | null {
 const classIdsOf = (c: Course) => [...new Set(Object.values(c.rosterClassIds))];
 
 /** Every doc a Course puts outside the teacher's own folder, as path to data. */
-function copiesOf(uid: string, c: Course, now: number): Map<string, Data> {
+function copiesOf(
+  uid: string,
+  c: Course,
+  now: number,
+  orgId = ''
+): Map<string, Data> {
   const teacherName = c.teacherName;
   const out = new Map<string, Data>();
   const ids = classIdsOf(c);
@@ -139,7 +146,10 @@ function copiesOf(uid: string, c: Course, now: number): Map<string, Data> {
       linkId: c.linkId,
       updatedAt: now,
     };
-    out.set(classPagePath(classId, uid), copy as unknown as Data);
+    out.set(classPagePath(classId, uid), {
+      ...copy,
+      ...(orgId && orgId !== 'orono' ? { orgId } : {}),
+    });
   }
   const link: CoursePageLink = { classIds: ids };
   for (const linkId of [c.linkId, ...c.formerLinkIds])
@@ -158,12 +168,19 @@ function copiesOf(uid: string, c: Course, now: number): Map<string, Data> {
   return out;
 }
 
+interface Teacher {
+  uid: string;
+  email: string;
+  name: string;
+  orgId: string;
+}
+
 async function requireTeacher(
   db: Firestore,
   caller: CourseCaller | null,
   deps: CourseDeps,
   gated: boolean
-): Promise<{ uid: string; email: string; name: string }> {
+): Promise<Teacher> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in first.');
   if (!caller.email)
     throw new HttpsError('permission-denied', 'Teacher account required.');
@@ -179,6 +196,7 @@ async function requireTeacher(
     uid: caller.uid,
     email: caller.email,
     name: cleanCourseText(caller.name, COURSE_MAX_NAME_LENGTH),
+    orgId: caller.orgId ?? '',
   };
 }
 
@@ -325,7 +343,8 @@ function takeRostersOut(
   courses: Iterable<Course>,
   rosterIds: readonly string[],
   keepId: string | null,
-  now: number
+  now: number,
+  orgId = ''
 ): {
   finals: Map<string, Course>;
   emptied: Course[];
@@ -345,7 +364,7 @@ function takeRostersOut(
       finals.set(c.id, c);
       continue;
     }
-    before.push(copiesOf(uid, c, now));
+    before.push(copiesOf(uid, c, now, orgId));
     if (kept.length === 0) {
       emptied.push(c);
       courseWrites.set(coursePath(uid, c.id), null);
@@ -360,7 +379,7 @@ function takeRostersOut(
       updatedAt: now,
     };
     finals.set(c.id, moved);
-    after.push(copiesOf(uid, moved, now));
+    after.push(copiesOf(uid, moved, now, orgId));
     courseWrites.set(coursePath(uid, c.id), courseData(moved));
   }
   return { finals, emptied, before, after, courseWrites };
@@ -378,7 +397,7 @@ function keepFormer(ids: string[], primary: string | null): string[] {
 
 async function save(
   db: Firestore,
-  teacher: { uid: string; email: string; name: string },
+  teacher: Teacher,
   input: Record<string, unknown>,
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
@@ -398,7 +417,7 @@ async function save(
 
 async function saveOnce(
   db: Firestore,
-  teacher: { uid: string; email: string; name: string },
+  teacher: Teacher,
   input: Record<string, unknown>,
   deps: CourseDeps
 ): Promise<SaveCourseReply> {
@@ -466,7 +485,8 @@ async function saveOnce(
       courses.values(),
       rosterIds,
       id,
-      now
+      now,
+      teacher.orgId
     );
     // D14, D18: every address already shared from a merged-away Course keeps working on this one.
     const merged = out.emptied;
@@ -526,8 +546,8 @@ async function saveOnce(
     };
     out.finals.set(id, next);
     assertOneCoursePerClass(out.finals.values());
-    if (prev) out.before.push(copiesOf(teacher.uid, prev, now));
-    out.after.push(copiesOf(teacher.uid, next, now));
+    if (prev) out.before.push(copiesOf(teacher.uid, prev, now, teacher.orgId));
+    out.after.push(copiesOf(teacher.uid, next, now, teacher.orgId));
     out.courseWrites.set(coursePath(teacher.uid, id), courseData(next));
     applyWrites(
       db,
@@ -546,7 +566,7 @@ async function saveOnce(
 
 async function unlink(
   db: Firestore,
-  teacher: { uid: string; email: string; name: string },
+  teacher: Teacher,
   courseId: unknown,
   rosterId: unknown,
   deps: CourseDeps
@@ -607,8 +627,11 @@ async function unlink(
     };
     assertOneCoursePerClass([remaining, alone]);
     const writes = plan(
-      [copiesOf(teacher.uid, c, now)],
-      [copiesOf(teacher.uid, remaining, now), copiesOf(teacher.uid, alone, now)]
+      [copiesOf(teacher.uid, c, now, teacher.orgId)],
+      [
+        copiesOf(teacher.uid, remaining, now, teacher.orgId),
+        copiesOf(teacher.uid, alone, now, teacher.orgId),
+      ]
     );
     writes.set(coursePath(teacher.uid, c.id), courseData(remaining));
     writes.set(coursePath(teacher.uid, alone.id), courseData(alone));
@@ -626,11 +649,19 @@ export async function dropDeletedRoster(
   db: Firestore,
   uid: string,
   rosterId: string,
-  now: number
+  now: number,
+  orgId = ''
 ): Promise<void> {
   await db.runTransaction(async (tx) => {
     const courses = await loadCourses(tx, db, uid);
-    const out = takeRostersOut(uid, courses.values(), [rosterId], null, now);
+    const out = takeRostersOut(
+      uid,
+      courses.values(),
+      [rosterId],
+      null,
+      now,
+      orgId
+    );
     if (out.courseWrites.size === 0) return;
     applyWrites(
       db,
