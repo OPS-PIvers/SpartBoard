@@ -249,13 +249,14 @@ service cloud.firestore {
     function myOldOwner() { return existing().ownerUid == authUid(); }
     // The share's original author, or an admin.
     function isOrigAuthor() { return existing().get('originalAuthor', null) == authUid(); }
+    // shorthands: off (resource.data written out for compile cost)
     function authorOrAdmin() { return resource.data.get('originalAuthor', null) == authUid() || docAdmin(cur()); }
     // A doc's district is its orgId and the caller's is the orgId claim; either missing means Orono, as before districts. No doc has no district.
     // shorthands: off (written out for compile time)
     function myDistrictDoc(d) { return d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono'); }
-    // shorthands: on
     // The stored doc, or an empty one (Orono's district) when there is none.
     function cur() { return resource == null ? {} : resource.data; }
+    // shorthands: on
     // An admin reaches only their own district's docs; a hand-made or super admin /admins doc reaches every district.
     function docAdmin(d) { return isAdmin() && (d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono') || globalAdmin()); }
     function docSiteAdmin(d) { return isAdmin() && siteAdminIn(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data, d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono')); }
@@ -1327,14 +1328,18 @@ service cloud.firestore {
     // A published tour is district staff only (it can carry sample answers); a missing doc stays readable (_meta, unpublished ids).
     match /building_guided_learning_tours/{setId} {
       // A student reads only a snapshot published from a students Help item.
+      // shorthands: off (resource.data written out for compile cost)
       allow get: if (staffSignedIn() && (noDoc() || docStaff(resource.data) || docAdmin(resource.data)))
+      // shorthands: on
         || (isStudentRoleUser() && existing().get('audience', '') == 'students' && existing().get('surface', 'spartboard') == 'spartboard');
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin());
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
       allow create: if docAdmin(incoming()) || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
+      // shorthands: off (resource.data written out for compile cost)
       allow update: if isAdmin() && (myDistrictDoc(resource.data) && myDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
+      // shorthands: on
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
         return isTourAuthor() &&
@@ -1425,9 +1430,11 @@ service cloud.firestore {
         noDoc()
         || existing().get('intendedMode', null) != 'substitute'
         || isOrigAuthor()
+        // shorthands: off (resource.data written out for compile cost)
         || docAdmin(resource.data)
         || (
           docStaff(resource.data)
+        // shorthands: on
           && existing().get('expiresAt', 0) > nowMs()
           && subSharingOn()
         )
@@ -6243,8 +6250,10 @@ service cloud.firestore {
       allow delete: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (isAdmin() && isOrgMember(existing().orgId));
       allow get: if coll in ['synced_quizzes', 'synced_video_activities'] && (staffSignedIn() && syncedGetOk(authUid()));
       function syncedGetOk(u) {
+        // shorthands: off (resource.data written out for compile cost)
         return noDoc() || u in existing().get('participants', {}) || docStaff(resource.data) ||
                (existing().get('plcId', '') != '' && plcMemberU(existing().plcId, u)) || docAdmin(resource.data);
+        // shorthands: on
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
       allow read: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
@@ -6254,10 +6263,12 @@ service cloud.firestore {
       allow read, write: if coll in ['feature_permissions', 'tour_anchor_batches', 'tour_anchor_queue', 'tour_authors'] && (isAdmin());
       allow update: if coll in ['shared_assignments', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin() &&
+        // shorthands: off (resource.data written out for compile cost)
         shareSyncGroupKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
       allow update: if coll in ['shared_quizzes', 'shared_rubrics'] && (signedIn() &&
         authorOrAdmin() &&
         shareAuthorKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
+        // shorthands: on
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
         (coll != 'building_guided_learning' || myDistrictDoc(cur()) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
     }
