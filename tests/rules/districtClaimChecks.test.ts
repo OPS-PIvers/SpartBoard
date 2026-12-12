@@ -172,8 +172,9 @@ describe('own user docs follow the district that deactivated the member', () => 
     await assertSucceeds(deleteDoc(doc(db, 'users/d2-t/rosters/r1')));
   });
 
+  // Another district's deactivation reaches rules as the uid `deactivated` claim organizationMembersSync sets (and refresh tokens end).
   it('a teacher their own district deactivated is shut out of reads and writes', async () => {
-    const db = as('d2-gone', D2_GONE, claim(D2));
+    const db = as('d2-gone', D2_GONE, { ...claim(D2), deactivated: true });
     await assertFails(getDoc(doc(db, 'users/d2-gone/rosters/r1')));
     await assertFails(
       setDoc(doc(db, 'users/d2-gone/rosters/r2'), { name: 'P2' })
@@ -181,7 +182,10 @@ describe('own user docs follow the district that deactivated the member', () => 
     await assertFails(deleteDoc(doc(db, 'users/d2-gone/rosters/r1')));
   });
 
-  it('before the claim reaches the token, the Orono check applies as it always did', async () => {
+  it('until that claim lands, only the Orono member doc is read, as always', async () => {
+    await assertSucceeds(
+      getDoc(doc(as('d2-gone', D2_GONE, claim(D2)), 'users/d2-gone/rosters/r1'))
+    );
     const db = as('d2-gone-noclaim', D2_GONE);
     await assertSucceeds(getDoc(doc(db, 'users/d2-gone-noclaim/rosters/r1')));
   });
@@ -309,5 +313,68 @@ describe('org membership is pinned to the claimed district', () => {
     );
     await assertFails(deleteDoc(doc(db, 'grading_period_sets/orono-set')));
     await assertSucceeds(deleteDoc(doc(db, 'grading_period_sets/d2-set')));
+  });
+});
+
+describe('admins keep district-wide docs in their own district', () => {
+  const ORONO_DOMAIN_ADMIN = 'da@orono.k12.mn.us';
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${ORONO_DOMAIN_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: ORONO,
+        roleId: 'domain_admin',
+      });
+      await setDoc(
+        doc(db, `organizations/${ORONO}/members/${ORONO_DOMAIN_ADMIN}`),
+        member(ORONO, ORONO_DOMAIN_ADMIN, 'domain_admin')
+      );
+      await setDoc(doc(db, 'building_guided_learning/orono-high'), {
+        sets: [],
+      });
+      await setDoc(doc(db, 'building_guided_learning/d2-high'), {
+        orgId: D2,
+        sets: [],
+      });
+    });
+  });
+  const admin = () => as('da', ORONO_DOMAIN_ADMIN, claim(ORONO));
+
+  it('ZERO CHANGE: an Orono domain admin reads and edits Orono building guides', async () => {
+    await assertSucceeds(
+      getDoc(doc(admin(), 'building_guided_learning/orono-high'))
+    );
+    await assertSucceeds(
+      setDoc(doc(admin(), 'building_guided_learning/orono-high'), { sets: [1] })
+    );
+    await assertSucceeds(
+      setDoc(doc(admin(), 'building_guided_learning/new-orono'), { sets: [] })
+    );
+    await assertSucceeds(
+      deleteDoc(doc(admin(), 'building_guided_learning/orono-high'))
+    );
+  });
+
+  it('SECURITY: an Orono domain admin neither reads nor moves docs into another district', async () => {
+    await assertFails(getDoc(doc(admin(), 'building_guided_learning/d2-high')));
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning/orono-high'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning/new-d2'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning_tours/new-d2'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
   });
 });

@@ -396,10 +396,6 @@ const KNOWN_GAPS: Record<string, string> = {
     STAFF_GAP,
   'a View as tab on the orono teacher cannot read lakeview synced quiz':
     STAFF_GAP,
-  'a View as tab on the orono teacher cannot read lakeview district library item':
-    STAFF_GAP,
-  'a View as tab on the orono teacher cannot read lakeview building guided learning':
-    STAFF_GAP,
   'orono admin cannot delete lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot delete lakeview video_activity_sessions responses':
     SITE_ADMIN_GAP,
@@ -411,8 +407,6 @@ const KNOWN_GAPS: Record<string, string> = {
     SITE_ADMIN_GAP,
   'orono admin cannot delete lakeview shared quiz link (answer key)':
     SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview district library item': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview building guided learning': SITE_ADMIN_GAP,
   'orono student cannot list lakeview quiz_sessions by class-101': CLASS_ID_GAP,
   'orono student cannot list lakeview video_activity_sessions by class-101':
     CLASS_ID_GAP,
@@ -429,44 +423,12 @@ const KNOWN_GAPS: Record<string, string> = {
   'lakeview teacher cannot read shared_rubrics/orono-share': LINK_GAP,
   'lakeview admin cannot read shared_rubrics/orono-share': LINK_GAP,
   'lakeview student cannot read shared_rubrics/orono-share': LINK_GAP,
-  'orono teacher cannot read shared_assignments/lakeview-share': STAFF_GAP,
-  'orono admin cannot read shared_assignments/lakeview-share': SITE_ADMIN_GAP,
-  'orono admin cannot delete shared_assignments/lakeview-share': SITE_ADMIN_GAP,
-  'orono teacher cannot read shared_folders/lakeview-share': STAFF_GAP,
-  'orono admin cannot read shared_folders/lakeview-share': SITE_ADMIN_GAP,
-  'orono admin cannot delete shared_folders/lakeview-share': SITE_ADMIN_GAP,
-  'orono teacher cannot read shared_mini_apps/lakeview-share': STAFF_GAP,
-  'orono admin cannot read shared_mini_apps/lakeview-share': SITE_ADMIN_GAP,
-  'orono admin cannot delete shared_mini_apps/lakeview-share': SITE_ADMIN_GAP,
-  'orono teacher cannot read shared_video_activity_assignments/lakeview-share':
-    STAFF_GAP,
-  'orono admin cannot read shared_video_activity_assignments/lakeview-share':
-    SITE_ADMIN_GAP,
-  'orono admin cannot delete shared_video_activity_assignments/lakeview-share':
-    SITE_ADMIN_GAP,
   'orono teacher cannot read shared_rubrics/lakeview-share': LINK_GAP,
   'orono admin cannot read shared_rubrics/lakeview-share': LINK_GAP,
-  'orono admin cannot delete shared_rubrics/lakeview-share': SITE_ADMIN_GAP,
   'orono student cannot read shared_rubrics/lakeview-share': LINK_GAP,
-  'orono teacher cannot read shared_boards/lakeview-sub-share': STAFF_GAP,
-  'orono admin cannot read shared_boards/lakeview-sub-share': SITE_ADMIN_GAP,
-  'orono admin cannot delete shared_boards/lakeview-sub-share': SITE_ADMIN_GAP,
-  'orono teacher cannot read shared_collections/lakeview-sub-share': STAFF_GAP,
-  'orono admin cannot read shared_collections/lakeview-sub-share':
-    SITE_ADMIN_GAP,
-  'orono admin cannot delete shared_collections/lakeview-sub-share':
-    SITE_ADMIN_GAP,
   'orono teacher cannot read synced_video_activities/lakeview-group': STAFF_GAP,
   'orono admin cannot read synced_video_activities/lakeview-group':
     SITE_ADMIN_GAP,
-  'orono teacher cannot read building_guided_learning_tours/lakeview-high':
-    STAFF_GAP,
-  'orono admin cannot read building_guided_learning_tours/lakeview-high':
-    SITE_ADMIN_GAP,
-  'orono admin cannot delete building_guided_learning_tours/lakeview-high':
-    SITE_ADMIN_GAP,
-  'lakeview teacher reads its own building_guided_learning_tours/lakeview-high':
-    OWN_DISTRICT_GAP,
   'orono admin cannot read lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot update lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot read lakeview shared quiz link (answer key)':
@@ -474,9 +436,6 @@ const KNOWN_GAPS: Record<string, string> = {
   'orono admin cannot update lakeview shared quiz link (answer key)':
     SITE_ADMIN_GAP,
   'orono admin cannot read lakeview synced quiz': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview district library item': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview building guided learning': SITE_ADMIN_GAP,
-  'orono admin cannot update lakeview building guided learning': SITE_ADMIN_GAP,
   'orono admin cannot read lakeview AI usage counter': SITE_ADMIN_GAP,
   'orono admin cannot read lakeview video_activity_sessions responses':
     SITE_ADMIN_GAP,
@@ -492,12 +451,8 @@ const KNOWN_GAPS: Record<string, string> = {
     SITE_ADMIN_GAP,
   'orono teacher cannot read lakeview shared quiz link (answer key)': STAFF_GAP,
   'orono teacher cannot read lakeview synced quiz': STAFF_GAP,
-  'orono teacher cannot read lakeview district library item': STAFF_GAP,
-  'orono teacher cannot read lakeview building guided learning': STAFF_GAP,
-  'lakeview teacher reads its own building guided learning': OWN_DISTRICT_GAP,
   'lakeview teacher reads a colleague’s shared quiz link': OWN_DISTRICT_GAP,
   'lakeview teacher reads a colleague’s synced quiz': OWN_DISTRICT_GAP,
-  'lakeview teacher reads its district library item': OWN_DISTRICT_GAP,
 };
 
 /** A denial case; a KNOWN_GAPS entry flips it to it.fails. */

@@ -3,13 +3,15 @@ import {
   applyDeactivationClaim,
   deactivationClaimSyncNeeded,
   deactivationClaimTarget,
+  accountInDistrict,
+  holdsRevokedInDistricts,
   holdsRevokedMember,
 } from './memberDeactivationClaim';
 
 const noRevoked = () => Promise.resolve(false);
 
 describe('deactivationClaimSyncNeeded', () => {
-  it('fires on creates, deletes and revoked flips in the operator org only', () => {
+  it('fires on creates, deletes and revoked flips in every district', () => {
     const active = { status: 'active' };
     const inactive = { status: 'inactive' };
     expect(deactivationClaimSyncNeeded('orono', active, inactive)).toBe(true);
@@ -21,6 +23,9 @@ describe('deactivationClaimSyncNeeded', () => {
       deactivationClaimSyncNeeded('orono', active, { status: 'invited' })
     ).toBe(false);
     expect(deactivationClaimSyncNeeded('other-org', active, inactive)).toBe(
+      true
+    );
+    expect(deactivationClaimSyncNeeded('other-org', active, active)).toBe(
       false
     );
   });
@@ -264,5 +269,131 @@ describe('holdsRevokedMember (security #10)', () => {
         user
       )
     ).toBe(false);
+  });
+});
+
+describe('holdsRevokedInDistricts', () => {
+  const fakeDb = (docs: Record<string, Record<string, unknown>>) =>
+    ({
+      doc: (path: string) => ({
+        get: () =>
+          Promise.resolve({
+            exists: path in docs,
+            get: (k: string) => docs[path]?.[k],
+          }),
+      }),
+      collection: () => ({
+        where: () => ({
+          get: () => Promise.resolve({ empty: true, docs: [] }),
+        }),
+      }),
+    }) as never;
+
+  it("a reactivation in one district never lifts another district's lock", async () => {
+    const user = {
+      uid: 'u1',
+      email: 'b@district-b.example.org',
+      customClaims: { orgId: 'district-b' },
+    };
+    const lockedInB = fakeDb({
+      'organizations/district-b/members/b@district-b.example.org': {
+        status: 'inactive',
+      },
+    });
+    await expect(
+      holdsRevokedInDistricts(lockedInB, 'orono', user)
+    ).resolves.toBe(true);
+    const lockedInOrono = fakeDb({
+      'organizations/orono/members/b@district-b.example.org': {
+        status: 'inactive',
+      },
+    });
+    await expect(
+      holdsRevokedInDistricts(lockedInOrono, 'district-b', user)
+    ).resolves.toBe(true);
+    await expect(
+      holdsRevokedInDistricts(fakeDb({}), 'district-b', user)
+    ).resolves.toBe(false);
+  });
+});
+
+describe('another district locks only its own accounts', () => {
+  const auth = (user: Record<string, unknown>) => ({
+    getUser: vi.fn(),
+    getUserByEmail: vi.fn(() => Promise.resolve(user)),
+    setCustomUserClaims: vi.fn(),
+    revokeRefreshTokens: vi.fn(),
+  });
+  const domainsDb = (domains: Record<string, string>) => {
+    const query = (domain: string): Record<string, unknown> => ({
+      where: () => query(domain),
+      get: () =>
+        Promise.resolve({
+          docs:
+            domain in domains
+              ? [
+                  {
+                    ref: {
+                      path: `organizations/${domains[domain]}/domains/d1`,
+                      parent: { parent: { id: domains[domain] } },
+                    },
+                  },
+                ]
+              : [],
+        }),
+    });
+    return {
+      collectionGroup: () => ({
+        where: (_f: string, _op: string, domain: string) => query(domain),
+      }),
+    } as never;
+  };
+
+  it('SECURITY: a district that invited an Orono address cannot deactivate that Orono account', async () => {
+    const orono = {
+      uid: 'paul',
+      email: 'paul@orono.k12.mn.us',
+      emailVerified: true,
+      customClaims: { orgId: 'orono' },
+    };
+    const a = auth(orono);
+    const db = domainsDb({ '@orono.k12.mn.us': 'orono' });
+    const uids = await applyDeactivationClaim(
+      a as never,
+      'paul@orono.k12.mn.us',
+      undefined,
+      'set',
+      undefined,
+      noRevoked,
+      (user) => accountInDistrict(db, 'district-b', user)
+    );
+    expect(uids).toEqual([]);
+    expect(a.setCustomUserClaims).not.toHaveBeenCalled();
+    expect(a.revokeRefreshTokens).not.toHaveBeenCalled();
+  });
+
+  it("deactivates the district's own account, by claim or by verified domain", async () => {
+    const db = domainsDb({ '@district-b.example.org': 'district-b' });
+    await expect(
+      accountInDistrict(db, 'district-b', {
+        email: 'x@else.example',
+        emailVerified: true,
+        customClaims: { orgId: 'district-b' },
+      })
+    ).resolves.toBe(true);
+    await expect(
+      accountInDistrict(db, 'district-b', {
+        email: 't@district-b.example.org',
+        emailVerified: true,
+        customClaims: {},
+      })
+    ).resolves.toBe(true);
+    await expect(
+      accountInDistrict(db, 'district-b', {
+        email: 't@district-b.example.org',
+        emailVerified: false,
+        customClaims: {},
+      })
+    ).resolves.toBe(false);
   });
 });
