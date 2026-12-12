@@ -1,4 +1,5 @@
 import * as admin from './firebaseAdmin';
+import { safeErr } from './safeLog';
 
 /** A usage counter outside Orono carries the caller's district, so only that district's admins (and super admins) read it. */
 export function usageDistrict(token: object): { orgId?: string } {
@@ -25,7 +26,8 @@ export async function uidUsageDistrict(
     if (uidCache.size >= 2000) uidCache.clear();
     uidCache.set(uid, { district, at: nowMs });
     return district;
-  } catch {
+  } catch (error) {
+    console.warn('[usageDistrict] account lookup failed', safeErr(error));
     return {};
   }
 }

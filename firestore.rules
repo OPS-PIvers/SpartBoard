@@ -92,7 +92,7 @@ service cloud.firestore {
               (request.time.toMillis() < t.viewAs.get('exp', 0) &&
                get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
                request.method in ['get', 'list'])) &&
-             exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())) &&
+             exists(/databases/$(database)/documents/admins/$(t.email.lower())) &&
              notDeactivated();
     }
     // shorthands: on
@@ -101,8 +101,23 @@ service cloud.firestore {
     // Lists keep today's reach: Orono's admin queries don't filter on orgId yet (pinned queries come before go-live).
     // shorthands: off (resource.data written out for compile cost)
     function isSiteAdmin() {
-      return isAdmin() && siteAdminIn(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data,
-        request.method == 'list' || (resource == null ? 'orono' : resource.data.get('orgId', 'orono')) == request.auth.token.get('orgId', 'orono'));
+      return siteAdminT(request.method == 'list' || (resource == null ? 'orono' : resource.data.get('orgId', 'orono')) == request.auth.token.get('orgId', 'orono'));
+    }
+    // isAdmin() written out, reading the /admins doc once for both its existence and its role.
+    function siteAdminT(mine) {
+      let t = request.auth.token;
+      let a = get(/databases/$(database)/documents/admins/$(t.email.lower()));
+      return request.auth != null &&
+             t.get('email', '') != '' &&
+             t.get('email_verified', false) == true &&
+             (t.get('viewAs', null) == null ||
+              (request.time.toMillis() < t.viewAs.get('exp', 0) &&
+               get(/databases/$(database)/documents/view_as_sessions/$(t.viewAs.sid)).data.get('endedAt', null) == null &&
+               request.method in ['get', 'list'])) &&
+             a != null &&
+             notDeactivated() &&
+             (a.data.get('source', '') != 'organizationMembersSync' || a.data.get('orgId', '') == 'orono' &&
+               (a.data.get('roleId', '') == 'super_admin' || mine && a.data.get('roleId', '') == 'domain_admin'));
     }
     // shorthands: on
     function siteAdminDoc(a) {
@@ -138,12 +153,13 @@ service cloud.firestore {
     // Stays Orono-only on purpose: the shares, tours and library it guards carry no district yet.
     // shorthands: off (written out for compile time)
     function isDistrictStaff() {
-      return request.auth.token.get('email_verified', false) == true &&
-             request.auth.token.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$') &&
-             !(request.auth != null && request.auth.token.get('studentRole', false) == true) &&
-             staffMemberOk(get(/databases/$(database)/documents/organizations/orono/members/$(request.auth.token.email.lower()))) &&
+      let t = request.auth.token;
+      return t.get('email_verified', false) == true &&
+             t.get('email', '').lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$') &&
+             t.get('studentRole', false) != true &&
+             staffMemberOk(get(/databases/$(database)/documents/organizations/orono/members/$(t.email.lower()))) &&
              // A View as token stops passing staff checks at its exp (U9mm).
-             request.auth.token.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis();
+             t.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis();
     }
     // shorthands: on
     function staffMemberOk(m) {
@@ -234,11 +250,12 @@ service cloud.firestore {
     // shorthands: off (written out for compile time)
     function staffSignedIn() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
-             !(request.auth != null && request.auth.token.get('studentRole', false) == true);
+             request.auth.token.get('studentRole', false) != true;
     }
     function liveStaffSignedIn() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
-             !(request.auth != null && request.auth.token.get('studentRole', false) == true) && notDeactivated();
+      let t = request.auth.token;
+      return request.auth != null && t.firebase.sign_in_provider != 'anonymous' &&
+             t.get('studentRole', false) != true && notDeactivated();
     }
     // shorthands: on
     // The caller is the named uid field of the incoming or stored doc.
@@ -264,8 +281,7 @@ service cloud.firestore {
     // shorthands: on
     // An admin reaches only their own district's docs; a hand-made or super admin /admins doc reaches every district.
     function docAdmin(d) { return isAdmin() && (d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono') || globalAdmin()); }
-    function docSiteAdmin(d) { return isAdmin() && siteAdminIn(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data, d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono')); }
-    function siteAdminIn(a, mine) { return a.get('source', '') != 'organizationMembersSync' || a.get('orgId', '') == 'orono' && (a.get('roleId', '') == 'super_admin' || mine && a.get('roleId', '') == 'domain_admin'); }
+    function docSiteAdmin(d) { return siteAdminT(d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono')); }
     // shorthands: off (written out for compile time)
     function globalAdmin() {
       let a = get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data;
@@ -510,8 +526,8 @@ service cloud.firestore {
     }
     // global_permissions/substitute-sharing as verifySubShare grants it to the caller; a missing doc is on, as featureDefaults says.
     function subSharingOn() {
-      return !dbExists('global_permissions', 'substitute-sharing') ||
-             subSwitchOk(dbGet('global_permissions', 'substitute-sharing').data, request.auth.token.get('email', '').lower());
+      let g = get(/databases/$(database)/documents/global_permissions/substitute-sharing);
+      return g == null || subSwitchOk(g.data, request.auth.token.get('email', '').lower());
     }
     // Admins pass, written out light because this expands at every sub read (callers already turn away an expired View as token).
     function subAdminOk(e) {
@@ -662,11 +678,12 @@ service cloud.firestore {
     // shorthands: off (written out for compile time)
     // An unlicensed district is never a member.
     function isOrgMember(orgId) {
-      return request.auth != null && request.auth.token.email != null &&
-             request.auth.token.get('email_verified', false) == true &&
-             request.auth.token.get('unlicensed', false) != true &&
-             request.auth.token.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis() &&
-             staffMemberOk(get(/databases/$(database)/documents/organizations/$(orgId)/members/$(request.auth.token.email.lower())));
+      let t = request.auth.token;
+      return request.auth != null && t.email != null &&
+             t.get('email_verified', false) == true &&
+             t.get('unlicensed', false) != true &&
+             t.get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis() &&
+             staffMemberOk(get(/databases/$(database)/documents/organizations/$(orgId)/members/$(t.email.lower())));
     }
     // shorthands: on
 
@@ -686,10 +703,11 @@ service cloud.firestore {
     // Another district's deactivations reach rules through the uid `deactivated` claim (organizationMembersSync), not this read.
     // shorthands: off
     function notDeactivated() {
-      let m = get(/databases/$(database)/documents/organizations/orono/members/$(request.auth.token.email.lower()));
+      let t = request.auth.token;
+      let m = get(/databases/$(database)/documents/organizations/orono/members/$(t.email.lower()));
       return !(request.auth != null &&
-               (request.auth.token.get('deactivated', false) == true ||
-                (request.auth.token.get('email', '') != '' &&
+               (t.get('deactivated', false) == true ||
+                (t.get('email', '') != '' &&
                  m != null && !(m.data.get('status', 'active') in ['active', 'invited']))));
     }
     // shorthands: on
@@ -704,8 +722,9 @@ service cloud.firestore {
       return request.auth != null && authUid() == userId && request.auth.token.get('unlicensed', false) != true && notDeactivated();
     }
     function ownsUserTeacher(userId) {
+      let t = request.auth.token;
       return request.auth != null && authUid() == userId &&
-             !(request.auth != null && request.auth.token.get('studentRole', false) == true) && request.auth.token.get('unlicensed', false) != true && notDeactivated();
+             t.get('studentRole', false) != true && t.get('unlicensed', false) != true && notDeactivated();
     }
     // shorthands: on
 
@@ -3278,11 +3297,12 @@ service cloud.firestore {
     // Only staff (active non-student member doc in their own district, Orono without an orgId claim) claim codes or create sessions.
     // shorthands: off (written out for compile time)
     function quizStaff() {
-      return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous' &&
-        !(request.auth != null && request.auth.token.get('studentRole', false) == true) &&
-        request.auth.token.get('email_verified', false) == true &&
-        request.auth.token.get('unlicensed', false) != true &&
-        staffMemberOk(get(/databases/$(database)/documents/organizations/$(request.auth.token.get('orgId', 'orono'))/members/$(request.auth.token.email.lower())));
+      let t = request.auth.token;
+      return request.auth != null && t.firebase.sign_in_provider != 'anonymous' &&
+        t.get('studentRole', false) != true &&
+        t.get('email_verified', false) == true &&
+        t.get('unlicensed', false) != true &&
+        staffMemberOk(get(/databases/$(database)/documents/organizations/$(t.get('orgId', 'orono'))/members/$(t.email.lower())));
     }
     // shorthands: on
     // Student-facing sessions and public pages: staff or an admin, never a student's own district account.
