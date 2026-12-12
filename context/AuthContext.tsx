@@ -175,6 +175,7 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
   orgId: string | null;
   rosterStudent?: true;
   enrollFailed?: true;
+  unlicensed?: true;
 }> {
   try {
     const cached = sessionStorage.getItem(
@@ -207,6 +208,8 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
     await auth.currentUser?.getIdToken(true).catch(() => undefined);
   }
   const orgId = data?.orgId ?? null;
+  // Only sent while the sign-in list switch is on and the district holds no license.
+  if (data?.unlicensed) return { orgId: null, unlicensed: true };
   if (data?.rosterStudent) return { orgId, rosterStudent: true };
 
   // A failed enrollment isn't cached, so the next load retries it.
@@ -565,6 +568,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   // signInWithGoogle).
   const [accessDeactivated, setAccessDeactivated] = useState<boolean>(false);
   const [roleUnconfirmed, setRoleUnconfirmed] = useState<boolean>(false);
+  // The uid the org resolver refused as unlicensed; keyed by uid so a new sign-in starts clear.
+  const [unlicensedUid, setUnlicensedUid] = useState<string | null>(null);
+  const signInUnlicensed = !!user && unlicensedUid === user.uid;
   const [isStudentRole, setIsStudentRole] = useState<boolean>(false);
   // Two-part "have we figured out who this user is" gate. Both flags must be
   // true for `roleResolved` to flip true. They're reset synchronously when
@@ -1821,29 +1827,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       user.emailVerified &&
       INTERNAL_TIER_DOMAINS.includes(emailLower.split('@')[1] ?? '');
     resolveOrgIdForUser(emailLower)
-      .then(({ orgId: resolvedOrgId, rosterStudent, enrollFailed }) => {
-        if (cancelled || auth.currentUser?.uid !== startUid) return;
-        if (rosterStudent) {
-          // A roster student with no member doc: AppContent signs them out and sends them to /my-assignments.
-          setOrgId(null);
-          setRoleId('student');
-          setBuildingIds([]);
-          setMembershipResolved(true);
-        } else if (resolvedOrgId) {
-          subscribeToMembership(
-            resolvedOrgId,
-            enrollFailed === true && isRosteredDistrict
-          );
-        } else {
-          // Domain isn't registered to any org — free/no-org tier. Nothing to
-          // subscribe to; resolve membership immediately so the app doesn't
-          // stall on a snapshot that will never fire.
-          setOrgId(null);
-          setRoleId(null);
-          setBuildingIds([]);
-          setMembershipResolved(true);
+      .then(
+        ({ orgId: resolvedOrgId, rosterStudent, enrollFailed, unlicensed }) => {
+          if (cancelled || auth.currentUser?.uid !== startUid) return;
+          if (unlicensed) {
+            setUnlicensedUid(startUid);
+            setOrgId(null);
+            setRoleId(null);
+            setBuildingIds([]);
+            setMembershipResolved(true);
+          } else if (rosterStudent) {
+            // A roster student with no member doc: AppContent signs them out and sends them to /my-assignments.
+            setOrgId(null);
+            setRoleId('student');
+            setBuildingIds([]);
+            setMembershipResolved(true);
+          } else if (resolvedOrgId) {
+            subscribeToMembership(
+              resolvedOrgId,
+              enrollFailed === true && isRosteredDistrict
+            );
+          } else {
+            // Domain isn't registered to any org — free/no-org tier. Nothing to
+            // subscribe to; resolve membership immediately so the app doesn't
+            // stall on a snapshot that will never fire.
+            setOrgId(null);
+            setRoleId(null);
+            setBuildingIds([]);
+            setMembershipResolved(true);
+          }
         }
-      })
+      )
       .catch((error) => {
         if (cancelled || auth.currentUser?.uid !== startUid) return;
         // Resolver unavailable (mid-deploy / transient outage). Fall back to
@@ -3826,6 +3840,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       isStudentRole,
       accessDeactivated,
       roleUnconfirmed,
+      signInUnlicensed,
       roleResolved,
       buildingIds,
       orgBuildings,
@@ -3915,6 +3930,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       isStudentRole,
       accessDeactivated,
       roleUnconfirmed,
+      signInUnlicensed,
       roleResolved,
       buildingIds,
       orgBuildings,

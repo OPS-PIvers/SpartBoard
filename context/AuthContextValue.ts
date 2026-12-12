@@ -312,6 +312,8 @@ export interface AuthContextType {
   accessDeactivated: boolean;
   /** True when a verified district user has no member doc and the roster check (or the org resolver) failed, so their role can't be confirmed. */
   roleUnconfirmed: boolean;
+  /** True when the sign-in list switch is on and this account's district holds no license. */
+  signInUnlicensed?: boolean;
   /**
    * True once both `isStudentRole` (from the token claim) AND `roleId` (from
    * the org-members snapshot, or short-circuited when the user has no email)
