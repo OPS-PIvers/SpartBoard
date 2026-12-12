@@ -31,7 +31,15 @@ import {
   packageAllowsFeature,
   packageAllowsWidget,
 } from '@/config/districtPackages';
-import { useDistrictPackage } from '@/hooks/useDistrictPackage';
+import {
+  districtPackageOrg,
+  useDistrictPackage,
+} from '@/hooks/useDistrictPackage';
+import { useDistrictSettings } from '@/hooks/useDistrictSettings';
+import {
+  districtAllowsFeature,
+  districtAllowsWidget,
+} from '@/config/districtSettings';
 import {
   auth,
   googleProvider,
@@ -3415,14 +3423,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     !isStudentRole;
 
   // The district's package (OrgRecord.plan); null for Orono and anyone not in a district, so nothing changes for them.
-  const districtPackage = useDistrictPackage({
+  const districtInput = {
     bypass: isAuthBypass,
     signedIn: !!user,
     isStudentRole,
     userTier,
     orgId,
     membershipResolved,
-  });
+  };
+  const districtPackage = useDistrictPackage(districtInput);
+  // The district's own off lists, read only where a package limits the user.
+  const districtOffLists = useDistrictSettings(
+    districtPackageOrg(districtInput)
+  );
 
   // Check if user can access a specific widget
   // Wrapped in useCallback to prevent unnecessary re-renders since this function
@@ -3523,7 +3536,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     [isAdmin, isBetaUser, isStudentRole, selectedBuildings, userTier]
   );
 
-  const canAccessFeature = useCallback(
+  const canAccessFeatureBase = useCallback(
     (featureId: GlobalFeature): boolean => {
       if (isAuthBypass) {
         const envOverrides = import.meta.env
@@ -3572,11 +3585,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   usePageSpellCheck(!spellCheckEnabled);
 
+  const canAccessFeature = useCallback(
+    (featureId: GlobalFeature): boolean =>
+      districtAllowsFeature(districtOffLists, featureId) &&
+      canAccessFeatureBase(featureId),
+    [districtOffLists, canAccessFeatureBase]
+  );
+
+  // What the package and app-wide permissions offer, before the district's own off lists.
+  const canAccessWidgetBase = useCallback(
+    (widgetType: WidgetType): boolean =>
+      (widgetType !== 'routineGuide' ||
+        canAccessFeatureBase('routine-guide')) &&
+      canAccessWidgetPermission(widgetType),
+    [canAccessFeatureBase, canAccessWidgetPermission]
+  );
+
   const canAccessWidget = useCallback(
     (widgetType: WidgetType): boolean =>
+      districtAllowsWidget(districtOffLists, widgetType) &&
       (widgetType !== 'routineGuide' || canAccessFeature('routine-guide')) &&
       canAccessWidgetPermission(widgetType),
-    [canAccessFeature, canAccessWidgetPermission]
+    [districtOffLists, canAccessFeature, canAccessWidgetPermission]
+  );
+
+  const districtOffers = useMemo(
+    () => ({ widget: canAccessWidgetBase, feature: canAccessFeatureBase }),
+    [canAccessWidgetBase, canAccessFeatureBase]
   );
 
   const getAssignmentMode = useCallback(
@@ -3728,6 +3763,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       canAccessFeature,
       userTier,
       districtPackage,
+      districtOffLists,
+      districtOffers,
       hasOrg,
       isExternalUser,
       getAssignmentMode,
@@ -3815,6 +3852,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       canAccessFeature,
       userTier,
       districtPackage,
+      districtOffLists,
+      districtOffers,
       hasOrg,
       isExternalUser,
       getAssignmentMode,

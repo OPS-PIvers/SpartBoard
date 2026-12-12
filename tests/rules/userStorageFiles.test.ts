@@ -241,7 +241,7 @@ describe('storage userFileUpload()', () => {
         rules
       )?.[1] ?? '';
     expect(body).toContain(
-      '((request.auth.uid == userId && liveToken() && isDistrictStaff()) || isSiteAdmin())'
+      '((request.auth.uid == userId && liveToken() && ownDistrictStaff()) || isSiteAdmin())'
     );
     expect(body).toContain('text/html|application/xhtml[+]xml|.*javascript.*');
   });

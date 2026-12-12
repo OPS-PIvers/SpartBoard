@@ -47040,6 +47040,51 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.district.switch",
+    "label": "Switch on a row of another district's District Widgets or Features tab",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "admin.district.switches",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#district-widgets"
+        ],
+        "opened_by": [
+          "admin.settings.tab:admin#district-features"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.district.search",
+    "label": "Search box on another district's District Widgets or Features tab",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.district.switches",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#district-widgets"
+        ],
+        "opened_by": [
+          "admin.settings.tab:admin#district-features"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
     "id": "admin.previews.district-switch",
     "label": "District switch on a Previews row",
     "scope": "field",

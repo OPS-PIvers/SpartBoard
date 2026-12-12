@@ -12576,7 +12576,9 @@ export type GlobalFeature =
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
   /** Assigned tab search also matches student names. */
-  | 'assigned-student-search';
+  | 'assigned-student-search'
+  /** Another district's admins get their own District settings and Substitute Portal. */
+  | 'district-admins';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
