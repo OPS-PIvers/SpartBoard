@@ -1152,9 +1152,9 @@ const UserRow: React.FC<{
         </div>
 
         <div
-          className={`text-sm text-slate-500 font-mono ${user.lastActive ? '' : 'hidden xl:block'}`}
+          className={`text-sm text-slate-500 tabular-nums ${user.lastActive ? '' : 'hidden xl:block'}`}
         >
-          <span className="xl:hidden font-sans">Last active </span>
+          <span className="xl:hidden">Last active </span>
           {user.lastActive
             ? new Date(user.lastActive).toLocaleDateString(undefined, {
                 month: 'short',

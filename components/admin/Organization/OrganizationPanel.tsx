@@ -91,6 +91,8 @@ interface SectionDef {
   superOnly?: boolean;
   domainAdminOnly?: boolean;
   operatorOnly?: boolean;
+  /** Shown instead of sublabel to another district's admins. */
+  districtSublabel?: string;
 }
 
 const SECTIONS: SectionDef[] = [
@@ -105,6 +107,7 @@ const SECTIONS: SectionDef[] = [
     id: 'overview',
     label: 'Overview',
     sublabel: 'Org-level settings, plan & AI toggle.',
+    districtSublabel: 'District name, short code and primary admin.',
     icon: LayoutGrid,
   },
   {
@@ -815,7 +818,8 @@ export const OrganizationPanel: React.FC = () => {
                         active ? 'text-brand-blue-dark/70' : 'text-slate-500'
                       }`}
                     >
-                      {s.sublabel}
+                      {(otherDistrict ? s.districtSublabel : undefined) ??
+                        s.sublabel}
                     </div>
                   </div>
                 </button>
