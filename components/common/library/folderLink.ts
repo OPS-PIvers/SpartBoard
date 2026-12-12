@@ -1,4 +1,5 @@
 // Folder link for people: one link that adds a copy of a whole library folder to the recipient's library.
+import { districtStamp } from '@/utils/districtStamp';
 import { addDoc, collection, doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { folderCollectionName, itemCollectionName } from '@/hooks/useFolders';
@@ -120,7 +121,10 @@ export async function publishFolderLink(
     originalAuthor: uid,
     sharedAt: Date.now(),
   };
-  const ref = await addDoc(collection(db, SHARED_FOLDERS_COLLECTION), shared);
+  const ref = await addDoc(collection(db, SHARED_FOLDERS_COLLECTION), {
+    ...shared,
+    ...(await districtStamp()),
+  });
   return {
     url: `${window.location.origin}${librarySharePath('folder', ref.id)}`,
     shared: items.length,

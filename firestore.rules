@@ -1875,7 +1875,7 @@ service cloud.firestore {
     // Read by id: see the shared get rule at the bottom.
     match /shared_quizzes/{shareId} {
       allow create: if staffSignedIn() &&
-        myOrigAuthor();
+        myOrigAuthor() && myDistrictDoc(incoming());
     }
 
     // Shared rubrics (M12) — link-based rubric sharing, same author-write
@@ -1905,8 +1905,9 @@ service cloud.firestore {
                     && myOrigAuthor()
                     && newKeys().hasOnly([
                          'title', 'html', 'collectsResults', 'manifest',
-                         'answerKey', 'originalAuthor', 'sharedAt'
+                         'answerKey', 'originalAuthor', 'sharedAt', 'orgId'
                        ])
+                    && myDistrictDoc(incoming())
                     && isStr('title')
                     && isStr('html')
                     && isInt('sharedAt');
@@ -1919,8 +1920,9 @@ service cloud.firestore {
                     && myOrigAuthor()
                     && newKeys().hasOnly([
                          'library', 'title', 'folders', 'items',
-                         'originalAuthor', 'sharedAt'
+                         'originalAuthor', 'sharedAt', 'orgId'
                        ])
+                    && myDistrictDoc(incoming())
                     && incoming().library in ['quiz', 'miniApp']
                     && isStr('title')
                     && isList('folders') && incoming().folders.size() <= 100
@@ -1943,7 +1945,7 @@ service cloud.firestore {
 
     match /shared_assignments/{shareId} {
       allow create: if staffSignedIn() &&
-        myOrigAuthor() &&
+        myOrigAuthor() && myDistrictDoc(incoming()) &&
         shareSyncGroupOk('synced_quizzes');
     }
 
@@ -2145,7 +2147,7 @@ service cloud.firestore {
       return newKeys().hasOnly([
         'id', 'version', 'title', 'questions', 'participants', 'plcId', 'createdAt',
         'updatedAt', 'updatedBy', 'behavior', 'stimuli', 'paperSheetStimuli',
-        'translations', 'bankSlots', 'order', 'sections', 'districtItemId'
+        'translations', 'bankSlots', 'order', 'sections', 'districtItemId', 'orgId'
       ]);
     }
     // A District library canonical is written only by a site admin; `member` (participant or owner) counts only on unmarked docs (M27).
@@ -2206,6 +2208,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && syncedQuizKeysOk()
         && incoming().id == groupId
+        && myDistrictDoc(incoming())
         && isInt('version')
         && incoming().version == 1
         && syncCreatorOk(authUid())
@@ -2246,6 +2249,7 @@ service cloud.firestore {
           && syncedQuizKeysOk()
           && sameId()
           && unchanged('participants')
+          && incoming().get('orgId', 'orono') == existing().get('orgId', 'orono')
           && incoming().version == existing().version + 1
           && incoming().updatedBy == u;
       }
@@ -2423,14 +2427,14 @@ service cloud.firestore {
 
     match /shared_video_activity_assignments/{shareId} {
       allow create: if staffSignedIn() &&
-        myOrigAuthor() &&
+        myOrigAuthor() && myDistrictDoc(incoming()) &&
         shareSyncGroupOk('synced_video_activities');
     }
 
     function syncedVideoKeysOk() {
       return newKeys().hasOnly([
         'id', 'version', 'title', 'youtubeUrl', 'questions', 'participants', 'plcId',
-        'createdAt', 'updatedAt', 'updatedBy', 'behavior', 'clip', 'notes'
+        'createdAt', 'updatedAt', 'updatedBy', 'behavior', 'clip', 'notes', 'orgId'
       ]) && optMap(incoming(), 'clip') && optList(incoming(), 'notes');
     }
 
@@ -2442,6 +2446,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && syncedVideoKeysOk()
         && incoming().id == groupId
+        && myDistrictDoc(incoming())
         && isInt('version')
         && incoming().version == 1
         && syncCreatorOk(authUid())
@@ -2460,6 +2465,7 @@ service cloud.firestore {
           && syncedVideoKeysOk()
           && sameId()
           && unchanged('participants')
+          && incoming().get('orgId', 'orono') == existing().get('orgId', 'orono')
           && incoming().version == existing().version + 1
           && incoming().updatedBy == u;
       }

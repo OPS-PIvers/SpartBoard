@@ -5,6 +5,7 @@
  * Teachers create/read/update/delete quizzes through this hook.
  */
 
+import { districtStamp } from '@/utils/districtStamp';
 import { useState, useEffect, useCallback } from 'react';
 import {
   collection,
@@ -1001,6 +1002,7 @@ export const useQuiz = (userId: string | undefined): UseQuizResult => {
       );
       const shareRef = await addDoc(collection(db, 'shared_quizzes'), {
         ...content,
+        ...(await districtStamp()),
         originalAuthor: userId,
         sharedAt: Date.now(),
       });

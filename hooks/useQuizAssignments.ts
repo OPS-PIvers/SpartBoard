@@ -11,6 +11,7 @@
  * submissions) or Inactive (URL dead, responses preserved).
  */
 
+import { districtStamp } from '@/utils/districtStamp';
 import {
   QUIZ_TIME_LIMIT_FEATURE,
   clampQuizTimeLimitMinutes,
@@ -1887,10 +1888,10 @@ export const useQuizAssignments = (
         sharedAt: Date.now(),
         ...(shareSyncGroupId ? { syncGroupId: shareSyncGroupId } : {}),
       };
-      const ref = await addDoc(
-        collection(db, SHARED_ASSIGNMENTS_COLLECTION),
-        payload
-      );
+      const ref = await addDoc(collection(db, SHARED_ASSIGNMENTS_COLLECTION), {
+        ...payload,
+        ...(await districtStamp()),
+      });
       return `${window.location.origin}${librarySharePath('assignment', ref.id)}`;
     },
     [userId]

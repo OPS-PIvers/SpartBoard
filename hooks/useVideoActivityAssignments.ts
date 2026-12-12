@@ -12,6 +12,7 @@
  * (mirroring Quiz's `shareAssignment` / `importSharedAssignment` flows).
  */
 
+import { districtStamp } from '@/utils/districtStamp';
 import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import {
   addDoc,
@@ -958,10 +959,10 @@ export const useVideoActivityAssignments = (
       // failure — we can't do better than logging.
       let ref;
       try {
-        ref = await addDoc(
-          collection(db, SHARED_VA_ASSIGNMENTS_COLLECTION),
-          payload
-        );
+        ref = await addDoc(collection(db, SHARED_VA_ASSIGNMENTS_COLLECTION), {
+          ...payload,
+          ...(await districtStamp()),
+        });
       } catch (err) {
         if (mintedLinkage) {
           try {

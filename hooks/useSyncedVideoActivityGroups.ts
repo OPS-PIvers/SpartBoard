@@ -13,6 +13,7 @@
  *     losers retry against the new base version.
  */
 
+import { districtStamp } from '@/utils/districtStamp';
 import { useEffect, useState } from 'react';
 import {
   collection,
@@ -259,7 +260,10 @@ export async function createSyncedVideoActivityGroup(input: {
     updatedAt: now,
     updatedBy: input.uid,
   };
-  await setDoc(doc(db, SYNCED_COLLECTION, input.groupId), payload);
+  await setDoc(doc(db, SYNCED_COLLECTION, input.groupId), {
+    ...payload,
+    ...(await districtStamp()),
+  });
 }
 
 /**
