@@ -99,10 +99,12 @@ service cloud.firestore {
     // Site admin as storage.rules isSiteAdmin(): a synced building_admin never reaches other teachers' student data.
     // A stored doc of another district (its orgId) is reached only by a super admin or a hand-made /admins doc (Paul, Dec 12).
     // Lists keep today's reach: Orono's admin queries don't filter on orgId yet (pinned queries come before go-live).
+    // shorthands: off (resource.data written out for compile cost)
     function isSiteAdmin() {
       return isAdmin() && siteAdminIn(get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data,
         request.method == 'list' || (resource == null ? 'orono' : resource.data.get('orgId', 'orono')) == request.auth.token.get('orgId', 'orono'));
     }
+    // shorthands: on
     function siteAdminDoc(a) {
       return a.get('source', '') != 'organizationMembersSync' ||
              (a.get('orgId', '') == 'orono' && a.get('roleId', '') in ['super_admin', 'domain_admin']);
