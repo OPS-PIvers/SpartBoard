@@ -20,7 +20,11 @@ vi.mock('./classlinkShared', () => ({
 
 import { isDistrictStaffEmail } from './districtStaff';
 import { computeAdminAction } from './organizationMembersSync';
-import { districtCallerOf } from './districtScope';
+import {
+  clearDistrictScopeCache,
+  districtCallerOf,
+  resolveCallerOrgId,
+} from './districtScope';
 
 const NOW = '2026-12-12T00:00:00.000Z';
 
@@ -56,6 +60,13 @@ describe('staff checks read only the caller’s own district', () => {
     expect(await isDistrictStaffEmail(db, 'pat@orono.k12.mn.us')).toBe(false);
   });
 
+  it('another district’s staff are staff in their own district', async () => {
+    const db = fakeDb({
+      'organizations/lakeview/members/pat@lakeview.k12.mn.us': teacher,
+    });
+    expect(await isDistrictStaffEmail(db, 'pat@lakeview.k12.mn.us')).toBe(true);
+  });
+
   it('ZERO CHANGE: Orono staff are staff', async () => {
     const db = fakeDb({
       'organizations/orono/members/pat@orono.k12.mn.us': teacher,
@@ -86,6 +97,46 @@ describe('only Orono roles become site-wide /admins docs', () => {
     });
   }
 
+  it('ZERO CHANGE: an Orono domain_admin still gets an /admins doc', () => {
+    const action = computeAdminAction(
+      null,
+      { roleId: 'domain_admin', status: 'active' },
+      null,
+      'orono',
+      'boss@orono.k12.mn.us',
+      NOW
+    );
+    expect(action.type).toBe('create');
+  });
+
+  it('another district’s change leaves an Orono /admins doc alone', () => {
+    const action = computeAdminAction(
+      null,
+      { roleId: 'domain_admin', status: 'active' },
+      { source: 'organizationMembersSync', orgId: 'orono' },
+      'lakeview',
+      'boss@orono.k12.mn.us',
+      NOW
+    );
+    expect(action.type).toBe('noop');
+  });
+
+  it('someone who is also an Orono admin keeps the doc, retargeted to Orono', () => {
+    const action = computeAdminAction(
+      { roleId: 'domain_admin', status: 'active' },
+      { roleId: 'teacher', status: 'active' },
+      { source: 'organizationMembersSync', orgId: 'lakeview' },
+      'lakeview',
+      'boss@orono.k12.mn.us',
+      NOW,
+      { roleId: 'building_admin', status: 'active' }
+    );
+    expect(action).toMatchObject({
+      type: 'update',
+      payload: { orgId: 'orono', roleId: 'building_admin' },
+    });
+  });
+
   it('an /admins doc a non-Orono mirror left behind is removed', () => {
     const action = computeAdminAction(
       { roleId: 'domain_admin', status: 'active' },
@@ -100,7 +151,10 @@ describe('only Orono roles become site-wide /admins docs', () => {
 });
 
 describe('a call’s district comes from the signed token, never the request', () => {
-  it('takes orgId only from the token claim, never from the email domain', () => {
+  const db = fakeDb({});
+  beforeEach(() => clearDistrictScopeCache());
+
+  it('copies orgId only from the token claim', () => {
     expect(
       districtCallerOf({
         token: {
@@ -117,11 +171,39 @@ describe('a call’s district comes from the signed token, never the request', (
     ).toBeNull();
   });
 
-  it('an unverified Orono address is not treated as an Orono caller', () => {
+  it('ZERO CHANGE: an Orono address is always Orono, whatever the claim says', async () => {
+    expect(
+      await resolveCallerOrgId(db, {
+        email: 'pat@orono.k12.mn.us',
+        orgId: 'lakeview',
+      })
+    ).toBe('orono');
+  });
+
+  it('the claim decides before any domain lookup', async () => {
+    expect(
+      await resolveCallerOrgId(db, {
+        email: 'pat@lakeview.k12.mn.us',
+        orgId: 'lakeview',
+      })
+    ).toBe('lakeview');
+  });
+
+  it('with no claim yet, the verified domain decides', async () => {
+    expect(
+      await resolveCallerOrgId(db, { email: 'pat@lakeview.k12.mn.us' })
+    ).toBe('lakeview');
+    expect(await resolveCallerOrgId(db, { email: 'pat@elsewhere.org' })).toBe(
+      null
+    );
+  });
+
+  it('an unverified address gets no district at all', async () => {
     const caller = districtCallerOf({
       token: { email: 'pat@orono.k12.mn.us', email_verified: false },
     });
     expect(caller.email).toBeNull();
     expect(caller.unverified).toBe(true);
+    expect(await resolveCallerOrgId(db, caller)).toBeNull();
   });
 });

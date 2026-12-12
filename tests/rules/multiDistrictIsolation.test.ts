@@ -1,5 +1,6 @@
 // Two districts on one project: neither district's teachers, admins or students may read or write the other's data.
 // Cases the rules still allow are listed in KNOWN_GAPS and run as it.fails, so closing a gap turns the suite red until its entry is removed.
+// Updates are tried only where the owner can make the same update (so a refusal is the boundary, not the schema); deletes are tried everywhere.
 //
 // Requires a running Firestore emulator. Invoke via:
 //   pnpm run test:rules
@@ -14,10 +15,15 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  collection,
+  deleteDoc,
   doc,
   getDoc,
+  getDocs,
+  query,
   setDoc,
   updateDoc,
+  where,
   type Firestore,
 } from 'firebase/firestore';
 
@@ -61,8 +67,6 @@ let testEnv: RulesTestEnvironment;
 function tokenFor(d: District, r: Role): Record<string, unknown> {
   if (r === 'student') {
     return {
-      email: '',
-      email_verified: false,
       studentRole: true,
       classIds: [SHARED_CLASS_ID],
       orgId: d,
@@ -256,6 +260,62 @@ function fixtures(d: District): Record<string, Record<string, unknown>> {
   };
 }
 
+/** Shares and district-wide copies, authored by the district's teacher. */
+function SHARE_FIXTURES(d: District): Record<string, Record<string, unknown>> {
+  const teacher = uidOf(d, 'teacher');
+  const later = Date.now() + 86_400_000;
+  return {
+    ...Object.fromEntries(
+      [
+        'shared_assignments',
+        'shared_folders',
+        'shared_mini_apps',
+        'shared_video_activity_assignments',
+        'shared_rubrics',
+      ].map((c): [string, Record<string, unknown>] => [
+        `${c}/${d}-share`,
+        { originalAuthor: teacher, title: `${d} ${c}`, orgId: d },
+      ])
+    ),
+    [`shared_boards/${d}-sub-share`]: {
+      originalAuthor: teacher,
+      intendedMode: 'substitute',
+      expiresAt: later,
+      orgId: d,
+      title: `${d} sub plans`,
+    },
+    [`shared_collections/${d}-sub-share`]: {
+      originalAuthor: teacher,
+      hostUid: teacher,
+      intendedMode: 'substitute',
+      expiresAt: later,
+      orgId: d,
+      title: `${d} sub boards`,
+    },
+    [`synced_video_activities/${d}-group`]: {
+      participants: { [teacher]: true },
+      title: `${d} synced video`,
+    },
+    [`plcs/${d}-plc/notes/note-1`]: {
+      text: `${d} PLC note`,
+      authorUid: teacher,
+    },
+    [`building_guided_learning_tours/${d}-high`]: {
+      orgId: d,
+      sets: [{ title: `${d} live tour` }],
+    },
+  };
+}
+
+/** Orono-wide config every signed-in user or any staff account reads today. */
+const ORONO_SHARED_CONFIG = [
+  'preset_sub_emails/orono-high-school',
+  'admin_settings/gradebook',
+  'admin_settings/focus_sessions',
+  'district_library_index/published',
+  'district_library_index/folders',
+];
+
 beforeAll(async () => {
   testEnv = await initializeTestEnvironment({
     projectId: PROJECT_ID,
@@ -265,7 +325,10 @@ beforeAll(async () => {
     const db = ctx.firestore() as unknown as Firestore;
     const writes: Promise<void>[] = [];
     for (const d of DISTRICTS) {
-      for (const [path, data] of Object.entries(fixtures(d))) {
+      for (const [path, data] of Object.entries({
+        ...fixtures(d),
+        ...SHARE_FIXTURES(d),
+      })) {
         writes.push(setDoc(doc(db, path), data));
       }
     }
@@ -286,6 +349,9 @@ beforeAll(async () => {
         status: 'active',
       }),
       setDoc(doc(db, 'admin_settings/user_roles'), { roles: {} }),
+      ...ORONO_SHARED_CONFIG.map((path) =>
+        setDoc(doc(db, path), { emails: [emailOf('orono', 'teacher')] })
+      ),
       setDoc(doc(db, 'admin_settings/sign_in_allowlist'), { enabled: false }),
       setDoc(doc(db, 'global_permissions/gradebook'), {
         enabled: true,
@@ -314,7 +380,105 @@ const STAFF_GAP =
   'slice B: isDistrictStaff() admits any Orono staff, so district-wide docs need the caller and the doc in one district';
 const OWN_DISTRICT_GAP =
   'slice B: isDistrictStaff() only knows @orono, so another district cannot reach its own district-wide docs';
+const CLASS_ID_GAP =
+  'slice A: ClassLink class ids are unique per tenant only, so class ids in tokens and sessions need the district (then update tokenFor())';
+const LINK_GAP =
+  'decision: a rubric share link opens for anyone signed in, from any district';
+const SETTINGS_GAP =
+  'slice D: Orono-wide config with no district readable by any signed-in or staff account';
 const KNOWN_GAPS: Record<string, string> = {
+  'orono admin cannot delete lakeview quiz response': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview video_activity_sessions responses':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview guided_learning_sessions responses':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview mini_app_sessions submissions':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview activity_wall_sessions submissions':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview shared quiz link (answer key)':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview district library item': SITE_ADMIN_GAP,
+  'orono admin cannot delete lakeview building guided learning': SITE_ADMIN_GAP,
+  'lakeview student cannot join the orono session for class-101': CLASS_ID_GAP,
+  'lakeview student cannot list orono quiz_sessions by class-101': CLASS_ID_GAP,
+  'lakeview student cannot list orono video_activity_sessions by class-101':
+    CLASS_ID_GAP,
+  'lakeview student cannot list orono guided_learning_sessions by class-101':
+    CLASS_ID_GAP,
+  'lakeview student cannot list orono mini_app_sessions by class-101':
+    CLASS_ID_GAP,
+  'lakeview student cannot list orono activity_wall_sessions by class-101':
+    CLASS_ID_GAP,
+  'lakeview student cannot list orono writing_assignment_sessions by class-101':
+    CLASS_ID_GAP,
+  'lakeview student cannot list orono flashcard_sessions by class-101':
+    CLASS_ID_GAP,
+  'orono student cannot join the lakeview session for class-101': CLASS_ID_GAP,
+  'orono student cannot list lakeview quiz_sessions by class-101': CLASS_ID_GAP,
+  'orono student cannot list lakeview video_activity_sessions by class-101':
+    CLASS_ID_GAP,
+  'orono student cannot list lakeview guided_learning_sessions by class-101':
+    CLASS_ID_GAP,
+  'orono student cannot list lakeview mini_app_sessions by class-101':
+    CLASS_ID_GAP,
+  'orono student cannot list lakeview activity_wall_sessions by class-101':
+    CLASS_ID_GAP,
+  'orono student cannot list lakeview writing_assignment_sessions by class-101':
+    CLASS_ID_GAP,
+  'orono student cannot list lakeview flashcard_sessions by class-101':
+    CLASS_ID_GAP,
+  'lakeview teacher cannot read shared_rubrics/orono-share': LINK_GAP,
+  'lakeview admin cannot read shared_rubrics/orono-share': LINK_GAP,
+  'lakeview student cannot read shared_rubrics/orono-share': LINK_GAP,
+  'orono teacher cannot read shared_assignments/lakeview-share': STAFF_GAP,
+  'orono admin cannot read shared_assignments/lakeview-share': SITE_ADMIN_GAP,
+  'orono admin cannot delete shared_assignments/lakeview-share': SITE_ADMIN_GAP,
+  'orono teacher cannot read shared_folders/lakeview-share': STAFF_GAP,
+  'orono admin cannot read shared_folders/lakeview-share': SITE_ADMIN_GAP,
+  'orono admin cannot delete shared_folders/lakeview-share': SITE_ADMIN_GAP,
+  'orono teacher cannot read shared_mini_apps/lakeview-share': STAFF_GAP,
+  'orono admin cannot read shared_mini_apps/lakeview-share': SITE_ADMIN_GAP,
+  'orono admin cannot delete shared_mini_apps/lakeview-share': SITE_ADMIN_GAP,
+  'orono teacher cannot read shared_video_activity_assignments/lakeview-share':
+    STAFF_GAP,
+  'orono admin cannot read shared_video_activity_assignments/lakeview-share':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete shared_video_activity_assignments/lakeview-share':
+    SITE_ADMIN_GAP,
+  'orono teacher cannot read shared_rubrics/lakeview-share': LINK_GAP,
+  'orono admin cannot read shared_rubrics/lakeview-share': LINK_GAP,
+  'orono admin cannot delete shared_rubrics/lakeview-share': SITE_ADMIN_GAP,
+  'orono student cannot read shared_rubrics/lakeview-share': LINK_GAP,
+  'orono teacher cannot read shared_boards/lakeview-sub-share': STAFF_GAP,
+  'orono admin cannot read shared_boards/lakeview-sub-share': SITE_ADMIN_GAP,
+  'orono admin cannot delete shared_boards/lakeview-sub-share': SITE_ADMIN_GAP,
+  'orono teacher cannot read shared_collections/lakeview-sub-share': STAFF_GAP,
+  'orono admin cannot read shared_collections/lakeview-sub-share':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete shared_collections/lakeview-sub-share':
+    SITE_ADMIN_GAP,
+  'orono teacher cannot read synced_video_activities/lakeview-group': STAFF_GAP,
+  'orono admin cannot read synced_video_activities/lakeview-group':
+    SITE_ADMIN_GAP,
+  'orono teacher cannot read building_guided_learning_tours/lakeview-high':
+    STAFF_GAP,
+  'orono admin cannot read building_guided_learning_tours/lakeview-high':
+    SITE_ADMIN_GAP,
+  'orono admin cannot delete building_guided_learning_tours/lakeview-high':
+    SITE_ADMIN_GAP,
+  'lakeview teacher reads its own building_guided_learning_tours/lakeview-high':
+    OWN_DISTRICT_GAP,
+  'lakeview teacher cannot read preset_sub_emails/orono-high-school':
+    SETTINGS_GAP,
+  'lakeview admin cannot read preset_sub_emails/orono-high-school':
+    SETTINGS_GAP,
+  'lakeview student cannot read preset_sub_emails/orono-high-school':
+    SETTINGS_GAP,
+  'lakeview teacher cannot read admin_settings/gradebook': SETTINGS_GAP,
+  'lakeview admin cannot read admin_settings/gradebook': SETTINGS_GAP,
+  'lakeview teacher cannot read admin_settings/focus_sessions': SETTINGS_GAP,
+  'lakeview admin cannot read admin_settings/focus_sessions': SETTINGS_GAP,
   'orono admin cannot read lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot update lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot read lakeview shared quiz link (answer key)':
@@ -360,9 +524,44 @@ interface OwnedDoc {
   label: string;
   path: (d: District) => string;
   owner: Role | 'none';
-  /** The owner may update any field, so a refused update by another district is the boundary, not the schema. */
+  /** The owner can make the same update, so a refused one from another district is the boundary, not the schema. */
   ownerWrites?: boolean;
+  /** An update the doc's schema accepts; defaults to one free-form field. */
+  patch?: Record<string, unknown>;
 }
+
+const patchOf = (item: OwnedDoc, by: string) =>
+  item.patch ?? { hijackedBy: by };
+
+/** Session kinds whose teacher may edit a student's response doc freely. */
+const OWNER_EDITS_RESPONSE = new Set([
+  'video_activity_sessions',
+  'guided_learning_sessions',
+]);
+
+/** Deletes a doc as `db`, then puts the fixture back whatever happened, so a gap that lets the delete through can't starve later cases. */
+async function tryDelete(
+  db: Firestore,
+  path: string,
+  data: Record<string, unknown>
+) {
+  try {
+    await assertFails(deleteDoc(doc(db, path)));
+  } finally {
+    await testEnv.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore() as unknown as Firestore, path), data)
+    );
+  }
+}
+
+/** A quiz join as the student app writes it. */
+const joinPayload = (u: string) => ({
+  studentUid: u,
+  joinedAt: Date.now(),
+  status: 'joined',
+  answers: [],
+  score: null,
+});
 
 const OWNED_DOCS: OwnedDoc[] = [
   // Boards and the teacher's own library.
@@ -385,6 +584,7 @@ const OWNED_DOCS: OwnedDoc[] = [
     owner: 'teacher',
   },
   {
+    ownerWrites: true,
     label: 'roster',
     path: (d) => `users/${uidOf(d, 'teacher')}/rosters/roster-1`,
     owner: 'teacher',
@@ -402,23 +602,29 @@ const OWNED_DOCS: OwnedDoc[] = [
   },
   // Student work and grades.
   {
+    ownerWrites: true,
     label: 'quiz response',
     path: (d) =>
       `quiz_sessions/${d}-quiz-session/responses/${uidOf(d, 'student')}`,
     owner: 'teacher',
   },
   ...ASSIGNMENT_KINDS.map(([coll, sub]) => ({
+    ownerWrites: OWNER_EDITS_RESPONSE.has(coll),
     label: `${coll} ${sub}`,
     path: (d: District) =>
       `${coll}/${uidOf(d, 'teacher')}_session/${sub}/${uidOf(d, 'student')}`,
     owner: 'teacher' as const,
   })),
   {
+    ownerWrites: true,
+    patch: { updatedAt: 1 },
     label: 'gradebook mark',
     path: (d) => `gradebook_marks/${d}-quiz-session__${uidOf(d, 'student')}`,
     owner: 'teacher',
   },
   {
+    ownerWrites: true,
+    patch: { updatedAt: 1 },
     label: 'gradebook column',
     path: (d) => `gradebook_columns/${d}-quiz-session`,
     owner: 'teacher',
@@ -448,6 +654,7 @@ const OWNED_DOCS: OwnedDoc[] = [
     owner: 'teacher',
   },
   {
+    ownerWrites: true,
     label: 'shared quiz link (answer key)',
     path: (d) => `shared_quizzes/${d}-share`,
     owner: 'teacher',
@@ -527,9 +734,10 @@ describe('owners can write the fields the cross-district cases try', () => {
       if (!item.ownerWrites) continue;
       it(`${d} ${item.owner} updates its own ${item.label}`, async () => {
         await assertSucceeds(
-          updateDoc(doc(as(d, item.owner as Role), item.path(d)), {
-            hijackedBy: uidOf(d, item.owner as Role),
-          })
+          updateDoc(
+            doc(as(d, item.owner as Role), item.path(d)),
+            patchOf(item, uidOf(d, item.owner as Role))
+          )
         );
       });
     }
@@ -570,14 +778,22 @@ describe('no district reads or writes another district’s data', () => {
               );
             }
           );
-          denies(
-            `${attacker} ${role} cannot update ${victim} ${item.label}`,
-            async () => {
+          const updateName = `${attacker} ${role} cannot update ${victim} ${item.label}`;
+          if (item.ownerWrites || KNOWN_GAPS[updateName]) {
+            denies(updateName, async () => {
               await assertFails(
-                updateDoc(doc(as(attacker, role), item.path(victim)), {
-                  hijackedBy: uidOf(attacker, role),
-                })
+                updateDoc(
+                  doc(as(attacker, role), item.path(victim)),
+                  patchOf(item, uidOf(attacker, role))
+                )
               );
+            });
+          }
+          denies(
+            `${attacker} ${role} cannot delete ${victim} ${item.label}`,
+            async () => {
+              const path = item.path(victim);
+              await tryDelete(as(attacker, role), path, fixtures(victim)[path]);
             }
           );
         }
@@ -606,11 +822,7 @@ describe('no district reads or writes another district’s data', () => {
                   as(attacker, role),
                   `quiz_sessions/${victim}-quiz-session/responses/${uidOf(victim, 'student')}-2`
                 ),
-                {
-                  studentUid: uidOf(victim, 'student'),
-                  status: 'joined',
-                  answers: [],
-                }
+                joinPayload(uidOf(victim, 'student'))
               )
             );
           }
@@ -620,7 +832,26 @@ describe('no district reads or writes another district’s data', () => {
   }
 });
 
+/** A second ClassLink student in district `d`, enrolled in the shared raw class id. */
+const asNewStudent = (d: District): Firestore =>
+  testEnv
+    .authenticatedContext(`${d}-new-student-uid`, tokenFor(d, 'student'))
+    .firestore() as unknown as Firestore;
+
 describe('a student holding the same raw ClassLink class id as the other district', () => {
+  for (const d of DISTRICTS) {
+    it(`${d} student joins its own district's session for ${SHARED_CLASS_ID}`, async () => {
+      await assertSucceeds(
+        setDoc(
+          doc(
+            asNewStudent(d),
+            `quiz_sessions/${d}-quiz-session/responses/${d}-new-student-uid`
+          ),
+          joinPayload(`${d}-new-student-uid`)
+        )
+      );
+    });
+  }
   for (const victim of DISTRICTS) {
     const attacker = other(victim);
     denies(
@@ -629,18 +860,71 @@ describe('a student holding the same raw ClassLink class id as the other distric
         await assertFails(
           setDoc(
             doc(
-              as(attacker, 'student'),
-              `quiz_sessions/${victim}-quiz-session/responses/${uidOf(attacker, 'student')}`
+              asNewStudent(attacker),
+              `quiz_sessions/${victim}-quiz-session/responses/${attacker}-new-student-uid`
             ),
-            {
-              studentUid: uidOf(attacker, 'student'),
-              status: 'joined',
-              answers: [],
-            }
+            joinPayload(`${attacker}-new-student-uid`)
           )
         );
       }
     );
+    for (const coll of ['quiz_sessions', ...ASSIGNMENT_KINDS.map(([c]) => c)]) {
+      denies(
+        `${attacker} student cannot list ${victim} ${coll} by ${SHARED_CLASS_ID}`,
+        async () => {
+          await assertFails(
+            getDocs(
+              query(
+                collection(as(attacker, 'student'), coll),
+                where('classIds', 'array-contains-any', [SHARED_CLASS_ID])
+              )
+            )
+          );
+        }
+      );
+    }
+  }
+});
+
+describe('shares, sub plans and district-wide copies stay inside their district', () => {
+  const SHARES = [
+    'shared_assignments',
+    'shared_folders',
+    'shared_mini_apps',
+    'shared_video_activity_assignments',
+    'shared_rubrics',
+  ];
+  const paths = (d: District) => [
+    ...SHARES.map((c) => `${c}/${d}-share`),
+    `shared_boards/${d}-sub-share`,
+    `shared_collections/${d}-sub-share`,
+    `synced_video_activities/${d}-group`,
+    `plcs/${d}-plc/notes/note-1`,
+    `building_guided_learning_tours/${d}-high`,
+  ];
+  for (const victim of DISTRICTS) {
+    const attacker = other(victim);
+    for (const path of paths(victim)) {
+      for (const role of ROLES) {
+        denies(`${attacker} ${role} cannot read ${path}`, async () => {
+          await assertFails(getDoc(doc(as(attacker, role), path)));
+        });
+        denies(`${attacker} ${role} cannot delete ${path}`, async () => {
+          await tryDelete(
+            as(attacker, role),
+            path,
+            SHARE_FIXTURES(victim)[path]
+          );
+        });
+      }
+    }
+  }
+  for (const d of DISTRICTS) {
+    for (const path of paths(d)) {
+      denies(`${d} teacher reads its own ${path}`, async () => {
+        await assertSucceeds(getDoc(doc(as(d, 'teacher'), path)));
+      });
+    }
   }
 });
 
@@ -664,6 +948,13 @@ describe('Orono-owned global settings stay out of other districts’ reach', () 
             { merge: true }
           )
         );
+      });
+    }
+  }
+  for (const path of ORONO_SHARED_CONFIG) {
+    for (const role of ROLES) {
+      denies(`lakeview ${role} cannot read ${path}`, async () => {
+        await assertFails(getDoc(doc(as('lakeview', role), path)));
       });
     }
   }
