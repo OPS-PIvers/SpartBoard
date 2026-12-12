@@ -53,6 +53,10 @@ import { BoundedLruMap } from './utils/boundedLruMap';
 import { studentFirstName } from './studentFirstName';
 import { safeErr } from './safeLog';
 import {
+  ORG_CLASSLINK_COLLECTION,
+  ORG_CLASSLINK_DOC_ID,
+} from './classlinkCredentials';
+import {
   fetchFormerStudents,
   formerMemberIds,
   loadClassMembers,
@@ -229,7 +233,21 @@ async function candidateTaughtClasses(
   return lookup;
 }
 
-/** Whether a roster owner may count for a student of `studentOrgId`; Orono (and a token with no district) keeps today's check, other districts need their own teachers. */
+/** The district a student's roster owners must belong to, or '' to keep today's check: only a district with its own ClassLink has its own section ids. */
+async function rosterScopeDistrict(
+  db: FirebaseFirestore.Firestore,
+  studentOrgId: string
+): Promise<string> {
+  if (!studentOrgId || studentOrgId === DEFAULT_CLASSLINK_ORG_ID) return '';
+  const config = await db
+    .doc(
+      `organizations/${studentOrgId}/${ORG_CLASSLINK_COLLECTION}/${ORG_CLASSLINK_DOC_ID}`
+    )
+    .get();
+  return config.exists ? studentOrgId : '';
+}
+
+/** Whether a roster owner may count for a student scoped to `studentOrgId` (from rosterScopeDistrict); '' keeps today's check. */
 export function ownerInStudentDistrict(
   ownerOrgId: string | null,
   studentOrgId: string
@@ -251,6 +269,7 @@ async function lookupRostersBySection(
   const out = new Map<string, RosterSnap[]>();
   let uncertain = false;
   const uncertainIds = new Set<string>();
+  const scope = await rosterScopeDistrict(db, studentOrgId);
   const ownerOf = (doc: RosterSnap): string => doc.ref.parent.parent?.id ?? '';
   // One Auth batch per page; ClassLink is asked about each owner once.
   const prepareOwners = async (docs: readonly RosterSnap[]) => {
@@ -260,7 +279,7 @@ async function lookupRostersBySection(
       [...kinds].map(async ([uid, owner]) => {
         if (
           owner.kind === 'candidate' &&
-          ownerInStudentDistrict(owner.orgId, studentOrgId)
+          ownerInStudentDistrict(owner.orgId, scope)
         ) {
           const ids = await candidateTaughtClasses(uid, owner.email);
           if (ids === 'unavailable') uncertain = true;
@@ -282,7 +301,7 @@ async function lookupRostersBySection(
       const owner = kinds.get(ownerOf(doc));
       const ok =
         owner?.kind === 'candidate' &&
-        ownerInStudentDistrict(owner.orgId, studentOrgId) &&
+        ownerInStudentDistrict(owner.orgId, scope) &&
         ids instanceof Set &&
         ids.has(classId);
       if (!ok) {

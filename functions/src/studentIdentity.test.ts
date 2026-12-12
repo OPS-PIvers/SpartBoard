@@ -1286,7 +1286,7 @@ describe('getStudentClassDirectoryV1', () => {
       ]);
     });
 
-    it("counts only owners in the student's own district outside Orono", async () => {
+    it("counts only owners in the student's own district once it has its own ClassLink", async () => {
       seedOwner('inactive', { roleId: 'teacher', status: 'inactive' });
       h.docStore.set('users/elsewhere/rosters/r1', {
         classlinkClassId: 'CL4B',
@@ -1306,7 +1306,23 @@ describe('getStudentClassDirectoryV1', () => {
         emailVerified: true,
       });
       stubClassLink(['CL4', 'CL4B']);
-      // 'org-orono' stands in for a second district here: only its own teacher counts.
+      // Without its own ClassLink a district shares Orono's section ids and keeps today's check.
+      const shared = await callDirectory({
+        auth: studentAuth(['CL4', 'CL4B']),
+      });
+      expect(shared.classes.map((c) => c.name).sort()).toEqual([
+        'Class of elsewhere',
+        'Class of inactive',
+      ]);
+      h.docStore.set(
+        'organizations/org-orono/classlink_integration/config',
+        {}
+      );
+      h.docStore.set(
+        'organizations/org-other/classlink_integration/config',
+        {}
+      );
+      // 'org-orono' stands in for a second district with its own ClassLink: only its own teacher counts.
       const res = await callDirectory({ auth: studentAuth(['CL4', 'CL4B']) });
       expect(res.classes.map((c) => c.name)).toEqual(['Class of inactive']);
       const otherRes = await callDirectory({

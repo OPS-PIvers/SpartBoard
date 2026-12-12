@@ -73,7 +73,7 @@ describe('computeStudentUid: other districts', () => {
 });
 
 describe('ownerInStudentDistrict', () => {
-  it("keeps today's owner check for Orono and tokens with no district", () => {
+  it("keeps today's owner check for Orono and an unscoped student", () => {
     for (const owner of [null, 'orono', 'district-a']) {
       expect(ownerInStudentDistrict(owner, 'orono')).toBe(true);
       expect(ownerInStudentDistrict(owner, '')).toBe(true);
