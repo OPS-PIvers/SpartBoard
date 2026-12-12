@@ -12842,7 +12842,7 @@ export interface LunchCountGlobalConfig {
   schumannSheetId?: string;
   /** Google Sheet ID for Intermediate School submissions */
   intermediateSheetId?: string;
-  /** Apps Script web app URL used to POST submission data (by the browser, or by submitLunchCountV1 when its preview is on). */
+  /** Apps Script web app URL; the browser (admins) and submitLunchCountV1 use it, and the public mirror drops it and both Sheet ids. */
   submissionUrl?: string;
 }
 
