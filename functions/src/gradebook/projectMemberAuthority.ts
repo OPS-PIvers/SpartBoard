@@ -7,7 +7,11 @@ import {
   CLASSLINK_TENANT_URL,
   STUDENT_PSEUDONYM_HMAC_SECRET,
 } from '../secrets';
-import { computeStudentUid } from '../classlinkShared';
+import {
+  computeStudentUid,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
+} from '../classlinkShared';
 import {
   loadClassLinkMembership,
   loadOwnedRosterClasses,
@@ -78,7 +82,9 @@ async function sweepOwnerClasses(
         tenantUrl
       );
       for (const sourcedId of membership.keys())
-        classlinkUids.add(computeStudentUid(sourcedId, hmacSecret));
+        classlinkUids.add(
+          computeStudentUid(sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+        );
     } catch (err) {
       degraded = new RosterUnavailableError(err);
     }
@@ -143,7 +149,7 @@ export async function loadClassStudentUids(
   );
   if (authorized) {
     for (const email of membership.keys())
-      uids.add(computeStudentUid(`test:${email}`, hmacSecret));
+      uids.add(computeTestStudentUid(email, hmacSecret));
   }
   // ClassLink down and no test class matched: nothing to go on, so let the caller retry.
   if (degraded && uids.size === 0) throw degraded;
@@ -168,7 +174,7 @@ export async function loadTaughtClassStudentUids(
   if (!email) return none;
   const test = await loadTestClassMembership(db, email, [classId]);
   for (const member of test.membership.keys())
-    uids.add(computeStudentUid(`test:${member}`, hmacSecret));
+    uids.add(computeTestStudentUid(member, hmacSecret));
   if (uids.size > 0) return none;
   // A test class read that failed leaves an empty answer unsettled, so the caller retries.
   const settled = (): ClassStudents => ({
@@ -192,7 +198,9 @@ export async function loadTaughtClassStudentUids(
       tenantUrl
     );
     for (const sourcedId of membership.keys())
-      uids.add(computeStudentUid(sourcedId, hmacSecret));
+      uids.add(
+        computeStudentUid(sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+      );
     return settled();
   } catch (err) {
     return { uids, degraded: new RosterUnavailableError(err) };

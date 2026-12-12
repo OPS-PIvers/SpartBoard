@@ -13,6 +13,8 @@ const DEFAULT = {
   tenantUrl: 'https://orono.oneroster.example',
 };
 
+const DEFAULT_RESOLVED = { ...DEFAULT, sourceOrgId: 'orono' };
+
 const other: OrgClassLinkConfig = {
   orgId: 'other',
   enabled: true,
@@ -50,8 +52,8 @@ function harness(
 describe('createClassLinkCredsResolver', () => {
   it('keeps the default keys and skips every lookup when no org has its own ClassLink', async () => {
     const { deps, resolve } = harness(new Map());
-    expect(await resolve('t@orono.k12.mn.us')).toBe(DEFAULT);
-    expect(await resolve('t@other.org')).toBe(DEFAULT);
+    expect(await resolve('t@orono.k12.mn.us')).toEqual(DEFAULT_RESOLVED);
+    expect(await resolve('t@other.org')).toEqual(DEFAULT_RESOLVED);
     expect(deps.orgIdsForDomain).not.toHaveBeenCalled();
     expect(deps.readSecret).not.toHaveBeenCalled();
     expect(deps.loadConfigs).toHaveBeenCalledTimes(1);
@@ -59,7 +61,7 @@ describe('createClassLinkCredsResolver', () => {
 
   it('keeps the default keys for Orono when another district has its own', async () => {
     const { deps, resolve } = harness(new Map([['other', other]]));
-    expect(await resolve('t@orono.k12.mn.us')).toBe(DEFAULT);
+    expect(await resolve('t@orono.k12.mn.us')).toEqual(DEFAULT_RESOLVED);
     expect(deps.readSecret).not.toHaveBeenCalled();
   });
 
@@ -69,6 +71,7 @@ describe('createClassLinkCredsResolver', () => {
       classlinkClientId: 'other-id',
       classlinkClientSecret: 'other-secret',
       tenantUrl: 'https://other-mn-v2.oneroster.com',
+      sourceOrgId: 'other',
     });
     await resolve('b@OTHER.org');
     expect(deps.readSecret).toHaveBeenCalledTimes(1);
@@ -129,7 +132,20 @@ describe('createClassLinkCredsResolver', () => {
       .mockResolvedValue(new Map());
     const { resolve } = harness(new Map(), { loadConfigs });
     await expect(resolve('t@orono.k12.mn.us')).rejects.toThrow('firestore');
-    expect(await resolve('t@orono.k12.mn.us')).toBe(DEFAULT);
+    expect(await resolve('t@orono.k12.mn.us')).toEqual(DEFAULT_RESOLVED);
+  });
+});
+
+describe('resolved source district', () => {
+  it("tags a district without its own keys as Orono's ClassLink, whose uids are unchanged", async () => {
+    const { resolve } = harness(new Map([['other', other]]));
+    await expect(resolve('t@orono.k12.mn.us')).resolves.toMatchObject({
+      sourceOrgId: 'orono',
+    });
+    const none = harness(new Map());
+    await expect(none.resolve('a@other.org')).resolves.toMatchObject({
+      sourceOrgId: 'orono',
+    });
   });
 });
 
@@ -148,6 +164,15 @@ describe('parseOrgClassLinkConfig', () => {
       clientId: 'other-id',
       clientSecretName: 'CLASSLINK_ORG_OTHER',
     });
+  });
+
+  it('refuses a district id with a colon, which student uids cannot carry', () => {
+    expect(
+      parseOrgClassLinkConfig('a:b', {
+        ...good,
+        clientSecretName: 'CLASSLINK_ORG_A_B',
+      })
+    ).toBeNull();
   });
 
   it('reads enabled: false', () => {
