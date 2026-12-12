@@ -50,8 +50,9 @@ function unwrappedCallables(): string[] {
     const blocks = s.split(/(?=^export const \w+\s*=\s*onCall\b)/m).slice(1);
     for (const block of blocks) {
       const name = /^export const (\w+)/.exec(block)?.[1] ?? '?';
-      const body = block.split(/\nexport /)[0];
-      if (!/withDistrictCaller\(/.test(body))
+      // The handler, the call's last argument, must itself be the wrapper.
+      const head = block.split(/\nexport /)[0].replace(/\/\/.*$/gm, '');
+      if (!/,\s*withDistrictCaller\(\s*async\b/.test(head))
         bad.push(`${path.relative(SRC, file)}: ${name}`);
     }
   }

@@ -55,9 +55,17 @@ export function districtCallerOf(
   return {
     email: hasEmail && verified === true ? email.toLowerCase() : null,
     orgId: typeof orgId === 'string' && orgId ? orgId : null,
-    ...(auth.uid ? { uid: auth.uid } : {}),
+    // Anonymous and student tokens never carry a staff district, so they skip the account lookup.
+    ...(auth.uid && !noAccountLookup(auth.token) ? { uid: auth.uid } : {}),
     ...(hasEmail && verified !== true ? { unverified: true } : {}),
   };
+}
+
+function noAccountLookup(token: Record<string, unknown>): boolean {
+  const firebase = token.firebase as { sign_in_provider?: unknown } | undefined;
+  return (
+    token.studentRole === true || firebase?.sign_in_provider === 'anonymous'
+  );
 }
 
 /** The caller for a server check about one teacher: their email plus uid, so the account's orgId claim decides the district. */

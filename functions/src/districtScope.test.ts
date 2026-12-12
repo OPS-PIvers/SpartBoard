@@ -178,6 +178,18 @@ describe('district callers', () => {
         token: { email: 'a@b.org', email_verified: true },
       })
     ).toEqual({ email: 'a@b.org', orgId: null, uid: 'u1' });
+    expect(
+      districtCallerOf({
+        uid: 'kid',
+        token: { studentRole: true, orgId: 'district-b' },
+      })
+    ).toEqual({ email: null, orgId: 'district-b' });
+    expect(
+      districtCallerOf({
+        uid: 'anon',
+        token: { firebase: { sign_in_provider: 'anonymous' } },
+      })
+    ).toEqual({ email: null, orgId: null });
     expect(teacherCaller('A@B.org', '')).toEqual({
       email: 'a@b.org',
       uid: null,
