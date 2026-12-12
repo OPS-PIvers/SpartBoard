@@ -2527,6 +2527,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'admin.backgrounds.youtube-url': ['admin.backgrounds'],
     'admin.backgrounds.default-district': ['admin.backgrounds'],
     'admin.backgrounds.default-building': ['admin.backgrounds'],
+    'admin.district.switch': ['admin.district.switches'],
+    'admin.district.search': ['admin.district.switches'],
     'admin.previews.district-switch': ['admin.shared.access-controls'],
     'admin.previews.import-source': ['admin.previews'],
     'admin.previews.import-source-switch': ['admin.previews'],

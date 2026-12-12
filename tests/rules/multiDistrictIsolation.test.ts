@@ -391,8 +391,6 @@ const CLASS_ID_GAP =
   'slice A: ClassLink class ids are unique per tenant only, so class ids in tokens and sessions need the district (then update tokenFor())';
 const LINK_GAP =
   'decision: a rubric share link opens for anyone signed in, from any district';
-const SETTINGS_GAP =
-  'slice D: Orono-wide config with no district readable by any signed-in or staff account';
 const KNOWN_GAPS: Record<string, string> = {
   'a View as tab on the orono teacher cannot read lakeview shared quiz link (answer key)':
     STAFF_GAP,
@@ -446,16 +444,6 @@ const KNOWN_GAPS: Record<string, string> = {
   'orono teacher cannot read synced_video_activities/lakeview-group': STAFF_GAP,
   'orono admin cannot read synced_video_activities/lakeview-group':
     SITE_ADMIN_GAP,
-  'lakeview teacher cannot read preset_sub_emails/orono-high-school':
-    SETTINGS_GAP,
-  'lakeview admin cannot read preset_sub_emails/orono-high-school':
-    SETTINGS_GAP,
-  'lakeview student cannot read preset_sub_emails/orono-high-school':
-    SETTINGS_GAP,
-  'lakeview teacher cannot read admin_settings/gradebook': SETTINGS_GAP,
-  'lakeview admin cannot read admin_settings/gradebook': SETTINGS_GAP,
-  'lakeview teacher cannot read admin_settings/focus_sessions': SETTINGS_GAP,
-  'lakeview admin cannot read admin_settings/focus_sessions': SETTINGS_GAP,
   'orono admin cannot read lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot update lakeview quiz response': SITE_ADMIN_GAP,
   'orono admin cannot read lakeview shared quiz link (answer key)':
