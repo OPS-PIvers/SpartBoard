@@ -9,6 +9,8 @@ import {
   normalizeEmailDomain,
   resolveOrgIdForDomain,
   type ClassLinkUser,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 
 export const STUDENT_LOGIN_CLASS_IDS_MAX = 20;
@@ -116,7 +118,7 @@ export async function resolveStudentByEmail(
     return {
       kind: 'test',
       orgId,
-      uid: computeStudentUid(`test:${emailLower}`, secrets.hmacSecret),
+      uid: computeTestStudentUid(emailLower, secrets.hmacSecret),
       mockClassIds: testClassSnap.docs.map((d) => d.id),
     };
   }
@@ -148,7 +150,11 @@ export async function resolveStudentByEmail(
   return {
     kind: 'roster',
     orgId,
-    uid: computeStudentUid(studentUser.sourcedId, secrets.hmacSecret),
+    uid: computeStudentUid(
+      studentUser.sourcedId,
+      secrets.hmacSecret,
+      DEFAULT_CLASSLINK_ORG_ID
+    ),
     sourcedId: studentUser.sourcedId,
   };
 }

@@ -17,6 +17,8 @@ import {
   resolveOrgIdForDomain,
   type ClassLinkClass,
   type ClassLinkStudent,
+  computeTestStudentUid,
+  DEFAULT_CLASSLINK_ORG_ID,
 } from './classlinkShared';
 import { isRevokedMemberStatus } from './authz';
 import { testMemberName } from './testClassNames';
@@ -131,8 +133,8 @@ export function targetRefsFromAssignment(
 /** uid derivation per ref kind — test students namespace as `test:{emailLower}`. */
 export function uidForRef(ref: StudentTargetRef, hmacSecret: string): string {
   return ref.kind === 'classlink'
-    ? computeStudentUid(ref.sourcedId, hmacSecret)
-    : computeStudentUid(`test:${ref.email}`, hmacSecret);
+    ? computeStudentUid(ref.sourcedId, hmacSecret, DEFAULT_CLASSLINK_ORG_ID)
+    : computeTestStudentUid(ref.email, hmacSecret);
 }
 
 export interface ResolvedTarget {

@@ -1,13 +1,21 @@
 // Per-district ClassLink credentials; an org without its own config keeps the CLASSLINK_* secrets.
 import { GoogleAuth } from 'google-auth-library';
 import type * as admin from './firebaseAdmin';
-import { normalizeEmailDomain } from './classlinkShared';
+import {
+  DEFAULT_CLASSLINK_ORG_ID,
+  normalizeEmailDomain,
+} from './classlinkShared';
 import { safeErr } from './safeLog';
 
 export interface ClassLinkCreds {
   classlinkClientId: string;
   classlinkClientSecret: string;
   tenantUrl: string;
+}
+
+/** Creds plus the district whose ClassLink they read; student uids from these sourcedIds use `sourceOrgId`. */
+export interface ResolvedClassLinkCreds extends ClassLinkCreds {
+  sourceOrgId: string;
 }
 
 /** Server-only doc (no client rule matches it): `organizations/{orgId}/classlink_integration/config`. */
@@ -76,6 +84,8 @@ export function parseOrgClassLinkConfig(
   data: unknown
 ): OrgClassLinkConfig | null {
   if (!data || typeof data !== 'object') return null;
+  // computeStudentUid refuses a ':' in the district id, so such an org can't have its own keys.
+  if (!orgId || orgId.includes(':')) return null;
   const d = data as Record<string, unknown>;
   const tenantUrl = normalizeTenantUrl(d.tenantUrl);
   const clientId = typeof d.clientId === 'string' ? d.clientId.trim() : '';
@@ -168,15 +178,15 @@ export interface ClassLinkCredsResolverDeps {
 /** Resolves ClassLink creds by email, caching configs, domains and secrets for one run. */
 export function createClassLinkCredsResolver(
   deps: ClassLinkCredsResolverDeps
-): (email: string) => Promise<ClassLinkCreds> {
+): (email: string) => Promise<ResolvedClassLinkCreds> {
   let configs: Promise<Map<string, OrgClassLinkConfig | null>> | null = null;
   const orgsByDomain = new Map<string, Promise<string[]>>();
-  const credsByOrg = new Map<string, Promise<ClassLinkCreds>>();
+  const credsByOrg = new Map<string, Promise<ResolvedClassLinkCreds>>();
 
   const credsForOrg = (
     orgId: string,
     config: OrgClassLinkConfig | null
-  ): Promise<ClassLinkCreds> => {
+  ): Promise<ResolvedClassLinkCreds> => {
     let hit = credsByOrg.get(orgId);
     if (!hit) {
       hit = (async () => {
@@ -191,6 +201,7 @@ export function createClassLinkCredsResolver(
           classlinkClientId: config.clientId,
           classlinkClientSecret: secret,
           tenantUrl: config.tenantUrl,
+          sourceOrgId: orgId,
         };
       })();
       // A transient Secret Manager failure is retried by the next caller, not cached.
@@ -202,6 +213,11 @@ export function createClassLinkCredsResolver(
     return hit;
   };
 
+  const defaults = (): ResolvedClassLinkCreds => ({
+    ...deps.defaultCreds(),
+    sourceOrgId: DEFAULT_CLASSLINK_ORG_ID,
+  });
+
   return async (email) => {
     configs ??= deps.loadConfigs().catch((err: unknown) => {
       configs = null;
@@ -209,7 +225,7 @@ export function createClassLinkCredsResolver(
     });
     const all = await configs;
     // No org has its own ClassLink: every caller keeps today's keys, untouched.
-    if (all.size === 0) return deps.defaultCreds();
+    if (all.size === 0) return defaults();
     // Once any district has its own keys, an owner must resolve to exactly one org, so no district falls back to another's keys.
     const domain = normalizeEmailDomain(email);
     if (!domain) throw new ClassLinkSourceUnavailable('unknown', 'no-org');
@@ -226,7 +242,7 @@ export function createClassLinkCredsResolver(
       throw new ClassLinkSourceUnavailable(ids.join(','), 'ambiguous-domain');
     }
     const orgId = ids[0];
-    if (!all.has(orgId)) return deps.defaultCreds();
+    if (!all.has(orgId)) return defaults();
     return credsForOrg(orgId, all.get(orgId) ?? null);
   };
 }
@@ -235,7 +251,7 @@ export function createClassLinkCredsResolver(
 export function liveClassLinkCredsResolver(
   db: admin.firestore.Firestore,
   defaultCreds: () => ClassLinkCreds
-): (email: string) => Promise<ClassLinkCreds> {
+): (email: string) => Promise<ResolvedClassLinkCreds> {
   return createClassLinkCredsResolver({
     defaultCreds,
     loadConfigs: () => loadOrgClassLinkConfigs(db),

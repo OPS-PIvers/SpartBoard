@@ -92,17 +92,38 @@ export interface ClassLinkUser {
   familyName: string;
 }
 
+/** The district whose ClassLink the CLASSLINK_* secrets read; its uids keep the original formula. */
+export const DEFAULT_CLASSLINK_ORG_ID = 'orono';
+
 /**
- * Stable per-student pseudonym: `HMAC-SHA256("sid:"+sourcedId, secret)` in hex.
- * THE pseudonym contract — see the module header. Must produce the byte-identical
- * uid for a given (sourcedId, secret) across every caller.
+ * Stable per-student pseudonym, hex HMAC-SHA256. THE pseudonym contract — see the module header.
+ * `sourceOrgId` is the district whose ClassLink returned the sourcedId; Orono's input stays `sid:{sourcedId}`.
  */
 export function computeStudentUid(
   sourcedId: string,
+  hmacSecret: string,
+  sourceOrgId: string
+): string {
+  // A ':' in the org id could make two (org, sourcedId) pairs hash the same input.
+  if (!sourceOrgId || sourceOrgId.includes(':')) {
+    throw new Error('computeStudentUid: invalid sourceOrgId');
+  }
+  const input =
+    sourceOrgId === DEFAULT_CLASSLINK_ORG_ID
+      ? `sid:${sourcedId}`
+      : `org:${sourceOrgId}:sid:${sourcedId}`;
+  return CryptoJS.HmacSHA256(input, hmacSecret).toString(CryptoJS.enc.Hex);
+}
+
+/** Mock-class student uid, keyed by lowercased email (unique across districts), as studentLoginV1 mints it. */
+export function computeTestStudentUid(
+  emailLower: string,
   hmacSecret: string
 ): string {
-  return CryptoJS.HmacSHA256(`sid:${sourcedId}`, hmacSecret).toString(
-    CryptoJS.enc.Hex
+  return computeStudentUid(
+    `test:${emailLower}`,
+    hmacSecret,
+    DEFAULT_CLASSLINK_ORG_ID
   );
 }
 
