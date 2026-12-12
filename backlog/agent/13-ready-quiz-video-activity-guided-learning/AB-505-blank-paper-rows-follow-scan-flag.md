@@ -1,1 +1,0 @@
-- **AB-505 Blank paper rows follow the scan flag** (S). From release 2026.12.11b review of #7692. `FreeResponseGrader.tsx` about L709 `owesPaperRow` adds blank paper bubble rows to the grader whenever `overrideAuto` is on, so `quiz-roster-grading` users see them with `grader-paper-scan` off. Gate it on `grader-paper-scan` too, as the rest of #7692 is.

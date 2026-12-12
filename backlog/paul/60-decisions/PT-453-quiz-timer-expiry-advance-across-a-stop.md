@@ -1,0 +1,2 @@
+- [ ] **PT-453 Should a timed student quiz submit a part on its own when time runs out at a Stop?** Today the timer-expiry auto-advance no longer crosses a Stop, so an unattended timed quiz waits at the part boundary until the student presses Next (#7682). Options: (a) keep waiting, (b) submit the part automatically, then advance. Tell an agent your choice (AB-501).
+  - Check first: mounts without `onSubmitPart` (LTI, Classroom add-on) can't submit a part on their own, so option (b) needs a fallback there.

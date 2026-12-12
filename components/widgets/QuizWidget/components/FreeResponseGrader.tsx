@@ -623,7 +623,8 @@ function buildQueue(
   question: QuizQuestion | undefined,
   responses: QuizResponse[],
   sections?: readonly QuizSessionSection[],
-  overrideAuto = false
+  overrideAuto = false,
+  paperRows = false
 ): QueueRow[] {
   if (!question) return [];
   const rows: QueueRow[] = [];
@@ -706,7 +707,7 @@ function buildQueue(
           : answered ||
               grade ||
               owesAnswer(response, question) ||
-              (overrideAuto && owesPaperRow(response, question))
+              (overrideAuto && paperRows && owesPaperRow(response, question))
             ? [
                 {
                   kind: 'text',
@@ -735,7 +736,8 @@ function initialIndexes(
   responses: QuizResponse[],
   mode: GraderMode,
   target: { questionId: string; responseKey: string } | undefined,
-  overrideAuto = false
+  overrideAuto = false,
+  paperRows = false
 ): { questionIdx: number; studentIdx: number } {
   const questionIdx = target
     ? questions.findIndex((q) => q.id === target.questionId)
@@ -744,7 +746,7 @@ function initialIndexes(
     // With auto scores listed, open on the first question still owed a grade.
     const owed = overrideAuto
       ? questions.findIndex((q) =>
-          buildQueue(q, responses, undefined, true).some((row) =>
+          buildQueue(q, responses, undefined, true, paperRows).some((row) =>
             row.targets.some((x) => !targetIsGraded(q, x))
           )
         )
@@ -757,13 +759,20 @@ function initialIndexes(
       questions[questionIdx],
       responses,
       undefined,
-      overrideAuto
+      overrideAuto,
+      paperRows
     ).map((r) => r.responseKey);
   } else {
     const seen = new Set<string | undefined>();
     keys = [];
     for (const q of questions) {
-      for (const row of buildQueue(q, responses, undefined, overrideAuto)) {
+      for (const row of buildQueue(
+        q,
+        responses,
+        undefined,
+        overrideAuto,
+        paperRows
+      )) {
         if (seen.has(row.responseKey)) continue;
         seen.add(row.responseKey);
         keys.push(row.responseKey);
@@ -837,6 +846,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
 }) => {
   const { t } = useTranslation();
   const auth = useContext(AuthContext);
+  const paperRows = !!auth?.canAccessFeature('grader-paper-scan');
   const { showConfirm, showAlert } = useDialog();
   // The grader can be popped out into its own window, so shortcuts listen there too.
   const windows = useAllWindows();
@@ -987,7 +997,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     }
     const withWork = (r: QuizResponse) =>
       questions.some((q) =>
-        buildQueue(q, [r], undefined, overrideAuto).some((row) =>
+        buildQueue(q, [r], undefined, overrideAuto, paperRows).some((row) =>
           row.targets.some((x) => !x.blank)
         )
       );
@@ -1037,6 +1047,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     liveResponses,
     questions,
     overrideAuto,
+    paperRows,
     pickedAttempts,
   ]);
 
@@ -1061,7 +1072,13 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     if (!showClassFilter) return counts;
     const gradable = new Set<QuizResponse>();
     for (const q of questions) {
-      for (const row of buildQueue(q, allResponses, undefined, overrideAuto))
+      for (const row of buildQueue(
+        q,
+        allResponses,
+        undefined,
+        overrideAuto,
+        paperRows
+      ))
         gradable.add(row.response);
     }
     counts.set('all', gradable.size);
@@ -1070,7 +1087,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         counts.set(r.classPeriod, (counts.get(r.classPeriod) ?? 0) + 1);
     }
     return counts;
-  }, [showClassFilter, questions, allResponses, overrideAuto]);
+  }, [showClassFilter, questions, allResponses, overrideAuto, paperRows]);
 
   const [mode, setMode] = useState<GraderMode>(graderMode);
   const [autoAdvanceOn, setAutoAdvanceOn] = useState(autoAdvance);
@@ -1080,7 +1097,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
       responses,
       graderMode,
       initialTarget,
-      overrideAuto
+      overrideAuto,
+      paperRows
     )
   );
   const [questionIdx, setQuestionIdx] = useState(initial.questionIdx);
@@ -1100,9 +1118,9 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   const queuesByQuestion = useMemo(
     () =>
       questions.map((q) =>
-        buildQueue(q, responses, extraSections, overrideAuto)
+        buildQueue(q, responses, extraSections, overrideAuto, paperRows)
       ),
-    [questions, responses, extraSections, overrideAuto]
+    [questions, responses, extraSections, overrideAuto, paperRows]
   );
   const queue = queuesByQuestion[questionIdx] ?? [];
   // An unanswered question must not trap the teacher in the modal-level empty state.
