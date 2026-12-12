@@ -6,6 +6,7 @@ import {
   applyDeactivationClaim,
   deactivationClaimSyncNeeded,
   deactivationClaimTarget,
+  accountInDistrict,
   holdsRevokedInDistricts,
 } from './memberDeactivationClaim';
 
@@ -258,7 +259,10 @@ export const organizationMembersSync = onDocumentWritten(
             afterData?.uid ?? beforeData?.uid,
             claimChange,
             (email) => liveOperatorMember(orgId, email),
-            (user) => holdsRevokedInDistricts(admin.firestore(), orgId, user)
+            (user) => holdsRevokedInDistricts(admin.firestore(), orgId, user),
+            orgId === OPERATOR_ORG_ID
+              ? undefined
+              : (user) => accountInDistrict(admin.firestore(), orgId, user)
           );
           logger.info('organizationMembersSync: deactivation claim', {
             orgId,

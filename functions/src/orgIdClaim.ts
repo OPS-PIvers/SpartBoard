@@ -39,7 +39,12 @@ export async function syncOrgIdClaim(
   else claims[ORG_ID_CLAIM] = orgId;
   await auth.setCustomUserClaims(uid, claims);
   // A deactivation that landed between the read and the write would be lost; put the claim back (the trigger already ends sessions).
-  if (await hasRevokedOperatorMemberDoc(db, user.email)) {
+  if (
+    (await hasRevokedOperatorMemberDoc(db, user.email)) ||
+    (orgId !== null &&
+      orgId !== OPERATOR_ORG_ID &&
+      (await hasRevokedMemberDoc(db, orgId, user.email)))
+  ) {
     const fresh = await auth.getUser(uid);
     await auth.setCustomUserClaims(uid, {
       ...(fresh.customClaims ?? {}),
@@ -54,10 +59,19 @@ export async function hasRevokedOperatorMemberDoc(
   db: Firestore,
   email: string | undefined
 ): Promise<boolean> {
+  return hasRevokedMemberDoc(db, OPERATOR_ORG_ID, email);
+}
+
+/** True when this district's member doc for the address is revoked. */
+export async function hasRevokedMemberDoc(
+  db: Firestore,
+  orgId: string,
+  email: string | undefined
+): Promise<boolean> {
   const emailLower = email?.toLowerCase() ?? '';
   if (!emailLower) return false;
   const snap = await db
-    .doc(`organizations/${OPERATOR_ORG_ID}/members/${emailLower}`)
+    .doc(`organizations/${orgId}/members/${emailLower}`)
     .get();
   return snap.exists && isRevokedMemberStatus(snap.get('status'));
 }

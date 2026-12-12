@@ -315,3 +315,66 @@ describe('org membership is pinned to the claimed district', () => {
     await assertSucceeds(deleteDoc(doc(db, 'grading_period_sets/d2-set')));
   });
 });
+
+describe('admins keep district-wide docs in their own district', () => {
+  const ORONO_DOMAIN_ADMIN = 'da@orono.k12.mn.us';
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${ORONO_DOMAIN_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: ORONO,
+        roleId: 'domain_admin',
+      });
+      await setDoc(
+        doc(db, `organizations/${ORONO}/members/${ORONO_DOMAIN_ADMIN}`),
+        member(ORONO, ORONO_DOMAIN_ADMIN, 'domain_admin')
+      );
+      await setDoc(doc(db, 'building_guided_learning/orono-high'), {
+        sets: [],
+      });
+      await setDoc(doc(db, 'building_guided_learning/d2-high'), {
+        orgId: D2,
+        sets: [],
+      });
+    });
+  });
+  const admin = () => as('da', ORONO_DOMAIN_ADMIN, claim(ORONO));
+
+  it('ZERO CHANGE: an Orono domain admin reads and edits Orono building guides', async () => {
+    await assertSucceeds(
+      getDoc(doc(admin(), 'building_guided_learning/orono-high'))
+    );
+    await assertSucceeds(
+      setDoc(doc(admin(), 'building_guided_learning/orono-high'), { sets: [1] })
+    );
+    await assertSucceeds(
+      setDoc(doc(admin(), 'building_guided_learning/new-orono'), { sets: [] })
+    );
+    await assertSucceeds(
+      deleteDoc(doc(admin(), 'building_guided_learning/orono-high'))
+    );
+  });
+
+  it('SECURITY: an Orono domain admin neither reads nor moves docs into another district', async () => {
+    await assertFails(getDoc(doc(admin(), 'building_guided_learning/d2-high')));
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning/orono-high'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning/new-d2'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning_tours/new-d2'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
+  });
+});

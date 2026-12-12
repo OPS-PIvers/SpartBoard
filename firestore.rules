@@ -259,13 +259,14 @@ service cloud.firestore {
     function docSiteAdmin(d) { return isSiteAdmin() && (myDistrictDoc(d) || globalAdmin()); }
     function globalAdmin() {
       let a = dbGet('admins', myEmail()).data;
-      return a.get('source', '') != 'organizationMembersSync' || a.get('roleId', '') == 'super_admin';
+      return a.get('source', '') != 'organizationMembersSync' || (a.get('roleId', '') == 'super_admin' && a.get('orgId', '') == 'orono');
     }
     // Staff of the doc's district: an Orono doc keeps isDistrictStaff(); another district's doc needs that district's live staff.
     function docStaff(d) {
       return d.get('orgId', 'orono') == 'orono' ? isDistrictStaff() :
         tok().get('orgId', '') == d.orgId && emailVerified() && tok().get('studentRole', false) != true &&
         tok().get('unlicensed', false) != true &&
+        tok().get('viewAs', {}).get('exp', 99999999999999) > request.time.toMillis() &&
         staffMemberOk(get(/databases/$(database)/documents/organizations/$(d.orgId)/members/$(myEmail())));
     }
     // A counter a student may only raise.
@@ -1292,10 +1293,10 @@ service cloud.firestore {
         || (isStudentRoleUser() && existing().get('audience', '') == 'students' && existing().get('surface', 'spartboard') == 'spartboard');
       allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin());
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
-      allow create: if isAdmin() || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
+      allow create: if docAdmin(incoming()) || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
-      allow update: if docAdmin(cur()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
+      allow update: if docAdmin(cur()) && (myDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
         return isTourAuthor() &&
@@ -6213,7 +6214,7 @@ service cloud.firestore {
         authorOrAdmin() &&
         shareAuthorKept());
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
-        (coll != 'building_guided_learning' || docAdmin(noDoc() ? (request.resource == null ? {} : incoming()) : existing())));
+        (coll != 'building_guided_learning' || docAdmin(cur()) && (request.resource == null || myDistrictDoc(incoming()) || globalAdmin())));
     }
   }
 }

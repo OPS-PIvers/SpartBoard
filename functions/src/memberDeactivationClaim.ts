@@ -6,6 +6,7 @@ import {
   OPERATOR_ORG_ID,
   isRevokedMemberStatus,
 } from './authz';
+import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
 
 export type DeactivationClaimChange = 'set' | 'clear';
 
@@ -55,7 +56,8 @@ export async function applyDeactivationClaim(
   uidHint: unknown,
   change: DeactivationClaimChange,
   isLiveMember: ((emailLower: string) => Promise<boolean>) | undefined,
-  holdsRevoked: (user: admin.auth.UserRecord) => Promise<boolean>
+  holdsRevoked: (user: admin.auth.UserRecord) => Promise<boolean>,
+  inDistrict?: (user: admin.auth.UserRecord) => Promise<boolean>
 ): Promise<string[]> {
   const users: admin.auth.UserRecord[] = [];
   const lookups: Array<() => Promise<admin.auth.UserRecord | null>> = [];
@@ -86,6 +88,8 @@ export async function applyDeactivationClaim(
   }
   const changed: string[] = [];
   for (const user of users) {
+    // Another district may only lock or unlock accounts that are its own, never an Orono or third-district account it invited.
+    if (inDistrict && !(await inDistrict(user))) continue;
     const claims: Record<string, unknown> = { ...(user.customClaims ?? {}) };
     const has = claims[DEACTIVATED_CLAIM] === true;
     if (change === 'set') {
@@ -104,6 +108,18 @@ export async function applyDeactivationClaim(
     }
   }
   return changed;
+}
+
+/** True when a verified account belongs to this district: its orgId claim, or its email domain is one of the district's verified domains. */
+export async function accountInDistrict(
+  db: Firestore,
+  orgId: string,
+  user: Pick<admin.auth.UserRecord, 'email' | 'emailVerified' | 'customClaims'>
+): Promise<boolean> {
+  if (user.customClaims?.orgId === orgId) return true;
+  if (user.emailVerified !== true || !user.email) return false;
+  const domain = normalizeEmailDomain(user.email);
+  return !!domain && (await resolveOrgIdForDomain(db, domain)) === orgId;
 }
 
 /** True when the account is revoked in this district, the operator district or the district its orgId claim names; 'clear' never lifts another district's lock. */
