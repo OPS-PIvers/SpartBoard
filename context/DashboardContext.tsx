@@ -241,6 +241,7 @@ import { getAdminBuildingConfig as getAdminBuildingConfigPure } from '@/utils/ad
 import { seedMaterialsConfig } from '@/utils/materialsPreferences';
 import { isBetaUser } from '@/utils/betaAccess';
 import { packageAllowsWidget } from '@/config/districtPackages';
+import { districtAllowsWidget } from '@/config/districtSettings';
 import { resolveWidgetAccess } from '@/utils/widgetAccess';
 import { AnnotationState } from './DashboardContextValue';
 import { DRAWING_DEFAULTS } from '@/components/widgets/DrawingWidget/constants';
@@ -907,6 +908,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     userRoles,
     userTier,
     districtPackage,
+    districtOffLists,
     isStudentRole,
     roleResolved,
     refreshGoogleToken,
@@ -1546,6 +1548,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
       perm: FeaturePermission | undefined
     ): boolean =>
       packageAllowsWidget(districtPackage ?? null, type) &&
+      districtAllowsWidget(districtOffLists ?? null, type) &&
       resolveWidgetAccess(type, perm, accessCtx);
 
     // Build a Map for O(1) permission look-ups when iterating over TOOLS.
@@ -1608,6 +1611,7 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     roleId,
     userTier,
     districtPackage,
+    districtOffLists,
   ]);
 
   // Empty-dock recovery: whenever the dock is empty after hydration,

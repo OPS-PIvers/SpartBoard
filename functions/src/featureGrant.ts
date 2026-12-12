@@ -4,6 +4,7 @@ import { canonicalizeBuildingIdsServer } from './buildingIds';
 import { normalizeEmailDomain, resolveOrgIdForDomain } from './classlinkShared';
 import { packageAllowsFeature, packageAllowsWidget } from './districtPackages';
 import { resolveCallerPackage, teacherCaller } from './districtScope';
+import { districtSettingAllows } from './districtSettings';
 import { missingDocAccess } from './featureMissingDoc';
 import { isExcludedFrom } from './permissionExclusion';
 import { inRollout } from './rolloutBucket';
@@ -91,6 +92,8 @@ export async function isGlobalFeatureGranted(
   const caller = teacherCaller(email, teacherUid);
   const pkg = await resolveCallerPackage(db, caller);
   if (!packageAllowsFeature(pkg, featureId)) return false;
+  if (!(await districtSettingAllows(db, caller, 'feature', featureId)))
+    return false;
   const snap = await db.collection('global_permissions').doc(featureId).get();
   const isAdmin = async (): Promise<boolean> =>
     !!email && (await isLiveAdmin(db, email));
@@ -177,6 +180,8 @@ export async function isWidgetGranted(
   const caller = teacherCaller(email, teacherUid);
   const pkg = await resolveCallerPackage(db, caller);
   if (!packageAllowsWidget(pkg, widgetType)) return false;
+  if (!(await districtSettingAllows(db, caller, 'widget', widgetType)))
+    return false;
   const [snap, isAdmin] = await Promise.all([
     db.collection('feature_permissions').doc(widgetType).get(),
     email ? isLiveAdmin(db, email) : false,

@@ -58,6 +58,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'dashboard-layout',
   'dashboard-sharing',
   'delete-attempt',
+  'district-admins',
   'district-library',
   'document-camera-pro',
   'drawing-ai',

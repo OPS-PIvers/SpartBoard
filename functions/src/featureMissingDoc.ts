@@ -124,6 +124,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'help-center-ai',
   'share-link-tracking',
   'assigned-student-search',
+  'district-admins',
 ];
 
 // Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.

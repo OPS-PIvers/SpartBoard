@@ -708,7 +708,7 @@ service cloud.firestore {
       }
       // One rule for the subcollections listed: Google's compiler expands every copy of a rule separately.
       match /{coll}/{collDocId} {
-        allow read: if coll in ['buildings', 'domains', 'roles'] && (isOrgMember(orgId) || isSuperAdmin());
+        allow read: if coll in ['buildings', 'domains', 'roles', 'district_settings'] && (isOrgMember(orgId) || isSuperAdmin());
       }
     }
 
@@ -1007,7 +1007,7 @@ service cloud.firestore {
     // Docs every signed-in user reads (district settings and rollout switches); tests/rulesDeadPaths.test.ts fails on a retired name.
     match /admin_settings/{docId} {
       allow read: if (signedIn() && docId.matches('subjects|flashcardsSpeak|flashcardsSpeakWordFixes|import_conversion|quiz_translation|paper_answer_sheets|sub_launch_as_teacher|roster_groups_integration|quiz_document_import|group_reminder_emails|claude_review_reminders|quiz_recording_notice|getting_started|board_backgrounds|student_grammarly')) ||
-                     (staffSignedIn() && docId.matches('gradebook|focus_sessions')) ||
+                     (staffSignedIn() && tok().get('orgId', 'orono') == 'orono' && docId.matches('gradebook|focus_sessions')) ||
                      (signedIn() && notAnon() && docId == 'team_type_defaults');
     }
 
@@ -1826,7 +1826,8 @@ service cloud.firestore {
     // admin-managed, read by teachers for the share modal's preset chips. Doc id
     // = canonical building id (config/buildings.ts).
     match /preset_sub_emails/{buildingId} {
-      allow read: if signedIn();
+      // Orono's own list: a token naming another district never reads it (no claim = Orono).
+      allow read: if signedIn() && tok().get('orgId', 'orono') == 'orono';
       // A site admin edits any building; a building admin only the buildings on their own Orono member doc.
       allow create, update: if psAdmin() &&
         (noDoc() ? newKeys().hasOnly(['emails', 'updatedAt', 'updatedBy'])

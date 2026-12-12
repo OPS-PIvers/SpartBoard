@@ -7,6 +7,13 @@ import {
   isStrictSuperAdminData,
 } from './authz';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
+import {
+  DISTRICT_SETTINGS_COLLECTION,
+  DISTRICT_SETTINGS_DOC,
+  DISTRICT_SETTINGS_FEATURE,
+  applyDistrictSwitch,
+  isDistrictSwitchable,
+} from './districtSettings';
 
 if (!admin.apps.length) {
   admin.initializeApp();
@@ -47,7 +54,14 @@ export type OrgAdminAction =
       deletes: string[];
     }
   | { action: 'updateMembers'; orgId: string; ids: string[]; patch: Data }
-  | { action: 'removeMembers'; orgId: string; ids: string[] };
+  | { action: 'removeMembers'; orgId: string; ids: string[] }
+  | {
+      action: 'setDistrictSwitch';
+      orgId: string;
+      kind: 'widget' | 'feature';
+      id: string;
+      on: boolean;
+    };
 
 export interface Caller {
   emailLower: string;
@@ -247,6 +261,26 @@ export function planOrgUpdate(
     return next;
   }
   return deny();
+}
+
+/** Another district's own switch for one widget or feature; Orono keeps Admin Settings > Access instead. */
+export function planDistrictSwitch(
+  t: CallerTier,
+  orgId: string,
+  existing: Data | undefined,
+  kind: 'widget' | 'feature',
+  id: string,
+  on: boolean,
+  now: string
+): Data {
+  if (orgId === OPERATOR_ORG_ID || !orgAdmin(t)) deny();
+  if (!isDistrictSwitchable(kind, id))
+    throw new OrgAdminError('invalidArgument');
+  return {
+    ...applyDistrictSwitch(existing, kind, id, on),
+    updatedAt: now,
+    updatedBy: t.emailLower,
+  };
 }
 
 export function planOrgCreate(t: CallerTier, record: Data): Data {
@@ -529,6 +563,21 @@ export function parseOrgAdminAction(input: unknown): OrgAdminAction {
         orgId: str(raw, 'orgId'),
         ids: idList(raw, 'ids'),
       };
+    case 'setDistrictSwitch': {
+      const kind = raw.kind;
+      if (
+        (kind !== 'widget' && kind !== 'feature') ||
+        typeof raw.on !== 'boolean'
+      )
+        throw new OrgAdminError('invalidArgument');
+      return {
+        action: 'setDistrictSwitch',
+        orgId: str(raw, 'orgId'),
+        kind,
+        id: str(raw, 'id'),
+        on: raw.on,
+      };
+    }
     default:
       throw new OrgAdminError('invalidArgument');
   }
@@ -632,7 +681,11 @@ function chunk<T>(items: T[], size: number): T[][] {
 export async function runOrgAdminAction(
   db: admin.firestore.Firestore,
   caller: Caller,
-  action: OrgAdminAction
+  action: OrgAdminAction,
+  districtPageOpen: (emailLower: string) => Promise<boolean> = (email) =>
+    import('./featureGrant').then((g) =>
+      g.isGlobalFeatureGranted(db, DISTRICT_SETTINGS_FEATURE, email, '')
+    )
 ): Promise<{ changed: number }> {
   // Rules: email_verified, and viewAsAdminOk() keeps a View as tab out of admin writes.
   if (!caller.emailLower || !caller.emailVerified || caller.viewAs) deny();
@@ -689,6 +742,29 @@ export async function runOrgAdminAction(
         if (!existing) throw new OrgAdminError('notFound');
         planBuildingUpdate(t, action.id, existing, action.patch);
         tx.update(db.doc(path), action.patch);
+        return { changed: 1 };
+      });
+    }
+    case 'setDistrictSwitch': {
+      // The District page is a preview: a district admin saves only once it is open to them.
+      if (!tier.superAdmin && !(await districtPageOpen(caller.emailLower)))
+        deny();
+      const path = `organizations/${action.orgId}/${DISTRICT_SETTINGS_COLLECTION}/${DISTRICT_SETTINGS_DOC}`;
+      return db.runTransaction(async (tx) => {
+        const read = txReader(db, tx);
+        const t = await authorized(read);
+        if (!(await read(`organizations/${action.orgId}`)))
+          throw new OrgAdminError('notFound');
+        const doc = planDistrictSwitch(
+          t,
+          action.orgId,
+          await read(path),
+          action.kind,
+          action.id,
+          action.on,
+          new Date().toISOString()
+        );
+        tx.set(db.doc(path), doc);
         return { changed: 1 };
       });
     }

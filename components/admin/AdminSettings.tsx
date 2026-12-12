@@ -64,6 +64,12 @@ import { ImportBlockListPanel } from './ImportBlockList/ImportBlockListPanel';
 import { DistrictLibraryPanel } from './DistrictLibrary/DistrictLibraryPanel';
 import { SupportStaffAdminPanel } from './SupportStaff/SupportStaffAdminPanel';
 import type { GlobalFeature } from '@/types';
+import {
+  DistrictFeaturesPanel,
+  DistrictWidgetsPanel,
+} from './District/DistrictSwitchesPanel';
+import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
+import { OPERATOR_ORG_ID } from '@/config/organization';
 import { EditorTabs } from '@/components/common/EditorTabs';
 
 interface AdminSettingsProps {
@@ -217,6 +223,26 @@ const TAB_GROUPS = [
     ],
   },
   {
+    id: 'district',
+    label: 'District',
+    tabs: [
+      {
+        id: 'district-widgets',
+        label: 'Widgets',
+        icon: Zap,
+        component: DistrictWidgetsPanel,
+        districtOnly: true,
+      },
+      {
+        id: 'district-features',
+        label: 'Features',
+        icon: Sparkles,
+        component: DistrictFeaturesPanel,
+        districtOnly: true,
+      },
+    ],
+  },
+  {
     id: 'tools',
     label: 'Tools',
     tabs: [
@@ -287,6 +313,8 @@ interface TabConfig {
   siteAdminOnly?: boolean;
   /** Hidden until this preview feature is on for the admin. */
   feature?: GlobalFeature;
+  /** Only on another district's own District page. */
+  districtOnly?: boolean;
 }
 
 const TABS: readonly TabConfig[] = TAB_GROUPS.flatMap<TabConfig>(
@@ -304,6 +332,7 @@ const visibleGroups = (
     label: group.label,
     tabs: (group.tabs as readonly TabConfig[]).filter(
       (tab) =>
+        !tab.districtOnly &&
         (isSuperAdmin || !tab.superAdminOnly) &&
         (isSiteAdmin || !tab.siteAdminOnly) &&
         (!tab.feature || canAccessFeature(tab.feature))
@@ -332,19 +361,35 @@ export const AdminSettings: React.FC<AdminSettingsProps> = ({
     useAuth();
   const isSuperAdmin = isSuperAdminActor(user?.email, roleId, orgId);
   const orgOnly = isOrgOnlyAdmin(isAdmin, roleId, orgId);
-  const groups = orgOnly
+  // Another district's own admins get a District page: Organization plus their widget and feature switches.
+  const districtAdmin =
+    orgOnly &&
+    roleId === 'domain_admin' &&
+    orgId !== OPERATOR_ORG_ID &&
+    canAccessFeature(DISTRICT_SETTINGS_FEATURE);
+  const groups = districtAdmin
     ? [
         {
-          id: 'organization',
-          label: 'Organization',
-          tabs: TABS.filter((t) => t.id === 'organization'),
+          id: 'district',
+          label: 'District',
+          tabs: TABS.filter(
+            (t) => t.id === 'organization' || t.districtOnly === true
+          ),
         },
       ]
-    : visibleGroups(
-        isSuperAdmin,
-        isSiteAdminActor(isAdmin, adminDoc),
-        canAccessFeature
-      );
+    : orgOnly
+      ? [
+          {
+            id: 'organization',
+            label: 'Organization',
+            tabs: TABS.filter((t) => t.id === 'organization'),
+          },
+        ]
+      : visibleGroups(
+          isSuperAdmin,
+          isSiteAdminActor(isAdmin, adminDoc),
+          canAccessFeature
+        );
   const tabs = groups.flatMap((group) => group.tabs);
   const railTabs = groups.flatMap((group) =>
     group.tabs.map((tab) => ({
