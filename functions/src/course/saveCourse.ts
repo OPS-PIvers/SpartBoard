@@ -196,7 +196,11 @@ async function requireTeacher(
     uid: caller.uid,
     email: caller.email,
     name: cleanCourseText(caller.name, COURSE_MAX_NAME_LENGTH),
-    orgId: caller.orgId ?? '',
+    // A token without the claim yet (up to an hour) falls back to the verified domain.
+    orgId:
+      caller.orgId ??
+      (await deps.resolveOrgId(db, caller.email).catch(() => null)) ??
+      '',
   };
 }
 

@@ -6254,10 +6254,10 @@ service cloud.firestore {
       allow read, write: if coll in ['feature_permissions', 'tour_anchor_batches', 'tour_anchor_queue', 'tour_authors'] && (isAdmin());
       allow update: if coll in ['shared_assignments', 'shared_video_activity_assignments'] && (signedIn() &&
         authorOrAdmin() &&
-        shareSyncGroupKept());
+        shareSyncGroupKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
       allow update: if coll in ['shared_quizzes', 'shared_rubrics'] && (signedIn() &&
         authorOrAdmin() &&
-        shareAuthorKept());
+        shareAuthorKept() && incoming().get('orgId', 'orono') == resource.data.get('orgId', 'orono'));
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
         (coll != 'building_guided_learning' || myDistrictDoc(cur()) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
     }

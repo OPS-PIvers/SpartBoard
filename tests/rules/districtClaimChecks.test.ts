@@ -495,6 +495,25 @@ describe('new shares and synced groups carry the author district', () => {
     );
   });
 
+  it('SECURITY: an author never moves a share to another district', async () => {
+    const d2 = as('author', D2_TEACHER, claim(D2));
+    await assertSucceeds(
+      setDoc(doc(d2, 'shared_quizzes/m1'), share({ orgId: D2 }))
+    );
+    await assertSucceeds(
+      setDoc(doc(d2, 'shared_quizzes/m1'), share({ orgId: D2, title: 'New' }))
+    );
+    await assertFails(setDoc(doc(d2, 'shared_quizzes/m1'), share()));
+    const orono = as('author', ORONO_TEACHER, claim(ORONO));
+    await assertSucceeds(setDoc(doc(orono, 'shared_quizzes/m2'), share()));
+    await assertSucceeds(
+      setDoc(doc(orono, 'shared_quizzes/m2'), share({ title: 'New' }))
+    );
+    await assertFails(
+      setDoc(doc(orono, 'shared_quizzes/m2'), share({ orgId: D2 }))
+    );
+  });
+
   it('a teacher in another district creates a share only stamped with their own district', async () => {
     const d2 = as('author', D2_TEACHER, claim(D2));
     await assertSucceeds(
