@@ -13,6 +13,7 @@ export const AssignLiveAlert: React.FC<{
   zIndex?: string;
 }> = ({ alert, title, onCancel, zIndex }) => {
   const editLabel = alert.editLabel ?? 'Edit';
+  const verb = editLabel.split(' ')[0];
   const one = alert.classes.length === 1;
   return (
     <Modal
@@ -52,7 +53,7 @@ export const AssignLiveAlert: React.FC<{
         {title}
       </p>
       <p className="mt-1 text-sm text-slate-600">
-        {`This ${alert.noun} is already live for ${one ? 'this class' : 'these classes'}. ${editLabel} the existing assignment or assign a new copy.`}
+        {`This ${alert.noun} is already live for ${one ? 'this class' : 'these classes'}. ${verb} the existing assignment or assign a new copy.`}
       </p>
       <ul
         aria-label="Live classes"
@@ -70,7 +71,7 @@ export const AssignLiveAlert: React.FC<{
               size="sm"
               textCase="sentence"
               onClick={() => alert.onEdit(c.assignmentId)}
-              aria-label={`${editLabel} ${c.name}`}
+              aria-label={`${editLabel} for ${c.name}`}
               {...tourFieldAttr('assign-live.edit', 'assign', `row-${i + 1}`)}
               className="shrink-0"
             >

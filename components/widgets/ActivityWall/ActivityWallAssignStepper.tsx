@@ -112,7 +112,7 @@ export const ActivityWallAssignStepper: React.FC<
     usable,
     classes,
     undefined,
-    { onEdit: onEditOpen, noun: 'wall' }
+    { onEdit: onEditOpen, noun: 'wall', editLabel: 'Edit wall' }
   );
   const noClasses = openCheck.classIds.length === 0;
 

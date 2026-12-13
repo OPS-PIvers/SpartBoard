@@ -198,7 +198,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     visibleRosters,
     classes,
     'student',
-    { onEdit: onEditOpen, noun: 'video activity' }
+    { onEdit: onEditOpen, noun: 'video activity', editLabel: 'Edit students' }
   );
 
   const bodies: Record<AssignStepId, () => AssignStepDef | null> = {

@@ -118,7 +118,7 @@ export const GuidedLearningAssignStepper: React.FC<{
     visibleRosters,
     classes,
     undefined,
-    { onEdit: onEditOpen, noun: 'activity' }
+    { onEdit: onEditOpen, noun: 'activity', editLabel: 'Edit students' }
   );
 
   const picked = staff

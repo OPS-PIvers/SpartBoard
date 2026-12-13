@@ -139,7 +139,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
     rosters.filter((r) => !r.loadError),
     classes,
     kind,
-    { onEdit: onEditOpen, noun: 'mini app' }
+    { onEdit: onEditOpen, noun: 'mini app', editLabel: 'Edit students' }
   );
 
   const pickedRosters = staff

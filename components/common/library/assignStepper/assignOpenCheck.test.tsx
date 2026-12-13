@@ -53,7 +53,9 @@ const Harness = ({
     ROSTERS,
     classes,
     undefined,
-    onEdit ? { onEdit, noun: 'quiz' } : undefined
+    onEdit
+      ? { onEdit, noun: 'quiz', editLabel: 'Edit students and settings' }
+      : undefined
   );
   return (
     <AssignStepper
@@ -214,9 +216,17 @@ describe('Already-live alert (assign-live-choice)', () => {
       )
     ).toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Period 3' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Edit students and settings for Period 3',
+      })
+    );
     expect(onEdit).toHaveBeenCalledWith('a3');
-    fireEvent.click(screen.getByRole('button', { name: 'Edit Period 2' }));
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Edit students and settings for Period 2',
+      })
+    );
     expect(onEdit).toHaveBeenLastCalledWith('a1');
   });
 

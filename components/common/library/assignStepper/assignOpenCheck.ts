@@ -95,7 +95,7 @@ export function useAssignOpenCheck(
   const onEdit = edit?.onEdit ?? libraryPage?.openAssignment;
   const live =
     edit && onEdit && auth?.canAccessFeature('assign-live-choice') === true
-      ? { ...edit, onEdit }
+      ? { ...edit, onEdit, ...(edit.onEdit ? {} : { editLabel: 'Open' }) }
       : undefined;
   const pickedClassIds = picked.classIds;
   // Picked students go to a new assignment; joining adds whole classes only.

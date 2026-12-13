@@ -348,7 +348,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     rosters.filter((r) => !r.loadError),
     classes,
     kind === 'work' ? 'check' : 'study',
-    { onEdit: onEditOpen, noun: 'set' }
+    { onEdit: onEditOpen, noun: 'set', editLabel: 'Edit students and settings' }
   );
   const pickedRosters = useMemo(
     () =>

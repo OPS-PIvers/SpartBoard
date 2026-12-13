@@ -327,7 +327,11 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
     usable,
     classes,
     undefined,
-    { onEdit: onEditOpen, noun: 'quiz' }
+    {
+      onEdit: onEditOpen,
+      noun: 'quiz',
+      editLabel: 'Edit students and settings',
+    }
   );
   const pickedOpen = openCheck.pickedOpen;
 
