@@ -6312,7 +6312,7 @@ service cloud.firestore {
         shareAuthorKept() && orgKept(resource.data));
         // shorthands: on
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
-        (coll != 'building_guided_learning' || myDistrictDoc(cur()) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
+        (coll != 'building_guided_learning' || (noDoc() || myDistrictDoc(existing())) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
     }
   }
 }
