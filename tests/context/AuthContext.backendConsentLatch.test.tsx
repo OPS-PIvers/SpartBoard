@@ -226,6 +226,12 @@ describe('AuthContext — backend needs-consent latch', () => {
     sessionStorage.setItem(PROBED_KEY, 'test-uid:present');
 
     await advance(6 * MINUTE);
+    // The token lands after a chained async refresh; wait for it instead of assuming the advance flushed it.
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(getCtx().googleAccessToken).toBe('gis-token')
+      );
+    });
 
     expect(getCtx().googleAccessToken).toBe('gis-token');
     expect(backend).toHaveBeenCalledTimes(1);
@@ -396,6 +402,12 @@ describe('AuthContext — backend needs-consent latch', () => {
     gisSucceeds = true;
 
     await advance(6 * MINUTE);
+    // The token lands after a chained async refresh; wait for it instead of assuming the advance flushed it.
+    await act(async () => {
+      await vi.waitFor(() =>
+        expect(getCtx().googleAccessToken).toBe('gis-token')
+      );
+    });
 
     expect(getCtx().googleAccessToken).toBe('gis-token');
     expect(backend).toHaveBeenCalledTimes(2);
