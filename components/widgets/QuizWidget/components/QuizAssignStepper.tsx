@@ -571,6 +571,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           : undefined
       }
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       onSubmit={() =>
         openCheck.joinTarget && onAddToOpen
           ? onAddToOpen(openCheck.joinTarget.id, openCheck.classIds)

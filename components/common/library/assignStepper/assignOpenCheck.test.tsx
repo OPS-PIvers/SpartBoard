@@ -62,6 +62,7 @@ const Harness = ({
       title="Quiz A"
       submitLabel="Assign"
       joining={check.joining}
+      liveAlert={check.liveAlert}
       disabled={check.pickedOpen}
       onSubmit={() =>
         check.joinTarget
@@ -191,7 +192,7 @@ const LIVE_TWO: OpenAssignmentInput[] = [
   },
 ];
 
-describe('Assign live-class choice (assign-live-choice)', () => {
+describe('Already-live alert (assign-live-choice)', () => {
   it('keeps the old notice with the flag off', () => {
     render(<Harness onEdit={vi.fn()} />, { wrapper: withFlag(false) });
     expect(
@@ -199,10 +200,10 @@ describe('Assign live-class choice (assign-live-choice)', () => {
         'Already assigned to Period 2. Edit or close it in Assigned.'
       )
     ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /^Edit/ })).toBeNull();
+    expect(screen.queryByText('Already live')).toBeNull();
   });
 
-  it('lists each live class with Edit for its own assignment', () => {
+  it('shows the alert first, with Edit for each live class', () => {
     const onEdit = vi.fn();
     render(<Harness open={LIVE_TWO} onEdit={onEdit} />, {
       wrapper: withFlag(true),
@@ -212,14 +213,14 @@ describe('Assign live-class choice (assign-live-choice)', () => {
         'This quiz is already live for these classes. Edit the existing assignment or assign a new copy.'
       )
     ).toBeInTheDocument();
-    expect(screen.getAllByText('Live')).toHaveLength(2);
+    expect(screen.queryByRole('checkbox')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Edit Period 3' }));
     expect(onEdit).toHaveBeenCalledWith('a3');
     fireEvent.click(screen.getByRole('button', { name: 'Edit Period 2' }));
     expect(onEdit).toHaveBeenLastCalledWith('a1');
   });
 
-  it('assigns a new copy only to the live class the teacher marks', () => {
+  it('Assign a new copy opens Assign with live classes free to pick', () => {
     const onSubmit = vi.fn();
     const onAdd = vi.fn();
     render(
@@ -232,38 +233,13 @@ describe('Assign live-class choice (assign-live-choice)', () => {
       />,
       { wrapper: withFlag(true) }
     );
-    const copies = screen.getAllByRole('button', { name: /New copy/ });
-    fireEvent.click(copies[0]);
-    expect(copies[0]).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      screen.getByText('A new copy will be assigned.')
-    ).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: /Period 2/ })).toBeChecked();
-    // A new copy is a new assignment, so the join choice goes away.
+    fireEvent.click(screen.getByRole('button', { name: 'Assign a new copy' }));
+    const p2 = screen.getByRole('checkbox', { name: /Period 2/ });
+    expect(p2).toBeEnabled();
+    fireEvent.click(p2);
     expect(screen.queryByRole('radio')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Assign$/ }));
     expect(onSubmit).toHaveBeenCalledWith(['r1', 'r2']);
     expect(onAdd).not.toHaveBeenCalled();
-  });
-
-  it('still blocks a live class picked without New copy', () => {
-    render(<Harness initial={['r2']} onEdit={vi.fn()} />, {
-      wrapper: withFlag(true),
-    });
-    expect(screen.getByRole('button', { name: /^Assign$/ })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: /New copy/ }));
-    expect(screen.getByRole('checkbox', { name: /Period 2/ })).toBeChecked();
-    expect(screen.getByRole('button', { name: /^Assign$/ })).toBeEnabled();
-  });
-
-  it('takes a new copy back with a second tap', () => {
-    render(<Harness open={LIVE_TWO} onEdit={vi.fn()} />, {
-      wrapper: withFlag(true),
-    });
-    const copy = screen.getAllByRole('button', { name: /New copy/ })[1];
-    fireEvent.click(copy);
-    fireEvent.click(copy);
-    expect(copy).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('checkbox', { name: /Period 3/ })).toBeDisabled();
   });
 });

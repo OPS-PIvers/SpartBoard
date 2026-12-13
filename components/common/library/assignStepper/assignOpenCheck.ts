@@ -16,14 +16,6 @@ export interface AssignOpenElsewhere {
   ids: ReadonlySet<string>;
   /** Names of those classes, in list order. */
   names: readonly string[];
-  /** Live-class choice: each open class gets Edit and a New copy toggle. */
-  live?: AssignLiveEdit & {
-    onEdit: (assignmentId: string) => void;
-    assignmentByClass: ReadonlyMap<string, string>;
-    /** Open classes the teacher marked New copy. */
-    copyIds: ReadonlySet<string>;
-    setCopy: (classId: string, on: boolean) => void;
-  };
   /** Offered once a new class is picked: add it to the open assignment instead. */
   join?: {
     targetNames: readonly string[];
@@ -32,7 +24,7 @@ export interface AssignOpenElsewhere {
   };
 }
 
-/** Opens one live assignment's own edit surface, for the live-class choice. */
+/** Opens one live assignment's own edit surface, from the already-live alert. */
 export interface AssignLiveEdit {
   /** Omitted on the Library page, which opens the assignment's page instead. */
   onEdit?: (assignmentId: string) => void;
@@ -49,7 +41,18 @@ export const listNames = (names: readonly string[]): string =>
       ? `${names[0]} and ${names[1]}`
       : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 
+/** The already-live alert shown before Assign: Edit per live class, or a new copy. */
+export interface AssignLiveAlertValue {
+  noun: string;
+  editLabel?: string;
+  classes: readonly { id: string; name: string; assignmentId: string }[];
+  onEdit: (assignmentId: string) => void;
+  onNewCopy: () => void;
+}
+
 export interface AssignOpenCheck {
+  /** Shown in place of the Assign dialog until the teacher picks Edit or a new copy. */
+  liveAlert?: AssignLiveAlertValue;
   /** For the class list: locks open classes and shows the notice. */
   checklist: AssignOpenElsewhere | undefined;
   /** The picks go to the open assignment instead of a new one. */
@@ -84,7 +87,7 @@ export function useAssignOpenCheck(
   },
   /** The work kind or pacing being assigned; copies of another kind don't count. */
   kind?: string,
-  /** Turns locked classes into Edit or New copy rows when the flag is on. */
+  /** With the flag on, an alert asks to edit the live assignment or assign a new copy. */
   edit?: AssignLiveEdit
 ): AssignOpenCheck {
   const auth = useContext(AuthContext);
@@ -100,25 +103,17 @@ export function useAssignOpenCheck(
     (list) => (list?.length ?? 0) > 0
   );
   const [choice, setChoice] = useState<AssignOpenChoice>('join');
-  const [copyIds, setCopyIds] = useState<ReadonlySet<string>>(new Set());
-  const setCopy = (classId: string, on: boolean) =>
-    setCopyIds((prev) => {
-      const next = new Set(prev);
-      if (on) next.add(classId);
-      else next.delete(classId);
-      return next;
-    });
+  const [newCopy, setNewCopy] = useState(false);
   // The dialog mounts per Assign, so the time it opened is the check's time.
   const [openedAt] = useState(() => Date.now());
-  const open = assignments
+  const found = assignments
     ? findOpenAssignmentClasses(assignments, rosters, openedAt, kind)
     : null;
-  // Only an open class marked New copy goes to the new assignment.
-  const copying = (id: string) => !!live && copyIds.has(id);
+  // After "Assign a new copy", live classes can be picked like any other.
+  const open = live && newCopy ? null : found;
   const classIds = open
-    ? pickedClassIds.filter((id) => !open.ids.has(id) || copying(id))
+    ? pickedClassIds.filter((id) => !open.ids.has(id))
     : [...pickedClassIds];
-  const anyCopy = classIds.some((id) => open?.ids.has(id));
   const pickedOpen = classIds.length !== pickedClassIds.length;
   if (!open || open.ids.size === 0)
     return {
@@ -128,29 +123,34 @@ export function useAssignOpenCheck(
       classIds,
       pickedOpen,
     };
-  // A new copy, or a pick the open copy already targets, rules out joining.
+  // A pick the open copy already targets (closed there) would change nothing by joining.
   const target =
     wholeClasses &&
-    !anyCopy &&
     open.joinTarget &&
     !classIds.some((id) => open.joinTarget?.rosterIds.includes(id))
       ? open.joinTarget
       : null;
   const joining = !!target && classIds.length > 0 && choice === 'join';
+  const liveAlert: AssignLiveAlertValue | undefined = live
+    ? {
+        noun: live.noun,
+        ...(live.editLabel ? { editLabel: live.editLabel } : {}),
+        classes: rosters
+          .filter((r) => open.assignmentByClass.has(r.id))
+          .map((r) => ({
+            id: r.id,
+            name: r.name,
+            assignmentId: open.assignmentByClass.get(r.id) ?? '',
+          })),
+        onEdit: live.onEdit,
+        onNewCopy: () => setNewCopy(true),
+      }
+    : undefined;
   return {
+    ...(liveAlert ? { liveAlert } : {}),
     checklist: {
       ids: open.ids,
       names: open.names,
-      ...(live
-        ? {
-            live: {
-              ...live,
-              assignmentByClass: open.assignmentByClass,
-              copyIds,
-              setCopy,
-            },
-          }
-        : {}),
       ...(target
         ? {
             join: {

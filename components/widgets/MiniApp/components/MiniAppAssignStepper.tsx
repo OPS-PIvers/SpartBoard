@@ -274,6 +274,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
       submitLabel="Assign"
       submitting={submitting}
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       disabled={
         openCheck.pickedOpen ||
         (!openCheck.joining && (nameMissing || backwards))

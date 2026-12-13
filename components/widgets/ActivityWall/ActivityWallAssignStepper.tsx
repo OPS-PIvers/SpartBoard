@@ -190,6 +190,7 @@ export const ActivityWallAssignStepper: React.FC<
       steps={steps}
       submitLabel="Assign"
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       disabled={openCheck.pickedOpen || noClasses}
       disabledReason={
         openCheck.pickedOpen

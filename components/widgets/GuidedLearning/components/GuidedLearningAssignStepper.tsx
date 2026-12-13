@@ -237,6 +237,7 @@ export const GuidedLearningAssignStepper: React.FC<{
       steps={steps}
       submitLabel="Assign"
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       onSubmit={() =>
         openCheck.joinTarget && onAddToOpen
           ? onAddToOpen(openCheck.joinTarget.id, openCheck.classIds)

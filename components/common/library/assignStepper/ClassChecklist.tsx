@@ -161,9 +161,7 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
           {unavailable
             ? 'Unavailable'
             : isOpen(r.id)
-              ? open?.live
-                ? 'Live'
-                : 'Assigned'
+              ? 'Assigned'
               : inCourse
                 ? studentCountLabel(r.studentCount)
                 : r.studentCount}
@@ -293,12 +291,6 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
       <AssignOpenNotice
         open={open}
         pickedNew={value.classIds.some((id) => !open.ids.has(id))}
-        liveClasses={rosters.filter((r) => open.ids.has(r.id))}
-        pickedIds={value.classIds}
-        onPick={(id, on) => {
-          if (value.classIds.includes(id) !== on) toggle(id);
-        }}
-        disabled={disabled}
       />
     </div>
   );

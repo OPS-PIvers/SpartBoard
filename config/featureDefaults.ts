@@ -2098,7 +2098,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     label: 'Assign: edit a live assignment',
     icon: CopyPlus,
     description:
-      'When an item is already live for a class, Assign offers to edit that assignment or assign a new copy.',
+      'When an item is already live for a class, an alert before Assign offers to edit that assignment or assign a new copy.',
     previewWidgets: [
       'quiz',
       'video-activity',

@@ -256,6 +256,7 @@ export const WritingAssignStepper: React.FC<WritingAssignStepperProps> = ({
     <AssignStepper
       isOpen={isOpen}
       onClose={onClose}
+      liveAlert={openCheck.liveAlert}
       title={title}
       steps={steps}
       submitLabel="Assign"

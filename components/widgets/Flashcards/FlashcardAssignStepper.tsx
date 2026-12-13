@@ -707,6 +707,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
       steps={steps}
       submitLabel="Assign"
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       onSubmit={() =>
         openCheck.joinTarget && onAddToOpen
           ? onAddToOpen(openCheck.joinTarget.id, openCheck.classIds)
