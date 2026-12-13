@@ -222,5 +222,19 @@ export async function addToOpenAssignment<
   return true;
 }
 
+/** Assign's live-class Edit: closes Assign, then opens the kind's own edit surface for that assignment. */
+export const editOpenFor =
+  <A extends { id: string }>(
+    assignments: readonly A[],
+    open: ((assignment: A) => void) | undefined,
+    closeAssign: () => void
+  ) =>
+  (id: string): void => {
+    const target = assignments.find((a) => a.id === id);
+    if (!target || !open) return;
+    closeAssign();
+    open(target);
+  };
+
 const ADDED = 'Added to the assignment.';
 const ADD_FAILED = "Couldn't add the classes.";
