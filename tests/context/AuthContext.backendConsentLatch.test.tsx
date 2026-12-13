@@ -225,15 +225,11 @@ describe('AuthContext — backend needs-consent latch', () => {
     gisSucceeds = true;
     sessionStorage.setItem(PROBED_KEY, 'test-uid:present');
 
+    const gisCallsBefore = requestAccessToken.mock.calls.length;
     await advance(6 * MINUTE);
-    // The token lands after a chained async refresh; wait for it instead of assuming the advance flushed it.
-    await act(async () => {
-      await vi.waitFor(() =>
-        expect(getCtx().googleAccessToken).toBe('gis-token')
-      );
-    });
+    const gisCalls = `GIS calls ${gisCallsBefore} -> ${requestAccessToken.mock.calls.length}, backend calls ${backend.mock.calls.length}`;
 
-    expect(getCtx().googleAccessToken).toBe('gis-token');
+    expect(getCtx().googleAccessToken, gisCalls).toBe('gis-token');
     expect(backend).toHaveBeenCalledTimes(1);
   });
 
@@ -401,15 +397,11 @@ describe('AuthContext — backend needs-consent latch', () => {
     await mountLatched();
     gisSucceeds = true;
 
+    const gisCallsBefore = requestAccessToken.mock.calls.length;
     await advance(6 * MINUTE);
-    // The token lands after a chained async refresh; wait for it instead of assuming the advance flushed it.
-    await act(async () => {
-      await vi.waitFor(() =>
-        expect(getCtx().googleAccessToken).toBe('gis-token')
-      );
-    });
+    const gisCalls = `GIS calls ${gisCallsBefore} -> ${requestAccessToken.mock.calls.length}, backend calls ${backend.mock.calls.length}`;
 
-    expect(getCtx().googleAccessToken).toBe('gis-token');
+    expect(getCtx().googleAccessToken, gisCalls).toBe('gis-token');
     expect(backend).toHaveBeenCalledTimes(2);
     expect(getCtx().offlineGrantMissing).toBe(true);
   });
