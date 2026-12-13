@@ -408,6 +408,24 @@ const ROSTERS: ClassRoster[] = [3, 4, 5].map((n) => ({
   bellPeriod: { buildingId: 'dev', periodId: String(n) },
 }));
 
+// ?live=1: the first quiz and video are live for classes (3) and (5), for Assign's live-class choice.
+const LIVE_ON = new URLSearchParams(window.location.search).get('live') === '1';
+const liveCopies = <A extends { id: string; status: string }>(
+  base: A,
+  extra: Partial<A>
+): A[] =>
+  ['roster-3', 'roster-5'].map((rosterId, i) => ({
+    ...base,
+    ...extra,
+    id: `${base.id}-live-${i}`,
+    status: 'active',
+    rosterIds: [rosterId],
+    periodNames: [ROSTERS.find((r) => r.id === rosterId)?.name ?? ''],
+    periodAccess: undefined,
+    createdAt: NOW + i,
+  }));
+const asyncTrue = (): Promise<boolean> => Promise.resolve(true);
+
 const BELLS: Record<string, [number, number]> = {
   '3': [9 * 60 + 5, 9 * 60 + 52],
   '4': [10 * 60, 10 * 60 + 47],
@@ -583,6 +601,7 @@ export const QuizView: React.FC<{
                 })
               )
             : []),
+          ...(LIVE_ON ? liveCopies(QUIZ_ASSIGNMENTS[0], {}) : []),
           ...QUIZ_ASSIGNMENTS.map((a, i): QuizAssignment =>
             i === 1
               ? {
@@ -621,6 +640,7 @@ export const QuizView: React.FC<{
         onArchiveDelete={asyncNoop}
         onImportPaperResponses={noop}
         onReprintPaperSheets={noop}
+        {...(LIVE_ON ? { onAddClassesToAssignment: asyncTrue } : {})}
         {...(assigned
           ? {
               quizzes: [...quizzes, ...ASSIGNED_QUIZZES],
@@ -751,8 +771,13 @@ const VideoActivityManagerView: React.FC<{
     onAssign={() => Promise.resolve('')}
     rosters={ROSTERS}
     periodAccess={PERIOD_ACCESS}
-    assignments={VA_ASSIGNMENTS}
+    assignments={
+      LIVE_ON
+        ? [...liveCopies(VA_ASSIGNMENTS[0], {}), ...VA_ASSIGNMENTS]
+        : VA_ASSIGNMENTS
+    }
     assignmentsLoading={false}
+    {...(LIVE_ON ? { onAddClassesToAssignment: asyncTrue } : {})}
   />
 );
 

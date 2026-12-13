@@ -8,6 +8,8 @@ import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { AssignStep } from './AssignStep';
 import type { AssignStepDef } from './assignSteps';
+import { AssignLiveAlert } from './AssignLiveAlert';
+import type { AssignLiveAlertValue } from './assignOpenCheck';
 
 export interface AssignStepperProps {
   isOpen: boolean;
@@ -50,6 +52,8 @@ export interface AssignStepperProps {
   aside?: React.ReactNode;
   /** The picked classes join an open assignment: later steps grey out and submit says so. */
   joining?: boolean;
+  /** The item is already live: this alert shows first, in place of the dialog. */
+  liveAlert?: AssignLiveAlertValue;
 }
 
 export const ADD_TO_ASSIGNMENT = 'Add to assignment';
@@ -80,6 +84,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   stickyFooter = false,
   aside,
   joining = false,
+  liveAlert,
 }) => {
   const titleId = useId();
   const steps = joining
@@ -152,6 +157,16 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
   }, [blocked, viewAsGuard, outward, submitLabel, onSubmit]);
 
   const close = submitting ? () => undefined : onClose;
+
+  if (liveAlert && !inline && isOpen && !submitting)
+    return (
+      <AssignLiveAlert
+        alert={liveAlert}
+        title={title}
+        onCancel={onClose}
+        {...(zIndex ? { zIndex } : {})}
+      />
+    );
 
   if (overlayView) {
     return (

@@ -181,6 +181,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'absent-blocks-assignment': 'expanded',
   'delete-attempt': 'expanded',
   'merge-assignments': 'expanded',
+  'assign-live-choice': 'expanded',
   'student-pause': 'expanded',
   'student-live-tours': 'expanded',
   // Grading, recordings, scans, PLCs and the Chrome extension.

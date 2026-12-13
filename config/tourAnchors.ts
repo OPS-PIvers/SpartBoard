@@ -1764,6 +1764,23 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assign-classes',
   },
+  'assign-live.edit': {
+    label: 'Edit button on a live class in the Already live alert',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first live class',
+    panel: true,
+    rows: true,
+    rowList: 'assign-live-classes',
+  },
+  'assign-live.new-copy': {
+    label: 'Assign a new copy button in the Already live alert',
+    panel: true,
+  },
+  'assign-live.cancel': {
+    label: 'Cancel button in the Already live alert',
+    panel: true,
+  },
   'assign-classes.add-to-open': {
     label: 'Add to the open assignment choice in the Assign dialog',
     panel: true,

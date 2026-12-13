@@ -140,6 +140,7 @@ export interface FlashcardAssignStepperProps {
   plcs?: readonly Plc[];
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
 }
 
 /** What a Check submits beyond the input: the PLC to share results with, if any. */
@@ -180,6 +181,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
   plcs = [],
   openAssignments,
   onAddToOpen,
+  onEditOpen,
 }) => {
   const { t } = useTranslation();
   const auth = useContext(AuthContext);
@@ -345,7 +347,8 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
     staff || !onAddToOpen ? null : openAssignments,
     rosters.filter((r) => !r.loadError),
     classes,
-    kind === 'work' ? 'check' : 'study'
+    kind === 'work' ? 'check' : 'study',
+    { onEdit: onEditOpen, noun: 'set', editLabel: 'Edit students and settings' }
   );
   const pickedRosters = useMemo(
     () =>
@@ -704,6 +707,7 @@ export const FlashcardAssignStepper: React.FC<FlashcardAssignStepperProps> = ({
       steps={steps}
       submitLabel="Assign"
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       onSubmit={() =>
         openCheck.joinTarget && onAddToOpen
           ? onAddToOpen(openCheck.joinTarget.id, openCheck.classIds)

@@ -163,6 +163,7 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
     uid,
     assignments,
     saveActivity: assignOn && onSave ? onSave : null,
+    onEdit,
   });
   const { openAssign } = assignFlow;
 

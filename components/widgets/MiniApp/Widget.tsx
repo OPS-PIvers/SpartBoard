@@ -189,6 +189,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
 
   const assign = useMiniAppAssignFlow({
     archive,
+    onEditAssignment: setEditingClasses,
     sessionTeacher,
     whenReviewed: claudeReview.whenReviewed,
     // Prefer unified roster memory; fall back to the legacy ClassLink-sourcedId map.
@@ -600,6 +601,25 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     onPage: monitoring != null,
   });
 
+  const editClassesModal = editingClasses && (
+    <AssignmentClassesModal
+      rosters={rosters}
+      assignment={editingClasses}
+      onClose={() => setEditingClasses(null)}
+      onSave={async (edit) => {
+        try {
+          await setAssignmentClasses(editingClasses.id, edit);
+        } catch (err) {
+          logError('MiniAppWidget.editClasses', err, {
+            assignmentId: editingClasses.id,
+          });
+          addToast("Couldn't save classes.", 'error');
+          throw err;
+        }
+      }}
+    />
+  );
+
   // --- RENDER: RUNNING MODE ---
   if (activeApp) {
     return (
@@ -972,6 +992,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               </div>
             )}
             {!isStudentView && assign.dialog}
+            {editClassesModal}
             {/* Save-as-Widget modal — conditional render so each open is a
                 fresh mount with state derived from `activeApp.title`. */}
             {!isStudentView && activeApp && showSaveAsWidget && (
@@ -1193,24 +1214,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 }}
               />
             )}
-            {editingClasses && (
-              <AssignmentClassesModal
-                rosters={rosters}
-                assignment={editingClasses}
-                onClose={() => setEditingClasses(null)}
-                onSave={async (edit) => {
-                  try {
-                    await setAssignmentClasses(editingClasses.id, edit);
-                  } catch (err) {
-                    logError('MiniAppWidget.editClasses', err, {
-                      assignmentId: editingClasses.id,
-                    });
-                    addToast("Couldn't save classes.", 'error');
-                    throw err;
-                  }
-                }}
-              />
-            )}
+            {editClassesModal}
           </div>
         }
       />
