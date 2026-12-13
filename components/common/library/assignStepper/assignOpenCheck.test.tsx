@@ -242,4 +242,12 @@ describe('Already-live alert (assign-live-choice)', () => {
     expect(onSubmit).toHaveBeenCalledWith(['r1', 'r2']);
     expect(onAdd).not.toHaveBeenCalled();
   });
+
+  it('an assignment made after Assign opened never raises the alert', () => {
+    const later = [{ ...OPEN[0], createdAt: Date.now() + 60_000 }];
+    render(<Harness open={later} onEdit={vi.fn()} />, {
+      wrapper: withFlag(true),
+    });
+    expect(screen.queryByText('Already live')).toBeNull();
+  });
 });

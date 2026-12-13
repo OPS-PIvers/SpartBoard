@@ -158,7 +158,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
 
   const close = submitting ? () => undefined : onClose;
 
-  if (liveAlert && !inline && isOpen)
+  if (liveAlert && !inline && isOpen && !submitting)
     return (
       <AssignLiveAlert
         alert={liveAlert}

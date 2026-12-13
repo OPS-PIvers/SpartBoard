@@ -131,21 +131,28 @@ export function useAssignOpenCheck(
       ? open.joinTarget
       : null;
   const joining = !!target && classIds.length > 0 && choice === 'join';
-  const liveAlert: AssignLiveAlertValue | undefined = live
-    ? {
-        noun: live.noun,
-        ...(live.editLabel ? { editLabel: live.editLabel } : {}),
-        classes: rosters
-          .filter((r) => open.assignmentByClass.has(r.id))
-          .map((r) => ({
-            id: r.id,
-            name: r.name,
-            assignmentId: open.assignmentByClass.get(r.id) ?? '',
-          })),
-        onEdit: live.onEdit,
-        onNewCopy: () => setNewCopy(true),
-      }
-    : undefined;
+  // Assignments made after Assign opened (its own submit) never raise the alert.
+  const liveClasses = live
+    ? rosters.flatMap((r) => {
+        const assignmentId = open.assignmentByClass.get(r.id);
+        const before = assignments?.some(
+          (a) => a.id === assignmentId && a.createdAt <= openedAt
+        );
+        return assignmentId && before
+          ? [{ id: r.id, name: r.name, assignmentId }]
+          : [];
+      })
+    : [];
+  const liveAlert: AssignLiveAlertValue | undefined =
+    live && liveClasses.length > 0
+      ? {
+          noun: live.noun,
+          ...(live.editLabel ? { editLabel: live.editLabel } : {}),
+          classes: liveClasses,
+          onEdit: live.onEdit,
+          onNewCopy: () => setNewCopy(true),
+        }
+      : undefined;
   return {
     ...(liveAlert ? { liveAlert } : {}),
     checklist: {
