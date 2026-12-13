@@ -6,16 +6,21 @@ import { dropDeletedRoster } from './saveCourse';
 import { safeErr } from '../safeLog';
 
 export const courseRosterDeleted = onDocumentDeleted(
-  { document: 'users/{uid}/rosters/{rosterId}', maxInstances: 10 },
+  { document: 'users/{uid}/rosters/{rosterId}', maxInstances: 10, retry: true },
   async (event) => {
     const { uid, rosterId } = event.params;
-    // The rewritten copies keep the teacher's district; a failed lookup leaves them untouched rather than unstamped.
+    // A gone account has no district; any other lookup error throws so the retry still removes the copies.
     let orgId: unknown;
     try {
       orgId = (await admin.auth().getUser(uid)).customClaims?.orgId;
     } catch (err) {
-      console.error('[courseRosterDeleted] user lookup failed:', safeErr(err));
-      return;
+      if ((err as { code?: string }).code !== 'auth/user-not-found') {
+        console.error(
+          '[courseRosterDeleted] user lookup failed:',
+          safeErr(err)
+        );
+        throw err;
+      }
     }
     await dropDeletedRoster(
       admin.firestore(),
