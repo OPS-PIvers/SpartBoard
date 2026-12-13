@@ -1,6 +1,7 @@
 // Registry of every global feature: runtime defaults plus its admin row (docs/plans/shipped/ADMIN_ACCESS_PAGES.md D5).
 import type React from 'react';
 import {
+  CopyPlus,
   CircleDot,
   UserSearch,
   Clock,
@@ -2087,6 +2088,26 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       "Teachers delete one of a student's attempts from the monitor. Deleting the latest attempt brings back the one before it.",
     previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'assign-live-choice': {
+    label: 'Assign: edit a live assignment',
+    icon: CopyPlus,
+    description:
+      'When an item is already live for a class, an alert before Assign offers to edit that assignment or assign a new copy.',
+    previewWidgets: [
+      'quiz',
+      'video-activity',
+      'guided-learning',
+      'miniApp',
+      'flashcards',
+      'activity-wall',
+      'writing',
+    ],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

@@ -269,7 +269,7 @@ describe('extractStimulusReadAloudText', () => {
       text: 'Scanned words.\n\nMore words.',
       source: 'ocr',
     });
-    expect(deps.chargeOcr).toHaveBeenCalledWith('t1', 't@school.org');
+    expect(deps.chargeOcr).toHaveBeenCalledWith('t1', 't@school.org', {});
     expect(deps.pdfFirstPages).toHaveBeenCalledWith(PDF, 4);
     expect(deps.ocr).toHaveBeenCalledWith(
       Buffer.concat([PDF, Buffer.from('-sliced')]),
@@ -366,7 +366,7 @@ describe('extractStimulusReadAloudText', () => {
       { ...teacher, email: 'admin@school.org', emailVerified: false },
       deps
     );
-    expect(deps.chargeOcr).toHaveBeenCalledWith('t1', null);
+    expect(deps.chargeOcr).toHaveBeenCalledWith('t1', null, {});
   });
 
   it('propagates an exhausted OCR quota before calling Gemini', async () => {

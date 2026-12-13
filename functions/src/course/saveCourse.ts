@@ -657,6 +657,9 @@ export async function dropDeletedRoster(
   orgId = ''
 ): Promise<void> {
   await db.runTransaction(async (tx) => {
+    // A late or retried event must not undo a class recreated with the same id.
+    if ((await tx.get(db.doc(`users/${uid}/rosters/${rosterId}`))).exists)
+      return;
     const courses = await loadCourses(tx, db, uid);
     const out = takeRostersOut(
       uid,

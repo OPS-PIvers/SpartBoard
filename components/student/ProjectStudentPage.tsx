@@ -1,5 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
+import { districtOf } from '@/utils/sessionDistrict';
 import {
   AlertCircle,
   CheckCircle2,
@@ -70,7 +71,8 @@ export const ProjectStudentPage: React.FC = () => {
     runId,
     myGroup?.id,
     pseudonymUid ?? undefined,
-    'student'
+    'student',
+    districtOf(run).orgId
   );
 
   const [notice, setNotice] = useState<string | null>(null);

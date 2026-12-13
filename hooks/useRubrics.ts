@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   collection,
   doc,
@@ -126,6 +127,7 @@ export const useRubrics = (userId: string | undefined): UseRubricsResult => {
         ...rubric,
         originalAuthor: userId,
         sharedAt: Date.now(),
+        ...(await sessionDistrictStamp()),
       });
       return shareRef.id;
     },

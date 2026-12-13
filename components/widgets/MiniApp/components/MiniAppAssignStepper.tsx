@@ -72,6 +72,7 @@ export interface MiniAppAssignStepperProps {
   resultsDefault?: MiniAppResultsChoice;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
   /** False when the app's code has no way to send results: only Study resource can be picked. */
   canSubmit?: boolean;
 }
@@ -93,6 +94,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
   resultsDefault,
   openAssignments,
   onAddToOpen,
+  onEditOpen,
   canSubmit = true,
 }) => {
   const { t } = useTranslation();
@@ -136,7 +138,8 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
     staff || !onAddToOpen ? null : openAssignments,
     rosters.filter((r) => !r.loadError),
     classes,
-    kind
+    kind,
+    { onEdit: onEditOpen, noun: 'mini app', editLabel: 'Edit students' }
   );
 
   const pickedRosters = staff
@@ -271,6 +274,7 @@ export const MiniAppAssignStepper: React.FC<MiniAppAssignStepperProps> = ({
       submitLabel="Assign"
       submitting={submitting}
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       disabled={
         openCheck.pickedOpen ||
         (!openCheck.joining && (nameMissing || backwards))

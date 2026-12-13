@@ -1,6 +1,9 @@
 // Admin side of the District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29): list, upload, target, publish, delete.
 import { useEffect, useState } from 'react';
-import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import {
+  sessionDistrictStamp,
+  uploadDistrictMetadata,
+} from '@/utils/sessionDistrict';
 import {
   collection,
   deleteField,
@@ -140,7 +143,10 @@ async function uploadPictures(
   for (const path of paths) {
     const blob = await pkg.picture(path);
     const target = ref(storage, pictureStoragePath(itemId, folder, path));
-    const snap = await uploadBytes(target, blob, { contentType: blob.type });
+    const snap = await uploadBytes(target, blob, {
+      contentType: blob.type,
+      ...(await uploadDistrictMetadata()),
+    });
     urls.set(path, await getDownloadURL(snap.ref));
   }
   return urls;

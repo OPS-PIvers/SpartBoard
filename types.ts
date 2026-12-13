@@ -1770,6 +1770,8 @@ export interface LiveSession {
   code: string; // A short 4-6 digit join code
   frozen: boolean; // Global freeze state
   createdAt: number;
+  /** Set outside Orono only. */
+  orgId?: string;
 }
 
 export interface LiveStudent {
@@ -2650,6 +2652,8 @@ export interface PollSessionDoc {
   textQuestions?: number[];
   /** `{questionId}:{optionId}` for each correct option, only for questions whose answer is shown (an array so a merge replaces it). */
   shownAnswers?: string[];
+  /** Set outside Orono only. */
+  orgId?: string;
 }
 
 export type ActivityWallMode = 'text' | 'photo';
@@ -9246,6 +9250,8 @@ export interface NextUpSession {
   drainLease?: NextUpDrainLease;
   /** The owner's board the widget sits on; a copy of the widget on another board is not bound. */
   boardId?: string;
+  /** Set outside Orono only. */
+  orgId?: string;
 }
 
 export interface NextUpDrainLease {
@@ -12551,6 +12557,8 @@ export type GlobalFeature =
   | 'delete-attempt'
   /** Quiz Assigned tab: a teacher merges finished assignments of the same quiz into one. */
   | 'merge-assignments'
+  /** Before Assign: an "Already live" alert offers Edit per live class or a new copy. */
+  | 'assign-live-choice'
   /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
   | 'student-pause'
   /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */

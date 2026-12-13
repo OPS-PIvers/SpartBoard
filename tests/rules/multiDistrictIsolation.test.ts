@@ -98,6 +98,9 @@ const asSuperAdmin = (): Firestore =>
     })
     .firestore() as unknown as Firestore;
 
+/** The orgId a writer stamps: none in Orono. */
+const stampOf = (d: District) => (d === 'orono' ? {} : { orgId: d });
+
 /** One district's data, in the shapes the app writes it; `d` stamps orgId where a doc carries one. */
 function fixtures(d: District): Record<string, Record<string, unknown>> {
   const teacher = uidOf(d, 'teacher');
@@ -217,23 +220,27 @@ function fixtures(d: District): Record<string, Record<string, unknown>> {
       orgId: d,
       title: `${d} announcement`,
     },
-    [`ai_usage/${teacher}_2026-12-11`]: { count: 3 },
+    [`ai_usage/${teacher}_2026-12-11`]: { count: 3, ...stampOf(d) },
     [`district_usage/${d}/days/2026-12-11__ai`]: { calls: 3 },
     [`shared_quizzes/${d}-share`]: {
       originalAuthor: teacher,
+      ...stampOf(d),
       title: `${d} shared quiz`,
       questions: [{ id: 'q1', correctAnswer: 'B' }],
     },
     [`shared_quizzes/${d}-colleague-share`]: {
       originalAuthor: `${d}-colleague-uid`,
+      ...stampOf(d),
       title: `${d} colleague quiz`,
     },
     [`synced_quizzes/${d}-colleague-group`]: {
       participants: { [`${d}-colleague-uid`]: true },
+      ...stampOf(d),
       title: `${d} colleague synced quiz`,
     },
     [`synced_quizzes/${d}-group`]: {
       participants: { [teacher]: true },
+      ...stampOf(d),
       title: `${d} synced quiz`,
     },
     [`district_library/${d}-item`]: {
@@ -294,6 +301,7 @@ function SHARE_FIXTURES(d: District): Record<string, Record<string, unknown>> {
     },
     [`synced_video_activities/${d}-group`]: {
       participants: { [teacher]: true },
+      ...stampOf(d),
       title: `${d} synced video`,
     },
     [`plcs/${d}-plc/notes/note-1`]: {
@@ -381,32 +389,9 @@ afterAll(async () => {
  * Cases the rules still allow, keyed by test name, with who closes each.
  * Each runs as it.fails: when the gap closes, the case starts failing until its line is deleted here.
  */
-const SITE_ADMIN_GAP =
-  'slice B: an Orono domain_admin mirrored into /admins passes isAdmin()/isSiteAdmin() on every district';
-const STAFF_GAP =
-  'slice B: isDistrictStaff() admits any Orono staff, so district-wide docs need the caller and the doc in one district';
-const OWN_DISTRICT_GAP =
-  'slice B: isDistrictStaff() only knows @orono, so another district cannot reach its own district-wide docs';
 const CLASS_ID_GAP =
   "AB backlog: an Orono student's list query has no orgId filter, so it still matches another district's session doc by raw class id until class ids carry the district";
-const LINK_GAP =
-  'decision: a rubric share link opens for anyone signed in, from any district';
 const KNOWN_GAPS: Record<string, string> = {
-  'a View as tab on the orono teacher cannot read lakeview shared quiz link (answer key)':
-    STAFF_GAP,
-  'a View as tab on the orono teacher cannot read lakeview synced quiz':
-    STAFF_GAP,
-  'orono admin cannot delete lakeview quiz response': SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview video_activity_sessions responses':
-    SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview guided_learning_sessions responses':
-    SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview mini_app_sessions submissions':
-    SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview activity_wall_sessions submissions':
-    SITE_ADMIN_GAP,
-  'orono admin cannot delete lakeview shared quiz link (answer key)':
-    SITE_ADMIN_GAP,
   'orono student cannot list lakeview quiz_sessions by class-101': CLASS_ID_GAP,
   'orono student cannot list lakeview video_activity_sessions by class-101':
     CLASS_ID_GAP,
@@ -420,39 +405,6 @@ const KNOWN_GAPS: Record<string, string> = {
     CLASS_ID_GAP,
   'orono student cannot list lakeview flashcard_sessions by class-101':
     CLASS_ID_GAP,
-  'lakeview teacher cannot read shared_rubrics/orono-share': LINK_GAP,
-  'lakeview admin cannot read shared_rubrics/orono-share': LINK_GAP,
-  'lakeview student cannot read shared_rubrics/orono-share': LINK_GAP,
-  'orono teacher cannot read shared_rubrics/lakeview-share': LINK_GAP,
-  'orono admin cannot read shared_rubrics/lakeview-share': LINK_GAP,
-  'orono student cannot read shared_rubrics/lakeview-share': LINK_GAP,
-  'orono teacher cannot read synced_video_activities/lakeview-group': STAFF_GAP,
-  'orono admin cannot read synced_video_activities/lakeview-group':
-    SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview quiz response': SITE_ADMIN_GAP,
-  'orono admin cannot update lakeview quiz response': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview shared quiz link (answer key)':
-    SITE_ADMIN_GAP,
-  'orono admin cannot update lakeview shared quiz link (answer key)':
-    SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview synced quiz': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview AI usage counter': SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview video_activity_sessions responses':
-    SITE_ADMIN_GAP,
-  'orono admin cannot update lakeview video_activity_sessions responses':
-    SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview guided_learning_sessions responses':
-    SITE_ADMIN_GAP,
-  'orono admin cannot update lakeview guided_learning_sessions responses':
-    SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview mini_app_sessions submissions':
-    SITE_ADMIN_GAP,
-  'orono admin cannot read lakeview activity_wall_sessions submissions':
-    SITE_ADMIN_GAP,
-  'orono teacher cannot read lakeview shared quiz link (answer key)': STAFF_GAP,
-  'orono teacher cannot read lakeview synced quiz': STAFF_GAP,
-  'lakeview teacher reads a colleague’s shared quiz link': OWN_DISTRICT_GAP,
-  'lakeview teacher reads a colleague’s synced quiz': OWN_DISTRICT_GAP,
 };
 
 /** A denial case; a KNOWN_GAPS entry flips it to it.fails. */
@@ -1103,6 +1055,59 @@ describe('super admins keep their reach across districts', () => {
           `organizations/lakeview/members/${emailOf('lakeview', 'teacher')}`
         )
       )
+    );
+  });
+  it('reads another district’s responses, shares and AI usage', async () => {
+    const lv = uidOf('lakeview', 'teacher');
+    const kid = uidOf('lakeview', 'student');
+    for (const [coll, sub] of ASSIGNMENT_KINDS.slice(0, 4)) {
+      await assertSucceeds(
+        getDoc(doc(asSuperAdmin(), `${coll}/${lv}_session/${sub}/${kid}`))
+      );
+    }
+    await assertSucceeds(
+      getDoc(doc(asSuperAdmin(), 'shared_quizzes/lakeview-share'))
+    );
+    await assertSucceeds(
+      getDoc(doc(asSuperAdmin(), `ai_usage/${lv}_2026-12-11`))
+    );
+  });
+  it('a super admin mirrored from Orono reaches another district too', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'admins/mirrored.super@orono.k12.mn.us'), {
+        source: 'organizationMembersSync',
+        orgId: 'orono',
+        roleId: 'super_admin',
+      });
+      await setDoc(
+        doc(db, 'organizations/orono/members/mirrored.super@orono.k12.mn.us'),
+        {
+          email: 'mirrored.super@orono.k12.mn.us',
+          orgId: 'orono',
+          roleId: 'super_admin',
+          status: 'active',
+        }
+      );
+    });
+    const db = testEnv
+      .authenticatedContext('mirrored-super-uid', {
+        email: 'mirrored.super@orono.k12.mn.us',
+        email_verified: true,
+        orgId: 'orono',
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .firestore();
+    await assertSucceeds(
+      getDoc(
+        doc(
+          db,
+          `quiz_sessions/lakeview-quiz-session/responses/${uidOf('lakeview', 'student')}`
+        )
+      )
+    );
+    await assertSucceeds(
+      getDoc(doc(db, `ai_usage/${uidOf('lakeview', 'teacher')}_2026-12-11`))
     );
   });
   it('reads another district’s quiz responses', async () => {

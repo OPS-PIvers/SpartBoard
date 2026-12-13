@@ -2,6 +2,7 @@ import { copyText } from '@/utils/copyText';
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Plus, RefreshCcw, Trash2, Users } from 'lucide-react';
 import { doc, setDoc, updateDoc } from 'firebase/firestore';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type { NextUpConfig, NextUpQueueItem, NextUpSession } from '@/types';
 import { db } from '@/config/firebase';
@@ -130,6 +131,7 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
         createdAt: Date.now(),
         lastUpdated: Date.now(),
         ...(activeDashboard ? { boardId: activeDashboard.id } : {}),
+        ...(await sessionDistrictStamp()),
       };
       await setDoc(
         doc(db, SESSIONS_COLLECTION, `${user.uid}_${safeWidgetId}`),

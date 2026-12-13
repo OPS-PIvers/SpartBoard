@@ -78,7 +78,11 @@ describe('useStorage', () => {
         expect.anything(),
         'path/to/file.png'
       );
-      expect(mockUploadBytes).toHaveBeenCalledWith('mock-ref', mockFile);
+      expect(mockUploadBytes).toHaveBeenCalledWith(
+        'mock-ref',
+        mockFile,
+        undefined
+      );
       expect(mockGetDownloadURL).toHaveBeenCalledWith('mock-snapshot-ref');
       expect(url).toBe('https://firebase.storage/url');
       expect(result.current.uploading).toBe(false);

@@ -1284,6 +1284,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'An Assign setting row bound to its assignment; use Assign setting row.',
   ViewOnlyShareModal: 'A whole dialog.',
   AssignAudienceSwitch: 'Part of the Assign stepper, bound to its draft.',
+  AssignLiveAlert: 'A whole dialog.',
   AssignOpenNotice: 'Part of the Assign stepper, bound to its draft.',
   AssignStep: 'Part of the Assign stepper, bound to its draft.',
   AssignStepper: 'Part of the Assign stepper, bound to its draft.',

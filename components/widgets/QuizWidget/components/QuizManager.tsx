@@ -154,6 +154,7 @@ import { applyWhen } from '@/utils/assignAvailability';
 import { QuizAssignStepper } from './QuizAssignStepper';
 import { studentsToTime } from '@/components/common/library/assignStepper/assignClassesValue';
 import {
+  editOpenFor,
   quizOpenInputs,
   withoutLiveClasses,
 } from '@/utils/openAssignmentClasses';
@@ -222,11 +223,6 @@ export interface PlcOptions {
 
 /* ─── Assign-modal options shape (internal) ───────────────────────────────── */
 
-/**
- * Slimmed assign-modal options shape. Behavior settings live in separate
- * `assignBehavior` state (seeded from the quiz, editable per-assignment);
- * this shape only carries the targeting / PLC state that varies per-assign.
- */
 /** What the assign stepper adds to an assign (D5a, D5b, D6). */
 export interface QuizStepperAssign {
   classes: AssignClassesValue;
@@ -804,8 +800,7 @@ const quizNeedsKeyCount = (quiz: QuizMetadata): number =>
 /** Why Assign is off, named so the tooltip says what to do about it. */
 const needsKeyAssignReason = needsKeyMessage;
 
-// Title + the question-text blob written on save (see QuizMetadata.searchText)
-// so search matches question content, not just titles.
+// Title plus the saved question text, so search matches question content.
 const LIBRARY_SEARCH_FIELDS = (q: QuizMetadata): string =>
   q.searchText ? `${q.title} ${q.searchText}` : q.title;
 
@@ -815,8 +810,7 @@ const QUIZ_GET_ID = (q: QuizMetadata): string => q.id;
 const QUIZ_NOUN = ['quiz', 'quizzes'] as const;
 const MIXED_NOUN = ['item', 'items'] as const;
 
-// Exported so tests exercise the real comparator rather than a re-declared
-// lambda. Constant export on a component file is intentional here.
+// Exported so tests exercise the real comparator.
 // eslint-disable-next-line react-refresh/only-export-components
 export const SORT_COMPARATORS: Record<
   string,
@@ -3506,6 +3500,11 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
                   if (await onAddClassesToAssignment(id, rosterIds))
                     resetAssign();
                 },
+                onEditOpen: editOpenFor(
+                  assignments,
+                  onArchiveEditSettings,
+                  resetAssign
+                ),
               }
             : {})}
         />

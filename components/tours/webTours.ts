@@ -32,6 +32,7 @@ import { buildTourContent, GL_TOURS_COLLECTION } from './tourSnapshot';
 import { newWebTour } from './web/recordedSteps';
 import { firstTargetedIndex } from './web/tourSequence';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 // Web tour storage (docs/plans/CHROME_EXTENSION.md T6): admin-only drafts, staff-only snapshots and pictures.
 export const WEB_TOURS_COLLECTION = 'building_web_tours';
@@ -396,7 +397,10 @@ export async function uploadWebTourPicture(
   if (!isWebTourPicturePath(setId, path)) {
     throw new Error('Invalid set id');
   }
-  await uploadBytes(ref(storage, path), bytes, { contentType });
+  await uploadBytes(ref(storage, path), bytes, {
+    contentType,
+    ...(await uploadDistrictMetadata()),
+  });
   return path;
 }
 

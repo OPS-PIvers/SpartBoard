@@ -32,6 +32,7 @@ import {
   driveImageUrl,
   uploadDriveAsset,
 } from '@/utils/driveAssetUpload';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 export const MAX_PDF_SIZE_BYTES = 50 * 1024 * 1024; // 50MB
 
@@ -76,7 +77,11 @@ export const useStorage = () => {
     beginUpload();
     try {
       const storageRef = ref(storage, path);
-      const snapshot = await uploadBytes(storageRef, file);
+      // A teacher's own folder carries their district; shared admin assets stay as they were.
+      const metadata = path.startsWith('users/')
+        ? await uploadDistrictMetadata()
+        : undefined;
+      const snapshot = await uploadBytes(storageRef, file, metadata);
       const url = await getDownloadURL(snapshot.ref);
       return url;
     } finally {
@@ -183,7 +188,7 @@ export const useStorage = () => {
       // Timestamped paths cache as immutable; the marker lets the weekly GL sweep consider the file.
       const task = uploadBytesResumable(storageRef, blob, {
         cacheControl: 'public, max-age=31536000, immutable',
-        customMetadata: { glMedia: '1' },
+        ...(await uploadDistrictMetadata({ glMedia: '1' })),
       });
       await new Promise<void>((resolve, reject) => {
         task.on(

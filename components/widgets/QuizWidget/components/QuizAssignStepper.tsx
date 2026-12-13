@@ -135,6 +135,7 @@ export interface QuizAssignStepperProps {
   edit?: QuizAssignStepperEdit;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
 }
 
 export interface QuizAssignStepperEdit {
@@ -184,6 +185,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
   edit,
   openAssignments,
   onAddToOpen,
+  onEditOpen,
 }) => {
   const { t } = useTranslation();
   const gates = useQuizRuleGates();
@@ -323,7 +325,13 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
   const openCheck = useAssignOpenCheck(
     edit || staff || !onAddToOpen ? null : openAssignments,
     usable,
-    classes
+    classes,
+    undefined,
+    {
+      onEdit: onEditOpen,
+      noun: 'quiz',
+      editLabel: 'Edit students and settings',
+    }
   );
   const pickedOpen = openCheck.pickedOpen;
 
@@ -567,6 +575,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
           : undefined
       }
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       onSubmit={() =>
         openCheck.joinTarget && onAddToOpen
           ? onAddToOpen(openCheck.joinTarget.id, openCheck.classIds)

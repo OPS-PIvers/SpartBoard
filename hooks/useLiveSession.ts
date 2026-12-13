@@ -13,6 +13,7 @@ import {
 } from 'firebase/firestore';
 import { db, auth } from '@/config/firebase';
 import { LiveSession, LiveStudent, WidgetType, WidgetConfig } from '@/types';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
   deriveLiveSessionState,
   initialLiveSessionState,
@@ -440,9 +441,11 @@ export const useLiveSession = (
         collection(db, SESSIONS_COLLECTION, userId, STUDENTS_COLLECTION)
       );
 
+      const district = await sessionDistrictStamp();
       let newSession: LiveSession | null = null;
       for (let attempt = 0; !newSession; attempt++) {
         const candidate: LiveSession = {
+          ...district,
           id: userId,
           isActive: true,
           activeWidgetId: widgetId,

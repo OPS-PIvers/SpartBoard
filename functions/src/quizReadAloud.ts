@@ -16,6 +16,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { recordDistrictUsage } from './districtUsage';
 import * as admin from './firebaseAdmin';
+import { uidUsageDistrict } from './usageDistrict';
 import { createHash } from 'node:crypto';
 import { v1beta1, protos } from '@google-cloud/text-to-speech';
 import { ALLOWED_ORIGINS } from './classlinkShared';
@@ -852,6 +853,7 @@ async function billSynthesis(
   const dailyRef = db
     .collection('ai_usage')
     .doc(teacherDailyDocId(teacherUid, nowMs));
+  const district = await uidUsageDistrict(teacherUid, nowMs);
   await db.runTransaction(async (tx) => {
     await Promise.all([tx.get(monthlyRef), tx.get(dailyRef)]);
     tx.set(
@@ -864,7 +866,7 @@ async function billSynthesis(
     );
     tx.set(
       dailyRef,
-      { count: inc(1), chars: inc(chars), updatedAt: nowMs },
+      { count: inc(1), chars: inc(chars), updatedAt: nowMs, ...district },
       { merge: true }
     );
   });

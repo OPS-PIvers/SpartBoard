@@ -752,6 +752,14 @@ export const WritingManager: React.FC<
             (r) => r.status !== 'ended',
             { canAddClasses: () => false }
           )}
+          {...(libraryPage
+            ? {}
+            : {
+                onEditOpen: (id: string) => {
+                  setAssigningId(null);
+                  update({ view: 'monitor', monitorSessionId: id });
+                },
+              })}
         />
       )}
 

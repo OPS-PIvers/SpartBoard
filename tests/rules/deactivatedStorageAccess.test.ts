@@ -198,7 +198,12 @@ describe('a deactivated admin with a surviving /admins doc', () => {
     expect(fn('liveToken')).toContain(
       "request.auth.token.get('deactivated', false) != true"
     );
-    // An active admin and an /admins account with no member doc pass exactly as before: no new read.
-    expect(isAdmin.match(/firestore\./g)).toHaveLength(1);
+    // An active admin and an /admins account with no member doc pass exactly as before: no new read (both calls read the caller's own /admins doc).
+    const reads = isAdmin.match(/firestore\.\w+\(\S+/g) ?? [];
+    expect(reads.length).toBeGreaterThan(0);
+    for (const r of reads)
+      expect(r).toContain(
+        'documents/admins/$(request.auth.token.email.lower()'
+      );
   });
 });

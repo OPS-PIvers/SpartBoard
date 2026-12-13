@@ -98,6 +98,7 @@ export interface VideoAssignStepperProps {
   onSubmit: (result: VideoAssignStepperResult) => Promise<void>;
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
+  onEditOpen?: AssignOpenProps['onEditOpen'];
 }
 
 export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
@@ -115,6 +116,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
   onSubmit,
   openAssignments,
   onAddToOpen,
+  onEditOpen,
 }) => {
   const { pageProtectionsOn } = useQuizRuleGates();
   const { t } = useTranslation();
@@ -195,7 +197,8 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
     live || staff || !onAddToOpen ? null : openAssignments,
     visibleRosters,
     classes,
-    'student'
+    'student',
+    { onEdit: onEditOpen, noun: 'video activity', editLabel: 'Edit students' }
   );
 
   const bodies: Record<AssignStepId, () => AssignStepDef | null> = {
@@ -363,6 +366,7 @@ export const VideoAssignStepper: React.FC<VideoAssignStepperProps> = ({
       submitLabel={live ? 'Start live' : 'Assign'}
       submitIcon={live ? Play : undefined}
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       onSubmit={() =>
         openCheck.joinTarget && onAddToOpen
           ? onAddToOpen(openCheck.joinTarget.id, openCheck.classIds)

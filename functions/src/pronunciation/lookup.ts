@@ -1,5 +1,6 @@
 // Flashcards Speak reference lookup (docs/multilingual-pronunciation-engine.md §5, S3): term → per-dialect reference tokens, stress and letter spans.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { usageDistrict } from '../usageDistrict';
 import * as logger from 'firebase-functions/logger';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -451,7 +452,8 @@ export async function chargeSpeakVoiceTerms(
   db: admin.firestore.Firestore,
   uid: string,
   terms: number,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  district: { orgId?: string } = {}
 ): Promise<void> {
   const today = new Date(nowMs).toISOString().slice(0, 10);
   const ref = db.collection('ai_usage').doc(`${uid}_speak-voices_${today}`);
@@ -463,7 +465,11 @@ export async function chargeSpeakVoiceTerms(
         'Daily pronunciation voice limit reached. Try again tomorrow.',
         { reason: 'speakVoiceDaily' }
       );
-    tx.set(ref, { count: used + terms, updatedAt: nowMs }, { merge: true });
+    tx.set(
+      ref,
+      { count: used + terms, updatedAt: nowMs, ...district },
+      { merge: true }
+    );
   });
 }
 
@@ -526,7 +532,8 @@ export const lookupSpeakReferencesV1 = onCall(
         admin.firestore(),
         auth.uid,
         input.terms.length,
-        started
+        started,
+        usageDistrict(auth.token)
       );
     const { out, unreached } = await runSpeakLookup(
       input,

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type {
   AssignmentAudience,
   AssignmentMode,
+  GuidedLearningAssignment,
   GuidedLearningBuildingSetIndex,
   GuidedLearningSet,
 } from '@/types';
@@ -67,6 +68,8 @@ export interface GuidedLearningAssignFlowOptions {
   onSessionCreated?: (setId: string, sessionId: string) => void;
   /** The assignment record was written. */
   onAssigned?: () => void;
+  /** Opens a live assignment's Edit classes, from Assign's live-class choice. */
+  onEditAssignment?: (assignment: GuidedLearningAssignment) => void;
 }
 
 export function useGuidedLearningAssignFlow({
@@ -77,6 +80,7 @@ export function useGuidedLearningAssignFlow({
   rememberRosters,
   onSessionCreated,
   onAssigned,
+  onEditAssignment,
 }: GuidedLearningAssignFlowOptions) {
   const { user, getAssignmentMode } = useAuth();
   const joinCodeAllowed = canShowJoinCode(useAuth());
@@ -313,6 +317,16 @@ export function useGuidedLearningAssignFlow({
           onClose={() => setAssignTarget(null)}
           onAssign={handleStepperAssign}
           openAssignments={openInputs(assignTarget)}
+          {...(onEditAssignment
+            ? {
+                onEditOpen: (id: string) => {
+                  const target = assignments.find((a) => a.id === id);
+                  if (!target) return;
+                  setAssignTarget(null);
+                  onEditAssignment(target);
+                },
+              }
+            : {})}
           onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
             const added = await addToOpenAssignment({
               assignments,

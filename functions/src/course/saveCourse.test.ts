@@ -103,6 +103,7 @@ describe('saveCourseV1 save', () => {
     expect(doc('course_page_links/id2')).toEqual({
       classIds: ['cl-p2', 'cl-p5'],
     });
+    await db.doc(`users/${UID}/rosters/p5`).delete();
     await dropDeletedRoster(db, UID, 'p5', 3000, 'lakeview');
     expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.orgId).toBe('lakeview');
   });
@@ -468,17 +469,35 @@ describe('saveCourseV1 merges, partial saves and deleted classes', () => {
       rosterIds: ['hand'],
       familyLinkOn: true,
     });
+    await db.doc(`users/${UID}/rosters/p5`).delete();
     await dropDeletedRoster(db, UID, 'p5', 3000);
     expect(doc(`users/${UID}/courses/id1`)?.rosterIds).toEqual(['p2']);
     expect(doc(`class_pages/cl-p5/teachers/${UID}`)).toBeUndefined();
     expect(doc(`class_pages/cl-p2/teachers/${UID}`)?.teacherName).toBe(
       'Ms. Rivera'
     );
+    await db.doc(`users/${UID}/rosters/hand`).delete();
     await dropDeletedRoster(db, UID, 'hand', 3000);
     expect(paths(`users/${UID}/courses/`)).toEqual([
       `users/${UID}/courses/id1`,
     ]);
     expect(paths('family_pages/')).toEqual([]);
+  });
+
+  it('writes nothing when the same roster delete runs twice', async () => {
+    await save({ ...base, rosterIds: ['p2', 'p5'] });
+    await db.doc(`users/${UID}/rosters/p5`).delete();
+    await dropDeletedRoster(db, UID, 'p5', 3000);
+    const after = JSON.stringify([...db.dump()]);
+    await dropDeletedRoster(db, UID, 'p5', 4000);
+    expect(JSON.stringify([...db.dump()])).toBe(after);
+  });
+
+  it('leaves the Course alone when the class was recreated before the event ran', async () => {
+    await save({ ...base, rosterIds: ['p2', 'p5'] });
+    const before = JSON.stringify([...db.dump()]);
+    await dropDeletedRoster(db, UID, 'p5', 3000);
+    expect(JSON.stringify([...db.dump()])).toBe(before);
   });
 
   it('keeps the merged Course links working when a class joins an existing Course', async () => {

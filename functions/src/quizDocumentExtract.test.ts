@@ -695,7 +695,7 @@ describe('extractQuizFromDocument', () => {
     expect(deps.isImportGranted).toHaveBeenCalledWith('teacher-1', null);
     expect(deps.isGeminiGranted).toHaveBeenCalledWith('teacher-1', null);
     expect(deps.isAiReaderGranted).toHaveBeenCalledWith('teacher-1', null);
-    expect(deps.chargeQuiz).toHaveBeenCalledWith('teacher-1', null);
+    expect(deps.chargeQuiz).toHaveBeenCalledWith('teacher-1', null, {});
   });
 
   it('refuses a PDF over the page limit before sending anything', async () => {

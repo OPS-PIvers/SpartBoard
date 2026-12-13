@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, Mock, beforeEach } from 'vitest';
 import { PollWidget } from '.';
 import {
@@ -307,7 +307,7 @@ describe('PollWidget results controls', () => {
       ];
     });
 
-    it('builds a word cloud and hides a word', () => {
+    it('builds a word cloud and hides a word', async () => {
       render(<PollWidget widget={live('words')} />);
       expect(screen.getByTestId('poll-answered-count')).toHaveTextContent(
         '3 answered'
@@ -315,10 +315,12 @@ describe('PollWidget results controls', () => {
       expect(screen.getByTitle('gravity (2)')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Hide friction' }));
       // The word goes to the owner-only doc; shared board config never holds it.
-      expect(mockSetDoc).toHaveBeenCalledWith(
-        { __path: 'poll_sessions/teacher-1_K3F9Q/hidden_words/q1' },
-        { words: { __arrayUnion: ['friction'] } },
-        { merge: true }
+      await waitFor(() =>
+        expect(mockSetDoc).toHaveBeenCalledWith(
+          { __path: 'poll_sessions/teacher-1_K3F9Q/hidden_words/q1' },
+          { words: { __arrayUnion: ['friction'] } },
+          { merge: true }
+        )
       );
       expect(mockUpdateWidget).not.toHaveBeenCalled();
     });

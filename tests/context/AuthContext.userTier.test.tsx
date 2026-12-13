@@ -682,3 +682,45 @@ describe('AuthContext — role unconfirmed edge cases', () => {
     expect(getCtx().roleUnconfirmed).toBe(false);
   });
 });
+
+describe('AuthContext — signInUnlicensed', () => {
+  it('clears the not-licensed flag when the same account signs back in licensed', async () => {
+    httpsCallableImpl = () =>
+      Promise.resolve({
+        data: { orgId: null, unlicensed: true } as { orgId: string | null },
+      });
+    await mountAs({ email: EXTERNAL_EMAIL });
+    await waitFor(() => {
+      expect(getCtx().signInUnlicensed).toBe(true);
+    });
+
+    // The district gets licensed; the teacher signs out and back in without a reload.
+    httpsCallableImpl = () => Promise.resolve({ data: { orgId: null } });
+    const onAuthMock = vi.mocked(firebaseAuth.onAuthStateChanged);
+    const lastCall = onAuthMock.mock.calls[onAuthMock.mock.calls.length - 1];
+    const listener = lastCall[1] as (u: User | null) => void;
+    Object.defineProperty(auth, 'currentUser', {
+      configurable: true,
+      writable: true,
+      value: null,
+    });
+    act(() => {
+      listener(null);
+    });
+    expect(getCtx().signInUnlicensed).toBe(false);
+
+    const again = buildFakeUser(EXTERNAL_EMAIL);
+    Object.defineProperty(auth, 'currentUser', {
+      configurable: true,
+      writable: true,
+      value: again,
+    });
+    act(() => {
+      listener(again);
+    });
+    await waitFor(() => {
+      expect(getCtx().roleResolved).toBe(true);
+    });
+    expect(getCtx().signInUnlicensed).toBe(false);
+  });
+});

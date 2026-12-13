@@ -1,5 +1,6 @@
 // Paid dictation: transcribe one clip and tidy one passage (docs/plans/shipped/SPEECH_TO_TEXT.md D8-D11, D15).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
+import { usageDistrict } from './usageDistrict';
 import { withDistrictCaller } from './districtScope';
 import { ThinkingLevel } from '@google/genai';
 import * as admin from './firebaseAdmin';
@@ -89,6 +90,8 @@ export interface SpeechCaller {
   signedInStudent: boolean;
   /** Stamped on the student's daily counter when the account has one. */
   email?: string | null;
+  /** Set outside Orono only. */
+  orgId?: string;
 }
 
 export interface SpeechToTextDeps {
@@ -441,6 +444,8 @@ export interface SpeechCharge {
   uid: string;
   email?: string | null;
   featureId: string;
+  /** Set outside Orono only; stamped on the daily counter. */
+  orgId?: string;
   /** The student's uses allowed today; null for no daily limit. */
   dailyLimit: number | null;
   field: UsageField;
@@ -493,6 +498,7 @@ export async function reserveSpeechUsage(
       {
         count: count + 1,
         ...(charge.email ? { email: charge.email } : {}),
+        ...(charge.orgId ? { orgId: charge.orgId } : {}),
         lastUsed: admin.firestore.FieldValue.serverTimestamp(),
       },
       { merge: true }
@@ -764,6 +770,7 @@ export async function transcribeSpeech(
     const wanted: SpeechCharge = {
       uid: caller.uid,
       email: caller.email,
+      ...usageDistrict(caller),
       featureId: SPEECH_AI_TRANSCRIPTION_FEATURE,
       dailyLimit: config.dailyLimit,
       field: 'seconds',
@@ -842,6 +849,7 @@ export async function tidyDictation(
     const wanted: SpeechCharge = {
       uid: caller.uid,
       email: caller.email,
+      ...usageDistrict(caller),
       featureId: SPEECH_TIDY_UP_FEATURE,
       dailyLimit: config.dailyLimit,
       field: 'tidyCalls',
@@ -893,6 +901,7 @@ export function speechCallerOf(
       auth.token.studentRole === true &&
       auth.token.pinLogin !== true &&
       firebase?.sign_in_provider !== 'anonymous',
+    ...usageDistrict(auth.token),
   };
 }
 

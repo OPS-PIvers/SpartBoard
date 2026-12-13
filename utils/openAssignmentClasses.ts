@@ -39,6 +39,8 @@ export interface OpenAssignmentClasses {
   ids: ReadonlySet<string>;
   /** Their names, in roster order. */
   names: string[];
+  /** The newest open assignment each open class is on. */
+  assignmentByClass: ReadonlyMap<string, string>;
   /** The newest open assignment new classes can join, with its open class names. */
   joinTarget: { id: string; rosterIds: string[]; names: string[] } | null;
 }
@@ -79,13 +81,21 @@ export function findOpenAssignmentClasses(
   kind?: string
 ): OpenAssignmentClasses {
   const ids = new Set<string>();
+  const assignmentByClass = new Map<string, string>();
+  const newestAt = new Map<string, number>();
   let joinTarget: OpenAssignmentClasses['joinTarget'] = null;
   let joinAt = -Infinity;
   const nameOf = new Map(rosters.map((r) => [r.id, r.name]));
   for (const a of assignments) {
     if (!sameKind(a, kind)) continue;
     const open = openRosterIds(a, rosters, nowMs);
-    for (const id of open) ids.add(id);
+    for (const id of open) {
+      ids.add(id);
+      if (a.createdAt > (newestAt.get(id) ?? -Infinity)) {
+        newestAt.set(id, a.createdAt);
+        assignmentByClass.set(id, a.id);
+      }
+    }
     if (open.length > 0 && a.canAddClasses && a.createdAt > joinAt) {
       joinAt = a.createdAt;
       joinTarget = {
@@ -98,6 +108,7 @@ export function findOpenAssignmentClasses(
   return {
     ids,
     names: rosters.filter((r) => ids.has(r.id)).map((r) => r.name),
+    assignmentByClass,
     joinTarget,
   };
 }
@@ -210,6 +221,20 @@ export async function addToOpenAssignment<
   toast(ADDED, 'success');
   return true;
 }
+
+/** Assign's live-class Edit, or undefined so the Library page's fallback applies. */
+export const editOpenFor = <A extends { id: string }>(
+  assignments: readonly A[],
+  open: ((assignment: A) => void) | undefined,
+  closeAssign: () => void
+): ((id: string) => void) | undefined =>
+  open &&
+  ((id) => {
+    const target = assignments.find((a) => a.id === id);
+    if (!target) return;
+    closeAssign();
+    open(target);
+  });
 
 const ADDED = 'Added to the assignment.';
 const ADD_FAILED = "Couldn't add the classes.";

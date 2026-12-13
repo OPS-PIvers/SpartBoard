@@ -80,12 +80,22 @@ export interface ActivityWallAssignStepperProps {
   assignments: readonly ActivityWallAssignment[];
   onSubmit: (choices: WallAssignChoices) => Promise<void>;
   onAddToOpen: (assignmentId: string, rosterIds: string[]) => Promise<void>;
+  /** Opens a live assignment's wall to edit, from the live-class choice. */
+  onEditOpen?: (assignmentId: string) => void;
   onClose: () => void;
 }
 
 export const ActivityWallAssignStepper: React.FC<
   ActivityWallAssignStepperProps
-> = ({ entry, rosters, assignments, onSubmit, onAddToOpen, onClose }) => {
+> = ({
+  entry,
+  rosters,
+  assignments,
+  onSubmit,
+  onAddToOpen,
+  onEditOpen,
+  onClose,
+}) => {
   const [mode, setMode] = useState<ActivityWallAssignMode>('shared');
   const [classes, setClasses] = useState<AssignClassesValue>({
     classIds: [],
@@ -100,7 +110,9 @@ export const ActivityWallAssignStepper: React.FC<
   const openCheck = useAssignOpenCheck(
     wallOpenInputs(assignments, mode),
     usable,
-    classes
+    classes,
+    undefined,
+    { onEdit: onEditOpen, noun: 'wall', editLabel: 'Edit wall' }
   );
   const noClasses = openCheck.classIds.length === 0;
 
@@ -178,6 +190,7 @@ export const ActivityWallAssignStepper: React.FC<
       steps={steps}
       submitLabel="Assign"
       joining={openCheck.joining}
+      liveAlert={openCheck.liveAlert}
       disabled={openCheck.pickedOpen || noClasses}
       disabledReason={
         openCheck.pickedOpen

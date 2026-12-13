@@ -20,6 +20,7 @@ import { labelForWall } from '@/components/activityWall/engagement/participantLa
 import { isUploadType, safeFileName, validateUpload } from './uploadLimits';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { WALL_POST_TYPES, wallTypeOn } from '@/utils/activityWallTypes';
+import { uploadDistrictMetadata } from '@/utils/sessionDistrict';
 
 /** Everything the composer collects; the layout decides which fields are written. */
 export interface PostDraft {
@@ -247,7 +248,11 @@ export const createPost = async ({
   if (uploadFile) {
     const fileName = safeFileName(uploadFile.name);
     storagePath = `activity_wall_media/${session.id}/${submissionId}/${fileName}`;
-    const task = uploadBytesResumable(ref(storage, storagePath), uploadFile);
+    const task = uploadBytesResumable(
+      ref(storage, storagePath),
+      uploadFile,
+      await uploadDistrictMetadata(undefined, session)
+    );
     await new Promise<void>((resolve, reject) => {
       task.on(
         'state_changed',

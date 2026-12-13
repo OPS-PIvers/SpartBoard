@@ -23,6 +23,7 @@ import { useAuth } from '@/context/useAuth';
 import { isViewAsTab } from '@/utils/viewAsTab';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
+import { UnlicensedScreen } from '@/components/auth/UnlicensedScreen';
 
 const ALLOWED_DOMAIN = '@orono.k12.mn.us';
 
@@ -45,6 +46,7 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
     signInWithGoogle,
     signOut,
     orgId,
+    signInUnlicensed,
   } = useAuth();
   const email = user?.email ?? null;
   const oronoEmail = isAllowedEmail(email);
@@ -65,10 +67,20 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
   // into the sign-in panel.
   useEffect(() => {
     // A View as tab keeps its session: the banner's Exit ends it.
-    if (!loading && user && !deciding && !allowed && !isViewAsTab) {
+    if (
+      !loading &&
+      user &&
+      !deciding &&
+      !allowed &&
+      !signInUnlicensed &&
+      !isViewAsTab
+    ) {
       void signOut();
     }
-  }, [loading, user, deciding, allowed, signOut]);
+  }, [loading, user, deciding, allowed, signInUnlicensed, signOut]);
+
+  // The same not-licensed screen as the teacher app; its Sign out is the only action.
+  if (user && signInUnlicensed) return <UnlicensedScreen />;
 
   // Rules admit subs by their org member doc, which the first sign-in creates; wait for it.
   if (loading || deciding || (user && allowed && !roleResolved)) {

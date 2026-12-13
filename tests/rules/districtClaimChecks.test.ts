@@ -398,6 +398,66 @@ describe('admins keep district-wide docs in their own district', () => {
         sets: [],
       })
     );
+    await assertFails(
+      deleteDoc(doc(admin(), 'building_guided_learning/d2-high'))
+    );
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning/d2-high'), {
+        orgId: ORONO,
+        sets: [],
+      })
+    );
+  });
+
+  it("a second district's synced admin creates, reads, edits and deletes its own building guides", async () => {
+    const D2_SYNCED_ADMIN = 'da@district2.example.org';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${D2_SYNCED_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: D2,
+        roleId: 'domain_admin',
+      });
+      await setDoc(
+        doc(db, `organizations/${D2}/members/${D2_SYNCED_ADMIN}`),
+        member(D2, D2_SYNCED_ADMIN, 'domain_admin')
+      );
+    });
+    const d2 = as('d2-da', D2_SYNCED_ADMIN, claim(D2));
+    await assertSucceeds(
+      setDoc(doc(d2, 'building_guided_learning/d2-new'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
+    await assertSucceeds(getDoc(doc(d2, 'building_guided_learning/d2-new')));
+    await assertSucceeds(
+      setDoc(doc(d2, 'building_guided_learning/d2-high'), {
+        orgId: D2,
+        sets: [1],
+      })
+    );
+    await assertSucceeds(deleteDoc(doc(d2, 'building_guided_learning/d2-new')));
+    // Orono's docs and Orono-stamped (or unstamped) creates stay out of reach.
+    await assertFails(getDoc(doc(d2, 'building_guided_learning/orono-high')));
+    await assertFails(
+      setDoc(doc(d2, 'building_guided_learning/orono-high'), {
+        orgId: D2,
+        sets: [],
+      })
+    );
+    await assertFails(
+      deleteDoc(doc(d2, 'building_guided_learning/orono-high'))
+    );
+    await assertFails(
+      setDoc(doc(d2, 'building_guided_learning/new-orono'), { sets: [] })
+    );
+    await assertFails(
+      setDoc(doc(d2, 'building_guided_learning/d2-high'), {
+        orgId: ORONO,
+        sets: [],
+      })
+    );
   });
 });
 
@@ -538,6 +598,34 @@ describe('new shares and synced groups carry the author district', () => {
         doc(as('author', ORONO_TEACHER, claim(ORONO)), 'shared_quizzes/s5'),
         share({ orgId: D2 })
       )
+    );
+  });
+});
+
+describe('rubric share links stay in the sharer district', () => {
+  const rubric = (extra: Record<string, unknown> = {}) => ({
+    title: 'Essay',
+    criteria: [],
+    originalAuthor: 'author',
+    sharedAt: 1,
+    ...extra,
+  });
+  it('ZERO CHANGE: an Orono teacher shares unstamped and Orono reads it', async () => {
+    const orono = as('author', ORONO_TEACHER, claim(ORONO));
+    await assertSucceeds(setDoc(doc(orono, 'shared_rubrics/r1'), rubric()));
+    await assertSucceeds(
+      getDoc(doc(as('other', ORONO_TEACHER), 'shared_rubrics/r1'))
+    );
+  });
+  it('another district shares stamped, and only that district opens it', async () => {
+    const d2 = as('author', D2_TEACHER, claim(D2));
+    await assertFails(setDoc(doc(d2, 'shared_rubrics/r2'), rubric()));
+    await assertSucceeds(
+      setDoc(doc(d2, 'shared_rubrics/r3'), rubric({ orgId: D2 }))
+    );
+    await assertSucceeds(getDoc(doc(d2, 'shared_rubrics/r3')));
+    await assertFails(
+      getDoc(doc(as('o', ORONO_TEACHER, claim(ORONO)), 'shared_rubrics/r3'))
     );
   });
 });

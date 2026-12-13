@@ -5,6 +5,8 @@ import { httpsCallable, FunctionsError } from 'firebase/functions';
 import { Loader2, GraduationCap, AlertCircle, Inbox } from 'lucide-react';
 import { auth, functions } from '@/config/firebase';
 import { APP_NAME } from '@/config/constants';
+import { UnlicensedNotice } from '@/components/auth/UnlicensedScreen';
+import { STUDENT_SIGNED_OUT_LOGIN_PATH } from '@/hooks/useStudentIdleTimeout';
 import { STUDENT_FIRST_NAME_KEY } from '@/context/StudentAuthContextValue';
 import { resolveNextTarget } from '@/utils/studentJoinRouting';
 
@@ -159,6 +161,7 @@ interface StudentLoginV1Response {
 type ErrorKind =
   | 'config-missing'
   | 'domain-not-registered'
+  | 'unlicensed'
   | 'not-in-roster'
   | 'service-unavailable'
   | 'generic';
@@ -171,6 +174,11 @@ const ERROR_COPY: Record<ErrorKind, { title: string; body: string }> = {
   'domain-not-registered': {
     title: "We don't recognize your school",
     body: 'This SpartBoard is only available to schools that have signed up. Ask your teacher to reach out to their admin if you think this is wrong.',
+  },
+  // Shown through the shared UnlicensedNotice, never as an inline error.
+  unlicensed: {
+    title: `${APP_NAME} isn’t available yet`,
+    body: `Your district doesn’t have a ${APP_NAME} license.`,
   },
   'not-in-roster': {
     title: "You're not on a roster yet",
@@ -195,6 +203,14 @@ function classifyError(err: unknown): ErrorKind {
       const normalized = code.startsWith('functions/')
         ? code.slice('functions/'.length)
         : code;
+      const details = (err as { details?: unknown }).details;
+      if (
+        normalized === 'permission-denied' &&
+        details &&
+        typeof details === 'object' &&
+        (details as { reason?: unknown }).reason === 'unlicensed'
+      )
+        return 'unlicensed';
       switch (normalized) {
         case 'permission-denied':
           return 'domain-not-registered';
@@ -419,6 +435,18 @@ const StudentLoginPage: React.FC = () => {
     );
     setRetryNonce((n) => n + 1);
   }, [clientId]);
+
+  if (status.kind === 'error' && status.error === 'unlicensed') {
+    return (
+      <UnlicensedNotice
+        onSignOut={() => {
+          // The signed-out login skips One Tap, so Google doesn't pick the same account again.
+          window.google?.accounts?.id?.disableAutoSelect();
+          window.location.assign(STUDENT_SIGNED_OUT_LOGIN_PATH);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="relative min-h-screen w-screen flex items-center justify-center bg-slate-50 overflow-hidden font-sans px-4 py-8">

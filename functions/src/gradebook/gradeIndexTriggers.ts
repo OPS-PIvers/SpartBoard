@@ -5,6 +5,7 @@ import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
+import { failUnlessStale } from '../retryBudget';
 import { CLASSLINK_FUNCTION_TIMEOUT_SECONDS } from '../classlinkShared';
 import {
   SESSION_COLLECTION,
@@ -118,27 +119,6 @@ const studentDocTrigger = (kind: GradeKind) =>
     },
     (event) => handleStudentDocWrite(kind, event as unknown as WriteEvent)
   );
-
-const MAX_RETRY_AGE_MS = 2 * 60 * 60_000;
-
-/** A failure past this age is logged and dropped, so a bad event cannot retry for days. */
-export async function failUnlessStale(
-  time: string | undefined,
-  run: () => Promise<void>
-): Promise<void> {
-  try {
-    await run();
-  } catch (err) {
-    const at = time ? Date.parse(time) : NaN;
-    if (Number.isFinite(at) && Date.now() - at > MAX_RETRY_AGE_MS) {
-      logger.error('gradeIndex: dropping stale event after retries', {
-        error: err instanceof Error ? err.message : String(err),
-      });
-      return;
-    }
-    throw err;
-  }
-}
 
 /** Quiz responses also feed the attempt history, which runs whether or not the index is on. */
 export async function handleQuizResponseWrite(

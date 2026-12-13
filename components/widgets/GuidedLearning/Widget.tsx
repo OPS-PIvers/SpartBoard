@@ -347,7 +347,10 @@ const TeacherGuidedLearningWidget: React.FC<{
   // reached only via the Classes sidebar's Import dialog.
 
   // ─── Assign dialog ───────────────────────────────────────────────────────
+  const [editingClasses, setEditingClasses] =
+    useState<GuidedLearningAssignment | null>(null);
   const { handleAssign, dialogs: assignDialogs } = useGuidedLearningAssignFlow({
+    onEditAssignment: setEditingClasses,
     archive: glAssignments,
     createSession,
     loadSet,
@@ -385,8 +388,6 @@ const TeacherGuidedLearningWidget: React.FC<{
     GuidedLearningAssignment[] | null
   >(null);
   const bulkPublish = useBulkPublishRequest(setBulkPublishing);
-  const [editingClasses, setEditingClasses] =
-    useState<GuidedLearningAssignment | null>(null);
 
   const setView = useCallback(
     (view: GuidedLearningConfig['view']) => {

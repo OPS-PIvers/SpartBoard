@@ -817,6 +817,12 @@ export const useFlashcardLibraryController = ({
           periodAccess={assignPeriodCtx}
           plcs={plcSharing.enabled ? plcSharing.editablePlcs : []}
           openAssignments={openInputs(assigningSet.id)}
+          onEditOpen={(id: string) => {
+            const target = assignments.find((a) => a.id === id);
+            if (!target) return;
+            setAssigningSet(null);
+            setSettingsTarget(target);
+          }}
           onAddToOpen={async (assignmentId: string, addRosterIds: string[]) => {
             const added = await addToOpenAssignment({
               assignments,
