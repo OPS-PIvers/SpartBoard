@@ -398,6 +398,15 @@ describe('admins keep district-wide docs in their own district', () => {
         sets: [],
       })
     );
+    await assertFails(
+      deleteDoc(doc(admin(), 'building_guided_learning/d2-high'))
+    );
+    await assertFails(
+      setDoc(doc(admin(), 'building_guided_learning/d2-high'), {
+        orgId: ORONO,
+        sets: [],
+      })
+    );
   });
 
   it("a second district's synced admin creates, reads, edits and deletes its own building guides", async () => {
