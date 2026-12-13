@@ -17,7 +17,8 @@ export const AssignedSection: React.FC<{
   pageFixture?: (row: UnifiedAssignmentRow) => React.ReactNode;
   /** An assignment to open on arrival, from Assign's live-class Edit. */
   initialOpenId?: string | null;
-}> = ({ pageFixture, initialOpenId }) => {
+  onInitialOpened?: () => void;
+}> = ({ pageFixture, initialOpenId, onInitialOpened }) => {
   const { t } = useTranslation();
   const { user, canAccessWidget, canAccessFeature } = useAuth();
   const { rosters } = useDashboard();
@@ -31,10 +32,12 @@ export const AssignedSection: React.FC<{
   );
   const [openId, setOpenId] = useLibraryPageItem<string>();
   const close = useCallback(() => setOpenId(null), [setOpenId]);
-  // Opening pushes a history entry, so it runs once after mount.
+  // Opening pushes a history entry, so it waits for the rows in an effect.
   useEffect(() => {
-    if (initialOpenId) setOpenId(initialOpenId);
-  }, [initialOpenId, setOpenId]);
+    if (!initialOpenId || loading) return;
+    if (rows.some((r) => r.id === initialOpenId)) setOpenId(initialOpenId);
+    onInitialOpened?.();
+  }, [initialOpenId, loading, rows, setOpenId, onInitialOpened]);
   const openRow = openId ? rows.find((r) => r.id === openId) : undefined;
 
   if (openRow) {

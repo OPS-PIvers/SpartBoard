@@ -1,4 +1,4 @@
-// DEV-only: the Quiz assign dialog when the quiz is already open for Periods 3 and 5 (?picked=none, ?copy=1), for /assign-stepper-dev.
+// DEV-only: the Quiz assign dialog when the quiz is already open for Periods 3 and 5 (?picked=none), for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster } from '@/types';
@@ -46,13 +46,10 @@ const OPEN: OpenAssignmentInput[] = [
   },
 ];
 
-const copyPicked = (): boolean =>
-  new URLSearchParams(window.location.search).get('copy') === '1';
-
 const Preview: React.FC = () => {
   const [rosters] = useState(makeRosters);
   const [classes, setClasses] = useState({
-    classIds: pickedNone() ? [] : copyPicked() ? ['r4', 'r5'] : ['r4'],
+    classIds: pickedNone() ? [] : ['r4'],
     studentsByClass: {},
   });
   const [when, setWhen] = useState<AssignWhenValue>(() => ({

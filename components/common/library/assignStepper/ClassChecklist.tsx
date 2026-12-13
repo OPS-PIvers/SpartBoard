@@ -295,7 +295,10 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
         pickedNew={value.classIds.some((id) => !open.ids.has(id))}
         liveClasses={rosters.filter((r) => open.ids.has(r.id))}
         pickedIds={value.classIds}
-        onToggleCopy={toggle}
+        onPick={(id, on) => {
+          if (value.classIds.includes(id) !== on) toggle(id);
+        }}
+        disabled={disabled}
       />
     </div>
   );

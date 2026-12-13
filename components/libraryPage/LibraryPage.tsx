@@ -257,6 +257,7 @@ export const LibraryPage: React.FC<{
               <AssignedSection
                 pageFixture={assignmentPageFixture}
                 initialOpenId={assignmentToOpen}
+                onInitialOpened={() => setAssignmentToOpen(null)}
               />
             )}
             {quizTab &&

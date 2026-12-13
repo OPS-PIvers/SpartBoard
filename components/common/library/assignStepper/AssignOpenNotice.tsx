@@ -16,20 +16,21 @@ const LiveClassRows: React.FC<{
   live: NonNullable<AssignOpenElsewhere['live']>;
   classes: readonly { id: string; name: string }[];
   pickedIds: readonly string[];
-  onToggleCopy: (classId: string) => void;
-}> = ({ live, classes, pickedIds, onToggleCopy }) => (
+  onPick: (classId: string, on: boolean) => void;
+  disabled: boolean;
+}> = ({ live, classes, pickedIds, onPick, disabled }) => (
   <div className="space-y-2">
     <p className="text-sm text-slate-700">
       This {live.noun} is already live for{' '}
-      {classes.length === 1 ? 'this class' : 'these classes'}. Edit the existing
-      assignment or assign a new copy.
+      {classes.length === 1 ? 'this class' : 'these classes'}.{' '}
+      {live.editLabel ?? 'Edit'} the existing assignment or assign a new copy.
     </p>
     <ul
       aria-label="Live classes"
       className="divide-y divide-slate-100 rounded-lg border border-slate-300 bg-white"
     >
       {classes.map((c, i) => {
-        const copying = pickedIds.includes(c.id);
+        const copying = pickedIds.includes(c.id) && live.copyIds.has(c.id);
         const assignmentId = live.assignmentByClass.get(c.id);
         const rowKey = `row-${i + 1}`;
         return (
@@ -53,7 +54,11 @@ const LiveClassRows: React.FC<{
                 size="sm"
                 textCase="sentence"
                 aria-pressed={copying}
-                onClick={() => onToggleCopy(c.id)}
+                disabled={disabled}
+                onClick={() => {
+                  live.setCopy(c.id, !copying);
+                  onPick(c.id, !copying);
+                }}
                 icon={
                   copying ? (
                     <Check className="h-3.5 w-3.5" aria-hidden="true" />
@@ -69,6 +74,7 @@ const LiveClassRows: React.FC<{
                   variant="primary"
                   size="sm"
                   textCase="sentence"
+                  disabled={disabled}
                   onClick={() => live.onEdit(assignmentId)}
                   aria-label={`${live.editLabel ?? 'Edit'} ${c.name}`}
                   {...tourFieldAttr(
@@ -96,19 +102,28 @@ export const AssignOpenNotice: React.FC<{
   /** The live classes, in list order, for the live-class choice. */
   liveClasses?: readonly { id: string; name: string }[];
   pickedIds?: readonly string[];
-  onToggleCopy?: (classId: string) => void;
-}> = ({ open, pickedNew, liveClasses, pickedIds, onToggleCopy }) => {
+  onPick?: (classId: string, on: boolean) => void;
+  disabled?: boolean;
+}> = ({
+  open,
+  pickedNew,
+  liveClasses,
+  pickedIds,
+  onPick,
+  disabled = false,
+}) => {
   const group = useId();
   if (open.ids.size === 0) return null;
   const join = open.join;
   return (
     <div className="space-y-2">
-      {open.live && liveClasses && onToggleCopy ? (
+      {open.live && liveClasses && onPick ? (
         <LiveClassRows
           live={open.live}
           classes={liveClasses}
           pickedIds={pickedIds ?? []}
-          onToggleCopy={onToggleCopy}
+          onPick={onPick}
+          disabled={disabled}
         />
       ) : (
         <p className="text-sm text-slate-600">

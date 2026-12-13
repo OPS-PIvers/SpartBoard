@@ -20,6 +20,9 @@ export interface AssignOpenElsewhere {
   live?: AssignLiveEdit & {
     onEdit: (assignmentId: string) => void;
     assignmentByClass: ReadonlyMap<string, string>;
+    /** Open classes the teacher marked New copy. */
+    copyIds: ReadonlySet<string>;
+    setCopy: (classId: string, on: boolean) => void;
   };
   /** Offered once a new class is picked: add it to the open assignment instead. */
   join?: {
@@ -97,18 +100,26 @@ export function useAssignOpenCheck(
     (list) => (list?.length ?? 0) > 0
   );
   const [choice, setChoice] = useState<AssignOpenChoice>('join');
+  const [copyIds, setCopyIds] = useState<ReadonlySet<string>>(new Set());
+  const setCopy = (classId: string, on: boolean) =>
+    setCopyIds((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(classId);
+      else next.delete(classId);
+      return next;
+    });
   // The dialog mounts per Assign, so the time it opened is the check's time.
   const [openedAt] = useState(() => Date.now());
   const open = assignments
     ? findOpenAssignmentClasses(assignments, rosters, openedAt, kind)
     : null;
-  // With the live choice, a picked open class was picked through New copy.
-  const classIds =
-    open && !live
-      ? pickedClassIds.filter((id) => !open.ids.has(id))
-      : [...pickedClassIds];
-  const copying = !!open && pickedClassIds.some((id) => open.ids.has(id));
-  const pickedOpen = !live && classIds.length !== pickedClassIds.length;
+  // Only an open class marked New copy goes to the new assignment.
+  const copying = (id: string) => !!live && copyIds.has(id);
+  const classIds = open
+    ? pickedClassIds.filter((id) => !open.ids.has(id) || copying(id))
+    : [...pickedClassIds];
+  const anyCopy = classIds.some((id) => open?.ids.has(id));
+  const pickedOpen = classIds.length !== pickedClassIds.length;
   if (!open || open.ids.size === 0)
     return {
       checklist: undefined,
@@ -117,11 +128,10 @@ export function useAssignOpenCheck(
       classIds,
       pickedOpen,
     };
-  // A pick the open copy already targets (closed there) would change nothing by joining.
-  // A new copy makes a new assignment, so nothing joins the open one.
+  // A new copy, or a pick the open copy already targets, rules out joining.
   const target =
     wholeClasses &&
-    !(live && copying) &&
+    !anyCopy &&
     open.joinTarget &&
     !classIds.some((id) => open.joinTarget?.rosterIds.includes(id))
       ? open.joinTarget
@@ -132,7 +142,14 @@ export function useAssignOpenCheck(
       ids: open.ids,
       names: open.names,
       ...(live
-        ? { live: { ...live, assignmentByClass: open.assignmentByClass } }
+        ? {
+            live: {
+              ...live,
+              assignmentByClass: open.assignmentByClass,
+              copyIds,
+              setCopy,
+            },
+          }
         : {}),
       ...(target
         ? {

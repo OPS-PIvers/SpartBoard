@@ -246,6 +246,16 @@ describe('Assign live-class choice (assign-live-choice)', () => {
     expect(onAdd).not.toHaveBeenCalled();
   });
 
+  it('still blocks a live class picked without New copy', () => {
+    render(<Harness initial={['r2']} onEdit={vi.fn()} />, {
+      wrapper: withFlag(true),
+    });
+    expect(screen.getByRole('button', { name: /^Assign$/ })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: /New copy/ }));
+    expect(screen.getByRole('checkbox', { name: /Period 2/ })).toBeChecked();
+    expect(screen.getByRole('button', { name: /^Assign$/ })).toBeEnabled();
+  });
+
   it('takes a new copy back with a second tap', () => {
     render(<Harness open={LIVE_TWO} onEdit={vi.fn()} />, {
       wrapper: withFlag(true),
