@@ -11,6 +11,11 @@ vi.mock('../firebaseAdmin', () => ({
   firestore: vi.fn(() => ({ db: true })),
 }));
 vi.mock('firebase-functions/v2', () => ({ setGlobalOptions: vi.fn() }));
+vi.mock('firebase-functions/logger', () => ({
+  info: vi.fn(),
+  warn: vi.fn(),
+  error: vi.fn(),
+}));
 vi.mock('firebase-functions/v2/firestore', () => ({
   onDocumentDeleted: (opts: { retry?: boolean }, handler: unknown) => {
     registered.opts = opts;
@@ -22,22 +27,33 @@ vi.mock('./saveCourse', () => ({
 }));
 
 import * as admin from '../firebaseAdmin';
+import * as logger from 'firebase-functions/logger';
 import { dropDeletedRoster } from './saveCourse';
 import { courseRosterDeleted } from './rosterDeleted';
 
-const handler = courseRosterDeleted as unknown as (event: {
-  params: { uid: string; rosterId: string };
-}) => Promise<void>;
-const event = { params: { uid: 'teacher-1', rosterId: 'roster-1' } };
+type Event = { time?: string; params: { uid: string; rosterId: string } };
+const handler = courseRosterDeleted as unknown as (e: Event) => Promise<void>;
+const fresh = (): Event => ({
+  time: new Date().toISOString(),
+  params: { uid: 'teacher-1', rosterId: 'roster-1' },
+});
+const stale: Event = { ...fresh(), time: '2020-01-01T00:00:00Z' };
 
 function authWith(getUser: () => Promise<unknown>): void {
   vi.mocked(admin.auth).mockReturnValue({ getUser } as never);
 }
+const transient = () =>
+  Promise.reject(
+    Object.assign(new Error('unavailable'), {
+      code: 'auth/internal-error',
+      request: { headers: { authorization: 'Bearer secret' } },
+    })
+  );
 
 describe('courseRosterDeleted', () => {
   beforeEach(() => {
     vi.mocked(dropDeletedRoster).mockClear();
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.mocked(logger.error).mockClear();
   });
 
   it('registers with retry so a thrown lookup error runs again', () => {
@@ -46,7 +62,7 @@ describe('courseRosterDeleted', () => {
 
   it('stamps the rewritten copies with the teacher district', async () => {
     authWith(() => Promise.resolve({ customClaims: { orgId: 'orono' } }));
-    await handler(event);
+    await handler(fresh());
     expect(dropDeletedRoster).toHaveBeenCalledWith(
       { db: true },
       'teacher-1',
@@ -62,7 +78,7 @@ describe('courseRosterDeleted', () => {
         Object.assign(new Error('no user'), { code: 'auth/user-not-found' })
       )
     );
-    await handler(event);
+    await handler(fresh());
     expect(dropDeletedRoster).toHaveBeenCalledWith(
       { db: true },
       'teacher-1',
@@ -72,16 +88,26 @@ describe('courseRosterDeleted', () => {
     );
   });
 
-  it('throws on a transient lookup error, then removes the copies on retry', async () => {
-    const transient = Object.assign(new Error('unavailable'), {
-      code: 'auth/internal-error',
-    });
-    authWith(() => Promise.reject(transient));
-    await expect(handler(event)).rejects.toBe(transient);
+  it('throws a clean error on a transient lookup failure, then removes the copies on retry', async () => {
+    authWith(transient);
+    const err: unknown = await handler(fresh()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect((err as Error).message).toContain('auth/internal-error');
+    expect(err).not.toHaveProperty('request');
     expect(dropDeletedRoster).not.toHaveBeenCalled();
 
     authWith(() => Promise.resolve({ customClaims: {} }));
-    await handler(event);
+    await handler(fresh());
     expect(dropDeletedRoster).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs and drops a failing event older than the retry budget', async () => {
+    authWith(transient);
+    await expect(handler(stale)).resolves.toBeUndefined();
+    expect(dropDeletedRoster).not.toHaveBeenCalled();
+    expect(logger.error).toHaveBeenCalledWith(
+      'courseRosterDeleted: dropping stale event after retries',
+      expect.anything()
+    );
   });
 });
