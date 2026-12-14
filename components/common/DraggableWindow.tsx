@@ -893,11 +893,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       e.target instanceof Element
         ? e.target
         : ((e.target as Node).parentElement ?? null);
-    // Match both `role="dialog"` (modals, sheets) and `role="menu"`
-    // (popovers, dropdowns rendered via portals such as the GL editor's
-    // SettingChip menus). Without `role="menu"`, every popover option
-    // selection would re-trigger `bringToFront` on the host widget and
-    // start the touch long-press screenshot timer.
+    // Portalled dialogs and menus must not raise the host widget or start the long-press timer.
     return Boolean(target?.closest('[role="dialog"], [role="menu"]'));
   };
 

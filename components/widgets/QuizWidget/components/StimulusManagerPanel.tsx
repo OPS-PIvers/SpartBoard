@@ -112,8 +112,6 @@ const ADD_PASSAGE = {
   writing: tourTypeAttr('quiz-stimuli.add-passage', 'writing'),
 };
 
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
 const inputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
@@ -858,7 +856,15 @@ const StimulusCard: React.FC<{
                 their answer.
               </p>
               <div className="mt-3 flex items-center gap-3">
-                <span className={`${labelClass} mb-0`}>Columns</span>
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="none"
+                >
+                  Columns
+                </SectionLabel>
                 <div
                   role="radiogroup"
                   aria-label="Columns"
@@ -949,9 +955,15 @@ const StimulusCard: React.FC<{
           {attach && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className={labelClass.replace('mb-1', 'mb-0')}>
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="none"
+                >
                   Shown on
-                </span>
+                </SectionLabel>
                 {targetCount > 0 && (
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer select-none">
                     <Checkbox

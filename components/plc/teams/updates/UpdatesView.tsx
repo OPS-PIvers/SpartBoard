@@ -5,7 +5,6 @@ import { Pin } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import {
-  EYEBROW,
   MenuSelect,
   META,
   Section,
@@ -23,6 +22,7 @@ import { ReactionButton, UpdateBody } from './UpdateParts';
 import { reactionCount, shortDate } from './updateFormat';
 import { UpdateComposer, type AttachPicker } from './UpdateComposer';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface UpdatesViewProps {
   updates: PlcUpdate[];
@@ -278,7 +278,9 @@ export const UpdatesView: React.FC<UpdatesViewProps> = (props) => {
         </Section>
       )}
       <div className={`flex items-center gap-2 ${isLead ? '' : 'pt-6'}`}>
-        <h3 className={EYEBROW}>Updates</h3>
+        <SectionLabel as="h3" size="xs" space="none">
+          Updates
+        </SectionLabel>
         <MenuSelect
           label="Filter updates"
           anchor={tourAttr('teams.updates.filter')}

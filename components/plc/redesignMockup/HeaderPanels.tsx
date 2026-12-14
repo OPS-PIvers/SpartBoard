@@ -10,7 +10,6 @@ import { initials } from '@/components/plc/home/avatarInitials';
 import { ACTIVITY, LAST_SEEN, type MockTeam } from './fixtures';
 import {
   ActionItem,
-  EYEBROW,
   POPOVER_PANEL,
   META,
   RowList,
@@ -18,6 +17,7 @@ import {
   TextLink,
 } from './ui';
 import { IconButton } from '@/components/common/IconButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const GearMenu: React.FC<{
   isLead: boolean;
@@ -139,7 +139,9 @@ export const TeamDrawer: React.FC<{
         {tab === 'whatsnew' ? (
           <>
             <div className="flex items-center px-3 pb-1 pt-4">
-              <h3 className={EYEBROW}>Since you were here Oct 2</h3>
+              <SectionLabel as="h3" size="xs" space="none">
+                Since you were here Oct 2
+              </SectionLabel>
               <span className="flex-1" />
               <TextLink quiet>Mark all seen</TextLink>
             </div>
@@ -148,7 +150,14 @@ export const TeamDrawer: React.FC<{
                 <PlcActivityRow key={event.id} event={event} selfUid="me" />
               ))}
             </ul>
-            <h3 className={`${EYEBROW} px-3 pb-1 pt-5`}>Earlier</h3>
+            <SectionLabel
+              as="h3"
+              size="xs"
+              space="none"
+              className="px-3 pb-1 pt-5"
+            >
+              Earlier
+            </SectionLabel>
             <ul className="space-y-0.5 opacity-75">
               {older.map((event) => (
                 <PlcActivityRow key={event.id} event={event} selfUid="me" />

@@ -22,6 +22,7 @@ import {
   naturalCompare,
   type UploadedDocument,
 } from '@/utils/quizDocumentImport/uploadIntake';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 export type { UploadedDocument };
 
@@ -433,15 +434,16 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       </div>
 
       {keyCollapsed && (
-        <button
-          type="button"
+        <TextLinkButton
           onClick={() => setKeyOpen(true)}
+          anchor={undefined}
           disabled={disabled}
-          className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue-primary hover:underline disabled:opacity-40"
+          tone="brand"
+          icon={FilePlus}
+          underline
         >
-          <FilePlus className="h-3.5 w-3.5" />
           Attach a separate answer key
-        </button>
+        </TextLinkButton>
       )}
 
       {showTest && showKey && content.test && content.key && (
@@ -527,15 +529,16 @@ const DropZone: React.FC<DropZoneProps> = ({
           {title}
         </h3>
         {content && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={onRemove}
+            anchor={undefined}
             disabled={disabled}
             aria-label={`Remove ${name}`}
-            className="justify-self-end text-xs font-bold text-slate-500 hover:text-brand-red-primary disabled:opacity-40"
+            tone="danger-hover"
+            className="justify-self-end"
           >
             Remove
-          </button>
+          </TextLinkButton>
         )}
       </div>
 

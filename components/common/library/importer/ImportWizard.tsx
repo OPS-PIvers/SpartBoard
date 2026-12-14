@@ -47,6 +47,7 @@ import { copyText } from '@/utils/copyText';
 import { UrlAddRow } from '@/components/common/fileAdd/FileAddSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 type Step = 'source' | 'preview' | 'confirm';
 
@@ -819,16 +820,17 @@ export function ImportWizard<TData>({
             </p>
           )}
           {adapter.templateHelper && (
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => setShowFormat((v) => !v)}
-              {...tourAttr('import-wizard.format-help')}
+              anchor={tourAttr('import-wizard.format-help')}
               aria-expanded={showFormat}
-              className={`inline-flex items-center gap-1 justify-self-start text-xs font-bold text-brand-blue-primary hover:underline ${pairedSources ? 'sm:col-start-2' : ''}`}
+              tone="brand"
+              icon={Info}
+              underline
+              className={`justify-self-start ${pairedSources ? 'sm:col-start-2' : ''}`}
             >
-              <Info className="h-3.5 w-3.5 shrink-0" />
               Template &amp; format help
-            </button>
+            </TextLinkButton>
           )}
         </div>
       )}

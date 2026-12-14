@@ -129,6 +129,7 @@ import {
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 const IMPORT_CHUNK = 200;
 /** Debounce for parking the review on the batch doc (plan Q26). */
@@ -1735,8 +1736,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 
   const fieldClass =
     'mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm';
-  const labelClass =
-    'text-xs font-bold uppercase tracking-wider text-slate-500';
 
   const renderSetup = () => (
     <div className="space-y-4 px-5 pb-5 pt-4">
@@ -1749,7 +1748,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           {(!lockedAssignmentId || batches.length > 1) && (
             <>
               <label className="block">
-                <span className={labelClass}>Printed batch</span>
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  block={false}
+                >
+                  Printed batch
+                </SectionLabel>
                 <select
                   {...tourTypeAttr('quiz-import.paper-batch', 'quiz')}
                   value={batchId}
@@ -1779,7 +1785,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               </label>
               {!lockedAssignmentId && (
                 <label className="block">
-                  <span className={labelClass}>Administration</span>
+                  <SectionLabel
+                    as="span"
+                    size="xs"
+                    tracking="wider"
+                    block={false}
+                  >
+                    Administration
+                  </SectionLabel>
                   <select
                     {...tourTypeAttr('quiz-import.paper-assignment', 'quiz')}
                     value={assignmentId}
@@ -2064,7 +2077,9 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         </p>
         {sheet.kind === 'spare' && !sheet.isBlank && (
           <label className="mt-2 block">
-            <span className={labelClass}>Whose sheet is this?</span>
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
+              Whose sheet is this?
+            </SectionLabel>
             <select
               {...tourFieldAttr(
                 'quiz-import.paper-seat-student',
@@ -2507,7 +2522,9 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         </p>
         {pageCount > 1 && (
           <label className="block">
-            <span className={labelClass}>Pages to import</span>
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
+              Pages to import
+            </SectionLabel>
             <select
               {...tourTypeAttr('quiz-import.paper-skip-page', 'quiz')}
               value={skipPage ?? ''}
