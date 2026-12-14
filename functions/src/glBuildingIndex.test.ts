@@ -293,6 +293,15 @@ describe('glBuildingIndexMirror trigger', () => {
     expect(index('s1')).toMatchObject({ title: 'Newest', updatedAt: 999 });
   });
 
+  it("mirrors another district's orgId and leaves Orono's entries unstamped", async () => {
+    h.store.set('building_guided_learning/d1', fullSet({ orgId: 'wayzata' }));
+    h.store.set('building_guided_learning/s1', fullSet());
+    await trigger({ params: { setId: 'd1' } });
+    await trigger({ params: { setId: 's1' } });
+    expect(index('d1')).toMatchObject({ orgId: 'wayzata' });
+    expect(index('s1')).not.toHaveProperty('orgId');
+  });
+
   it('does not rebuild once the index is backfilled', async () => {
     h.store.set('building_guided_learning/s1', fullSet());
     await trigger({ params: { setId: 's1' } });

@@ -53,6 +53,9 @@ vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ googleAccessToken: null, isAdmin: false }),
 }));
+vi.mock('@/utils/sessionDistrict', () => ({
+  sessionDistrictStamp: () => Promise.resolve({}),
+}));
 vi.mock('./useGoogleDrive', () => ({
   useGoogleDrive: () => ({ isConnected: false }),
 }));
@@ -122,10 +125,14 @@ beforeEach(() => {
   fs.listeners = [];
 });
 
+// The building list waits for the caller's district claim.
+const claimRead = () => act(() => Promise.resolve());
+
 describe('GL listeners shared across widgets', () => {
-  it('two GL widgets on one board open one listener per query', () => {
+  it('two GL widgets on one board open one listener per query', async () => {
     const a = renderHook(useGlWidget);
     const b = renderHook(useGlWidget);
+    await claimRead();
     act(() =>
       active()
         .find((l) => l.target.path === 'building_guided_learning_index/_meta')
@@ -155,9 +162,10 @@ describe('GL listeners shared across widgets', () => {
     expect(active()).toHaveLength(0);
   });
 
-  it('keeps the full-collection fallback until the index marker exists', () => {
+  it('keeps the full-collection fallback until the index marker exists', async () => {
     renderHook(useGlWidget);
     renderHook(useGlWidget);
+    await claimRead();
     act(() =>
       active()
         .find((l) => l.target.path === 'building_guided_learning_index/_meta')

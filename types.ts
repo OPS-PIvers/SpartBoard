@@ -10181,6 +10181,8 @@ export interface GuidedLearningBuildingSetIndex {
   isHelpCenter: boolean;
   folderId: string | null;
   order: number | null;
+  /** The set's district outside Orono; Orono's sets carry none. */
+  orgId?: string;
 }
 
 /**
