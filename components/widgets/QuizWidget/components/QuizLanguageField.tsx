@@ -7,9 +7,10 @@ import {
   DEFAULT_QUIZ_LANGUAGE,
   QUIZ_READ_ALOUD_LANGUAGES,
 } from '@/config/quizReadAloud';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPreviewButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const OTHER = '__other__';
 
@@ -37,19 +38,19 @@ export const QuizLanguageField: React.FC<{
         <span className={labelClass}>
           {t('quizReadAloud.languageLabel', 'Language')}
         </span>
-        <select
-          className={inputClass}
+        <Select
           value={selectValue}
-          {...tourTypeAttr('quiz-library.language-read-aloud-select', 'quiz')}
-          onChange={(e) => {
-            if (e.target.value === OTHER) {
+          anchor={tourTypeAttr(
+            'quiz-library.language-read-aloud-select',
+            'quiz'
+          )}
+          onChange={(value) => {
+            if (value === OTHER) {
               setOtherOpen(true);
               return;
             }
             setOtherOpen(false);
-            onChange(
-              e.target.value === DEFAULT_QUIZ_LANGUAGE ? '' : e.target.value
-            );
+            onChange(value === DEFAULT_QUIZ_LANGUAGE ? '' : value);
           }}
         >
           {QUIZ_READ_ALOUD_LANGUAGES.map((l) => (
@@ -60,7 +61,7 @@ export const QuizLanguageField: React.FC<{
           <option value={OTHER}>
             {t('quizReadAloud.languageOther', 'Other…')}
           </option>
-        </select>
+        </Select>
       </label>
       {otherOpen && (
         <label className="block">

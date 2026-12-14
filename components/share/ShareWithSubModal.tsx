@@ -49,6 +49,7 @@ import {
 } from '@/utils/subShareDates';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 /** What the teacher chose to hand over. */
 export type SubShareTarget =
@@ -591,13 +592,12 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
             >
               {t('shareWithSub.building', { defaultValue: 'Building' })}
             </SectionLabel>
-            <select
+            <Select
               id={`${headingId}-building`}
               value={buildingId}
               disabled={Boolean(existing)}
-              onChange={(e) => setBuildingIdPick(e.target.value)}
-              {...tourAttr('sub-share.building')}
-              className="w-full px-2 py-1.5 text-sm border border-slate-300 rounded-sm bg-white disabled:bg-slate-100"
+              onChange={(value) => setBuildingIdPick(value)}
+              anchor={tourAttr('sub-share.building')}
             >
               {teacherBuildings.length === 0 && (
                 <option value="">
@@ -611,7 +611,7 @@ export const ShareWithSubModal: FC<ShareWithSubModalProps> = ({
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="space-y-2">

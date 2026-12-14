@@ -38,6 +38,7 @@ import { readCourseExport } from './readCourse';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -645,20 +646,20 @@ const CourseRowItem: React.FC<{
         {row.duplicate ? ' · Already in your library' : ''}
       </span>
     </span>
-    <select
+    <Select
       value={target}
-      onChange={(e) => onPick(e.target.value as CourseRowTarget)}
+      onChange={(value) => onPick(value)}
       disabled={row.options.length < 2}
       aria-label={`Import ${row.title} as`}
-      {...tourAttr('import-course.row-target')}
-      className="w-52 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-medium text-slate-700 focus:border-brand-blue-primary focus:outline-hidden disabled:bg-slate-50 disabled:text-slate-400"
+      anchor={tourAttr('import-course.row-target')}
+      className="w-52 shrink-0"
     >
       {row.options.map((option) => (
         <option key={option} value={option}>
           {targetLabel(row.kind, option)}
         </option>
       ))}
-    </select>
+    </Select>
   </li>
 );
 

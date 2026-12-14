@@ -24,6 +24,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ASSESSMENTS, LEARNING_TARGETS } from './fixtures';
 import { EYEBROW, INPUT, META, TextLink } from './ui';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface PageRow {
   id: string;
@@ -240,10 +241,10 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
       </ul>
       <label className="mt-3 flex items-center gap-3 text-sm text-slate-700">
         <span className="w-28 shrink-0 font-semibold">Landing page</span>
-        <select // no-tour-anchor: dev-only redesign mockup, never on the board
+        <Select // no-tour-anchor: dev-only redesign mockup, never on the board
           value={landing}
-          onChange={(e) => setLanding(e.target.value)}
-          className={`${INPUT} py-1.5`}
+          onChange={(value) => setLanding(value)}
+          className="w-auto"
         >
           {pages
             .filter((p) => p.on)
@@ -252,7 +253,7 @@ export const LayoutEditorModal: React.FC<{ onClose: () => void }> = ({
                 {p.label}
               </option>
             ))}
-        </select>
+        </Select>
       </label>
 
       <div className="mt-6 border-t border-slate-200 pt-5">

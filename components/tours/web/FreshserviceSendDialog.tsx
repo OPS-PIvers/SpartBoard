@@ -29,6 +29,7 @@ import {
 } from './freshservice';
 import { articleIssues, issueLines } from './stepsHtmlExport';
 import { webTourSequenceOf } from './tourSequence';
+import { Select } from '@/components/common/Select';
 
 const NEW = 'new';
 
@@ -274,11 +275,10 @@ export const FreshserviceSendDialog: React.FC<{
                   Category
                 </label>
                 {/* no-tour-anchor: inside the FreshService send dialog */}
-                <select
+                <Select
                   id={ids.category}
                   value={categoryId}
-                  onChange={(e) => pickCategory(e.target.value)}
-                  className={field}
+                  onChange={(value) => pickCategory(value)}
                 >
                   {catalog.categories.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -286,7 +286,7 @@ export const FreshserviceSendDialog: React.FC<{
                     </option>
                   ))}
                   <option value={NEW}>New category</option>
-                </select>
+                </Select>
               </div>
               {newCategory && (
                 <div className={row}>
@@ -310,11 +310,10 @@ export const FreshserviceSendDialog: React.FC<{
                     Folder
                   </label>
                   {/* no-tour-anchor: inside the FreshService send dialog */}
-                  <select
+                  <Select
                     id={ids.folder}
                     value={folderId}
-                    onChange={(e) => setFolderId(e.target.value)}
-                    className={field}
+                    onChange={(value) => setFolderId(value)}
                   >
                     {(category?.folders ?? []).map((f) => (
                       <option key={f.id} value={f.id}>
@@ -322,7 +321,7 @@ export const FreshserviceSendDialog: React.FC<{
                       </option>
                     ))}
                     <option value={NEW}>New folder</option>
-                  </select>
+                  </Select>
                   {folder && (
                     <p
                       data-testid="freshservice-folder-visibility"
@@ -354,20 +353,17 @@ export const FreshserviceSendDialog: React.FC<{
                       Who can see the folder
                     </label>
                     {/* no-tour-anchor: inside the FreshService send dialog */}
-                    <select
+                    <Select
                       id={ids.visibility}
-                      value={visibility}
-                      onChange={(e) =>
-                        setVisibility(
-                          Number(e.target.value) as FreshserviceVisibility
-                        )
+                      value={String(visibility)}
+                      onChange={(value) =>
+                        setVisibility(Number(value) as FreshserviceVisibility)
                       }
-                      className={field}
                     >
                       <option value={1}>{VISIBILITY[1]}</option>
                       <option value={2}>{VISIBILITY[2]}</option>
                       <option value={3}>{VISIBILITY[3]}</option>
-                    </select>
+                    </Select>
                   </div>
                 </>
               )}

@@ -33,6 +33,7 @@ import { SchoologyLinkedCourses } from './SchoologyLinkedCourses';
 import { SchoologyFindCourses } from './SchoologyFindCourses';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface LinkSchoologyModalProps {
   isOpen: boolean;
@@ -369,17 +370,17 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                   )}
                 </div>
                 <div className="flex items-center gap-2">
-                  <select
+                  <Select
                     aria-label={`Class for ${section.contextTitle ?? 'Schoology section'}`}
                     value={selections[section.contextId] ?? ''}
                     disabled={state === 'linking' || state === 'linked'}
-                    onChange={(e) =>
+                    onChange={(value) =>
                       setSelections((p) => ({
                         ...p,
-                        [section.contextId]: e.target.value,
+                        [section.contextId]: value,
                       }))
                     }
-                    className="flex-1 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:opacity-50"
+                    className="flex-1"
                   >
                     <option value="">Choose a class…</option>
                     {candidateRosters.map((r) => (
@@ -387,7 +388,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                         {r.name}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <Button
                     type="button"
                     onClick={() => void handleLink(section)}

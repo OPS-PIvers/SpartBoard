@@ -18,6 +18,7 @@ import { useWebTourSites } from '@/components/tours/web/useWebTourSites';
 import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Select } from '@/components/common/Select';
 
 interface HelpGuidesTabProps {
   query: string;
@@ -251,19 +252,18 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
         <label className="sr-only" htmlFor="help-guides-category">
           {t('helpCenter.guides.categories')}
         </label>
-        <select
+        <Select
           id="help-guides-category"
           value={effectiveCategoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800"
-          {...tourAttr('help-center.guides.category-select')}
+          onChange={(value) => setCategoryId(value)}
+          anchor={tourAttr('help-center.guides.category-select')}
         >
           {categoryOptions.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col gap-4">

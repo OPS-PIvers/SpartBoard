@@ -41,6 +41,7 @@ import {
 } from './teamTypeDefaultsModel';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 export interface TeamTypeDefaultsViewProps {
   defaults: TeamTypeDefaults;
@@ -261,19 +262,19 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
       </PanelSection>
 
       <PanelSection title="Hero default">
-        <select
+        <Select
           aria-label="Hero default"
-          {...tourAttr('teams.admin-defaults.hero-rule')}
+          anchor={tourAttr('teams.admin-defaults.hero-rule')}
           value={draft.heroRule}
-          onChange={(e) => edit({ heroRule: e.target.value as TeamHeroRule })}
-          className={`${INPUT} mt-1 py-1.5`}
+          onChange={(value) => edit({ heroRule: value })}
+          className="mt-1"
         >
           {heroOptions.map((h) => (
             <option key={h} value={h}>
               {HERO_RULE_LABELS[h]}
             </option>
           ))}
-        </select>
+        </Select>
       </PanelSection>
 
       <PanelSection
@@ -298,27 +299,27 @@ export const TeamTypeDefaultsView: React.FC<TeamTypeDefaultsViewProps> = ({
                   )}
                   className={`${INPUT} min-w-0 flex-1 py-1.5`}
                 />
-                <select
+                <Select
                   value={s.kind}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setSection(i, {
-                      kind: e.target.value as MeetingNoteBlockKind,
+                      kind: value,
                     })
                   }
                   aria-label={`Block for ${s.heading}`}
-                  {...tourFieldAttr(
+                  anchor={tourFieldAttr(
                     'teams.admin-defaults.section-kind',
                     'teams-admin-defaults',
                     String(i)
                   )}
-                  className={`${INPUT} py-1.5`}
+                  className="w-auto"
                 >
                   {MEETING_NOTE_BLOCK_KINDS.map((k) => (
                     <option key={k} value={k}>
                       {BLOCK_KIND_LABELS[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <IconButton
                   icon={<Trash2 className="h-3.5 w-3.5" />}
                   label="Remove section"

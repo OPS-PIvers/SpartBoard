@@ -72,6 +72,7 @@ import {
   RestrictionsPickerCandidate,
 } from './RestrictionsPicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface RosterEditorModalProps {
   isOpen: boolean;
@@ -633,20 +634,18 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
             {t('sidebar.classes.bellPeriod', {
               defaultValue: 'Bell period',
             })}
-            <select
-              className="px-2 py-2 text-sm border border-slate-200 rounded-xl bg-white font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+            <Select
               value={bellKey(bellPeriod)}
-              {...tourAttr('roster-editor.bell-period')}
-              onChange={(e) => {
-                const pick = bellChoices.find(
-                  (o) => bellKey(o) === e.target.value
-                );
+              anchor={tourAttr('roster-editor.bell-period')}
+              onChange={(value) => {
+                const pick = bellChoices.find((o) => bellKey(o) === value);
                 setBellPeriod(
                   pick
                     ? { buildingId: pick.buildingId, periodId: pick.periodId }
                     : null
                 );
               }}
+              className="w-auto"
             >
               <option value="">
                 {t('sidebar.classes.bellPeriodNone', {
@@ -658,7 +657,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                   {o.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {isPage && classExtras}

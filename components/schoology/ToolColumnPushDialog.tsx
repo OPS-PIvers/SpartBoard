@@ -15,6 +15,7 @@ import {
 import { shownCourseRows } from '@/utils/schoologyShownCourseRows';
 
 import { AddLink } from '@/components/common/AddLink';
+import { Select } from '@/components/common/Select';
 interface ToolColumnPushDialogProps {
   data: ToolColumnCategoriesData;
   sessionId: string;
@@ -201,16 +202,15 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
             >
               <p className="font-semibold text-slate-800">{sectionName(s)}</p>
               {s.categories && s.categories.length > 0 && (
-                <select
+                <Select
                   aria-label={`Category for ${sectionName(s)}`}
                   value={picks[s.contextId] ?? ''}
-                  onChange={(ev) =>
+                  onChange={(value) =>
                     setPicks((p) => ({
                       ...p,
-                      [s.contextId]: ev.target.value,
+                      [s.contextId]: value,
                     }))
                   }
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
                 >
                   <option value="">Choose a category…</option>
                   {s.categories.map((c) => (
@@ -219,7 +219,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                       {c.weight > 0 ? ` (${c.weight}%)` : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
               )}
               {weightingOff.has(s.contextId) && (
                 <p className="flex items-start gap-1.5 text-xs text-amber-700">

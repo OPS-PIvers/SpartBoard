@@ -68,6 +68,7 @@ import {
 } from '@/config/widgetGradeLevels';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 // O(1) Lookup Map for TOOLS optimization.
 // Extracted outside the component to prevent recreating the map on every mount.
@@ -701,14 +702,13 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
               className="flex-1"
             />
             <div className="flex gap-2">
-              <select
+              <Select
                 value={categoryFilter}
-                onChange={(e) =>
-                  setCategoryFilter(e.target.value as WidgetCategory | 'all')
-                }
+                onChange={(value) => setCategoryFilter(value)}
                 aria-label="Filter by category"
-                {...tourAttr('library.filter-category')}
-                className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/80 border border-white/60 text-xs font-bold text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                anchor={tourAttr('library.filter-category')}
+                size="sm"
+                className="flex-1 sm:flex-none"
               >
                 <option value="all">All Categories</option>
                 {WIDGET_CATEGORIES.map((c) => (
@@ -716,32 +716,32 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                     {c.label}
                   </option>
                 ))}
-              </select>
-              <select
+              </Select>
+              <Select
                 value={gradeFilter}
-                onChange={(e) =>
-                  setGradeFilter(e.target.value as GradeLevel | 'all')
-                }
+                onChange={(value) => setGradeFilter(value)}
                 aria-label="Filter by grade level"
-                {...tourAttr('library.filter-grade')}
-                className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/80 border border-white/60 text-xs font-bold text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                anchor={tourAttr('library.filter-grade')}
+                size="sm"
+                className="flex-1 sm:flex-none"
               >
                 {GRADE_OPTIONS.map((g) => (
                   <option key={g.value} value={g.value}>
                     {g.label}
                   </option>
                 ))}
-              </select>
-              <select
+              </Select>
+              <Select
                 value={sortMode}
-                onChange={(e) => setSortMode(e.target.value as LibrarySort)}
+                onChange={(value) => setSortMode(value)}
                 aria-label="Sort widgets"
-                {...tourAttr('library.sort')}
-                className="flex-1 sm:flex-none px-3 py-2 rounded-xl bg-white/80 border border-white/60 text-xs font-bold text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                anchor={tourAttr('library.sort')}
+                size="sm"
+                className="flex-1 sm:flex-none"
               >
                 <option value="az">A–Z</option>
                 <option value="custom">My order</option>
-              </select>
+              </Select>
             </div>
           </div>
           <div className="flex-1 overflow-y-auto custom-scrollbar px-6 py-4 space-y-5">

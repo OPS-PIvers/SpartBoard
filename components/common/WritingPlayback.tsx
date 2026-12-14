@@ -20,6 +20,7 @@ import {
 import { BadgePopover } from './BadgePopover';
 import { Modal } from './Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const SPEEDS = [1, 2, 5, 10] as const;
 /** A pause this long gets a timeline marker and a Skip pause button. */
@@ -377,20 +378,21 @@ export const WritingPlayer: React.FC<{
           </div>
         </div>
         {/* no-tour-anchor: playback of one student's answer, nothing a tour walks to */}
-        <select
-          value={speed}
-          onChange={(e) =>
-            setSpeed(Number(e.target.value) as (typeof SPEEDS)[number])
+        <Select
+          value={String(speed)}
+          onChange={(value) =>
+            setSpeed(Number(value) as (typeof SPEEDS)[number])
           }
           aria-label="Playback speed"
-          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800"
+          size="sm"
+          className="w-auto"
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
               {s}x
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {cutOff && !facts && (
         <p className="text-xs text-slate-600">

@@ -28,6 +28,7 @@ import type { SharedBoardImportMode } from '@/context/DashboardContextValue';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { copyText } from '@/utils/copyText';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface ShareLinkCreatorModalProps {
   dashboard: Dashboard | null;
@@ -316,12 +317,12 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
                   defaultValue: "It also shows on the PLC's Shared Boards tab.",
                 })}
               </p>
-              <select
+              <Select
                 id="share-plc-scope"
-                {...tourAttr('share-link.plc-scope')}
+                anchor={tourAttr('share-link.plc-scope')}
                 value={plcId ?? ''}
-                onChange={(e) => setPlcId(e.target.value || null)}
-                className="w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                onChange={(value) => setPlcId(value || null)}
+                size="sm"
               >
                 <option value="">
                   {t('shareLinkCreatorModal.plcScope.none', {
@@ -333,7 +334,7 @@ export const ShareLinkCreatorModal: React.FC<ShareLinkCreatorModalProps> = ({
                     {plc.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
           <Button

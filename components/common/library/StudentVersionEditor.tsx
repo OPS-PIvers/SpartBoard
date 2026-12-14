@@ -19,6 +19,7 @@ import {
   type StudentVersionStimulus,
 } from '@/utils/supportStaff/contract';
 import type { ServedModificationLevel } from '@/utils/quizModificationLevels';
+import { Select } from '@/components/common/Select';
 
 export interface StudentVersionEditorProps {
   isOpen: boolean;
@@ -212,18 +213,17 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
 
       <label className="block space-y-1">
         <span className="text-sm font-semibold text-slate-700">Question</span>
-        <select
+        <Select
           value={questionId}
-          onChange={(e) => setQuestionId(e.target.value)}
-          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
-          {...tourAttr('student-version.question')}
+          onChange={(value) => setQuestionId(value)}
+          anchor={tourAttr('student-version.question')}
         >
           {questions.map((q, i) => (
             <option key={q.id} value={q.id}>
               {`${i + 1}. ${wordingOf(q)}${withVersion.has(q.id) ? ' (has a version)' : ''}`}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       {question && (

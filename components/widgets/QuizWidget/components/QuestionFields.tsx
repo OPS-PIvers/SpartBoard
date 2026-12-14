@@ -60,6 +60,7 @@ import {
 } from './PromptAudioField';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const MathAnswerField = React.lazy(
   () => import('@/components/student/keyboards/MathAnswerField')
@@ -430,15 +431,16 @@ const DokSelect: React.FC<{
     );
   }
   return (
-    <select
-      value={value ?? ''}
+    <Select
+      value={String(value ?? '')}
       aria-label={t('quizDok.level', 'DOK level')}
-      onChange={(e) => {
-        const n = Number(e.target.value);
+      onChange={(value) => {
+        const n = Number(value);
         onChange(n >= 1 && n <= 4 ? (n as 1 | 2 | 3 | 4) : undefined);
       }}
-      className="rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
-      {...tourTypeAttr('quiz-editor.dok', 'quiz')}
+      anchor={tourTypeAttr('quiz-editor.dok', 'quiz')}
+      size="xs"
+      className="w-auto"
     >
       <option value="">{t('quizDok.none', 'No DOK')}</option>
       {[1, 2, 3, 4].map((level) => (
@@ -446,7 +448,7 @@ const DokSelect: React.FC<{
           {t('quizDok.levelOption', { level, defaultValue: 'DOK {{level}}' })}
         </option>
       ))}
-    </select>
+    </Select>
   );
 };
 
@@ -811,12 +813,11 @@ export const QuestionTypeSelect: React.FC<QuestionTypeSelectProps> = ({
   anchor = tourTypeAttr('quiz-editor.type', 'quiz'),
   labels,
 }) => (
-  <select
+  <Select
     value={q.type === 'MA' ? 'MC' : q.type}
     aria-label="Type"
-    {...anchor}
-    onChange={(e) => onSelect(e.target.value as QuizQuestionType)}
-    className={`${inputClass} appearance-none`}
+    anchor={anchor}
+    onChange={(value) => onSelect(value)}
   >
     {QUESTION_TYPES.filter(
       (t) => t.value !== 'MA' && (!types || types.includes(t.value))
@@ -825,7 +826,7 @@ export const QuestionTypeSelect: React.FC<QuestionTypeSelectProps> = ({
         {labels?.[t.value] ?? t.label}
       </option>
     ))}
-  </select>
+  </Select>
 );
 
 export const NeedsAnswerNotice: React.FC<{

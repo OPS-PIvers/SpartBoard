@@ -13,6 +13,7 @@ import {
   type ActionItemView,
 } from '@/utils/plcActionItemView';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface NoteActionItemsToolbarProps {
   view: ActionItemView;
@@ -26,8 +27,6 @@ interface NoteActionItemsToolbarProps {
   trailing?: React.ReactNode;
 }
 
-const BOXED_SELECT_CLASS =
-  'shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-xxs text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 const MENU_BUTTON_CLASS =
   'inline-flex items-center gap-1 px-1.5 py-1 rounded-md whitespace-nowrap text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-800 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
 
@@ -309,68 +308,68 @@ export const NoteActionItemsToolbar: React.FC<NoteActionItemsToolbarProps> = ({
 
   return (
     <div className="shrink-0 flex items-center flex-wrap gap-1.5 mb-2">
-      <select
-        {...tourFieldAttr('plc-notes.toolbar-select', 'plc', 'sort')}
+      <Select
+        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'sort')}
         value={view.sort}
-        onChange={(e) =>
-          onChange({ ...view, sort: e.target.value as ActionItemSort })
-        }
+        onChange={(value) => onChange({ ...view, sort: value })}
         aria-label={t('plcDashboard.notes.actionItems.view.sortLabel', {
           defaultValue: 'Sort action items',
         })}
-        className={BOXED_SELECT_CLASS}
+        size="xs"
+        className="w-auto shrink-0"
       >
         {sortOptions.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
-      <select
-        {...tourFieldAttr('plc-notes.toolbar-select', 'plc', 'status')}
+      </Select>
+      <Select
+        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'status')}
         value={view.status}
-        onChange={(e) =>
+        onChange={(value) =>
           onChange({
             ...view,
-            status: e.target.value as ActionItemStatusFilter,
+            status: value,
           })
         }
         aria-label={t('plcDashboard.notes.actionItems.view.statusLabel', {
           defaultValue: 'Filter by status',
         })}
-        className={BOXED_SELECT_CLASS}
+        size="xs"
+        className="w-auto shrink-0"
       >
         {statusOptions.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
-      <select
-        {...tourFieldAttr('plc-notes.toolbar-select', 'plc', 'due')}
+      </Select>
+      <Select
+        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'due')}
         value={view.due}
-        onChange={(e) =>
-          onChange({ ...view, due: e.target.value as ActionItemDueFilter })
-        }
+        onChange={(value) => onChange({ ...view, due: value })}
         aria-label={t('plcDashboard.notes.actionItems.view.dueLabel', {
           defaultValue: 'Filter by due date',
         })}
-        className={BOXED_SELECT_CLASS}
+        size="xs"
+        className="w-auto shrink-0"
       >
         {dueOptions.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
-      <select
-        {...tourFieldAttr('plc-notes.toolbar-select', 'plc', 'assignee')}
+      </Select>
+      <Select
+        anchor={tourFieldAttr('plc-notes.toolbar-select', 'plc', 'assignee')}
         value={view.assignee}
-        onChange={(e) => onChange({ ...view, assignee: e.target.value })}
+        onChange={(value) => onChange({ ...view, assignee: value })}
         aria-label={t('plcDashboard.notes.actionItems.view.assigneeLabel', {
           defaultValue: 'Filter by assignee',
         })}
-        className={BOXED_SELECT_CLASS}
+        size="xs"
+        className="w-auto shrink-0"
       >
         <option value="all">
           {t('plcDashboard.notes.actionItems.view.assigneeAll', {
@@ -387,7 +386,7 @@ export const NoteActionItemsToolbar: React.FC<NoteActionItemsToolbarProps> = ({
             {m.displayName}
           </option>
         ))}
-      </select>
+      </Select>
       {filtered && (
         <span className="text-xxs text-slate-400">
           {t('plcDashboard.notes.actionItems.view.showing', {

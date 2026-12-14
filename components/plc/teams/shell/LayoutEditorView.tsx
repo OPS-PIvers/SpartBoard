@@ -14,7 +14,7 @@ import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from '@/components/plc/redesignMockup/LayoutEditorModal';
-import { EYEBROW, INPUT, META } from '@/components/plc/redesignMockup/ui';
+import { EYEBROW, META } from '@/components/plc/redesignMockup/ui';
 import { TEAM_PAGE_REGISTRY } from '@/components/plc/teams/pageRegistry';
 import {
   teamCardRowLabel,
@@ -37,6 +37,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { teamTypeHubPage } from '@/config/teamTypePresets';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 export interface HeroPinGroup {
   label: string;
@@ -282,20 +283,18 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
         <span className="w-28 shrink-0 font-semibold">
           {t('teams.layout.landingPage', { defaultValue: 'Landing page' })}
         </span>
-        <select
+        <Select
           value={draft.landing}
-          {...tourAttr('teams.layout.landing-select')}
-          onChange={(e) =>
-            update({ landing: e.target.value as LayoutDraft['landing'] })
-          }
-          className={`${INPUT} py-1.5`}
+          anchor={tourAttr('teams.layout.landing-select')}
+          onChange={(value) => update({ landing: value })}
+          className="w-auto"
         >
           {landings.map((id) => (
             <option key={id} value={id}>
               {landingLabel(id)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <div className="mt-6 border-t border-slate-200 pt-5">
@@ -325,11 +324,11 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
               <span className="w-28 shrink-0 font-semibold">
                 {t('teams.layout.pinnedItem', { defaultValue: 'Pinned item' })}
               </span>
-              <select
+              <Select
                 value={selectedKey ?? ''}
-                {...tourAttr('teams.layout.pinned-item-select')}
-                onChange={(e) => update({ heroKey: e.target.value })}
-                className={`${INPUT} min-w-0 flex-1 py-1.5`}
+                anchor={tourAttr('teams.layout.pinned-item-select')}
+                onChange={(value) => update({ heroKey: value })}
+                className="min-w-0 flex-1"
               >
                 {pinGroups
                   .filter((g) => g.options.length > 0)
@@ -345,7 +344,7 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
                       ))}
                     </optgroup>
                   ))}
-              </select>
+              </Select>
             </label>
             {newer && (
               <HeroStaleNudgeView

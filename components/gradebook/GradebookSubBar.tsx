@@ -12,32 +12,15 @@ import {
   GRADEBOOK_KINDS,
   type GradebookSort,
 } from '@/utils/gradebook/gradebookCore';
-import {
-  flagChipClasses,
-  type NameFormat,
-} from '@/utils/gradebook/gradebookModel';
+import { flagChipClasses } from '@/utils/gradebook/gradebookModel';
 import { useGradebook } from './GradebookContext';
 import { GRADEBOOK_KIND_META } from './kindMeta';
 import { GradebookSettingsButton } from './settings/GradebookSettingsModal';
 import { GradebookExportMenu } from './export/GradebookExportMenu';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 type Menu = 'view' | 'filter' | 'help' | null;
-
-const selectCls = `appearance-none h-[34px] rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-[13px] font-semibold text-slate-700 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30`;
-const menuSelectCls = `appearance-none h-10 w-full rounded-lg border border-slate-300 bg-white pl-3 pr-8 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30`;
-/** Native select with the prototype's chevron. */
-const Sel: React.FC<
-  React.SelectHTMLAttributes<HTMLSelectElement> & { wrapClassName?: string }
-> = ({ wrapClassName = '', ...rest }) => (
-  <span className={`relative inline-flex ${wrapClassName}`}>
-    <select {...rest} />
-    <ChevronDown
-      className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-      aria-hidden
-    />
-  </span>
-);
 
 const iconBtn = (pressed: boolean) =>
   `grid h-[34px] w-[34px] place-items-center rounded-lg ${
@@ -124,27 +107,25 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
 
   return (
     <div className="flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-slate-200 bg-white px-4 py-2 md:px-6">
-      <Sel
+      <Select
         aria-label="Class"
-        {...tourAttr('gradebook.class-select')}
+        anchor={tourAttr('gradebook.class-select')}
         value={rosterId}
-        onChange={(e) => spaNavigate(buildGradebookPath(e.target.value))}
-        className={selectCls}
+        onChange={(value) => spaNavigate(buildGradebookPath(value))}
+        className="w-auto"
       >
         {rosters.map((r) => (
           <option key={r.id} value={r.id}>
             {r.name}
           </option>
         ))}
-      </Sel>
-      <Sel
+      </Select>
+      <Select
         aria-label="Grading period"
-        {...tourAttr('gradebook.period-select')}
+        anchor={tourAttr('gradebook.period-select')}
         value={periodId ?? 'all'}
-        onChange={(e) =>
-          setPeriodId(e.target.value === 'all' ? null : e.target.value)
-        }
-        className={selectCls}
+        onChange={(value) => setPeriodId(value === 'all' ? null : value)}
+        className="w-auto"
       >
         {periods.map((p) => (
           <option key={p.id} value={p.id}>
@@ -152,7 +133,7 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
           </option>
         ))}
         <option value="all">All periods</option>
-      </Sel>
+      </Select>
       <span className="flex-1" />
       {onGrid && (
         <>
@@ -267,31 +248,25 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
           </div>
           <div>
             <Label htmlFor="gb-names">Names</Label>
-            <Sel
+            <Select
               id="gb-names"
-              {...tourAttr('gradebook.view.names')}
-              className={menuSelectCls}
-              wrapClassName="w-full"
+              anchor={tourAttr('gradebook.view.names')}
               value={view.nameFormat}
-              onChange={(e) =>
-                setView({ nameFormat: e.target.value as NameFormat })
-              }
+              onChange={(value) => setView({ nameFormat: value })}
             >
               <option value="last-first">Last, First</option>
               <option value="first-last">First Last</option>
               <option value="last-only">Last only</option>
               <option value="first-only">First only</option>
-            </Sel>
+            </Select>
           </div>
           <div>
             <Label htmlFor="gb-sort">Sort rows</Label>
-            <Sel
+            <Select
               id="gb-sort"
-              {...tourAttr('gradebook.view.sort')}
-              className={menuSelectCls}
-              wrapClassName="w-full"
+              anchor={tourAttr('gradebook.view.sort')}
               value={sortValue(view.sort)}
-              onChange={(e) => onSortChange(e.target.value)}
+              onChange={(value) => onSortChange(value)}
             >
               <option value="last">Last name</option>
               <option value="first">First name</option>
@@ -321,7 +296,7 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                   ))}
                 </optgroup>
               )}
-            </Sel>
+            </Select>
           </div>
         </div>
       </CellPopover>
@@ -335,15 +310,13 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
         <div className="flex flex-col gap-4">
           <div>
             <Label htmlFor="gb-fcat">Category</Label>
-            <Sel
+            <Select
               id="gb-fcat"
-              {...tourAttr('gradebook.filter.category')}
-              className={menuSelectCls}
-              wrapClassName="w-full"
+              anchor={tourAttr('gradebook.filter.category')}
               value={filters.categoryId ?? 'all'}
-              onChange={(e) =>
+              onChange={(value) =>
                 setFilters({
-                  categoryId: e.target.value === 'all' ? null : e.target.value,
+                  categoryId: value === 'all' ? null : value,
                 })
               }
             >
@@ -353,19 +326,17 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                   {c.name}
                 </option>
               ))}
-            </Sel>
+            </Select>
           </div>
           <div>
             <Label htmlFor="gb-fkind">Activity type</Label>
-            <Sel
+            <Select
               id="gb-fkind"
-              {...tourAttr('gradebook.filter.activity-type')}
-              className={menuSelectCls}
-              wrapClassName="w-full"
+              anchor={tourAttr('gradebook.filter.activity-type')}
               value={filters.kind ?? 'all'}
-              onChange={(e) =>
+              onChange={(value) =>
                 setFilters({
-                  kind: e.target.value === 'all' ? null : e.target.value,
+                  kind: value === 'all' ? null : value,
                 })
               }
             >
@@ -377,7 +348,7 @@ export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
                   {GRADEBOOK_KIND_META[k].label}
                 </option>
               ))}
-            </Sel>
+            </Select>
           </div>
           <ToggleRow
             layout="inline"

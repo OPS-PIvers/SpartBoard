@@ -185,6 +185,7 @@ import {
 import { useSavedMarkupComments } from '@/components/quiz/paper/markup/useSavedMarkupComments';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const RAIL_NAME_COLLATOR = new Intl.Collator(undefined, {
   sensitivity: 'base',
@@ -2144,20 +2145,20 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   }, [cancelPendingWrite, enqueue, teacherUid, setPointsInput]);
 
   const classFilterSelect = showClassFilter ? (
-    <select
+    <Select
       value={activeClass}
-      onChange={(e) => changeClassFilter(e.target.value)}
+      onChange={(value) => changeClassFilter(value)}
       aria-label={tg('classFilter')}
       title={tg('classFilter')}
-      {...tourTypeAttr('quiz-grading.class-filter', 'quiz')}
-      className="w-full rounded-sm border border-slate-200 bg-white px-1.5 py-1 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-none"
+      anchor={tourTypeAttr('quiz-grading.class-filter', 'quiz')}
+      size="xs"
     >
       {['all', ...classOptions].map((p) => (
         <option key={p} value={p}>
           {`${p === 'all' ? tg('allClasses') : p} (${classCounts.get(p) ?? 0})`}
         </option>
       ))}
-    </select>
+    </Select>
   ) : null;
 
   if (questions.length === 0 || !hasAnyQueue || !question) {

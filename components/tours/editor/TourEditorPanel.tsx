@@ -18,11 +18,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import type {
-  GuidedLearningStep,
-  GuidedLearningTourAction,
-  TourWidgetLayout,
-} from '@/types';
+import type { GuidedLearningStep, TourWidgetLayout } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { WHOLE_BOARD_ANCHOR } from '@/config/tourAnchors';
 import { DashboardContext } from '@/context/DashboardContextValue';
@@ -116,6 +112,7 @@ import type {
   TourShellStep,
 } from './shell/types';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
 
 interface TourEditorPanelProps {
   session: TourEditorSession;
@@ -903,45 +900,40 @@ const LiveStepCard: React.FC<{
       {tour && (
         <label className={labelClass}>
           {t('glStudio.tourAction')}
-          <select
+          <Select
             value={tour.action}
-            onChange={(e) =>
-              bind(withAction(tour, e.target.value as GuidedLearningTourAction))
-            }
-            className={inputClass}
+            onChange={(value) => bind(withAction(tour, value))}
           >
             {actionsFor(tour.anchor).map((action) => (
               <option key={action} value={action}>
                 {t(`glStudio.tourAction_${action}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {tour?.action === 'toggle' && (
         <label className={labelClass}>
           {t('glStudio.tourValueToggle')}
-          <select
+          <Select
             value={tour.value === false ? 'off' : 'on'}
-            onChange={(e) => bind({ ...tour, value: e.target.value === 'on' })}
-            className={inputClass}
+            onChange={(value) => bind({ ...tour, value: value === 'on' })}
           >
             <option value="on">{t('glStudio.tourValueOn')}</option>
             <option value="off">{t('glStudio.tourValueOff')}</option>
-          </select>
+          </Select>
         </label>
       )}
       {tour?.action === 'select' && choices.length > 0 && (
         <label className={labelClass}>
           {t('glStudio.tourValueSelect')}
           {/* no-tour-anchor: the tour editor is never a tour target */}
-          <select
+          <Select
             value={typeof tour.value === 'string' ? tour.value : ''}
-            onChange={(e) => {
+            onChange={(value) => {
               const { value: _old, ...rest } = tour;
-              bind(e.target.value ? { ...rest, value: e.target.value } : rest);
+              bind(value ? { ...rest, value: value } : rest);
             }}
-            className={inputClass}
           >
             <option value="">{t('glStudio.tourValueAnyChoice')}</option>
             {typeof tour.value === 'string' &&
@@ -954,7 +946,7 @@ const LiveStepCard: React.FC<{
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       {((tour?.action === 'select' && choices.length === 0) ||
@@ -993,7 +985,6 @@ const LiveStepCard: React.FC<{
           tour={tour}
           onChange={(next) => session.setBinding(step.id, next)}
           labelClass={labelClass}
-          inputClass={inputClass}
         />
       )}
       <ClaudeNoteField
