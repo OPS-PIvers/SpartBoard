@@ -14,6 +14,7 @@ import {
   switchPlan,
 } from './seatingPlans';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 
 interface SeatingPlanPickerProps {
@@ -111,22 +112,20 @@ export const SeatingPlanPicker: React.FC<SeatingPlanPickerProps> = ({
       </SectionLabel>
       {plans.length > 0 && (
         <div className="flex items-center gap-1">
-          <select
+          <Select
             aria-label="Seating plan"
-            {...tourAttr('seating.plan-select', widgetId, 'seating-chart')}
+            anchor={tourAttr('seating.plan-select', widgetId, 'seating-chart')}
+            size="sm"
+            className="flex-1"
             value={active?.id ?? ''}
-            onChange={(e) => {
-              if (e.target.value) void handleSwitch(e.target.value);
+            onChange={(id) => {
+              if (id) void handleSwitch(id);
             }}
-            className="flex-1 min-w-0 p-1.5 text-xs border border-slate-200 bg-white rounded-lg focus:ring-2 focus:ring-indigo-500 outline-hidden font-bold text-slate-700"
-          >
-            {!active && <option value="">Unsaved seats</option>}
-            {plans.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              ...(active ? [] : [{ value: '', label: 'Unsaved seats' }]),
+              ...plans.map((p) => ({ value: p.id, label: p.name })),
+            ]}
+          />
           {active && (
             <>
               <IconButton

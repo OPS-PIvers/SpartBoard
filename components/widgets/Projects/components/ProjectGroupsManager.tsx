@@ -48,14 +48,12 @@ import {
 } from '../groupDraft';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS and MAX_MEMBERS_PER_GROUP. */
 const MAX_GROUPS = 32;
 const MAX_MEMBERS = 40;
-const inputClass =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
-
 const DRAG_TYPE = 'application/x-spart-project-member';
 
 interface ProjectGroupsManagerProps {
@@ -137,32 +135,32 @@ export const ProjectGroupsManager: React.FC<ProjectGroupsManagerProps> = ({
                 >
                   Class
                 </SectionLabel>
-                <select
+                <Select
                   id="project-groups-class"
-                  {...tourAttr('projects.groups-class')}
+                  anchor={tourAttr('projects.groups-class')}
                   value={rosterId}
                   disabled={locked}
-                  onChange={(e) => setRosterId(e.target.value)}
-                  className={`${inputClass} sm:max-w-md`}
-                >
-                  {rosters.length === 0 && (
-                    <option value="">No classes yet</option>
-                  )}
-                  {rosters.map((r) => {
-                    const count = groupCountByRoster.get(r.id) ?? 0;
-                    const base =
-                      count > 0
-                        ? `${r.name} (${count} group${count === 1 ? '' : 's'})`
-                        : r.name;
-                    return (
-                      <option key={r.id} value={r.id}>
-                        {rosterHasStudentSignIn(r)
+                  onChange={setRosterId}
+                  className="w-full sm:max-w-md"
+                  options={[
+                    ...(rosters.length === 0
+                      ? [{ value: '', label: 'No classes yet' }]
+                      : []),
+                    ...rosters.map((r) => {
+                      const count = groupCountByRoster.get(r.id) ?? 0;
+                      const base =
+                        count > 0
+                          ? `${r.name} (${count} group${count === 1 ? '' : 's'})`
+                          : r.name;
+                      return {
+                        value: r.id,
+                        label: rosterHasStudentSignIn(r)
                           ? base
-                          : `${base}, no student sign-in`}
-                      </option>
-                    );
-                  })}
-                </select>
+                          : `${base}, no student sign-in`,
+                      };
+                    }),
+                  ]}
+                />
                 {locked && (
                   <p className="mt-1 text-xs text-slate-500">
                     Save or undo your changes before switching class.

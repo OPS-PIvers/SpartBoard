@@ -359,7 +359,7 @@ export const PIECE_MANIFEST = {
         name: 'size',
         label: 'Size',
         kind: 'choice',
-        options: ['xs', 'sm', 'md', 'lg'],
+        options: ['xs', 'sm', 'md', 'lg', 'scaled'],
       },
       {
         name: 'look',

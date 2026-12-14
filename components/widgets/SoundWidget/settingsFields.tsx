@@ -8,6 +8,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { isCalibrating } from './noiseTarget';
 import { connectedScoreboardIds } from './scoreboardAward';
+import { Select } from '@/components/common/Select';
 
 const translate = (ctx: CustomRenderCtx, leaf: string) =>
   ctx.t(`widgetSettings.sound.${leaf}`);
@@ -119,31 +120,28 @@ export const SoundGoalTeamField: React.FC<{ ctx: CustomRenderCtx }> = ({
     '';
 
   return (
-    <select
+    <Select
       id={ctx.id}
+      size="sm"
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
       value={value}
-      onChange={(e) => {
-        const [scoreboardId, teamId] = e.target.value.split('|');
+      onChange={(next) => {
+        const [scoreboardId, teamId] = next.split('|');
         ctx.updateConfig({
           quietGoalScoreboardId: teamId ? scoreboardId : null,
           quietGoalTeamId: teamId || null,
         });
       }}
-      className="w-full text-xs bg-white border border-slate-200 rounded-lg px-3 py-2 appearance-none cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
-      {...tourAttr(
+      anchor={tourAttr(
         'widget-settings.sound.goal-team',
         ctx.widget.id,
         ctx.widget.type
       )}
-    >
-      <option value="">{translate(ctx, 'goalTeamNone')}</option>
-      {options.map((option) => (
-        <option key={option.value} value={option.value}>
-          {option.label}
-        </option>
-      ))}
-    </select>
+      options={[
+        { value: '', label: translate(ctx, 'goalTeamNone') },
+        ...options,
+      ]}
+    />
   );
 };

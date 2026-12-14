@@ -28,6 +28,7 @@ import {
 } from '@/utils/notebookPages';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface ViewerProps {
   activeNotebook: NotebookItem;
@@ -185,27 +186,26 @@ export const Viewer: React.FC<ViewerProps> = ({
             style={{ gap: 'min(8px, 2cqmin)' }}
           >
             {sections && sections.length > 1 && (
-              <select
+              <Select
                 aria-label="Jump to lesson"
-                {...tourTypeAttr('smart-notebook.lesson-jump', 'smartNotebook')}
-                value={currentSectionIndex >= 0 ? currentSectionIndex : 0}
-                onChange={(e) =>
-                  setCurrentPage(sections[Number(e.target.value)].startIndex)
+                anchor={tourTypeAttr(
+                  'smart-notebook.lesson-jump',
+                  'smartNotebook'
+                )}
+                size="scaled"
+                scaledFontSize="calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))"
+                className="w-auto max-w-[44cqmin]"
+                value={String(
+                  currentSectionIndex >= 0 ? currentSectionIndex : 0
+                )}
+                onChange={(value) =>
+                  setCurrentPage(sections[Number(value)].startIndex)
                 }
-                className="rounded-xl bg-white text-slate-700 font-bold uppercase tracking-tight border border-slate-200 shadow-xs cursor-pointer hover:bg-slate-50 transition-all"
-                style={{
-                  fontSize:
-                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
-                  padding: 'min(8px, 2cqmin) min(10px, 2.5cqmin)',
-                  maxWidth: '44cqmin',
-                }}
-              >
-                {sections.map((s, i) => (
-                  <option key={`${s.title}-${s.startIndex}`} value={i}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
+                options={sections.map((s, i) => ({
+                  value: String(i),
+                  label: s.title,
+                }))}
+              />
             )}
             {onMovePage && (
               <ReorderPageControl

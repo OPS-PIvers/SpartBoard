@@ -257,7 +257,6 @@
     "components/tours/web/FreshserviceSendDialog.tsx": 1,
     "components/tours/web/FreshserviceSettings.tsx": 1,
     "components/tours/web/WebTourList.tsx": 1,
-    "components/widgets/ActivityWall/adapters/ActivityWallImportReview.tsx": 1,
     "components/widgets/Flashcards/CardImageControls.tsx": 1,
     "components/widgets/Flashcards/FlashcardLanguageField.tsx": 1,
     "components/widgets/Flashcards/results/FlashcardCheckRoster.tsx": 1,
@@ -270,13 +269,11 @@
     "components/widgets/InstructionalRoutines/LibraryManager.tsx": 1,
     "components/widgets/MiniApp/components/MiniAppKeyPanel.tsx": 1,
     "components/widgets/Projects/components/ProjectEditorModal.tsx": 1,
-    "components/widgets/Projects/components/ProjectGroupsManager.tsx": 1,
     "components/widgets/Projects/components/ProjectSetupGroupsModal.tsx": 1,
     "components/widgets/QuizWidget/components/PaperImportModal.tsx": 1,
     "components/widgets/QuizWidget/components/quizEditorFieldStyles.ts": 1,
     "components/widgets/QuizWidget/components/QuizVersionReview.tsx": 2,
     "components/widgets/QuizWidget/components/StimulusManagerPanel.tsx": 1,
-    "components/widgets/RevealGrid/settingsFields.tsx": 1,
     "components/widgets/SpecialistSchedule/settingsFields.tsx": 1,
     "components/widgets/Writing/components/WritingAssignedTab.tsx": 1
   }
