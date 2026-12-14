@@ -33,7 +33,7 @@ import {
   type QuizHandRaiseMode,
 } from '@/utils/quizHandRaise';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 
@@ -404,36 +404,26 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
                   <Eye className="w-4 h-4 text-brand-blue-primary" />
                   {t('quizAdmin.liveView.heading', 'Live view')}
                 </SectionLabel>
-                <label className="flex items-center justify-between gap-3 bg-white p-3 rounded-xl border border-slate-200">
-                  <span className="text-sm font-semibold text-slate-700">
-                    {t(
-                      'quizAdmin.liveView.alwaysNotify',
-                      'Always tell students when a teacher opens Live view'
-                    )}
-                  </span>
-                  <span
-                    {...tourFieldAttr(
+                <SettingsRow
+                  className="bg-white p-3 rounded-xl border border-slate-200"
+                  labelClassName="text-sm font-semibold text-slate-700"
+                  label={t(
+                    'quizAdmin.liveView.alwaysNotify',
+                    'Always tell students when a teacher opens Live view'
+                  )}
+                  toggle={{
+                    checked:
+                      currentBuildingConfig.liveViewAlwaysNotify === true,
+                    onChange: (v) =>
+                      updateBuilding({ liveViewAlwaysNotify: v }),
+                    showLabels: false,
+                    anchor: tourFieldAttr(
                       'admin.widget-config.field',
                       'quiz',
                       'liveViewAlwaysNotify'
-                    )}
-                  >
-                    <Toggle
-                      checked={
-                        currentBuildingConfig.liveViewAlwaysNotify === true
-                      }
-                      onChange={(v) =>
-                        updateBuilding({ liveViewAlwaysNotify: v })
-                      }
-                      size="sm"
-                      showLabels={false}
-                      label={t(
-                        'quizAdmin.liveView.alwaysNotify',
-                        'Always tell students when a teacher opens Live view'
-                      )}
-                    />
-                  </span>
-                </label>
+                    ),
+                  }}
+                />
               </div>
             </>
           )}

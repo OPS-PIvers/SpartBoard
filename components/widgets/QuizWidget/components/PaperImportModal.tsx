@@ -11,6 +11,7 @@
  */
 
 import { BubbleLetterButton } from '@/components/quiz/paper/BubbleLetterButton';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
@@ -31,7 +32,6 @@ import {
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
-import { Toggle } from '@/components/common/Toggle';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TargetChips } from '@/components/quiz/targets/TargetChips';
 import { TargetPicker } from '@/components/quiz/targets/TargetPicker';
@@ -1841,25 +1841,20 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             </section>
           )}
           {canKeep && (
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm text-slate-700">
-                  Keep a copy of each student&apos;s pages
-                </p>
-                <p className="text-xs text-slate-500">
-                  {driveConnected
-                    ? 'Saved to your Google Drive.'
-                    : 'Kept for 60 days. Connect Google Drive to keep them longer.'}
-                </p>
-              </div>
-              <Toggle
-                checked={keepPages}
-                onChange={setKeepPages}
-                label="Keep a copy of each student's pages"
-                anchor={tourTypeAttr('quiz-import.paper-keep-pages', 'quiz')}
-                size="sm"
-              />
-            </div>
+            <SettingsRow
+              labelClassName="text-sm text-slate-700"
+              label="Keep a copy of each student's pages"
+              hint={
+                driveConnected
+                  ? 'Saved to your Google Drive.'
+                  : 'Kept for 60 days. Connect Google Drive to keep them longer.'
+              }
+              toggle={{
+                checked: keepPages,
+                onChange: setKeepPages,
+                anchor: tourTypeAttr('quiz-import.paper-keep-pages', 'quiz'),
+              }}
+            />
           )}
           {/* no-tour-anchor: hidden file input opened by its visible upload button */}
           <input

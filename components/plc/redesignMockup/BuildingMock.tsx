@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
-import { Toggle } from '@/components/common/Toggle';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { DocEmbed, HeroHead } from './DepartmentHubMock';
 import { STAFF } from './fixtures';
 import {
@@ -286,26 +286,28 @@ export const BuildingUpdatesMock: React.FC<{ isLead: boolean }> = ({
               label="Add a link"
               size="sm"
             />
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <Toggle
-                size="sm"
-                showLabels={false}
-                checked={ackRequired}
-                onChange={setAckRequired}
-                label="Require acknowledgement"
-              />
-              Require acknowledgement
-            </label>
-            <label className="flex items-center gap-2 text-sm text-slate-700">
-              <Toggle
-                size="sm"
-                showLabels={false}
-                checked={weekly}
-                onChange={setWeekly}
-                label="Include in weekly email"
-              />
-              Include in weekly email
-            </label>
+            <ToggleRow
+              layout="inline"
+              flush
+              labelAfter
+              labelClassName="text-sm text-slate-700"
+              label="Require acknowledgement"
+              size="sm"
+              showLabels={false}
+              checked={ackRequired}
+              onChange={setAckRequired}
+            />
+            <ToggleRow
+              layout="inline"
+              flush
+              labelAfter
+              labelClassName="text-sm text-slate-700"
+              label="Include in weekly email"
+              size="sm"
+              showLabels={false}
+              checked={weekly}
+              onChange={setWeekly}
+            />
             <span className="flex-1" />
             <Button
               size="sm"

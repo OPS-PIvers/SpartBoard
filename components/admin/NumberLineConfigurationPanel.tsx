@@ -17,7 +17,7 @@ import {
   NumberLineJump,
   GlobalFontFamily,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { GLOBAL_FONT_FAMILY_OPTIONS } from '@/config/fonts';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -311,23 +311,22 @@ export const NumberLineConfigurationPanel: React.FC<
           </select>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <span className="block text-sm font-medium text-slate-700">
-            Show Arrows on Ends
-          </span>
-          <Toggle
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="pt-2"
+          labelClassName="text-sm font-medium text-slate-700"
+          label="Show Arrows on Ends"
+          toggle={{
+            checked: currentBuildingConfig.showArrows,
+            onChange: (checked) =>
+              handleUpdateBuilding({ showArrows: checked }),
+            size: 'md',
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
               'showArrows'
-            )}
-            checked={currentBuildingConfig.showArrows}
-            onChange={(checked) =>
-              handleUpdateBuilding({ showArrows: checked })
-            }
-            label="Show Arrows on Ends"
-          />
-        </div>
+            ),
+          }}
+        />
 
         <div className="border-t border-slate-200 pt-4 space-y-4">
           <div>

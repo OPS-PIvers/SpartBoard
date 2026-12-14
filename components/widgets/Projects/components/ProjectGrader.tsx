@@ -8,6 +8,7 @@
  */
 
 import { TextAreaField, TextField } from '@/components/common/TextField';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -34,7 +35,6 @@ import { RubricScoringPanel } from '@/components/widgets/QuizWidget/components/R
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { clampPoints } from '@/utils/gradeDraft';
-import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { StatusBadge } from '@/components/common/StatusBadge';
@@ -469,17 +469,17 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                 </div>
               )}
 
-              <label className="flex items-center justify-between text-xs text-slate-600">
-                Let this group see their score
-                <Toggle
-                  checked={draft.released}
-                  onChange={(next) =>
-                    setDraft((current) => ({ ...current, released: next }))
-                  }
-                  label="Let this group see their score"
-                  anchor={tourAttr('projects.grade-visible')}
-                />
-              </label>
+              <SettingsRow
+                labelClassName="text-xs text-slate-600"
+                label="Let this group see their score"
+                toggle={{
+                  checked: draft.released,
+                  onChange: (next) =>
+                    setDraft((current) => ({ ...current, released: next })),
+                  size: 'md',
+                  anchor: tourAttr('projects.grade-visible'),
+                }}
+              />
 
               {savingError && (
                 <p

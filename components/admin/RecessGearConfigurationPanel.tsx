@@ -2,7 +2,7 @@ import React from 'react';
 import { TextField } from '@/components/common/TextField';
 import { Plus, Info, Trash2 } from 'lucide-react';
 import { RecessGearGlobalConfig, RecessGearTemperatureRange } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { DraftNumberField } from './DraftNumberField';
@@ -214,28 +214,24 @@ export const RecessGearConfigurationPanel: React.FC<
         </div>
       )}
 
-      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="flex flex-col">
-          <span className="text-xs font-bold text-slate-700">
-            Use &quot;Feels Like&quot;
-          </span>
-          <span className="text-xxs text-slate-500">
-            Calculate gear based on wind chill / heat index
-          </span>
-        </div>
-        <Toggle
-          anchor={tourFieldAttr(
+      <SettingsRow
+        className="p-3 bg-slate-50 rounded-lg border border-slate-200"
+        labelClassName="text-xs font-bold text-slate-700"
+        label='Use "Feels Like"'
+        ariaLabel="Use Feels Like"
+        hint="Calculate gear based on wind chill / heat index"
+        toggle={{
+          checked: config.useFeelsLike ?? false,
+          onChange: (checked) => onChange({ ...config, useFeelsLike: checked }),
+          size: 'xs',
+          showLabels: false,
+          anchor: tourFieldAttr(
             'admin.widget-config.field',
             'recessGear',
             'useFeelsLike'
-          )}
-          label="Use Feels Like"
-          checked={config.useFeelsLike ?? false}
-          onChange={(checked) => onChange({ ...config, useFeelsLike: checked })}
-          size="xs"
-          showLabels={false}
-        />
-      </div>
+          ),
+        }}
+      />
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
