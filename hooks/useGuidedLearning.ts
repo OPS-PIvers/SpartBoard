@@ -114,6 +114,12 @@ interface BuildingIndexState {
   loading: boolean;
 }
 
+// A set stamped with a district other than Orono; Orono's list never shows it.
+const otherDistrict = (data: DocumentData): boolean => {
+  const orgId: unknown = data.orgId;
+  return typeof orgId === 'string' && orgId !== '' && orgId !== 'orono';
+};
+
 // Listens to the slim index once its _meta marker exists, else derives entries from the full sets.
 const buildingIndexSource: SharedSource<BuildingIndexState> = {
   id: 'gl-building-index',
@@ -139,6 +145,7 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
         (snap) => {
           const buildingSets = snap.docs.flatMap((d) => {
             if (BUILDING_INDEX_CONTROL_IDS.has(d.id)) return [];
+            if (!orgId && otherDistrict(d.data())) return [];
             if (ready) return [d.data() as GuidedLearningBuildingSetIndex];
             const entry = buildBuildingIndexEntry(d.id, d.data());
             return entry ? [entry] : [];
@@ -158,7 +165,9 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
         doc(db, BUILDING_GL_INDEX_COLLECTION, BUILDING_INDEX_META_ID),
         (snap) => listen(snap.exists(), orgId),
         (err) => {
-          console.error('[useGuidedLearning] Index marker error:', err);
+          // Another district can't read Orono's unstamped marker; it lists the full sets instead.
+          if (!orgId)
+            console.error('[useGuidedLearning] Index marker error:', err);
           listen(false, orgId);
         }
       );
@@ -608,12 +617,13 @@ export const useGuidedLearning = (
 
 type DistrictSet = GuidedLearningSet & { orgId?: unknown };
 
-// A stored set keeps its district; a new one takes the caller's (none for Orono).
+// A stored set keeps its district; a new one takes the caller's (none for Orono); an unread one is left as sent.
 const withDistrict = (
   set: GuidedLearningSet,
-  stored: DocumentData | undefined,
+  stored: DocumentData | undefined | 'unread',
   stamp: { orgId?: string }
 ): GuidedLearningSet => {
+  if (stored === 'unread') return set;
   const { orgId: _incoming, ...rest } = set as DistrictSet;
   if (!stored) return { ...rest, ...stamp };
   const kept: unknown = stored.orgId;
@@ -629,14 +639,15 @@ const writeBuildingSet = async (
   const stamp = await sessionDistrictStamp();
   if (!guard) {
     // Best-effort read so unguarded saves (Help Center picker) still prune deleted steps from the anchor queue.
-    let stored: GuidedLearningSet | undefined;
+    let stored: GuidedLearningSet | undefined | 'unread';
     try {
-      stored = (await getDoc(ref)).data() as GuidedLearningSet | undefined;
+      const snap = await getDoc(ref);
+      stored = snap.exists() ? (snap.data() as GuidedLearningSet) : undefined;
     } catch {
-      stored = undefined;
+      stored = 'unread';
     }
     await setDoc(ref, withDistrict(set, stored, stamp));
-    return stored;
+    return stored === 'unread' ? undefined : stored;
   }
   let previous: GuidedLearningSet | undefined;
   await runTransaction(db, async (tx) => {
