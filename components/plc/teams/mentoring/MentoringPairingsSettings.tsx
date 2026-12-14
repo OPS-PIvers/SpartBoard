@@ -10,13 +10,12 @@ import {
   setMemberMentorRole,
   useMentoringWorkspaces,
 } from '@/hooks/useMentoring';
-import type { Plc, PlcMentorRole } from '@/types';
+import type { Plc } from '@/types';
 import { logError } from '@/utils/logError';
 import { mentoringRoster, pairNames } from '@/utils/mentoring';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
-const SELECT =
-  'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 const HEADING = 'text-sm font-bold text-slate-800';
 
 export const MentoringPairingsSettings: React.FC<{ plc: Plc }> = ({ plc }) => {
@@ -61,32 +60,27 @@ export const MentoringPairingsSettings: React.FC<{ plc: Plc }> = ({ plc }) => {
               <span className="min-w-0 flex-1 truncate text-sm text-slate-800">
                 {m.displayName || m.email}
               </span>
-              <select
+              <Select
                 aria-label={m.displayName || m.email}
-                className={SELECT}
                 disabled={busy}
-                {...tourFieldAttr(
+                anchor={tourFieldAttr(
                   'teams.pairing.member-role',
                   'teams-mentoring',
                   `row-${rowIndex + 1}`
                 )}
                 value={m.mentorRole ?? ''}
-                onChange={(e) =>
+                onChange={(value) =>
                   void run(
-                    () =>
-                      setMemberMentorRole(
-                        plc.id,
-                        m.uid,
-                        (e.target.value || null) as PlcMentorRole | null
-                      ),
+                    () => setMemberMentorRole(plc.id, m.uid, value || null),
                     'role'
                   )
                 }
+                className="w-auto"
               >
                 <option value="">Member</option>
                 <option value="mentor">Mentor</option>
                 <option value="mentee">Mentee</option>
-              </select>
+              </Select>
             </li>
           ))}
         </ul>
@@ -130,12 +124,12 @@ export const MentoringPairingsSettings: React.FC<{ plc: Plc }> = ({ plc }) => {
           })}
         </ul>
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <select
+          <Select
             aria-label="Mentor"
-            {...tourAttr('teams.pairing.mentor-select')}
-            className={SELECT}
+            anchor={tourAttr('teams.pairing.mentor-select')}
             value={mentor}
-            onChange={(e) => setMentor(e.target.value)}
+            onChange={(value) => setMentor(value)}
+            className="w-auto"
           >
             <option value="">Mentor</option>
             {roster.mentor.map((m) => (
@@ -143,14 +137,14 @@ export const MentoringPairingsSettings: React.FC<{ plc: Plc }> = ({ plc }) => {
                 {m.name}
               </option>
             ))}
-          </select>
+          </Select>
           <span className="text-sm text-slate-400">and</span>
-          <select
+          <Select
             aria-label="Mentee"
-            {...tourAttr('teams.pairing.mentee-select')}
-            className={SELECT}
+            anchor={tourAttr('teams.pairing.mentee-select')}
             value={mentee}
-            onChange={(e) => setMentee(e.target.value)}
+            onChange={(value) => setMentee(value)}
+            className="w-auto"
           >
             <option value="">Mentee</option>
             {roster.mentee.map((m) => (
@@ -158,7 +152,7 @@ export const MentoringPairingsSettings: React.FC<{ plc: Plc }> = ({ plc }) => {
                 {m.name}
               </option>
             ))}
-          </select>
+          </Select>
           <Button
             size="sm"
             variant="secondary"

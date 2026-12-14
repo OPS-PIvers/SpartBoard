@@ -49,12 +49,12 @@ import {
   toCards,
   widgetNames,
   withAdvance,
-  type AdvanceChoice,
   type EditorCard,
 } from '@/utils/connectionEditorModel';
 import { tourAttr } from '@/config/tourAnchors';
 import { StepParamPicker } from './StepParamPicker';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
+import { Select } from '@/components/common/Select';
 
 const MAX_PAUSE_SECONDS = 600;
 const MAX_REPEAT = 99;
@@ -407,22 +407,22 @@ export const ConnectionEditorModal: React.FC<{
           {name}
         </span>
         {def && def.actions.length > 1 ? (
-          <select
+          <Select
             value={a.action}
-            {...tourAttr('connections.editor.step-action')}
+            anchor={tourAttr('connections.editor.step-action')}
             aria-label={t('connections.editor.actionFor', {
               name,
               defaultValue: 'What {{name}} does',
             })}
-            onChange={(e) => onChange(withDefaults(w, e.target.value))}
-            className={control}
+            onChange={(value) => onChange(withDefaults(w, value))}
+            className="w-auto min-w-0"
           >
             {def.actions.map((opt) => (
               <option key={opt.id} value={opt.id}>
                 {actionLabel(w, opt.id)}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           <span className="min-w-0 text-sm text-slate-600">
             {actionLabel(w, a.action)}
@@ -508,17 +508,15 @@ export const ConnectionEditorModal: React.FC<{
           className="h-4 w-4 shrink-0 text-slate-400"
           aria-hidden="true"
         />
-        <select
+        <Select
           value={choice}
-          {...tourAttr('connections.editor.advance', undefined, stepType)}
+          anchor={tourAttr('connections.editor.advance', undefined, stepType)}
           aria-label={t('connections.editor.advanceFor', {
             n: i + 1,
             defaultValue: 'What moves on from step {{n}}',
           })}
-          onChange={(e) =>
-            setCard(i, withAdvance(card, e.target.value as AdvanceChoice))
-          }
-          className={control}
+          onChange={(value) => setCard(i, withAdvance(card, value))}
+          className="w-auto min-w-0"
         >
           <option value="finish">{finishLabel(card)}</option>
           {waits && (
@@ -534,7 +532,7 @@ export const ConnectionEditorModal: React.FC<{
             })}
           </option>
           <option value="pause">{pauseLabel(card)}</option>
-        </select>
+        </Select>
         {choice === 'pause' && (
           <label className="flex items-center gap-1.5">
             <DraftNumberField
@@ -817,23 +815,23 @@ export const ConnectionEditorModal: React.FC<{
                   className="mx-1 h-4 w-4 shrink-0 text-slate-400"
                   aria-hidden="true"
                 />
-                <select
+                <Select
                   value={seq.repeat}
-                  {...tourAttr('connections.editor.repeat')}
+                  anchor={tourAttr('connections.editor.repeat')}
                   aria-label={t('connections.editor.repeat', {
                     defaultValue: 'Repeat',
                   })}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setSeq({
                       ...seq,
-                      repeat: e.target.value as SequenceConnection['repeat'],
+                      repeat: value,
                       // Save the 2 the box shows, so the Run repeats as many times as it says.
-                      ...(e.target.value === 'count' && {
+                      ...(value === 'count' && {
                         repeatCount: seq.repeatCount ?? 2,
                       }),
                     })
                   }
-                  className={control}
+                  className="w-auto min-w-0"
                 >
                   <option value="until-done">{untilLabel}</option>
                   <option value="count">
@@ -846,7 +844,7 @@ export const ConnectionEditorModal: React.FC<{
                       defaultValue: "Don't repeat",
                     })}
                   </option>
-                </select>
+                </Select>
                 {seq.repeat === 'count' && (
                   <label className="flex items-center gap-2 text-sm text-slate-600">
                     <DraftNumberField

@@ -40,6 +40,7 @@ import { useAuth } from '@/context/useAuth';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 /** ms epoch <-> datetime-local input value (local time, no seconds). */
 const msToLocalInputValue = (ms: number | undefined): string => {
@@ -274,24 +275,22 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
               Rubric
             </SectionLabel>
             <div className="flex gap-2">
-              <select
+              <Select
                 id="project-editor-rubric"
-                {...tourAttr('projects-editor.rubric')}
+                anchor={tourAttr('projects-editor.rubric')}
                 value={draft.rubric?.id ?? ''}
-                onChange={(e) =>
-                  setRubric(rubrics.find((r) => r.id === e.target.value))
-                }
-                className={inputClass}
-              >
-                <option value="">No rubric</option>
-                {rubricOptions.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {(r.id === draft.rubric?.id
-                      ? draft.rubric.title
-                      : r.title) || 'Untitled rubric'}
-                  </option>
-                ))}
-              </select>
+                onChange={(id) => setRubric(rubrics.find((r) => r.id === id))}
+                options={[
+                  { value: '', label: 'No rubric' },
+                  ...rubricOptions.map((r) => ({
+                    value: r.id,
+                    label:
+                      (r.id === draft.rubric?.id
+                        ? draft.rubric.title
+                        : r.title) || 'Untitled rubric',
+                  })),
+                ]}
+              />
               <Button
                 type="button"
                 onClick={() => setRubricBuilderOpen(true)}

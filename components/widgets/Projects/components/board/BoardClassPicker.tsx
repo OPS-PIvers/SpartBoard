@@ -1,7 +1,7 @@
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import type { BoardClassOption } from '../../boardHelpers';
+import { Select } from '@/components/common/Select';
 
 interface BoardClassPickerProps {
   widgetId: string;
@@ -37,38 +37,19 @@ export const BoardClassPicker: React.FC<BoardClassPickerProps> = ({
     );
   }
   return (
-    <span
-      className="relative inline-flex min-w-0 shrink items-center"
-      style={{ maxWidth: chipStyle.maxWidth }}
-    >
-      <select
-        {...tourAttr('projects.class-picker', widgetId, 'projects')}
-        aria-label="Class"
-        title={current?.label}
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full min-w-0 cursor-pointer appearance-none truncate rounded-full border border-slate-200 bg-white/70 font-semibold text-slate-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-        style={{
-          ...chipStyle,
-          maxWidth: undefined,
-          paddingRight: 'min(24px, 5.5cqmin)',
-        }}
-      >
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        aria-hidden
-        className="pointer-events-none absolute text-slate-500"
-        style={{
-          right: 'min(8px, 1.8cqmin)',
-          width: 'min(12px, 3.2cqmin)',
-          height: 'min(12px, 3.2cqmin)',
-        }}
-      />
-    </span>
+    <Select
+      anchor={tourAttr('projects.class-picker', widgetId, 'projects')}
+      aria-label="Class"
+      title={current?.label}
+      size="scaled"
+      scaledFontSize={chipStyle.fontSize as string}
+      className="w-auto min-w-0 shrink max-w-[min(180px,34cqmin)]"
+      value={value ?? ''}
+      onChange={onChange}
+      options={options.map((option) => ({
+        value: option.id,
+        label: option.label,
+      }))}
+    />
   );
 };

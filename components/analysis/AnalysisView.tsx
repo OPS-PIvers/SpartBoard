@@ -55,11 +55,12 @@ import {
   type GradebookInsight,
 } from '@/utils/analysis/insights';
 import { InsightList } from './InsightList';
-import { AnalysisCard, AnalysisSelect, Kpi } from './AnalysisCard';
+import { AnalysisCard, Kpi } from './AnalysisCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 export interface AnalysisCompare {
   /** The other class's short name ("Period 4"). */
   label: string;
@@ -105,9 +106,6 @@ export interface AnalysisViewProps {
   /** Saves a Reteach group as a Student team; only with one Class selected (ANALYSIS.md D15). */
   onSaveTeam?: (name: string, uids: string[]) => Promise<void>;
 }
-
-const selectCls = 'h-9 w-full text-sm';
-const barSelect = 'h-9 text-[13px]';
 
 export const AnalysisView: React.FC<AnalysisViewProps> = ({
   data,
@@ -524,30 +522,32 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             aside={
               <>
                 <span className="flex-1" />
-                <AnalysisSelect
+                <Select
                   aria-label="Metric"
-                  {...tourAttr('gradebook.analysis.explore-metric')}
+                  anchor={tourAttr('gradebook.analysis.explore-metric')}
                   value={metric}
-                  onChange={(e) => setMetric(e.target.value as ExploreMetric)}
-                  className="h-[30px] text-xs font-semibold"
+                  onChange={(value) => setMetric(value)}
+                  size="sm"
+                  className="w-auto"
                 >
                   <option value="avg">Average score</option>
                   <option value="missing">Missing count</option>
                   <option value="top">% at {top}</option>
-                </AnalysisSelect>
-                <AnalysisSelect
+                </Select>
+                <Select
                   aria-label="Group by"
-                  {...tourAttr('gradebook.analysis.explore-group-by')}
+                  anchor={tourAttr('gradebook.analysis.explore-group-by')}
                   value={by}
-                  onChange={(e) => setBy(e.target.value as ExploreBy)}
-                  className="h-[30px] text-xs font-semibold"
+                  onChange={(value) => setBy(value)}
+                  size="sm"
+                  className="w-auto"
                 >
                   <option value="assignment">by assignment</option>
                   <option value="kind">by activity type</option>
                   {categories && <option value="category">by category</option>}
                   <option value="target">by target</option>
                   <option value="group">by Student team</option>
-                </AnalysisSelect>
+                </Select>
               </>
             }
           >
@@ -570,19 +570,19 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2 print:hidden">
         {scope && (
-          <AnalysisSelect
+          <Select
             aria-label="Class"
-            {...tourAttr('analysis.filter-class')}
+            anchor={tourAttr('analysis.filter-class')}
             value={scope.value}
-            onChange={(e) => scope.onChange(e.target.value)}
-            className={`${barSelect} font-semibold`}
+            onChange={(value) => scope.onChange(value)}
+            className="w-auto"
           >
             {scope.options.map((o) => (
               <option key={o.id} value={o.id}>
                 {o.label}
               </option>
             ))}
-          </AnalysisSelect>
+          </Select>
         )}
         <ChecklistSelect
           label="Assignments"
@@ -631,12 +631,12 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           anchor={tourAttr('gradebook.analysis.filter-group')}
           searchAnchor={tourAttr('analysis.filter-students-search')}
         />
-        <AnalysisSelect
+        <Select
           aria-label="Learning target"
-          {...tourAttr('gradebook.analysis.filter-target')}
+          anchor={tourAttr('gradebook.analysis.filter-target')}
           value={filter.target}
-          onChange={(e) => set({ target: e.target.value })}
-          className={`${barSelect} max-w-[220px]`}
+          onChange={(value) => set({ target: value })}
+          className="w-auto max-w-[220px]"
         >
           <option value="all">All learning targets</option>
           {targets.map((t) => (
@@ -644,13 +644,13 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               {targetName(t)}
             </option>
           ))}
-        </AnalysisSelect>
-        <AnalysisSelect
+        </Select>
+        <Select
           aria-label="Activity type"
-          {...tourAttr('gradebook.analysis.filter-activity-type')}
+          anchor={tourAttr('gradebook.analysis.filter-activity-type')}
           value={filter.kind}
-          onChange={(e) => set({ kind: e.target.value })}
-          className={barSelect}
+          onChange={(value) => set({ kind: value })}
+          className="w-auto"
         >
           <option value="all">All activity types</option>
           {kinds.map((k) => (
@@ -658,14 +658,14 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
               {k.label}
             </option>
           ))}
-        </AnalysisSelect>
+        </Select>
         {periods.length > 0 && (
-          <AnalysisSelect
+          <Select
             aria-label="Grading period"
-            {...tourAttr('analysis.filter-period')}
+            anchor={tourAttr('analysis.filter-period')}
             value={filter.period}
-            onChange={(e) => set({ period: e.target.value })}
-            className={barSelect}
+            onChange={(value) => set({ period: value })}
+            className="w-auto"
           >
             <option value="all">All periods</option>
             {periods.map((p) => (
@@ -673,7 +673,7 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                 {p.label}
               </option>
             ))}
-          </AnalysisSelect>
+          </Select>
         )}
         <span className="inline-flex items-center gap-1.5 text-[13px] text-slate-600">
           <input
@@ -746,19 +746,20 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
             {compare.options && compare.options.length > 1 ? (
               <>
                 <span>Compare with</span>
-                <AnalysisSelect
+                <Select
                   aria-label="Class to compare"
-                  {...tourAttr('gradebook.analysis.compare-class')}
-                  value={compare.selectedId}
-                  onChange={(e) => compare.onSelect?.(e.target.value)}
-                  className="h-8 text-[13px]"
+                  anchor={tourAttr('gradebook.analysis.compare-class')}
+                  value={compare.selectedId ?? ''}
+                  onChange={(value) => compare.onSelect?.(value)}
+                  size="sm"
+                  className="w-auto"
                 >
                   {compare.options.map((o) => (
                     <option key={o.id} value={o.id}>
                       {o.label}
                     </option>
                   ))}
-                </AnalysisSelect>
+                </Select>
               </>
             ) : (
               <button
@@ -799,12 +800,10 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
           {categories && (
             <label className="flex flex-col gap-2">
               <FieldLabel>Category</FieldLabel>
-              <AnalysisSelect
-                wrapClassName="w-full"
-                className={selectCls}
+              <Select
                 value={filter.category}
-                {...tourAttr('gradebook.analysis.filter-category')}
-                onChange={(e) => set({ category: e.target.value })}
+                anchor={tourAttr('gradebook.analysis.filter-category')}
+                onChange={(value) => set({ category: value })}
               >
                 <option value="all">All</option>
                 {categories.map((c) => (
@@ -812,18 +811,16 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     {c.name}
                   </option>
                 ))}
-              </AnalysisSelect>
+              </Select>
             </label>
           )}
           {flags.length > 0 && (
             <label className="flex flex-col gap-2">
               <FieldLabel>Flag</FieldLabel>
-              <AnalysisSelect
-                wrapClassName="w-full"
-                className={selectCls}
+              <Select
                 value={filter.flag}
-                {...tourAttr('gradebook.analysis.filter-flag')}
-                onChange={(e) => set({ flag: e.target.value })}
+                anchor={tourAttr('gradebook.analysis.filter-flag')}
+                onChange={(value) => set({ flag: value })}
               >
                 <option value="all">Any</option>
                 {flags.map((f) => (
@@ -831,29 +828,26 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
                     Has {f.name}
                   </option>
                 ))}
-              </AnalysisSelect>
+              </Select>
             </label>
           )}
           {!privacy && (
             <label className="flex flex-col gap-2">
               <FieldLabel>Accommodations</FieldLabel>
-              <AnalysisSelect
-                wrapClassName="w-full"
-                className={selectCls}
+              <Select
                 title="Screen only. Never exported."
-                {...tourAttr('gradebook.analysis.filter-accommodations')}
+                anchor={tourAttr('gradebook.analysis.filter-accommodations')}
                 value={filter.accommodation}
-                onChange={(e) =>
+                onChange={(value) =>
                   set({
-                    accommodation: e.target
-                      .value as AnalysisFilter['accommodation'],
+                    accommodation: value,
                   })
                 }
               >
                 <option value="all">Any</option>
                 <option value="yes">With</option>
                 <option value="no">Without</option>
-              </AnalysisSelect>
+              </Select>
             </label>
           )}
         </div>

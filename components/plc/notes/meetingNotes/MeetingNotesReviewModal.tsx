@@ -9,6 +9,7 @@ import type { MeetingNotesApplyMode } from '@/utils/plcMeetingNotes';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
 type Action = MeetingNotesApplyMode | 'regenerate' | 'dismiss';
 
 interface MeetingNotesReviewModalProps {
@@ -153,19 +154,24 @@ export const MeetingNotesReviewModal: React.FC<
                 <span className="flex-1 text-sm text-slate-700">
                   {item.text}
                 </span>
-                <select
-                  {...tourFieldAttr('plc-notes.review-owner', 'plc', item.id)}
+                <Select
+                  anchor={tourFieldAttr(
+                    'plc-notes.review-owner',
+                    'plc',
+                    item.id
+                  )}
                   value={owners[item.id] ?? ''}
-                  onChange={(e) =>
+                  onChange={(value) =>
                     setOwners((o) => ({
                       ...o,
-                      [item.id]: e.target.value || null,
+                      [item.id]: value || null,
                     }))
                   }
                   aria-label={t('plcDashboard.notes.actionItems.assignee', {
                     defaultValue: 'Assignee',
                   })}
-                  className="shrink-0 min-w-36 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-xs text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                  size="xs"
+                  className="w-auto shrink-0 min-w-36"
                 >
                   <option value="">
                     {t('plcDashboard.notes.actionItems.unassigned', {
@@ -177,7 +183,7 @@ export const MeetingNotesReviewModal: React.FC<
                       {m.displayName || m.email}
                     </option>
                   ))}
-                </select>
+                </Select>
               </li>
             ))}
           </ul>

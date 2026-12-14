@@ -10,13 +10,14 @@ import {
   type BankContent,
 } from '@/utils/questionBanks';
 import { findSlotSource, slotEligibleFromSource } from './bankSlotHelpers';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { BankTargetFilter } from './BankTargetFilter';
 import { BankDokFilter } from './BankDokFilter';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 
 interface BankSlotRowProps {
@@ -259,20 +260,19 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
           <label className={labelClass} htmlFor="bank-slot-dealing">
             Draw
           </label>
-          <select
+          <Select
             id="bank-slot-dealing"
-            {...tourTypeAttr('quiz-banks.slot-dealing', 'quiz')}
+            anchor={tourTypeAttr('quiz-banks.slot-dealing', 'quiz')}
             value={slot.dealing === 'balanced' ? 'balanced' : 'random'}
-            onChange={(e) =>
+            onChange={(value) =>
               onUpdate(slot.id, {
-                dealing: e.target.value === 'balanced' ? 'balanced' : undefined,
+                dealing: value === 'balanced' ? 'balanced' : undefined,
               })
             }
-            className={inputClass}
           >
             <option value="random">At random</option>
             <option value="balanced">Evenly in each class</option>
-          </select>
+          </Select>
         </div>
 
         <div>

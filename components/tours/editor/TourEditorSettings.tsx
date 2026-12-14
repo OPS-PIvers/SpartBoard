@@ -10,7 +10,6 @@ import {
   type TourPublishStatus,
 } from '@/components/tours/tourSnapshot';
 import { iconBtn } from '@/components/tours/tourButtons';
-import { inputLight } from '@/components/common/lightChrome';
 import { isHelpCenterSet } from '@/components/widgets/GuidedLearning/utils/helpCenterSets';
 import { useTourEditTarget } from './tourEditStore';
 import { TourMaterialsSection } from './TourMaterialsSection';
@@ -18,6 +17,7 @@ import type { TourEditorSession } from './useTourEditorSession';
 import { TourHelpVisibility } from './TourHelpVisibility';
 import { ClaudeNoteField } from './ClaudeNoteField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
 
 const INTERNAL_TOOLS: readonly string[] = [
   'record',
@@ -185,14 +185,13 @@ const SetupWidgets: React.FC<{
       ) : (
         <p className="text-xs text-slate-500">{t('glStudio.tourSetupNone')}</p>
       )}
-      <select
+      <Select
         value=""
         aria-label={t('glStudio.tourSetupAdd')}
-        onChange={(e) => {
-          const type = WIDGET_TYPES.find((w) => w === e.target.value);
+        onChange={(value: string) => {
+          const type = WIDGET_TYPES.find((w) => w === value);
           if (type) onChange([...unique, type]);
         }}
-        className={`w-full rounded-lg px-2.5 py-1.5 text-sm ${inputLight}`}
       >
         <option value="">{t('glStudio.tourSetupAdd')}</option>
         {addable.map((type) => (
@@ -200,7 +199,7 @@ const SetupWidgets: React.FC<{
             {labelOf(type)}
           </option>
         ))}
-      </select>
+      </Select>
       <p className="text-xs text-slate-500">
         {layoutCount > 0
           ? t('glStudio.tourLayoutCount', { count: layoutCount })

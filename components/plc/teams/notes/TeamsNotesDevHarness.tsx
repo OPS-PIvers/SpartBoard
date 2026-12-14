@@ -35,6 +35,7 @@ import { AddBlockMenu, OptionsMenu } from './NoteEditorPane';
 import { dataBlockModel, decisionLinkModel } from './useTeamNotes';
 import { DepartmentHubView } from '@/components/plc/teams/department/DepartmentHubView';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const PLC_PAGES: ShellPage[] = [
   { id: 'data', label: 'Data overview', icon: BarChart3 },
@@ -528,34 +529,32 @@ export const TeamsNotesDevHarness: React.FC = () => {
         </SectionLabel>
         <label className="flex items-center gap-2">
           Screen
-          <select // no-tour-anchor: dev-only harness page, never on the board
+          <Select // no-tour-anchor: dev-only harness page, never on the board
             value={screen}
-            onChange={(e) =>
+            onChange={(value) =>
               setScreen(
-                e.target.value === 'dept'
-                  ? 'dept'
-                  : e.target.value === 'panel'
-                    ? 'panel'
-                    : 'note'
+                value === 'dept' ? 'dept' : value === 'panel' ? 'panel' : 'note'
               )
             }
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            size="xs"
+            className="w-auto"
           >
             <option value="note">8. PLC meeting note</option>
             <option value="dept">4. Department Hub</option>
             <option value="panel">Note side panel</option>
-          </select>
+          </Select>
         </label>
         <label className="flex items-center gap-2">
           View as
-          <select // no-tour-anchor: dev-only harness page, never on the board
+          <Select // no-tour-anchor: dev-only harness page, never on the board
             value={lead ? 'lead' : 'member'}
-            onChange={(e) => setLead(e.target.value === 'lead')}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            onChange={(value) => setLead(value === 'lead')}
+            size="xs"
+            className="w-auto"
           >
             <option value="lead">Lead</option>
             <option value="member">Member</option>
-          </select>
+          </Select>
         </label>
       </div>
       <div

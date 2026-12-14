@@ -76,6 +76,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 interface PlcAssessmentListProps {
@@ -1135,14 +1136,15 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
             size="sm"
           />
           {targetOptions.length > 0 && (
-            <select
-              {...tourAttr('plc-assessments.target-filter')}
+            <Select
+              anchor={tourAttr('plc-assessments.target-filter')}
               value={targetFilter ?? ''}
-              onChange={(event) => setTargetFilter(event.target.value || null)}
+              onChange={(value) => setTargetFilter(value || null)}
               aria-label={t('plcDashboard.assessmentList.targetFilterLabel', {
                 defaultValue: 'Filter by target',
               })}
-              className="max-w-48 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
+              size="sm"
+              className="w-auto max-w-48"
             >
               <option value="">
                 {t('plcDashboard.assessmentList.allTargets', {
@@ -1156,7 +1158,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
                     : target.label}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
         </div>
         {canEdit && (

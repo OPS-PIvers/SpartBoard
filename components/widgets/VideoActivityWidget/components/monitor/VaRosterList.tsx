@@ -30,6 +30,7 @@ import {
   type RosterMenuItem,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { VaMonitorStudent, vaRosterRows } from './vaMonitorData';
+import { Select } from '@/components/common/Select';
 
 const TYPE = 'video-activity';
 
@@ -164,32 +165,38 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
               Tab warnings
             </button>
           )}
-          <select
-            value={sortBy}
-            onChange={(e) => onSortBy(e.target.value as MonitorSortBy)}
+          <Select<MonitorSortBy>
             aria-label="Sort students"
-            {...tourTypeAttr('video-activity.monitor-roster-sort', TYPE)}
-            className="rounded-md border border-brand-gray-lighter bg-white text-brand-gray-dark font-sans"
-            style={fieldStyle}
-          >
-            <option value="first">First name</option>
-            <option value="last">Last name</option>
-            <option value="score">Score</option>
-          </select>
-          <select
-            value={filterBy}
-            onChange={(e) => onFilterBy(e.target.value as MonitorFilterBy)}
+            anchor={tourTypeAttr('video-activity.monitor-roster-sort', TYPE)}
+            size="scaled"
+            scaledFontSize={fieldStyle.fontSize}
+            className="w-auto"
+            value={sortBy}
+            onChange={onSortBy}
+            options={[
+              { value: 'first', label: 'First name' },
+              { value: 'last', label: 'Last name' },
+              { value: 'score', label: 'Score' },
+            ]}
+          />
+          <Select<MonitorFilterBy>
             aria-label="Filter students"
-            {...tourTypeAttr('video-activity.monitor-roster-filter', TYPE)}
-            className="rounded-md border border-brand-gray-lighter bg-white text-brand-gray-dark font-sans"
-            style={fieldStyle}
-          >
-            <option value="all">Everyone</option>
-            <option value="hi">Score 80%+</option>
-            <option value="mid">Score 60–79%</option>
-            <option value="low">Below 60%</option>
-            {tabsAllowed && <option value="tabs">Left activity tab</option>}
-          </select>
+            anchor={tourTypeAttr('video-activity.monitor-roster-filter', TYPE)}
+            size="scaled"
+            scaledFontSize={fieldStyle.fontSize}
+            className="w-auto"
+            value={filterBy}
+            onChange={onFilterBy}
+            options={[
+              { value: 'all', label: 'Everyone' },
+              { value: 'hi', label: 'Score 80%+' },
+              { value: 'mid', label: 'Score 60–79%' },
+              { value: 'low', label: 'Below 60%' },
+              ...(tabsAllowed
+                ? [{ value: 'tabs' as const, label: 'Left activity tab' }]
+                : []),
+            ]}
+          />
         </div>
       )}
 

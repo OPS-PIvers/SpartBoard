@@ -20,6 +20,7 @@ import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 
 interface PlcEditModalProps {
@@ -242,19 +243,18 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
             <SectionLabel tone="faint" htmlFor="plc-edit-group-type">
               {t('sidebar.groups.typeLabel', { defaultValue: 'Type' })}
             </SectionLabel>
-            <select
-              {...tourAttr('plc-edit.group-type')}
+            <Select
+              anchor={tourAttr('plc-edit.group-type')}
               id="plc-edit-group-type"
               value={groupType}
-              onChange={(e) => setGroupType(e.target.value as PlcGroupType)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold text-slate-700"
+              onChange={(value) => setGroupType(value)}
             >
               {TEACHER_PLC_GROUP_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {groupTypeLabel(t, type)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 

@@ -38,6 +38,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 interface LearningTargetsManagerProps {
   list: LearningTargetList | null;
   onSave: (list: LearningTargetList) => Promise<void>;
@@ -591,14 +592,14 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                     );
                   })}
                 </div>
-                <select
-                  {...tourAttr('plc-settings.target-subject')}
+                <Select
+                  anchor={tourAttr('plc-settings.target-subject')}
                   value={draftSubject}
-                  onChange={(e) => setDraftSubject(e.target.value)}
+                  onChange={(value) => setDraftSubject(value)}
                   aria-label={t('learningTargets.columns.subject', {
                     defaultValue: 'Subject',
                   })}
-                  className={`${INPUT_CLASS} w-auto`}
+                  className="w-auto"
                 >
                   <option value="">
                     {t('learningTargets.anySubject', {
@@ -610,7 +611,7 @@ export const LearningTargetsManager: React.FC<LearningTargetsManagerProps> = ({
                       {s.label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               <p className="text-xxs text-slate-500">
                 {t('learningTargets.gradesSubjectHint', {

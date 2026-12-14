@@ -14,6 +14,7 @@ import { logError } from '@/utils/logError';
 import { MENTORING_SUBMITTERS, driveFileUrl } from '@/utils/mentoring';
 import { SUBMITTER_LABEL } from './mentoringFormat';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 const LABEL = 'mb-1 block text-xs font-semibold text-slate-600';
 
@@ -170,21 +171,18 @@ export const PostTaskModal: React.FC<{
             <label htmlFor={`${id}-who`} className={LABEL}>
               Submits
             </label>
-            <select
+            <Select
               id={`${id}-who`}
-              className={`${INPUT} w-full`}
               value={submitter}
-              {...tourAttr('teams.post-task.submitter')}
-              onChange={(e) =>
-                setSubmitter(e.target.value as MentoringSubmitter)
-              }
+              anchor={tourAttr('teams.post-task.submitter')}
+              onChange={(value) => setSubmitter(value)}
             >
               {MENTORING_SUBMITTERS.map((s) => (
                 <option key={s} value={s}>
                   {SUBMITTER_LABEL[s]}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
         <div>

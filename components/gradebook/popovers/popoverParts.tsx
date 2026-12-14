@@ -1,8 +1,8 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { Button, type ButtonVariant } from '@/components/common/Button';
+import { Check } from 'lucide-react';
 import { Toggle as SharedToggle } from '@/components/common/Toggle';
-import { Check, ChevronDown } from 'lucide-react';
 import type {
   ActiveFlag,
   GradebookFlagDef,
@@ -149,22 +149,5 @@ export const FlagMenuList: React.FC<{
         </button>
       );
     })}
-  </div>
-);
-
-/** Native select drawn like the prototype's: no OS arrow, a slate chevron at the right. */
-export const Select: React.FC<
-  React.SelectHTMLAttributes<HTMLSelectElement>
-> = ({ className = '', ...rest }) => (
-  <div className={`relative min-w-0 ${className}`}>
-    <select
-      {...rest}
-      className={`${INPUT_CLASS} w-full appearance-none pr-8`}
-    />
-    <ChevronDown
-      size={16}
-      aria-hidden
-      className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-    />
   </div>
 );

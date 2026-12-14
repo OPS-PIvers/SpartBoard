@@ -13,6 +13,7 @@ import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { SearchField } from '@/components/common/SearchField';
 import { useTourAuthor } from '@/components/tours/web/useTourAuthor';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface HelpCenterModalProps {
   isOpen: boolean;
@@ -159,19 +160,18 @@ export const HelpCenterModal: React.FC<HelpCenterModalProps> = ({
           <label className="sr-only" htmlFor="help-tab-select">
             {t('helpCenter.title')}
           </label>
-          <select
+          <Select
             id="help-tab-select"
             value={tab}
-            onChange={(e) => onTabChange(e.target.value as HelpTab)}
-            className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800"
-            {...tourAttr('help-center.tab-select')}
+            onChange={(value) => onTabChange(value)}
+            anchor={tourAttr('help-center.tab-select')}
           >
             {TABS.map(({ id }) => (
               <option key={id} value={id}>
                 {t(`helpCenter.tabs.${id}`)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div

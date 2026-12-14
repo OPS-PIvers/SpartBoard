@@ -73,6 +73,7 @@ import { formatAwayDuration } from '@/utils/tabAwayLimit';
 import type { MonitorStudent } from './useMonitorData';
 import { LiveLogList } from './LiveLogList';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 interface LiveViewPanelProps {
@@ -247,12 +248,12 @@ export const LiveViewControls: React.FC<{
     {canNudge && (
       <div className="flex items-center gap-2">
         {canNudgeNote && (
-          <select
-            {...anchors.note}
+          <Select
+            anchor={anchors.note}
             aria-label="Nudge note"
             value={noteId}
-            onChange={(e) => onNoteId(e.target.value as QuizNudgeNoteId | '')}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-800"
+            onChange={(value) => onNoteId(value)}
+            className="min-w-0 flex-1"
           >
             <option value="">No note</option>
             {NUDGE_NOTE_IDS.map((id) => (
@@ -260,7 +261,7 @@ export const LiveViewControls: React.FC<{
                 {NUDGE_NOTE_TEXT[id]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         <button
           type="button"

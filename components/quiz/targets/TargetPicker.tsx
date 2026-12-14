@@ -27,6 +27,7 @@ import { TargetChips } from './TargetChips';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const ALL_SUBJECTS = 'all';
 const ALL_GRADES_CHOICE = 'all';
@@ -206,9 +207,6 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
     <p className="px-2 py-1 text-xs text-slate-500">{text}</p>
   );
 
-  const SELECT_CLASS =
-    'text-sm rounded-lg border border-slate-300 px-2 py-1.5 bg-white text-slate-700 focus:border-brand-blue-primary focus:outline-hidden';
-
   const targetRows = (source: LearningTargetSource) => {
     const rows = (source.list?.targets ?? [])
       .filter(targetVisible)
@@ -253,15 +251,15 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
               autoFocus
             />
             {targetSources.length > 0 && (
-              <select
+              <Select
                 value={activeTargetSource ? sourceChoice : STANDARDS_SOURCE}
-                onChange={(e) => {
-                  setSourceChoice(e.target.value);
-                  writeLastSource(e.target.value);
+                onChange={(value) => {
+                  setSourceChoice(value);
+                  writeLastSource(value);
                 }}
                 aria-label="Source"
-                {...tourAttr('target-picker.source')}
-                className={`${SELECT_CLASS} max-w-40`}
+                anchor={tourAttr('target-picker.source')}
+                className="w-auto max-w-40"
               >
                 <option value={STANDARDS_SOURCE}>Standards</option>
                 {targetSources.map((s) => (
@@ -269,14 +267,14 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
                     {s.kind === 'personal' ? 'My targets' : `${s.name} targets`}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
-            <select
+            <Select
               value={gradeChoice}
-              onChange={(e) => setGradeChoice(e.target.value)}
+              onChange={(value) => setGradeChoice(value)}
               aria-label="Grade"
-              {...tourAttr('target-picker.grade')}
-              className={SELECT_CLASS}
+              anchor={tourAttr('target-picker.grade')}
+              className="w-auto"
             >
               <option value={ALL_GRADES_CHOICE}>All grades</option>
               {profileGrades.length > 1 && (
@@ -289,14 +287,14 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
                   Grade {g}
                 </option>
               ))}
-            </select>
+            </Select>
             {catalogSubjects.length > 0 && (
-              <select
+              <Select
                 value={subject}
-                onChange={(e) => setSubjectChoice(e.target.value)}
+                onChange={(value) => setSubjectChoice(value)}
                 aria-label="Content area"
-                {...tourAttr('target-picker.subject')}
-                className={SELECT_CLASS}
+                anchor={tourAttr('target-picker.subject')}
+                className="w-auto"
               >
                 <option value={ALL_SUBJECTS}>All content areas</option>
                 {catalogSubjects.map((id) => (
@@ -304,7 +302,7 @@ export const TargetPicker: React.FC<TargetPickerProps> = ({
                     {subjectLabel(id)}
                   </option>
                 ))}
-              </select>
+              </Select>
             )}
           </div>
           {selectedList.length > 0 && (

@@ -30,6 +30,7 @@ import {
 } from '@/utils/quizDocumentImport/versionPlan';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface Props {
   set: ImportedTestSet;
@@ -148,33 +149,26 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
                       aria-label="Quiz name"
                       className={`min-w-0 flex-1 basis-48 ${fieldClass} disabled:opacity-60`}
                     />
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'quiz-import.versions-quiz-kind',
                         'quiz',
                         field
                       )}
                       value={g.kind}
                       disabled={!g.create}
-                      onChange={(e) =>
-                        onChange(
-                          setGroupKind(
-                            set,
-                            plan,
-                            g.id,
-                            e.target.value as PlanGroupKind
-                          )
-                        )
+                      onChange={(value) =>
+                        onChange(setGroupKind(set, plan, g.id, value))
                       }
                       aria-label={`How ${g.name || 'this quiz'} uses its versions`}
-                      className={`${fieldClass} disabled:opacity-60`}
+                      className="w-auto"
                     >
                       {kinds.map((k) => (
                         <option key={k} value={k}>
                           {KIND_LABEL[k]}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                   <p className="pl-6 text-xs text-slate-600">
                     {g.versions.map(labelOf).join(', ')}
@@ -211,18 +205,18 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
                 </p>
                 <p className="text-xs text-slate-500">{summary(v)}</p>
               </div>
-              <select
-                {...tourFieldAttr(
+              <Select
+                anchor={tourFieldAttr(
                   'quiz-import.versions-version-quiz',
                   'quiz',
                   `version-${v + 1}`
                 )}
                 value={groupOf(v)?.id ?? NO_GROUP}
-                onChange={(e) =>
-                  onChange(assignVersion(set, plan, v, e.target.value))
+                onChange={(value) =>
+                  onChange(assignVersion(set, plan, v, value))
                 }
                 aria-label={`Quiz for ${version.label}`}
-                className={fieldClass}
+                className="w-auto"
               >
                 {plan.groups.map((g) => (
                   <option key={g.id} value={g.id}>
@@ -231,7 +225,7 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
                 ))}
                 <option value={NEW_GROUP}>New quiz</option>
                 <option value={NO_GROUP}>Question bank only</option>
-              </select>
+              </Select>
             </li>
           ))}
         </ul>
@@ -259,26 +253,24 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
                     <p className="min-w-0 text-sm font-bold text-slate-800">
                       {unit.label}
                     </p>
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'quiz-import.versions-rubric',
                         'quiz',
                         `version-${first + 1}`
                       )}
                       value={chosen === null ? NO_RUBRIC : String(chosen)}
-                      onChange={(e) =>
+                      onChange={(value) =>
                         onChange(
                           setVersionRubric(
                             plan,
                             first,
-                            e.target.value === NO_RUBRIC
-                              ? null
-                              : Number(e.target.value)
+                            value === NO_RUBRIC ? null : Number(value)
                           )
                         )
                       }
                       aria-label={`Rubric for ${unit.label}`}
-                      className={fieldClass}
+                      className="w-auto"
                     >
                       {set.rubrics.map((r, ri) => (
                         <option key={ri} value={String(ri)}>
@@ -286,7 +278,7 @@ export const QuizVersionReview: React.FC<Props> = ({ set, plan, onChange }) => {
                         </option>
                       ))}
                       <option value={NO_RUBRIC}>No rubric</option>
-                    </select>
+                    </Select>
                   </div>
                   {flags.length > 0 && (
                     <ul className="space-y-0.5">

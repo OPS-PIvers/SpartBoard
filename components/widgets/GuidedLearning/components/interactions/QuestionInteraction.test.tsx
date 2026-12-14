@@ -95,7 +95,10 @@ describe('QuestionInteraction from the author’s copy', () => {
     );
     const lefts = screen
       .getAllByRole('combobox')
-      .map((s) => s.parentElement?.querySelector('span')?.textContent);
+      .map(
+        (s) =>
+          s.parentElement?.parentElement?.querySelector('span')?.textContent
+      );
     expect(lefts).toEqual(['Dog', 'Cat']);
     expect(
       within(screen.getAllByRole('combobox')[0])

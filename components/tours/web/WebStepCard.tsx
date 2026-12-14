@@ -34,6 +34,7 @@ import { WebClaudeNote, WebClaudeQuestion } from './WebTourWriting';
 import { WebConditionFields, WebStepPageField } from './WebConditionFields';
 import { stopsForAuthor } from './handoff';
 import { MAX_CHECK_VALUE } from './extensionProtocol';
+import { Select } from '@/components/common/Select';
 
 // Clues playback can do without; the address, title and tip stay.
 const REMOVABLE: ReadonlySet<ReviewField> = new Set([
@@ -109,14 +110,13 @@ export const WebStepCard: React.FC<{
         <label className={cardLabel}>
           Step type
           {/* no-tour-anchor: per-step controls repeat on every step */}
-          <select
-            className={cardInput}
+          <Select
             value={step.web.action}
-            onChange={(e) =>
+            onChange={(value) =>
               step.web &&
               onChange({
                 ...step,
-                web: { ...step.web, action: e.target.value as WebTourAction },
+                web: { ...step.web, action: value },
               })
             }
           >
@@ -125,7 +125,7 @@ export const WebStepCard: React.FC<{
                 {ACTION_LABEL[a]}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       )}
       <div className={cardLabel}>
@@ -203,20 +203,16 @@ export const WebStepCard: React.FC<{
         <label className={cardLabel}>
           Which one
           {/* no-tour-anchor: per-step controls repeat on every step */}
-          <select
-            className={cardInput}
+          <Select
             value={step.web.pickAny ? 'any' : 'this'}
             data-testid="web-step-pick-any"
-            onChange={(e) => {
+            onChange={(value) => {
               if (!step.web) return;
               const { pickAny: _pickAny, ...rest } = step.web;
               onChange(
                 {
                   ...step,
-                  web:
-                    e.target.value === 'any'
-                      ? { ...rest, pickAny: true }
-                      : rest,
+                  web: value === 'any' ? { ...rest, pickAny: true } : rest,
                 },
                 'pickAny'
               );
@@ -224,7 +220,7 @@ export const WebStepCard: React.FC<{
           >
             <option value="this">This one</option>
             <option value="any">Any one like it</option>
-          </select>
+          </Select>
         </label>
       )}
       {fix && step.web && (
@@ -263,17 +259,16 @@ export const WebStepCard: React.FC<{
         <label className={cardLabel}>
           During a check
           {/* no-tour-anchor: per-step controls repeat on every step */}
-          <select
-            className={cardInput}
+          <Select
             value={stopsForAuthor(step.web) ? 'stop' : 'do'}
             data-testid="web-step-check-press"
             title="A check stops by itself on a control that reads like Submit, Send or Delete."
-            onChange={(e) => {
+            onChange={(value) => {
               if (!step.web) return;
               onChange(
                 {
                   ...step,
-                  web: { ...step.web, noPress: e.target.value === 'stop' },
+                  web: { ...step.web, noPress: value === 'stop' },
                 },
                 'noPress'
               );
@@ -281,7 +276,7 @@ export const WebStepCard: React.FC<{
           >
             <option value="do">Do this step</option>
             <option value="stop">Stop for me</option>
-          </select>
+          </Select>
         </label>
       )}
       {step.web &&
