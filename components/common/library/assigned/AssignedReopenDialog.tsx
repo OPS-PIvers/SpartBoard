@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { Select } from '@/components/common/Select';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
@@ -102,23 +102,18 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
           >
             Class
           </label>
-          <span className="relative flex h-9 min-w-0 flex-1 items-center rounded-lg border border-slate-300 bg-white pl-2.5 pr-2 text-sm text-slate-800 focus-within:border-brand-blue-primary">
-            <select
-              id={selectId}
-              value={classKey}
-              onChange={(e) => setClassKey(e.target.value)}
-              disabled={busy}
-              {...tourAttr('assigned-reopen.class')}
-              className="min-w-0 flex-1 appearance-none bg-transparent pr-5 focus:outline-hidden"
-            >
-              {closed.map((c) => (
-                <option key={c.key} value={c.key}>
-                  {c.label || 'All students'}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-slate-400" />
-          </span>
+          <Select
+            id={selectId}
+            value={classKey}
+            onChange={setClassKey}
+            disabled={busy}
+            anchor={tourAttr('assigned-reopen.class')}
+            className="min-w-0 flex-1"
+            options={closed.map((c) => ({
+              value: c.key,
+              label: c.label || 'All students',
+            }))}
+          />
         </div>
       )}
       <div

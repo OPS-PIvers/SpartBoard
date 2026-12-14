@@ -28,6 +28,7 @@ import {
 import { playReminderSound } from '@/utils/reminderSounds';
 import { SearchField } from '@/components/common/SearchField';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const WEEKDAYS = [1, 2, 3, 4, 5];
 
@@ -104,8 +105,6 @@ export const GroupReminderSection: React.FC<{
 );
 
 const FIELD_LABEL = 'text-xs font-bold text-slate-600';
-const SELECT =
-  'px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden';
 
 const SymbolStep: React.FC<{
   symbol: RosterGroupSymbol;
@@ -239,24 +238,23 @@ const ReminderCardSettings: React.FC<{
     <div className="flex-1 min-w-0 flex flex-col gap-3 max-w-md">
       <SettingRow label={labels.sound}>
         <div className="flex items-center gap-1">
-          <select
+          <Select
             aria-label={labels.sound}
-            {...tourAttr('group-wizard.sound')}
+            anchor={tourAttr('group-wizard.sound')}
             value={reminder.sound}
-            onChange={(e) => {
-              const sound =
-                REMINDER_SOUNDS.find((x) => x === e.target.value) ?? 'off';
+            onChange={(value) => {
+              const sound = REMINDER_SOUNDS.find((x) => x === value) ?? 'off';
               onChange({ sound });
               playReminderSound(sound);
             }}
-            className={`${SELECT} w-36`}
+            className="w-36"
           >
             {REMINDER_SOUNDS.map((sound) => (
               <option key={sound} value={sound}>
                 {soundLabels[sound]}
               </option>
             ))}
-          </select>
+          </Select>
           <IconButton
             icon={<Play size={16} />}
             label={labels.play}
@@ -270,12 +268,12 @@ const ReminderCardSettings: React.FC<{
         </div>
       </SettingRow>
       <SettingRow label={labels.snooze}>
-        <select
+        <Select
           aria-label={labels.snooze}
-          {...tourAttr('group-wizard.snooze')}
-          value={reminder.snoozeMinutes}
-          onChange={(e) => onChange({ snoozeMinutes: Number(e.target.value) })}
-          className={`${SELECT} w-36 mr-9`}
+          anchor={tourAttr('group-wizard.snooze')}
+          value={String(reminder.snoozeMinutes)}
+          onChange={(value) => onChange({ snoozeMinutes: Number(value) })}
+          className="w-36 mr-9"
         >
           {SNOOZE_OPTIONS.map((m) => (
             <option key={m} value={m}>
@@ -285,7 +283,7 @@ const ReminderCardSettings: React.FC<{
               })}
             </option>
           ))}
-        </select>
+        </Select>
       </SettingRow>
       <SettingRow label={labels.showName}>
         <Toggle
@@ -454,18 +452,15 @@ const ScheduleStep: React.FC<{
               }
               className="w-full min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
             />
-            <select
+            <Select
               aria-label={leadLabel}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'group-wizard.alert-lead',
                 'group-wizard',
                 `alert-${i + 1}`
               )}
-              value={alert.leadMinutes}
-              onChange={(e) =>
-                setAlert(i, { leadMinutes: Number(e.target.value) })
-              }
-              className={`${SELECT} w-full min-w-0`}
+              value={String(alert.leadMinutes)}
+              onChange={(value) => setAlert(i, { leadMinutes: Number(value) })}
             >
               {LEAD_OPTIONS.map((m) => (
                 <option key={m} value={m}>
@@ -479,7 +474,7 @@ const ScheduleStep: React.FC<{
                       })}
                 </option>
               ))}
-            </select>
+            </Select>
             {reminder.alerts.length > 1 && (
               <IconButton
                 icon={<X size={16} />}
@@ -533,16 +528,16 @@ const ScheduleStep: React.FC<{
           >
             {t('groupReminders.repeats', { defaultValue: 'Repeats' })}
           </label>
-          <select
+          <Select
             id="group-wizard-repeat"
-            {...tourAttr('group-wizard.repeat')}
+            anchor={tourAttr('group-wizard.repeat')}
             value={reminder.repeat}
-            onChange={(e) =>
+            onChange={(value) =>
               onChange({
-                repeat: e.target.value === 'biweekly' ? 'biweekly' : 'weekly',
+                repeat: value === 'biweekly' ? 'biweekly' : 'weekly',
               })
             }
-            className="px-3 py-2 text-sm rounded-lg border border-slate-200 bg-white w-48 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 outline-hidden"
+            className="w-48"
           >
             <option value="weekly">
               {t('groupReminders.everyWeek', { defaultValue: 'Every week' })}
@@ -552,7 +547,7 @@ const ScheduleStep: React.FC<{
                 defaultValue: 'Every 2 weeks',
               })}
             </option>
-          </select>
+          </Select>
         </div>
         {reminder.repeat === 'biweekly' && (
           <div className="flex flex-col gap-2">

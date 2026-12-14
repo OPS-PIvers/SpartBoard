@@ -26,6 +26,7 @@ import {
   type SupportNotesSource,
 } from '@/utils/supportStaff/notes';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
@@ -439,17 +440,17 @@ export const NotesTab: React.FC<{
             {data.teacherUids.length > 1 && (
               <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
                 To
-                <select
-                  {...anchors.readers}
+                <Select
+                  anchor={anchors.readers}
                   value={audience}
-                  onChange={(e) =>
-                    setAudience(e.target.value === 'some' ? 'some' : 'all')
+                  onChange={(value) =>
+                    setAudience(value === 'some' ? 'some' : 'all')
                   }
-                  className="min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800"
+                  className="w-auto"
                 >
                   <option value="all">All teachers</option>
                   <option value="some">Select teachers</option>
-                </select>
+                </Select>
               </label>
             )}
             {data.teacherUids.length === 1 && (

@@ -10,6 +10,7 @@ import {
 } from '@/config/tourConditions';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { iconBtn } from '@/components/tours/tourButtons';
+import { Select } from '@/components/common/Select';
 
 type Binding = GuidedLearningTourBinding;
 
@@ -25,8 +26,7 @@ export const TourConditionFields: React.FC<{
   tour: Binding;
   onChange: (next: Binding) => void;
   labelClass: string;
-  inputClass: string;
-}> = ({ tour, onChange, labelClass, inputClass }) => {
+}> = ({ tour, onChange, labelClass }) => {
   const { t } = useTranslation();
   const refs = tour.showWhen ?? [];
   const nameOf = (ref: TourConditionRef) => {
@@ -78,14 +78,13 @@ export const TourConditionFields: React.FC<{
         )}
         {addable.length > 0 && (
           // no-tour-anchor: the tour editor is never a tour target
-          <select
+          <Select
             value=""
             aria-label={t('tours.shell.addCondition')}
-            onChange={(e) => {
-              const id = addable.find((f) => f === e.target.value);
+            onChange={(value: string) => {
+              const id = addable.find((f) => f === value);
               if (id) setRefs([...refs, id]);
             }}
-            className={inputClass}
           >
             <option value="">{t('tours.shell.addCondition')}</option>
             {addable.map((id) => (
@@ -93,23 +92,21 @@ export const TourConditionFields: React.FC<{
                 {nameOf(id)}
               </option>
             ))}
-          </select>
+          </Select>
         )}
       </div>
       <label className={labelClass}>
         {t('tours.shell.doneWhen')}
         {/* no-tour-anchor: the tour editor is never a tour target */}
-        <select
+        <Select
           value={tour.doneWhen ?? ''}
-          onChange={(e) => {
-            const value = e.target.value;
+          onChange={(value) => {
             onChange(
               isTourDoneFact(value)
                 ? { ...tour, doneWhen: value }
                 : without(tour, 'doneWhen')
             );
           }}
-          className={inputClass}
         >
           <option value="">{t('tours.shell.doneOnAction')}</option>
           {TOUR_DONE_FACTS.map((id) => (
@@ -117,7 +114,7 @@ export const TourConditionFields: React.FC<{
               {nameOf(id)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
     </>
   );

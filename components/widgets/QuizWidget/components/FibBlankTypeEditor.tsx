@@ -3,7 +3,7 @@ import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import React from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react';
-import type { FibBlankType, QuizQuestion } from '@/types';
+import type { QuizQuestion } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import {
@@ -15,6 +15,7 @@ import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 type Update = (updates: Partial<QuizQuestion>) => void;
 
@@ -50,20 +51,18 @@ export const FibBlankTypeSelect: React.FC<{
     >
       Blank type
     </label>
-    <select
+    <Select
       id={`blank-type-${q.id}`}
       value={blankTypeOf(q)}
       disabled={disabled}
-      onChange={(e) =>
-        onChange(blankTypeUpdate(q, e.target.value as FibBlankType))
-      }
-      {...tourTypeAttr('quiz-editor.fib-blank-type', 'quiz')}
-      className={`${inputClass} appearance-none max-w-[180px]`}
+      onChange={(value) => onChange(blankTypeUpdate(q, value))}
+      anchor={tourTypeAttr('quiz-editor.fib-blank-type', 'quiz')}
+      className="max-w-[180px]"
     >
       <option value="typed">Typed</option>
       <option value="dropdown">Dropdown</option>
       <option value="drag">Drag</option>
-    </select>
+    </Select>
   </div>
 );
 

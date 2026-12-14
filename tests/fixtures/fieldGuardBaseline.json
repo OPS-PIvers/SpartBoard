@@ -272,7 +272,7 @@
     "components/widgets/Projects/components/ProjectEditorModal.tsx": 1,
     "components/widgets/Projects/components/ProjectGroupsManager.tsx": 1,
     "components/widgets/Projects/components/ProjectSetupGroupsModal.tsx": 1,
-    "components/widgets/QuizWidget/components/PaperImportModal.tsx": 2,
+    "components/widgets/QuizWidget/components/PaperImportModal.tsx": 1,
     "components/widgets/QuizWidget/components/quizEditorFieldStyles.ts": 1,
     "components/widgets/QuizWidget/components/QuizVersionReview.tsx": 2,
     "components/widgets/QuizWidget/components/StimulusManagerPanel.tsx": 1,

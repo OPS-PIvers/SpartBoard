@@ -42,6 +42,7 @@ import {
   trackerData,
 } from './mentoringFixtures';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 type Screen = 'mhub' | 'workspace' | 'tracker';
 
@@ -187,15 +188,16 @@ export const TeamsMentoringDevHarness: React.FC = () => {
         </SectionLabel>
         <label className="flex items-center gap-2">
           Screen
-          <select
+          <Select
             value={screen}
-            onChange={(e) => setScreen(e.target.value as Screen)}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            onChange={(value) => setScreen(value)}
+            size="xs"
+            className="w-auto"
           >
             <option value="mhub">6a. Mentoring Program Hub</option>
             <option value="workspace">6b. Workspace</option>
             <option value="tracker">6c. Task tracker</option>
-          </select>
+          </Select>
         </label>
         <span>{lead ? 'Lead' : 'Member'}</span>
       </div>
