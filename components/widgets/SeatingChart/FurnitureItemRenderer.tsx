@@ -140,7 +140,11 @@ export const FurnitureItemRenderer = memo(
             padding="sm"
             className="absolute -top-12 left-1/2 -translate-x-1/2 flex items-center gap-1"
           >
-            <button
+            <IconButton
+              icon={<RotateCcw className="w-4 h-4" />}
+              label="Rotate Left"
+              variant="muted"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onRotate(item.id, -45);
@@ -150,12 +154,12 @@ export const FurnitureItemRenderer = memo(
                 widgetId,
                 'seating-chart'
               )}
-              className="p-1.5 hover:bg-slate-100 rounded-full text-slate-600 transition-colors"
-              title="Rotate Left"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-            <button
+            />
+            <IconButton
+              icon={<RotateCw className="w-4 h-4" />}
+              label="Rotate Right"
+              variant="muted"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onRotate(item.id, 45);
@@ -165,23 +169,19 @@ export const FurnitureItemRenderer = memo(
                 widgetId,
                 'seating-chart'
               )}
-              className="p-1.5 hover:bg-slate-100 rounded-full text-slate-600 transition-colors"
-              title="Rotate Right"
-            >
-              <RotateCw className="w-4 h-4" />
-            </button>
+            />
             <div className="w-px h-4 bg-slate-200 mx-0.5" />
-            <button
+            <IconButton
+              icon={<Copy className="w-4 h-4" />}
+              label="Duplicate"
+              variant="muted"
+              size="sm"
               onClick={(e) => {
                 e.stopPropagation();
                 onDuplicate(item.id);
               }}
               {...tourAttr('seating.duplicate-item', widgetId, 'seating-chart')}
-              className="p-1.5 hover:bg-slate-100 rounded-full text-slate-600 transition-colors"
-              title="Duplicate"
-            >
-              <Copy className="w-4 h-4" />
-            </button>
+            />
             <IconButton
               icon={<Trash2 className="w-4 h-4" />}
               label="Delete"

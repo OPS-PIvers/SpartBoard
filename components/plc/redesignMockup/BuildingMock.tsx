@@ -24,7 +24,6 @@ import { Toggle } from '@/components/common/Toggle';
 import { DocEmbed, HeroHead } from './DepartmentHubMock';
 import { STAFF } from './fixtures';
 import {
-  EYEBROW,
   INPUT,
   MenuSelect,
   META,
@@ -36,6 +35,7 @@ import {
   StatusLabel,
   TextLink,
 } from './ui';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Update {
   title: string;
@@ -317,7 +317,9 @@ export const BuildingUpdatesMock: React.FC<{ isLead: boolean }> = ({
         </Section>
       )}
       <div className={`flex items-center gap-2 ${isLead ? '' : 'pt-6'}`}>
-        <h3 className={EYEBROW}>Updates</h3>
+        <SectionLabel as="h3" size="xs" space="none">
+          Updates
+        </SectionLabel>
         <MenuSelect
           label="Filter updates"
           value="all"

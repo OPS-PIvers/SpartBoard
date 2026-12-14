@@ -21,6 +21,7 @@ import { withoutClaudeReview } from '@/utils/claudeReview';
 import { miniAppResultsOn } from '@/utils/miniAppResults';
 import { tourAttr } from '@/config/tourAnchors';
 import { useLibraryPageItem } from './useLibraryPageItem';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface MiniAppsFixture {
   library: MiniAppItem[];
@@ -108,16 +109,16 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
           titleId="library-mini-app-title"
           title={app.title || 'Untitled app'}
           leading={
-            <button
-              type="button"
+            <IconButton
+              icon={<ArrowLeft className="h-5 w-5" aria-hidden />}
+              label={BACK_LABEL}
+              variant="on-dark"
+              size="sm"
+              shape="square"
+              className="-ml-2 shrink-0"
               onClick={() => setOpen(null)}
               {...tourAttr('library-page.mini-app-back')}
-              aria-label={BACK_LABEL}
-              title={BACK_LABEL}
-              className="relative touch-target-expand -ml-2 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
-            >
-              <ArrowLeft className="h-5 w-5" aria-hidden />
-            </button>
+            />
           }
           actions={
             personal ? (

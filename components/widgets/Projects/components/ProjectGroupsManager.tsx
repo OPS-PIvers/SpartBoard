@@ -48,6 +48,7 @@ import {
 } from '../groupDraft';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS and MAX_MEMBERS_PER_GROUP. */
 const MAX_GROUPS = 32;
@@ -550,20 +551,21 @@ const ClassGroupsEditor: React.FC<ClassGroupsEditorProps> = ({
                     {group.members.length} student
                     {group.members.length === 1 ? '' : 's'}
                   </span>
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<Trash2 className="h-4 w-4" aria-hidden />}
+                    label={`Delete ${name}`}
+                    variant="danger-hover"
+                    size="xs"
+                    shape="tight"
+                    className="shrink-0"
                     onClick={() =>
                       group.isNew
                         ? deleteGroup(group.id)
                         : setConfirmDeleteId(group.id)
                     }
-                    aria-label={`Delete ${name}`}
                     {...tourAttr('projects.group-delete')}
                     title="Delete group"
-                    className="shrink-0 rounded-sm p-1 text-slate-500 hover:bg-red-50 hover:text-brand-red-primary"
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden />
-                  </button>
+                  />
                 </div>
 
                 {confirmDeleteId === group.id && (

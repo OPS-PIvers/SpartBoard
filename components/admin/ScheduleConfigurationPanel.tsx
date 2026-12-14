@@ -600,18 +600,19 @@ export const ScheduleConfigurationPanel: React.FC<
                       placeholder="Schedule Name"
                     />
                     <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button
+                      <IconButton
+                        icon={<Pencil className="w-3.5 h-3.5" />}
+                        label="Edit items"
+                        variant="brand-hover"
+                        size="sm"
+                        shape="tight"
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'schedule',
                           `edit-${s.id}`
                         )}
                         onClick={() => setActiveScheduleId(s.id)}
-                        className="p-1.5 text-slate-400 hover:text-blue-500 hover:bg-blue-50 rounded-sm"
-                        title="Edit items"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
+                      />
                       <IconButton
                         icon={<Trash2 className="w-3.5 h-3.5" />}
                         label="Delete schedule"

@@ -56,16 +56,16 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({
       }`}
     >
       {backLabel && (
-        <button
-          type="button"
+        <IconButton
+          icon={<ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+          label={backLabel}
+          variant="muted"
+          size="sm"
+          shape="square"
+          className="-ml-1.5 shrink-0"
           {...tourTypeAttr('editor.back', 'guided-learning')}
           onClick={onClose}
-          aria-label={backLabel}
-          title={backLabel}
-          className="relative touch-target-expand -ml-1.5 shrink-0 rounded-lg p-1.5 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-        </button>
+        />
       )}
       <div className="flex min-w-0 flex-1 flex-col">
         <EditableHeaderTitle

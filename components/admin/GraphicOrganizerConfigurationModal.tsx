@@ -328,13 +328,13 @@ export const GraphicOrganizerConfigurationModal: React.FC<
             </p>
           </div>
         </div>
-        <button
+        <IconButton
+          icon={<X className="h-5 w-5" />}
+          label="Close"
+          shape="square"
           onClick={onClose}
           {...tourTypeAttr('admin.widget-config.close', 'graphic-organizer')}
-          className="rounded-lg p-2 text-slate-400 hover:bg-slate-200 hover:text-slate-600 transition-colors"
-        >
-          <X className="h-5 w-5" />
-        </button>
+        />
       </div>
 
       {/* Content */}
@@ -596,17 +596,19 @@ export const GraphicOrganizerConfigurationModal: React.FC<
               currentTemplateDraft && (
                 <div className="animate-in fade-in slide-in-from-bottom-2 duration-200">
                   <div className="flex items-center gap-2 mb-6">
-                    <button
+                    <IconButton
+                      icon={<ChevronLeft className="h-5 w-5" />}
+                      label="Back"
+                      variant="muted"
+                      size="xs"
+                      shape="tight"
                       onClick={cancelTemplateEdit}
                       {...tourFieldAttr(
                         'admin.widget-config.field',
                         'graphic-organizer',
                         'backFromTemplate'
                       )}
-                      className="p-1 hover:bg-slate-100 rounded-sm text-slate-500"
-                    >
-                      <ChevronLeft className="h-5 w-5" />
-                    </button>
+                    />
                     <h3 className="text-lg font-bold text-slate-800">
                       {currentTemplateDraft.id.startsWith('template-') &&
                       !currentTemplates.find(

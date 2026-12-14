@@ -22,6 +22,7 @@ import {
 } from './useRosterStudentRows';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 const NO_SIGN_IN_TITLE = 'Individual assignment needs a school sign-in';
 
@@ -331,17 +332,20 @@ const StudentMenu: React.FC<{
         )}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2 border-t border-slate-100 px-2 pb-0.5 pt-1.5">
-        <button
-          type="button"
+        <TextLinkButton
           onClick={toggleAllShown}
           disabled={shownRefs.length === 0}
-          {...(allShownPicked
-            ? tourAttr('assign-students.clear')
-            : tourAttr('assign-students.all'))}
-          className="min-h-8 text-xs font-bold text-brand-blue-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+          anchor={
+            allShownPicked
+              ? tourAttr('assign-students.clear')
+              : tourAttr('assign-students.all')
+          }
+          tone="brand"
+          underline
+          className="min-h-8"
         >
           {allShownPicked ? 'Clear' : 'Select all'}
-        </button>
+        </TextLinkButton>
         <Button
           type="button"
           onClick={onDone}
