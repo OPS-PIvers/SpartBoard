@@ -177,7 +177,7 @@ describe('QuizResults — per-student publishing', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: 'Select all' }));
     expect(screen.getByRole('toolbar')).toHaveTextContent('2 selected');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Show results…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show results' }));
     fireEvent.click(screen.getByLabelText(/Score, Responses, & Answers/));
     fireEvent.click(screen.getByLabelText('3 days'));
     const before = Date.now();

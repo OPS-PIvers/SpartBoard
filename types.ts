@@ -11436,6 +11436,11 @@ export interface WritingFeedback {
   gradedAt: number;
 }
 
+/** Quiz's per-student override; a shown one carries the newest scored copy's grade, returned or not. */
+export type WritingResultsOverride = QuizResultsOverride & {
+  grade?: WritingGrade;
+};
+
 /** A frozen copy's score (D14). On the copy from `saveWritingFeedbackV1`; on the response only once returned. */
 export interface WritingGrade {
   draftId: string;
@@ -11484,6 +11489,8 @@ export interface WritingResponse {
   returnedAt?: number;
   /** The returned score that counts (D14), copied at Return; teacher scores before Return stay on the copies. */
   grade?: WritingGrade;
+  /** This student's results apart from Return, written by `setWritingResultsV1`. */
+  resultsOverride?: WritingResultsOverride;
   /** D21: the 1 August deletion removed this piece's log chunks. */
   logPurgedAt?: number;
   /** D15: Live view's watch and Nudge; only the session's teacher writes it. */
@@ -12588,7 +12595,9 @@ export type GlobalFeature =
   /** Assigned tab search also matches student names. */
   | 'assigned-student-search'
   /** Another district's admins get their own District settings and Substitute Portal. */
-  | 'district-admins';
+  | 'district-admins'
+  /** Writing results: show or hide one student's score and feedback apart from Return. */
+  | 'writing-student-results';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

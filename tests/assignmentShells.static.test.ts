@@ -81,8 +81,6 @@ const NO_ITEMS = new Set(['writing', 'activity-wall']);
 
 // Shared pieces a widget doesn't use yet. Only shrinks: delete the entry in the PR that adopts the piece.
 const NOT_YET_ADOPTED: Record<string, Piece[]> = {
-  // AB-261
-  writing: ['StudentResultsControl'],
   // AB-257
   'video-activity': ['FreeResponseGrader', 'QuestionResults', 'ResultsHome'],
   // AB-258

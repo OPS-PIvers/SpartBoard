@@ -20419,6 +20419,64 @@ export const TOUR_ANCHORS = {
     perField: true,
     rows: true,
   },
+  'writing-results.select-all': {
+    label: 'Select all checkbox on the Writing results Students list',
+    perWidgetType: true,
+  },
+  'writing-results.student-select': {
+    label: 'Select checkbox for one student in Writing results',
+    perField: true,
+    rows: true,
+  },
+  'writing-results.student-menu': {
+    label: 'Results options menu button for a student in Writing results',
+    perField: true,
+    rows: true,
+  },
+  'writing-results.student-menu-item': {
+    label: 'Item in a results options menu in Writing results, by item',
+    perField: true,
+  },
+  'writing-results.bulk-show': {
+    label: 'Show results in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-hide': {
+    label: 'Hide results in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-follow-class': {
+    label: 'Follow class in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-copy-names': {
+    label: 'Copy names in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-print': {
+    label: 'Print selected in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-clear': {
+    label: 'Clear selection in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.show-level': {
+    label: 'What they see option in the Writing Show results dialog, by level',
+    perField: true,
+  },
+  'writing-results.show-expiry': {
+    label: 'Stop showing option in the Writing Show results dialog, by option',
+    perField: true,
+  },
+  'writing-results.show-cancel': {
+    label: 'Cancel in the Writing Show results dialog',
+    perWidgetType: true,
+  },
+  'writing-results.show-confirm': {
+    label: 'Show results button in the Writing Show results dialog',
+    perWidgetType: true,
+  },
   'writing-grading.return': {
     label: 'Return button in the Writing grader',
     perWidgetType: true,
