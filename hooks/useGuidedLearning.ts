@@ -565,13 +565,13 @@ export const useGuidedLearning = (
   const deleteBuildingSet = useCallback(
     async (setId: string): Promise<void> => {
       if (!isAdmin) throw new Error('Admin access required');
-      await deleteDoc(doc(db, BUILDING_GL_COLLECTION, setId));
-      // A live tour's admin-only notes and playtest go with it.
+      // A live tour's admin-only notes go first: the rules read the set's district.
       await deleteDoc(
         doc(db, BUILDING_GL_COLLECTION, setId, 'review', 'current')
       ).catch((err: unknown) =>
         console.warn('[GuidedLearning] review doc delete failed', err)
       );
+      await deleteDoc(doc(db, BUILDING_GL_COLLECTION, setId));
     },
     [isAdmin]
   );

@@ -1294,8 +1294,13 @@ service cloud.firestore {
     match /building_guided_learning/{setId} {
       // Sets hold answer keys (and tour drafts sample copies): district staff or admins only, never anonymous, student or self-registered sessions.
       // A live tour's notes for Claude and its last editor playtest (LIVE_TOUR_CONSISTENT_START.md C9, C10): admins only.
+      // An admin reaches only their own district's set's notes (a missing set counts as Orono's, as cur() does).
       match /review/{docId} {
-        allow read, write: if isAdmin();
+        function reviewSetOk() {
+          let p = /databases/$(database)/documents/building_guided_learning/$(setId);
+          return myDistrictDoc(exists(p) ? get(p).data : {}) || globalAdmin();
+        }
+        allow read, write: if isAdmin() && reviewSetOk();
       }
     }
 
