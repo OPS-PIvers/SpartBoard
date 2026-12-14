@@ -23,6 +23,8 @@ import { DialogContainer } from '@/components/common/DialogContainer';
 import { AuthProvider } from '@/context/AuthContext';
 import { useFixtureFolders } from './libraryFixtureFolders';
 import { QuizManager } from '@/components/widgets/QuizWidget/components/QuizManager';
+import { QuizExportModal } from '@/components/widgets/QuizWidget/components/QuizExportModal';
+import { QUIZ_EXPORT_FIXTURE } from './quizExportFixture';
 import type { QuizManagerTab } from '@/components/widgets/QuizWidget/components/QuizManager';
 import {
   ReopenStudentsDialog,
@@ -523,6 +525,7 @@ export const QuizView: React.FC<{
   const tab = page?.tab ?? ownTab;
   const setTab = page?.onTabChange ?? setOwnTab;
   const [reopening, setReopening] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [bulkPub, setBulkPub] = useState(0);
   const [quizzes, setQuizzes] = useState(QUIZZES);
   const [banks, setBanks] = useState(BANKS);
@@ -556,6 +559,7 @@ export const QuizView: React.FC<{
         onDuplicate={noop}
         onAssignOnPaper={noop}
         onReadPaperQuestions={noop}
+        onExport={() => setExporting(true)}
         onShareWithPlc={noop}
         onBulkShareWithPlc={noop}
         onShareBankWithPlc={noop}
@@ -667,6 +671,13 @@ export const QuizView: React.FC<{
           showProtection
           onClose={() => setBulkPub(0)}
           onConfirm={() => setBulkPub(0)}
+        />
+      )}
+      {exporting && (
+        <QuizExportModal
+          quiz={QUIZ_EXPORT_FIXTURE}
+          onClose={() => setExporting(false)}
+          onError={noop}
         />
       )}
       <ReopenStudentsDialog

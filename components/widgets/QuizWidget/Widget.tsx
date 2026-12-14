@@ -275,6 +275,7 @@ import {
   paperRewordQuestions,
 } from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
+import { QuizExportModal } from './components/QuizExportModal';
 import { AnswerKeyFillModal } from './components/AnswerKeyFill';
 import { httpsCallable } from 'firebase/functions';
 import type {
@@ -1582,6 +1583,7 @@ const TeacherQuizWidget: React.FC<{
     createdPaperIdsRef.current.add(id);
     return id;
   };
+  const [exportQuiz, setExportQuiz] = useState<QuizData | null>(null);
   const [paperOcr, setPaperOcr] = useState<{
     quiz: QuizData;
     meta: QuizMetadata;
@@ -4343,6 +4345,14 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined
         }
+        onExport={
+          canAccessFeature('quiz-export')
+            ? async (meta) => {
+                const data = await loadQuiz(meta);
+                if (data) setExportQuiz(data);
+              }
+            : undefined
+        }
         onReadPaperQuestions={
           paperSheets.enabled
             ? async (meta) => {
@@ -5347,6 +5357,13 @@ const TeacherQuizWidget: React.FC<{
           }}
           onPickFromDrive={pickScanFromDrive}
           onClose={() => setAnswerKeyFill(null)}
+          onError={(message) => addToast(message, 'error')}
+        />
+      )}
+      {exportQuiz && (
+        <QuizExportModal
+          quiz={exportQuiz}
+          onClose={() => setExportQuiz(null)}
           onError={(message) => addToast(message, 'error')}
         />
       )}

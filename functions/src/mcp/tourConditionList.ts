@@ -140,6 +140,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'quiz-cross-out',
   'quiz-document-ai-reader',
   'quiz-document-import',
+  'quiz-export',
   'quiz-import-versions-plain',
   'quiz-keep-option-order',
   'quiz-live-view',

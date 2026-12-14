@@ -12588,7 +12588,9 @@ export type GlobalFeature =
   /** Assigned tab search also matches student names. */
   | 'assigned-student-search'
   /** Another district's admins get their own District settings and Substitute Portal. */
-  | 'district-admins';
+  | 'district-admins'
+  /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
+  | 'quiz-export';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

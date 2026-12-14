@@ -21514,6 +21514,36 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-library.export': {
+    label: 'Export item in a quiz card menu',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-export.pdf': {
+    label: 'PDF choice in the Export quiz dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-export.csv': {
+    label: 'CSV choice in the Export quiz dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-export.answer-key': {
+    label: 'Include answer key switch in the Export quiz dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-export.cancel': {
+    label: 'Cancel button in the Export quiz dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-export.export': {
+    label: 'Export button in the Export quiz dialog',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-library.make-own-copy': {
     label: 'Make my own copy item in a District library quiz card menu',
     perWidgetType: true,

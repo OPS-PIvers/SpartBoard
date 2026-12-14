@@ -69,6 +69,7 @@ import {
   KeyRound,
   ScanLine,
   ScanText,
+  Download,
   Library,
   CopyPlus,
   FolderInput,
@@ -348,6 +349,8 @@ interface QuizManagerProps {
   onImport: () => void;
   /** OCR the printed test paper into question text; `undefined` hides the entry. */
   onReadPaperQuestions?: (quiz: QuizMetadata) => void;
+  /** Open the Export quiz dialog; `undefined` hides the entry. */
+  onExport?: (quiz: QuizMetadata) => void;
   /** Fill missing answers from a key file; shown only on quizzes that need one (R31). */
   onAddAnswerKey?: (quiz: QuizMetadata) => void;
   /** Open the paper assign flow for a library quiz. Absent when the feature is off. */
@@ -864,6 +867,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onNew,
   onImport,
   onReadPaperQuestions,
+  onExport,
   onAddAnswerKey,
   onAssignOnPaper,
   onImportPaperResponses,
@@ -1564,6 +1568,17 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
               icon: ScanText,
               onClick: () => onReadPaperQuestions(quiz),
               anchor: tourTypeAttr('quiz-library.import-questions', 'quiz'),
+            },
+          ]
+        : []),
+      ...(onExport
+        ? [
+            {
+              id: 'export',
+              label: 'Export',
+              icon: Download,
+              onClick: () => onExport(quiz),
+              anchor: tourTypeAttr('quiz-library.export', 'quiz'),
             },
           ]
         : []),
