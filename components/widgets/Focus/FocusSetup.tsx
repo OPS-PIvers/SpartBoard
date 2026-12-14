@@ -27,6 +27,7 @@ import { clipText } from '@/utils/clipText';
 import { SiteInput } from './SiteInput';
 import { FocusButton, SectionLabel } from './ui';
 import { FIELD_HEIGHT } from './uiSizes';
+import { Select } from '@/components/common/Select';
 
 const LENGTHS = Array.from(
   { length: FOCUS_MAX_MINUTES / 5 },
@@ -89,11 +90,15 @@ export const FocusSetup: React.FC<{
       >
         <div style={{ marginBottom: 'min(15px, 3.6cqmin)' }}>
           <SectionLabel htmlFor={classSelectId}>Class</SectionLabel>
-          <select
+          <Select
             id={classSelectId}
+            anchor={tourAttr('focus.class', widget.id)}
+            size="scaled"
+            scaledFontSize="calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))"
+            style={{ minHeight: FIELD_HEIGHT }}
             value={selected?.id ?? ''}
-            onChange={(e) => {
-              const r = rosters.find((x) => x.id === e.target.value);
+            onChange={(id) => {
+              const r = rosters.find((x) => x.id === id);
               onChange(
                 r
                   ? {
@@ -108,22 +113,11 @@ export const FocusSetup: React.FC<{
                     }
               );
             }}
-            className="w-full rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-            style={{
-              fontSize:
-                'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
-              padding: `0 min(8px, 2.2cqmin)`,
-              minHeight: FIELD_HEIGHT,
-            }}
-            {...tourAttr('focus.class', widget.id)}
-          >
-            <option value="">Pick a class</option>
-            {rosters.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Pick a class' },
+              ...rosters.map((r) => ({ value: r.id, label: r.name })),
+            ]}
+          />
         </div>
 
         <div style={{ marginBottom: 'min(15px, 3.6cqmin)' }}>
@@ -258,25 +252,20 @@ export const FocusSetup: React.FC<{
 
         <div>
           <SectionLabel htmlFor={lengthId}>Length</SectionLabel>
-          <select
+          <Select
             id={lengthId}
-            value={minutes}
-            onChange={(e) => onChange({ minutes: Number(e.target.value) })}
-            className="rounded-lg border border-slate-300 bg-white text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-            style={{
-              fontSize:
-                'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
-              padding: `0 min(8px, 2.2cqmin)`,
-              minHeight: FIELD_HEIGHT,
-            }}
-            {...tourAttr('focus.length', widget.id)}
-          >
-            {LENGTHS.map((m) => (
-              <option key={m} value={m}>
-                {m} minutes
-              </option>
-            ))}
-          </select>
+            anchor={tourAttr('focus.length', widget.id)}
+            size="scaled"
+            scaledFontSize="calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))"
+            className="w-auto"
+            style={{ minHeight: FIELD_HEIGHT }}
+            value={String(minutes)}
+            onChange={(value) => onChange({ minutes: Number(value) })}
+            options={LENGTHS.map((m) => ({
+              value: String(m),
+              label: `${m} minutes`,
+            }))}
+          />
         </div>
       </div>
 

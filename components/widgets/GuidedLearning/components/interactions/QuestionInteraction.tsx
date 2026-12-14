@@ -8,9 +8,9 @@ import {
   chromeSurface,
   chromeBody,
   focusRing,
-  inputLight,
   primaryBtn,
 } from '@/components/common/lightChrome';
+import { Select } from '@/components/common/Select';
 
 /** A question's answer key, shown only after Reveal answer is pressed. */
 export interface QuestionAnswerKey {
@@ -246,31 +246,35 @@ export const QuestionInteraction: React.FC<Props> = ({
                     >
                       →
                     </span>
-                    <select
-                      {...tourAttr('gl-player.match-select')}
+                    <Select
+                      anchor={tourAttr('gl-player.match-select')}
+                      size="scaled"
+                      scaledFontSize={
+                        'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))'
+                      }
+                      className="flex-1"
+                      style={{
+                        padding:
+                          'min(6px, 1.5cqmin) 2em min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
+                      }}
                       value={matchingAnswers[left] ?? ''}
-                      onChange={(e) =>
+                      onChange={(value) =>
                         setMatchingAnswers((prev) => ({
                           ...prev,
-                          [left]: e.target.value,
+                          [left]: value,
                         }))
                       }
-                      className={`flex-1 rounded-lg appearance-none ${inputLight}`}
-                      style={{
-                        padding: 'min(6px, 1.5cqmin) min(10px, 2.5cqmin)',
-                        fontSize:
-                          'var(--gl-text-body, calc(min(12px, 3cqmin) * var(--widget-text-scale, 1)))',
-                      }}
-                    >
-                      <option value="">
-                        {t('glPlayer.question.selectPlaceholder')}
-                      </option>
-                      {(shown?.matchingRight ?? []).map((r) => (
-                        <option key={r} value={r}>
-                          {r}
-                        </option>
-                      ))}
-                    </select>
+                      options={[
+                        {
+                          value: '',
+                          label: t('glPlayer.question.selectPlaceholder'),
+                        },
+                        ...(shown?.matchingRight ?? []).map((r) => ({
+                          value: r,
+                          label: r,
+                        })),
+                      ]}
+                    />
                   </div>
                 ))}
               </div>

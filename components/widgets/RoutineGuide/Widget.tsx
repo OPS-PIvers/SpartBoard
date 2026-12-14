@@ -40,6 +40,7 @@ import {
 } from './useRoutineGuideGroups';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 // Keeps corner controls clear of DraggableWindow's 24px corner resize handles.
 const CORNER_CLEARANCE = 'max(26px, 3cqmin)';
@@ -162,43 +163,40 @@ const RoutineLibrary: React.FC<{
           size="scaled"
           className="flex-1 min-w-0"
         />
-        <select
+        <Select
           aria-label="Show"
-          {...tourTypeAttr('routine-guide.filter', 'routineGuide')}
+          anchor={tourTypeAttr('routine-guide.filter', 'routineGuide')}
+          size="scaled"
+          scaledFontSize="calc(min(14px, 4.25cqmin) * var(--widget-text-scale, 1))"
+          className="w-auto shrink-0 max-w-[45%]"
           value={filter}
-          onChange={(e) => onFilter(e.target.value)}
-          className="shrink-0 rounded-lg border border-slate-300 bg-white text-slate-800 font-semibold"
-          style={{
-            fontSize:
-              'calc(min(14px, 4.25cqmin) * var(--widget-text-scale, 1))',
-            padding: 'min(5px, 1.25cqmin) min(6px, 1.5cqmin)',
-            maxWidth: '45%',
-          }}
-        >
-          {SCOPES.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.label}
-            </option>
-          ))}
-          {categories.length > 0 && (
-            <optgroup label="Categories">
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {groups.length > 0 && (
-            <optgroup label="My teams">
-              {groups.map((g) => (
-                <option key={g.id} value={`${GROUP_FILTER_PREFIX}${g.id}`}>
-                  {g.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
+          onChange={onFilter}
+          options={[
+            ...SCOPES.map((s) => ({ value: s.id, label: s.label })),
+            ...(categories.length > 0
+              ? [
+                  {
+                    group: 'Categories',
+                    options: categories.map((c) => ({
+                      value: c.id,
+                      label: c.label,
+                    })),
+                  },
+                ]
+              : []),
+            ...(groups.length > 0
+              ? [
+                  {
+                    group: 'My teams',
+                    options: groups.map((g) => ({
+                      value: `${GROUP_FILTER_PREFIX}${g.id}`,
+                      label: g.name,
+                    })),
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar">
         {loading && shown.length === 0 ? null : shown.length === 0 ? (
