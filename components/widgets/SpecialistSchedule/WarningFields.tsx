@@ -9,9 +9,7 @@ import {
 } from '@/components/widgets/Schedule/blockWarning';
 import { playTimerAlert, resumeAudio } from '@/utils/timeToolAudio';
 import { tourAttr } from '@/config/tourAnchors';
-
-const selectClass =
-  'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-hidden focus:ring-2 focus:ring-teal-500 disabled:opacity-50';
+import { Select } from '@/components/common/Select';
 
 // Warn-before-end choices for a block; shown only while Connections are on.
 export const SpecialistWarningFields: React.FC<{
@@ -36,13 +34,14 @@ export const SpecialistWarningFields: React.FC<{
         >
           {t('warnBefore')}
         </label>
-        <select
+        <Select
           id={`${idPrefix}-warn-minutes`}
-          value={active?.minutes ?? 0}
+          size="sm"
+          value={String(active?.minutes ?? 0)}
           disabled={!hasEnd}
           title={hasEnd ? undefined : t('warnNeedsEnd')}
-          onChange={(event) => {
-            const minutes = Number(event.target.value);
+          onChange={(value) => {
+            const minutes = Number(value);
             onChange(
               minutes === 0
                 ? undefined
@@ -53,20 +52,19 @@ export const SpecialistWarningFields: React.FC<{
                   }
             );
           }}
-          className={selectClass}
-          {...tourAttr(
+          anchor={tourAttr(
             'widget-settings.specialist-schedule.warn-minutes',
             ctx.widget.id,
             ctx.widget.type
           )}
-        >
-          <option value={0}>{t('warnOff')}</option>
-          {WARNING_MINUTES.map((m) => (
-            <option key={m} value={m}>
-              {t('warnMinutes', { count: m })}
-            </option>
-          ))}
-        </select>
+          options={[
+            { value: '0', label: t('warnOff') },
+            ...WARNING_MINUTES.map((m) => ({
+              value: String(m),
+              label: t('warnMinutes', { count: m }),
+            })),
+          ]}
+        />
       </div>
       <div>
         <label
@@ -75,29 +73,23 @@ export const SpecialistWarningFields: React.FC<{
         >
           {t('warnSound')}
         </label>
-        <select
+        <Select
           id={`${idPrefix}-warn-sound`}
+          size="sm"
           value={active?.sound ?? DEFAULT_WARNING.sound}
           disabled={!active}
-          onChange={(event) => {
-            const sound = event.target.value;
+          onChange={(sound) => {
             if (!active) return;
             onChange({ ...active, sound });
             void resumeAudio().then(() => playTimerAlert(sound));
           }}
-          className={selectClass}
-          {...tourAttr(
+          anchor={tourAttr(
             'widget-settings.specialist-schedule.warn-sound',
             ctx.widget.id,
             ctx.widget.type
           )}
-        >
-          {WARNING_SOUNDS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+          options={WARNING_SOUNDS.map((s) => ({ value: s, label: s }))}
+        />
       </div>
     </div>
   );

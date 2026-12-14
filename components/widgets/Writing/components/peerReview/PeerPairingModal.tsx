@@ -16,6 +16,7 @@ import {
   type PeerGroup,
 } from '@/utils/writingPeerReview';
 import { PEER_PAIRING_STRINGS } from './peerPairingStrings';
+import { Select } from '@/components/common/Select';
 
 const TYPE = 'writing';
 
@@ -218,39 +219,39 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
                         {S.reads(nameOf.get(reviews) ?? '')}
                       </span>
                     )}
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'writing-peer.partner',
                         TYPE,
                         `row-${i + 1}`
                       )}
                       aria-label={`${S.partner}: ${s.name}`}
+                      className="w-full sm:w-56"
                       value={partner}
-                      onChange={(e) =>
+                      onChange={(uid) =>
                         setGroups(
-                          e.target.value
-                            ? pairWith(groups, s.uid, e.target.value)
+                          uid
+                            ? pairWith(groups, s.uid, uid)
                             : unpair(groups, s.uid)
                         )
                       }
-                      className="h-9 w-full rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 sm:w-56"
-                    >
-                      <option value="">{S.notPaired}</option>
-                      {students
-                        .filter((o) => o.uid !== s.uid)
-                        .map((o) => {
-                          const og = groups.find((g) => g.includes(o.uid));
-                          const full =
-                            !!og &&
-                            !og.includes(s.uid) &&
-                            og.length >= PEER_GROUP_MAX;
-                          return (
-                            <option key={o.uid} value={o.uid} disabled={full}>
-                              {o.name}
-                            </option>
-                          );
-                        })}
-                    </select>
+                      options={[
+                        { value: '', label: S.notPaired },
+                        ...students
+                          .filter((o) => o.uid !== s.uid)
+                          .map((o) => {
+                            const og = groups.find((g) => g.includes(o.uid));
+                            return {
+                              value: o.uid,
+                              label: o.name,
+                              disabled:
+                                !!og &&
+                                !og.includes(s.uid) &&
+                                og.length >= PEER_GROUP_MAX,
+                            };
+                          }),
+                      ]}
+                    />
                   </li>
                 );
               })}

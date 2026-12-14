@@ -1,12 +1,9 @@
 import React, { useRef, useState } from 'react';
 import { TextField } from '@/components/common/TextField';
+import { Select } from '@/components/common/Select';
 import { AddLink } from '@/components/common/AddLink';
 import { Loader2, Trash2, Upload } from 'lucide-react';
-import {
-  GuidedLearningStep,
-  GuidedLearningInteractionType,
-  GuidedLearningQuestionType,
-} from '@/types';
+import { GuidedLearningStep, GuidedLearningQuestionType } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useStorage } from '@/hooks/useStorage';
 import { GL_MAX_VIDEO_BYTES } from '@/utils/guidedLearningMedia';
@@ -32,20 +29,34 @@ const QUESTION_TYPES: { value: GuidedLearningQuestionType; label: string }[] = [
   { value: 'sorting', label: 'Sorting' },
 ];
 
-const TOOLTIP_POSITIONS: NonNullable<GuidedLearningStep['tooltipPosition']>[] =
-  ['auto', 'above', 'below', 'left', 'right'];
+const capitalized = <T extends string>(values: T[]) =>
+  values.map((value) => ({
+    value,
+    label: value[0].toUpperCase() + value.slice(1),
+  }));
 
-const BANNER_TONES: NonNullable<GuidedLearningStep['bannerTone']>[] = [
-  'blue',
-  'red',
-  'neutral',
+const TOOLTIP_POSITION_OPTIONS = capitalized<
+  NonNullable<GuidedLearningStep['tooltipPosition']>
+>(['auto', 'above', 'below', 'left', 'right']);
+
+const BANNER_TONE_OPTIONS = capitalized<
+  NonNullable<GuidedLearningStep['bannerTone']>
+>(['blue', 'red', 'neutral']);
+
+const OVERLAY_OPTIONS: {
+  value: NonNullable<GuidedLearningStep['showOverlay']>;
+  label: string;
+}[] = [
+  { value: 'none', label: 'None' },
+  { value: 'popover', label: 'Popover' },
+  { value: 'tooltip', label: 'Tooltip' },
+  { value: 'banner', label: 'Banner' },
 ];
 
 const labelClass =
   'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
 const inputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
-const selectClass = `${inputClass} appearance-none`;
 
 export const GuidedLearningStepEditor: React.FC<Props> = ({
   step,
@@ -114,23 +125,12 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
           <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
             Interaction Type
           </SectionLabel>
-          <select
-            {...tourAttr('gl-editor.step-interaction')}
+          <Select
+            anchor={tourAttr('gl-editor.step-interaction')}
             value={step.interactionType}
-            onChange={(e) =>
-              update({
-                interactionType: e.target
-                  .value as GuidedLearningInteractionType,
-              })
-            }
-            className={selectClass}
-          >
-            {INTERACTION_TYPES.map((t) => (
-              <option key={t.value} value={t.value}>
-                {t.label}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => update({ interactionType: v })}
+            options={INTERACTION_TYPES}
+          />
         </div>
 
         {imageCount >= 2 && (
@@ -143,20 +143,15 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
             >
               Slide
             </SectionLabel>
-            <select
-              {...tourAttr('gl-editor.step-slide')}
-              value={step.imageIndex}
-              onChange={(e) =>
-                update({ imageIndex: parseInt(e.target.value, 10) || 0 })
-              }
-              className={selectClass}
-            >
-              {Array.from({ length: imageCount }, (_, i) => (
-                <option key={i} value={i}>
-                  Slide {i + 1}
-                </option>
-              ))}
-            </select>
+            <Select
+              anchor={tourAttr('gl-editor.step-slide')}
+              value={String(step.imageIndex)}
+              onChange={(v) => update({ imageIndex: parseInt(v, 10) || 0 })}
+              options={Array.from({ length: imageCount }, (_, i) => ({
+                value: String(i),
+                label: `Slide ${i + 1}`,
+              }))}
+            />
           </div>
         )}
 
@@ -204,23 +199,12 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
               >
                 Tooltip Position
               </SectionLabel>
-              <select
-                {...tourAttr('gl-editor.step-tooltip-position')}
+              <Select
+                anchor={tourAttr('gl-editor.step-tooltip-position')}
                 value={step.tooltipPosition ?? 'auto'}
-                onChange={(e) =>
-                  update({
-                    tooltipPosition: e.target
-                      .value as GuidedLearningStep['tooltipPosition'],
-                  })
-                }
-                className={selectClass}
-              >
-                {TOOLTIP_POSITIONS.map((position) => (
-                  <option key={position} value={position}>
-                    {position[0].toUpperCase() + position.slice(1)}
-                  </option>
-                ))}
-              </select>
+                onChange={(v) => update({ tooltipPosition: v })}
+                options={TOOLTIP_POSITION_OPTIONS}
+              />
             </div>
             <div>
               <SectionLabel
@@ -380,22 +364,12 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
               >
                 Overlay Style
               </SectionLabel>
-              <select
-                {...tourAttr('gl-editor.step-overlay')}
+              <Select
+                anchor={tourAttr('gl-editor.step-overlay')}
                 value={step.showOverlay ?? 'none'}
-                onChange={(e) =>
-                  update({
-                    showOverlay: e.target
-                      .value as GuidedLearningStep['showOverlay'],
-                  })
-                }
-                className={selectClass}
-              >
-                <option value="none">None</option>
-                <option value="popover">Popover</option>
-                <option value="tooltip">Tooltip</option>
-                <option value="banner">Banner</option>
-              </select>
+                onChange={(v) => update({ showOverlay: v })}
+                options={OVERLAY_OPTIONS}
+              />
             </div>
 
             {(step.showOverlay ?? 'none') !== 'none' && (
@@ -430,23 +404,12 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
                   >
                     Tooltip Position
                   </SectionLabel>
-                  <select
-                    {...tourAttr('gl-editor.step-tooltip-position')}
+                  <Select
+                    anchor={tourAttr('gl-editor.step-tooltip-position')}
                     value={step.tooltipPosition ?? 'auto'}
-                    onChange={(e) =>
-                      update({
-                        tooltipPosition: e.target
-                          .value as GuidedLearningStep['tooltipPosition'],
-                      })
-                    }
-                    className={selectClass}
-                  >
-                    {TOOLTIP_POSITIONS.map((position) => (
-                      <option key={position} value={position}>
-                        {position[0].toUpperCase() + position.slice(1)}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={(v) => update({ tooltipPosition: v })}
+                    options={TOOLTIP_POSITION_OPTIONS}
+                  />
                 </div>
                 <div>
                   <SectionLabel
@@ -485,23 +448,12 @@ export const GuidedLearningStepEditor: React.FC<Props> = ({
                 >
                   Banner Tone
                 </SectionLabel>
-                <select
-                  {...tourAttr('gl-editor.step-banner-tone')}
+                <Select
+                  anchor={tourAttr('gl-editor.step-banner-tone')}
                   value={step.bannerTone ?? 'blue'}
-                  onChange={(e) =>
-                    update({
-                      bannerTone: e.target
-                        .value as GuidedLearningStep['bannerTone'],
-                    })
-                  }
-                  className={selectClass}
-                >
-                  {BANNER_TONES.map((tone) => (
-                    <option key={tone} value={tone}>
-                      {tone[0].toUpperCase() + tone.slice(1)}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => update({ bannerTone: v })}
+                  options={BANNER_TONE_OPTIONS}
+                />
               </div>
             )}
           </>
@@ -647,20 +599,12 @@ const QuestionEditor: React.FC<QuestionEditorProps> = ({ step, onChange }) => {
         <SectionLabel size="xs" tracking="wider" tone="secondary" space="xs">
           Question Type
         </SectionLabel>
-        <select
-          {...tourAttr('gl-editor.question-type')}
+        <Select
+          anchor={tourAttr('gl-editor.question-type')}
           value={q.type}
-          onChange={(e) =>
-            updateQ({ type: e.target.value as GuidedLearningQuestionType })
-          }
-          className={selectClass}
-        >
-          {QUESTION_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </select>
+          onChange={(v) => updateQ({ type: v })}
+          options={QUESTION_TYPES}
+        />
       </div>
 
       <div>

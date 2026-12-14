@@ -12,6 +12,7 @@ import {
 import { tourTypeAttr } from '@/config/tourAnchors';
 
 import { AddLink } from '@/components/common/AddLink';
+import { Select } from '@/components/common/Select';
 const FIELD =
   'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 const SMALL_LABEL = 'block text-xs font-medium text-slate-500 mb-1';
@@ -39,15 +40,16 @@ const AnswerField: React.FC<{
       <label className="block">
         <span className={SMALL_LABEL}>{label}</span>
         {/* no-tour-anchor: per-question row, generated from the answer key list */}
-        <select
+        <Select
+          size="sm"
           value={row.answer}
-          onChange={(e) => onChange({ answer: e.target.value })}
-          className={FIELD}
-        >
-          <option value="">Not set</option>
-          <option value="true">True</option>
-          <option value="false">False</option>
-        </select>
+          onChange={(answer) => onChange({ answer })}
+          options={[
+            { value: '', label: 'Not set' },
+            { value: 'true', label: 'True' },
+            { value: 'false', label: 'False' },
+          ]}
+        />
       </label>
     );
   if (row.type === 'numeric')
@@ -170,23 +172,20 @@ export const MiniAppKeyPanel: React.FC<{
                   <label className="block">
                     <span className={SMALL_LABEL}>Type</span>
                     {/* no-tour-anchor: per-question row, generated from the answer key list */}
-                    <select
+                    <Select
+                      size="sm"
                       value={row.type}
-                      onChange={(e) =>
+                      onChange={(type) =>
                         update(i, {
-                          type: e.target.value as MiniAppQuestionType,
+                          type: type as MiniAppQuestionType,
                           answer: '',
                           tolerance: '',
                         })
                       }
-                      className={FIELD}
-                    >
-                      {Object.entries(QUESTION_TYPE_LABELS).map(([v, l]) => (
-                        <option key={v} value={v}>
-                          {l}
-                        </option>
-                      ))}
-                    </select>
+                      options={Object.entries(QUESTION_TYPE_LABELS).map(
+                        ([value, label]) => ({ value, label })
+                      )}
+                    />
                   </label>
                   <label className="block">
                     <span className={SMALL_LABEL}>ID</span>
