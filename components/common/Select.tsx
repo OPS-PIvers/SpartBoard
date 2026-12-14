@@ -165,7 +165,7 @@ export const Select = <T extends string = string>({
   const scaled = size === 'scaled';
   const field = (
     <span
-      className={`relative ${fullWidth ? 'flex w-full' : 'inline-flex max-w-full'} ${visibleLabel || look === 'quiet' || error || hint ? '' : className} items-center`}
+      className={`relative ${fullWidth ? 'flex w-full' : `inline-flex ${/(^|\s)max-w-/.test(className) ? '' : 'max-w-full'}`} ${visibleLabel || look === 'quiet' || error || hint ? '' : className} items-center`}
       style={scaled ? { fontSize: scaledFontSize } : undefined}
     >
       <select // no-tour-anchor: each caller passes its own anchor
