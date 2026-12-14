@@ -1,12 +1,5 @@
 import React, { useState } from 'react';
-import {
-  ChevronDown,
-  Loader2,
-  Pause,
-  Play,
-  RotateCcw,
-  Square,
-} from 'lucide-react';
+import { ChevronDown, Pause, Play, RotateCcw, Square } from 'lucide-react';
 import type { PeriodAccess, QuizSessionStatus } from '@/types';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
@@ -16,6 +9,7 @@ import {
   effectivePeriodState,
   type EffectivePeriodState,
 } from '@/utils/periodAccess';
+import { Spinner } from '@/components/common/Spinner';
 
 const STATE_LABEL: Record<EffectivePeriodState, string> = {
   open: 'Live',
@@ -230,7 +224,7 @@ export const ClassPicker: React.FC<{
           }}
         >
           {busy ? (
-            <Loader2 className="animate-spin" style={iconStyle} />
+            <Spinner size="ml" style={iconStyle} />
           ) : paused ? (
             <Play style={iconStyle} />
           ) : (
@@ -330,7 +324,7 @@ const PeriodAction: React.FC<
       className={barButtonClass(primary)}
       style={barButtonStyle}
     >
-      {busy ? <Loader2 className="animate-spin" style={iconStyle} /> : icon}
+      {busy ? <Spinner size="ml" style={iconStyle} /> : icon}
       {label}
     </button>
   );
@@ -472,7 +466,7 @@ export const AssignedClassBar: React.FC<{
               style={barButtonStyle}
             >
               {busy === a.kind ? (
-                <Loader2 className="animate-spin" style={iconStyle} />
+                <Spinner size="ml" style={iconStyle} />
               ) : (
                 <Icon style={iconStyle} aria-hidden />
               )}

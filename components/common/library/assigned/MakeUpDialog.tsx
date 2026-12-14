@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Modal } from '@/components/common/Modal';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -9,6 +9,7 @@ import { StudentTimeRow } from '@/components/widgets/QuizWidget/components/monit
 import { timeFields } from '@/components/widgets/QuizWidget/components/monitor/studentTimeFormat';
 import type { MakeUpStudent } from './useMakeUpStudents';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 type Fields = { day: string; time: string };
 export interface MakeUpTime {
@@ -202,7 +203,7 @@ export const MakeUpDialog: React.FC<MakeUpDialogProps> = ({
         </p>
         {students == null ? (
           <div className="flex justify-center py-4 text-slate-400">
-            <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading" />
+            <Spinner size="md" label="Loading" />
           </div>
         ) : (
           <ul className="max-h-72 divide-y divide-slate-100 overflow-y-auto scroll-inset pb-1">

@@ -1,9 +1,10 @@
 // Sign-in and loading screens for Staff-audience assignment links (district Google accounts only).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Loader2, ShieldAlert, UsersRound } from 'lucide-react';
+import { ShieldAlert, UsersRound } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { signInAsStaff, STAFF_EMAIL_DOMAIN } from '@/utils/staffAudience';
+import { Spinner } from '@/components/common/Spinner';
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-50 text-slate-900 flex items-center justify-center px-6 pb-16 pt-10">
@@ -15,10 +16,7 @@ export const StaffChecking: React.FC<{ message?: string }> = ({
   message = 'Checking sign-in…',
 }) => (
   <Shell>
-    <Loader2
-      className="mx-auto w-8 h-8 animate-spin text-slate-400"
-      aria-hidden="true"
-    />
+    <Spinner size="lg" tone="muted" className="mx-auto" />
     <p className="mt-3 text-sm text-slate-500">{message}</p>
   </Shell>
 );
@@ -71,9 +69,7 @@ export const StaffSignInScreen: React.FC = () => {
         textCase="sentence"
         className="mt-8"
       >
-        {busy && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
+        {busy && <Spinner size="sm" />}
         Sign in with Google
       </Button>
       {error && (

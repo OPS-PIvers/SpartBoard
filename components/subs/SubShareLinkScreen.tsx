@@ -8,10 +8,11 @@
  */
 
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { useSubShareTarget } from './useSubShareTarget';
 import { SubBoardScreen, ExpiredOrErrorPanel } from './SubBoardScreen';
 import { SubCollectionBoardScreen } from './SubCollectionBoardScreen';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SubShareLinkScreenProps {
   shareId: string;
@@ -35,7 +36,7 @@ export const SubShareLinkScreen: React.FC<SubShareLinkScreenProps> = ({
   if (target.status === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin" />
+        <Spinner size="lg" />
       </div>
     );
   }

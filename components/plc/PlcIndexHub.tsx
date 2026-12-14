@@ -17,7 +17,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  Loader2,
   Users2,
   ChevronRight,
   ArrowLeft,
@@ -32,6 +31,7 @@ import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcIndexHubProps {
   /** The user's own PLCs (already subscribed by `PlcRouteHost` via `usePlcs`). */
@@ -83,7 +83,7 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
         {/* --- Section 1: Your PLCs --- */}
         {loading ? (
           <div className="flex items-center justify-center py-16">
-            <Loader2 className="w-8 h-8 text-brand-blue-primary animate-spin" />
+            <Spinner size="lg" tone="brand" />
           </div>
         ) : plcs.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-slate-500">
@@ -193,7 +193,7 @@ const PlcBuildingDirectorySection: React.FC<{
         />
       ) : loading ? (
         <div className="flex items-center justify-center py-10">
-          <Loader2 className="w-6 h-6 text-brand-blue-primary animate-spin" />
+          <Spinner size="ml" tone="brand" />
         </div>
       ) : entries.length === 0 ? (
         <DirectoryNotice

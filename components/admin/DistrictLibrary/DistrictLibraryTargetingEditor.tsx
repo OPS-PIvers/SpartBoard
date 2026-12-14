@@ -2,7 +2,7 @@
 import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { canonicalBuildingId, type Building } from '@/config/buildings';
 import { ALL_GRADES, gradeLabel } from '@/utils/gradeMatch';
@@ -13,6 +13,7 @@ import type {
 } from '@/types/districtLibrary';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   item: Pick<DistrictLibraryItem, 'id'> & DistrictLibraryTargeting;
@@ -166,7 +167,7 @@ export const DistrictLibraryTargetingEditor: React.FC<Props> = ({
           )}
           textCase="sentence"
         >
-          {saving && <Loader2 className="w-4 h-4 animate-spin" aria-hidden />}
+          {saving && <Spinner size="sm" />}
           Save
         </Button>
         <Button

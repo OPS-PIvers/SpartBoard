@@ -1,11 +1,12 @@
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
-import { Folder, Loader2, Lock, X } from 'lucide-react';
+import { Folder, Lock, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { LibraryFolder } from '@/types';
 import { folderColorSwatch } from './folderColors';
 import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export type DeleteFolderChoice = 'keep' | 'delete-everything';
 
@@ -167,9 +168,7 @@ export const DeleteFolderDialog: React.FC<DeleteFolderDialogProps> = ({
             : 'bg-brand-blue-primary hover:bg-brand-blue-dark'
         }`}
       >
-        {busy && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
+        {busy && <Spinner size="sm" />}
         {deleting && deletableCount > 0
           ? `Delete ${countOf(deletableCount, noun)}`
           : 'Delete folder'}

@@ -18,7 +18,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, RefreshCw, Share2, X } from 'lucide-react';
+import { RefreshCw, Share2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -27,6 +27,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import type { WidgetType } from '@/types';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface PlcSharePickerItem {
   id: string;
@@ -221,10 +222,7 @@ export const PlcSharePickerModal: React.FC<PlcSharePickerModalProps> = ({
                         className="shrink-0"
                       >
                         {rowBusy ? (
-                          <Loader2
-                            className="w-3.5 h-3.5 animate-spin"
-                            aria-hidden="true"
-                          />
+                          <Spinner size="xs" />
                         ) : (
                           <RowIcon className="w-3.5 h-3.5" aria-hidden="true" />
                         )}

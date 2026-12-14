@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { Loader2 } from 'lucide-react';
+
 import { Modal } from '@/components/common/Modal';
 import {
   Btn,
@@ -20,6 +20,7 @@ import {
 } from '@/utils/helpCenterItems';
 import { helpCenterSetIdsOf } from '@/components/widgets/GuidedLearning/utils/helpCenterSets';
 import { SearchField } from '@/components/common/SearchField';
+import { Spinner } from '@/components/common/Spinner';
 
 type Owner = 'mine' | 'building';
 type TypeFilter = 'all' | HelpItemKind;
@@ -171,11 +172,7 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
             onClick={() => void handleMove()}
             disabled={pickedRows.length === 0 || moving}
             {...tourAttr('admin.help-center.move-confirm')}
-            icon={
-              moving ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              ) : undefined
-            }
+            icon={moving ? <Spinner size="sm" /> : undefined}
           >
             {pickedRows.length > 0 ? `Move ${pickedRows.length}` : 'Move'}
           </Btn>
@@ -222,7 +219,7 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
         >
           {loading && shown.length === 0 ? (
             <li className="flex items-center gap-2 py-3 text-sm text-slate-500">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
               Loading guides...
             </li>
           ) : shown.length === 0 ? (

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Fuse from 'fuse.js';
-import { Footprints, GraduationCap, Loader2, X } from 'lucide-react';
+import { Footprints, GraduationCap, X } from 'lucide-react';
 import { TOOLS } from '@/config/tools';
 import type { WidgetType } from '@/types';
 import type { HelpResourceItem } from '@/types/helpCenter';
@@ -18,6 +18,7 @@ import { useWebTourSites } from '@/components/tours/web/useWebTourSites';
 import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Spinner } from '@/components/common/Spinner';
 
 interface HelpGuidesTabProps {
   query: string;
@@ -304,7 +305,7 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
             {showSparty ? (
               <Sparty pose="think" size={64} decorative />
             ) : (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             )}
           </div>
         ) : items.length === 0 ? (

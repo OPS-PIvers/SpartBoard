@@ -22,12 +22,13 @@
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
-import { Loader2, Rocket } from 'lucide-react';
+import { Rocket } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import type { AssignModalProps, AssignModeOption } from './types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const MODAL_LABEL_ID = 'assign-modal-title';
 
@@ -139,7 +140,7 @@ export function AssignModal<TOptions>({
         shape="xl"
       >
         {submitting ? (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
         ) : (
           <Rocket className="w-4 h-4" aria-hidden="true" />
         )}

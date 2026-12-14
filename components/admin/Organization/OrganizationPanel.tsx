@@ -70,6 +70,7 @@ import {
 import { copyText } from '@/utils/copyText';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 type SectionId =
   | 'orgs'
@@ -1029,7 +1030,7 @@ const DeleteUserConfirmBody: React.FC<{
   if (!preflight) {
     return (
       <div className="flex items-center gap-2 text-slate-500">
-        <Loader2 size={14} className="animate-spin" aria-hidden />
+        <Spinner size="xs" />
         Checking what this account owns...
       </div>
     );

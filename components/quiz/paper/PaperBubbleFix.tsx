@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { Button } from '@/components/common/Button';
 import { BubbleLetterButton } from './BubbleLetterButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -10,6 +10,7 @@ import {
   bubblesOfAnswer,
   type PaperBubbleEdit,
 } from '@/utils/paperBubbleEdit';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The import's letter buttons for one scanned answer: the teacher fixes a misread bubble in the grader. */
 export const PaperBubbleFix: React.FC<{
@@ -136,9 +137,11 @@ export const PaperBubbleFix: React.FC<{
                 </Button>
               </span>
               {saving && r === 0 && (
-                <Loader2
-                  aria-label={tb('saving')}
-                  className="mt-1.5 h-4 w-4 shrink-0 animate-spin text-slate-400"
+                <Spinner
+                  size="sm"
+                  tone="muted"
+                  label={tb('saving')}
+                  className="mt-1.5 shrink-0"
                 />
               )}
             </div>

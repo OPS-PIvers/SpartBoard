@@ -3,11 +3,12 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Square, Volume2 } from 'lucide-react';
+import { Square, Volume2 } from 'lucide-react';
 import type { QuizReadAloudController } from './useQuizReadAloud';
 import { tourAttr } from '@/config/tourAnchors';
 import { ReadAloudVolume } from './ReadAloudVolume';
 import { ToggleRow } from '@/components/common/ToggleRow';
+import { Spinner } from '@/components/common/Spinner';
 
 export const ReadAloudControls: React.FC<{
   controller: QuizReadAloudController;
@@ -43,10 +44,7 @@ export const ReadAloudControls: React.FC<{
         }`}
       >
         {whole === 'loading' ? (
-          <Loader2
-            className="h-5 w-5 animate-spin motion-reduce:animate-none"
-            aria-hidden
-          />
+          <Spinner size="md" className="motion-reduce:animate-none" />
         ) : whole === 'playing' ? (
           <Square className="h-4 w-4 fill-current" aria-hidden />
         ) : (

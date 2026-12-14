@@ -17,14 +17,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ClipboardCheck,
-  Download,
-  Loader2,
-  Share2,
-  Trash2,
-  Users2,
-} from 'lucide-react';
+import { ClipboardCheck, Download, Share2, Trash2, Users2 } from 'lucide-react';
 import type { Plc } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -43,6 +36,7 @@ import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnl
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcRubricLibraryBodyProps {
   plc: Plc;
@@ -224,7 +218,7 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
         role="status"
         className="flex items-center justify-center py-10 text-slate-400"
       >
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
         <span className="sr-only">
           {t('plcDashboard.rubricLibrary.loading', {
             defaultValue: 'Loading rubrics…',

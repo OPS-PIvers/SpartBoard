@@ -2,13 +2,14 @@ import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { signInWithCustomToken } from 'firebase/auth';
 import { httpsCallable, FunctionsError } from 'firebase/functions';
-import { Loader2, GraduationCap, AlertCircle, Inbox } from 'lucide-react';
+import { GraduationCap, AlertCircle, Inbox } from 'lucide-react';
 import { auth, functions } from '@/config/firebase';
 import { APP_NAME } from '@/config/constants';
 import { UnlicensedNotice } from '@/components/auth/UnlicensedScreen';
 import { STUDENT_SIGNED_OUT_LOGIN_PATH } from '@/hooks/useStudentIdleTimeout';
 import { STUDENT_FIRST_NAME_KEY } from '@/context/StudentAuthContextValue';
 import { resolveNextTarget } from '@/utils/studentJoinRouting';
+import { Spinner } from '@/components/common/Spinner';
 
 /**
  * Student login page (Phase 2A of the ClassLink-via-Google auth flow).
@@ -507,21 +508,21 @@ const StatusContent: React.FC<StatusContentProps> = ({
     <div className="min-h-[140px] flex flex-col items-center justify-center gap-4">
       {status.kind === 'loading-sdk' && (
         <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Loader2 className="w-6 h-6 animate-spin text-brand-blue-primary" />
+          <Spinner size="ml" tone="brand" />
           <p className="text-sm font-medium">Loading sign-in…</p>
         </div>
       )}
 
       {status.kind === 'verifying' && (
         <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Loader2 className="w-6 h-6 animate-spin text-brand-blue-primary" />
+          <Spinner size="ml" tone="brand" />
           <p className="text-sm font-medium">Checking your classes…</p>
         </div>
       )}
 
       {status.kind === 'success' && (
         <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Loader2 className="w-6 h-6 animate-spin text-brand-blue-primary" />
+          <Spinner size="ml" tone="brand" />
           <p className="text-sm font-medium">Signing you in…</p>
         </div>
       )}

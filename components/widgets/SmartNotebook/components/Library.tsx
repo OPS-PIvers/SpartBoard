@@ -4,7 +4,6 @@ import {
   Book,
   Trash2,
   FileText,
-  Loader2,
   Share2,
   Pencil,
   LayoutGrid,
@@ -16,6 +15,7 @@ import { WidgetLayout } from '@/components/widgets/WidgetLayout';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { PAGE_SOURCE_ACCEPT } from '@/utils/import/pageImages';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LibraryProps {
   notebooks: NotebookItem[];
@@ -152,8 +152,8 @@ export const Library: React.FC<LibraryProps> = ({
               }}
             >
               {isImporting ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(16px, 4cqmin)',
                     height: 'min(16px, 4cqmin)',

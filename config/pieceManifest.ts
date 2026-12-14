@@ -734,6 +734,41 @@ export const PIECE_MANIFEST = {
     size: { w: 20, h: 20 },
     hug: true,
   },
+  Tooltip: {
+    label: 'Tooltip',
+    file: 'components/common/Tooltip.tsx',
+    props: [
+      { name: 'text', label: 'Text', kind: 'text' },
+      {
+        name: 'side',
+        label: 'Side',
+        kind: 'choice',
+        options: ['top', 'bottom'],
+        optionLabels: ['Above', 'Below'],
+      },
+      {
+        name: 'width',
+        label: 'Width',
+        kind: 'choice',
+        options: ['auto', 'wide'],
+        optionLabels: ['One line', 'Wide'],
+      },
+      {
+        name: 'look',
+        label: 'Look',
+        kind: 'choice',
+        options: ['plain', 'caps'],
+        optionLabels: ['Plain', 'Dock label'],
+      },
+    ],
+    defaults: {
+      text: 'Shown to students',
+      side: 'top',
+      width: 'auto',
+      look: 'plain',
+    },
+    size: { w: 160, h: 72 },
+  },
   Checkbox: {
     label: 'Checkbox',
     file: 'components/common/Checkbox.tsx',

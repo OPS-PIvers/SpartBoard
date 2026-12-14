@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FileScan, Loader2, RotateCw } from 'lucide-react';
+import { FileScan, RotateCw } from 'lucide-react';
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import {
@@ -9,6 +9,7 @@ import {
   type GetPaperPageRequest,
   type GetPaperPageResponse,
 } from '@/utils/paperWritten';
+import { Spinner } from '@/components/common/Spinner';
 
 const callStudentPaperPage: GetPaperPageCall = async (req) => {
   const call = httpsCallable<GetPaperPageRequest, GetPaperPageResponse>(
@@ -141,7 +142,7 @@ export const StudentPaperPages: React.FC<StudentPaperPagesProps> = ({
                   role="status"
                   className={`flex h-40 items-center justify-center gap-2 text-xs font-semibold ${muted}`}
                 >
-                  <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                  <Spinner size="sm" />
                   {tp('sheetLoading')}
                 </div>
               )}

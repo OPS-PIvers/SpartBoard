@@ -1,15 +1,9 @@
 import React, { useState } from 'react';
-import {
-  ArrowRight,
-  ArrowUp,
-  Flag,
-  Loader2,
-  RotateCcw,
-  Send,
-} from 'lucide-react';
+import { ArrowRight, ArrowUp, Flag, RotateCcw, Send } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { uppercaseFlashcardCharacter } from '@/config/flashcardCharBars';
 import { cx } from './playerUtils';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The missed-card pile a round summary can offer; absent hides it. */
 export interface RoundSummaryMissed {
@@ -332,9 +326,8 @@ export const CheckSubmitPanel: React.FC<CheckSubmitPanelProps> = ({
           }}
         >
           {submitting ? (
-            <Loader2
-              aria-hidden="true"
-              className="animate-spin"
+            <Spinner
+              size="ml"
               style={{
                 width: 'min(18px, 4cqmin)',
                 height: 'min(18px, 4cqmin)',

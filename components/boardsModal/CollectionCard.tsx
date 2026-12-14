@@ -1,5 +1,5 @@
 import React from 'react';
-import { Folder, Copy, Share2, Loader2, Pencil } from 'lucide-react';
+import { Folder, Copy, Share2, Pencil } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -8,6 +8,7 @@ import { hexToRgba, collectionTextColor } from '@/utils/collectionColor';
 import { DropInsertionBar } from './DropInsertionBar';
 import { FolderNameInput } from '@/components/common/library/FolderNameInput';
 import { useDropMode } from './dropIndicator';
+import { Spinner } from '@/components/common/Spinner';
 
 interface CollectionCardProps {
   collection: Collection;
@@ -251,7 +252,7 @@ export const CollectionCard: React.FC<CollectionCardProps> = ({
           }`}
         >
           {isDuplicating ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Spinner size="xs" />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}

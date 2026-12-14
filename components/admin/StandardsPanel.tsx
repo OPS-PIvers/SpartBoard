@@ -10,7 +10,7 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore';
-import { BookOpenCheck, Loader2 } from 'lucide-react';
+import { BookOpenCheck } from 'lucide-react';
 import { db } from '@/config/firebase';
 import type { StandardBenchmark } from '@/types';
 import {
@@ -21,6 +21,7 @@ import {
   type StandardSetEntry,
 } from '@/utils/standardsCatalog';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const BATCH_SIZE = 450;
 
@@ -131,7 +132,7 @@ const StandardSetRow: React.FC<{ entry: StandardSetEntry }> = ({ entry }) => {
         textCase="sentence"
         className="shrink-0"
       >
-        {state.running && <Loader2 className="w-4 h-4 animate-spin" />}
+        {state.running && <Spinner size="sm" />}
         {state.running ? 'Seeding…' : 'Seed / re-seed'}
       </Button>
     </div>

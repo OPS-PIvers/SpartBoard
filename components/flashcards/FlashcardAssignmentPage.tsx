@@ -14,7 +14,6 @@ import {
   Hand,
   Info,
   Layers3,
-  Loader2,
   Lock,
   PauseCircle,
 } from 'lucide-react';
@@ -88,6 +87,7 @@ import {
   submitReducer,
   type Loadable,
 } from './flashcardStudentView';
+import { Spinner } from '@/components/common/Spinner';
 
 const PROGRESS_SUBCOLLECTION = 'progress';
 // A forced submit that failed waits this long before trying again.
@@ -805,10 +805,7 @@ export const FlashcardAssignmentPage: React.FC<{
   if (view.kind === 'loading') {
     return (
       <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Loader2
-          aria-hidden="true"
-          className="mr-2 h-5 w-5 animate-spin text-rose-600"
-        />
+        <Spinner size="md" className="mr-2 text-rose-600" />
         <span className="font-bold">{t('flashcards.assignment.loading')}</span>
       </div>
     );
@@ -891,10 +888,7 @@ export const FlashcardAssignmentPage: React.FC<{
       body =
         view.step === 'waiting' ? (
           <div className="flex h-full items-center justify-center text-slate-700">
-            <Loader2
-              aria-hidden="true"
-              className="mr-2 h-5 w-5 animate-spin text-rose-600"
-            />
+            <Spinner size="md" className="mr-2 text-rose-600" />
             <span className="font-bold">
               {t('flashcards.assignment.loading')}
             </span>

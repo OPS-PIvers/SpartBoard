@@ -7,7 +7,6 @@ import {
   Eye,
   Hand,
   Save,
-  Loader2,
   Languages,
   Settings2,
   ToggleRight,
@@ -36,6 +35,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface QuizConfigurationModalProps {
   isOpen: boolean;
@@ -243,11 +243,7 @@ export const QuizConfigurationModal: React.FC<QuizConfigurationModalProps> = ({
             textCase="sentence"
             shape="xl"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             {t('quizAdmin.save', 'Save Configuration')}
           </Button>
         )}

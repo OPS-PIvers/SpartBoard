@@ -16,7 +16,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  Loader2,
   Send,
 } from 'lucide-react';
 import type {
@@ -38,6 +37,7 @@ import { clampPoints } from '@/utils/gradeDraft';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The editable half of a grade; everything else is derived on save. */
 interface GradeDraft {
@@ -359,7 +359,7 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
         <section className="overflow-y-auto bg-white">
           {loading ? (
             <p className="flex items-center gap-2 p-6 text-sm text-slate-500">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+              <Spinner size="sm" />
               Loading grades…
             </p>
           ) : (
