@@ -643,7 +643,7 @@ export const MiniAppResultsView: React.FC<{
                       style={{ gap: 'min(8px, 2cqmin)' }}
                     >
                       <div
-                        className="flex flex-wrap items-center min-w-0"
+                        className="flex flex-1 flex-wrap items-center min-w-0"
                         style={{ gap: 'min(6px, 1.5cqmin)' }}
                       >
                         {/* no-tour-anchor: per-student row expander */}
