@@ -2,10 +2,11 @@ import React, { Suspense } from 'react';
 import { WidgetData, WidgetComponentProps } from '@/types';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
+import { Spinner } from '@/components/common/Spinner';
 
 const LoadingFallback = () => (
   <div className="flex items-center justify-center h-full w-full">
-    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600" />
+    <Spinner size="lg" tone="brand" />
   </div>
 );
 

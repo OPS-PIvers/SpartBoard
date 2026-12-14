@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   X,
   Save,
-  Loader2,
   Plus,
   Trash2,
   Edit2,
@@ -55,6 +54,7 @@ import { DraftNumberField } from './DraftNumberField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -629,11 +629,7 @@ export const StarterPackConfigurationModal: React.FC<
           disabled={saving || !formData.name.trim() || isAuthBypass}
           className="flex items-center gap-2 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors"
         >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
+          {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Pack'}
         </button>
       </div>
@@ -704,7 +700,7 @@ export const StarterPackConfigurationModal: React.FC<
 
           {loading ? (
             <div className="flex items-center justify-center py-12 text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin mr-2" />
+              <Spinner size="ml" className="mr-2" />
               Loading packs...
             </div>
           ) : packs.length === 0 ? (

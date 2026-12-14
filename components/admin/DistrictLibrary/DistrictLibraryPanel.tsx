@@ -1,7 +1,7 @@
 // Admin Settings > District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29, M31).
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
-import { Library, Loader2, Upload } from 'lucide-react';
+import { Library, Upload } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
@@ -39,6 +39,7 @@ import {
 } from '@/hooks/useDistrictLibraryFolders';
 import { childFolders, folderChain } from '@/utils/districtLibraryFolders';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
@@ -444,9 +445,7 @@ export const DistrictLibraryPanel: React.FC = () => {
               {...tourAttr('admin.district-library.confirm-upload')}
               textCase="sentence"
             >
-              {progress && (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-              )}
+              {progress && <Spinner size="sm" />}
               {progress
                 ? `Saving ${Math.min(progress.done + 1, progress.total)} of ${progress.total}`
                 : 'Add to library'}
@@ -467,7 +466,7 @@ export const DistrictLibraryPanel: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : error ? (

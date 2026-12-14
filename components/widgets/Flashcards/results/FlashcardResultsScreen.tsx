@@ -7,7 +7,6 @@ import {
   EyeOff,
   ExternalLink,
   FileSpreadsheet,
-  Loader2,
   Lock,
   Printer,
   RefreshCw,
@@ -75,6 +74,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { cardLabel } from './flashcardRoster';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 type Screen = 'home' | 'cards' | 'students' | 'speaking';
 type StudentSort = 'score' | 'lastName';
@@ -883,11 +883,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 style={{ padding: 'min(8px, 2cqmin)' }}
               >
                 {exporting ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <RefreshCw aria-hidden style={footerIcon} />
                 )}
@@ -916,11 +912,7 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
                 style={footerButtonStyle}
               >
                 {exporting ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <FileSpreadsheet aria-hidden style={footerIcon} />
                 )}

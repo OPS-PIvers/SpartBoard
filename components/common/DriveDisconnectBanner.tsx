@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useState, useEffect } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { GoogleDriveIcon } from './GoogleDriveIcon';
 import { useAuth } from '@/context/useAuth';
 import { useViewAsDriveStatus } from '@/hooks/useViewAsDriveStatus';
@@ -9,6 +9,7 @@ import { useFirstRun } from '@/hooks/useFirstRun';
 import { useTourRunning } from '@/components/tours/tourState';
 import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const DISMISS_DURATION_MS = 5 * 60 * 1000; // 5 minutes
 // Persisting the dismiss expiry survives dev-mode HMR remounts and full
@@ -157,11 +158,7 @@ export const DriveDisconnectBanner: React.FC = () => {
             type="button"
             size="sm"
           >
-            {isConnecting ? (
-              <Loader2 className="w-3 h-3 animate-spin" />
-            ) : (
-              'Connect'
-            )}
+            {isConnecting ? <Spinner size="xxs" /> : 'Connect'}
           </Button>
 
           <IconButton

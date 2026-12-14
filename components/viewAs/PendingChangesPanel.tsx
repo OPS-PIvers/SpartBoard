@@ -1,7 +1,7 @@
 // View as pending board changes: grouped by board and widget, approve or discard each (docs/plans/shipped/ADMIN_VIEW_AS.md D11).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Check, Loader2, Undo2, X } from 'lucide-react';
+import { Check, Undo2, X } from 'lucide-react';
 import { TOOLS } from '@/config/tools';
 import { Z_INDEX } from '@/config/zIndex';
 import { pendingRows, words } from '@/utils/viewAsPendingFormat';
@@ -13,6 +13,7 @@ import {
 import { approveViewAsChange } from '@/utils/viewAsApprove';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const widgetName = (change: PendingChange): string =>
   change.widget.customTitle ??
@@ -127,11 +128,7 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
           textCase="sentence"
           size="xs"
         >
-          {busy === 'all' ? (
-            <Loader2 size={12} className="animate-spin" />
-          ) : (
-            <Check size={12} />
-          )}
+          {busy === 'all' ? <Spinner size="xxs" /> : <Check size={12} />}
           Approve all
         </Button>
         <IconButton
@@ -226,7 +223,7 @@ export const PendingChangesPanel: React.FC<PendingChangesPanelProps> = ({
                           size="xs"
                         >
                           {busy === change.key ? (
-                            <Loader2 size={12} className="animate-spin" />
+                            <Spinner size="xxs" />
                           ) : (
                             <Check size={12} />
                           )}

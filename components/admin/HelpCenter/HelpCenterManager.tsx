@@ -9,7 +9,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { ExternalLink, Loader2, Plus } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { GETTING_STARTED_SETTINGS_DOC } from '@/config/gettingStarted';
 import { useAuth } from '@/context/useAuth';
@@ -87,6 +87,7 @@ import {
 } from './helpCenterAdmin';
 import { SearchField } from '@/components/common/SearchField';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 type ShowFilter = 'all' | 'hidden' | 'published' | 'attention' | 'unmapped';
 
@@ -648,7 +649,7 @@ export const HelpCenterManager: React.FC = () => {
         </div>
       ) : loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
           Loading help items...
         </div>
       ) : (

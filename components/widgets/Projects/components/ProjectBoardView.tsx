@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ClipboardList,
   Flag,
-  Loader2,
   SquarePen,
   Users,
 } from 'lucide-react';
@@ -57,6 +56,7 @@ import { BoardClassPicker } from './board/BoardClassPicker';
 import { GroupRow, type BoardGroup } from './board/GroupRow';
 import { openSelectMenu } from '@/utils/selectMenu';
 import { GroupViewModal } from './board/GroupViewModal';
+import { Spinner } from '@/components/common/Spinner';
 
 const HEADER_PAD = 'min(4px, 1cqmin) min(3px, 0.8cqmin)';
 
@@ -301,10 +301,11 @@ export const ProjectBoardView: React.FC<ProjectBoardViewProps> = ({
   if (loading) {
     return framed(
       <div className="h-full w-full flex items-center justify-center">
-        <Loader2
-          aria-label="Loading this project"
-          className="animate-spin text-slate-300"
+        <Spinner
+          size="ml"
+          label="Loading this project"
           style={{ width: 'min(32px, 12cqmin)', height: 'min(32px, 12cqmin)' }}
+          className="text-slate-300"
         />
       </div>
     );

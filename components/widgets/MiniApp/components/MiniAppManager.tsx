@@ -114,6 +114,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Size, plus a marker when the app's code has no way to send results. */
 const MiniAppRowMeta: React.FC<{ app: MiniAppItem }> = ({ app }) => {
@@ -1438,8 +1439,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             paddingBottom: 'min(48px, 12cqmin)',
           }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>
@@ -1488,8 +1489,8 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
             paddingBottom: 'min(48px, 12cqmin)',
           }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>

@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Scissors } from 'lucide-react';
+import { Scissors } from 'lucide-react';
 import type { GuidedLearningVideoTrim } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 // ─── Video trim bar ──────────────────────────────────────────────────────────
 
 function formatTrimTime(totalSeconds: number): string {
@@ -51,10 +52,7 @@ export const VideoTrimBar: React.FC<{
   if (duration === null) {
     return (
       <div className="flex items-center gap-2 text-xs font-medium text-slate-500 shrink-0">
-        <Loader2
-          className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none"
-          aria-hidden="true"
-        />
+        <Spinner size="xs" className="motion-reduce:animate-none" />
         {t('glStudio.trimLoading')}
       </div>
     );

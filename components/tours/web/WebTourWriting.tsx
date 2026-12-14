@@ -1,5 +1,5 @@
 import React from 'react';
-import { Loader2, MessageCircleQuestion, Undo2, X } from 'lucide-react';
+import { MessageCircleQuestion, Undo2, X } from 'lucide-react';
 import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { focusRing, secondaryBtn } from '@/components/common/lightChrome';
@@ -11,6 +11,7 @@ import { MAX_GOAL_CHARS, MAX_NOTE_CHARS } from './recorderProtocol';
 import { scrubCapturedText } from './studentData';
 import { dismissQuestion } from './writeWithClaude';
 import type { WebTourWriting } from './useWebTourWriting';
+import { Spinner } from '@/components/common/Spinner';
 
 type Change = (update: (s: GuidedLearningSet) => GuidedLearningSet) => void;
 
@@ -32,10 +33,7 @@ export const WebWritingStrip: React.FC<{ writing: WebTourWriting }> = ({
           role="status"
           className="flex flex-1 items-center gap-1.5 px-1 font-semibold text-brand-blue-dark"
         >
-          <Loader2
-            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-            aria-hidden="true"
-          />
+          <Spinner size="xs" className="motion-reduce:animate-none" />
           Claude is writing...
         </span>
       )}

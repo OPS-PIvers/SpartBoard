@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { PAGE_HEIGHT_MM, PAGE_WIDTH_MM } from '@/utils/paperSheetLayout';
 import type {
@@ -8,6 +8,7 @@ import type {
   ScanPage,
   ScanView,
 } from './usePaperQuestionScan';
+import { Spinner } from '@/components/common/Spinner';
 
 // Kept pages are 150 dpi (about 6 px per mm); a crop never grows past about twice that.
 const MAX_PX_PER_MM = 10;
@@ -94,7 +95,7 @@ export const PaperScanPanel: React.FC<{
               )}
               {page.url === undefined ? (
                 <p className="flex items-center gap-1.5 text-xs text-slate-500">
-                  <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+                  <Spinner size="xs" />
                   {ts('loading')}
                 </p>
               ) : page.url === null ? (

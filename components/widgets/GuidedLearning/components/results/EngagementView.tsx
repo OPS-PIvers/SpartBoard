@@ -1,11 +1,12 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import type { GuidedLearningSet } from '@/types';
 import type { EngagementSummary } from '../../utils/progress';
 import { StepFunnel } from './StepFunnel';
 import { MisclickHeatmap } from './MisclickHeatmap';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 const headingStyle = {
   fontSize: 'calc(min(12px, 4.5cqmin) * var(--widget-text-scale, 1))',
   marginBottom: 'min(8px, 2cqmin)',
@@ -35,10 +36,10 @@ export const EngagementView: React.FC<Props> = ({ set, summary, failed }) => {
     }
     if (!summary) {
       return (
-        <Loader2
-          className="text-slate-500 animate-spin mx-auto"
-          aria-hidden="true"
+        <Spinner
+          size="ml"
           style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
+          className="text-slate-500 mx-auto"
         />
       );
     }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { TextField } from '@/components/common/TextField';
-import { Loader2 } from 'lucide-react';
+
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type { MySong } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
@@ -11,6 +11,7 @@ import {
   parseYouTubeVideoId,
   youTubeThumbnail,
 } from './mySongs';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Paste-a-link footer pinned under the station list; saved songs join that list. */
 export const MySongsFooter: React.FC<{
@@ -106,7 +107,7 @@ export const MySongsFooter: React.FC<{
           )}
           className="flex shrink-0 items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-40"
         >
-          {saving && <Loader2 className="h-3 w-3 animate-spin" />}
+          {saving && <Spinner size="xxs" />}
           {t('mySongsAdd')}
         </button>
       </form>

@@ -1,15 +1,7 @@
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
 import React, { useState, useCallback, useMemo } from 'react';
-import {
-  X,
-  FileText,
-  Save,
-  Loader2,
-  ChevronLeft,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { X, FileText, Save, ChevronLeft, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -36,6 +28,7 @@ import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface GraphicOrganizerConfigurationModalProps {
   isOpen: boolean;
@@ -785,11 +778,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
             disabled={isSaving || !!editingTemplateId}
             className="gap-2"
           >
-            {isSaving ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="h-4 w-4" />
-            )}
+            {isSaving ? <Spinner size="sm" /> : <Save className="h-4 w-4" />}
             Apply Configuration
           </Button>
         </div>

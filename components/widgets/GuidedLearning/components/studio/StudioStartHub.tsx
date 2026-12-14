@@ -4,7 +4,6 @@ import {
   CircleDot,
   ClipboardPaste,
   FileJson,
-  Loader2,
   MonitorUp,
   Wand2,
   Upload,
@@ -18,6 +17,7 @@ import {
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { SlideUploadProgress } from '../useGuidedLearningEditorState';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface StudioStartHubProps {
   onFiles: (files: File[]) => void;
@@ -153,9 +153,9 @@ export const StudioStartHub: React.FC<StudioStartHubProps> = ({
             role="status"
             className="mt-3 flex items-center gap-1.5 text-sm font-bold text-slate-700"
           >
-            <Loader2
-              className="h-4 w-4 shrink-0 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
+            <Spinner
+              size="sm"
+              className="shrink-0 motion-reduce:animate-none"
             />
             <span className="truncate">
               {t('glStudio.uploadingFile', {

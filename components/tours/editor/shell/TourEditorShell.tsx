@@ -56,6 +56,7 @@ import type {
   TourShellStep,
   TourShellStepMenuItem,
 } from './types';
+import { Spinner } from '@/components/common/Spinner';
 
 const MAIN_ICON: Record<TourMainState, typeof Play> = {
   write: PenLine,
@@ -593,9 +594,9 @@ const OutlineRow: React.FC<{
                   />
                 )}
                 {sub.tone === 'busy' && (
-                  <Loader2
-                    className="mt-0.5 h-3 w-3 shrink-0 animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
+                  <Spinner
+                    size="xxs"
+                    className="mt-0.5 shrink-0 motion-reduce:animate-none"
                   />
                 )}
                 {(sub.tone === 'error' || sub.tone === 'warn') && (

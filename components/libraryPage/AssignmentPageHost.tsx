@@ -1,6 +1,6 @@
 // Library page > Assigned: one assignment's page, from its own widget (LIBRARY_PAGE.md L2).
 import React, { Suspense, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import type { AssignmentKind, WidgetData, WidgetType } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
@@ -17,6 +17,7 @@ import {
   AssignmentPageIntentContext,
   type AssignmentPageIntent,
 } from './assignmentPageIntent';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The widget each assignment kind lives in. */
 const KIND_WIDGET: Record<AssignmentKind, WidgetType> = {
@@ -29,12 +30,9 @@ const KIND_WIDGET: Record<AssignmentKind, WidgetType> = {
   'activity-wall': 'activity-wall',
 };
 
-const Spinner: React.FC = () => (
-  <div className="absolute inset-0 z-10 flex items-center justify-center bg-white">
-    <Loader2
-      className="h-7 w-7 animate-spin text-brand-blue-primary"
-      aria-label="Loading"
-    />
+const PageLoading: React.FC = () => (
+  <div className="absolute inset-0 z-10 bg-white">
+    <Spinner layout="block" size="lg" label="Loading" />
   </div>
 );
 
@@ -70,11 +68,11 @@ const WidgetPage: React.FC<{
             style={{ containerType: 'size' }}
           >
             <LazyChunkErrorBoundary>
-              <Suspense fallback={<Spinner />}>
+              <Suspense fallback={<PageLoading />}>
                 <Widget widget={{ ...localWidget, w: width, h: height }} />
               </Suspense>
             </LazyChunkErrorBoundary>
-            {!shown && <Spinner />}
+            {!shown && <PageLoading />}
           </div>
         </AssignmentPageIntentContext.Provider>
       )}

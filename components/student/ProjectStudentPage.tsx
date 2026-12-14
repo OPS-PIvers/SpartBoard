@@ -5,7 +5,6 @@ import {
   AlertCircle,
   CheckCircle2,
   ClipboardList,
-  Loader2,
   ScrollText,
 } from 'lucide-react';
 import type { ProjectStep, ProjectStepState } from '@/types';
@@ -25,6 +24,7 @@ import { ProjectOwnGroupSteps } from './project/ProjectOwnGroupSteps';
 import { ProjectRubricSheet } from './project/ProjectRubricSheet';
 import { ProjectScoreCard } from './project/ProjectScoreCard';
 import { parseProjectRunId, projectBackHref } from './project/projectRoute';
+import { Spinner } from '@/components/common/Spinner';
 
 const Centered: React.FC<{
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
@@ -158,9 +158,10 @@ export const ProjectStudentPage: React.FC = () => {
     if (loading) {
       return (
         <div className="flex justify-center py-16">
-          <Loader2
-            aria-label="Loading this project"
-            className="h-8 w-8 animate-spin text-slate-300"
+          <Spinner
+            size="lg"
+            label="Loading this project"
+            className="text-slate-300"
           />
         </div>
       );
@@ -252,12 +253,7 @@ export const ProjectStudentPage: React.FC = () => {
                 textCase="sentence"
                 shape="xl"
               >
-                {submitting && (
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />
-                )}
+                {submitting && <Spinner size="sm" />}
                 Submit project
               </Button>
             </div>

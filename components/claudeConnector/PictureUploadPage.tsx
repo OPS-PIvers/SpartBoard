@@ -1,6 +1,6 @@
 // `/claude-pictures#<ticket>`: a teacher drops pictures here so Claude can use them; the ticket is the only credential.
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { AlertCircle, Check, ImagePlus, Loader2 } from 'lucide-react';
+import { AlertCircle, Check, ImagePlus } from 'lucide-react';
 import { APP_NAME } from '@/config/constants';
 import {
   MAX_PICTURE_BYTES,
@@ -9,6 +9,7 @@ import {
   uploadPicture,
 } from './pictureUploadApi';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 type Row = {
   id: string;
@@ -177,9 +178,10 @@ export const PictureUploadPage: React.FC = () => {
                   )}
                 </div>
                 {row.state === 'saving' && (
-                  <Loader2
-                    className="h-5 w-5 shrink-0 animate-spin text-slate-500"
-                    aria-label="Saving"
+                  <Spinner
+                    size="md"
+                    label="Saving"
+                    className="shrink-0 text-slate-500"
                   />
                 )}
                 {row.state === 'added' && (

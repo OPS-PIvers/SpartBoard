@@ -1,6 +1,6 @@
 // Library page > Video Activities: the widget's own library list; an activity opens as a page.
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+
 import type { VideoActivityData, VideoActivityMetadata } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -28,6 +28,7 @@ import {
   assignVideoActivity,
 } from '@/components/widgets/VideoActivityWidget/videoActivityAssign';
 import { useLibraryPageItem } from './useLibraryPageItem';
+import { Spinner } from '@/components/common/Spinner';
 
 const BACK_LABEL = 'Back to Video Activities';
 
@@ -190,10 +191,7 @@ export const VideoActivitiesSection: React.FC<{
       >
         {!source && !user ? (
           <div className="grid h-full place-items-center">
-            <Loader2
-              className="h-8 w-8 animate-spin text-brand-blue-primary"
-              aria-label="Loading"
-            />
+            <Spinner size="lg" tone="brand" label="Loading" />
           </div>
         ) : (
           <div className="h-full">

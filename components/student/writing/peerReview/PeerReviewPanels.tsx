@@ -1,13 +1,14 @@
 // Writing peer review on the student page: reviewing a partner's writing, and the notes partners left on mine.
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
-import { Loader2, MessageSquare, PencilLine } from 'lucide-react';
+import { MessageSquare, PencilLine } from 'lucide-react';
 import type { WritingPeerAccess, WritingPeerMark } from '@/types';
 import type { NewPeerMark, PartnerWriting } from '@/hooks/useWritingPeerReview';
 import { peerPlainText, placeMarks, textOffset } from '@/utils/writingPeerText';
 import { PeerMarkedText } from './PeerMarkedText';
 import { PeerNotes } from './PeerNotes';
 import { PEER_STUDENT_STRINGS as S } from './peerStrings';
+import { Spinner } from '@/components/common/Spinner';
 
 const BOX =
   'relative min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-6 py-5 pb-6';
@@ -133,7 +134,7 @@ export const PartnerReviewPanel: React.FC<{
       <p className="text-sm font-semibold text-rose-700">{S.loadFailed}</p>
     ) : (
       <div className="flex justify-center py-10 text-slate-500">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
 

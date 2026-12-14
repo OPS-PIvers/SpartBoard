@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Home, Loader2, Target } from 'lucide-react';
+import { Home, Target } from 'lucide-react';
 import {
   getPlcFeatures,
   getPlcGroupType,
@@ -84,6 +84,7 @@ import {
   selectAvatarPeople,
   selectMemberRows,
 } from './teamShellData';
+import { Spinner } from '@/components/common/Spinner';
 
 const OLDER_LIMIT = 10;
 
@@ -318,9 +319,10 @@ export const TeamDashboard: React.FC<TeamDashboardProps> = ({
     if (!layoutReady) {
       return (
         <div className="flex justify-center py-16">
-          <Loader2
-            className="h-8 w-8 animate-spin text-brand-blue-primary"
-            aria-label={t('plcRoute.groupLoading', {
+          <Spinner
+            size="lg"
+            tone="brand"
+            label={t('plcRoute.groupLoading', {
               defaultValue: 'Loading team…',
             })}
           />

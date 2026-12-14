@@ -5,7 +5,6 @@ import {
   Boxes,
   Eye,
   ListChecks,
-  Loader2,
   PlayCircle,
   Save,
   Send,
@@ -14,6 +13,7 @@ import type { AssignmentMode, AssignmentWidgetKey } from '@/types';
 import { parseAssignmentModesConfig } from '@/utils/assignmentModesConfig';
 import type { useGlobalPermissionsEditor } from './useGlobalPermissionsEditor';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const ASSIGNMENT_WIDGETS: {
   key: AssignmentWidgetKey;
@@ -76,7 +76,7 @@ export const AssignmentModesSection: React.FC<{
           }`}
         >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Spinner size="xs" />
           ) : (
             <Save className="h-3.5 w-3.5" aria-hidden />
           )}

@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextAreaField } from '@/components/common/TextField';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Loader2, X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
+import { X, GripVertical, Trash2, AlertTriangle } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -37,6 +37,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   onClose: () => void;
@@ -449,8 +450,8 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
               fontSize: 'calc(min(11px, 4cqmin) * var(--widget-text-scale, 1))',
             }}
           >
-            <Loader2
-              className="animate-spin"
+            <Spinner
+              size="ml"
               style={{
                 width: 'min(14px, 4.5cqmin)',
                 height: 'min(14px, 4.5cqmin)',
@@ -573,12 +574,12 @@ export const GuidedLearningAIGenerator: React.FC<Props> = ({
         >
           {generating ? (
             <>
-              <Loader2
+              <Spinner
+                size="ml"
                 style={{
                   width: 'min(16px, 4.5cqmin)',
                   height: 'min(16px, 4.5cqmin)',
                 }}
-                className="animate-spin"
               />
               Generating…
             </>

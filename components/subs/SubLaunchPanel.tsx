@@ -15,13 +15,14 @@
 
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { useSubLaunch } from '@/hooks/useSubLaunch';
 import { useSubControl } from '@/hooks/useSubControl';
 import { useSubLaunchAsTeacherSettings } from '@/hooks/useSubLaunchAsTeacherSettings';
 import { useSubShareRosters } from '@/hooks/useShareContent';
 import type { SubShareContentKind } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SubLaunchPanelProps {
   kind: SubShareContentKind;
@@ -272,11 +273,7 @@ export const SubLaunchPanel: React.FC<SubLaunchPanelProps> = ({
           fontSize: `calc(${NOTE} * var(--widget-text-scale, 1))`,
         }}
       >
-        <Loader2
-          className="animate-spin"
-          style={{ width: ICON, height: ICON }}
-          aria-hidden="true"
-        />
+        <Spinner size="ml" style={{ width: ICON, height: ICON }} />
         Starting {label}…
       </div>
     );

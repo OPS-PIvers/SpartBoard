@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Loader2,
   RotateCcw,
   Sparkles,
   XCircle,
@@ -22,6 +21,7 @@ import { CharacterBar } from './PlayerPrimitives';
 import { TestQuestionNav } from './TestQuestionNav';
 import { CardPicture } from './CardPicture';
 import { cx, getFlashcardSides } from './playerUtils';
+import { Spinner } from '@/components/common/Spinner';
 
 interface TestModeProps {
   cards: FlashcardCard[];
@@ -842,9 +842,8 @@ export const TestMode: React.FC<TestModeProps> = ({
             }}
           >
             {check?.submitting ? (
-              <Loader2
-                aria-hidden="true"
-                className="animate-spin"
+              <Spinner
+                size="ml"
                 style={{
                   width: 'min(18px, 4cqmin)',
                   height: 'min(18px, 4cqmin)',

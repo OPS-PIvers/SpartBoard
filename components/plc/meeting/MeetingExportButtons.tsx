@@ -3,7 +3,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, FileSpreadsheet, Loader2 } from 'lucide-react';
+import { Download, FileSpreadsheet } from 'lucide-react';
 
 import type { Plc, PlcAssessmentAggregate, PlcCommonAssessment } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -21,6 +21,7 @@ import {
   type PlcMeetingExportFormat,
 } from '@/utils/plcMeetingExport';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export const MeetingExportButtons: React.FC<{
   plc: Plc;
@@ -155,7 +156,7 @@ export const MeetingExportButtons: React.FC<{
         shape="xl"
       >
         {busy === 'sheet' ? (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
         ) : (
           <FileSpreadsheet className="w-4 h-4" aria-hidden="true" />
         )}
@@ -173,7 +174,7 @@ export const MeetingExportButtons: React.FC<{
         shape="xl"
       >
         {busy === 'pdf' ? (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
         ) : (
           <Download className="w-4 h-4" aria-hidden="true" />
         )}

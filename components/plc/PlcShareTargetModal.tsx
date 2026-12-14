@@ -12,7 +12,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Users2, X } from 'lucide-react';
+import { Users2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Plc } from '@/types';
 import { getPlcMembers } from '@/utils/plc';
@@ -21,6 +21,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import type { FolderShareMode } from '@/components/common/library/folderShare';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Folder sharing extras: Copy or Sync, and the PLCs the folder already syncs with. */
 export interface PlcShareFolderOptions {
@@ -197,9 +198,7 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
                   disabled={submitting || stoppingId != null}
                   onClick={() => void stopSync(plc.id)}
                 >
-                  {stoppingId === plc.id && (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  )}
+                  {stoppingId === plc.id && <Spinner size="xs" />}
                   {t('plcDashboard.shareTargetModal.stopSync', {
                     defaultValue: 'Stop syncing',
                   })}
@@ -286,7 +285,7 @@ export const PlcShareTargetModal: React.FC<PlcShareTargetModalProps> = ({
             textCase="sentence"
             size="sm"
           >
-            {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+            {submitting && <Spinner size="xs" />}
             {t('plcDashboard.shareTargetModal.submit', {
               defaultValue: 'Share',
             })}

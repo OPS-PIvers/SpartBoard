@@ -12,7 +12,7 @@ import {
 } from '@/utils/quizModificationLevels';
 import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { SUPPORT_STAFF_FEATURE_ID } from '@/utils/supportStaff/contract';
-import { ClipboardCheck, Loader2, Pause, Save, Share2 } from 'lucide-react';
+import { ClipboardCheck, Pause, Save, Share2 } from 'lucide-react';
 import type {
   QuizAssignment,
   QuizBehaviorSettings,
@@ -79,6 +79,7 @@ import {
   saveAttemptPolicy,
 } from '@/hooks/gradebook/useGradebookColumnWrites';
 import type { AttemptPolicy } from '@/utils/gradebook/gradebookCore';
+import { Spinner } from '@/components/common/Spinner';
 
 interface QuizAssignmentSettingsModalProps {
   assignment: QuizAssignment;
@@ -524,10 +525,7 @@ export const QuizAssignmentSettingsModal: React.FC<
           }
           role="status"
         >
-          <Loader2
-            className="h-5 w-5 animate-spin text-slate-400"
-            aria-label="Loading"
-          />
+          <Spinner size="md" tone="muted" label="Loading" />
         </div>
       );
     const { quizData, servedLocales } = editContext;

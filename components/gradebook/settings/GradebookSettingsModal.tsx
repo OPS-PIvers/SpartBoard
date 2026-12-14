@@ -216,7 +216,7 @@ export const GradebookSettingsModalView: React.FC<
           </header>
 
           <section className={`${SECTION} gap-3.5`}>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <label htmlFor="gb-cfg" className={ROW_LABEL}>
                 Configuration
               </label>
@@ -228,7 +228,7 @@ export const GradebookSettingsModalView: React.FC<
                   maxLength={80}
                   aria-label="Configuration name"
                   {...tourAttr('gradebook.settings.rename-input')}
-                  className={`${FIELD} flex-1 min-w-0 max-w-[320px]`}
+                  className={`${FIELD} flex-1 min-w-40 max-w-[320px]`}
                   onFocus={(e) => e.currentTarget.select()}
                   onBlur={(e) => commitRename(e.currentTarget.value)}
                   onKeyDown={(e) => {
@@ -242,7 +242,7 @@ export const GradebookSettingsModalView: React.FC<
               ) : (
                 <Select
                   id="gb-cfg"
-                  className="flex-1 min-w-0 max-w-[320px]"
+                  className="flex-1 min-w-40 max-w-[320px]"
                   anchor={tourAttr('gradebook.settings.config')}
                   value={shown.key}
                   onChange={(next) => {

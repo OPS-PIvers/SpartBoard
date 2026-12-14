@@ -2,11 +2,12 @@
 // provider so anonymous users can click admin-created links.
 
 import React, { useEffect, useState } from 'react';
-import { Loader2, LinkIcon } from 'lucide-react';
+import { LinkIcon } from 'lucide-react';
 
 import { logError } from '@/utils/logError';
 import { recordShortLinkClick, resolveShortLink } from '@/utils/shortLinksApi';
 import { validateDestination } from '@/utils/shortLinkValidation';
+import { Spinner } from '@/components/common/Spinner';
 
 type ResolveState =
   | { status: 'resolving' }
@@ -94,7 +95,7 @@ export const ShortLinkRedirect: React.FC = () => {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
         <div className="flex flex-col items-center gap-3 text-slate-600">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
+          <Spinner size="lg" tone="brand" />
           <p className="text-sm">Redirecting…</p>
         </div>
       </div>

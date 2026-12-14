@@ -61,13 +61,13 @@ export const ProficiencyFields: React.FC<ProficiencyFieldsProps> = ({
     sharedEditable ? sharedScaleEdit?.onCommit(scale) : setCustom(scale, label);
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <label htmlFor={`${idPrefix}-scale`} className={LABEL}>
           Scale
         </label>
         <Select
           id={`${idPrefix}-scale`}
-          className="flex-1 min-w-0 max-w-[320px]"
+          className="flex-1 min-w-40 max-w-[320px]"
           anchor={anchors.scale}
           value={scaleValue}
           disabled={ro}
@@ -101,13 +101,13 @@ export const ProficiencyFields: React.FC<ProficiencyFieldsProps> = ({
           kind === 'cutoff' ? setCutoffs(next, label) : setCustom(next, label)
         }
       />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <label htmlFor={`${idPrefix}-method`} className={LABEL}>
           Combine evidence
         </label>
         <Select
           id={`${idPrefix}-method`}
-          className="flex-1 min-w-0 max-w-[320px]"
+          className="flex-1 min-w-40 max-w-[320px]"
           anchor={anchors.method}
           value={value.method}
           disabled={ro}

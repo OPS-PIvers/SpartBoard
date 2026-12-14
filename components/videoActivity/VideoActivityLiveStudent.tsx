@@ -5,7 +5,6 @@ import { PromptText } from '@/components/common/PromptText';
 import {
   CheckCircle2,
   Hourglass,
-  Loader2,
   Lock,
   MonitorPlay,
   PlayCircle,
@@ -32,6 +31,7 @@ import { questionOptions } from '@/utils/videoActivityOptions';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { StopPicture } from './StopPicture';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface VideoActivityLiveStudentProps {
   session: VideoActivitySession;
@@ -166,9 +166,7 @@ export const VideoActivityLiveStudent: React.FC<
     case 'ended':
       body = (
         <StatusCard
-          icon={
-            <Loader2 className="w-10 h-10 text-brand-blue-primary animate-spin" />
-          }
+          icon={<Spinner size="xl" tone="brand" />}
           title="Finishing…"
         />
       );

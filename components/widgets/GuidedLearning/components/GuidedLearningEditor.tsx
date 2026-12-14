@@ -9,7 +9,6 @@ import React, {
 import {
   Upload,
   ImageIcon,
-  Loader2,
   Plus,
   Clipboard,
   ChevronUp,
@@ -51,6 +50,7 @@ import {
 } from './editorShared/setOptions';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 // ─── Context pane ────────────────────────────────────────────────────────────
 
@@ -570,7 +570,7 @@ export const GuidedLearningEditorContextPane = React.memo(
             <div className="flex-1 flex items-center justify-center border-2 border-dashed border-slate-300 rounded-xl text-center bg-white">
               {uploading ? (
                 <div className="flex flex-col items-center gap-2 text-slate-500">
-                  <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
+                  <Spinner size="lg" tone="brand" />
                   <p className="font-medium">Uploading…</p>
                 </div>
               ) : (
@@ -596,7 +596,7 @@ export const GuidedLearningEditorContextPane = React.memo(
 
           {uploadProgress && (
             <div className="flex items-center gap-2 text-xs font-bold text-brand-blue-primary shrink-0">
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Spinner size="xs" />
               <span className="truncate">
                 Uploading {uploadProgress.fileName} ({uploadProgress.current} of{' '}
                 {uploadProgress.total}

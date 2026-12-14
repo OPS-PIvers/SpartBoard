@@ -38,6 +38,7 @@ import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import { Z_INDEX } from '@/config/zIndex';
 import { isWithinActiveWindow } from '@/utils/announcementWindow';
+import { Spinner } from '@/components/common/Spinner';
 
 const DISMISSALS_KEY = 'spart_announcement_dismissals';
 const SCHEDULE_CHECK_INTERVAL_MS = 30_000;
@@ -95,7 +96,7 @@ function isScheduledDismissalPast(a: {
 /** Loading fallback for Suspense-wrapped lazy widget components. */
 const WidgetLoadingFallback: React.FC = () => (
   <div className="flex items-center justify-center h-full w-full text-slate-400">
-    <div className="animate-spin w-6 h-6 border-2 border-slate-300 border-t-brand-blue-primary rounded-full" />
+    <Spinner size="ml" tone="brand" />
   </div>
 );
 

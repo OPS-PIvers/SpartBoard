@@ -21,6 +21,7 @@ import {
   type ImageSources,
   type ImageSourcesBase,
 } from './useImageSources';
+import { Spinner } from '@/components/common/Spinner';
 
 export type ImagePickerSlot =
   'open' | 'upload' | 'drive' | 'link' | 'linkInput' | 'linkAdd' | 'remove';
@@ -436,12 +437,7 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
             {buttonContent ? (
               buttonContent(src.busy)
             ) : src.busy ? (
-              <Loader2
-                style={iconStyle}
-                size={16}
-                className="animate-spin"
-                aria-hidden
-              />
+              <Spinner size="sm" style={iconStyle} />
             ) : (
               <ImagePlus style={iconStyle} size={16} aria-hidden />
             )}

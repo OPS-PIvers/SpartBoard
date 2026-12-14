@@ -701,6 +701,16 @@ export const GALLERY: GalleryCategory[] = [
         label: 'Math text',
         spec: { kind: 'component', component: 'MathText' },
       },
+      {
+        id: 'tooltip-plain',
+        label: 'Tooltip',
+        spec: {
+          kind: 'component',
+          component: 'Tooltip',
+          props: { text: 'Shown to students', side: 'top' },
+          size: { w: 160, h: 72 },
+        },
+      },
     ],
   },
   {
