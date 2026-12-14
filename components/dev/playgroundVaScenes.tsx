@@ -281,7 +281,7 @@ const ENDED = session({ status: 'ended', endedAt: NOW - 5 * MIN });
 
 const OPEN_WRITTEN: readonly AutoClickStep[] = [
   { selector: 'button', text: 'Question results' },
-  { selector: 'button[aria-expanded="false"]', text: 'Mark' },
+  { selector: 'button', text: 'Grade' },
 ];
 
 export const VaResultsScene: React.FC<{ written?: boolean }> = ({

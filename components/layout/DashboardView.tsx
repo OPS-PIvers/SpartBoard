@@ -53,7 +53,6 @@ import { TourEditorHost } from '@/components/tours/editor/TourEditorHost';
 import { TOUR_EDIT_EVENT } from '@/components/tours/editor/tourEditStore';
 import { EDIT_WEB_TOUR_PARAM } from '@/components/tours/web/tourLinks';
 import { TOUR_START_EVENT } from '@/components/tours/tourState';
-import { TourOfferWatcher } from '@/components/tours/useTourOffers';
 import { useDockPosition } from '@/components/tours/tourFrame';
 import {
   getLastHelpTab,
@@ -2037,7 +2036,6 @@ export const DashboardView: React.FC = () => {
 
       <LiveTourRunner />
       <TourStageTransition />
-      <TourOfferWatcher />
       {isAdmin && (
         <TourRecordingHost
           acceptStudentRecordings={

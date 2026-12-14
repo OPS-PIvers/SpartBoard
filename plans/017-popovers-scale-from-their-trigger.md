@@ -52,7 +52,7 @@ const popoverClass =
 ## Boundaries
 
 - Do NOT change placement, size, duration or any other class.
-- Do NOT add origins to the other eight popovers. Their placement is computed at runtime (`components/layout/BoardBackgroundMenu.tsx` and `components/boardsModal/BoardContextMenu.tsx` through `useCardMenu`; `components/common/FloatingPanel.tsx` through its callers; `components/widgets/TextWidget/FormattingToolbar.tsx`, `components/common/library/PeriodSelector.tsx`, `components/widgets/GuidedLearning/components/interactions/TooltipInteraction.tsx` and `components/common/WidgetWhatsNewNotice.tsx` through inline styles or props), so each needs its own reading before an origin can be chosen. List in your report any you notice are trivially static.
+- Do NOT add origins to the other seven popovers. Their placement is computed at runtime (`components/layout/BoardBackgroundMenu.tsx` and `components/boardsModal/BoardContextMenu.tsx` through `useCardMenu`; `components/common/FloatingPanel.tsx` through its callers; `components/widgets/TextWidget/FormattingToolbar.tsx`, `components/common/library/PeriodSelector.tsx` and `components/widgets/GuidedLearning/components/interactions/TooltipInteraction.tsx` through inline styles or props), so each needs its own reading before an origin can be chosen. List in your report any you notice are trivially static.
 - Modals are exempt from this rule (centre is correct for them). Do not add origins to modals.
 - No feature flag, no changelog entry.
 - If either excerpt does not match, STOP and report.

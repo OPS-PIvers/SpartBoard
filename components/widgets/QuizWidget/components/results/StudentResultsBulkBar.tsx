@@ -21,6 +21,7 @@ import { canTeacherSubmit } from '@/utils/quizTeacherSubmit';
 import {
   ShowResultsDialog,
   type ShowResultsDialogAnchors,
+  type ShowResultsLevel,
 } from './ShowResultsDialog';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 
@@ -62,6 +63,9 @@ interface StudentResultsBulkBarProps {
   variant?: 'banner' | 'inline';
   /** Shown before the count in the inline variant, such as a Select all checkbox. */
   leading?: React.ReactNode;
+  /** Another widget's Show results levels, and whether it offers protection. */
+  levels?: ShowResultsLevel[];
+  allowProtection?: boolean;
 }
 
 const plural = (n: number) => `${n} student${n === 1 ? '' : 's'}`;
@@ -80,6 +84,8 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
   anchors,
   variant = 'banner',
   leading,
+  levels,
+  allowProtection,
 }) => {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [busy, setBusy] = useState<
@@ -230,21 +236,21 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
       <button
         type="button"
         onClick={() => setDialogOpen(true)}
-        {...named('Show results…')}
+        {...named('Show results')}
         disabled={busy !== null || completedKeys.length === 0}
         {...(anchors?.show ?? tourTypeAttr('quiz-results.bulk-show', 'quiz'))}
         title={
           completedKeys.length === 0
             ? 'None of the selected students have finished yet'
             : inline
-              ? 'Show results…'
+              ? 'Show results'
               : undefined
         }
         className={buttonCls}
         style={buttonStyle}
       >
         <Eye style={iconStyle} />
-        {label('Show results…')}
+        {label('Show results')}
       </button>
       <button
         type="button"
@@ -380,6 +386,8 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
           onClose={() => setDialogOpen(false)}
           onConfirm={handleShow}
           anchors={anchors?.dialog}
+          levels={levels}
+          allowProtection={allowProtection}
         />
       )}
     </div>

@@ -1353,9 +1353,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   WidgetBackgroundSettings: 'A settings drawer section bound to widget config.',
   WidgetBuildingToggle: 'Reads the admin building config.',
   WidgetTypographySettings: 'A settings drawer section bound to widget config.',
-  WidgetWhatsNew: 'Reads the release notes.',
-  WidgetWhatsNewButton: 'Reads the release notes.',
-  WidgetWhatsNewCard: 'Reads the release notes.',
   WritingPlaybackBadge: 'Needs a recorded writing session.',
   WritingPlayer: 'Needs a recorded writing session.',
   WritingRecord: 'Needs a recorded writing session.',
@@ -1515,7 +1512,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   SchoologyExportGuide: 'A help page section.',
   TestAndKeyUploader: 'Calls AI import.',
   LaunchedBySubTag: 'Needs a live session.',
-  PeriodAccessControls: 'Needs a live session.',
   SessionRow: 'Needs a live session.',
   SessionViewHeader: 'Needs a live session.',
 };

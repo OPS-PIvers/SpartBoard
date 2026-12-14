@@ -251,6 +251,7 @@ const WritingPiecePage: React.FC<{
               studentUid={studentUid}
               grading={session.grading}
               returnedAt={response?.returnedAt}
+              resultsOverride={response?.resultsOverride}
             />
           ),
         }}

@@ -1,5 +1,11 @@
 import React from 'react';
-import { Clock, HandHeart, MoreVertical, Timer } from 'lucide-react';
+import {
+  ChevronRight,
+  Clock,
+  HandHeart,
+  MoreVertical,
+  Timer,
+} from 'lucide-react';
 import { useServerNow } from '@/hooks/useServerNow';
 import { QUIZ_TIME_LIMIT_WARN_MS, formatTimeLeft } from '@/utils/quizTimeLimit';
 import type { SupportRunMark } from '@/utils/supportStaff/contract';
@@ -18,10 +24,11 @@ import {
 } from './rosterStyles';
 
 export interface RosterToolbarAnchors {
-  scores: TourAnchorAttrs;
+  /** Required wherever the Scores and Proficiency colors switches show. */
+  scores?: TourAnchorAttrs;
   /** Required wherever Tab warnings can show. */
   tabWarnings?: TourAnchorAttrs;
-  proficiency: TourAnchorAttrs;
+  proficiency?: TourAnchorAttrs;
   sort: TourAnchorAttrs;
   filter: TourAnchorAttrs;
 }
@@ -65,6 +72,8 @@ export const RosterToolbar: React.FC<{
   scoreSwitches?: boolean;
   /** False drops the Left quiz tab filter where tabs are never tracked; Quiz keeps it so a saved choice still shows. */
   tabsFilter?: boolean;
+  /** The Left tab filter's wording, e.g. "Left activity tab". */
+  tabsFilterLabel?: string;
   anchors?: RosterToolbarAnchors;
   /** Leading chips this list adds, e.g. Quiz's Board view. */
   leading?: React.ReactNode;
@@ -75,6 +84,7 @@ export const RosterToolbar: React.FC<{
   tabWarningsAllowed,
   scoreSwitches = true,
   tabsFilter = true,
+  tabsFilterLabel = 'Left quiz tab',
   anchors = QUIZ_TOOLBAR_ANCHORS,
   leading,
 }) => {
@@ -149,7 +159,7 @@ export const RosterToolbar: React.FC<{
         <option value="hi">Score 80%+</option>
         <option value="mid">Score 60–79%</option>
         <option value="low">Below 60%</option>
-        {tabsFilter && <option value="tabs">Left quiz tab</option>}
+        {tabsFilter && <option value="tabs">{tabsFilterLabel}</option>}
       </select>
     </div>
   );
@@ -222,6 +232,8 @@ export const RosterRow: React.FC<{
   tint?: string;
   /** Shown after the name in red, e.g. "duplicate?". */
   nameNote?: React.ReactNode;
+  /** A small line under the name, e.g. "Slide 7 of 12". */
+  detail?: React.ReactNode;
   children: React.ReactNode;
   below?: React.ReactNode;
   rowAttrs?: TourAnchorAttrs;
@@ -229,32 +241,67 @@ export const RosterRow: React.FC<{
   muted?: boolean;
   /** Wraps a long name instead of cutting it off. */
   wrapName?: boolean;
+  /** Makes the name a chevron button that opens and closes `below`. */
+  expand?: { open: boolean; onToggle: () => void; anchor?: TourAnchorAttrs };
 }> = ({
   name,
   tint = 'bg-white',
   nameNote,
+  detail,
   children,
   below,
   rowAttrs,
   muted = false,
   wrapName = false,
+  expand,
 }) => {
+  const nameText = (
+    <p
+      className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
+      style={{
+        fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      {name}
+    </p>
+  );
+  const nameLine = (
+    <div
+      className="flex items-center min-w-0"
+      style={{ gap: 'min(6px, 1.5cqmin)' }}
+    >
+      {expand ? (
+        <button
+          type="button"
+          onClick={expand.onToggle}
+          aria-expanded={expand.open}
+          {...expand.anchor}
+          className="flex items-center min-w-0 text-left rounded-sm focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+          style={{ gap: 'min(4px, 1cqmin)' }}
+        >
+          <ChevronRight
+            aria-hidden
+            className={`shrink-0 text-brand-gray-primary transition-transform ${expand.open ? 'rotate-90' : ''}`}
+            style={rosterIconSize}
+          />
+          {nameText}
+        </button>
+      ) : (
+        nameText
+      )}
+      {nameNote}
+    </div>
+  );
   const line = (
     <>
-      <div
-        className="flex items-center min-w-0"
-        style={{ gap: 'min(6px, 1.5cqmin)' }}
-      >
-        <p
-          className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
-          style={{
-            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {name}
-        </p>
-        {nameNote}
-      </div>
+      {detail == null ? (
+        nameLine
+      ) : (
+        <div className="min-w-0">
+          {nameLine}
+          {detail}
+        </div>
+      )}
       <div
         className="flex items-center shrink-0"
         style={{ gap: 'min(6px, 1.5cqmin)' }}
@@ -267,7 +314,7 @@ export const RosterRow: React.FC<{
     return (
       <div
         {...rowAttrs}
-        className={`flex items-center justify-between rounded-lg border border-brand-gray-lightest ${tint}`}
+        className={`flex items-center justify-between rounded-lg border ${expand?.open ? 'border-brand-blue-light' : 'border-brand-gray-lightest'} ${tint}`}
         style={rowPadding}
       >
         {line}
@@ -275,7 +322,7 @@ export const RosterRow: React.FC<{
     );
   return (
     <div
-      className={`flex flex-col rounded-lg border border-brand-gray-lightest ${tint}`}
+      className={`flex flex-col rounded-lg border ${expand?.open ? 'border-brand-blue-light' : 'border-brand-gray-lightest'} ${tint}`}
     >
       <div
         {...rowAttrs}

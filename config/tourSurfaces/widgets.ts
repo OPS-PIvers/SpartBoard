@@ -832,6 +832,24 @@ export const SURFACES: TourSurfaceMap = {
     inner: {
       'writing-results.sort': 'writing-results.drill-students:writing',
       'writing-results.student-row': 'writing-results.drill-students:writing',
+      'writing-results.select-all': 'writing-results.drill-students:writing',
+      'writing-results.student-select':
+        'writing-results.drill-students:writing',
+      'writing-results.student-menu': 'writing-results.drill-students:writing',
+      'writing-results.student-menu-item':
+        'writing-results.drill-students:writing',
+      'writing-results.bulk-show': 'writing-results.drill-students:writing',
+      'writing-results.bulk-hide': 'writing-results.drill-students:writing',
+      'writing-results.bulk-follow-class':
+        'writing-results.drill-students:writing',
+      'writing-results.bulk-copy-names':
+        'writing-results.drill-students:writing',
+      'writing-results.bulk-print': 'writing-results.drill-students:writing',
+      'writing-results.bulk-clear': 'writing-results.drill-students:writing',
+      'writing-results.show-level': 'writing-results.drill-students:writing',
+      'writing-results.show-expiry': 'writing-results.drill-students:writing',
+      'writing-results.show-cancel': 'writing-results.drill-students:writing',
+      'writing-results.show-confirm': 'writing-results.drill-students:writing',
     },
   },
   'widgets.writing.grader': {

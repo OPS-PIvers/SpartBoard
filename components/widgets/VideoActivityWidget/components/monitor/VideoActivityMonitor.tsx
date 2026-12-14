@@ -1,15 +1,8 @@
 import { Button } from '@/components/common/Button';
+import { Spinner } from '@/components/common/Spinner';
 import React, { useCallback, useMemo, useState } from 'react';
 import { plainPromptText } from '@/utils/promptMath';
-import { PromptText } from '@/components/common/PromptText';
-import {
-  BarChart3,
-  ChevronRight,
-  Pause,
-  Play,
-  Settings,
-  Square,
-} from 'lucide-react';
+import { BarChart3, Pause, Play, Settings, Square } from 'lucide-react';
 import type { VideoActivityQuestion, VideoActivityResponse } from '@/types';
 import { useDialog } from '@/context/useDialog';
 import { useAuth } from '@/context/useAuth';
@@ -29,7 +22,6 @@ import { deriveRunState } from '@/utils/sessionLifecycle';
 import { buildDistribution } from '@/utils/answerDistribution';
 import { gradeVideoActivityAnswer } from '@/utils/videoActivityGrading';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
-import { AnswerDistributionBars } from '@/components/common/AnswerDistributionBars';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
@@ -43,10 +35,16 @@ import {
 import { PeriodAccessStrip } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
-import type {
-  MonitorFilterBy,
-  MonitorSortBy,
-} from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
+import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
+import {
+  ItemDetailView,
+  ItemResultsList,
+} from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
+import { MonitorFooterButton } from '@/components/widgets/QuizWidget/components/monitor/MonitorFooterButton';
+import {
+  monitorFooterButtonStyle,
+  monitorFooterIcon,
+} from '@/components/widgets/QuizWidget/components/monitor/monitorFooterStyles';
 import type { VideoActivityLiveMonitorProps } from '../VideoActivityLiveMonitor';
 import { VaRosterList } from './VaRosterList';
 import {
@@ -55,8 +53,6 @@ import {
   type VaMonitorStudent,
 } from './vaMonitorData';
 import { lastFirst } from '@/utils/studentName';
-import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
 
 const TYPE = 'video-activity';
 
@@ -64,18 +60,6 @@ type Screen =
   | { name: 'home' }
   | { name: 'questions' }
   | { name: 'question'; index: number };
-
-const footerButton =
-  'inline-flex items-center whitespace-nowrap font-sans font-semibold rounded-md transition-colors disabled:opacity-60';
-const footerButtonStyle = {
-  gap: 'min(6px, 1.5cqmin)',
-  padding: 'min(8px, 2cqmin) min(14px, 3cqmin)',
-  fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-};
-const footerIcon = {
-  width: 'min(14px, 4.5cqmin)',
-  height: 'min(14px, 4.5cqmin)',
-};
 
 const formatTimestamp = (seconds: number): string => {
   const s = Math.max(0, Math.floor(seconds));
@@ -110,9 +94,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
 
   const [screen, setScreen] = useState<Screen>({ name: 'home' });
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
-  const [showTabs, setShowTabs] = useState(false);
-  const [sortBy, setSortBy] = useState<MonitorSortBy>('first');
-  const [filterBy, setFilterBy] = useState<MonitorFilterBy>('all');
+  const [rosterPrefs, setRosterPrefs] = useState<MonitorRosterPrefs>({});
   const [ending, setEnding] = useState(false);
   const [toggling, setToggling] = useState(false);
 
@@ -423,12 +405,10 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                 bucket={openBucket}
                 students={byBucket[openBucket]}
                 session={session}
-                showTabs={showTabs}
-                onToggleTabs={() => setShowTabs((v) => !v)}
-                sortBy={sortBy}
-                onSortBy={setSortBy}
-                filterBy={filterBy}
-                onFilterBy={setFilterBy}
+                prefs={rosterPrefs}
+                onUpdatePrefs={(updates) =>
+                  setRosterPrefs((cur) => ({ ...cur, ...updates }))
+                }
                 onUnlock={
                   onUnlockStudent
                     ? (key, name) => void handleUnlock(key, name)
@@ -475,80 +455,24 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
         )}
 
         {screen.name === 'questions' && questions.length > 0 && (
-          <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
-            {questions.map((q, i) => {
-              const answered = filteredResponses.filter((r) =>
+          <ItemResultsList
+            items={questions.map((q, i) => ({
+              id: q.id,
+              label: `Q${i + 1} · ${formatTimestamp(q.timestamp)}`,
+              text: plainPromptText(q.text),
+              answered: filteredResponses.filter((r) =>
                 r.answers.some((a) => a.questionId === q.id)
-              ).length;
-              return (
-                <button
-                  type="button"
-                  key={q.id}
-                  onClick={() => setScreen({ name: 'question', index: i })}
-                  {...tourFieldAttr(
-                    'video-activity.monitor-question-result',
-                    TYPE,
-                    q.id
-                  )}
-                  className="flex items-center justify-between bg-white border border-brand-gray-lighter rounded-lg hover:border-brand-blue-light transition-colors text-left"
-                  style={{
-                    padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
-                    gap: 'min(8px, 2cqmin)',
-                  }}
-                >
-                  <div className="min-w-0">
-                    <SectionLabel
-                      as="p"
-                      size="inherit"
-                      weight="semibold"
-                      tracking="wider"
-                      tone="brand"
-                      space="none"
-                      className="tabular-nums"
-                      style={{
-                        fontSize:
-                          'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-                      }}
-                    >
-                      Q{i + 1} · {formatTimestamp(q.timestamp)}
-                    </SectionLabel>
-                    <p
-                      className="text-brand-gray-dark truncate"
-                      style={{
-                        fontSize:
-                          'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                      }}
-                    >
-                      {plainPromptText(q.text)}
-                    </p>
-                  </div>
-                  <div
-                    className="flex items-center shrink-0"
-                    style={{ gap: 'min(6px, 1.5cqmin)' }}
-                  >
-                    <span
-                      className="text-brand-gray-primary tabular-nums"
-                      style={{
-                        fontSize:
-                          'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                      }}
-                    >
-                      {answered} answered
-                    </span>
-                    <ChevronRight
-                      className="text-brand-gray-light"
-                      aria-hidden
-                      style={footerIcon}
-                    />
-                  </div>
-                </button>
-              );
-            })}
-          </div>
+              ).length,
+            }))}
+            onOpen={(index) => setScreen({ name: 'question', index })}
+            anchor={(id) =>
+              tourFieldAttr('video-activity.monitor-question-result', TYPE, id)
+            }
+          />
         )}
 
         {detailQuestion && screen.name === 'question' && (
-          <QuestionDetail
+          <VaQuestionView
             question={detailQuestion}
             index={screen.index}
             responses={filteredResponses}
@@ -573,63 +497,45 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
               textCase="sentence"
               size="sm"
               className="whitespace-nowrap"
-              style={footerButtonStyle}
+              style={monitorFooterButtonStyle}
             >
               {toggling ? (
-                <Spinner size="ml" style={footerIcon} />
+                <Spinner style={monitorFooterIcon} />
               ) : isStopped ? (
-                <Play style={footerIcon} />
+                <Play style={monitorFooterIcon} />
               ) : (
-                <Pause style={footerIcon} />
+                <Pause style={monitorFooterIcon} />
               )}
               {isStopped ? 'Resume' : 'Pause'}
             </Button>
           )}
-          <button
-            type="button"
+          <MonitorFooterButton
+            label="Close all"
+            icon={Square}
+            tone="danger"
             onClick={() => void handleEnd()}
-            disabled={ending || outward.locked}
+            busy={ending}
+            disabled={outward.locked}
             title={outward.lockedTitle}
-            {...tourAttr('video-activity.monitor-end')}
-            className={`${footerButton} bg-white border border-brand-gray-lighter hover:border-brand-red-light text-brand-red-primary`}
-            style={footerButtonStyle}
-          >
-            {ending ? (
-              <Spinner size="ml" style={footerIcon} />
-            ) : (
-              <Square style={footerIcon} />
-            )}
-            Close all
-          </button>
-          <button
-            type="button"
+            anchor={tourAttr('video-activity.monitor-end')}
+          />
+          <MonitorFooterButton
+            label="Question results"
+            icon={BarChart3}
             onClick={() => setScreen({ name: 'questions' })}
-            {...tourTypeAttr('video-activity.monitor-question-results', TYPE)}
-            className={`${footerButton} ml-auto bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light`}
-            style={footerButtonStyle}
-          >
-            <BarChart3
-              className="text-brand-blue-primary"
-              style={footerIcon}
-              aria-hidden
-            />
-            Question results
-          </button>
+            anchor={tourTypeAttr(
+              'video-activity.monitor-question-results',
+              TYPE
+            )}
+            className="ml-auto"
+          />
           {onEditSettings && (
-            <button
-              type="button"
+            <MonitorFooterButton
+              label="Settings"
+              icon={Settings}
               onClick={onEditSettings}
-              {...tourTypeAttr('video-activity.monitor-settings', TYPE)}
-              className={`${footerButton} bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light`}
-              style={footerButtonStyle}
-            >
-              <Settings
-                className="text-brand-blue-primary"
-                style={footerIcon}
-                aria-hidden
-              />
-              Settings
-            </button>
+              anchor={tourTypeAttr('video-activity.monitor-settings', TYPE)}
+            />
           )}
         </div>
       )}
@@ -638,7 +544,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
 };
 
 /** One question's answer spread, with the correct answers marked as the old monitor's ticks were. */
-const QuestionDetail: React.FC<{
+const VaQuestionView: React.FC<{
   question: VideoActivityQuestion;
   index: number;
   responses: VideoActivityResponse[];
@@ -658,62 +564,28 @@ const QuestionDetail: React.FC<{
           gradeVideoActivityAnswer
         );
   return (
-    <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
-      <div>
-        <SectionLabel
-          as="p"
-          size="inherit"
-          weight="semibold"
-          tracking="wider"
-          tone="brand"
-          space="none"
-          className="tabular-nums"
-          style={{
-            fontSize: 'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          Question {index + 1} · {formatTimestamp(question.timestamp)} ·{' '}
-          {totalAnswered} answered
-        </SectionLabel>
-        <p
-          className="font-semibold text-brand-blue-dark whitespace-pre-line wrap-break-word"
-          style={{
-            fontSize: 'calc(min(15px, 5.5cqmin) * var(--widget-text-scale, 1))',
-            lineHeight: 1.3,
-          }}
-        >
-          <PromptText text={question.text} />
-        </p>
-      </div>
-      {question.type === 'SA' ? (
-        // Short answers are marked in Results, not charted here.
-        <p
-          className="text-brand-gray-primary"
-          style={{
-            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {totalAnswered === 0
-            ? 'No answers yet.'
-            : 'Mark these answers in Results.'}
-        </p>
-      ) : rows.length > 0 ? (
-        <AnswerDistributionBars
-          rows={rows}
-          total={totalAnswered}
-          showCorrect
-          correctLabel="Correct"
-        />
-      ) : (
-        <p
-          className="text-brand-gray-primary"
-          style={{
-            fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          No answers yet.
-        </p>
-      )}
-    </div>
+    <ItemDetailView
+      heading={`Question ${index + 1} · ${formatTimestamp(question.timestamp)}`}
+      text={question.text}
+      totalAnswered={totalAnswered}
+      rows={rows}
+      live={false}
+      correctLabel="Correct"
+      noDistribution={
+        // Short answers are graded in Results, not charted here.
+        type === 'SA' ? (
+          <p
+            className="text-brand-gray-primary"
+            style={{
+              fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
+            }}
+          >
+            {totalAnswered === 0
+              ? 'No answers yet.'
+              : 'Mark these answers in Results.'}
+          </p>
+        ) : undefined
+      }
+    />
   );
 };

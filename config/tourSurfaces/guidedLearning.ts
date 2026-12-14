@@ -72,6 +72,9 @@ export const SURFACES: TourSurfaceMap = {
       `${GLC}GuidedLearningResults.tsx`,
       `${GLC}results/`,
     ],
+    inner: {
+      'gl-results.question-result': 'gl-results.question-results',
+    },
   },
   'guidedLearning.assign': {
     label: 'Guided Learning assign stepper (Assign on a set card)',

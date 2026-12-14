@@ -14307,6 +14307,33 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'mini-app.question-results': {
+    label: 'Question results button in the Mini App submissions list',
+    perWidgetType: true,
+    panel: true,
+  },
+  'mini-app.question-result': {
+    label: 'Question row in the Mini App Question results',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-drill': {
+    label: 'Questions or Students row on the Mini App results page',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-sort': {
+    label: 'Sort students choice on the Mini App results Students screen',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'mini-app.results-score-display': {
+    label: 'Percent or points choice on the Mini App results Students screen',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
   'mini-app.save-as-widget-close': {
     label: 'Close button in the Mini App Save as Widget dialog',
     perWidgetType: true,
@@ -14490,6 +14517,9 @@ export const TOUR_ANCHORS = {
     label: 'Use current time button for a video activity question',
     persists: true,
     sandboxed: true,
+  },
+  'video-activity.live-back': {
+    label: 'Back button in the live video activity header',
   },
   'video-activity.live-start': {
     label: 'Start button in the live video activity waiting room',
@@ -15213,6 +15243,12 @@ export const TOUR_ANCHORS = {
   },
   'gl-results.question-results': {
     label: 'Question results button in results',
+  },
+  'gl-results.question-result': {
+    label: 'Question row in Guided Learning Question results',
+    perField: true,
+    rows: true,
+    rowList: 'gl-results-question-result',
   },
   'gl-capture.upload': {
     label: 'Upload file button in the capture dialog',
@@ -20092,18 +20128,10 @@ export const TOUR_ANCHORS = {
   },
   'video-activity.results-mark-toggle': {
     label:
-      'Mark button on a short-answer question in the Video Activity results',
+      'Grade button on a short-answer question in the Video Activity results',
     perField: true,
     panel: true,
     rows: true,
-    rowList: 'video-activity-results-questions',
-  },
-  'video-activity.results-mark-points': {
-    label:
-      "Points box for a student's short answer in the Video Activity results",
-    perField: true,
-    panel: true,
-    persists: true,
     rowList: 'video-activity-results-questions',
   },
   'quiz-editor.folder': {
@@ -20418,6 +20446,64 @@ export const TOUR_ANCHORS = {
     label: 'Student row in Writing results',
     perField: true,
     rows: true,
+  },
+  'writing-results.select-all': {
+    label: 'Select all checkbox on the Writing results Students list',
+    perWidgetType: true,
+  },
+  'writing-results.student-select': {
+    label: 'Select checkbox for one student in Writing results',
+    perField: true,
+    rows: true,
+  },
+  'writing-results.student-menu': {
+    label: 'Results options menu button for a student in Writing results',
+    perField: true,
+    rows: true,
+  },
+  'writing-results.student-menu-item': {
+    label: 'Item in a results options menu in Writing results, by item',
+    perField: true,
+  },
+  'writing-results.bulk-show': {
+    label: 'Show results in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-hide': {
+    label: 'Hide results in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-follow-class': {
+    label: 'Follow class in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-copy-names': {
+    label: 'Copy names in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-print': {
+    label: 'Print selected in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.bulk-clear': {
+    label: 'Clear selection in the Writing results selection bar',
+    perWidgetType: true,
+  },
+  'writing-results.show-level': {
+    label: 'What they see option in the Writing Show results dialog, by level',
+    perField: true,
+  },
+  'writing-results.show-expiry': {
+    label: 'Stop showing option in the Writing Show results dialog, by option',
+    perField: true,
+  },
+  'writing-results.show-cancel': {
+    label: 'Cancel in the Writing Show results dialog',
+    perWidgetType: true,
+  },
+  'writing-results.show-confirm': {
+    label: 'Show results button in the Writing Show results dialog',
+    perWidgetType: true,
   },
   'writing-grading.return': {
     label: 'Return button in the Writing grader',
