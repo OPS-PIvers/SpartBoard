@@ -33,6 +33,8 @@ const NORMING = 'plc_norming_sources';
 const POINTERS_ROOT = 'student_assignments';
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const POOL = 8;
+// Outlasts the function's 540s timeout, so a killed merge frees its assignments.
+const MERGE_LOCK_MS = 600_000;
 
 /** Why a set of assignments can't be merged; the client words each one. */
 export type MergeBlock =
@@ -89,8 +91,6 @@ export type MergePreview =
 export interface MergeApplied {
   targetId: string;
   merged: number;
-  /** Merged-away assignments that still have Schoology columns; the client removes them. */
-  schoologySources: string[];
 }
 
 export interface MergeCaller {
@@ -334,34 +334,74 @@ export function pickTarget(all: readonly Loaded[]): Loaded {
   )[0];
 }
 
-/** Response keys with work in more than one assignment. */
-function workByKey(all: readonly Loaded[]): Map<string, Loaded[]> {
-  const out = new Map<string, Loaded[]>();
+interface Row {
+  a: Loaded;
+  key: string;
+  work: boolean;
+}
+
+/** One student's rows across every assignment. */
+interface Student {
+  rows: Row[];
+  /** The assignments holding work by this student, in selection order. */
+  withWork: Loaded[];
+}
+
+const PIN_KEY_RE = /^pin-[a-z0-9_]+-([a-z0-9_]+)$/;
+
+/** Rows are one student when they share a response key, or the same PIN from the same sign-in under another class name. */
+export function groupStudents(all: readonly Loaded[]): Student[] {
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    const p = parent.get(x);
+    if (p === undefined || p === x) return x;
+    const root = find(p);
+    parent.set(x, root);
+    return root;
+  };
+  const rows: Row[] = [];
   for (const a of all)
-    for (const [key, r] of a.responses)
-      if (hasWork(r)) out.set(key, [...(out.get(key) ?? []), a]);
-  return out;
+    for (const [key, r] of a.responses) {
+      rows.push({ a, key, work: hasWork(r) });
+      const pin = PIN_KEY_RE.exec(key)?.[1];
+      const uid = str(r.studentUid);
+      if (!pin || !uid) continue;
+      const k = find(`k:${key}`);
+      const p = find(`p:${uid}|${pin}`);
+      if (k !== p) parent.set(p, k);
+    }
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    const g = find(`k:${row.key}`);
+    groups.set(g, [...(groups.get(g) ?? []), row]);
+  }
+  return [...groups.values()].map((list) => ({
+    rows: list,
+    withWork: [...new Set(list.filter((r) => r.work).map((r) => r.a))],
+  }));
 }
 
 async function buildConflicts(
   deps: MergeDeps,
   all: readonly Loaded[]
 ): Promise<MergeConflict[]> {
-  const many = [...workByKey(all)].filter(([, list]) => list.length > 1);
+  const many = groupStudents(all).filter((s) => s.withWork.length > 1);
   if (many.length === 0) return [];
   const ctxs = new Map(
     await Promise.all(
-      [...new Set(many.flatMap(([, l]) => l))].map(
+      [...new Set(many.flatMap((s) => s.withWork))].map(
         async (a) =>
           [a.id, await loadSessionContext(deps.db, 'quiz', a.id)] as const
       )
     )
   );
-  return many.map(([key, list]) => {
+  return many.map(({ rows, withWork }) => {
     const results: Record<string, MergeCell> = {};
-    let suggested = list[0].id;
+    let suggested = withWork[0].id;
     let latest = -1;
-    for (const a of list) {
+    const workRows = rows.filter((row) => row.work);
+    for (const a of withWork) {
+      const key = workRows.find((row) => row.a === a)?.key ?? '';
       const r = a.responses.get(key) ?? {};
       const studentUid = str(r.studentUid) || key;
       const row = ctxs.get(a.id)?.score(studentUid, r, key) ?? null;
@@ -377,10 +417,11 @@ async function buildConflicts(
         suggested = a.id;
       }
     }
-    const any = list[0].responses.get(key) ?? {};
+    const first = workRows[0];
+    const any = first.a.responses.get(first.key) ?? {};
     return {
-      responseKey: key,
-      studentUid: str(any.studentUid) || key,
+      responseKey: first.key,
+      studentUid: str(any.studentUid) || first.key,
       results,
       suggested,
     };
@@ -403,18 +444,26 @@ function parseIds(raw: Doc): string[] {
   return ids as string[];
 }
 
-async function loadAll(
+/** Checks the caller and the ids. */
+async function authorize(
   deps: MergeDeps,
   caller: MergeCaller | null,
   raw: Doc
-): Promise<Loaded[] | { ok: false; block: MergeBlock }> {
+): Promise<{ uid: string; ids: string[] }> {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.anonymous || caller.studentRole)
     throw new HttpsError('permission-denied', 'Teachers only.');
   if (!(await deps.allowed(caller)))
     throw new HttpsError('permission-denied', 'Merging is not turned on.');
-  const ids = parseIds(raw);
-  const all = await Promise.all(ids.map((id) => load(deps, caller.uid, id)));
+  return { uid: caller.uid, ids: parseIds(raw) };
+}
+
+async function loadIds(
+  deps: MergeDeps,
+  uid: string,
+  ids: readonly string[]
+): Promise<Loaded[] | { ok: false; block: MergeBlock }> {
+  const all = await Promise.all(ids.map((id) => load(deps, uid, id)));
   if (all.some((a) => a === null)) return { ok: false, block: 'not-found' };
   return all as Loaded[];
 }
@@ -424,7 +473,8 @@ export async function previewMerge(
   caller: MergeCaller | null,
   raw: Doc
 ): Promise<MergePreview> {
-  const all = await loadAll(deps, caller, raw);
+  const { uid, ids } = await authorize(deps, caller, raw);
+  const all = await loadIds(deps, uid, ids);
   if (!Array.isArray(all)) return all;
   const blocked = blockFor(all, deps.now());
   if (blocked) return { ok: false, ...blocked };
@@ -811,12 +861,97 @@ async function removeSource(deps: MergeDeps, source: Loaded): Promise<void> {
   await deps.deleteTree(source.sessionRef);
 }
 
+const assignmentsOf = (deps: MergeDeps, uid: string) =>
+  deps.db.collection('users').doc(uid).collection('quiz_assignments');
+
+/** Marks every picked assignment as merging, so a second merge can't run alongside; returns the release. */
+async function takeLock(
+  deps: MergeDeps,
+  uid: string,
+  ids: readonly string[]
+): Promise<() => Promise<void>> {
+  const refs = ids.map((id) => assignmentsOf(deps, uid).doc(id));
+  const now = deps.now();
+  await deps.db.runTransaction(async (tx) => {
+    const snaps = await tx.getAll(...refs);
+    if (snaps.some((s) => !s.exists))
+      throw new HttpsError('failed-precondition', 'not-found');
+    if (snaps.some((s) => num(s.data()?.mergeLock) > now))
+      throw new HttpsError('aborted', 'These assignments are merging now.');
+    for (const ref of refs) tx.update(ref, { mergeLock: now + MERGE_LOCK_MS });
+  });
+  return async () => {
+    // A merged-away assignment is gone, so its update fails and is skipped.
+    await Promise.all(
+      refs.map((ref) =>
+        ref
+          .update({ mergeLock: admin.firestore.FieldValue.delete() })
+          .catch(() => undefined)
+      )
+    );
+  };
+}
+
+/** Finishes removing a merged-away assignment whose session outlived it. */
+async function sweepOrphans(
+  deps: MergeDeps,
+  uid: string,
+  ids: readonly string[]
+): Promise<void> {
+  const { db } = deps;
+  for (const id of ids) {
+    if ((await assignmentsOf(deps, uid).doc(id).get()).exists) continue;
+    const sessionRef = db.collection(SESSIONS).doc(id);
+    const session = (await sessionRef.get()).data();
+    if (!session || session.teacherUid !== uid) continue;
+    const code = str(session.code);
+    if (code)
+      await db
+        .collection('quiz_join_codes')
+        .doc(code)
+        .collection('sessions')
+        .doc(id)
+        .delete();
+    await deps.deleteTree(sessionRef);
+  }
+}
+
+/** Removes a kept-assignment row whose student's result comes from another assignment under another key. */
+async function dropResponse(
+  deps: MergeDeps,
+  target: Loaded,
+  key: string
+): Promise<void> {
+  await deps.deleteTree(target.sessionRef.collection('responses').doc(key));
+  await target.sessionRef.collection('attemptScores').doc(key).delete();
+}
+
 export async function applyMerge(
   deps: MergeDeps,
   caller: MergeCaller | null,
   raw: Doc
 ): Promise<MergeApplied> {
-  const all = await loadAll(deps, caller, raw);
+  const { uid, ids } = await authorize(deps, caller, raw);
+  const release = await takeLock(deps, uid, ids);
+  try {
+    return await runMerge(deps, uid, ids, raw);
+  } catch (err) {
+    await sweepOrphans(deps, uid, ids).catch((e: unknown) =>
+      logger.warn('mergeQuizAssignments: sweep failed', { error: String(e) })
+    );
+    throw err;
+  } finally {
+    await release();
+  }
+}
+
+async function runMerge(
+  deps: MergeDeps,
+  uid: string,
+  ids: readonly string[],
+  raw: Doc
+): Promise<MergeApplied> {
+  const all = await loadIds(deps, uid, ids);
   if (!Array.isArray(all))
     throw new HttpsError('failed-precondition', all.block);
   const blocked = blockFor(all, deps.now());
@@ -827,23 +962,44 @@ export async function applyMerge(
   const sources = all.filter((a) => a !== target);
   const keep = rec(raw.keep);
   const byId = new Map(all.map((a) => [a.id, a]));
+  // An earlier merge into this one that stopped part way may have left sessions behind.
+  await sweepOrphans(
+    deps,
+    uid,
+    strs(
+      (Array.isArray(target.assignment.mergedFrom)
+        ? (target.assignment.mergedFrom as unknown[])
+        : []
+      ).map((m) => rec(m).id)
+    ).filter((id) => !byId.has(id))
+  );
 
-  // Which assignment each student's result comes from.
+  // Which assignment each student's result comes from, by response key.
   const from = new Map<string, Loaded>();
-  for (const [key, list] of workByKey(all)) {
-    if (list.length === 1) {
-      from.set(key, list[0]);
-      continue;
-    }
-    const pick = byId.get(str(keep[key]));
-    if (!pick || !list.includes(pick))
-      throw new HttpsError('aborted', 'Select a result for every student.');
-    from.set(key, pick);
+  const drop: string[] = [];
+  for (const s of groupStudents(all)) {
+    let pick: Loaded;
+    if (s.withWork.length > 1) {
+      const chosen = s.rows
+        .map((r) => byId.get(str(keep[r.key])))
+        .find((a) => a !== undefined);
+      if (!chosen || !s.withWork.includes(chosen))
+        throw new HttpsError('aborted', 'Select a result for every student.');
+      pick = chosen;
+    } else if (s.withWork.length === 1) pick = s.withWork[0];
+    // Students with no work anywhere keep a row, from the target when it has one.
+    else
+      pick = s.rows.some((r) => r.a === target)
+        ? target
+        : s.rows[s.rows.length - 1].a;
+    const keys = s.rows
+      .filter((r) => r.a === pick && (r.work || s.withWork.length === 0))
+      .map((r) => r.key);
+    for (const key of keys) from.set(key, pick);
+    if (pick !== target)
+      for (const r of s.rows)
+        if (r.a === target && !keys.includes(r.key)) drop.push(r.key);
   }
-  // Students with no work anywhere keep a row, from the target when it has one.
-  for (const a of [...sources].reverse())
-    for (const key of a.responses.keys())
-      if (!from.has(key) && !target.responses.has(key)) from.set(key, a);
 
   const keptFromSource = new Set<string>();
   const keepTargetFor = new Set<string>();
@@ -881,6 +1037,7 @@ export async function applyMerge(
     { merge: true }
   );
 
+  await inPool(drop, POOL, (key) => dropResponse(deps, target, key));
   await inPool(
     [...from].filter(([, a]) => a !== target),
     POOL,
@@ -894,11 +1051,7 @@ export async function applyMerge(
     sources: sources.map((s) => s.id),
     moved: [...from.values()].filter((a) => a !== target).length,
   });
-  return {
-    targetId: target.id,
-    merged: sources.length,
-    schoologySources: sources.filter((s) => s.schoology).map((s) => s.id),
-  };
+  return { targetId: target.id, merged: sources.length };
 }
 
 function callerOf(request: {

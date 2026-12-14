@@ -57,14 +57,13 @@ export type MergePreview =
 export interface MergeApplied {
   targetId: string;
   merged: number;
-  schoologySources: string[];
 }
 
+// A merge can run as long as the function's 540s limit, well past the SDK's 70s default.
 const call = <Req, Res>(data: Req) =>
-  httpsCallable<Req, Res>(
-    functions,
-    'mergeQuizAssignmentsV1'
-  )(data).then((r) => r.data);
+  httpsCallable<Req, Res>(functions, 'mergeQuizAssignmentsV1', {
+    timeout: 540_000,
+  })(data).then((r) => r.data);
 
 /** Checks whether these assignments can merge and lists students with results in more than one. */
 export const previewQuizMerge = (assignmentIds: string[]) =>

@@ -341,7 +341,7 @@ describe('applyMerge', () => {
       targetId: 'a1',
       keep: { u2: 'a2' },
     });
-    expect(out).toEqual({ targetId: 'a1', merged: 1, schoologySources: [] });
+    expect(out).toEqual({ targetId: 'a1', merged: 1 });
     const get = (p: string) => stub.get(p);
 
     // u2 takes the a2 result; u3 moves over with its media, attempts, seat, ledger, mark and pointer.
@@ -549,5 +549,109 @@ describe('applyMerge', () => {
       originalResponseKey: 'u3',
       sessionId: 'a1',
     });
+  });
+
+  it('refuses a second merge while one is running, and frees the lock after', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a2'].mergeLock = T + 60_000;
+    const busy = setup(data);
+    await expect(
+      applyMerge(busy.deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ code: 'aborted' });
+    expect(busy.stub.has('quiz_sessions/a2')).toBe(true);
+
+    const { stub, deps } = setup();
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(typeof stub.get('users/t1/quiz_assignments/a1')?.mergeLock).not.toBe(
+      'number'
+    );
+  });
+
+  it('frees the lock when a merge stops', async () => {
+    const { stub, deps } = setup();
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: {},
+      })
+    ).rejects.toMatchObject({ code: 'aborted' });
+    for (const id of ['a1', 'a2'])
+      expect(
+        typeof stub.get(`users/t1/quiz_assignments/${id}`)?.mergeLock
+      ).not.toBe('number');
+  });
+
+  it('matches a PIN student across class names and keeps one row', async () => {
+    const data = seed();
+    data['quiz_sessions/a1/responses/pin-p1-42'] = {
+      ...done('anon7', ['A', 'B'], T + 100),
+      pin: '42',
+    };
+    data['quiz_sessions/a2/responses/pin-period_1-42'] = {
+      ...done('anon7', ['B', 'A'], T + 700),
+      pin: '42',
+    };
+    data['quiz_attempt_ledger/a2__anon7'] = {
+      completedAttempts: 1,
+      lastSessionId: 'a2',
+    };
+    // Another student on the same device with another PIN stays separate.
+    data['quiz_sessions/a2/responses/pin-period_1-43'] = {
+      ...done('anon7', ['A', 'B'], T + 800),
+      pin: '43',
+    };
+    const env = setup(data);
+    const p = await previewMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    if (!p.ok) throw new Error('blocked');
+    const pinRow = p.conflicts.find((c) => c.studentUid === 'anon7');
+    expect(pinRow?.responseKey).toBe('pin-p1-42');
+    expect(Object.keys(pinRow?.results ?? {}).sort()).toEqual(['a1', 'a2']);
+    expect(pinRow?.suggested).toBe('a2');
+
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1', 'pin-p1-42': 'a2' },
+    });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(false);
+    expect(
+      env.stub.get('quiz_sessions/a1/responses/pin-period_1-42')?.submittedAt
+    ).toBe(T + 700);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-43')).toBe(
+      true
+    );
+  });
+
+  it('finishes removing a source whose session outlived an earlier stopped merge', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a1'].mergedFrom = [
+      { id: 'old', createdAt: T, mergedAt: T },
+    ];
+    data['quiz_sessions/old'] = { teacherUid: 't1', code: 'CODEold' };
+    data['quiz_sessions/old/responses/u1'] = done('u1', ['A', 'A'], T);
+    data['quiz_join_codes/CODEold/sessions/old'] = { sessionId: 'old' };
+    const { stub, deps } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    for (const path of [
+      'quiz_sessions/old',
+      'quiz_sessions/old/responses/u1',
+      'quiz_join_codes/CODEold/sessions/old',
+    ])
+      expect(stub.has(path)).toBe(false);
   });
 });
