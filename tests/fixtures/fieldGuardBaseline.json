@@ -211,7 +211,6 @@
     "components/widgets/Stations/components/StationEditor.tsx": 1,
     "components/widgets/TextWidget/FormattingToolbar.tsx": 1,
     "components/widgets/VideoActivityWidget/components/Creator.tsx": 4,
-    "components/widgets/VideoActivityWidget/components/results/VaShortAnswerMarking.tsx": 1,
     "components/widgets/VideoActivityWidget/components/VideoActivityClipFields.tsx": 1,
     "components/widgets/VideoActivityWidget/components/VideoActivityQuizLayout.tsx": 2
   },

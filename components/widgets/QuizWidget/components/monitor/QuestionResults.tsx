@@ -144,6 +144,8 @@ export const ItemDetailView: React.FC<{
   /** Replaces the bars, e.g. for written responses. */
   noDistribution?: React.ReactNode;
   renderLabel?: (label: string) => React.ReactNode;
+  /** Words beside each correct answer's bar, e.g. "Correct". */
+  correctLabel?: string;
 }> = ({
   heading,
   text,
@@ -152,6 +154,7 @@ export const ItemDetailView: React.FC<{
   live,
   noDistribution,
   renderLabel,
+  correctLabel,
 }) => (
   <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
     <div>
@@ -187,6 +190,7 @@ export const ItemDetailView: React.FC<{
           total={totalAnswered}
           showCorrect={!live}
           renderLabel={renderLabel}
+          correctLabel={correctLabel}
         />
       ) : (
         <p
