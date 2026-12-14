@@ -12,6 +12,7 @@ import type {
   FlashcardSession,
   SpeakLanguage,
 } from '@/types';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -634,6 +635,20 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                   openStudyRows.map(renderStudyRow)
                 )}
               </div>
+            )}
+            {!openBucket && (
+              <StudentNamesList
+                rows={(['notStarted', 'inProgress', 'done'] as const).flatMap(
+                  (bucket) =>
+                    byBucket[bucket].map((row) => ({
+                      key: row.studentUid,
+                      name: nameFor(row.studentUid),
+                      sortName: sortNameFor?.(row.studentUid),
+                      bucket,
+                    }))
+                )}
+                labels={isCheck ? undefined : STUDY_BUCKET_LABELS}
+              />
             )}
           </div>
         )}

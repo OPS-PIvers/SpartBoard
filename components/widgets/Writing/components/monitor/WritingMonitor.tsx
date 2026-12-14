@@ -33,6 +33,7 @@ import { updateWritingSession } from '@/hooks/useWritingAssignmentSessions';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -497,6 +498,9 @@ export const WritingMonitorView: React.FC<{
                   : undefined
               }
             />
+          )}
+          {!openBucket && (
+            <StudentNamesList rows={rows} labels={BUCKET_LABELS} />
           )}
         </div>
       </div>
