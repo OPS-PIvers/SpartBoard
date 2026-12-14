@@ -1,5 +1,7 @@
 ### Rejected; don't re-propose without answering these
 
+- **AI writing check with Pangram** (was AB-371, PT-311..313, dropped 2026-12-14): Paul decided not to pursue a Pangram integration. ADR 0012 is withdrawn; the plan is in git history.
+- **A modified version with its own choices and answer key** (quiz modifications part 3c, was PT-235, parked 2026-12-14): Paul, "not right now". Modified versions keep the original key. The 3c design is in /mnt/project-files/assign-modifications/PART3-PLAN.md.
 - **Unit Overview widget** (was AB-43, rejected 2026-11-28): a separate unit library duplicates Course & Agenda, which already holds per-course structure. Unit fields on a projected sheet are a possible later slice of `docs/plans/COURSE_AND_AGENDA.md`.
 
 From the 2026-10-01 cost audit, adversarially reviewed:

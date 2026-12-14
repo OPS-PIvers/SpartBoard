@@ -36,9 +36,10 @@ import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
 import { useVideoActivityLiveControls } from '@/hooks/useVideoActivityLiveControls';
 import { VideoPlayer } from '@/components/videoActivity/VideoPlayer';
+import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
+import { MonitorFooterButton } from '@/components/widgets/QuizWidget/components/monitor/MonitorFooterButton';
+import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import {
-  SessionViewHeader,
-  ActionButton,
   SessionBadge,
   type SessionTone,
 } from '@/components/common/sessionViews';
@@ -329,26 +330,36 @@ export const VideoActivityLivePlayer: React.FC<
   };
 
   const endButton = (
-    <ActionButton
+    <Button
+      type="button"
       variant="danger"
-      label="End"
-      anchor={tourAttr('video-activity.live-end')}
-      icon={Square}
+      size="xs"
+      textCase="sentence"
+      {...tourAttr('video-activity.live-end')}
       onClick={() => void handleEnd()}
       disabled={ending || outward.locked}
-      disabledReason={outward.lockedTitle}
-      loading={ending}
-    />
+      title={outward.lockedTitle}
+      isLoading={ending}
+      icon={
+        <Square
+          aria-hidden
+          style={{ width: 'min(12px, 4cqmin)', height: 'min(12px, 4cqmin)' }}
+        />
+      }
+    >
+      End
+    </Button>
   );
 
   if (pacing.phase === 'ended') {
     return (
       <div className="flex flex-col h-full font-sans bg-slate-50">
-        <SessionViewHeader
+        <MonitorHeader
           onBack={onBack}
           status="ended"
           title={className}
-          subtitle={session.activityTitle}
+          accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+          backAnchor={tourAttr('video-activity.live-back')}
         />
         <ScaledEmptyState icon={CheckCircle2} title="Session ended" />
       </div>
@@ -360,10 +371,13 @@ export const VideoActivityLivePlayer: React.FC<
     const showJoin = joinCodeAllowed;
     return (
       <div className="flex flex-col h-full font-sans bg-slate-50">
-        <SessionViewHeader
+        <MonitorHeader
           onBack={onBack}
+          status="paused"
+          label="Not started"
           title={className}
-          subtitle={session.activityTitle}
+          accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+          backAnchor={tourAttr('video-activity.live-back')}
           actions={endButton}
         />
         <div
@@ -508,11 +522,12 @@ export const VideoActivityLivePlayer: React.FC<
 
   return (
     <div className="flex flex-col h-full font-sans bg-slate-50">
-      <SessionViewHeader
+      <MonitorHeader
         onBack={onBack}
         status="live"
         title={className}
-        subtitle={session.activityTitle}
+        accent={LIBRARY_HEADER_ACCENTS['video-activity']}
+        backAnchor={tourAttr('video-activity.live-back')}
         actions={endButton}
       />
       <div
@@ -572,12 +587,11 @@ export const VideoActivityLivePlayer: React.FC<
                     )}
                   </div>
                   <div className="flex-1" />
-                  <ActionButton
-                    variant="secondary"
+                  <MonitorFooterButton
                     label={resultsShown ? 'Hide results' : 'Show results'}
                     anchor={tourAttr('video-activity.live-show-results')}
                     icon={BarChart3}
-                    active={resultsShown}
+                    pressed={resultsShown}
                     onClick={() =>
                       void controls
                         .showResults(!resultsShown)
@@ -586,8 +600,7 @@ export const VideoActivityLivePlayer: React.FC<
                   />
                   {/* A short answer has no answer to reveal. */}
                   {!revealed && openQuestion?.type !== 'SA' && (
-                    <ActionButton
-                      variant="secondary"
+                    <MonitorFooterButton
                       label="Reveal answer"
                       anchor={tourAttr('video-activity.live-reveal-answer')}
                       icon={Eye}
@@ -598,8 +611,8 @@ export const VideoActivityLivePlayer: React.FC<
                       }
                     />
                   )}
-                  <ActionButton
-                    variant="primary"
+                  <MonitorFooterButton
+                    tone="primary"
                     label="Resume"
                     anchor={tourAttr('video-activity.live-resume')}
                     icon={Play}

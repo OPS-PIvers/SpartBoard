@@ -165,4 +165,42 @@ describe('GuidedLearningResults monitor', () => {
     expect(screen.getAllByText('Not started').length).toBeGreaterThan(0);
     expect(screen.queryByText('Ended')).toBeNull();
   });
+
+  it('counts Question results for the picked class only', async () => {
+    const quizSet = {
+      ...SET,
+      steps: [
+        {
+          id: 'q1',
+          xPct: 0,
+          yPct: 0,
+          imageIndex: 0,
+          interactionType: 'question',
+          question: {
+            type: 'multiple-choice',
+            text: 'What turns water into vapor?',
+            choices: ['Heat', 'Wind'],
+            correctAnswer: 'Heat',
+          },
+        },
+      ],
+    } as unknown as GuidedLearningSet;
+    const answered = (uid: string): ResponseFixture => ({
+      ...response(uid, true),
+      answers: [{ stepId: 'q1', answer: 'Wind', isCorrect: null }],
+    });
+    mockResponses = [answered('u1'), answered('u3')];
+    render(
+      <GuidedLearningResults set={quizSet} sessionId="s1" onClose={vi.fn()} />
+    );
+    await waitFor(() => expect(bucket('Done')).toBe('1Done'));
+    fireEvent.click(screen.getByRole('button', { name: /Question results/ }));
+    expect(screen.getByText('0% · 0 of 1 correct')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Back/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Question results/ }));
+    expect(screen.getByText('0% · 0 of 2 correct')).toBeTruthy();
+  });
 });

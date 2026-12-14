@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { useContext, useState, useSyncExternalStore } from 'react';
 import type { GlobalFeature, WidgetType } from '@/types';
 import { FEATURE_DEFAULTS } from '@/config/featureDefaults';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -213,36 +207,3 @@ export const useWidgetNotesList = () => {
 };
 
 export type WidgetNotesList = ReturnType<typeof useWidgetNotesList>;
-
-/** This widget type's current what's-new note, and a dismiss that hides all its live notes on every board. */
-export const useWidgetWhatsNew = (widgetType: WidgetType) => {
-  const { widgetNotes } = useChangelog();
-  const canAccessFeature = useContext(AuthContext)?.canAccessFeature;
-  const [now] = useState(() => Date.now());
-  const [firstSeen] = useState(readFirstSeen);
-  const dismissedRaw = useSyncExternalStore(
-    subscribe,
-    readDismissed,
-    () => '[]'
-  );
-  const live = liveWidgetNotes(widgetNotes, widgetType, {
-    dismissed: parseDismissed(dismissedRaw),
-    firstSeen,
-    now,
-    canUseFeature: (feature) =>
-      !isKnownFeature(feature) || canAccessFeature?.(feature) === true,
-  });
-  const top = live[0];
-  const note: WidgetWhatsNewNote | null = top
-    ? { id: top.id, text: top.text, tourSetId: top.tourSetId }
-    : null;
-  const noteId = note?.id;
-  const liveIds = live.map((n) => n.id).join('\n');
-  useEffect(() => {
-    if (noteId) markFirstSeen(noteId, now);
-  }, [noteId, now]);
-  const dismiss = useCallback(() => {
-    if (liveIds) dismissWidgetWhatsNew(liveIds.split('\n'));
-  }, [liveIds]);
-  return { note, dismiss };
-};

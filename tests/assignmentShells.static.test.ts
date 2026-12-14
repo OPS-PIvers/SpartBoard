@@ -81,10 +81,6 @@ const NO_ITEMS = new Set(['writing', 'activity-wall']);
 
 // Shared pieces a widget doesn't use yet. Only shrinks: delete the entry in the PR that adopts the piece.
 const NOT_YET_ADOPTED: Record<string, Piece[]> = {
-  // AB-257
-  'video-activity': ['FreeResponseGrader', 'QuestionResults', 'ResultsHome'],
-  // AB-258
-  'guided-learning': ['QuestionResults', 'ResultsHome', 'Roster'],
   // AB-259
   'mini-app': [
     'QuestionResults',
@@ -95,10 +91,7 @@ const NOT_YET_ADOPTED: Record<string, Piece[]> = {
 };
 
 // Grader files that don't render FreeResponseGrader today. Only shrinks.
-const OWN_GRADER_FILES: string[] = [
-  // AB-257
-  'components/widgets/VideoActivityWidget/components/results/VaShortAnswerMarking.tsx',
-];
+const OWN_GRADER_FILES: string[] = [];
 
 // Local components that copy a shared piece, and the piece to use instead.
 // wrapper/via: a thin wrapper named like the shell is fine when the file renders that shell itself.
@@ -152,28 +145,11 @@ const LEGACY_NAMES =
 
 // Copies that exist today, per file. Only shrinks: delete the entry in the PR that moves the file onto the shared piece.
 const KNOWN_COPIES: Record<string, string[]> = {
-  // AB-258
-  'components/widgets/GuidedLearning/components/results/StudentProgressLine.tsx':
-    ['StudentProgressLine'],
   // AB-259
   'components/widgets/MiniApp/components/MiniAppResultsView.tsx': ['DrillRow'],
   'components/widgets/MiniApp/components/SubmissionsModal.tsx': [
     'PeriodAccessControls',
   ],
-  // AB-257
-  'components/widgets/VideoActivityWidget/components/Results.tsx': [
-    'SessionRow',
-  ],
-  'components/widgets/VideoActivityWidget/components/VideoActivityLivePlayer.tsx':
-    ['ActionButton', 'SessionViewHeader'],
-  'components/widgets/VideoActivityWidget/components/monitor/VaRosterList.tsx':
-    ['RowMenu'],
-  'components/widgets/VideoActivityWidget/components/monitor/VideoActivityMonitor.tsx':
-    ['QuestionDetail'],
-  'components/widgets/VideoActivityWidget/components/results/VaResultsParity.tsx':
-    ['DrillRow'],
-  'components/widgets/VideoActivityWidget/components/results/VaShortAnswerMarking.tsx':
-    ['MarkRow', 'VaShortAnswerMarking'],
 };
 
 const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');

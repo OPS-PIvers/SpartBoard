@@ -61048,6 +61048,25 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "video-activity.live-back",
+    "label": "Back button in the live video activity header",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.video-activity.live",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:video-activity#active",
+          "library-shell.archive-primary-action:video-activity#row-1"
+        ],
+        "needs": [
+          "live-session",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "video-activity.live-start",
     "label": "Start button in the live video activity waiting room",
     "scope": "board",
@@ -65144,6 +65163,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
           "library-shell.tab:guided-learning#active",
           "library-shell.card-primary-action:guided-learning#row-1"
         ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gl-results.question-result",
+    "label": "Question row in Guided Learning Question results",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "gl-results-question-result",
+    "routes": [
+      {
+        "surface": "guidedLearning.results",
+        "kind": "panel",
+        "widget_type": "guided-learning",
+        "path": [
+          "library-shell.tab:guided-learning#active",
+          "library-shell.card-primary-action:guided-learning#row-1",
+          "gl-results.question-results"
+        ],
+        "reveal": "gl-results.question-results",
         "needs": [
           "widget-on-stage",
           "library-item",
@@ -86150,32 +86194,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "video-activity.results-mark-toggle",
-    "label": "Mark button on a short-answer question in the Video Activity results",
+    "label": "Grade button on a short-answer question in the Video Activity results",
     "scope": "field",
     "panel": true,
     "row_wildcard": true,
-    "row_list": "video-activity-results-questions",
-    "routes": [
-      {
-        "surface": "library.video-activity.results",
-        "kind": "panel",
-        "path": [
-          "library-shell.tab:video-activity#archive",
-          "library-shell.archive-primary-action:video-activity#row-1"
-        ],
-        "needs": [
-          "student-data",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "video-activity.results-mark-points",
-    "label": "Points box for a student's short answer in the Video Activity results",
-    "scope": "field",
-    "panel": true,
-    "persists": true,
     "row_list": "video-activity-results-questions",
     "routes": [
       {
