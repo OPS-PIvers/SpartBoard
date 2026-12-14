@@ -18,6 +18,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-library.assign-paper':
         'library-shell.card-primary-action:quiz#row-1',
       'quiz-library.import-stack': 'library-shell.card-menu:quiz#row-1',
+      'quiz-library.export': 'library-shell.card-menu:quiz#row-1',
       'quiz-library.import-responses': [
         'library-shell.tab:quiz#active',
         'quiz-library.archive-paper-menu:quiz',
@@ -381,6 +382,12 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-results.bulk-submit': 'quiz-results.drill-students:quiz',
       'quiz-results.bulk-clear': 'quiz-results.drill-students:quiz',
     },
+  },
+  'quiz.export': {
+    label: 'Export quiz dialog',
+    kind: 'modal',
+    opensWith: 'quiz-library.export:quiz',
+    files: [`${C}QuizExportModal.tsx`],
   },
   'quiz.results.print': {
     label: 'Print results dialog',

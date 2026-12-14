@@ -275,6 +275,7 @@ import {
   paperRewordQuestions,
 } from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
+import { useQuizExport } from './useQuizExport';
 import { AnswerKeyFillModal } from './components/AnswerKeyFill';
 import { httpsCallable } from 'firebase/functions';
 import type {
@@ -1863,6 +1864,8 @@ const TeacherQuizWidget: React.FC<{
     },
     [loadQuizData, loadBankContentsForQuiz, addToast]
   );
+
+  const quizExport = useQuizExport(loadQuiz);
 
   // Quiet fetch for the assign modal's lazy question load — must not touch
   // loadingQuizData (the full-pane spinner would unmount QuizManager and the
@@ -4343,6 +4346,7 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined
         }
+        onExport={quizExport.onExport}
         onReadPaperQuestions={
           paperSheets.enabled
             ? async (meta) => {
@@ -5350,6 +5354,7 @@ const TeacherQuizWidget: React.FC<{
           onError={(message) => addToast(message, 'error')}
         />
       )}
+      {quizExport.dialog}
       {paperOcr && (
         <PaperQuestionTextModal
           quiz={paperOcr.quiz}

@@ -2255,6 +2255,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'quiz-export': {
+    label: 'Export quiz',
+    icon: Download,
+    description:
+      'Teachers export a quiz as a PDF or CSV from its menu. The answer key can be included.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'district-admins': {
     label: 'District admins',
     icon: Building2,

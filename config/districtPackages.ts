@@ -182,6 +182,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'absent-blocks-assignment': 'expanded',
   'delete-attempt': 'expanded',
   'merge-assignments': 'expanded',
+  'quiz-export': 'expanded',
   'assign-live-choice': 'expanded',
   'student-pause': 'expanded',
   'student-live-tours': 'expanded',

@@ -12599,7 +12599,9 @@ export type GlobalFeature =
   /** Another district's admins get their own District settings and Substitute Portal. */
   | 'district-admins'
   /** Writing results: show or hide one student's score and feedback apart from Return. */
-  | 'writing-student-results';
+  | 'writing-student-results'
+  /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
+  | 'quiz-export';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

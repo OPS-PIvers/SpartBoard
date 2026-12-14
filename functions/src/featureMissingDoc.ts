@@ -128,6 +128,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'assigned-student-search',
   'district-admins',
   'writing-student-results',
+  'quiz-export',
 ];
 
 // Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.
