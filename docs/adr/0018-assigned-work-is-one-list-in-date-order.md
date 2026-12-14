@@ -9,4 +9,5 @@ Replaces [ADR 0011](0011-an-assignment-has-no-status-of-its-own.md)'s Active and
 - Closing a Class is prompted by the bell (or, with no bell schedule, the next time a board opens), not tracked as a state, so a quiz left open by mistake is caught without a status to read.
 - Finding work is done with filters (Class, and Show: Open now, To grade, To publish), which keep the date order.
 - The stored overall status is still kept in step for the PLC list, the substitute portal and My Assignments, as 0011 said.
+- Amended 2026-12-14: a filled button still means "due now" (amber Resume or Close, blue Grade or Open), but an Open Class row also keeps an outlined Monitor button so the way to student progress is always visible. A Class row also shows its status as a pill, not a word on its own line.
 - Ships behind its own preview flag, `assignment-page`, beside 0011's `assigned-tab` design until both retire together.

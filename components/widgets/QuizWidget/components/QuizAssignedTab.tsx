@@ -75,7 +75,12 @@ import {
 } from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { logError } from '@/utils/logError';
-import { isResponseAwaitingGrade } from '../utils/quizScoreboard';
+import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
+import { quizSettings } from '@/components/common/library/assigned/assignmentSettings';
+import {
+  getResponseScoreBreakdown,
+  isResponseAwaitingGrade,
+} from '../utils/quizScoreboard';
 import { AssignedResponsesFixture } from './assignedResponsesFixture';
 import { Merge, PowerOff } from 'lucide-react';
 import { AssignedSplitTab } from '@/components/common/library/assigned/AssignedSplitTab';
@@ -329,10 +334,23 @@ export function useQuizAssignedRows(
         const sizes = picked
           ? pickedClassSizes(picked, a.periodAccess, classSizes)
           : classSizes;
+        const qs = questionsByQuizId[a.quizId];
+        const scoring = { paperWrittenQuestionIds: a.paperWrittenQuestionIds };
         const status = deriveAssignedStatus(
           quizAssignedInput(a, {
             responses,
             needsGrading,
+            // Per-class grading and average, once the questions have loaded.
+            gradeOf: qs
+              ? (r) => ({
+                  needsGrade: isResponseAwaitingGrade(
+                    r,
+                    qs,
+                    a.paperWrittenQuestionIds
+                  ),
+                  scorePct: getResponseScoreBreakdown(r, qs, scoring).percent,
+                })
+              : undefined,
             countsKnown: loaded != null || (!live && a.mode === 'view-only'),
             classSizes: sizes,
             bellFor: (access) => bellFor({ rosterId: access.rosterId }),
@@ -737,6 +755,7 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
   const auth = useAuth();
   const { user } = auth;
   const showJoinCode = canShowJoinCode(auth, classBuildingIds(a, rosters));
+  const ruleGates = useQuizRuleGates();
   const { addToast } = useDashboard();
   const [heldNotice, setHeldNotice] = useState<{
     classLabel: string | null;
@@ -1098,6 +1117,11 @@ export const QuizAssignedRowHost: React.FC<QuizAssignedRowHostProps> = ({
           gradeCount={needsGrading}
           onClassAction={onClassAction}
           detail={paper && detail ? detail : undefined}
+          settings={
+            split.classKey == null
+              ? quizSettings(showJoinCode ? a : { ...a, code: '' }, ruleGates)
+              : undefined
+          }
           menuActions={menuActions}
           onEditClasses={menuActions.find((m) => m.id === 'settings')?.onClick}
           meta={meta}

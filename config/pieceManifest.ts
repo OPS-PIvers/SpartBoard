@@ -95,6 +95,7 @@ export const BUTTON_VARIANTS = [
   'outline',
   'quiet',
   'danger-solid',
+  'warning',
 ] as const;
 export const ICON_BUTTON_VARIANTS = [
   'primary',
@@ -1490,6 +1491,9 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AssignedBulkBar: 'Needs live assignment data.',
   AssignedChip: 'Needs live assignment data.',
   AssignedClassRow: 'Needs live assignment data.',
+  ProgressColumn: 'Needs live assignment data.',
+  FilterSelect: 'Needs live assignment data.',
+  AssignmentSettingsCard: 'Needs live assignment data.',
   AssignedLeftOpenFlag: 'Needs live assignment data.',
   AssignedList: 'Needs live assignment data.',
   AssignedReopenDialog: 'A whole dialog.',

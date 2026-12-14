@@ -60,6 +60,10 @@ export interface AssignedClassInput {
   /** Responses from this class that have begun work; a join asking to be let in does not count. */
   started: number;
   submitted: number;
+  /** Submitted work awaiting a grade; null when the kind doesn't say. */
+  toGrade?: number | null;
+  /** Average percent of scored work; null when none is scored. */
+  avgPct?: number | null;
   /** Students expected, when the roster size is known. */
   total: number | null;
   /** Today's bell window for the class, when its roster has a tagged bell. */
@@ -116,8 +120,14 @@ export interface AssignedClass {
   openPastBell: boolean;
   /** B1: when today's bell rang on this class while it stayed open with no close time; null otherwise. */
   bellRangAt: number | null;
+  /** Students who have begun work, submitted included. */
+  started: number;
   submitted: number;
   total: number | null;
+  /** Submitted work awaiting a grade; null when the kind doesn't say. */
+  toGrade: number | null;
+  /** Average percent of scored work; null when none is scored. */
+  avgPct: number | null;
 }
 
 /** D14's status line as data; the UI words it. */
@@ -218,8 +228,11 @@ function classOf(
     leftOpenSince: null,
     openPastBell: false,
     bellRangAt: null,
+    started: cls.started,
     submitted: cls.submitted,
     total: cls.total,
+    toGrade: cls.toGrade ?? null,
+    avgPct: cls.avgPct ?? null,
   };
   const gate: GateFields = cls.access ?? {
     state: item.status === 'paused' ? 'paused' : 'open',
@@ -532,6 +545,10 @@ export interface AssignedResponse {
   /** Has begun work; a join asking to be let in has not. */
   started: boolean;
   submitted: boolean;
+  /** Submitted and awaiting a teacher grade; undefined when the kind doesn't say. */
+  needsGrade?: boolean;
+  /** The response's percent score once scored; undefined or null when it has none. */
+  scorePct?: number | null;
 }
 
 /** What every adapter reads beyond the assignment doc; pass null responses while they load. */
@@ -584,9 +601,19 @@ export function buildAssignedInput(
   const perClass = !!pa && Object.keys(pa).length > 0;
   const tally = (match: (r: AssignedResponse) => boolean) => {
     const mine = responses.filter(match);
+    const scored = mine.flatMap((r) =>
+      r.submitted && r.scorePct != null ? [r.scorePct] : []
+    );
     return {
       started: mine.filter((r) => r.started).length,
       submitted: mine.filter((r) => r.submitted).length,
+      toGrade: mine.some((r) => r.needsGrade !== undefined)
+        ? mine.filter((r) => r.needsGrade).length
+        : null,
+      avgPct:
+        scored.length > 0
+          ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length)
+          : null,
     };
   };
   // Classes read in name order ("Period 2" before "Period 10"), not stored key order.
@@ -644,10 +671,15 @@ export function buildAssignedInput(
 export const scoresShown = (visibility: string | null | undefined): boolean =>
   !!visibility && visibility !== 'none';
 
+type QuizCounted = Pick<QuizResponse, 'status' | 'classId' | 'classPeriod'>;
+
 /** What the quiz adapter reads beyond the assignment doc; pass null while responses load. */
-export interface QuizAssignedExtras extends Omit<AssignedExtras, 'responses'> {
-  responses:
-    readonly Pick<QuizResponse, 'status' | 'classId' | 'classPeriod'>[] | null;
+export interface QuizAssignedExtras<
+  R extends QuizCounted = QuizCounted,
+> extends Omit<AssignedExtras, 'responses'> {
+  responses: readonly R[] | null;
+  /** A submitted response's grading, once the quiz's questions are known. */
+  gradeOf?: (r: R) => Pick<AssignedResponse, 'needsGrade' | 'scorePct'>;
 }
 
 /** A quiz response as the row counts it. */
@@ -661,9 +693,9 @@ export const quizAssignedResponse = (
 });
 
 /** Normalizes a quiz assignment and its responses for `deriveAssignedStatus`. */
-export function quizAssignedInput(
+export function quizAssignedInput<R extends QuizCounted>(
   a: QuizAssignment,
-  extras: QuizAssignedExtras
+  extras: QuizAssignedExtras<R>
 ): AssignedInput {
   const viewOnly = a.mode === 'view-only';
   return buildAssignedInput(
@@ -677,7 +709,13 @@ export function quizAssignedInput(
     },
     {
       ...extras,
-      responses: extras.responses?.map(quizAssignedResponse) ?? null,
+      responses:
+        extras.responses?.map((r) => {
+          const base = quizAssignedResponse(r);
+          return base.submitted && extras.gradeOf
+            ? { ...base, ...extras.gradeOf(r) }
+            : base;
+        }) ?? null,
     }
   );
 }

@@ -10,16 +10,26 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { LibraryMenuAction } from '../types';
 import { libraryMenuProps } from '../libraryMenuProps';
 import { EDIT_CLASSES_LABEL } from '../AssignmentClassesModal';
-import { AssignedClassRow } from './AssignedClassRow';
+import { AssignedClassRow, type RowPill } from './AssignedClassRow';
+import {
+  AssignmentSettingsCard,
+  type SettingItem,
+} from './AssignmentSettingsCard';
 import { useCountsWhenShown } from './assignedCounts';
-import { classBadge, type ClassActionKind } from './assignedWording';
+import type { ClassActionKind } from './assignedWording';
 import {
   classMain,
   classMenuKinds,
-  classRowDetail,
+  classProgress,
+  type ClassMainTone,
 } from './assignedSplitModel';
 
-type Main = { label: string; onClick: () => void };
+type Main = { label: string; onClick: () => void; tone?: ClassMainTone };
+
+const pillOf = (c: AssignedClass): RowPill =>
+  c.status === 'open' || c.status === 'paused' || c.status === 'closed'
+    ? c.status
+    : null;
 
 export interface AssignedSplitRowsProps {
   title: string;
@@ -45,8 +55,10 @@ export interface AssignedSplitRowsProps {
   /** Answers waiting for a grade, shown on the Grade button. */
   gradeCount?: number | null;
   onClassAction: (kind: ClassActionKind, key: string | null) => void;
-  /** Replaces the class's own detail, e.g. a paper quiz's scan count. */
+  /** Replaces the class's progress column, e.g. a paper quiz's scan count. */
   detail?: string;
+  /** What the teacher chose when assigning, shown in the header's settings card. */
+  settings?: readonly SettingItem[];
   /** False where responses carry no class, so class rows show no counts. */
   classCounts?: boolean;
   /** A whole-item line under the header, e.g. a total the classes can't show. */
@@ -96,6 +108,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   onEditClasses,
   meta,
   held,
+  settings,
 }) => {
   useCountsWhenShown(status.id, classCounts, status.countsKnown);
   const counts = classCounts && status.countsKnown;
@@ -114,24 +127,35 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
     const m = classMain(c, status);
     switch (m.kind) {
       case 'monitor':
-        return monitor ? { label: m.label, onClick: monitor } : null;
+        return monitor
+          ? { label: m.label, onClick: monitor, tone: m.tone }
+          : null;
       case 'results':
-        return onResults ? { label: m.label, onClick: onResults } : null;
-      case 'grade':
+        return onResults
+          ? { label: m.label, onClick: onResults, tone: m.tone }
+          : null;
+      case 'grade': {
+        const n = c.toGrade ?? gradeCount;
         return onResults
           ? {
-              label: gradeCount ? `Grade (${gradeCount})` : 'Grade',
+              label: n ? `Grade (${n})` : 'Grade',
               onClick: onResults,
+              tone: m.tone,
             }
           : null;
+      }
       default:
         return {
           label: m.label,
           onClick: () => onClassAction(m.kind as ClassActionKind, keyOf(c)),
+          tone: m.tone,
         };
     }
   };
 
+  // A host's own button (Copy link) is a quiet outline, never a due-now fill.
+  const withTone = (m: Main | null) =>
+    m ? { ...m, tone: m.tone ?? ('outline' as const) } : null;
   const named = !status.singleLine;
   const classMenu = (c: AssignedClass): LibraryMenuAction[] =>
     noClassControls
@@ -180,9 +204,13 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
       <AssignedClassRow
         key={c.key}
         title={one ? title : c.label || 'All students'}
-        badge={classBadge(c)}
-        detail={detail ?? classRowDetail(c, now, counts)}
-        main={mainFor(c)}
+        pill={pillOf(c)}
+        progress={
+          detail != null
+            ? { kind: 'text', text: detail }
+            : classProgress(c, now, counts)
+        }
+        main={withTone(mainFor(c))}
         menuActions={classMenu(c)}
         busy={busy}
         meta={
@@ -230,7 +258,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           marginBottom: 'min(4px, 1cqmin)',
         }}
       >
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <h3
             className="font-bold text-slate-800 [overflow-wrap:anywhere]"
             style={{
@@ -239,6 +267,12 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           >
             {title}
           </h3>
+          {settings && settings.length > 0 && (
+            <AssignmentSettingsCard
+              items={settings}
+              tourWidgetType={tourWidgetType}
+            />
+          )}
           {(meta != null || heldCount > 0 || !!summary) && (
             <div
               className="flex flex-wrap items-center text-slate-500"
@@ -269,7 +303,24 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           />
         )}
       </div>
-      <div>{rowsFor(0)}</div>
+      <div
+        className="border-t border-slate-200"
+        style={{ marginTop: 'min(10px, 2.2cqmin)' }}
+      >
+        {named && (
+          <h4
+            className="font-semibold text-slate-500"
+            style={{
+              fontSize:
+                'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
+              paddingTop: 'min(10px, 2.2cqmin)',
+            }}
+          >
+            Classes
+          </h4>
+        )}
+        {rowsFor(0)}
+      </div>
     </>
   );
 };

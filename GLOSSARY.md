@@ -226,7 +226,11 @@ _Avoid_: reactivate, restart, return (that is giving writing back)
 
 **Assignment page**:
 Where one assignment lives, in every state, opened by clicking its row. It has a Class picker and two views, Students (who is working and how far along) and Results. On screen it shows only the assignment's title; "assignment page" is the word for help, tours and release notes.
-_Avoid_: Monitor (once a button, it named an action, not a place), status page, in progress, dashboard
+_Avoid_: Monitor (as the page's name: it is the verb for watching student progress there, as on the Monitor button), status page, in progress, dashboard
+
+**Monitor**:
+The verb for watching students' progress on an Open Class's Assignment page. It labels the outlined button on every Open Class row and its menu item. Never a name for the page itself.
+_Avoid_: View, Live (that is Live view), Track
 
 **Bell reminder**:
 The card on the board when a Class's bell rings and assignments are still Open for it, listing each one with Keep open and Close. Without a bell schedule it comes the next time a board opens. It replaces any status for "left open by mistake".

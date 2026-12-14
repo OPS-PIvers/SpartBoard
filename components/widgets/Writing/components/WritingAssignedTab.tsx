@@ -1,3 +1,4 @@
+import { writingSettings } from '@/components/common/library/assigned/assignmentSettings';
 import { heldOf } from '@/utils/assignedStatus';
 import React, {
   useCallback,
@@ -704,6 +705,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
           onResults={() => onResults(r)}
           gradeCount={needsGrading}
           onClassAction={onClassAction}
+          settings={classKey == null ? writingSettings(r) : undefined}
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'

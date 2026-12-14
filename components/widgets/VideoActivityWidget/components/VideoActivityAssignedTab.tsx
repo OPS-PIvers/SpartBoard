@@ -1,3 +1,5 @@
+import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
+import { videoSettings } from '@/components/common/library/assigned/assignmentSettings';
 import { heldOf } from '@/utils/assignedStatus';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { AssignmentMakeUp } from '@/components/common/library/assigned/AssignmentMakeUp';
@@ -655,6 +657,7 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
   const { assignment: a, status, needsGrading, bells } = row;
   const split = classKey !== undefined;
   const { user } = useAuth();
+  const { pageProtectionsOn } = useQuizRuleGates();
   const { addToast } = useDashboard();
   const actions = useAssignmentClassActions(a, COLLECTIONS, lifecycle, rosters);
   const run = usePeriodRunner('VideoActivityAssignedTab.class');
@@ -899,6 +902,11 @@ const VideoActivityAssignedRowHost: React.FC<RowHostProps> = ({
           gradeCount={needsGrading}
           onClassAction={onClassAction}
           detail={detail}
+          settings={
+            classKey == null
+              ? videoSettings(a, pageProtectionsOn === true)
+              : undefined
+          }
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'

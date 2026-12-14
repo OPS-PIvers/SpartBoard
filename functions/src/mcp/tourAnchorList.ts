@@ -30276,6 +30276,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-shell.assigned-settings",
+    "label": "Settings card under an assignment title on the Assigned tab",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "library-shell.assigned-rail-select",
     "label": "Quiz or class picker on a narrow Assigned tab",
     "scope": "board",
