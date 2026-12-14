@@ -14351,6 +14351,32 @@ export const TOUR_ANCHORS = {
     label: 'Show results button in the Mini App Show results dialog',
     perWidgetType: true,
     panel: true,
+  'mini-app.question-results': {
+    label: 'Question results button in the Mini App submissions list',
+    perWidgetType: true,
+    panel: true,
+  },
+  'mini-app.question-result': {
+    label: 'Question row in the Mini App Question results',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-drill': {
+    label: 'Questions or Students row on the Mini App results page',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-sort': {
+    label: 'Sort students choice on the Mini App results Students screen',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'mini-app.results-score-display': {
+    label: 'Percent or points choice on the Mini App results Students screen',
+    perField: true,
+    panel: true,
+    persists: true,
   },
   'mini-app.save-as-widget-close': {
     label: 'Close button in the Mini App Save as Widget dialog',

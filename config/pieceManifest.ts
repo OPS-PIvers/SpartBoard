@@ -1374,7 +1374,6 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   SchoologyExportGuide: 'A help page section.',
   TestAndKeyUploader: 'Calls AI import.',
   LaunchedBySubTag: 'Needs a live session.',
-  PeriodAccessControls: 'Needs a live session.',
   SessionRow: 'Needs a live session.',
   SessionViewHeader: 'Needs a live session.',
 };
