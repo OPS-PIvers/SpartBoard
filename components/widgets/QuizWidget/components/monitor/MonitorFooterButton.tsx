@@ -1,6 +1,6 @@
 // The monitor and results footer button every assignment widget shares: an icon, a label and a spinner while busy.
+import { Spinner } from '@/components/common/Spinner';
 import React from 'react';
-import { Loader2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   monitorFooterButtonStyle,
@@ -59,11 +59,7 @@ export const MonitorFooterButton: React.FC<{
       style={monitorFooterButtonStyle}
     >
       {busy ? (
-        <Loader2
-          aria-hidden
-          className="animate-spin"
-          style={monitorFooterIcon}
-        />
+        <Spinner style={monitorFooterIcon} />
       ) : (
         <Icon
           aria-hidden

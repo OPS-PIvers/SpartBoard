@@ -5,7 +5,6 @@ import {
   Sparkles,
   AlertCircle,
   ExternalLink,
-  Loader2,
 } from 'lucide-react';
 
 import { useShortLinks, ADMIN_LIST_LIMIT } from '@/hooks/useShortLinks';
@@ -15,6 +14,7 @@ import {
 } from '@/utils/shortLinkValidation';
 import { ShortLink } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 // LinksPanel surfaces the click data the link shortener (phase 1) already
 // collects on each `short_links/{code}` doc. It is read-only analytics — no
@@ -225,8 +225,7 @@ export const LinksPanel: React.FC = () => {
   if (loading) {
     return (
       <div className="px-5 py-12 flex items-center justify-center text-slate-500">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" aria-hidden="true" />{' '}
-        Loading link analytics…
+        <Spinner size="md" className="mr-2" /> Loading link analytics…
       </div>
     );
   }

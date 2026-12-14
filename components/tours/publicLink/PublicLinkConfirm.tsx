@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Globe, Loader2 } from 'lucide-react';
+import { Globe } from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import {
@@ -28,6 +28,7 @@ import {
 } from './publicLinkModel';
 import { publicLinkDevSeed, readConfirmedPicture } from './publicLinkStore';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 /** A step picture as the admin saw it: its address in the page, and the Storage object and generation it came from. */
 interface SeenPicture {
@@ -321,10 +322,7 @@ export const PublicLinkConfirm: React.FC<{
             role="status"
             className="flex items-center gap-2 py-8 text-sm text-slate-500"
           >
-            <Loader2
-              className="h-4 w-4 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <Spinner size="sm" className="motion-reduce:animate-none" />
             {t('tourPublicLink.confirmLoading')}
           </p>
         ) : loaded.kind === 'failed' || !view ? (

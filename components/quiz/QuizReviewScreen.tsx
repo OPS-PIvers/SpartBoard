@@ -1,19 +1,14 @@
 // Review before you submit and Mark for review (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M23–M25); marks never leave the student's device.
 import React from 'react';
-import {
-  ArrowLeft,
-  Bookmark,
-  CheckCircle2,
-  Circle,
-  Loader2,
-  Lock,
-} from 'lucide-react';
+import { ArrowLeft, Bookmark, CheckCircle2, Circle, Lock } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { MathText } from '@/components/common/MathText';
 import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
 import { clearAllReviewStates } from '@/utils/quizReviewMarksStore';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const focusCls =
   'focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-blue-primary';
@@ -131,15 +126,15 @@ export const QuizReviewScreen: React.FC<{
     <div className="flex flex-col min-h-full">
       <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-6 flex flex-col gap-5 flex-1">
         <div className="flex items-center gap-2">
-          <button
+          <IconButton
+            icon={<ArrowLeft className="w-5 h-5" />}
+            label={t('quizReview.backToLast', 'Back to the last question')}
+            variant="muted"
+            shape="square"
+            className="-ml-2"
             {...tourAttr('student.quiz.review-back')}
-            type="button"
             onClick={onBack}
-            aria-label={t('quizReview.backToLast', 'Back to the last question')}
-            className={`p-2 -ml-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 ${focusCls}`}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+          />
           <SectionLabel
             as="p"
             size="xs"
@@ -238,7 +233,7 @@ export const QuizReviewScreen: React.FC<{
             className={`w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-dark disabled:opacity-50 text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all shadow-lg active:scale-95 ${focusCls}`}
           >
             {submitting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             ) : (
               <>
                 {t('quizReview.submit', 'SUBMIT QUIZ')}{' '}

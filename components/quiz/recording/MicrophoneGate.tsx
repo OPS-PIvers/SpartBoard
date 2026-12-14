@@ -1,10 +1,11 @@
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Mic, MicOff, RotateCcw } from 'lucide-react';
+import { Mic, MicOff, RotateCcw } from 'lucide-react';
 import { RecordingConsentNotice } from './RecordingConsentNotice';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 type MicStep = 'checking' | 'ask' | 'asking' | 'blocked' | 'no-mic';
 
@@ -126,9 +127,9 @@ export const MicrophoneGate: React.FC<{
   if (step === 'checking') {
     return (
       <div className={`${page} flex items-center justify-center`}>
-        <Loader2
-          aria-hidden
-          className={`h-8 w-8 animate-spin ${light ? 'text-brand-blue-primary' : 'text-slate-300'}`}
+        <Spinner
+          size="lg"
+          className={light ? 'text-brand-blue-primary' : 'text-slate-300'}
         />
       </div>
     );
@@ -221,7 +222,7 @@ export const MicrophoneGate: React.FC<{
             className="mt-6"
           >
             {step === 'asking' ? (
-              <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+              <Spinner size="sm" />
             ) : failed ? (
               <RotateCcw aria-hidden className="h-4 w-4" />
             ) : (

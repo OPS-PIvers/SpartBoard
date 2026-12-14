@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
 import { staffResultsLabel } from '@/utils/staffAudience';
 import type { FlashcardAssignment } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -39,6 +39,7 @@ import {
 import { FlashcardResultsScreen } from './FlashcardResultsScreen';
 import { useSyncPlcFlashcardResult } from './useSyncPlcFlashcardResult';
 import { lastFirst } from '@/utils/studentName';
+import { Spinner } from '@/components/common/Spinner';
 
 interface FlashcardResultsViewProps {
   assignment: FlashcardAssignment;
@@ -314,9 +315,9 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   if (loading)
     return (
       <div className="flex h-full items-center justify-center bg-white text-brand-gray-light">
-        <Loader2
-          className="animate-spin"
-          aria-label="Loading results"
+        <Spinner
+          size="ml"
+          label="Loading results"
           style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
         />
       </div>

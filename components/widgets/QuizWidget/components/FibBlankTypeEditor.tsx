@@ -3,7 +3,7 @@ import { TextField } from '@/components/common/TextField';
 import { AddLink } from '@/components/common/AddLink';
 import React from 'react';
 import { AlertCircle, ChevronDown, ChevronUp, X } from 'lucide-react';
-import type { FibBlankType, QuizQuestion } from '@/types';
+import type { QuizQuestion } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import {
@@ -15,6 +15,7 @@ import { inputClass, labelClass } from './quizEditorFieldStyles';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 type Update = (updates: Partial<QuizQuestion>) => void;
 
@@ -50,20 +51,18 @@ export const FibBlankTypeSelect: React.FC<{
     >
       Blank type
     </label>
-    <select
+    <Select
       id={`blank-type-${q.id}`}
       value={blankTypeOf(q)}
       disabled={disabled}
-      onChange={(e) =>
-        onChange(blankTypeUpdate(q, e.target.value as FibBlankType))
-      }
-      {...tourTypeAttr('quiz-editor.fib-blank-type', 'quiz')}
-      className={`${inputClass} appearance-none max-w-[180px]`}
+      onChange={(value) => onChange(blankTypeUpdate(q, value))}
+      anchor={tourTypeAttr('quiz-editor.fib-blank-type', 'quiz')}
+      className="max-w-[180px]"
     >
       <option value="typed">Typed</option>
       <option value="dropdown">Dropdown</option>
       <option value="drag">Drag</option>
-    </select>
+    </Select>
   </div>
 );
 
@@ -165,26 +164,24 @@ export const FibDropdownEditor: React.FC<{
                 )}
                 className={`${inputClass} ${isRight(i, choice) ? 'border-emerald-500/60 text-emerald-800 font-bold' : ''}`}
               />
-              <button
+              <IconButton
+                icon={<ChevronUp className="w-4 h-4" />}
+                label={`Move choice ${j + 1} up`}
+                size="xs"
+                shape="square"
                 // no-tour-anchor: reorder arrow; tours point at the choice itself
-                type="button"
                 disabled={j === 0}
                 onClick={() => write(i, move(choices, j, j - 1), answers[i])}
-                className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded-lg"
-                aria-label={`Move choice ${j + 1} up`}
-              >
-                <ChevronUp className="w-4 h-4" />
-              </button>
-              <button
+              />
+              <IconButton
+                icon={<ChevronDown className="w-4 h-4" />}
+                label={`Move choice ${j + 1} down`}
+                size="xs"
+                shape="square"
                 // no-tour-anchor: reorder arrow; tours point at the choice itself
-                type="button"
                 disabled={j === choices.length - 1}
                 onClick={() => write(i, move(choices, j, j + 1), answers[i])}
-                className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded-lg"
-                aria-label={`Move choice ${j + 1} down`}
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
+              />
               <IconButton
                 icon={<X className="w-4 h-4" />}
                 label={`Remove choice ${j + 1}`}

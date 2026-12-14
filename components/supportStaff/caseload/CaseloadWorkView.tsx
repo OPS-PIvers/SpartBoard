@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   StatusBuckets,
@@ -26,6 +26,7 @@ import {
 import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
 import { StudentRunView } from './StudentRunView';
+import { Spinner } from '@/components/common/Spinner';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
@@ -160,10 +161,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
   if (state.status === 'loading')
     return (
       <div className="flex justify-center py-16">
-        <Loader2
-          className="h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="ml" tone="brand" label="Loading" />
       </div>
     );
   if (state.status === 'error')

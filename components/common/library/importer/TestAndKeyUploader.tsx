@@ -7,7 +7,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CloudDownload, FilePlus, FileText, Loader2, X } from 'lucide-react';
+import { CloudDownload, FilePlus, FileText, X } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { useFilesDrop } from '@/hooks/useFileDrop';
 import { documentKind } from '@/utils/quizDocumentImport/fileKind';
@@ -22,6 +22,8 @@ import {
   naturalCompare,
   type UploadedDocument,
 } from '@/utils/quizDocumentImport/uploadIntake';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export type { UploadedDocument };
 
@@ -359,7 +361,7 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       shape="xl"
       fullWidth
     >
-      {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+      {busy && <Spinner size="sm" />}
       {busy && busyLabel
         ? busyLabel
         : keyAloneLabel && showTest && !content.test && content.key
@@ -433,15 +435,16 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       </div>
 
       {keyCollapsed && (
-        <button
-          type="button"
+        <TextLinkButton
           onClick={() => setKeyOpen(true)}
+          anchor={undefined}
           disabled={disabled}
-          className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue-primary hover:underline disabled:opacity-40"
+          tone="brand"
+          icon={FilePlus}
+          underline
         >
-          <FilePlus className="h-3.5 w-3.5" />
           Attach a separate answer key
-        </button>
+        </TextLinkButton>
       )}
 
       {showTest && showKey && content.test && content.key && (
@@ -527,15 +530,16 @@ const DropZone: React.FC<DropZoneProps> = ({
           {title}
         </h3>
         {content && (
-          <button
-            type="button"
+          <TextLinkButton
             onClick={onRemove}
+            anchor={undefined}
             disabled={disabled}
             aria-label={`Remove ${name}`}
-            className="justify-self-end text-xs font-bold text-slate-500 hover:text-brand-red-primary disabled:opacity-40"
+            tone="danger-hover"
+            className="justify-self-end"
           >
             Remove
-          </button>
+          </TextLinkButton>
         )}
       </div>
 
@@ -617,9 +621,7 @@ const DropZone: React.FC<DropZoneProps> = ({
         <div className="mt-auto flex flex-col items-center gap-1.5 text-center">
           {!content && (
             <>
-              {working && (
-                <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
-              )}
+              {working && <Spinner size="md" className="text-slate-500" />}
               <p className="text-xs text-slate-600">
                 {drop.dragging ? 'Drop it here' : `Drop a file here · ${hint}`}
               </p>

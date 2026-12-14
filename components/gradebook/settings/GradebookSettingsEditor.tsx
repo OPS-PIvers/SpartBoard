@@ -1,10 +1,9 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { EyeOff, Info, Lock, Trash2, User, Users } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
-  type FlagValueMode,
   type FlagVisibility,
   type GradebookSettingsBody,
   type ProficiencyScale,
@@ -28,9 +27,9 @@ import {
 } from './settingsFields';
 import { ProficiencyFields, type ProficiencyValue } from './ProficiencyFields';
 import { Button } from '@/components/common/Button';
-export { SelectBox } from './SelectBox';
-import { SelectBox } from './SelectBox';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
+import { Tooltip } from '@/components/common/Tooltip';
 
 export { FIELD };
 
@@ -78,17 +77,20 @@ const LabeledToggle: React.FC<{
   children: string;
   anchor?: TourAnchorAttrs;
 }> = ({ checked, onChange, disabled, children, anchor }) => (
-  <div className="flex items-center gap-2 text-[13px] text-slate-600">
-    <Toggle
+  <div>
+    <ToggleRow
+      layout="inline"
+      flush
+      labelAfter
+      label={children}
+      labelClassName="text-[13px] text-slate-600"
       checked={checked}
       onChange={onChange}
       disabled={disabled}
       size="xs"
       showLabels={false}
-      label={children}
       anchor={anchor}
     />
-    <span>{children}</span>
   </div>
 );
 
@@ -150,7 +152,11 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                 <th className="border-b border-slate-200 p-2 w-[188px]">
                   <span className="inline-flex items-center gap-1.5">
                     Value
-                    <span className="relative group inline-flex">
+                    <Tooltip
+                      id="gb-value-tip"
+                      width="wide"
+                      text="Unscored value. Leave blank for no effect."
+                    >
                       <button
                         type="button"
                         aria-label="About value"
@@ -160,14 +166,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                       >
                         <Info size={14} aria-hidden />
                       </button>
-                      <span
-                        id="gb-value-tip"
-                        role="tooltip"
-                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-56 rounded-lg bg-slate-800 px-2.5 py-2 text-xs font-medium normal-case tracking-normal text-white shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 z-10"
-                      >
-                        Unscored value. Leave blank for no effect.
-                      </span>
-                    </span>
+                    </Tooltip>
                   </span>
                 </th>
                 <th className="border-b border-slate-200 p-2 w-[112px] leading-tight">
@@ -256,28 +255,23 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                         </span>
                       ) : (
                         <span className="flex items-center gap-1.5">
-                          <SelectBox
+                          <Select
                             value={f.mode ?? 'score'}
                             disabled={ro}
                             aria-label={`${f.name} value type`}
-                            {...tourFieldAttr(
+                            anchor={tourFieldAttr(
                               'gradebook.settings.flag-mode',
                               'gradebook-settings',
                               f.id
                             )}
-                            wrapClassName="w-[92px] shrink-0"
-                            className="h-8! pl-2! text-[13px]"
-                            onChange={(e) =>
-                              setFlag(
-                                i,
-                                { mode: e.target.value as FlagValueMode },
-                                'Flag value type'
-                              )
+                            className="w-[100px] shrink-0"
+                            onChange={(next) =>
+                              setFlag(i, { mode: next }, 'Flag value type')
                             }
                           >
                             <option value="score">Score</option>
                             <option value="deduct">Deduct</option>
-                          </SelectBox>
+                          </Select>
                           <PctInput
                             value={f.value}
                             disabled={ro}
@@ -326,7 +320,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                       />
                     </td>
                     <td className="px-2 py-2.5">
-                      <span className="relative group inline-flex">
+                      <Tooltip text={v.label}>
                         <button
                           type="button"
                           disabled={ro}
@@ -353,13 +347,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                         >
                           <v.Icon size={16} aria-hidden />
                         </button>
-                        <span
-                          role="tooltip"
-                          className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap rounded-lg bg-slate-800 px-2 py-1 text-xs font-medium text-white shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 z-10"
-                        >
-                          {v.label}
-                        </span>
-                      </span>
+                      </Tooltip>
                     </td>
                     <td className="px-2 py-2.5">
                       {ro ? null : f.builtIn ? (
@@ -428,20 +416,16 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
           <h3 id="gb-set-overall" className={H3}>
             Overall grade
           </h3>
-          <div className="flex items-center gap-2 text-[13px] text-slate-600">
-            <Toggle
-              checked={body.categoriesEnabled}
-              onChange={(categoriesEnabled) =>
-                set({ categoriesEnabled }, 'Weighted categories')
-              }
-              disabled={ro}
-              size="xs"
-              showLabels={false}
-              label="Weighted categories"
-              anchor={tourAttr('gradebook.settings.categories-toggle')}
-            />
-            <span>Weighted categories</span>
-          </div>
+          <LabeledToggle
+            checked={body.categoriesEnabled}
+            disabled={ro}
+            anchor={tourAttr('gradebook.settings.categories-toggle')}
+            onChange={(categoriesEnabled) =>
+              set({ categoriesEnabled }, 'Weighted categories')
+            }
+          >
+            Weighted categories
+          </LabeledToggle>
           <span className="flex-1" />
           {!ro && body.categoriesEnabled && (
             <button

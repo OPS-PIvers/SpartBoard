@@ -1,6 +1,5 @@
 import React from 'react';
-import { Z_INDEX } from '@/config/zIndex';
-import { BadgePopover } from '@/components/common/BadgePopover';
+import { Popover } from '@/components/common/Popover';
 import { classCountLabel, uniqueClassNames } from './assignmentClassLabels';
 import {
   hasWholeClasses,
@@ -30,46 +29,46 @@ export const AssignmentClassNames: React.FC<AssignmentClassNamesProps> = ({
         : studentCountLabel(picked.count);
   if (picked)
     return (
-      <BadgePopover
+      <Popover
         triggerLabel={label}
-        dialogLabel="Students"
+        label="Students"
         triggerClassName="touch-target-expand"
-        panelZIndex={Z_INDEX.popover}
-        panel={<PickedStudentGroups picked={picked} />}
+        trigger={
+          <span
+            data-testid="assignment-class-names"
+            className="font-semibold underline decoration-current/40 underline-offset-2 hover:decoration-current"
+          >
+            {label}
+          </span>
+        }
       >
+        <PickedStudentGroups picked={picked} />
+      </Popover>
+    );
+  return (
+    <Popover
+      triggerLabel={label}
+      label="Classes"
+      triggerClassName="touch-target-expand"
+      trigger={
         <span
           data-testid="assignment-class-names"
           className="font-semibold underline decoration-current/40 underline-offset-2 hover:decoration-current"
         >
           {label}
         </span>
-      </BadgePopover>
-    );
-  return (
-    <BadgePopover
-      triggerLabel={label}
-      dialogLabel="Classes"
-      triggerClassName="touch-target-expand"
-      panelZIndex={Z_INDEX.popover}
-      panel={
-        <ul className="divide-y divide-slate-200/70">
-          {list.map((name) => (
-            <li
-              key={name}
-              className="py-1.5 font-semibold text-slate-700 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
-            >
-              {name}
-            </li>
-          ))}
-        </ul>
       }
     >
-      <span
-        data-testid="assignment-class-names"
-        className="font-semibold underline decoration-current/40 underline-offset-2 hover:decoration-current"
-      >
-        {label}
-      </span>
-    </BadgePopover>
+      <ul className="divide-y divide-slate-200/70">
+        {list.map((name) => (
+          <li
+            key={name}
+            className="py-1.5 font-semibold text-slate-700 [overflow-wrap:anywhere] first:pt-0 last:pb-0"
+          >
+            {name}
+          </li>
+        ))}
+      </ul>
+    </Popover>
   );
 };

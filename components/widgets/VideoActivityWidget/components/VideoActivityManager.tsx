@@ -31,7 +31,6 @@ import {
   EyeOff,
   FileUp,
   Link2,
-  Loader2,
   Monitor,
   PlayCircle,
   Plus,
@@ -119,6 +118,7 @@ import { useFolderViewSidebar } from '@/components/common/library/useFolderViewS
 import type { FolderDeleteActions } from '@/components/common/library/FolderSidebar';
 import type { VideoActivityLifecycle } from '../videoActivityLifecycle';
 import { VideoActivityAssignedTab } from './VideoActivityAssignedTab';
+import { Spinner } from '@/components/common/Spinner';
 
 /* ─── Props ───────────────────────────────────────────────────────────────── */
 
@@ -977,8 +977,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
         className="flex items-center justify-center h-full text-brand-blue-primary"
         style={{ gap: 'min(8px, 2cqmin)' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
         />
         <span
@@ -1195,8 +1195,8 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
           className="flex items-center justify-center text-brand-blue-primary"
           style={{ padding: 'min(40px, 10cqmin) 0', gap: 'min(8px, 2cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
           />
           <span

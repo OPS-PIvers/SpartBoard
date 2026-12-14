@@ -6,7 +6,6 @@ import {
   Copy,
   GraduationCap,
   HeartHandshake,
-  Loader2,
   Lock,
   Pencil,
   Plus,
@@ -17,7 +16,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
 import { useStaffDirectory } from '@/hooks/useStaffDirectory';
-import { BadgePopover } from '@/components/common/BadgePopover';
+import { Popover } from '@/components/common/Popover';
 import { Modal } from '@/components/common/Modal';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import { SearchField } from '@/components/common/SearchField';
@@ -67,6 +66,7 @@ import {
   type SupportedStudent,
 } from '@/utils/supportStaff/studentSupports';
 import { AccommodationsDialog } from './AccommodationsDialog';
+import { Spinner } from '@/components/common/Spinner';
 
 const ALL = 'all';
 
@@ -356,13 +356,20 @@ export const StudentSupportsPage: React.FC<{
 
   const addStaffButton =
     filter === ALL ? (
-      <BadgePopover
+      <Popover
         triggerLabel="Add or edit support staff"
-        dialogLabel="Select a class"
-        triggerAttrs={tourAttr('student-supports.add-staff')}
+        label="Select a class"
+        triggerAnchor={tourAttr('student-supports.add-staff')}
         triggerClassName="rounded-lg"
-        panelWidth={300}
-        panel={(close) => (
+        width={300}
+        trigger={
+          <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark">
+            <Plus className="h-4 w-4" aria-hidden />
+            Add or edit support staff
+          </span>
+        }
+      >
+        {(close) => (
           <ul className="-m-1.5 flex flex-col">
             {(classes.length > 0 ? classes : eligible).map((r, i) => (
               <li key={r.id}>
@@ -385,12 +392,7 @@ export const StudentSupportsPage: React.FC<{
             ))}
           </ul>
         )}
-      >
-        <span className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-brand-blue-primary px-4 text-sm font-semibold text-white hover:bg-brand-blue-dark">
-          <Plus className="h-4 w-4" aria-hidden />
-          Add or edit support staff
-        </span>
-      </BadgePopover>
+      </Popover>
     ) : (
       <Button
         type="button"
@@ -579,10 +581,10 @@ export const StudentSupportsPage: React.FC<{
           const copied = copiedKey === `${s.key}|${email}`;
           return (
             <li key={email} className="group flex min-w-0 items-center gap-1">
-              <BadgePopover
+              <Popover
                 triggerLabel={`Support staff for ${s.name}`}
-                dialogLabel={`Support staff for ${s.name}`}
-                triggerAttrs={
+                label={`Support staff for ${s.name}`}
+                triggerAnchor={
                   j === 0
                     ? tourFieldAttr(
                         'student-supports.staff-cell',
@@ -592,13 +594,13 @@ export const StudentSupportsPage: React.FC<{
                     : undefined
                 }
                 triggerClassName="-mx-1 min-w-0 rounded-md px-1 py-0.5 text-left text-sm text-slate-800 hover:bg-brand-blue-lighter/60"
-                panelWidth={380}
-                flush
+                width={380}
+                padding="none"
                 shrink
-                panel={panel}
+                trigger={<span className="min-w-0 break-words">{who}</span>}
               >
-                <span className="min-w-0 break-words">{who}</span>
-              </BadgePopover>
+                {panel}
+              </Popover>
               {pending && (
                 <button
                   type="button"
@@ -671,18 +673,26 @@ export const StudentSupportsPage: React.FC<{
     const count = new Set(byClass.flatMap((b) => b.rows.map((r) => r.key)))
       .size;
     return (
-      <BadgePopover
+      <Popover
         triggerLabel={`Accommodations for ${s.name}`}
-        dialogLabel={`Accommodations for ${s.name}`}
-        triggerAttrs={tourFieldAttr(
+        label={`Accommodations for ${s.name}`}
+        triggerAnchor={tourFieldAttr(
           'student-supports.accommodations-cell',
           'student-supports',
           `row-${i}`
         )}
         triggerClassName={`mt-1 items-center whitespace-nowrap rounded-full lg:mt-0 px-2.5 py-0.5 text-xs font-semibold ${count === 0 ? 'bg-slate-100 text-slate-600 hover:bg-slate-200' : 'bg-brand-blue-lighter text-brand-blue-dark hover:bg-brand-blue-primary hover:text-white'}`}
-        panelWidth={360}
-        flush
-        panel={(close) => (
+        width={360}
+        padding="none"
+        trigger={
+          <span>
+            {count === 0
+              ? 'Same as class'
+              : `${count} ${count === 1 ? 'accommodation' : 'accommodations'}`}
+          </span>
+        }
+      >
+        {(close) => (
           <div className="flex flex-col">
             <header className="border-b border-slate-200 px-4 py-3">
               <h3 className="text-sm font-bold text-slate-900">
@@ -727,13 +737,7 @@ export const StudentSupportsPage: React.FC<{
             </footer>
           </div>
         )}
-      >
-        <span>
-          {count === 0
-            ? 'Same as class'
-            : `${count} ${count === 1 ? 'accommodation' : 'accommodations'}`}
-        </span>
-      </BadgePopover>
+      </Popover>
     );
   };
 
@@ -789,10 +793,7 @@ export const StudentSupportsPage: React.FC<{
   } else if (state.status === 'loading') {
     body = (
       <div className="flex flex-1 justify-center py-16">
-        <Loader2
-          className="h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="ml" tone="brand" label="Loading" />
       </div>
     );
   } else if (state.status === 'error') {
@@ -937,12 +938,7 @@ export const StudentSupportsPage: React.FC<{
                 </div>
               ))}
             </div>
-            {busy && (
-              <Loader2
-                className="h-4 w-4 animate-spin text-slate-400"
-                aria-label="Saving"
-              />
-            )}
+            {busy && <Spinner size="sm" tone="muted" label="Saving" />}
           </div>
         </main>
       </>

@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { TextField } from '@/components/common/TextField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
@@ -71,6 +72,9 @@ import {
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 // Widget types that make practical sense as announcements
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
@@ -225,31 +229,27 @@ const ExpectationsConfigEditor: React.FC<{
         <label className="block text-xs font-semibold text-slate-700 mb-1">
           Work Mode
         </label>
-        <select
-          {...tourAttr('admin.announcements.work-mode')}
+        <Select
+          anchor={tourAttr('admin.announcements.work-mode')}
           value={workMode ?? ''}
-          onChange={(e) =>
-            onChange({ ...config, workMode: e.target.value || null })
-          }
-          className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+          onChange={(next) => onChange({ ...config, workMode: next || null })}
         >
           <option value="">None</option>
           <option value="individual">Individual</option>
           <option value="partner">Partner</option>
           <option value="group">Group</option>
-        </select>
+        </Select>
       </div>
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">
           Interaction Mode
         </label>
-        <select
-          {...tourAttr('admin.announcements.interaction-mode')}
+        <Select
+          anchor={tourAttr('admin.announcements.interaction-mode')}
           value={interactionMode ?? ''}
-          onChange={(e) =>
-            onChange({ ...config, interactionMode: e.target.value || null })
+          onChange={(next) =>
+            onChange({ ...config, interactionMode: next || null })
           }
-          className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
         >
           <option value="">None</option>
           <option value="none">Silent</option>
@@ -257,7 +257,7 @@ const ExpectationsConfigEditor: React.FC<{
           <option value="listening">Listening</option>
           <option value="productive">Productive</option>
           <option value="discussion">Discussion</option>
-        </select>
+        </Select>
       </div>
     </div>
   );
@@ -587,13 +587,14 @@ export const PollResponsesPanel: React.FC<{
             {announcement.name}
           </span>
         </div>
-        <button
+        <IconButton
+          icon={<X className="w-4 h-4" />}
+          label="Close"
+          size="xs"
+          shape="tight"
           {...tourAttr('admin.announcements.poll-results-close')}
           onClick={onClose}
-          className="p-1 text-slate-400 hover:text-slate-600 rounded-sm"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        />
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         <p className="text-xs text-slate-500 font-medium">
@@ -1022,7 +1023,7 @@ export const AnnouncementsManager: React.FC = () => {
 
         {loading && (
           <div className="flex items-center justify-center py-16 text-slate-400">
-            <div className="animate-spin w-6 h-6 border-2 border-slate-300 border-t-brand-blue-primary rounded-full" />
+            <Spinner size="ml" tone="brand" />
           </div>
         )}
 
@@ -1149,30 +1150,30 @@ export const AnnouncementsManager: React.FC = () => {
                         </>
                       )}
                     </button>
-                    <button
+                    <IconButton
+                      icon={<Edit2 className="w-4 h-4" />}
+                      label="Edit announcement"
+                      variant="brand-hover"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.announcements.edit',
                         'admin',
                         a.id
                       )}
                       onClick={() => openEdit(a)}
-                      title="Edit announcement"
-                      className="p-2 text-slate-500 hover:text-brand-blue-primary hover:bg-blue-50 rounded-lg transition-colors"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
+                    />
+                    <IconButton
+                      icon={<Copy className="w-4 h-4" />}
+                      label="Duplicate announcement"
+                      variant="brand-hover"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.announcements.duplicate',
                         'admin',
                         a.id
                       )}
                       onClick={() => void handleDuplicate(a)}
-                      title="Duplicate announcement"
-                      className="p-2 text-slate-500 hover:text-brand-blue-primary hover:bg-blue-50 rounded-lg transition-colors"
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
+                    />
                     {confirmDeleteId === a.id ? (
                       <div className="flex items-center gap-1">
                         <Button
@@ -1205,18 +1206,18 @@ export const AnnouncementsManager: React.FC = () => {
                         </Button>
                       </div>
                     ) : (
-                      <button
+                      <IconButton
+                        icon={<Trash2 className="w-4 h-4" />}
+                        label="Delete announcement"
+                        variant="danger-hover"
+                        shape="square"
                         {...tourFieldAttr(
                           'admin.announcements.delete',
                           'admin',
                           a.id
                         )}
                         onClick={() => setConfirmDeleteId(a.id)}
-                        title="Delete announcement"
-                        className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      />
                     )}
                   </div>
                 </div>
@@ -1233,13 +1234,14 @@ export const AnnouncementsManager: React.FC = () => {
             <h3 className="font-bold text-slate-800 text-base">
               {editingId ? 'Edit Announcement' : 'New Announcement'}
             </h3>
-            <button
+            <IconButton
+              icon={<X className="w-5 h-5" />}
+              label="Close"
+              size="xs"
+              shape="square"
               {...tourAttr('admin.announcements.form-close')}
               onClick={closeForm}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            />
           </div>
 
           <div className="p-5 space-y-4">
@@ -1262,20 +1264,17 @@ export const AnnouncementsManager: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Widget Type
                 </label>
-                <select
-                  {...tourAttr('admin.announcements.widget-type')}
+                <Select
+                  anchor={tourAttr('admin.announcements.widget-type')}
                   value={form.widgetType}
-                  onChange={(e) =>
-                    handleWidgetTypeChange(e.target.value as WidgetType)
-                  }
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                  onChange={(next) => handleWidgetTypeChange(next)}
                 >
                   {ANNOUNCEMENT_WIDGET_TYPES.map((type) => (
                     <option key={type} value={type}>
                       {getWidgetLabel(type)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               {renderConfigEditor(form, setForm)}
             </FormSection>
@@ -1285,21 +1284,20 @@ export const AnnouncementsManager: React.FC = () => {
               title="Size & Display"
               icon={<Clock className="w-4 h-4" />}
             >
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 select-none">
-                  <Toggle
-                    checked={form.maximized}
-                    onChange={(checked) =>
-                      setForm((f) => ({ ...f, maximized: checked }))
-                    }
-                    anchor={tourAttr('admin.announcements.maximize')}
-                    label="Maximize (full screen)"
-                  />
-                  <span className="text-sm font-medium text-slate-700">
-                    Maximize (full screen)
-                  </span>
-                </div>
-              </div>
+              <ToggleRow
+                layout="inline"
+                flush
+                labelAfter
+                className="select-none"
+                labelClassName="text-sm font-medium text-slate-700"
+                label="Maximize (full screen)"
+                checked={form.maximized}
+                onChange={(checked) =>
+                  setForm((f) => ({ ...f, maximized: checked }))
+                }
+                size="md"
+                anchor={tourAttr('admin.announcements.maximize')}
+              />
               {!form.maximized && (
                 <div className="flex gap-3">
                   <div className="flex-1">
@@ -1441,19 +1439,19 @@ export const AnnouncementsManager: React.FC = () => {
               )}
               {/* Auto-deactivate end window — applies to both manual and scheduled */}
               <div className="pt-3 border-t border-slate-100">
-                <div className="flex items-center gap-3">
-                  <Toggle
-                    checked={form.autoDeactivateEnabled}
-                    onChange={(v) =>
-                      setForm((f) => ({ ...f, autoDeactivateEnabled: v }))
-                    }
-                    anchor={tourAttr('admin.announcements.auto-deactivate')}
-                    label="Auto-deactivate at end date/time"
-                  />
-                  <div className="text-sm font-medium text-slate-700">
-                    Auto-deactivate at end date/time
-                  </div>
-                </div>
+                <ToggleRow
+                  layout="inline"
+                  flush
+                  labelAfter
+                  labelClassName="text-sm font-medium text-slate-700"
+                  label="Auto-deactivate at end date/time"
+                  checked={form.autoDeactivateEnabled}
+                  onChange={(v) =>
+                    setForm((f) => ({ ...f, autoDeactivateEnabled: v }))
+                  }
+                  size="md"
+                  anchor={tourAttr('admin.announcements.auto-deactivate')}
+                />
                 {form.autoDeactivateEnabled && (
                   <div className="grid grid-cols-2 gap-2 mt-3">
                     <div>
@@ -1578,26 +1576,25 @@ export const AnnouncementsManager: React.FC = () => {
                       }
                       className="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
                     />
-                    <select
-                      {...tourAttr('admin.announcements.dismissal-unit')}
+                    <Select
+                      anchor={tourAttr('admin.announcements.dismissal-unit')}
                       value={form.dismissalDurationUnit}
-                      onChange={(e) =>
+                      onChange={(next) =>
                         setForm((f) => ({
                           ...f,
-                          dismissalDurationUnit: e.target.value as
-                            'seconds' | 'minutes',
+                          dismissalDurationUnit: next,
                           dismissalDurationSeconds: convertDismissalDuration(
                             f.dismissalDurationSeconds,
                             f.dismissalDurationUnit,
-                            e.target.value as 'seconds' | 'minutes'
+                            next
                           ),
                         }))
                       }
-                      className="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                      className="w-auto"
                     >
                       <option value="seconds">seconds</option>
                       <option value="minutes">minutes</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
               )}
@@ -1724,9 +1721,7 @@ export const AnnouncementsManager: React.FC = () => {
               type="button"
               textCase="sentence"
             >
-              {saving && (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              )}
+              {saving && <Spinner size="sm" />}
               {editingId ? 'Save Changes' : 'Create Announcement'}
             </Button>
           </div>

@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -26,6 +26,8 @@ import {
   type SupportNotesSource,
 } from '@/utils/supportStaff/notes';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -150,7 +152,7 @@ export const NotesTab: React.FC<{
   if (state.key.split('\u0000')[0] !== studentSourcedId)
     return (
       <div className="flex justify-center py-10 text-slate-400">
-        <Loader2 size={20} className="animate-spin" aria-label="Loading" />
+        <Spinner size="md" label="Loading" />
       </div>
     );
   const data = state.data;
@@ -336,9 +338,7 @@ export const NotesTab: React.FC<{
                 textCase="sentence"
                 className="min-h-[40px]"
               >
-                {busy && (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                )}
+                {busy && <Spinner size="sm" />}
                 Save
               </Button>
               <button
@@ -440,17 +440,17 @@ export const NotesTab: React.FC<{
             {data.teacherUids.length > 1 && (
               <label className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-800">
                 To
-                <select
-                  {...anchors.readers}
+                <Select
+                  anchor={anchors.readers}
                   value={audience}
-                  onChange={(e) =>
-                    setAudience(e.target.value === 'some' ? 'some' : 'all')
+                  onChange={(value) =>
+                    setAudience(value === 'some' ? 'some' : 'all')
                   }
-                  className="min-h-9 rounded-lg border border-slate-300 bg-white px-2 text-sm font-semibold text-slate-800"
+                  className="w-auto"
                 >
                   <option value="all">All teachers</option>
                   <option value="some">Select teachers</option>
-                </select>
+                </Select>
               </label>
             )}
             {data.teacherUids.length === 1 && (
@@ -465,9 +465,7 @@ export const NotesTab: React.FC<{
               textCase="sentence"
               className="min-h-[40px] ml-auto"
             >
-              {busy && !replyTo && !editing && (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              )}
+              {busy && !replyTo && !editing && <Spinner size="sm" />}
               Save note
             </Button>
           </div>
@@ -498,7 +496,7 @@ export const NotesTab: React.FC<{
             textCase="sentence"
             className="min-h-[40px]"
           >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+            {busy && <Spinner size="sm" />}
             Connect Google Drive
           </Button>
           {error && (
@@ -605,12 +603,7 @@ export const NotesTab: React.FC<{
                             textCase="sentence"
                             className="min-h-[40px]"
                           >
-                            {busy && (
-                              <Loader2
-                                className="h-4 w-4 animate-spin"
-                                aria-hidden
-                              />
-                            )}
+                            {busy && <Spinner size="sm" />}
                             Save reply
                           </Button>
                           <button

@@ -9,13 +9,7 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  Play,
-  RotateCcw,
-} from 'lucide-react';
+import { CheckCircle2, ExternalLink, Play, RotateCcw } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { loadPublishedTour } from '@/components/tours/publishedTours';
 import {
@@ -71,6 +65,7 @@ import {
 import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -164,10 +159,7 @@ async function loadHubTour(setId: string): Promise<HubTour | null> {
 
 const Loader: React.FC = () => (
   <div className="h-screen h-dvh w-full flex items-center justify-center bg-white">
-    <Loader2
-      className="w-8 h-8 text-slate-400 animate-spin"
-      aria-hidden="true"
-    />
+    <Spinner size="lg" tone="muted" />
   </div>
 );
 
@@ -263,7 +255,7 @@ const OpenedTour: React.FC<{
           className="mt-4"
         >
           {state === 'opening' ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <Spinner size="sm" />
           ) : (
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           )}
@@ -606,7 +598,7 @@ const Hub: React.FC<{ setId: string; uid: string; admin: boolean }> = ({
         <div className="mt-6 border-t border-slate-200 pt-4" aria-live="polite">
           {extension === null ? (
             <p className="flex items-center gap-2 text-sm text-slate-500">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
               {t('webTourHub.checking')}
             </p>
           ) : playable && gate !== 'play' ? (
@@ -787,7 +779,7 @@ const NeedsUpdate: React.FC<{
         textCase="sentence"
       >
         {busy ? (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
         ) : (
           <RotateCcw className="w-4 h-4" aria-hidden="true" />
         )}
@@ -849,7 +841,7 @@ const PlayControls: React.FC<{
           }
         >
           {play.kind === 'starting' ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            <Spinner size="sm" />
           ) : (
             <Play className="w-4 h-4" aria-hidden="true" />
           )}

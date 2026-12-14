@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
-import { Copy, ExternalLink, Link2, Loader2, X } from 'lucide-react';
+import { Copy, ExternalLink, Link2, X } from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import type { GuidedLearningSaveGuard } from '@/components/widgets/GuidedLearning/utils/saveConflict';
 import { TOOLS } from '@/config/tools';
@@ -25,6 +25,7 @@ import {
   rebindQueueItem,
   useTourAnchorQueue,
 } from '@/components/tours/anchorQueueStore';
+import { Spinner } from '@/components/common/Spinner';
 
 const STATE_KEY: Record<QueueDisplayState, string> = {
   open: 'tourHealth.unmapped.status.open',
@@ -151,7 +152,7 @@ export const UnmappedAnchorsSection: React.FC<UnmappedAnchorsSectionProps> = ({
 
       {loading ? (
         <p className="flex items-center gap-2 py-2 text-xs text-slate-500">
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          <Spinner size="xs" />
           {t('tourHealth.loading')}
         </p>
       ) : error ? (

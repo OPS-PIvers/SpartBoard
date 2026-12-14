@@ -5,6 +5,8 @@ import React from 'react';
 import { GripVertical, Heading, Trash2 } from 'lucide-react';
 import type { QuizSection } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SectionRowProps {
   section: QuizSection;
@@ -76,17 +78,17 @@ export const SectionRow: React.FC<SectionRowProps> = ({
         />
         <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
           Students answer
-          <select
+          <Select
             value={count && count < questionCount ? String(count) : 'all'}
-            onChange={(e) =>
+            onChange={(value) =>
               onUpdate(section.id, {
-                chooseCount:
-                  e.target.value === 'all' ? undefined : Number(e.target.value),
+                chooseCount: value === 'all' ? undefined : Number(value),
               })
             }
             disabled={questionCount < 2}
-            {...tourTypeAttr('quiz-editor.section-choose-count', 'quiz')}
-            className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden disabled:opacity-60"
+            anchor={tourTypeAttr('quiz-editor.section-choose-count', 'quiz')}
+            size="xs"
+            className="w-auto"
           >
             <option value="all">all</option>
             {choices.map((n) => (
@@ -94,55 +96,57 @@ export const SectionRow: React.FC<SectionRowProps> = ({
                 {n}
               </option>
             ))}
-          </select>
+          </Select>
           {`of these ${questionCount} ${questionCount === 1 ? 'question' : 'questions'}`}
         </label>
         <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
           Question order
-          <select
+          <Select
             value={section.keepOrder === true ? 'keep' : 'shuffle'}
-            onChange={(e) =>
+            onChange={(value) =>
               onUpdate(section.id, {
-                keepOrder: e.target.value === 'keep' ? true : undefined,
+                keepOrder: value === 'keep' ? true : undefined,
               })
             }
             title="Shuffle applies when the assignment shuffles questions."
-            {...tourTypeAttr('quiz-editor.section-order', 'quiz')}
-            className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+            anchor={tourTypeAttr('quiz-editor.section-order', 'quiz')}
+            size="xs"
+            className="w-auto"
           >
             <option value="shuffle">Shuffle</option>
             <option value="keep">Keep in order</option>
-          </select>
+          </Select>
         </label>
         {canStop && (
           <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
             After this section
-            <select
+            <Select
               value={section.stopAfter === true ? 'wait' : 'go'}
-              onChange={(e) =>
+              onChange={(value) =>
                 onUpdate(section.id, {
-                  stopAfter: e.target.value === 'wait' ? true : undefined,
+                  stopAfter: value === 'wait' ? true : undefined,
                 })
               }
-              {...tourTypeAttr('quiz-editor.section-stop', 'quiz')}
-              className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+              anchor={tourTypeAttr('quiz-editor.section-stop', 'quiz')}
+              size="xs"
+              className="w-auto"
             >
               <option value="go">Go on</option>
               <option value="wait">Wait for teacher</option>
-            </select>
+            </Select>
           </label>
         )}
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<Trash2 className="w-3.5 h-3.5" />}
+        label="Remove section"
+        variant="danger-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100 focus:opacity-100"
         onClick={() => onRemove(section.id)}
-        aria-label="Remove section"
-        title="Remove section"
         {...tourTypeAttr('quiz-editor.section-remove', 'quiz')}
-        className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 };

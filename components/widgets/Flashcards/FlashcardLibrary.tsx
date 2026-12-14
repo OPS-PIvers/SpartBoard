@@ -6,7 +6,6 @@ import {
   BookOpen,
   FileUp,
   Layers,
-  Loader2,
   MonitorPlay,
   Pencil,
   PencilLine,
@@ -60,6 +59,7 @@ import { FlashcardAssignmentRow } from './FlashcardAssignmentRow';
 import { flashcardAssignmentPaused } from './utils/flashcardAssignmentRow';
 import { FlashcardAssignedTab } from './FlashcardAssignedTab';
 import type { FlashcardLifecycle } from './utils/flashcardClassLifecycle';
+import { Spinner } from '@/components/common/Spinner';
 
 interface FlashcardLibraryProps {
   /** Signed-in teacher, for the folder view's last-folder preference. */
@@ -389,8 +389,8 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
         className="flex items-center justify-center text-slate-400"
         style={{ padding: 'min(48px, 12cqmin)' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
         />
       </div>
@@ -697,8 +697,8 @@ export const FlashcardLibrary: React.FC<FlashcardLibraryProps> = ({
           className="flex h-full flex-col items-center justify-center text-rose-600"
           style={{ gap: 'min(10px, 2.5cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{
               width: 'min(30px, 8cqmin)',
               height: 'min(30px, 8cqmin)',

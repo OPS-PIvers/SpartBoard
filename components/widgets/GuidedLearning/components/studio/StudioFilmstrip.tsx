@@ -47,6 +47,8 @@ import { useFileDrop } from './useFileDrop';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StudioWelcomeCard } from './StudioWelcomeCard';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SlideItem {
   id: string;
@@ -444,18 +446,16 @@ const FilmstripBody = React.memo(function FilmstripBody({
         className="relative flex min-h-0 flex-col items-center gap-2 border-r border-slate-200 bg-white py-3"
         {...drop.handlers}
       >
-        <button
-          type="button"
+        <IconButton
+          icon={<PanelLeftOpen className="h-4 w-4" aria-hidden="true" />}
+          label={t('glStudio.showSlides')}
+          variant="muted"
+          shape="square"
           onClick={onToggleCollapsed}
           aria-expanded={false}
-          aria-label={t('glStudio.showSlides')}
-          title={t('glStudio.showSlides')}
           {...tourAttr('studio.slides-show')}
           data-testid="gl-studio-filmstrip-toggle"
-          className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-        >
-          <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
-        </button>
+        />
         {imageUrls.length > 0 && (
           <span className="text-center text-xxs font-bold tabular-nums text-slate-600">
             {t('glStudio.slidePosition', {
@@ -496,18 +496,18 @@ const FilmstripBody = React.memo(function FilmstripBody({
           {imageUrls.length > 1 && t('glStudio.dragToReorder')}
         </span>
         {onToggleCollapsed && (
-          <button
-            type="button"
+          <IconButton
+            icon={<PanelLeftClose className="h-4 w-4" aria-hidden="true" />}
+            label={t('glStudio.hideSlides')}
+            variant="muted"
+            size="xs"
+            shape="rounded"
+            className="shrink-0"
             onClick={onToggleCollapsed}
             aria-expanded
-            aria-label={t('glStudio.hideSlides')}
-            title={t('glStudio.hideSlides')}
             {...tourAttr('studio.slides-hide')}
             data-testid="gl-studio-filmstrip-toggle"
-            className="shrink-0 rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-          >
-            <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 custom-scrollbar">
@@ -534,7 +534,7 @@ const FilmstripBody = React.memo(function FilmstripBody({
         </CurrentSlideContext.Provider>
         {uploadProgress && (
           <p className="mt-2 flex items-center gap-1.5 text-xxs font-bold text-brand-blue-primary">
-            <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+            <Spinner size="xxs" className="shrink-0" />
             <span className="truncate">
               {t('glStudio.uploadingFile', {
                 name: uploadProgress.fileName,

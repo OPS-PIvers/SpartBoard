@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Loader2, Upload } from 'lucide-react';
+import { AlertCircle, Upload } from 'lucide-react';
 import type {
   GuidedLearningInteractionType,
   GuidedLearningOverlayType,
@@ -20,6 +20,8 @@ import {
 } from './panelControls';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 type StepChange = (next: GuidedLearningStep, field?: string | false) => void;
 
@@ -35,8 +37,6 @@ const FOCUS_TYPES: readonly GuidedLearningInteractionType[] = [
   'spotlight',
   'pan-zoom-spotlight',
 ];
-
-const selectClass = inputClass;
 
 /** What the step shows and how it behaves: interaction, slide, text, media and question. */
 export const StudioStepFields: React.FC<{
@@ -59,43 +59,27 @@ export const StudioStepFields: React.FC<{
     <div className="flex flex-col gap-4" data-testid="gl-studio-step-fields">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-3">
         <Field label={t('glStudio.interaction')}>
-          <select
-            {...tourAttr('studio.step-interaction')}
+          <Select
+            anchor={tourAttr('studio.step-interaction')}
             value={type}
-            onChange={(e) =>
-              update(
-                {
-                  interactionType: e.target
-                    .value as GuidedLearningInteractionType,
-                },
-                false
-              )
-            }
-            className={selectClass}
-          >
-            {INTERACTION_ORDER.map((value) => (
-              <option key={value} value={value}>
-                {t(`glStudio.interaction_${value}`)}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => update({ interactionType: v }, false)}
+            options={INTERACTION_ORDER.map((value) => ({
+              value,
+              label: t(`glStudio.interaction_${value}`),
+            }))}
+          />
         </Field>
         {slideCount >= 2 && (
           <Field label={t('glStudio.onSlide')}>
-            <select
-              {...tourAttr('studio.step-slide')}
-              value={step.imageIndex}
-              onChange={(e) =>
-                update({ imageIndex: Number(e.target.value) || 0 }, false)
-              }
-              className={selectClass}
-            >
-              {Array.from({ length: slideCount }, (_, i) => (
-                <option key={i} value={i}>
-                  {t('glStudio.slideN', { n: i + 1 })}
-                </option>
-              ))}
-            </select>
+            <Select
+              anchor={tourAttr('studio.step-slide')}
+              value={String(step.imageIndex)}
+              onChange={(v) => update({ imageIndex: Number(v) || 0 }, false)}
+              options={Array.from({ length: slideCount }, (_, i) => ({
+                value: String(i),
+                label: t('glStudio.slideN', { n: i + 1 }),
+              }))}
+            />
           </Field>
         )}
       </div>
@@ -386,10 +370,7 @@ const MediaField: React.FC<{
       >
         {progress !== null ? (
           <>
-            <Loader2
-              className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <Spinner size="xs" className="motion-reduce:animate-none" />
             {t('glStudio.uploadingPercent', { percent: progress })}
           </>
         ) : (

@@ -10,9 +10,10 @@ import {
 import { BuildingSelector } from './BuildingSelector';
 import { EmbedGlobalConfig, BuildingEmbedDefaults } from '@/types';
 import { Plus, Trash2, Settings2 } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface EmbedConfigurationPanelProps {
   config: EmbedGlobalConfig;
@@ -118,28 +119,23 @@ export const EmbedConfigurationPanel: React.FC<
         </p>
 
         {/* Toggle Allow URL */}
-        <div className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg">
-          <div>
-            <h4 className="text-sm font-bold text-slate-700">
-              Allow Website URL Mode
-            </h4>
-            <p className="text-xxs text-slate-500">
-              When disabled, users can only use custom HTML code embeds.
-            </p>
-          </div>
-          <Toggle
-            label="Allow Website URL Mode"
-            checked={!(currentBuildingConfig.hideUrlField ?? false)}
-            onChange={(checked) =>
-              handleUpdateBuilding({ hideUrlField: !checked })
-            }
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="p-3 bg-white border border-slate-200 rounded-lg"
+          labelClassName="text-sm font-bold text-slate-700"
+          label="Allow Website URL Mode"
+          hint="When disabled, users can only use custom HTML code embeds."
+          toggle={{
+            checked: !(currentBuildingConfig.hideUrlField ?? false),
+            onChange: (checked) =>
+              handleUpdateBuilding({ hideUrlField: !checked }),
+            size: 'md',
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'embed',
               'hideUrlField'
-            )}
-          />
-        </div>
+            ),
+          }}
+        />
 
         {/* Whitelist Manager */}
         <div className="space-y-3">
@@ -189,17 +185,19 @@ export const EmbedConfigurationPanel: React.FC<
                   <span className="text-xs font-medium text-slate-700">
                     {domain}
                   </span>
-                  <button
+                  <IconButton
+                    icon={<Trash2 className="w-3.5 h-3.5" />}
+                    label={`Remove ${domain}`}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="tight"
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'embed',
                       `remove-${domain}`
                     )}
                     onClick={() => handleRemoveUrl(domain)}
-                    className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-sm transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  />
                 </div>
               ))
             )}

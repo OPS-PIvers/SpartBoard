@@ -24,6 +24,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const inputClass =
   'w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary';
@@ -300,12 +301,11 @@ export const BuildingGroupsManager: React.FC = () => {
                 defaultValue: 'Building',
               })}
             </SectionLabel>
-            <select
-              {...tourFieldAttr('admin-plc.group-field', 'plc', 'building')}
+            <Select
+              anchor={tourFieldAttr('admin-plc.group-field', 'plc', 'building')}
               id="bg-building"
-              className={inputClass}
               value={buildingId}
-              onChange={(e) => setBuildingId(e.target.value)}
+              onChange={(next) => setBuildingId(next)}
             >
               <option value="">
                 {t('admin.buildingGroups.pickBuilding', {
@@ -317,7 +317,7 @@ export const BuildingGroupsManager: React.FC = () => {
                   {b.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <SectionLabel tone="faint" htmlFor="bg-lead">

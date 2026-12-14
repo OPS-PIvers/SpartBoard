@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Loader2, PencilLine } from 'lucide-react';
+import { PencilLine } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { StudentVersionDialog } from '@/components/common/library/StudentVersionEditor';
@@ -16,6 +16,7 @@ import {
   type StudentVersionQuestions,
 } from '@/utils/supportStaff/caseload';
 import { MODIFICATION_LEVELS_FEATURE } from '@/utils/quizModificationLevels';
+import { Spinner } from '@/components/common/Spinner';
 
 const OpenDialog: React.FC<{
   quiz: StudentVersionQuestions;
@@ -119,7 +120,7 @@ export const ModifyQuestionsButton: React.FC<{
         }`}
       >
         {loading ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+          <Spinner size="xs" />
         ) : (
           <PencilLine className="h-3.5 w-3.5" aria-hidden />
         )}

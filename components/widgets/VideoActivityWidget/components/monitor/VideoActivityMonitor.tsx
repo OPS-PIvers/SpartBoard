@@ -1,14 +1,8 @@
 import { Button } from '@/components/common/Button';
+import { Spinner } from '@/components/common/Spinner';
 import React, { useCallback, useMemo, useState } from 'react';
 import { plainPromptText } from '@/utils/promptMath';
-import {
-  BarChart3,
-  Loader2,
-  Pause,
-  Play,
-  Settings,
-  Square,
-} from 'lucide-react';
+import { BarChart3, Pause, Play, Settings, Square } from 'lucide-react';
 import type { VideoActivityQuestion, VideoActivityResponse } from '@/types';
 import { useDialog } from '@/context/useDialog';
 import { useAuth } from '@/context/useAuth';
@@ -506,7 +500,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
               style={monitorFooterButtonStyle}
             >
               {toggling ? (
-                <Loader2 className="animate-spin" style={monitorFooterIcon} />
+                <Spinner style={monitorFooterIcon} />
               ) : isStopped ? (
                 <Play style={monitorFooterIcon} />
               ) : (

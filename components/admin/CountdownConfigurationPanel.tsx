@@ -8,7 +8,7 @@ import {
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
 import { CountdownGlobalConfig, BuildingCountdownDefaults } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -224,60 +224,36 @@ export const CountdownConfigurationPanel: React.FC<
         </div>
 
         <div className="space-y-3 pt-4 border-t border-slate-200">
-          <div className="flex items-center justify-between">
-            <button
-              // no-tour-anchor: label text for the anchored switch beside it
-              type="button"
-              className="text-sm font-bold text-slate-700 cursor-pointer text-left"
-              onClick={() =>
-                handleUpdateBuilding({
-                  includeWeekends: !(
-                    currentBuildingConfig.includeWeekends ?? true
-                  ),
-                })
-              }
-            >
-              Include weekends
-            </button>
-            <Toggle
-              label="Include weekends"
-              checked={currentBuildingConfig.includeWeekends ?? true}
-              onChange={(checked) =>
-                handleUpdateBuilding({ includeWeekends: checked })
-              }
-              anchor={tourFieldAttr(
+          <SettingsRow
+            label="Include weekends"
+            labelClassName="text-sm font-bold text-slate-700"
+            toggle={{
+              checked: currentBuildingConfig.includeWeekends ?? true,
+              onChange: (checked) =>
+                handleUpdateBuilding({ includeWeekends: checked }),
+              size: 'md',
+              anchor: tourFieldAttr(
                 'admin.widget-config.field',
                 'countdown',
                 'includeWeekends'
-              )}
-            />
-          </div>
-          <div className="flex items-center justify-between">
-            <button
-              // no-tour-anchor: label text for the anchored switch beside it
-              type="button"
-              className="text-sm font-bold text-slate-700 cursor-pointer text-left"
-              onClick={() =>
-                handleUpdateBuilding({
-                  countToday: !(currentBuildingConfig.countToday ?? false),
-                })
-              }
-            >
-              Count today
-            </button>
-            <Toggle
-              label="Count today"
-              checked={currentBuildingConfig.countToday ?? false}
-              onChange={(checked) =>
-                handleUpdateBuilding({ countToday: checked })
-              }
-              anchor={tourFieldAttr(
+              ),
+            }}
+          />
+          <SettingsRow
+            label="Count today"
+            labelClassName="text-sm font-bold text-slate-700"
+            toggle={{
+              checked: currentBuildingConfig.countToday ?? false,
+              onChange: (checked) =>
+                handleUpdateBuilding({ countToday: checked }),
+              size: 'md',
+              anchor: tourFieldAttr(
                 'admin.widget-config.field',
                 'countdown',
                 'countToday'
-              )}
-            />
-          </div>
+              ),
+            }}
+          />
         </div>
       </div>
     </div>

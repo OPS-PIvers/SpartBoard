@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
-import { Loader2, MonitorX } from 'lucide-react';
+import { MonitorX } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import { useEmbedConfig } from '@/components/widgets/Embed/hooks/useEmbedConfig';
@@ -14,6 +14,7 @@ import {
   buildLinkReference,
   type ReferenceWidget,
 } from './referenceLanding';
+import { Spinner } from '@/components/common/Spinner';
 
 interface ReferenceEmbedStepProps {
   url: string;
@@ -91,7 +92,7 @@ export const ReferenceEmbedStep: React.FC<ReferenceEmbedStepProps> = ({
         role="status"
         className="flex items-center justify-center gap-2 py-8 text-sm text-slate-500"
       >
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
         Checking whether this page can show on a board
       </div>
     );

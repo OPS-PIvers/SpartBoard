@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { collection, getDocs } from 'firebase/firestore';
-import { Download, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
+import { Download, RefreshCw, AlertCircle } from 'lucide-react';
 import {
   ClassLinkClass,
   ClassRoster,
@@ -24,6 +24,7 @@ import { matchBellPeriod } from '@/utils/bellSchedule';
 import { backfillRosters, readClassPeriods } from './classLinkPeriods';
 import { buildCleanClassNames } from './classLinkClassName';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const TEST_PREFIX = 'test:';
 
@@ -427,7 +428,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
 
       {loading && (
         <div className="flex flex-col items-center justify-center gap-3 py-10 text-slate-400">
-          <Loader2 className="w-8 h-8 animate-spin text-brand-blue-primary" />
+          <Spinner size="lg" tone="brand" />
           <SectionLabel as="p" tone="inherit" space="none">
             {t('sidebar.classes.classLinkConnecting', {
               defaultValue: 'Connecting to ClassLink…',
@@ -530,7 +531,7 @@ export const ClassLinkImportDialog: React.FC<ClassLinkImportDialogProps> = ({
                     className="shrink-0"
                   >
                     {isPending ? (
-                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <Spinner size="xxs" />
                     ) : mode.kind === 'new' ? (
                       <Download className="w-3 h-3" />
                     ) : (

@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { AlertCircle, AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, AlertTriangle, RefreshCw } from 'lucide-react';
 import { useStudentAuth } from '@/context/useStudentAuth';
 import { useStudentAssignments } from '@/hooks/useStudentAssignments';
 import { useStudentClassDirectory } from '@/hooks/useStudentClassDirectory';
@@ -27,6 +27,7 @@ import {
 } from '@/utils/myAssignmentsPath';
 import { StudentLandingV2 } from './landing/StudentLandingV2';
 import type { LandingTab } from './landing/types';
+import { Spinner } from '@/components/common/Spinner';
 
 // /my-assignments: the student's class list, Up next and per-class pages.
 
@@ -186,7 +187,7 @@ const MyAssignmentsPage: React.FC = () => {
     return (
       <StudentPageShell onDone={handleDone}>
         <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 text-slate-500">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+          <Spinner size="lg" tone="brand" />
           <p className="text-sm font-medium">Loading your assignments…</p>
         </div>
       </StudentPageShell>
@@ -237,7 +238,7 @@ const MyAssignmentsPage: React.FC = () => {
     return (
       <StudentPageShell onDone={handleDone}>
         <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 text-slate-500">
-          <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+          <Spinner size="lg" tone="brand" />
           <p className="text-sm font-medium">Loading your assignments…</p>
         </div>
       </StudentPageShell>

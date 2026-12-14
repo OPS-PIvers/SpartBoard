@@ -19,7 +19,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import {
   useSubstituteCollectionBoard,
@@ -33,6 +33,7 @@ import { SubShareUpdateBanner } from './SubShareUpdateBanner';
 import { buildSubShareNav, type SubShareNavSource } from './subShareNav';
 import type { SubstituteShareDoc } from '@/hooks/useSubstituteShares';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SubCollectionBoardScreenProps {
   shareId: string;
@@ -212,7 +213,7 @@ export const SubCollectionBoardScreen: React.FC<
     if (loading) {
       return (
         <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-          <Loader2 className="w-8 h-8 animate-spin" />
+          <Spinner size="lg" />
         </div>
       );
     }
@@ -269,7 +270,7 @@ export const SubCollectionBoardScreen: React.FC<
           role="status"
           className="fixed bottom-6 right-4 z-dock flex items-center gap-2 rounded-full bg-white/90 backdrop-blur-xs border border-slate-200 shadow-md px-3 py-1.5 text-xs text-slate-600"
         >
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+          <Spinner size="xs" />
           {t('subShare.nav.opening', { defaultValue: 'Opening…' })}
         </div>
       )}

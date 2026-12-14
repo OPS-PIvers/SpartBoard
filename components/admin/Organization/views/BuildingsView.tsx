@@ -15,10 +15,10 @@ import {
   Input,
   RowMenu,
   Segmented,
-  Select,
   ViewHeader,
   LocalModal,
 } from '@/components/admin/Organization/components/primitives';
+import { Select } from '@/components/common/Select';
 
 const TYPE_META: Record<
   BuildingType,
@@ -339,9 +339,9 @@ const BuildingModalInner: React.FC<BuildingModalProps> = ({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Type">
             <Select
-              {...tourAttr('admin.org.building-type')}
+              anchor={tourAttr('admin.org.building-type')}
               value={type}
-              onChange={(e) => setType(e.target.value as BuildingType)}
+              onChange={(next) => setType(next)}
             >
               <option value="elementary">Elementary</option>
               <option value="middle">Middle</option>

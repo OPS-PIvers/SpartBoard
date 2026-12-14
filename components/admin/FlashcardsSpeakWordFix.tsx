@@ -3,7 +3,7 @@ import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Plus, Save, Trash2, Volume2 } from 'lucide-react';
+import { Plus, Save, Trash2, Volume2 } from 'lucide-react';
 import type { FlashcardSpeakReference } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { hearIt } from '@/utils/pronunciation/hearIt';
@@ -12,6 +12,7 @@ import {
   type SpeakWordAccepted,
 } from '@/utils/pronunciation/wordFixes';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface SpeakWordFixDraft {
   accepted: SpeakWordAccepted[];
@@ -146,7 +147,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
             )}
           >
             {adding ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Spinner size="xs" />
             ) : (
               <Plus className="h-3.5 w-3.5" aria-hidden />
             )}
@@ -249,7 +250,7 @@ export const FlashcardsSpeakWordFix: React.FC<{
           )}
         >
           {saving ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Spinner size="xs" />
           ) : (
             <Save className="h-3.5 w-3.5" aria-hidden />
           )}

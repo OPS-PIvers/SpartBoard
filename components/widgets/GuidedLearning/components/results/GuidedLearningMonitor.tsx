@@ -1,5 +1,6 @@
 import React, { useState, type ReactNode } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
+import { BarChart3 } from 'lucide-react';
 import { ResultsSheetButton } from '@/components/widgets/QuizWidget/components/results/ResultsSheetButton';
 import type { ResultsSheetExport } from '@/hooks/useResultsSheetExport';
 import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
@@ -138,8 +139,8 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
 
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2
-            className="text-brand-gray-primary animate-spin"
+          <Spinner
+            className="text-brand-gray-primary"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>

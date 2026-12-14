@@ -17,6 +17,7 @@ import {
   applySpeakPreset,
   setSpeakStrict,
 } from '@/components/widgets/Flashcards/speak/speakEditorState';
+import { Select } from '@/components/common/Select';
 
 export interface FlashcardsSpeakRulesProps {
   language: SpeakLanguage;
@@ -25,9 +26,6 @@ export interface FlashcardsSpeakRulesProps {
   /** The Speak check places these in "How students are checked", so tours get their own anchors there. */
   placement?: 'speak-step' | 'check-step';
 }
-
-const SELECT_CLASS =
-  'h-8 rounded-lg border border-slate-300 bg-white px-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
 const ATTEMPTS = Array.from(
   { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
@@ -70,7 +68,7 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
         label={t('flashcards.speak.editor.level', 'Level')}
         htmlFor={levelId}
       >
-        <select
+        <Select
           id={levelId}
           value={value.preset}
           title={
@@ -78,44 +76,34 @@ export const FlashcardsSpeakRules: React.FC<FlashcardsSpeakRulesProps> = ({
               ? undefined
               : t(`flashcards.speak.editor.presets.${value.preset}Help`)
           }
-          onChange={(event) =>
-            onChange(
-              applySpeakPreset(
-                value,
-                language,
-                event.target.value as SpeakPreset
-              )
-            )
-          }
-          className={SELECT_CLASS}
-          {...anchors.level}
+          onChange={(next) => onChange(applySpeakPreset(value, language, next))}
+          anchor={anchors.level}
+          className="w-auto"
         >
           {presets.map((preset) => (
             <option key={preset} value={preset}>
               {t(`flashcards.speak.editor.presets.${preset}`)}
             </option>
           ))}
-        </select>
+        </Select>
       </StepRow>
       <StepRow
         label={t('flashcards.speak.editor.attempts', 'Attempts per card')}
         htmlFor={attemptsId}
       >
-        <select
+        <Select
           id={attemptsId}
-          value={value.attempts}
-          onChange={(event) =>
-            onChange({ ...value, attempts: Number(event.target.value) })
-          }
-          className={SELECT_CLASS}
-          {...anchors.attempts}
+          value={String(value.attempts)}
+          onChange={(next) => onChange({ ...value, attempts: Number(next) })}
+          anchor={anchors.attempts}
+          className="w-auto"
         >
           {ATTEMPTS.map((n) => (
             <option key={n} value={n}>
               {n}
             </option>
           ))}
-        </select>
+        </Select>
       </StepRow>
       <StepToggleRow
         label={strictLabel}

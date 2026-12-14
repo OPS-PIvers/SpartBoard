@@ -6,13 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  AlertCircle,
-  AlertTriangle,
-  ArrowLeft,
-  Check,
-  Loader2,
-} from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowLeft, Check } from 'lucide-react';
 import { Modal } from './Modal';
 import { Button } from './Button';
 import { ModalHeader } from './ModalHeader';
@@ -23,6 +17,8 @@ import { useAutosave, type AutosaveStatus } from '@/hooks/useAutosave';
 import { usePageHistoryEntry } from '@/hooks/usePageHistoryEntry';
 import { EditorAutosaveContext } from './editorAutosaveContext';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { IconButton } from './IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface EditorAutosaveConfig {
   /**
@@ -73,7 +69,7 @@ export const AutosaveIndicator: React.FC<{
   if (status === 'saving') {
     return (
       <div className={`flex items-center gap-1.5 text-sm font-bold ${tone}`}>
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
         <span role="status" className={label}>
           Saving…
         </span>
@@ -339,16 +335,16 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         square={isFullscreen || Boolean(asPage)}
         leading={
           asPage ? (
-            <button
-              type="button"
+            <IconButton
+              icon={<ArrowLeft className="h-5 w-5" aria-hidden />}
+              label={asPage.backLabel}
+              variant="on-dark"
+              size="sm"
+              shape="square"
+              className="-ml-2 shrink-0"
               onClick={() => void requestClose()}
               {...(tourScope ? tourTypeAttr('editor.back', tourScope) : {})}
-              aria-label={asPage.backLabel}
-              title={asPage.backLabel}
-              className="relative touch-target-expand -ml-2 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
-            >
-              <ArrowLeft className="h-5 w-5" aria-hidden />
-            </button>
+            />
           ) : undefined
         }
         title={
@@ -477,11 +473,7 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
               shape="xl"
               onClick={() => void handleSave()}
               disabled={saveDisabled || isSaving}
-              icon={
-                isSaving ? (
-                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
-                ) : undefined
-              }
+              icon={isSaving ? <Spinner size="sm" /> : undefined}
             >
               {saveLabel}
             </Button>

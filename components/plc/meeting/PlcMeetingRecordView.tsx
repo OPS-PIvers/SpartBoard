@@ -25,7 +25,6 @@ import {
   Lightbulb,
   Link2,
   ListChecks,
-  Loader2,
   UserCircle2,
   Users,
   Video,
@@ -41,6 +40,7 @@ import { usePlcMeetings } from '@/hooks/usePlcMeetings';
 import { weakestQuestions } from '@/components/plc/sharedData/sharedDataSelectors';
 import { MeetingExportButtons } from './MeetingExportButtons';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 function scoreToneClass(percent: number): string {
   if (percent >= 80) return 'text-emerald-600';
@@ -97,7 +97,7 @@ export const PlcMeetingRecordView: React.FC<PlcMeetingRecordViewProps> = ({
   if (loading && !meeting) {
     return (
       <div className="flex items-center justify-center h-full min-h-[240px] text-slate-400">
-        <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+        <Spinner size="ml" />
         <span className="sr-only">
           {t('plcDashboard.meeting.loading', {
             defaultValue: 'Loading meeting data…',

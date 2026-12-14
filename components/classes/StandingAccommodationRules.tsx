@@ -11,7 +11,6 @@ import {
 import type { QuizSupport, StudentOverride } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
@@ -123,89 +122,82 @@ export const StandingAccommodationRules: React.FC<
     {
       heading: 'Questions',
       rows: [
-        <ModificationRow
+        <ModificationRow<AnswerChoices>
           key="answers"
           label="Answer choices"
           emphasized={em('answers')}
-        >
-          <SegmentedControl<AnswerChoices>
-            role="radiogroup"
-            ariaLabel="Answer choices"
-            value={
+          choice={{
+            value:
               override.answerChoices === 3
                 ? '3'
                 : override.answerChoices === 2
                   ? '2'
-                  : 'all'
-            }
-            onChange={(v) =>
+                  : 'all',
+            onChange: (v) =>
               patch({
                 answerChoices: v === '3' ? 3 : v === '2' ? 2 : undefined,
-              })
-            }
-            anchor={tourAttr('roster-editor.accommodations-answer-choices')}
-            options={[
+              }),
+            anchor: tourAttr('roster-editor.accommodations-answer-choices'),
+            options: [
               { value: 'all', label: 'All' },
               { value: '3', label: 'Remove 1 wrong' },
               { value: '2', label: '2 choices' },
-            ]}
-          />
-        </ModificationRow>,
-        <ModificationRow
-          key="modified"
-          label="Modified questions"
-          emphasized={em('modified')}
-        >
-          {levelsOn ? (
-            <SegmentedControl<ModificationLevelChoice>
-              role="radiogroup"
-              ariaLabel="Modified questions"
-              value={levelChoiceOf(override)}
-              onChange={(v) =>
+            ],
+          }}
+        />,
+        levelsOn ? (
+          <ModificationRow<ModificationLevelChoice>
+            key="modified"
+            label="Modified questions"
+            emphasized={em('modified')}
+            choice={{
+              value: levelChoiceOf(override),
+              onChange: (v) =>
                 patch({
                   modifiedQuestions: v === 'off' ? undefined : true,
                   modificationLevel: v === '2' ? 2 : undefined,
-                })
-              }
-              anchor={tourAttr(
+                }),
+              anchor: tourAttr(
                 'roster-editor.accommodations-modification-level'
-              )}
-              options={MODIFICATION_LEVEL_OPTIONS}
-            />
-          ) : (
-            <Toggle
-              size="sm"
-              checked={override.modifiedQuestions === true}
-              onChange={(on) =>
+              ),
+              options: MODIFICATION_LEVEL_OPTIONS,
+            }}
+          />
+        ) : (
+          <ModificationRow
+            key="modified"
+            label="Modified questions"
+            emphasized={em('modified')}
+            toggle={{
+              checked: override.modifiedQuestions === true,
+              onChange: (on) =>
                 patch({
                   modifiedQuestions: on || undefined,
                   modificationLevel: undefined,
-                })
-              }
-              label="Modified questions"
-              anchor={tourAttr(
+                }),
+              anchor: tourAttr(
                 'roster-editor.accommodations-modified-questions'
-              )}
-            />
-          )}
-        </ModificationRow>,
+              ),
+            }}
+          />
+        ),
       ],
     },
     {
       heading: 'Time',
       rows: [
-        <ModificationRow key="time" label="Time limit" emphasized={em('time')}>
-          <SegmentedControl<TimeChoice>
-            role="radiogroup"
-            ariaLabel="Time limit"
-            value={
+        <ModificationRow<TimeChoice>
+          key="time"
+          label="Time limit"
+          emphasized={em('time')}
+          choice={{
+            value:
               override.timeMultiplier === undefined
                 ? 'class'
                 : override.timeMultiplier === 'unlimited'
                   ? 'unlimited'
-                  : (String(override.timeMultiplier) as TimeChoice)
-            }
-            onChange={(v) =>
+                  : (String(override.timeMultiplier) as TimeChoice),
+            onChange: (v) =>
               patch({
                 timeMultiplier:
                   v === 'class'
@@ -215,17 +207,16 @@ export const StandingAccommodationRules: React.FC<
                       : v === '2'
                         ? 2
                         : 1.5,
-              })
-            }
-            anchor={tourAttr('override-row.extended-time')}
-            options={[
+              }),
+            anchor: tourAttr('override-row.extended-time'),
+            options: [
               { value: 'class', label: 'Same as class' },
               { value: '1.5', label: '1.5x' },
               { value: '2', label: '2x' },
               { value: 'unlimited', label: 'None' },
-            ]}
-          />
-        </ModificationRow>,
+            ],
+          }}
+        />,
       ],
     },
     {
@@ -236,27 +227,24 @@ export const StandingAccommodationRules: React.FC<
             key="read"
             label="Read aloud"
             emphasized={em('read')}
-          >
-            <Toggle
-              size="sm"
-              checked={override.readAloud === true}
-              onChange={(on) => patch({ readAloud: on || undefined })}
-              label="Read aloud"
-              anchor={tourAttr('override-row.read-aloud')}
-            />
-          </ModificationRow>
+            toggle={{
+              checked: override.readAloud === true,
+              onChange: (on) => patch({ readAloud: on || undefined }),
+              anchor: tourAttr('override-row.read-aloud'),
+            }}
+          />
         ),
         speechToTextAvailable && (
           <React.Fragment key="stt">
-            <ModificationRow label="Speech to text" emphasized={em('stt')}>
-              <Toggle
-                size="sm"
-                checked={override.speechToText === true}
-                onChange={(on) => patch({ speechToText: on || undefined })}
-                label="Speech to text"
-                anchor={tourAttr('override-row.speech-to-text')}
-              />
-            </ModificationRow>
+            <ModificationRow
+              label="Speech to text"
+              emphasized={em('stt')}
+              toggle={{
+                checked: override.speechToText === true,
+                onChange: (on) => patch({ speechToText: on || undefined }),
+                anchor: tourAttr('override-row.speech-to-text'),
+              }}
+            />
             {override.speechToText &&
               override.language &&
               !dictationLocaleFor(override.language) && (
@@ -295,50 +283,42 @@ export const StandingAccommodationRules: React.FC<
       heading: 'Focus',
       rows: [
         pageProtectionsOn && (
-          <ModificationRow
+          <ModificationRow<'class' | 'block' | 'allow'>
             key="copy"
             label="Copy, paste and print"
             emphasized={em('copy')}
-          >
-            <SegmentedControl<'class' | 'block' | 'allow'>
-              role="radiogroup"
-              ariaLabel="Copy, paste and print"
-              value={
+            choice={{
+              value:
                 override.blockCopyPaste === true
                   ? 'block'
                   : override.blockCopyPaste === false
                     ? 'allow'
-                    : 'class'
-              }
-              onChange={(v) =>
+                    : 'class',
+              onChange: (v) =>
                 patch({
                   blockCopyPaste:
                     v === 'block' ? true : v === 'allow' ? false : undefined,
-                })
-              }
-              anchor={tourAttr('override-row.copy-paste-print')}
-              options={[
+                }),
+              anchor: tourAttr('override-row.copy-paste-print'),
+              options: [
                 { value: 'class', label: 'Same as class' },
                 { value: 'block', label: 'Block' },
                 { value: 'allow', label: 'Allow' },
-              ]}
-            />
-          </ModificationRow>
+              ],
+            }}
+          />
         ),
         schoolProfileOn && (
           <ModificationRow
             key="browser"
             label="Allow any browser"
             emphasized={em('browser')}
-          >
-            <Toggle
-              size="sm"
-              checked={override.skipSchoolProfile === true}
-              onChange={(on) => patch({ skipSchoolProfile: on || undefined })}
-              label="Allow any browser"
-              anchor={tourAttr('override-row.any-browser')}
-            />
-          </ModificationRow>
+            toggle={{
+              checked: override.skipSchoolProfile === true,
+              onChange: (on) => patch({ skipSchoolProfile: on || undefined }),
+              anchor: tourAttr('override-row.any-browser'),
+            }}
+          />
         ),
         <ModificationRow
           key="tabs"

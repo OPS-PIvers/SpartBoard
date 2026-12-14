@@ -2,6 +2,7 @@
 import React, { useId } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from './SettingsRow';
 
 export interface ToggleRowProps {
   label: React.ReactNode;
@@ -136,17 +137,22 @@ export const ToggleRow: React.FC<ToggleRowProps> = ({
     );
   }
   return (
-    <div className={`${disabled ? 'opacity-40' : ''} ${className}`}>
-      <div className="flex items-center justify-between gap-3">
-        <label
-          htmlFor={id}
-          className={`min-w-0 flex-1 ${disabled ? '' : 'cursor-pointer'} ${textClass}`}
-        >
-          {label}
-        </label>
-        {toggle}
-      </div>
-      {hint && <p className="text-xxs text-slate-500 mt-0.5">{hint}</p>}
-    </div>
+    <SettingsRow
+      label={label}
+      hint={hint}
+      disabled={disabled}
+      ariaLabel={ariaLabel}
+      className={className}
+      labelClassName={textClass}
+      toggle={{
+        checked,
+        onChange,
+        anchor,
+        size,
+        showLabels,
+        variant,
+        activeColor,
+      }}
+    />
   );
 };

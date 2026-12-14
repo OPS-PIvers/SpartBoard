@@ -12,8 +12,6 @@ import { PAIRS } from './fixtures';
 import {
   ActionItem,
   Figure,
-  INPUT,
-  MenuSelect,
   META,
   PAGE,
   Row,
@@ -24,6 +22,7 @@ import {
   TextLink,
   type StatusTone,
 } from './ui';
+import { Select } from '@/components/common/Select';
 
 interface Task {
   id: string;
@@ -431,18 +430,18 @@ export const TaskTrackerMock: React.FC<{ onWorkspace: () => void }> = ({
           </Button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <select // no-tour-anchor: dev-only redesign mockup, never on the board
+          <Select // no-tour-anchor: dev-only redesign mockup, never on the board
             aria-label="Task"
             value={taskId}
-            onChange={(e) => setTaskId(e.target.value)}
-            className={`${INPUT} py-1.5`}
+            onChange={(value) => setTaskId(value)}
+            className="w-auto"
           >
             {TASKS.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
               </option>
             ))}
-          </select>
+          </Select>
           <span className={META}>
             Due {task.due} · submits: {task.who}
           </span>
@@ -464,8 +463,8 @@ export const TaskTrackerMock: React.FC<{ onWorkspace: () => void }> = ({
       </Section>
       <Section label="Pairs">
         <SectionHead title="Pairs">
-          <MenuSelect
-            label="Filter pairs"
+          <Select
+            aria-label="Filter pairs"
             value="all"
             options={[
               { value: 'all', label: 'All pairs' },
@@ -473,6 +472,9 @@ export const TaskTrackerMock: React.FC<{ onWorkspace: () => void }> = ({
               { value: 'none', label: 'Not started' },
               { value: 'done', label: 'Submitted' },
             ]}
+            onChange={() => undefined}
+            look="quiet"
+            size="sm"
           />
         </SectionHead>
         <DataTable

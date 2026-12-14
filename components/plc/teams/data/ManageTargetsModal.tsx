@@ -17,13 +17,13 @@ import {
 import { DataTable } from '@/components/plc/redesignMockup/charts/DataTable';
 import {
   INPUT,
-  MenuSelect,
   META,
   SectionHead,
   TextLink,
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const COMPACT_QUESTIONS = 7;
 
@@ -302,8 +302,8 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
               defaultValue: 'Tag questions',
             })}
           >
-            <MenuSelect
-              label={t('plcDataOverview.col.assessment', {
+            <Select
+              aria-label={t('plcDataOverview.col.assessment', {
                 defaultValue: 'Assessment',
               })}
               value={setId}
@@ -316,6 +316,8 @@ export const ManageTargetsModal: React.FC<ManageTargetsModalProps> = ({
                 value: s.assessmentId,
                 label: s.title,
               }))}
+              look="quiet"
+              size="sm"
             />
             <span className={META}>
               {t('plcDataOverview.taggedCount', {

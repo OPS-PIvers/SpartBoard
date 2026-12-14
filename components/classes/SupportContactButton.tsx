@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, HandHeart } from 'lucide-react';
-import { BadgePopover } from '@/components/common/BadgePopover';
+import { Popover } from '@/components/common/Popover';
 import { copyText } from '@/utils/copyText';
 import type { SupportContact } from './useRosterSupportContacts';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -21,33 +21,33 @@ export const SupportContactButton: React.FC<SupportContactButtonProps> = ({
     defaultValue: 'Support staff',
   });
   return (
-    <BadgePopover
+    <Popover
       triggerLabel={t('sidebar.classes.supportStaffFor', {
         defaultValue: 'Support staff for {{name}}',
         name: studentName,
       })}
-      dialogLabel={heading}
+      label={heading}
       triggerClassName="touch-target-expand rounded-md!"
-      panel={
-        <div className="flex flex-col gap-1">
-          <SectionLabel as="p" space="none">
-            {heading}
-          </SectionLabel>
-          <ul className="divide-y divide-slate-200/70">
-            {contacts.map((c) => (
-              <ContactRow key={c.email} contact={c} />
-            ))}
-          </ul>
-        </div>
+      trigger={
+        <span
+          className="flex h-7 w-7 items-center justify-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
+          title={heading}
+        >
+          <HandHeart size={16} aria-hidden="true" />
+        </span>
       }
     >
-      <span
-        className="flex h-7 w-7 items-center justify-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
-        title={heading}
-      >
-        <HandHeart size={16} aria-hidden="true" />
-      </span>
-    </BadgePopover>
+      <div className="flex flex-col gap-1">
+        <SectionLabel as="p" space="none">
+          {heading}
+        </SectionLabel>
+        <ul className="divide-y divide-slate-200/70">
+          {contacts.map((c) => (
+            <ContactRow key={c.email} contact={c} />
+          ))}
+        </ul>
+      </div>
+    </Popover>
   );
 };
 

@@ -39,6 +39,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { AddLink } from '@/components/common/AddLink';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 interface RoutineGuideConfigurationPanelProps {
   config: RoutineGuideGlobalConfig;
   onChange: (newConfig: RoutineGuideGlobalConfig) => void;
@@ -68,19 +69,23 @@ const ColorSelect: React.FC<{
   fieldKey: string;
   onChange: (id: string) => void;
 }> = ({ value, label, fieldKey, onChange }) => (
-  <select
-    {...tourFieldAttr('admin.widget-config.field', 'routineGuide', fieldKey)}
+  <Select
+    anchor={tourFieldAttr(
+      'admin.widget-config.field',
+      'routineGuide',
+      fieldKey
+    )}
     aria-label={label}
     value={getRoutineGuideColor(value).id}
-    onChange={(e) => onChange(e.target.value)}
-    className="px-2 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
+    onChange={(next) => onChange(next)}
+    className="w-auto"
   >
     {ROUTINE_GUIDE_COLORS.map((c) => (
       <option key={c.id} value={c.id}>
         {c.label}
       </option>
     ))}
-  </select>
+  </Select>
 );
 
 const StepImage: React.FC<{
@@ -320,18 +325,16 @@ const RoutineEditor: React.FC<{
                   }
                   className={`${inputClass} max-w-36`}
                 />
-                <select
-                  {...tourFieldAttr(
+                <Select
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'routineGuide',
                     `stepTool-${step.id}`
                   )}
                   aria-label={`Step ${i + 1} tool`}
                   value={step.attachedWidget?.label ?? 'None'}
-                  onChange={(e) => {
-                    const tool = QUICK_TOOLS.find(
-                      (t) => t.label === e.target.value
-                    );
+                  onChange={(next) => {
+                    const tool = QUICK_TOOLS.find((t) => t.label === next);
                     setStep(i, {
                       attachedWidget:
                         !tool || tool.type === 'none'
@@ -349,14 +352,14 @@ const RoutineEditor: React.FC<{
                             },
                     });
                   }}
-                  className="px-2 py-1.5 text-sm border border-slate-300 rounded-lg bg-white"
+                  className="w-auto"
                 >
                   {QUICK_TOOLS.map((t) => (
                     <option key={t.label} value={t.label}>
                       {t.type === 'none' ? 'No tool' : t.label}
                     </option>
                   ))}
-                </select>
+                </Select>
                 <div className="ml-auto flex items-center">
                   <button
                     type="button"

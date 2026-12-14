@@ -34,7 +34,7 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { doc, getDoc } from 'firebase/firestore';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import type { VideoActivitySession } from '@/types';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
@@ -46,6 +46,7 @@ import { logError } from '@/utils/logError';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import { VideoActivityLiveMonitor } from '@/components/widgets/VideoActivityWidget/components/VideoActivityLiveMonitor';
 import { Results } from '@/components/widgets/VideoActivityWidget/components/Results';
+import { Spinner } from '@/components/common/Spinner';
 
 const SESSIONS_COLLECTION = 'video_activity_sessions';
 
@@ -284,7 +285,7 @@ export const PlcVideoSessionContent: React.FC<PlcVideoSessionContentProps> = ({
         role="status"
         className="h-full w-full flex flex-col items-center justify-center gap-3 text-slate-500"
       >
-        <Loader2 className="w-8 h-8 animate-spin" aria-hidden="true" />
+        <Spinner size="lg" />
         <span className="text-sm">
           {t('plcDashboard.assignmentSession.loading', {
             defaultValue: 'Loading…',

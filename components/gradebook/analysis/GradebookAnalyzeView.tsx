@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Private } from '@/components/gradebook/Private';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { BarList, ScoreHistogram } from '@/components/analysis/charts';
@@ -15,6 +15,7 @@ import {
 import type { ItemAnalysisRow } from '@/hooks/gradebook/useItemAnalysis';
 import { AnalysisCard, Kpi } from '@/components/analysis/AnalysisCard';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface GradebookAnalyzeViewProps {
   title: string;
@@ -98,10 +99,7 @@ export const GradebookAnalyzeView: React.FC<GradebookAnalyzeViewProps> = ({
         </AnalysisCard>
         <AnalysisCard title="Item analysis">
           {items === null ? (
-            <Loader2
-              className="h-5 w-5 animate-spin text-slate-400"
-              aria-label="Loading"
-            />
+            <Spinner size="md" tone="muted" label="Loading" />
           ) : (
             <BarList
               rows={

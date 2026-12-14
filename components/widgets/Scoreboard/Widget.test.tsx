@@ -632,7 +632,7 @@ it('removes a team', () => {
   };
 
   render(<ScoreboardSettings widget={widget} />);
-  const removeButton = screen.getByRole('button', { name: '' }); // The trash icon button
+  const removeButton = screen.getByRole('button', { name: 'Remove team' });
   fireEvent.click(removeButton);
 
   expect(mockUpdateWidget).toHaveBeenCalledWith(

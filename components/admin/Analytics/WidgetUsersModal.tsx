@@ -8,6 +8,7 @@ import { formatRelativeTime } from './overviewMetrics';
 import { formatChange, percentChange, type WidgetUsage } from './widgetUsage';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const NUMBER_FORMATTER = new Intl.NumberFormat();
 const formatNumber = (value: number) => NUMBER_FORMATTER.format(value);
@@ -208,11 +209,11 @@ export const WidgetUsersModal: React.FC<{
                 anchor={tourAttr('admin.analytics.widget-users-search')}
                 className="flex-1"
               />
-              <select
-                {...tourAttr('admin.analytics.widget-users-building')}
+              <Select
+                anchor={tourAttr('admin.analytics.widget-users-building')}
                 value={buildingFilter}
-                onChange={(e) => setBuildingFilter(e.target.value)}
-                className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+                onChange={(next) => setBuildingFilter(next)}
+                className="w-auto"
               >
                 <option value="all">All buildings</option>
                 {buildingOptions.map(([id, n]) => (
@@ -220,7 +221,7 @@ export const WidgetUsersModal: React.FC<{
                     {buildingName(id)} ({formatNumber(n)})
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
 
             <p className="text-xs text-slate-500">

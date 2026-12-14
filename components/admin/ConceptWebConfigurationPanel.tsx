@@ -1,5 +1,5 @@
 import React from 'react';
-import { ConceptWebGlobalConfig, GlobalFontFamily } from '@/types';
+import { ConceptWebGlobalConfig } from '@/types';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -11,6 +11,7 @@ import { HexColorField } from './HexColorField';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const clampNodeSize = (n: number) => Math.max(5, Math.min(50, Math.round(n)));
 
@@ -123,22 +124,19 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
           >
             Default Font Family
           </SectionLabel>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'concept-web',
               'fontFamily'
             )}
             value={buildingConfig.fontFamily ?? 'global'}
-            onChange={(e) => {
-              const selected = e.target.value;
-              const fontFamily =
-                selected === 'global'
-                  ? undefined
-                  : (selected as GlobalFontFamily);
+            onChange={(next) => {
+              const selected = next;
+              const fontFamily = selected === 'global' ? undefined : selected;
               updateBuildingConfig({ fontFamily });
             }}
-            className="w-full px-3 py-1.5 text-xs font-bold border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden"
+            size="sm"
           >
             <option value="global">Global (Dashboard default)</option>
             <option value="sans">Sans Serif</option>
@@ -146,7 +144,7 @@ export const ConceptWebConfigurationPanel: React.FC<Props> = ({
             <option value="mono">Monospace</option>
             <option value="comic">Comic</option>
             <option value="handwritten">Handwritten</option>
-          </select>
+          </Select>
         </div>
 
         <div className="border-t border-slate-200 pt-5">

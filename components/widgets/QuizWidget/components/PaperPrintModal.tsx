@@ -183,6 +183,7 @@ import { buildPrintStudentTree } from '@/utils/quizResultsPrintTree';
 import { PrintStudentTree, type PrintTreeStudent } from './PrintStudentTree';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const printBoxTour = (key: string): BoxTourAttrs => {
   const attrs = {
@@ -2079,26 +2080,27 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
           <SectionLabel as="p" size="xs" tracking="wider" space="none">
             Preview
           </SectionLabel>
-          <select
+          <Select
             aria-label="Preview size"
             value={String(previewZoom)}
-            onChange={(e) => {
-              const v = e.target.value;
+            onChange={(value) => {
+              const v = value;
               setPreviewZoom(
                 v === 'page' || v === 'width'
                   ? v
                   : (Number(v) as Exclude<PaperPreviewZoom, 'page' | 'width'>)
               );
             }}
-            {...tourTypeAttr('quiz-print.preview-zoom', 'quiz')}
-            className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700"
+            anchor={tourTypeAttr('quiz-print.preview-zoom', 'quiz')}
+            size="xs"
+            className="w-auto"
           >
             <option value="page">Whole page</option>
             <option value="width">Page width</option>
             <option value="1">100%</option>
             <option value="1.5">150%</option>
             <option value="2">200%</option>
-          </select>
+          </Select>
         </div>
         <p className="min-w-0 truncate text-xs text-slate-500">
           {previewFirst

@@ -21,6 +21,7 @@ import {
   suggestionKey,
   type SuggestedTarget,
 } from '@/utils/quizDocumentImport/suggestedTargets';
+import { Select } from '@/components/common/Select';
 
 /** Hooks the review table gives this panel so tags land in its own question state. */
 export interface SuggestedTargetsSlots {
@@ -194,18 +195,19 @@ const useSuggestedTargetsSlots = (
         {destinations.length > 1 && pending.length > 0 && (
           <label className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600">
             New targets go in
-            <select
-              {...tourTypeAttr('quiz-import.targets-destination', 'quiz')}
-              value={destIndex}
-              onChange={(e) => setDestIndex(Number(e.target.value))}
-              className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-xs text-slate-700 focus:border-brand-blue-primary focus:outline-hidden"
+            <Select
+              anchor={tourTypeAttr('quiz-import.targets-destination', 'quiz')}
+              value={String(destIndex)}
+              onChange={(value) => setDestIndex(Number(value))}
+              size="xs"
+              className="w-auto"
             >
               {destinations.map((d, i) => (
                 <option key={d.kind === 'plc' ? d.plcId : 'personal'} value={i}>
                   {d.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         {error && (

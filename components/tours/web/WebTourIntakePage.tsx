@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { useAuth } from '@/context/useAuth';
 import { logError } from '@/utils/logError';
 import { EXTENSION_PROTOCOL_VERSION } from './extensionProtocol';
@@ -22,6 +22,7 @@ import {
   intakeDrafts,
 } from './intakeSave';
 import { useTourAuthor } from './useTourAuthor';
+import { Spinner } from '@/components/common/Spinner';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -171,11 +172,11 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
 
   if (phase === 'signin')
     return (
-      <Suspense fallback={<Spinner />}>
+      <Suspense fallback={<PageLoading />}>
         <SignInPage />
       </Suspense>
     );
-  if (phase === 'loading') return <Spinner />;
+  if (phase === 'loading') return <PageLoading />;
   const text = noExtension
     ? 'Open this page from the SpartBoard extension.'
     : phase === 'denied'
@@ -196,11 +197,8 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
   );
 };
 
-const Spinner: React.FC = () => (
+const PageLoading: React.FC = () => (
   <main className="flex h-screen h-dvh items-center justify-center bg-white">
-    <Loader2
-      className="h-6 w-6 animate-spin text-brand-blue-primary"
-      aria-label="Loading"
-    />
+    <Spinner size="ml" tone="brand" label="Loading" />
   </main>
 );

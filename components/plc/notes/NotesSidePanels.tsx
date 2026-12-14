@@ -12,6 +12,7 @@ import {
   ACTION_PANEL_MIN,
 } from '@/hooks/usePlcActionPanelWidth';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PanelResizerProps {
   width: number;
@@ -191,16 +192,15 @@ export const ActionItemsPanel: React.FC<ActionItemsPanelProps> = ({
             })}
           </SectionLabel>
         )}
-        <button
+        <IconButton
+          icon={<PanelRightClose className="w-4 h-4" />}
+          label={showList}
+          variant="brand-hover"
+          size="xs"
+          shape="rounded"
           {...tourAttr('plc-notes.panel-close')}
-          type="button"
           onClick={onClose}
-          aria-label={showList}
-          title={showList}
-          className="p-1 text-slate-400 hover:text-brand-blue-primary hover:bg-slate-100 rounded-md transition-colors"
-        >
-          <PanelRightClose className="w-4 h-4" />
-        </button>
+        />
       </div>
       <div className="flex-1 min-h-0 flex flex-col">{children}</div>
     </aside>

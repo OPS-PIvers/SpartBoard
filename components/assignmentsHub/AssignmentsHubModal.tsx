@@ -31,6 +31,7 @@ import { SearchField } from '@/components/common/SearchField';
 import { StatusBadge } from '@/components/common/StatusBadge';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 interface AssignmentsHubModalProps {
   onClose: () => void;
 }
@@ -359,16 +360,17 @@ export const AssignmentsHubModal: React.FC<AssignmentsHubModalProps> = ({
               {t('assignmentsHub.title', { defaultValue: 'Assignments' })}
             </h2>
           </div>
-          <button
-            onClick={onClose}
-            {...tourAttr('assignments-hub.close')}
-            className="p-2 md:p-1.5 hover:bg-slate-100 rounded-lg transition-colors shrink-0 text-slate-500"
-            aria-label={t('assignmentsHub.close', {
+          <IconButton
+            icon={<X className="w-6 h-6 md:w-5 md:h-5" />}
+            label={t('assignmentsHub.close', {
               defaultValue: 'Close assignments',
             })}
-          >
-            <X className="w-6 h-6 md:w-5 md:h-5" />
-          </button>
+            variant="muted"
+            shape="square"
+            className="md:p-1.5 shrink-0"
+            onClick={onClose}
+            {...tourAttr('assignments-hub.close')}
+          />
         </div>
 
         <div className="flex-1 flex overflow-hidden">

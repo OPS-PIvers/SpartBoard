@@ -9,6 +9,7 @@ import {
   customPreset,
 } from './devicePresets';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface DevicePresetPickerProps {
   preset: DevicePreset;
@@ -64,25 +65,23 @@ export const DevicePresetPicker: React.FC<DevicePresetPickerProps> = ({
         <span className={compact ? 'sr-only' : 'max-[1439px]:sr-only'}>
           {t('glStudio.previewSize')}
         </span>
-        <select
-          {...tourAttr('studio.device-preset')}
+        <Select
+          anchor={tourAttr('studio.device-preset')}
+          size="sm"
+          className="w-auto"
           value={preset.id}
-          onChange={(e) => {
-            const id = e.target.value as DevicePreset['id'];
+          onChange={(id) => {
             onChange(
               id === 'custom'
                 ? customPreset(DEFAULT_CUSTOM_SIZE.w, DEFAULT_CUSTOM_SIZE.h)
                 : (DEVICE_PRESETS.find((p) => p.id === id) ?? DEVICE_PRESETS[0])
             );
           }}
-          className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
-        >
-          {options.map((id) => (
-            <option key={id} value={id}>
-              {t(`glStudio.devices.${id}`)}
-            </option>
-          ))}
-        </select>
+          options={options.map((id) => ({
+            value: id,
+            label: t(`glStudio.devices.${id}`),
+          }))}
+        />
       </label>
       {preset.id === 'custom' && (
         <>

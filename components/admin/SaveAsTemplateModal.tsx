@@ -12,7 +12,7 @@ import {
   addDoc,
 } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
-import { LayoutTemplate, Save, RefreshCw, Loader2 } from 'lucide-react';
+import { LayoutTemplate, Save, RefreshCw } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import {
   Dashboard,
@@ -30,6 +30,8 @@ import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 /**
  * Discriminated target passed to `SaveAsTemplateModal`.
@@ -392,7 +394,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
           </p>
           {loadingTemplates ? (
             <div className="flex items-center gap-2 text-slate-400 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Spinner size="sm" />
               Loading templates…
             </div>
           ) : loadError ? (
@@ -405,11 +407,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             </p>
           ) : (
             <div className="flex gap-2">
-              <select
-                {...tourAttr('admin.save-template.existing-template')}
+              <Select
+                anchor={tourAttr('admin.save-template.existing-template')}
                 value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
+                onChange={(next) => setSelectedTemplateId(next)}
+                className="flex-1"
               >
                 <option value="">Select a template…</option>
                 {templates.map((t) => (
@@ -417,7 +419,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button
                 {...tourAttr('admin.save-template.update-existing')}
                 onClick={() => void handleUpdate()}
@@ -426,7 +428,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                 textCase="sentence"
               >
                 {updating ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Spinner size="sm" />
                 ) : (
                   <RefreshCw className="w-4 h-4" />
                 )}
@@ -490,11 +492,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             type="button"
             textCase="sentence"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             Save New Template
           </Button>
         </div>

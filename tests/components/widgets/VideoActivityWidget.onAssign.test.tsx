@@ -448,7 +448,7 @@ describe('VideoActivityWidget onAssign — assign stepper', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: /All students/ })
     );
-    fireEvent.click(within(dialog).getByLabelText(/Bo Berg/));
+    fireEvent.click(screen.getByLabelText(/Bo Berg/));
     confirmAssign(dialog);
 
     await waitFor(() => expect(mockCallable).toHaveBeenCalledOnce());

@@ -29,7 +29,6 @@ import {
   ChevronLeft,
   ChevronRight,
   LayoutGrid,
-  Loader2,
   RefreshCw,
   Smartphone,
   X,
@@ -39,6 +38,7 @@ import { WidgetData, WidgetType, DashboardSettings } from '@/types';
 import { RemoteWidgetCard } from './RemoteWidgetCard';
 import { useRemoteConnection } from './useRemoteConnection';
 import { useRemoteControlSetting } from './useRemoteControlSetting';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Widget types with full custom remote controls — sorted to the front of the carousel */
 const REMOTE_SUPPORTED_TYPES: WidgetType[] = [
@@ -309,7 +309,7 @@ export const MobileRemoteView: React.FC = () => {
   if (!activeDashboard || localWidgets === null) {
     return (
       <div className="h-screen w-screen bg-slate-950 flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-blue-400 animate-spin" />
+        <Spinner size="xl" className="text-blue-400" />
       </div>
     );
   }

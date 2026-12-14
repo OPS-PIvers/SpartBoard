@@ -1,8 +1,9 @@
 // The app's shared ways to add a file: choose from the computer, choose from Drive, paste a link, paste or drop an image.
 import { Button } from '@/components/common/Button';
 import React, { useRef, useState } from 'react';
-import { CloudDownload, Link2, Loader2, Monitor } from 'lucide-react';
+import { CloudDownload, Link2, Monitor } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export const fileAddButtonClass =
   'inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-40';
@@ -128,11 +129,7 @@ export const UrlAddRow: React.FC<{
         size="sm"
         className="shrink-0"
       >
-        {busy ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
-        ) : (
-          <Link2 className="w-3.5 h-3.5" />
-        )}
+        {busy ? <Spinner size="xs" /> : <Link2 className="w-3.5 h-3.5" />}
         {addLabel}
       </Button>
     </div>

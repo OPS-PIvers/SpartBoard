@@ -10,7 +10,6 @@ import {
   Eye,
   EyeOff,
   FileSpreadsheet,
-  Loader2,
   XCircle,
 } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -41,6 +40,7 @@ import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface MiniAppResultRow {
   id: string;
@@ -782,10 +782,7 @@ export const MiniAppResultsView: React.FC<{
                             className="flex items-center text-brand-gray-primary"
                             style={{ ...SMALL_TEXT, gap: 'min(6px, 1.5cqmin)' }}
                           >
-                            <Loader2
-                              className="animate-spin"
-                              style={SMALL_ICON}
-                            />
+                            <Spinner size="ml" style={SMALL_ICON} />
                             Loading…
                           </p>
                         ) : list === 'error' ? (
@@ -947,8 +944,8 @@ export const MiniAppResultsView: React.FC<{
               }}
             >
               {exporting ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',

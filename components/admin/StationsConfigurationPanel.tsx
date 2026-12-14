@@ -11,6 +11,7 @@ import { StationsGlobalConfig, BuildingStationsDefaults } from '@/types';
 import { Card } from '@/components/common/Card';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
+import { Select } from '@/components/common/Select';
 
 interface StationsConfigurationPanelProps {
   config: StationsGlobalConfig;
@@ -77,15 +78,15 @@ export const StationsConfigurationPanel: React.FC<
           <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
             Default Font Family
           </label>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'stations',
               'fontFamily'
             )}
             value={currentBuildingConfig.fontFamily ?? 'global'}
-            onChange={(e) => {
-              const selected = e.target.value;
+            onChange={(next) => {
+              const selected = next;
               handleUpdateBuilding({
                 // 'global' is the sentinel for "inherit the dashboard font" —
                 // persist it as undefined so saved configs only ever hold a
@@ -93,7 +94,7 @@ export const StationsConfigurationPanel: React.FC<
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {FONTS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -102,7 +103,7 @@ export const StationsConfigurationPanel: React.FC<
                   : `${f.label} (${f.icon})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Default Text Colour */}

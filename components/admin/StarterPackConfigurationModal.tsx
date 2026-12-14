@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import {
   X,
   Save,
-  Loader2,
   Plus,
   Trash2,
   Edit2,
@@ -54,6 +53,8 @@ import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -565,17 +566,19 @@ export const StarterPackConfigurationModal: React.FC<
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
         {view === 'editor' && (
-          <button
+          <IconButton
+            icon={<ChevronLeft className="w-5 h-5" />}
+            label="Back"
+            variant="on-dark"
+            size="sm"
+            shape="square"
             onClick={() => void handleBack()}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'starter-pack',
               'back'
             )}
-            className="p-1.5 hover:bg-white/15 rounded-lg transition-colors text-white/80"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
+          />
         )}
         <div className="bg-white/15 p-2 rounded-xl text-white">
           <Package className="w-6 h-6" />
@@ -595,13 +598,14 @@ export const StarterPackConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-5 h-5" />}
+        label="Close"
+        variant="on-dark"
+        shape="square"
         onClick={onClose}
         {...tourTypeAttr('admin.widget-config.close', 'starter-pack')}
-        className="p-2 hover:bg-white/15 rounded-xl transition-colors text-white/80 hover:text-white"
-      >
-        <X className="w-5 h-5" />
-      </button>
+      />
     </div>
   );
 
@@ -628,11 +632,7 @@ export const StarterPackConfigurationModal: React.FC<
           disabled={saving || !formData.name.trim() || isAuthBypass}
           className="flex items-center gap-2 px-5 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-bold rounded-xl transition-colors"
         >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
-          )}
+          {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
           {saving ? 'Saving...' : editingId ? 'Save Changes' : 'Create Pack'}
         </button>
       </div>
@@ -703,7 +703,7 @@ export const StarterPackConfigurationModal: React.FC<
 
           {loading ? (
             <div className="flex items-center justify-center py-12 text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin mr-2" />
+              <Spinner size="ml" className="mr-2" />
               Loading packs...
             </div>
           ) : packs.length === 0 ? (
@@ -777,18 +777,18 @@ export const StarterPackConfigurationModal: React.FC<
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
+                      <IconButton
+                        icon={<Edit2 className="w-4 h-4" />}
+                        label="Edit pack"
+                        variant="brand-hover"
+                        shape="square"
                         onClick={() => handleEdit(pack)}
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'starter-pack',
                           `edit-${pack.id}`
                         )}
-                        className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        title="Edit pack"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                      />
                       <IconButton
                         icon={<Trash2 className="w-4 h-4" />}
                         label="Delete pack"
@@ -1189,17 +1189,20 @@ export const StarterPackConfigurationModal: React.FC<
                         >
                           <LayoutTemplate className="w-4 h-4" />
                         </button>
-                        <button
+                        <IconButton
+                          icon={<Trash2 className="w-4 h-4" />}
+                          label="Remove widget"
+                          variant="danger-hover"
+                          size="sm"
+                          shape="square"
+                          className="shrink-0"
                           onClick={() => handleRemoveWidget(index)}
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'starter-pack',
                             `removeWidget-${index}`
                           )}
-                          className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        />
                       </div>
                       {isSnapOpen && (
                         <div className="px-3 pb-3 border-t border-slate-200">
@@ -1271,24 +1274,21 @@ export const StarterPackConfigurationModal: React.FC<
                     <label className="text-xs font-semibold text-slate-600 block mb-1">
                       Widget Type
                     </label>
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'starter-pack',
                         'newWidgetType'
                       )}
                       value={newWidgetType}
-                      onChange={(e) =>
-                        handleWidgetTypeChange(e.target.value as WidgetType)
-                      }
-                      className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-hidden transition-colors text-sm"
+                      onChange={(next) => handleWidgetTypeChange(next)}
                     >
                       {ADDABLE_TOOLS.map((t) => (
                         <option key={t.type} value={t.type}>
                           {t.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <button

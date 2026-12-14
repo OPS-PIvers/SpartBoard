@@ -30,11 +30,9 @@ import {
 } from './useAiUsageLog';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const GEMINI_IDS: string[] = KNOWN_GEMINI_MODELS.map((m) => m.value);
-
-const FIELD =
-  'h-9 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
 
 const LIMIT_FIELD =
   'h-8 w-36 rounded-lg border border-slate-300 bg-white px-2 text-right text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
@@ -168,12 +166,12 @@ const IntegrationRow: React.FC<{
         </p>
         <UsageCell usage={usage} />
       </div>
-      <select
-        {...tourFieldAttr('admin.gemini.model', 'admin', integration.id)}
+      <Select
+        anchor={tourFieldAttr('admin.gemini.model', 'admin', integration.id)}
         aria-label={`Model for ${integration.label}`}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className={`${FIELD} ${unreadable ? 'border-brand-red-primary' : ''}`}
+        onChange={(next) => onChange(next)}
+        aria-invalid={unreadable || undefined}
         title={
           unreadable ? 'This model cannot read this input; Gemini runs it.' : ''
         }
@@ -188,7 +186,7 @@ const IntegrationRow: React.FC<{
             {m.label}
           </option>
         ))}
-      </select>
+      </Select>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:col-span-2">
         {PROMPT_LIMITED_INTEGRATIONS.includes(integration.id) && (
           <LimitField
@@ -343,11 +341,10 @@ export const AiModelsPanel: React.FC = () => {
       <SectionLabel as="span" size="xs" space="xs">
         {label}
       </SectionLabel>
-      <select
+      <Select
         value={value}
-        {...tourFieldAttr('admin.gemini.model', 'admin', field)}
-        onChange={(e) => setConfig({ [field]: e.target.value })}
-        className={FIELD}
+        anchor={tourFieldAttr('admin.gemini.model', 'admin', field)}
+        onChange={(next) => setConfig({ [field]: next })}
       >
         <option value="">Default ({aiModelLabel(fallback)})</option>
         {KNOWN_GEMINI_MODELS.map((m) => (
@@ -358,7 +355,7 @@ export const AiModelsPanel: React.FC = () => {
         {value !== '' && !GEMINI_IDS.includes(value) && (
           <option value={value}>{value}</option>
         )}
-      </select>
+      </Select>
     </label>
   );
 

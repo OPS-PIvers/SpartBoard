@@ -1,6 +1,7 @@
 // Older Mini App submissions laid out like the Quiz monitor.
+import { Spinner } from '@/components/common/Spinner';
 import React, { useState } from 'react';
-import { BarChart3, Inbox, Loader2 } from 'lucide-react';
+import { BarChart3, Inbox } from 'lucide-react';
 import type { MiniAppBestAttempt, MiniAppSession } from '@/types';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useDashboard } from '@/context/useDashboard';
@@ -261,7 +262,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
           </p>
         ) : loading || namesLoading ? (
           <div className="h-full flex items-center justify-center text-brand-blue-primary">
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Spinner size="md" />
           </div>
         ) : screen === 'questions' ? (
           <ItemResultsList
@@ -310,7 +311,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             {classRow}
             {cantFilter ? null : membersLoading ? (
               <div className="flex justify-center text-brand-blue-primary">
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Spinner size="md" />
               </div>
             ) : (
               <>

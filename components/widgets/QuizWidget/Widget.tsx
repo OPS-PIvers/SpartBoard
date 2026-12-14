@@ -315,7 +315,6 @@ import {
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePaperRosterIds } from './usePaperRosterIds';
 import {
-  Loader2,
   AlertTriangle,
   LogIn,
   Gamepad2,
@@ -364,6 +363,7 @@ import {
   resolveStudentTargetRef,
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
+import { Spinner } from '@/components/common/Spinner';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -2782,8 +2782,8 @@ const TeacherQuizWidget: React.FC<{
         className="flex flex-col items-center justify-center h-full text-slate-400"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
         <span
@@ -3927,8 +3927,8 @@ const TeacherQuizWidget: React.FC<{
           className="flex flex-col items-center justify-center h-full text-slate-400"
           style={{ gap: 'min(12px, 3cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
           />
           <span

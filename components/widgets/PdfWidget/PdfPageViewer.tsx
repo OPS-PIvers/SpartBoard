@@ -6,7 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, Minus, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react';
 import type {
   PDFDocumentLoadingTask,
   PDFDocumentProxy,
@@ -23,6 +23,7 @@ import {
   paintStrokes,
   toPageStroke,
 } from './pdfStrokes';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Zoom steps relative to fitting the page to the widget width. */
 const PDF_ZOOM_STEPS = [1, 1.25, 1.5, 2, 3] as const;
@@ -606,13 +607,13 @@ export const PdfPageViewer: React.FC<PdfPageViewerProps> = ({
       >
         {!doc ? (
           <div className="w-full h-full flex items-center justify-center text-slate-400">
-            <Loader2
-              className="animate-spin"
+            <Spinner
+              size="ml"
+              label="Loading PDF"
               style={{
                 width: 'min(28px, 7cqmin)',
                 height: 'min(28px, 7cqmin)',
               }}
-              aria-label="Loading PDF"
             />
           </div>
         ) : (

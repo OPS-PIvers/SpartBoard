@@ -15,13 +15,13 @@
  */
 import React, { useRef, useState } from 'react';
 import {
-  Loader2,
   AlertTriangle,
   ChevronDown,
   Check,
   type LucideIcon,
 } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
+import { Spinner } from '@/components/common/Spinner';
 
 /**
  * Full-bleed branded page wrapper. Fills the Classroom iframe, paints a calm
@@ -117,7 +117,7 @@ export const AddonButton: React.FC<
     {...rest}
   >
     {loading ? (
-      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+      <Spinner size="sm" />
     ) : (
       Icon && <Icon className="h-4 w-4" aria-hidden="true" />
     )}
@@ -140,12 +140,7 @@ export const AddonStatus: React.FC<{
       aria-live="polite"
       className="flex items-center gap-2 text-sm text-slate-500"
     >
-      {busy && (
-        <Loader2
-          className="h-4 w-4 shrink-0 animate-spin text-brand-blue-primary"
-          aria-hidden="true"
-        />
-      )}
+      {busy && <Spinner size="sm" tone="brand" className="shrink-0" />}
       <span>{message}</span>
     </div>
   );

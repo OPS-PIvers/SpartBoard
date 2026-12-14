@@ -1,14 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { TextField } from '@/components/common/TextField';
-import {
-  X,
-  Triangle,
-  Settings2,
-  Save,
-  Loader2,
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { X, Triangle, Settings2, Save, Plus, Trash2 } from 'lucide-react';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useBuildingSelection } from '@/hooks/useBuildingSelection';
 import {
@@ -37,6 +29,8 @@ import { useDashboard } from '@/context/useDashboard';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const normalizeConfig = (raw: unknown): BloomsTaxonomyGlobalConfig => {
   const config = raw as BloomsTaxonomyGlobalConfig | undefined;
@@ -220,13 +214,13 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label="Close"
+        variant="on-dark"
         // no-tour-anchor: header X duplicates the anchored footer Close
         onClick={onClose}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 
@@ -251,7 +245,7 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
         >
           {saving ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+              <Spinner size="sm" /> Saving...
             </>
           ) : (
             <>

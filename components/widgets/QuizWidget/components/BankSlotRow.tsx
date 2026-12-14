@@ -10,13 +10,15 @@ import {
   type BankContent,
 } from '@/utils/questionBanks';
 import { findSlotSource, slotEligibleFromSource } from './bankSlotHelpers';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { BankTargetFilter } from './BankTargetFilter';
 import { BankDokFilter } from './BankDokFilter';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface BankSlotRowProps {
   slot: QuizBankSlot;
@@ -87,18 +89,19 @@ export const BankSlotRow = React.memo(function BankSlotRow({
           {describeBankSlot(slot, eligibleCount)}
         </span>
       </span>
-      <button
-        type="button"
+      <IconButton
+        icon={<Trash2 className="w-3.5 h-3.5" />}
+        label="Remove bank slot"
+        variant="danger-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100"
         {...tourFieldAttr('quiz-banks.slot-remove-icon', 'quiz', slot.id)}
         onClick={(e) => {
           e.stopPropagation();
           onRemove(slot.id);
         }}
-        aria-label="Remove bank slot"
-        className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 }, bankSlotRowPropsEqual);
@@ -257,20 +260,19 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
           <label className={labelClass} htmlFor="bank-slot-dealing">
             Draw
           </label>
-          <select
+          <Select
             id="bank-slot-dealing"
-            {...tourTypeAttr('quiz-banks.slot-dealing', 'quiz')}
+            anchor={tourTypeAttr('quiz-banks.slot-dealing', 'quiz')}
             value={slot.dealing === 'balanced' ? 'balanced' : 'random'}
-            onChange={(e) =>
+            onChange={(value) =>
               onUpdate(slot.id, {
-                dealing: e.target.value === 'balanced' ? 'balanced' : undefined,
+                dealing: value === 'balanced' ? 'balanced' : undefined,
               })
             }
-            className={inputClass}
           >
             <option value="random">At random</option>
             <option value="balanced">Evenly in each class</option>
-          </select>
+          </Select>
         </div>
 
         <div>

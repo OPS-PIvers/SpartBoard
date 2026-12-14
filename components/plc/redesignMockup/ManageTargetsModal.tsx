@@ -13,8 +13,9 @@ import {
   LEARNING_TARGETS,
   U3_TARGET_OF,
 } from './fixtures';
-import { INPUT, MenuSelect, META, SectionHead, TextLink } from './ui';
+import { INPUT, META, SectionHead, TextLink } from './ui';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 export const ManageTargetsModal: React.FC<{
   tagged: boolean;
@@ -96,13 +97,16 @@ export const ManageTargetsModal: React.FC<{
 
       <div className="mt-6 border-t border-slate-200 pt-5">
         <SectionHead title="Tag questions">
-          <MenuSelect
-            label="Assessment"
+          <Select
+            aria-label="Assessment"
             value="u3"
             options={[...ASSESSMENTS].reverse().map((a) => ({
               value: a.id,
               label: a.title,
             }))}
+            onChange={() => undefined}
+            look="quiet"
+            size="sm"
           />
           <span className={META}>
             {tagged ? questions.length : 0} of {questions.length} tagged

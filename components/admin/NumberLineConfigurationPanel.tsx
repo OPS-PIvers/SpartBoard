@@ -12,18 +12,19 @@ import { BuildingSelector } from './BuildingSelector';
 import {
   NumberLineGlobalConfig,
   BuildingNumberLineDefaults,
-  NumberLineMode,
   NumberLineMarker,
   NumberLineJump,
   GlobalFontFamily,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { GLOBAL_FONT_FAMILY_OPTIONS } from '@/config/fonts';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 /**
  * Hex color text input with debounced commit. Keeps user keystrokes in
  * local state and only writes the (validated, non-empty) value back to
@@ -291,43 +292,41 @@ export const NumberLineConfigurationPanel: React.FC<
           <label className="block text-sm font-medium text-slate-700 mb-1">
             Default Display Mode
           </label>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
               'displayMode'
             )}
             value={currentBuildingConfig.displayMode}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                displayMode: e.target.value as NumberLineMode,
+                displayMode: next,
               })
             }
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="integers">Integers</option>
             <option value="decimals">Decimals</option>
             <option value="fractions">Fractions</option>
-          </select>
+          </Select>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <span className="block text-sm font-medium text-slate-700">
-            Show Arrows on Ends
-          </span>
-          <Toggle
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="pt-2"
+          labelClassName="text-sm font-medium text-slate-700"
+          label="Show Arrows on Ends"
+          toggle={{
+            checked: currentBuildingConfig.showArrows,
+            onChange: (checked) =>
+              handleUpdateBuilding({ showArrows: checked }),
+            size: 'md',
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
               'showArrows'
-            )}
-            checked={currentBuildingConfig.showArrows}
-            onChange={(checked) =>
-              handleUpdateBuilding({ showArrows: checked })
-            }
-            label="Show Arrows on Ends"
-          />
-        </div>
+            ),
+          }}
+        />
 
         <div className="border-t border-slate-200 pt-4 space-y-4">
           <div>
@@ -428,8 +427,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 text-slate-500 text-sm">
                   {marker.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default marker"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -440,12 +442,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       markers: markers.filter((m) => m.id !== marker.id),
                     })
                   }
-                  aria-label="Remove default marker"
-                  title="Remove default marker"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>
@@ -563,8 +560,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 font-bold text-slate-700">
                   {jump.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default jump"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -575,12 +575,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       jumps: jumps.filter((j) => j.id !== jump.id),
                     })
                   }
-                  aria-label="Remove default jump"
-                  title="Remove default jump"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>
@@ -595,30 +590,26 @@ export const NumberLineConfigurationPanel: React.FC<
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Default Font Family
             </label>
-            <select
-              {...tourFieldAttr(
+            <Select
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
                 'fontFamily'
               )}
               value={currentBuildingConfig.fontFamily ?? 'global'}
-              onChange={(e) => {
-                const selected = e.target.value;
+              onChange={(next) => {
+                const selected = next;
                 handleUpdateBuilding({
-                  fontFamily:
-                    selected === 'global'
-                      ? undefined
-                      : (selected as GlobalFontFamily),
+                  fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               {FONT_FAMILY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>

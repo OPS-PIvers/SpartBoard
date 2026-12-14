@@ -4,6 +4,7 @@ import { AlarmClock, X } from 'lucide-react';
 import type { RosterGroupSymbol } from '@/types';
 import { groupTint } from '@/utils/groupReminders';
 import { GroupSymbol } from './GroupSymbol';
+import { IconButton } from '@/components/common/IconButton';
 
 interface GroupReminderCardProps {
   symbol?: RosterGroupSymbol;
@@ -89,15 +90,15 @@ export const GroupReminderCard: React.FC<GroupReminderCardProps> = ({
         </div>
       )}
       {onDismiss && (
-        <button
-          type="button"
+        <IconButton
+          icon={<X size={16} />}
+          label={dismissLabel}
+          variant="muted"
+          size="xs"
+          shape="rounded"
+          className="absolute top-2 right-2"
           onClick={onDismiss}
-          aria-label={dismissLabel}
-          title={dismissLabel}
-          className={`absolute top-2 right-2 ${control}`}
-        >
-          <X size={16} />
-        </button>
+        />
       )}
       {canSnooze && (
         <button

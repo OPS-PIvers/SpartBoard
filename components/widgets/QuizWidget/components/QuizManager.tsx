@@ -56,7 +56,6 @@ import {
   Calendar,
   Radio,
   Inbox,
-  Loader2,
   AlertCircle,
   Cloud,
   CloudOff,
@@ -209,6 +208,7 @@ import {
   deriveAssignedStatus,
   quizAssignedInput,
 } from '@/utils/assignedStatus';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface PlcOptions {
   plcMode: boolean;
@@ -3183,8 +3183,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
           style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
           />
           <span
@@ -3810,8 +3810,8 @@ const AssignmentsList: React.FC<{
         className="flex flex-col items-center justify-center flex-1 text-brand-blue-primary/60"
         style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
         <span

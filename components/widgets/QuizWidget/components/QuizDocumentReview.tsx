@@ -50,6 +50,7 @@ import { WithKeyStandards } from './QuizImportKeyStandards';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface Props {
   data: QuizData;
@@ -650,18 +651,18 @@ const ReviewTable: React.FC<
                               <span className="sr-only">
                                 Add a picture to question {index + 1}
                               </span>
-                              <select
-                                {...tourFieldAttr(
+                              <Select
+                                anchor={tourFieldAttr(
                                   'quiz-import.review-link-picture',
                                   'quiz',
                                   q.id
                                 )}
                                 value=""
-                                onChange={(e) => {
-                                  if (e.target.value)
-                                    linkPicture(q.id, e.target.value);
+                                onChange={(value) => {
+                                  if (value) linkPicture(q.id, value);
                                 }}
-                                className="h-16 rounded-lg border border-slate-200 px-2 text-xs text-slate-600 focus:border-brand-blue-primary focus:outline-hidden"
+                                size="sm"
+                                className="w-auto"
                               >
                                 <option value="">Add a picture…</option>
                                 {unlinked.map((imageId) => (
@@ -669,7 +670,7 @@ const ReviewTable: React.FC<
                                     {pictureLabel(imageId)}
                                   </option>
                                 ))}
-                              </select>
+                              </Select>
                             </label>
                           )}
                         </div>

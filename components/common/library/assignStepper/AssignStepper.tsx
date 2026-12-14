@@ -1,7 +1,7 @@
 // Accordion assign dialog: optional top switch, one open step, Assign always in the footer (docs/plans/shipped/ASSIGN_STEPPER.md D1).
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import { Loader2, Rocket, UserPlus } from 'lucide-react';
+import { Rocket, UserPlus } from 'lucide-react';
 import { ModalHeader } from '@/components/common/ModalHeader';
 import { Modal } from '@/components/common/Modal';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
@@ -10,6 +10,7 @@ import { AssignStep } from './AssignStep';
 import type { AssignStepDef } from './assignSteps';
 import { AssignLiveAlert } from './AssignLiveAlert';
 import type { AssignLiveAlertValue } from './assignOpenCheck';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface AssignStepperProps {
   isOpen: boolean;
@@ -225,7 +226,7 @@ export const AssignStepper: React.FC<AssignStepperProps> = ({
       shape="xl"
     >
       {submitting ? (
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
       ) : (
         <SubmitIcon className="w-4 h-4" aria-hidden="true" />
       )}

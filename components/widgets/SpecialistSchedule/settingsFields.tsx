@@ -15,6 +15,7 @@ import { resolveBuildingConfig } from './utils';
 import { SpecialistWarningFields } from './WarningFields';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
 const DAYS_OF_WEEK = [
   'sunday',
   'monday',
@@ -663,24 +664,20 @@ export const SpecialistScheduleRecurringItemsField: React.FC<{
               >
                 {t('repeatEvery')}
               </label>
-              <select
+              <Select
                 id={`${ctx.id}-day-of-week`}
-                value={draft.dayOfWeek ?? 0}
-                onChange={(event) =>
+                size="sm"
+                value={String(draft.dayOfWeek ?? 0)}
+                onChange={(value) =>
                   setDraft((current) =>
-                    current
-                      ? { ...current, dayOfWeek: Number(event.target.value) }
-                      : current
+                    current ? { ...current, dayOfWeek: Number(value) } : current
                   )
                 }
-                className={inputClass}
-              >
-                {DAYS_OF_WEEK.map((day, index) => (
-                  <option key={day} value={index}>
-                    {t(day)}
-                  </option>
-                ))}
-              </select>
+                options={DAYS_OF_WEEK.map((day, index) => ({
+                  value: String(index),
+                  label: t(day),
+                }))}
+              />
             </div>
           )}
           <div>

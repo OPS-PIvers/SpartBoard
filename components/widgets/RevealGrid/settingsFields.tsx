@@ -11,7 +11,6 @@ import {
   ChevronUp,
   ClipboardType,
   FolderOpen,
-  Loader2,
   Plus,
   Save,
   Share2,
@@ -22,9 +21,8 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { parseCsvRecords } from '@/utils/csv';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-const inputClass =
-  'w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const SET_FOLDERS = ['RevealGridSets'];
 
@@ -302,7 +300,7 @@ export const RevealGridCardsField: React.FC<{
             )}
           >
             {isLoadingDrive ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner size="sm" />
             ) : (
               <Save className="h-4 w-4" />
             )}
@@ -333,26 +331,22 @@ export const RevealGridCardsField: React.FC<{
             >
               <FolderOpen className="h-3 w-3" /> {t('loadExistingSet')}
             </SectionLabel>
-            <select
+            <Select
               id={`${ctx.id}-load-set`}
+              size="sm"
               value=""
-              onChange={(event) => void handleLoadFromDrive(event.target.value)}
-              className={inputClass}
-              {...tourAttr(
+              onChange={(id) => void handleLoadFromDrive(id)}
+              anchor={tourAttr(
                 'widget-settings.reveal-grid.load-set',
                 ctx.widget.id,
                 ctx.widget.type
               )}
-            >
-              <option value="" disabled>
-                {t('selectSavedSet')}
-              </option>
-              {existingFiles.map((file) => (
-                <option key={file.id} value={file.id}>
-                  {file.name}
-                </option>
-              ))}
-            </select>
+              placeholder={t('selectSavedSet')}
+              options={existingFiles.map((file) => ({
+                value: file.id,
+                label: file.name,
+              }))}
+            />
           </div>
         )}
       </div>

@@ -22,7 +22,7 @@ import {
   orderBy,
   query,
 } from 'firebase/firestore';
-import { Loader2 } from 'lucide-react';
+
 import { db } from '@/config/firebase';
 import {
   useAssignmentPseudonymsMulti,
@@ -53,6 +53,7 @@ import {
   AssignmentPageViews,
   type AssignmentPageView,
 } from '@/components/common/library/assigned/AssignmentPageViews';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SubmissionRow extends StaffResponseFields {
   id: string;
@@ -285,7 +286,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         </p>
       ) : loading ? (
         <div className="h-full flex items-center justify-center text-brand-blue-primary">
-          <Loader2 className="w-5 h-5 animate-spin" />
+          <Spinner size="md" />
         </div>
       ) : (
         <MiniAppResultsView

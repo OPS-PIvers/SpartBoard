@@ -11,7 +11,6 @@ import {
   Ban,
   Settings2,
   Save,
-  Loader2,
   RefreshCw,
   Clock,
   CheckCircle2,
@@ -47,6 +46,9 @@ import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
   { value: 'small', label: 'Small' },
@@ -335,13 +337,13 @@ export const CalendarConfigurationModal: React.FC<
             Reconnect Google
           </button>
         )}
-        <button
+        <IconButton
+          icon={<X className="w-6 h-6" />}
+          label="Close"
+          variant="on-dark"
           // no-tour-anchor: header X duplicates the anchored footer Close
           onClick={onClose}
-          className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-        >
-          <X className="w-6 h-6" />
-        </button>
+        />
       </div>
     </div>
   );
@@ -370,7 +372,7 @@ export const CalendarConfigurationModal: React.FC<
         >
           {saving ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+              <Spinner size="sm" /> Saving...
             </>
           ) : (
             <>
@@ -396,7 +398,7 @@ export const CalendarConfigurationModal: React.FC<
       <div className="p-6 space-y-8">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="w-10 h-10 text-rose-500 animate-spin" />
+            <Spinner size="xl" className="text-rose-500" />
             <SectionLabel as="p" size="sm" tone="faint" space="none">
               Loading Configuration...
             </SectionLabel>
@@ -494,8 +496,7 @@ export const CalendarConfigurationModal: React.FC<
                   >
                     {syncing ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />{' '}
-                        Syncing...
+                        <Spinner size="xs" /> Syncing...
                       </>
                     ) : (
                       <>
@@ -925,22 +926,22 @@ export const CalendarConfigurationModal: React.FC<
                     >
                       Default Font Family
                     </label>
-                    <select
+                    <Select
                       id={`cal-font-${selectedBuildingId}`}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
                         'fontFamily'
                       )}
                       value={currentBuildingConfig.fontFamily ?? 'global'}
-                      onChange={(e) => {
-                        const selected = e.target.value;
+                      onChange={(next) => {
+                        const selected = next;
                         updateBuilding({
                           fontFamily:
                             selected === 'global' ? undefined : selected,
                         });
                       }}
-                      className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+                      size="sm"
                     >
                       {FONTS.map((f) => (
                         <option key={f.id} value={f.id}>
@@ -949,7 +950,7 @@ export const CalendarConfigurationModal: React.FC<
                             : `${f.label} (${f.icon})`}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
@@ -959,27 +960,27 @@ export const CalendarConfigurationModal: React.FC<
                     >
                       Default Text Size
                     </label>
-                    <select
+                    <Select
                       id={`cal-size-${selectedBuildingId}`}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
                         'textSizePreset'
                       )}
                       value={currentBuildingConfig.textSizePreset ?? 'medium'}
-                      onChange={(e) =>
+                      onChange={(next) =>
                         updateBuilding({
-                          textSizePreset: e.target.value as TextSizePreset,
+                          textSizePreset: next,
                         })
                       }
-                      className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+                      size="sm"
                     >
                       {TEXT_SIZE_PRESET_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>

@@ -20,6 +20,8 @@ import { getPlcMembers, getPlcRole } from '@/utils/plc';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcEditModalProps {
   isOpen: boolean;
@@ -241,19 +243,18 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
             <SectionLabel tone="faint" htmlFor="plc-edit-group-type">
               {t('sidebar.groups.typeLabel', { defaultValue: 'Type' })}
             </SectionLabel>
-            <select
-              {...tourAttr('plc-edit.group-type')}
+            <Select
+              anchor={tourAttr('plc-edit.group-type')}
               id="plc-edit-group-type"
               value={groupType}
-              onChange={(e) => setGroupType(e.target.value as PlcGroupType)}
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary font-bold text-slate-700"
+              onChange={(value) => setGroupType(value)}
             >
               {TEACHER_PLC_GROUP_TYPES.map((type) => (
                 <option key={type} value={type}>
                   {groupTypeLabel(t, type)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         )}
 
@@ -307,23 +308,21 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
                       </div>
                     </div>
                     {isLead && !isMemberLead && (
-                      <button
+                      <IconButton
+                        icon={<UserMinus className="w-4 h-4" />}
+                        label={t('sidebar.plcs.removeMember', {
+                          defaultValue: 'Remove Member',
+                        })}
+                        variant="danger-hover"
+                        size="sm"
+                        shape="square"
                         onClick={() => void handleRemoveMember(uid, label)}
                         {...tourFieldAttr(
                           'plc-edit.remove-member',
                           'plc-edit',
                           rowKey
                         )}
-                        className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                        title={t('sidebar.plcs.removeMember', {
-                          defaultValue: 'Remove Member',
-                        })}
-                        aria-label={t('sidebar.plcs.removeMember', {
-                          defaultValue: 'Remove Member',
-                        })}
-                      >
-                        <UserMinus className="w-4 h-4" />
-                      </button>
+                      />
                     )}
                   </div>
                 );
@@ -394,23 +393,21 @@ export const PlcEditModal: React.FC<PlcEditModalProps> = ({
                   <div className="flex-1 min-w-0 truncate text-slate-700">
                     {inv.inviteeEmailLower}
                   </div>
-                  <button
+                  <IconButton
+                    icon={<X className="w-4 h-4" />}
+                    label={t('sidebar.plcs.revokeInvite', {
+                      defaultValue: 'Revoke Invitation',
+                    })}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="square"
                     onClick={() => void handleRevokeInvite(inv)}
                     {...tourFieldAttr(
                       'plc-edit.revoke-invite',
                       'plc-edit',
                       `row-${inviteIndex + 1}`
                     )}
-                    className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                    title={t('sidebar.plcs.revokeInvite', {
-                      defaultValue: 'Revoke Invitation',
-                    })}
-                    aria-label={t('sidebar.plcs.revokeInvite', {
-                      defaultValue: 'Revoke Invitation',
-                    })}
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
+                  />
                 </div>
               ))}
             </div>

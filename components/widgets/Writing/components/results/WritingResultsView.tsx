@@ -1,11 +1,11 @@
 // The Writing results face, laid out like Quiz's: summary, distribution, a Students drill-down and the grader in the footer.
+import { Spinner } from '@/components/common/Spinner';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BarChart3,
   Eye,
   EyeOff,
-  Loader2,
   Pencil,
   RotateCcw,
   Undo2,
@@ -334,9 +334,8 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center text-yellow-800">
-          <Loader2
-            aria-label="Loading"
-            className="animate-spin"
+          <Spinner
+            label="Loading"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>

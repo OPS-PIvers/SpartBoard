@@ -12,6 +12,7 @@ import { APP_NAME } from '@/config/constants';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
+import { Spinner } from '@/components/common/Spinner';
 
 // OPERATOR_ORG_ID is a resilience fallback only here. The org a user is claiming
 // an invite for normally comes from the invite URL's `?org=` param (see
@@ -150,7 +151,7 @@ const SuccessCard: React.FC = () => (
       <p className="text-slate-600 mb-2 text-sm sm:text-base">
         Redirecting you to {APP_NAME}…
       </p>
-      <Loader2 className="w-5 h-5 text-brand-blue-primary animate-spin mt-2" />
+      <Spinner size="md" tone="brand" className="mt-2" />
     </div>
   </AuthShell>
 );
@@ -159,7 +160,7 @@ const ClaimingCard: React.FC = () => (
   <AuthShell>
     <div className="flex flex-col items-center text-center">
       <div className="w-14 h-14 rounded-2xl bg-brand-blue-primary/10 flex items-center justify-center mb-5">
-        <Loader2 className="w-7 h-7 text-brand-blue-primary animate-spin" />
+        <Spinner size="lg" tone="brand" />
       </div>
       <h1 className="text-2xl font-bold text-slate-800 tracking-tight mb-3">
         Accepting your invitation
@@ -208,7 +209,7 @@ const SignInPromptCard: React.FC = () => {
           className="group relative overflow-hidden"
         >
           {signingIn ? (
-            <Loader2 className="w-5 h-5 animate-spin relative z-10" />
+            <Spinner size="md" className="relative z-10" />
           ) : (
             <span className="flex items-center gap-3 relative z-10">
               <LogIn className="w-5 h-5 transition-transform group-hover:-translate-x-1" />

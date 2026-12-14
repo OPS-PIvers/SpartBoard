@@ -10,6 +10,7 @@ import { BuildingSelector } from './BuildingSelector';
 import { NextUpGlobalConfig } from '@/types';
 import { Settings2, ListOrdered, Palette, Type } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface NextUpConfigurationPanelProps {
   config: NextUpGlobalConfig;
@@ -144,23 +145,21 @@ export const NextUpConfigurationPanel: React.FC<
             <label className="text-xs font-bold text-slate-700 flex items-center gap-2">
               <Type className="w-4 h-4 text-slate-400" /> Default Typeface
             </label>
-            <select
+            <Select
               value={currentBuildingConfig.fontFamily}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'nextUp',
                 'fontFamily'
               )}
-              onChange={(e) =>
-                handleUpdateBuilding({ fontFamily: e.target.value })
-              }
-              className="w-full bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-xs font-bold outline-hidden focus:border-brand-blue-primary transition-colors shadow-xs"
+              onChange={(next) => handleUpdateBuilding({ fontFamily: next })}
+              size="sm"
             >
               <option value="lexend">Lexend (Modern)</option>
               <option value="patrick-hand">Patrick Hand (Playful)</option>
               <option value="roboto-mono">Roboto Mono (Tech)</option>
               <option value="sans">System Sans</option>
-            </select>
+            </Select>
           </div>
         </div>
       </div>

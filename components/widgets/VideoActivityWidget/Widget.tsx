@@ -115,7 +115,7 @@ import {
 } from './videoActivityAssign';
 import { getVideoActivityBehavior } from '@/utils/videoActivityBehavior';
 import { getPlcMemberEmail } from '@/utils/plc';
-import { AlertTriangle, Loader2, LogIn } from 'lucide-react';
+import { AlertTriangle, LogIn } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ViewAsDriveEmptyState } from '@/components/viewAs/ViewAsDriveEmptyState';
 import { useViewAsDriveStatus } from '@/hooks/useViewAsDriveStatus';
@@ -137,6 +137,7 @@ import { driveStimulusUploader } from '@/utils/quizDocumentImport/driveStimulusU
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePublishedScoreSync } from '@/hooks/quizAssignments/publishedScoreSync';
 import { videoActivityPublishedSource } from '@/hooks/videoActivityPublishedSync';
+import { Spinner } from '@/components/common/Spinner';
 
 /**
  * Shared clipboard helper — centralizes the feature-detection + toast flow
@@ -770,8 +771,8 @@ const TeacherVideoActivityWidget: React.FC<{
         className="flex flex-col items-center justify-center h-full text-slate-400"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
         <span

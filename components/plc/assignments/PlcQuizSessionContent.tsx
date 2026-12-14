@@ -16,7 +16,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import type { QuizAssignment, QuizConfig, QuizData } from '@/types';
 import type { BankContent } from '@/utils/questionBanks';
 import { useAuth } from '@/context/useAuth';
@@ -33,6 +33,7 @@ import {
 } from '@/utils/quizAssignBankDraw';
 import { QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/QuizLiveMonitor';
 import { QuizResults } from '@/components/widgets/QuizWidget/components/QuizResults';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcQuizSessionContentProps {
   /** Assignment UUID — also the live quiz-session doc id. */
@@ -289,7 +290,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
         role="status"
         className="h-full w-full flex flex-col items-center justify-center gap-3 text-slate-500"
       >
-        <Loader2 className="w-8 h-8 animate-spin" aria-hidden="true" />
+        <Spinner size="lg" />
         <span className="text-sm">
           {t('plcDashboard.assignmentSession.loading', {
             defaultValue: 'Loading…',
@@ -332,7 +333,7 @@ export const PlcQuizSessionContent: React.FC<PlcQuizSessionContentProps> = ({
         role="status"
         className="h-full w-full flex flex-col items-center justify-center gap-3 text-slate-500"
       >
-        <Loader2 className="w-8 h-8 animate-spin" aria-hidden="true" />
+        <Spinner size="lg" />
         <span className="text-sm">
           {t('plcDashboard.assignmentSession.resuming', {
             defaultValue: 'Resuming session…',

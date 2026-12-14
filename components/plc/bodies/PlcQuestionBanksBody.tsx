@@ -3,14 +3,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Download,
-  Library,
-  Loader2,
-  Share2,
-  Trash2,
-  Users2,
-} from 'lucide-react';
+import { Download, Library, Share2, Trash2, Users2 } from 'lucide-react';
 import type { Plc, PlcQuestionBankEntry } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -27,6 +20,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcQuestionBanksBodyProps {
   plc: Plc;
@@ -194,7 +188,7 @@ export const PlcQuestionBanksBody: React.FC<PlcQuestionBanksBodyProps> = ({
         role="status"
         className="flex items-center justify-center py-10 text-slate-400"
       >
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
         <span className="sr-only">
           {t('plcDashboard.bankLibrary.loading', {
             defaultValue: 'Loading question banks…',

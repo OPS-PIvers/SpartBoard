@@ -11,6 +11,7 @@ import {
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 import { AddLink } from '@/components/common/AddLink';
+import { IconButton } from '@/components/common/IconButton';
 type AnchorAttrs = Record<string, string>;
 
 export type GuideFieldAnchor = (
@@ -84,16 +85,17 @@ export const GuideRowFields: React.FC<{
                 anchor={anchor('example', `${part}-${ei + 1}`)}
                 className="overflow-hidden min-h-[38px] italic"
               />
-              <button
+              <IconButton
+                icon={<Trash2 className="w-4 h-4" />}
+                label={`Remove part ${part} example ${ei + 1}`}
+                variant="danger-hover"
+                size="xs"
+                shape="square"
                 onClick={() =>
                   setExamples(examples.filter((_, xi) => xi !== ei))
                 }
-                aria-label={`Remove part ${part} example ${ei + 1}`}
                 {...anchor('example-remove', `${part}-${ei + 1}`)}
-                className="p-1 rounded-lg text-slate-500 hover:text-red-500 hover:bg-red-50 transition-colors focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              />
             </div>
           </React.Fragment>
         ))}

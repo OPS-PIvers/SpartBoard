@@ -107,6 +107,7 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
           ),
         };
 
+  // allow-popover: floating widget controls, not an anchored panel
   return createPortal(
     <div
       ref={panelRef}

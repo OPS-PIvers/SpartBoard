@@ -255,6 +255,7 @@ export const TourAnchorPicker: React.FC<Props> = ({
   const shown = hover && box;
   const labelAbove = shown ? box.y > 32 : true;
 
+  // allow-popover: hover highlight overlay, not an anchored panel
   return createPortal(
     <>
       <style>

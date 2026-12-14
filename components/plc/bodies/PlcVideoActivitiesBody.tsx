@@ -42,7 +42,6 @@ import {
   ExternalLink,
   Film,
   History,
-  Loader2,
   Pencil,
   Plus,
   Trash2,
@@ -92,6 +91,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -747,7 +747,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -928,10 +928,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   }
                 >
                   {isBusy ? (
-                    <Loader2
-                      className="w-3 h-3 animate-spin"
-                      aria-hidden="true"
-                    />
+                    <Spinner size="xxs" />
                   ) : (
                     <Download className="w-3 h-3" aria-hidden="true" />
                   )}
@@ -946,9 +943,15 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   </span>
                 </button>
                 {canEdit && (
-                  <button
+                  <IconButton
+                    icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+                    label={t('plcDashboard.videoActivities.editAction', {
+                      defaultValue: 'Edit',
+                    })}
+                    variant="brand-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr('plc-video.edit', 'plc', activity.id)}
-                    type="button"
                     onClick={() =>
                       void handleEdit({
                         plcVideoActivityId: activity.id,
@@ -958,9 +961,6 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                       })
                     }
                     disabled={isBusy || !isDriveConnected}
-                    aria-label={t('plcDashboard.videoActivities.editAction', {
-                      defaultValue: 'Edit',
-                    })}
                     title={
                       inLibrary
                         ? t('plcDashboard.videoActivities.editTooltip', {
@@ -975,19 +975,25 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                             }
                           )
                     }
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-blue-lighter hover:text-brand-blue-primary transition-colors disabled:opacity-40"
-                  >
-                    <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 )}
                 {canEdit && (
-                  <button
+                  <IconButton
+                    icon={
+                      <History className="w-3.5 h-3.5" aria-hidden="true" />
+                    }
+                    label={t('plcDashboard.versions.openAriaLabel', {
+                      title: activity.title,
+                      defaultValue: 'Version history for {{title}}',
+                    })}
+                    variant="brand-hover"
+                    size="sm"
+                    shape="square"
                     {...tourFieldAttr(
                       'plc-video.version-history',
                       'plc',
                       activity.id
                     )}
-                    type="button"
                     onClick={() =>
                       setVersionTarget({
                         syncGroupId: activity.syncGroupId,
@@ -995,17 +1001,10 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                       })
                     }
                     disabled={isBusy}
-                    aria-label={t('plcDashboard.versions.openAriaLabel', {
-                      title: activity.title,
-                      defaultValue: 'Version history for {{title}}',
-                    })}
                     title={t('plcDashboard.versions.open', {
                       defaultValue: 'Version history',
                     })}
-                    className="p-1.5 rounded-lg text-slate-400 hover:bg-brand-blue-lighter hover:text-brand-blue-primary transition-colors disabled:opacity-40 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
-                  >
-                    <History className="w-3.5 h-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 )}
                 {canEdit && (
                   <IconButton

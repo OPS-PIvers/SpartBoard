@@ -11,7 +11,6 @@ import {
   ExternalLink,
   Save,
   X,
-  Loader2,
 } from 'lucide-react';
 
 import { useShortLinks } from '@/hooks/useShortLinks';
@@ -29,6 +28,7 @@ import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { TextField } from '@/components/common/TextField';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatDate = (epoch: number | null | undefined): string => {
   if (!epoch) return '—';
@@ -224,11 +224,7 @@ export const ShortLinkCreateForm: React.FC<CreateFormProps> = ({
         textCase="sentence"
         className="self-start"
       >
-        {submitting ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          <Plus className="w-4 h-4" />
-        )}
+        {submitting ? <Spinner size="sm" /> : <Plus className="w-4 h-4" />}
         Create short link
       </Button>
 
@@ -386,11 +382,7 @@ const EditModal: React.FC<EditModalProps> = ({ link, onClose, onSaved }) => {
             disabled={saving}
             textCase="sentence"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             Save
           </Button>
         </div>
@@ -491,8 +483,7 @@ export const LinkShortenerManager: React.FC = () => {
 
         {loading ? (
           <div className="px-5 py-10 flex items-center justify-center text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin mr-2" /> Loading short
-            links…
+            <Spinner size="md" className="mr-2" /> Loading short links…
           </div>
         ) : error ? (
           <div className="px-5 py-6 text-sm text-red-600">{error}</div>
@@ -576,19 +567,19 @@ export const LinkShortenerManager: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 align-top text-right">
                       <div className="inline-flex items-center gap-1">
-                        <button
+                        <IconButton
+                          icon={<Pencil className="w-4 h-4" />}
+                          label="Edit link"
+                          variant="muted"
+                          size="sm"
+                          shape="rounded"
                           {...tourFieldAttr(
                             'admin.links.edit',
                             'admin',
                             link.code
                           )}
-                          type="button"
                           onClick={() => setEditing(link)}
-                          aria-label="Edit link"
-                          className="p-1.5 rounded-md hover:bg-slate-200 text-slate-600"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
+                        />
                         <button
                           {...tourFieldAttr(
                             'admin.links.delete',

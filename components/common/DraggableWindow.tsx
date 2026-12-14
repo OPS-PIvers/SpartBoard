@@ -892,11 +892,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       e.target instanceof Element
         ? e.target
         : ((e.target as Node).parentElement ?? null);
-    // Match both `role="dialog"` (modals, sheets) and `role="menu"`
-    // (popovers, dropdowns rendered via portals such as the GL editor's
-    // SettingChip menus). Without `role="menu"`, every popover option
-    // selection would re-trigger `bringToFront` on the host widget and
-    // start the touch long-press screenshot timer.
+    // Portalled dialogs and menus must not raise the host widget or start the long-press timer.
     return Boolean(target?.closest('[role="dialog"], [role="menu"]'));
   };
 
@@ -3065,6 +3061,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       {/* Drag-to-Edge Visual Preview Overlay */}
       {snapPreviewZone &&
         typeof document !== 'undefined' &&
+        // allow-popover: snap preview overlay, not an anchored panel
         createPortal(
           <div
             data-testid="snap-preview"
@@ -3251,6 +3248,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           on parent layers can't clip it. */}
       {pinnedTooltipPos &&
         typeof document !== 'undefined' &&
+        // allow-popover: pinned tooltip, not an anchored panel
         createPortal(
           <div
             data-testid="pinned-tooltip"
@@ -3275,7 +3273,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   return (
     <>
       {(isMaximized || isSpotlighted) && typeof document !== 'undefined'
-        ? createPortal(content, document.body)
+        ? // allow-popover: maximized window layer, not an anchored panel
+          createPortal(content, document.body)
         : content}
 
       {/* TOOL MENU PORTAL — suppressed while maximized; the bottom-right FAB
@@ -3283,6 +3282,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       {showTools &&
         !isMaximized &&
         typeof document !== 'undefined' &&
+        // allow-popover: widget toolbar, not an anchored panel
         createPortal(
           <div
             ref={menuRef}

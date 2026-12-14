@@ -19,12 +19,12 @@ import {
   Field,
   Input,
   RowMenu,
-  Select,
   StatusPill,
   ViewHeader,
   LocalModal,
 } from '@/components/admin/Organization/components/primitives';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const AUTH_LABEL: Record<AuthMethod, string> = {
   google: 'Google SSO',
@@ -339,9 +339,9 @@ const AddDomainModal: React.FC<{
         </Field>
         <Field label="Auth method">
           <Select
-            {...tourAttr('admin.org.add-domain-method')}
+            anchor={tourAttr('admin.org.add-domain-method')}
             value={method}
-            onChange={(e) => setMethod(e.target.value as AuthMethod)}
+            onChange={(next) => setMethod(next)}
           >
             <option value="google">Google SSO</option>
             <option value="microsoft">Microsoft SSO</option>

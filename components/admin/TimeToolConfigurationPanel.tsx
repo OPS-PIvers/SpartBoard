@@ -27,6 +27,7 @@ import {
 import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
 interface TimeToolConfigurationPanelProps {
   config: TimeToolGlobalConfig;
   onChange: (newConfig: TimeToolGlobalConfig) => void;
@@ -459,21 +460,20 @@ export const TimeToolConfigurationPanel: React.FC<
           <SettingsLabel className="mb-1" htmlFor={defaultFontSelectId}>
             Default Font
           </SettingsLabel>
-          <select
+          <Select
             id={defaultFontSelectId}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'time-tool',
               'fontFamily'
             )}
             value={currentBuildingConfig.fontFamily ?? 'global'}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                fontFamily:
-                  e.target.value === 'global' ? undefined : e.target.value,
+                fontFamily: next === 'global' ? undefined : next,
               })
             }
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {FONTS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -482,7 +482,7 @@ export const TimeToolConfigurationPanel: React.FC<
                   : `${f.label} (${f.icon})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Timer End Traffic Light Color */}

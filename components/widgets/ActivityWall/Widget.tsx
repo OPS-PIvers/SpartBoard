@@ -102,6 +102,7 @@ import {
 } from '@/components/import/importHandoff';
 import { createActivityWallImportAdapter } from './adapters/activityWallImportAdapter';
 import { resolveActivityWallBuildingDefaults } from './buildingDefaults';
+import { Select } from '@/components/common/Select';
 
 /** Name stamped on teacher posts; falls back to the email handle. */
 const EMPTY_POSTS: ActivityWallSubmission[] = [];
@@ -822,30 +823,31 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
           {activeEntry.title || 'Untitled wall'}
         </h2>
         {classWalls.length > 0 && (
-          <select
-            {...tourAttr('activity-wall.class-wall', widget.id, widget.type)}
+          <Select
+            anchor={tourAttr(
+              'activity-wall.class-wall',
+              widget.id,
+              widget.type
+            )}
+            aria-label="Class wall"
+            size="scaled"
+            look="dark"
+            scaledFontSize="calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))"
+            className="w-auto min-w-0 shrink"
             value={activeClassWall?.id ?? ''}
-            onChange={(e) =>
+            onChange={(value) =>
               updateWidget(widget.id, {
-                config: { activeClassWallId: e.target.value || null },
+                config: { activeClassWallId: value || null },
               })
             }
-            aria-label="Class wall"
-            className="min-w-0 shrink rounded-md border border-white/20 bg-slate-800 font-semibold text-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
-            style={{
-              padding: 'min(3px, 1cqmin) min(6px, 1.6cqmin)',
-              fontSize:
-                'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-            }}
-          >
-            <option value="">Shared wall</option>
-            {classWalls.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.className ?? 'Class wall'}
-                {a.status === 'active' ? '' : ' · Closed'}
-              </option>
-            ))}
-          </select>
+            options={[
+              { value: '', label: 'Shared wall' },
+              ...classWalls.map((a) => ({
+                value: a.id,
+                label: `${a.className ?? 'Class wall'}${a.status === 'active' ? '' : ' · Closed'}`,
+              })),
+            ]}
+          />
         )}
         {ownerName && (
           <span

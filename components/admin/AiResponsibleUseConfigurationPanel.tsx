@@ -17,8 +17,9 @@ import type {
   AiScalePresetId,
 } from '@/types';
 import { Card } from '@/components/common/Card';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { BuildingSelector } from './BuildingSelector';
+import { Select } from '@/components/common/Select';
 
 interface AiResponsibleUseConfigurationPanelProps {
   config: AiResponsibleUseGlobalConfig;
@@ -70,25 +71,23 @@ export const AiResponsibleUseConfigurationPanel: React.FC<
           >
             Scale
           </label>
-          <select
+          <Select
             id="ai-responsible-use-preset"
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'ai-responsible-use',
               'preset'
             )}
             value={resolved.preset}
-            onChange={(e) =>
-              update({ preset: e.target.value as AiScalePresetId })
-            }
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm bg-white"
+            onChange={(next) => update({ preset: next })}
+            size="sm"
           >
             {PRESET_IDS.map((id) => (
               <option key={id} value={id}>
                 {AI_SCALE_PRESETS[id].label}
               </option>
             ))}
-          </select>
+          </Select>
           <ul className="mt-2 flex flex-wrap gap-1.5">
             {resolved.levels.map((level) => (
               <li
@@ -102,25 +101,25 @@ export const AiResponsibleUseConfigurationPanel: React.FC<
           </ul>
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-5">
-          <div
-            className="text-xs font-bold text-slate-700"
-            title={AI_POLICY_LINE}
-          >
-            Show the academic dishonesty policy under the full scale
-          </div>
-          <Toggle
-            label="Show the academic dishonesty policy"
-            checked={resolved.showPolicyLine}
-            onChange={(checked) => update({ showPolicyLine: checked })}
-            size="sm"
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="border-t border-slate-200 pt-5"
+          labelClassName="text-xs font-bold text-slate-700"
+          label={
+            <span title={AI_POLICY_LINE}>
+              Show the academic dishonesty policy under the full scale
+            </span>
+          }
+          ariaLabel="Show the academic dishonesty policy"
+          toggle={{
+            checked: resolved.showPolicyLine,
+            onChange: (checked) => update({ showPolicyLine: checked }),
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'ai-responsible-use',
               'showPolicyLine'
-            )}
-          />
-        </div>
+            ),
+          }}
+        />
       </Card>
     </div>
   );

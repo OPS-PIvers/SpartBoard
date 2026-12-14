@@ -31,7 +31,6 @@ import { BoardBackgroundDefaultsPanel } from './BoardBackgroundDefaultsPanel';
 import { canonicalizeBuildingIds } from '@/config/buildings';
 import {
   Image as ImageIcon,
-  Loader2,
   Shield,
   Users,
   Globe,
@@ -55,6 +54,7 @@ import { isPexelsConfigured } from '@/utils/pexelsService';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { BatchResult } from '@/components/common/imagePicker/useImageSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const DEFAULT_PRESETS = [
   {
@@ -672,7 +672,7 @@ export const BackgroundManager: React.FC = () => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
+        <Spinner size="lg" tone="muted" />
       </div>
     );
   }

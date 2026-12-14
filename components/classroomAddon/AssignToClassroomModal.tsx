@@ -41,6 +41,7 @@ import {
 import { findLinkedClassroomCourseId } from '@/utils/classroomCourseLinks';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface AssignToClassroomModalProps {
   isOpen: boolean;
@@ -344,9 +345,7 @@ export const AssignToClassroomModal: React.FC<AssignToClassroomModalProps> = ({
         title={outward.active ? 'Not available in View as' : undefined}
         textCase="sentence"
       >
-        {phase === 'assigning' && (
-          <Loader2 size={16} className="animate-spin" />
-        )}
+        {phase === 'assigning' && <Spinner size="sm" />}
         {phase === 'assigning'
           ? 'Assigning…'
           : selectedCourseIds.length > 1

@@ -17,6 +17,7 @@ import type { CourseGroup } from '@/utils/course/courseGroups';
 import type { CourseGroupProps, CourseRoster } from './types';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface CourseEditButtonProps {
   rowKey: string;
@@ -40,17 +41,18 @@ export const CourseEditButton: React.FC<CourseEditButtonProps> = ({
   });
   return (
     <>
-      <button
-        type="button"
+      <IconButton
+        icon={<Pencil className="w-4 h-4" />}
+        label={`${label}: ${courseName}`}
+        variant="brand-hover"
+        size="sm"
+        shape="square"
+        className="shrink-0"
         onClick={onClick}
         aria-expanded={open}
-        aria-label={`${label}: ${courseName}`}
         title={label}
         {...tourFieldAttr('classes.course-edit', 'classes', rowKey)}
-        className="shrink-0 p-1.5 text-slate-400 hover:text-brand-blue-primary hover:bg-brand-blue-lighter rounded-lg transition-colors"
-      >
-        <Pencil className="w-4 h-4" />
-      </button>
+      />
       {/* Lines the pencil up with the class rows' pencil, which sits left of their menu. */}
       {menu ?? <span className="w-7 shrink-0" aria-hidden="true" />}
     </>

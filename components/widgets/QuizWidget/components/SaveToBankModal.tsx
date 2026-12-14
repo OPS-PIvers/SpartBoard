@@ -4,11 +4,12 @@ import React, { useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { X } from 'lucide-react';
 import type { QuestionBankMetadata, QuizQuestion, QuizStimulus } from '@/types';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { referencedStimuli } from './bankSlotHelpers';
 import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 export interface SaveToBankModalProps {
   bankApi: QuizEditorBankApi;
@@ -95,12 +96,11 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
               <label className={labelClass} htmlFor="save-to-bank-target">
                 Bank
               </label>
-              <select
+              <Select
                 id="save-to-bank-target"
-                {...tourTypeAttr('quiz-banks.save-target', 'quiz')}
+                anchor={tourTypeAttr('quiz-banks.save-target', 'quiz')}
                 value={choice}
-                onChange={(e) => setChoice(e.target.value)}
-                className={`${inputClass} appearance-none`}
+                onChange={(value) => setChoice(value)}
               >
                 {personal.map((s) => (
                   <option key={s.bankId} value={s.bankId}>
@@ -108,7 +108,7 @@ export const SaveToBankModal: React.FC<SaveToBankModalProps> = ({
                   </option>
                 ))}
                 <option value={NEW_BANK}>New bank…</option>
-              </select>
+              </Select>
             </div>
           )}
           {isNew && (

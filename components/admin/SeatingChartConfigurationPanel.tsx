@@ -9,6 +9,7 @@ import {
 import { BuildingSelector } from './BuildingSelector';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 interface SeatingChartConfigurationPanelProps {
   config: Record<string, unknown>;
   onChange: (newConfig: Record<string, unknown>) => void;
@@ -86,25 +87,25 @@ export const SeatingChartConfigurationPanel: React.FC<
               <label className="text-xs font-bold text-slate-700 block mb-2">
                 Default Roster Source
               </label>
-              <select
-                {...tourFieldAttr(
+              <Select
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'seating-chart',
                   'rosterMode'
                 )}
                 value={currentDefaults.rosterMode ?? 'class'}
-                onChange={(e) => {
-                  const newRosterMode = e.target.value as 'class' | 'custom';
+                onChange={(next) => {
+                  const newRosterMode = next;
                   const updates: Partial<typeof currentDefaults> = {
                     rosterMode: newRosterMode,
                   };
                   updateCurrentDefaults(updates);
                 }}
-                className="w-full px-3 py-2 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden font-bold bg-white"
+                size="sm"
               >
                 <option value="class">ClassLink Roster</option>
                 <option value="custom">Custom Roster</option>
-              </select>
+              </Select>
             </div>
 
             {currentDefaults.rosterMode === 'custom' && (

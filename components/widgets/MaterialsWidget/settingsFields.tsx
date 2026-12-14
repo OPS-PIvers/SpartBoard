@@ -26,6 +26,7 @@ import {
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { AddLink } from '@/components/common/AddLink';
+import { IconButton } from '@/components/common/IconButton';
 type FormState =
   | { mode: 'closed' }
   | { mode: 'create' }
@@ -471,41 +472,43 @@ export const MaterialsCatalogField: React.FC<{
                     </span>
                   </button>
                   {isEditable && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={
+                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                      }
+                      label={translate(ctx, 'editMaterial', {
+                        label: item.label,
+                      })}
+                      variant="brand-hover"
+                      shape="rounded"
+                      className="shrink-0"
                       onClick={() =>
                         setForm({ mode: 'edit', materialId: item.id })
                       }
-                      aria-label={translate(ctx, 'editMaterial', {
-                        label: item.label,
-                      })}
                       {...tourFieldAttr(
                         'widget-settings.materials.edit-item',
                         ctx.widget.type,
                         rowKey
                       )}
                       data-tour-widget={ctx.widget.id}
-                      className="shrink-0 rounded-md p-2 text-slate-500 transition-colors hover:bg-white hover:text-blue-600"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
+                    />
                   )}
-                  <button
-                    type="button"
-                    onClick={() => hideMaterial(item.id)}
-                    aria-label={translate(ctx, 'hideMaterial', {
+                  <IconButton
+                    icon={<EyeOff className="h-3.5 w-3.5" aria-hidden="true" />}
+                    label={translate(ctx, 'hideMaterial', {
                       label: item.label,
                     })}
+                    variant="muted"
+                    shape="rounded"
+                    className="mr-0.5 shrink-0"
+                    onClick={() => hideMaterial(item.id)}
                     {...tourFieldAttr(
                       'widget-settings.materials.hide-item',
                       ctx.widget.type,
                       rowKey
                     )}
                     data-tour-widget={ctx.widget.id}
-                    className="mr-0.5 shrink-0 rounded-md p-2 text-slate-500 transition-colors hover:bg-white hover:text-slate-800"
-                  >
-                    <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 </div>
               );
             })}
@@ -547,22 +550,24 @@ export const MaterialsCatalogField: React.FC<{
                       <span className="min-w-0 flex-1 wrap-break-word text-sm font-medium leading-tight text-slate-500">
                         {item.label}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => unhideMaterial(item.id)}
-                        aria-label={translate(ctx, 'showMaterial', {
+                      <IconButton
+                        icon={
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                        }
+                        label={translate(ctx, 'showMaterial', {
                           label: item.label,
                         })}
+                        variant="brand-hover"
+                        shape="rounded"
+                        className="shrink-0"
+                        onClick={() => unhideMaterial(item.id)}
                         {...tourFieldAttr(
                           'widget-settings.materials.unhide-item',
                           ctx.widget.type,
                           `row-${hiddenIndex + 1}`
                         )}
                         data-tour-widget={ctx.widget.id}
-                        className="shrink-0 rounded-md p-2 text-slate-500 transition-colors hover:bg-white hover:text-blue-600"
-                      >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
+                      />
                     </li>
                   ))}
                 </ul>

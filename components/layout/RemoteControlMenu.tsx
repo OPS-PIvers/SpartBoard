@@ -1,11 +1,11 @@
 import React, { useRef, useEffect, useState } from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 import { createPortal } from 'react-dom';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
 import { Smartphone, ExternalLink, Copy, Check } from 'lucide-react';
 import { Z_INDEX } from '@/config/zIndex';
-import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { copyText } from '@/utils/copyText';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -115,18 +115,17 @@ const RemoteControlMenu: React.FC<Props> = ({ onClose, anchorRect }) => {
       </div>
 
       <div className="p-4 space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="text-sm font-semibold text-slate-700">
-            Enable Remote
-          </div>
-          <Toggle
-            checked={enabled}
-            anchor={tourAttr('remote-control.enable')}
-            onChange={(val) =>
-              void updateAccountPreferences({ remoteControlEnabled: val })
-            }
-          />
-        </div>
+        <SettingsRow
+          labelClassName="text-sm font-semibold text-slate-700"
+          label="Enable Remote"
+          toggle={{
+            checked: enabled,
+            onChange: (val) =>
+              void updateAccountPreferences({ remoteControlEnabled: val }),
+            size: 'md',
+            anchor: tourAttr('remote-control.enable'),
+          }}
+        />
 
         {enabled && (
           <div className="space-y-4 pt-2 animate-in fade-in zoom-in-95 duration-300">

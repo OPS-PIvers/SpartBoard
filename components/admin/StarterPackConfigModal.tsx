@@ -16,6 +16,7 @@ import { ALL_GRADE_LEVELS } from '@/config/widgetGradeLevels';
 import { Edit2, Trash2, Wand2 } from 'lucide-react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { useDialog } from '@/context/useDialog';
+import { IconButton } from '@/components/common/IconButton';
 
 const appId =
   String(import.meta.env.VITE_FIREBASE_APP_ID ?? '') ||
@@ -288,18 +289,23 @@ export const AdminStarterPackConfig = () => {
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button
+                  <IconButton
+                    icon={<Edit2 className="w-4 h-4" />}
+                    label="Edit"
+                    variant="brand-hover"
+                    shape="square"
                     onClick={() => handleEdit(pack)}
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'starter-pack',
                       `edit-${pack.id}`
                     )}
-                    className="p-2 text-slate-400 hover:text-brand-blue-primary hover:bg-slate-50 rounded-lg"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                  <button
+                  />
+                  <IconButton
+                    icon={<Trash2 className="w-4 h-4" />}
+                    label="Delete"
+                    variant="danger-hover"
+                    shape="square"
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'starter-pack',
@@ -308,10 +314,7 @@ export const AdminStarterPackConfig = () => {
                     onClick={() => {
                       void handleDelete(pack.id);
                     }}
-                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  />
                 </div>
               </div>
             ))}

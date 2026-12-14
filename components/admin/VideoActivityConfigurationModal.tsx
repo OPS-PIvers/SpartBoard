@@ -23,6 +23,8 @@ import { useDialog } from '@/context/useDialog';
 import { DockDefaultsPanel } from './DockDefaultsPanel';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface VideoActivityConfigurationModalProps {
   onClose: () => void;
@@ -177,14 +179,13 @@ export const VideoActivityConfigurationModal: React.FC<
             </p>
           </div>
         </div>
-        <button
+        <IconButton
+          icon={<X size={20} />}
+          label="Close"
           {...tourAttr('modal.close')}
           onClick={onClose}
           {...tourTypeAttr('admin.widget-config.close', 'video-activity')}
-          className="p-2 text-slate-400 hover:bg-slate-100 rounded-full transition-colors"
-        >
-          <X size={20} />
-        </button>
+        />
       </div>
 
       {/* View Tabs */}
@@ -248,7 +249,7 @@ export const VideoActivityConfigurationModal: React.FC<
           <div className="max-w-4xl mx-auto space-y-4">
             {loading ? (
               <div className="py-12 text-center text-slate-500">
-                <div className="animate-spin w-8 h-8 border-4 border-brand-blue-primary border-t-transparent rounded-full mx-auto mb-4" />
+                <Spinner size="lg" tone="brand" className="mx-auto mb-4" />
                 Loading activities...
               </div>
             ) : activities.length === 0 ? (

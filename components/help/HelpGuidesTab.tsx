@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import Fuse from 'fuse.js';
-import { Footprints, GraduationCap, Loader2, X } from 'lucide-react';
+import { Footprints, GraduationCap, X } from 'lucide-react';
 import { TOOLS } from '@/config/tools';
 import type { WidgetType } from '@/types';
 import type { HelpResourceItem } from '@/types/helpCenter';
@@ -18,6 +18,8 @@ import { useWebTourSites } from '@/components/tours/web/useWebTourSites';
 import { Sparty } from '@/components/sparty/Sparty';
 import { useShowSparty } from '@/components/sparty/useShowSparty';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface HelpGuidesTabProps {
   query: string;
@@ -251,19 +253,18 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
         <label className="sr-only" htmlFor="help-guides-category">
           {t('helpCenter.guides.categories')}
         </label>
-        <select
+        <Select
           id="help-guides-category"
           value={effectiveCategoryId}
-          onChange={(e) => setCategoryId(e.target.value)}
-          className="w-full px-3 py-2 rounded-lg bg-slate-50 border border-slate-200 text-sm text-slate-800"
-          {...tourAttr('help-center.guides.category-select')}
+          onChange={(value) => setCategoryId(value)}
+          anchor={tourAttr('help-center.guides.category-select')}
         >
           {categoryOptions.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className="flex-1 min-w-0 flex flex-col gap-4">
@@ -304,7 +305,7 @@ export const HelpGuidesTab: React.FC<HelpGuidesTabProps> = ({
             {showSparty ? (
               <Sparty pose="think" size={64} decorative />
             ) : (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             )}
           </div>
         ) : items.length === 0 ? (

@@ -2,10 +2,11 @@ import React from 'react';
 import { TextField } from '@/components/common/TextField';
 import { Plus, Info, Trash2 } from 'lucide-react';
 import { RecessGearGlobalConfig, RecessGearTemperatureRange } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { DraftNumberField } from './DraftNumberField';
+import { Select } from '@/components/common/Select';
 
 export interface RecessGearConfigurationPanelProps {
   uploadWeatherImage?: (rangeId: string, file: File) => Promise<string>;
@@ -214,28 +215,24 @@ export const RecessGearConfigurationPanel: React.FC<
         </div>
       )}
 
-      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-200">
-        <div className="flex flex-col">
-          <span className="text-xs font-bold text-slate-700">
-            Use &quot;Feels Like&quot;
-          </span>
-          <span className="text-xxs text-slate-500">
-            Calculate gear based on wind chill / heat index
-          </span>
-        </div>
-        <Toggle
-          anchor={tourFieldAttr(
+      <SettingsRow
+        className="p-3 bg-slate-50 rounded-lg border border-slate-200"
+        labelClassName="text-xs font-bold text-slate-700"
+        label='Use "Feels Like"'
+        ariaLabel="Use Feels Like"
+        hint="Calculate gear based on wind chill / heat index"
+        toggle={{
+          checked: config.useFeelsLike ?? false,
+          onChange: (checked) => onChange({ ...config, useFeelsLike: checked }),
+          size: 'xs',
+          showLabels: false,
+          anchor: tourFieldAttr(
             'admin.widget-config.field',
             'recessGear',
             'useFeelsLike'
-          )}
-          label="Use Feels Like"
-          checked={config.useFeelsLike ?? false}
-          onChange={(checked) => onChange({ ...config, useFeelsLike: checked })}
-          size="xs"
-          showLabels={false}
-        />
-      </div>
+          ),
+        }}
+      />
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
@@ -259,25 +256,25 @@ export const RecessGearConfigurationPanel: React.FC<
               className="p-3 bg-white border border-slate-200 rounded-lg space-y-3"
             >
               <div className="flex items-center gap-2 flex-wrap">
-                <select
-                  {...tourFieldAttr(
+                <Select
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'recessGear',
                     `rangeType-${range.id}`
                   )}
                   value={range.type ?? 'range'}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     updateRange(range.id, {
-                      type: e.target
-                        .value as RecessGearTemperatureRange['type'],
+                      type: next,
                     })
                   }
-                  className="text-xxs font-bold border border-slate-200 rounded-sm px-1 py-1"
+                  size="xs"
+                  className="w-auto"
                 >
                   <option value="range">Range</option>
                   <option value="above">Above</option>
                   <option value="below">Below</option>
-                </select>
+                </Select>
 
                 {(range.type === 'range' || !range.type) && (
                   <>
@@ -347,25 +344,25 @@ export const RecessGearConfigurationPanel: React.FC<
                   </div>
                 )}
 
-                <select
-                  {...tourFieldAttr(
+                <Select
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'recessGear',
                     `rangeCategory-${range.id}`
                   )}
                   value={range.category}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     updateRange(range.id, {
-                      category: e.target
-                        .value as RecessGearTemperatureRange['category'],
+                      category: next,
                     })
                   }
-                  className="text-xxs font-bold border border-slate-200 rounded-sm px-1 py-1"
+                  size="xs"
+                  className="w-auto"
                 >
                   <option value="clothing">Clothing</option>
                   <option value="footwear">Footwear</option>
                   <option value="accessory">Accessory</option>
-                </select>
+                </Select>
 
                 <div className="flex-1" />
                 <button
