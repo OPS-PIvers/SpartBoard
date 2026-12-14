@@ -3769,16 +3769,11 @@ export const ActiveQuiz: React.FC<{
       <div
         className={`min-h-screen flex items-center justify-center ${
           isStudentPaced
-            ? 'bg-linear-to-b from-white to-slate-100'
-            : 'bg-slate-900'
+            ? 'bg-linear-to-b from-white to-slate-100 text-brand-blue-primary'
+            : 'bg-slate-900 text-violet-400'
         }`}
       >
-        <Spinner
-          size="lg"
-          className={
-            isStudentPaced ? 'text-brand-blue-primary' : 'text-violet-400'
-          }
-        />
+        <Spinner size="lg" />
       </div>
     );
   }
