@@ -6,7 +6,6 @@ import { Button } from '@/components/common/Button';
 import { DataTable } from '@/components/plc/redesignMockup/charts/DataTable';
 import {
   Figure,
-  INPUT,
   META,
   PAGE,
   Section,
@@ -86,19 +85,19 @@ export const TaskTrackerView: React.FC<TaskTrackerViewProps> = ({
         </div>
         {tasks.length > 0 && taskId && (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <select
+            <Select
               aria-label="Task"
-              {...tourAttr('teams.tracker.task')}
+              anchor={tourAttr('teams.tracker.task')}
               value={taskId}
-              onChange={(e) => onTask(e.target.value)}
-              className={`${INPUT} py-1.5`}
+              onChange={(value) => onTask(value)}
+              className="w-auto"
             >
               {tasks.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.title}
                 </option>
               ))}
-            </select>
+            </Select>
             <span className={META}>{taskMeta}</span>
           </div>
         )}

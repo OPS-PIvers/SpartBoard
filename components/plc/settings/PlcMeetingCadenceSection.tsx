@@ -11,6 +11,7 @@ import { isPlcLeadOrCoLead } from '@/utils/plc';
 import { zonedDateKey } from '@/utils/plcHomeTime';
 import { describeMeetingCadence, weekdayName } from '@/utils/plcMeetingCadence';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface Draft {
   frequency: PlcMeetingFrequency;
@@ -124,13 +125,11 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
           {t('plcDashboard.meetingCadence.frequency', {
             defaultValue: 'Repeats',
           })}
-          <select
-            {...tourAttr('plc-settings.cadence-frequency')}
-            className={inputClass}
+          <Select
+            anchor={tourAttr('plc-settings.cadence-frequency')}
             value={draft.frequency}
-            onChange={(e) =>
-              set('frequency', e.target.value as PlcMeetingFrequency)
-            }
+            onChange={(value) => set('frequency', value)}
+            className="mt-1"
           >
             <option value="weekly">
               {t('plcDashboard.meetingCadence.weekly', {
@@ -147,18 +146,18 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
                 defaultValue: 'Once a month',
               })}
             </option>
-          </select>
+          </Select>
         </label>
         {draft.frequency === 'monthlyNthWeekday' && (
           <label className={labelClass}>
             {t('plcDashboard.meetingCadence.whichWeek', {
               defaultValue: 'Week of the month',
             })}
-            <select
-              {...tourAttr('plc-settings.cadence-nth')}
-              className={inputClass}
-              value={draft.nth}
-              onChange={(e) => set('nth', Number(e.target.value))}
+            <Select
+              anchor={tourAttr('plc-settings.cadence-nth')}
+              value={String(draft.nth)}
+              onChange={(value) => set('nth', Number(value))}
+              className="mt-1"
             >
               {NTH_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -167,23 +166,23 @@ const CadenceEditor: React.FC<{ plc: Plc }> = ({ plc }) => {
                   })}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
         <label className={labelClass}>
           {t('plcDashboard.meetingCadence.day', { defaultValue: 'Day' })}
-          <select
-            {...tourAttr('plc-settings.cadence-weekday')}
-            className={inputClass}
-            value={draft.weekday}
-            onChange={(e) => set('weekday', Number(e.target.value))}
+          <Select
+            anchor={tourAttr('plc-settings.cadence-weekday')}
+            value={String(draft.weekday)}
+            onChange={(value) => set('weekday', Number(value))}
+            className="mt-1"
           >
             {[0, 1, 2, 3, 4, 5, 6].map((d) => (
               <option key={d} value={d}>
                 {weekdayName(d, i18n.language)}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className={labelClass}>
           {t('plcDashboard.meetingCadence.time', { defaultValue: 'Time' })}

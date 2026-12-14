@@ -5,7 +5,7 @@ import {
   canonicalBuildingId,
   canonicalizeBuildingKeyedRecord,
 } from '@/config/buildings';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Layout } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -44,24 +44,23 @@ export const DockDefaultsPanel: React.FC<DockDefaultsPanelProps> = ({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {buildings.map((building) => (
-          <div
+          <SettingsRow
             key={building.id}
-            className="flex items-center justify-between p-2 rounded-lg bg-slate-50 border border-slate-100"
-          >
-            <span className="text-xs font-medium text-slate-700">
-              {building.name}
-            </span>
-            <Toggle
-              anchor={tourFieldAttr(
+            className="p-2 rounded-lg bg-slate-50 border border-slate-100"
+            labelClassName="text-xs font-medium text-slate-700"
+            label={building.name}
+            ariaLabel={`Dock on ${building.name} by default`}
+            toggle={{
+              checked: !!dockDefaults[canonicalBuildingId(building.id)],
+              onChange: () => handleToggle(building.id),
+              size: 'md',
+              anchor: tourFieldAttr(
                 'admin.dock-defaults.building',
                 'admin',
                 building.id
-              )}
-              checked={!!dockDefaults[canonicalBuildingId(building.id)]}
-              onChange={() => handleToggle(building.id)}
-              label={`Dock on ${building.name} by default`}
-            />
-          </div>
+              ),
+            }}
+          />
         ))}
       </div>
     </div>

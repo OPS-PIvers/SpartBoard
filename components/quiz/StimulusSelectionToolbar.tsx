@@ -1,7 +1,7 @@
+import { PopoverLayer } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
 import { AnnotationPopover } from '@/components/common/annotations/AnnotationPopover';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Quote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cleanQuoteText } from '@/utils/quizQuotes';
@@ -305,22 +305,23 @@ export const StimulusSelectionToolbar: React.FC<{
   };
 
   if (mode.kind === 'view' && annotation && annotations) {
-    return createPortal(
-      <AnnotationPopover
-        {...shell}
-        panelRef={panelRef}
-        view="note"
-        note={annotation.note ?? ''}
-        onEdit={() => {
-          setDraft(annotation.note ?? '');
-          setMode({ kind: 'edit', id: annotation.id, focus: true });
-        }}
-        onDelete={() => {
-          annotations.remove(annotation.id);
-          setMode(null);
-        }}
-      />,
-      document.body
+    return (
+      <PopoverLayer>
+        <AnnotationPopover
+          {...shell}
+          panelRef={panelRef}
+          view="note"
+          note={annotation.note ?? ''}
+          onEdit={() => {
+            setDraft(annotation.note ?? '');
+            setMode({ kind: 'edit', id: annotation.id, focus: true });
+          }}
+          onDelete={() => {
+            annotations.remove(annotation.id);
+            setMode(null);
+          }}
+        />
+      </PopoverLayer>
     );
   }
 
@@ -352,18 +353,19 @@ export const StimulusSelectionToolbar: React.FC<{
 
   // Quote only: no highlight tools on this text.
   if (!canHighlight || !annotations) {
-    return createPortal(
-      <div
-        {...shell.rootProps}
-        ref={panelRef}
-        role="toolbar"
-        aria-label={shell.label}
-        style={position}
-        className="fixed z-popover -translate-x-1/2 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/10"
-      >
-        {quoteButton}
-      </div>,
-      document.body
+    return (
+      <PopoverLayer>
+        <div
+          {...shell.rootProps}
+          ref={panelRef}
+          role="toolbar"
+          aria-label={shell.label}
+          style={position}
+          className="fixed z-popover -translate-x-1/2 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/10"
+        >
+          {quoteButton}
+        </div>
+      </PopoverLayer>
     );
   }
 
@@ -375,45 +377,46 @@ export const StimulusSelectionToolbar: React.FC<{
     return id;
   };
 
-  return createPortal(
-    <AnnotationPopover
-      {...shell}
-      panelRef={panelRef}
-      view="edit"
-      color={annotation?.color}
-      onColor={(c) => {
-        if (annotation) {
-          annotations.setColor(annotation.id, c);
-          return;
+  return (
+    <PopoverLayer>
+      <AnnotationPopover
+        {...shell}
+        panelRef={panelRef}
+        view="edit"
+        color={annotation?.color}
+        onColor={(c) => {
+          if (annotation) {
+            annotations.setColor(annotation.id, c);
+            return;
+          }
+          const id = ensureHighlight(c);
+          setDraft('');
+          if (id) setMode({ kind: 'edit', id, focus: false });
+        }}
+        note={mode.kind === 'selection' ? '' : draft}
+        noteMaxLength={NOTE_MAX_LENGTH}
+        autoFocusNote={mode.kind === 'edit' && mode.focus}
+        onNoteFocus={() => {
+          if (mode.kind !== 'selection') return;
+          const id = ensureHighlight('yellow');
+          setDraft('');
+          if (id) setMode({ kind: 'edit', id, focus: true });
+        }}
+        onNoteChange={(v) => {
+          setDraft(v);
+          if (annotation) annotations.setNote(annotation.id, v);
+        }}
+        onDelete={
+          annotation
+            ? () => {
+                annotations.remove(annotation.id);
+                setMode(null);
+              }
+            : undefined
         }
-        const id = ensureHighlight(c);
-        setDraft('');
-        if (id) setMode({ kind: 'edit', id, focus: false });
-      }}
-      note={mode.kind === 'selection' ? '' : draft}
-      noteMaxLength={NOTE_MAX_LENGTH}
-      autoFocusNote={mode.kind === 'edit' && mode.focus}
-      onNoteFocus={() => {
-        if (mode.kind !== 'selection') return;
-        const id = ensureHighlight('yellow');
-        setDraft('');
-        if (id) setMode({ kind: 'edit', id, focus: true });
-      }}
-      onNoteChange={(v) => {
-        setDraft(v);
-        if (annotation) annotations.setNote(annotation.id, v);
-      }}
-      onDelete={
-        annotation
-          ? () => {
-              annotations.remove(annotation.id);
-              setMode(null);
-            }
-          : undefined
-      }
-      onClose={close}
-      footer={quoteButton}
-    />,
-    document.body
+        onClose={close}
+        footer={quoteButton}
+      />
+    </PopoverLayer>
   );
 };

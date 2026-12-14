@@ -709,16 +709,16 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
       className={`mb-4 flex shrink-0 items-start gap-2 bg-brand-blue-primary px-4 py-2.5 text-white sm:gap-3 sm:px-6 ${fullscreen || asPage ? '' : 'rounded-t-2xl'}`}
     >
       {asPage && (
-        <button
-          type="button"
+        <IconButton
+          icon={<ArrowLeft className="h-5 w-5" aria-hidden />}
+          label={asPage.backLabel}
+          variant="on-dark"
+          size="sm"
+          shape="square"
+          className="-ml-1.5 mt-0.5 shrink-0"
           onClick={onClose}
           {...tourTypeAttr('quiz-grading.rubric-table-back', 'quiz')}
-          aria-label={asPage.backLabel}
-          title={asPage.backLabel}
-          className="relative touch-target-expand -ml-1.5 mt-0.5 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
-        >
-          <ArrowLeft className="h-5 w-5" aria-hidden />
-        </button>
+        />
       )}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-2">
         <div

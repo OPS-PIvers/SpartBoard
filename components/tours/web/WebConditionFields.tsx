@@ -5,6 +5,7 @@ import {
   cardLabel,
 } from '@/components/tours/editor/shell/stepCardParts';
 import { isHandoffPattern, openablePage, pageUrlOf } from './handoff';
+import { Select } from '@/components/common/Select';
 
 type Key = 'showWhen' | 'doneWhen';
 
@@ -51,11 +52,10 @@ const ConditionField: React.FC<{
       <label className={cardLabel}>
         {LABEL[field]}
         {/* no-tour-anchor: per-step controls repeat on every step */}
-        <select
-          className={cardInput}
+        <Select
           value={value?.kind ?? ''}
-          onChange={(e) => {
-            const kind = e.target.value;
+          onChange={(value) => {
+            const kind = value;
             set(
               kind === 'target'
                 ? { kind: 'target' }
@@ -68,7 +68,7 @@ const ConditionField: React.FC<{
           <option value="">{choices.none}</option>
           <option value="target">{choices.target}</option>
           <option value="url">{choices.url}</option>
-        </select>
+        </Select>
       </label>
       {value?.kind === 'url' && (
         <label className={cardLabel}>

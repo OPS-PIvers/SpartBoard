@@ -12,7 +12,6 @@ import { PAIRS } from './fixtures';
 import {
   ActionItem,
   Figure,
-  INPUT,
   META,
   PAGE,
   Row,
@@ -431,18 +430,18 @@ export const TaskTrackerMock: React.FC<{ onWorkspace: () => void }> = ({
           </Button>
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <select // no-tour-anchor: dev-only redesign mockup, never on the board
+          <Select // no-tour-anchor: dev-only redesign mockup, never on the board
             aria-label="Task"
             value={taskId}
-            onChange={(e) => setTaskId(e.target.value)}
-            className={`${INPUT} py-1.5`}
+            onChange={(value) => setTaskId(value)}
+            className="w-auto"
           >
             {TASKS.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.title}
               </option>
             ))}
-          </select>
+          </Select>
           <span className={META}>
             Due {task.due} · submits: {task.who}
           </span>

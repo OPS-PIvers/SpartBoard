@@ -37,6 +37,7 @@ import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
 import { dictationLocaleFor } from '@/utils/speechToText/languages';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 export interface OverrideEditorQuestionOption {
   id: string;
@@ -393,15 +394,16 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
         >
           {peers.length > 0 && (
             <div className="flex items-center gap-2">
-              <select
+              <Select
                 value={copySourceId}
-                onChange={(e) => setCopySourceId(e.target.value)}
-                {...tourAttr('override-row.copy-source')}
+                onChange={(value) => setCopySourceId(value)}
+                anchor={tourAttr('override-row.copy-source')}
                 aria-label={t(
                   'studentOverride.copyFromLabel',
                   'Copy overrides from'
                 )}
-                className="flex-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700"
+                size="sm"
+                className="flex-1"
               >
                 <option value="">
                   {t('studentOverride.copyFromLabel', 'Copy overrides from')}…
@@ -411,7 +413,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                     {p.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button
                 type="button"
                 onClick={handleCopy}
@@ -592,13 +594,12 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
               <SectionLabel size="xs" tracking="wider" block={false}>
                 {t('studentOverride.language', 'Language')}
               </SectionLabel>
-              <select
+              <Select
                 value={override.language ?? ''}
-                {...tourAttr('override-row.language')}
-                onChange={(e) =>
-                  patch({ language: e.target.value || undefined })
-                }
-                className="mt-1 w-full rounded-lg border border-slate-200 px-2 py-1.5 text-xs text-slate-800"
+                anchor={tourAttr('override-row.language')}
+                onChange={(value) => patch({ language: value || undefined })}
+                size="sm"
+                className="mt-1"
               >
                 <option value="">
                   {t('quizTranslation.editor.english', 'English')}
@@ -608,7 +609,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                     {languageDisplayLabel(language.code)}
                   </option>
                 ))}
-              </select>
+              </Select>
               <p className="mt-0.5 text-xs text-slate-500">
                 {t('quizReadAloud.help', 'Signed-in students only.')}
               </p>
@@ -903,12 +904,12 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                       >
                         {q.label}
                       </label>
-                      <select
+                      <Select
                         id={`${rubricSelectIdBase}-${q.id}`}
-                        {...tourAttr('override-row.rubric')}
+                        anchor={tourAttr('override-row.rubric')}
                         value={selectValue}
-                        onChange={(e) => {
-                          const v = e.target.value;
+                        onChange={(value) => {
+                          const v = value;
                           if (v === '') setRubricOverride(q.id, undefined);
                           else if (v === 'points')
                             setRubricOverride(q.id, 'points');
@@ -918,7 +919,8 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                               selectable.find((r) => r.id === v)
                             );
                         }}
-                        className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700"
+                        size="xs"
+                        className="w-auto"
                       >
                         <option value="">
                           {t('studentOverride.rubricDefault', 'Default')}
@@ -931,7 +933,7 @@ export const OverrideEditorRow: React.FC<OverrideEditorRowProps> = ({
                             {r.title}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   );
                 })}

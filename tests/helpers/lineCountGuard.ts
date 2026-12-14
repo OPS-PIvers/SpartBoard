@@ -13,8 +13,13 @@ export interface LineCountGuard {
   envVar: string;
   /** Repo-relative files or folders left out (the shared component itself, dev pages). */
   skip: string[];
-  /** True for each line that counts; `src` is the whole file. */
-  matches: (line: string, src: string) => boolean;
+  /** True for each line that counts; `src` is the whole file, `lines` its lines and `index` this line's. */
+  matches: (
+    line: string,
+    src: string,
+    index: number,
+    lines: string[]
+  ) => boolean;
   /** Comment marker that exempts a line, such as "allow-select:". */
   allow: string;
   advice: string;
@@ -38,7 +43,7 @@ export const countLines = (g: LineCountGuard): Record<string, number> => {
     const lines = src.split('\n');
     const n = lines.filter(
       (l, i) =>
-        g.matches(l, src) &&
+        g.matches(l, src, i, lines) &&
         !l.includes(g.allow) &&
         !(lines[i - 1] ?? '').includes(g.allow)
     ).length;

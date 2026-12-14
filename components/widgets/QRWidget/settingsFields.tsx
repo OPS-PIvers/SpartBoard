@@ -1,4 +1,5 @@
 import React from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { TextField } from '@/components/common/TextField';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { AlertCircle, Link } from 'lucide-react';
@@ -70,29 +71,28 @@ export const QRTextSyncField: React.FC<{ ctx: CustomRenderCtx }> = ({
       aria-describedby={ctx.describedBy}
       className="space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50 p-4"
     >
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-indigo-900">
-          <Link className="h-4 w-4" />
-          <span className="text-xs font-semibold">
+      <SettingsRow
+        labelClassName="flex items-center gap-2 text-xs font-semibold text-indigo-900"
+        label={
+          <>
+            <Link className="h-4 w-4" />
             {ctx.t('widgetSettings.qr.syncWithTextWidget')}
-          </span>
-        </div>
-        <Toggle
-          checked={config.syncWithTextWidget ?? false}
-          onChange={(checked) =>
-            ctx.updateConfig({ syncWithTextWidget: checked })
-          }
-          label={ctx.t('widgetSettings.qr.syncWithTextWidget')}
-          size="sm"
-          activeColor="bg-indigo-600"
-          showLabels={false}
-          anchor={tourAttr(
+          </>
+        }
+        ariaLabel={ctx.t('widgetSettings.qr.syncWithTextWidget')}
+        toggle={{
+          checked: config.syncWithTextWidget ?? false,
+          onChange: (checked) =>
+            ctx.updateConfig({ syncWithTextWidget: checked }),
+          activeColor: 'bg-indigo-600',
+          showLabels: false,
+          anchor: tourAttr(
             'widget-settings.qr.sync-text',
             ctx.widget.id,
             ctx.widget.type
-          )}
-        />
-      </div>
+          ),
+        }}
+      />
       {config.syncWithTextWidget && !hasTextWidget && (
         <div className="flex items-start gap-2 rounded-lg border border-orange-100 bg-orange-50 p-2 text-orange-700">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />

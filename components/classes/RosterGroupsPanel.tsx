@@ -19,7 +19,7 @@ import {
 import { SplitClassFooter } from './SplitClassFooter';
 import { StandingAccommodationRules } from './StandingAccommodationRules';
 import { DialogContext } from '@/context/DialogContextValue';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { ROW_BUTTON, lastFirst, sortByLastName } from './rosterGroupsShared';
 import {
   GroupReminderSection,
@@ -565,25 +565,30 @@ const GroupPage: React.FC<
               defaultValue: 'Widgets',
             })}
           >
-            <div className="flex items-center justify-between gap-4 min-h-9">
-              <span className="flex flex-col">
-                <span className="text-sm font-semibold text-slate-800">
-                  {showLabel}
-                </span>
-                <span className="text-sm text-slate-500">
-                  {t('sidebar.classes.showInWidgetsHint', {
-                    defaultValue:
-                      'Students can see the group name on the board.',
-                  })}
-                </span>
-              </span>
-              <Toggle
-                checked={group.inGroupMaker !== false}
-                onChange={(on) => onPatch({ inGroupMaker: on })}
-                label={showLabel}
-                anchor={tourAttr('roster-groups.show-in-widgets')}
-              />
-            </div>
+            <SettingsRow
+              className="min-h-9"
+              labelClassName="flex flex-col text-sm"
+              label={
+                <>
+                  <span className="font-semibold text-slate-800">
+                    {showLabel}
+                  </span>
+                  <span className="text-slate-500">
+                    {t('sidebar.classes.showInWidgetsHint', {
+                      defaultValue:
+                        'Students can see the group name on the board.',
+                    })}
+                  </span>
+                </>
+              }
+              ariaLabel={showLabel}
+              toggle={{
+                checked: group.inGroupMaker !== false,
+                onChange: (on) => onPatch({ inGroupMaker: on }),
+                size: 'md',
+                anchor: tourAttr('roster-groups.show-in-widgets'),
+              }}
+            />
           </Section>
         )}
         <Section

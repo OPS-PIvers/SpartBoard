@@ -6,6 +6,7 @@ import {
 } from '@/config/widgetAppearance';
 import { ColorPresetPicker } from './ColorPresetPicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface UniversalStyleSettingsProps {
   widget: WidgetData;
@@ -125,18 +126,15 @@ export const WidgetTypographySettings: React.FC<
             </button>
           )}
         </div>
-        <select
+        <Select
           value={widget.baseTextSize ?? ''}
-          onChange={(e) => {
+          onChange={(value) => {
             const nextBaseTextSize =
-              e.target.value === ''
-                ? undefined
-                : (e.target.value as WidgetData['baseTextSize']);
+              value === '' ? undefined : (value as WidgetData['baseTextSize']);
             updateWidget(widget.id, {
               baseTextSize: nextBaseTextSize,
             });
           }}
-          className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-sm text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary focus:border-brand-blue-primary"
           aria-label="Select default text size"
         >
           {SIZES.map((size) => (
@@ -144,7 +142,7 @@ export const WidgetTypographySettings: React.FC<
               {size.label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
     </div>
   );

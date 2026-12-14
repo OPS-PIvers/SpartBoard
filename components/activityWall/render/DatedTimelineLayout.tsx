@@ -40,6 +40,7 @@ import {
   type TimelinePlacement,
 } from './timelineGeometry';
 import type { WallRenderMode, WallRenderProps } from './types';
+import { IconButton } from '@/components/common/IconButton';
 
 const MIN_ZOOM = -8;
 const MAX_ZOOM = 12;
@@ -811,28 +812,26 @@ export const DatedTimelineLayout: React.FC<WallRenderProps> = ({
         style={{ height: toolbar, paddingInline: pad }}
       >
         <div className="flex items-center" style={{ gap: pad / 2 }}>
-          <button
-            type="button"
+          <IconButton
+            icon={<ZoomOut size={font.meta * 1.6} />}
+            label="Zoom out"
+            variant="on-dark"
+            size="xs"
+            shape="rounded"
             // no-tour-anchor: view-only zoom inside the wall, no tour walks to it
-            className={toolButton}
             onClick={() => changeZoom(zoom - 1)}
             disabled={zoom <= MIN_ZOOM}
-            aria-label="Zoom out"
-            title="Zoom out"
-          >
-            <ZoomOut size={font.meta * 1.6} />
-          </button>
-          <button
-            type="button"
+          />
+          <IconButton
+            icon={<ZoomIn size={font.meta * 1.6} />}
+            label="Zoom in"
+            variant="on-dark"
+            size="xs"
+            shape="rounded"
             // no-tour-anchor: view-only zoom inside the wall, no tour walks to it
-            className={toolButton}
             onClick={() => changeZoom(zoom + 1)}
             disabled={zoom === MAX_ZOOM || !hasDated}
-            aria-label="Zoom in"
-            title="Zoom in"
-          >
-            <ZoomIn size={font.meta * 1.6} />
-          </button>
+          />
           {onToggleTimelineDates && mode === 'widget' && (
             <button
               type="button"

@@ -22,7 +22,7 @@ import {
   type AssignClassesValue,
 } from '@/components/common/library/assignStepper/assignClassesValue';
 import type { OpenAssignmentInput } from '@/utils/openAssignmentClasses';
-import { ToggleRow } from './editor/ToggleRow';
+import { ToggleRow } from '@/components/common/ToggleRow';
 
 const WIDGET = 'activity-wall';
 
@@ -145,6 +145,8 @@ export const ActivityWallAssignStepper: React.FC<
       body: (
         <div className="divide-y divide-slate-200/70">
           <ToggleRow
+            className="py-2.5"
+            labelClassName="text-sm font-semibold text-slate-700"
             label="Require moderation"
             hint="Posts wait for your approval before anyone sees them."
             checked={rules.moderationEnabled}
@@ -154,12 +156,16 @@ export const ActivityWallAssignStepper: React.FC<
             anchor={tourTypeAttr('activity-wall.assign-moderation', WIDGET)}
           />
           <ToggleRow
+            className="py-2.5"
+            labelClassName="text-sm font-semibold text-slate-700"
             label="Show names"
             checked={rules.showNames === true}
             onChange={(next) => setRules((r) => ({ ...r, showNames: next }))}
             anchor={tourTypeAttr('activity-wall.assign-show-names', WIDGET)}
           />
           <ToggleRow
+            className="py-2.5"
+            labelClassName="text-sm font-semibold text-slate-700"
             label="Students can see posts"
             hint="Turn off to hide everyone's posts until you reveal the wall."
             checked={rules.studentsCanSeePosts !== false}

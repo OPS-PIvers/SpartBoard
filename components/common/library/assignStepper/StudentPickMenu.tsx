@@ -1,5 +1,6 @@
 import { Button } from '@/components/common/Button';
-import React, { useId, useState } from 'react';
+import React, { useId, useRef, useState, type RefObject } from 'react';
+import { AnchoredPanel } from '@/components/common/Popover';
 import { Checkbox } from '@/components/common/Checkbox';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { ChevronDown, User, Users } from 'lucide-react';
@@ -21,6 +22,7 @@ import {
 } from './useRosterStudentRows';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 const NO_SIGN_IN_TITLE = 'Individual assignment needs a school sign-in';
 
@@ -91,6 +93,7 @@ const ClassStudentRow: React.FC<{
   };
   const { open, setOpen, rootRef, onKeyDown } = usePickMenu(settle);
   const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const narrowed = !!refs && refs.length > 0;
   const close = () => {
     settle();
@@ -114,6 +117,7 @@ const ClassStudentRow: React.FC<{
       >
         <button
           {...anchor}
+          ref={triggerRef}
           type="button"
           onClick={() => (open ? close() : setOpen(true))}
           aria-haspopup="dialog"
@@ -139,6 +143,7 @@ const ClassStudentRow: React.FC<{
         {open && (
           <StudentMenu
             id={menuId}
+            anchorRef={triggerRef}
             roster={roster}
             refs={refs ?? []}
             refFor={refFor}
@@ -153,12 +158,13 @@ const ClassStudentRow: React.FC<{
 
 const StudentMenu: React.FC<{
   id: string;
+  anchorRef: RefObject<HTMLButtonElement | null>;
   roster: ClassRoster;
   refs: StudentTargetRef[];
   onChange: (refs: StudentTargetRef[] | null) => void;
   onDone: () => void;
   refFor?: StudentRefFor;
-}> = ({ id, roster, refs, onChange, onDone, refFor }) => {
+}> = ({ id, anchorRef, roster, refs, onChange, onDone, refFor }) => {
   const [search, setSearch] = useState('');
   const rows = useRosterStudentRows(roster, search, refFor);
   const pickedKeys = new Set(refs.map(studentTargetRefKey));
@@ -202,11 +208,13 @@ const StudentMenu: React.FC<{
   };
 
   return (
-    <div
+    <AnchoredPanel
       id={id}
-      role="dialog"
-      aria-label={roster.name}
-      className="absolute right-0 top-full z-10 mt-1 w-72 rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+      label={roster.name}
+      anchorRef={anchorRef}
+      onClose={onDone}
+      width={288}
+      padding="sm"
     >
       <SearchField
         value={search}
@@ -324,17 +332,20 @@ const StudentMenu: React.FC<{
         )}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2 border-t border-slate-100 px-2 pb-0.5 pt-1.5">
-        <button
-          type="button"
+        <TextLinkButton
           onClick={toggleAllShown}
           disabled={shownRefs.length === 0}
-          {...(allShownPicked
-            ? tourAttr('assign-students.clear')
-            : tourAttr('assign-students.all'))}
-          className="min-h-8 text-xs font-bold text-brand-blue-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+          anchor={
+            allShownPicked
+              ? tourAttr('assign-students.clear')
+              : tourAttr('assign-students.all')
+          }
+          tone="brand"
+          underline
+          className="min-h-8"
         >
           {allShownPicked ? 'Clear' : 'Select all'}
-        </button>
+        </TextLinkButton>
         <Button
           type="button"
           onClick={onDone}
@@ -345,6 +356,6 @@ const StudentMenu: React.FC<{
           Done
         </Button>
       </div>
-    </div>
+    </AnchoredPanel>
   );
 };

@@ -67,6 +67,7 @@ import {
   mmSsToSeconds,
   secondsToMmSs,
 } from '@/utils/videoTimestamp';
+import { Select } from '@/components/common/Select';
 
 interface PaneProps {
   state: VideoActivityEditorController;
@@ -359,19 +360,17 @@ const StopNavRow: React.FC<{
       >
         <ChevronLeft className="w-4 h-4" />
       </button>
-      <select
+      <Select
         value={currentId}
-        onChange={(e) => goTo(e.target.value)}
+        onChange={goTo}
         aria-label="Jump to question"
-        {...tourAttr('video-activity.editor-question-jump')}
-        className={`${inputClass} min-w-0 flex-1 truncate font-semibold`}
-      >
-        {stops.map((x, i) => (
-          <option key={x.item.id} value={x.item.id}>
-            {optionLabel(x, i)}
-          </option>
-        ))}
-      </select>
+        anchor={tourAttr('video-activity.editor-question-jump')}
+        className="flex-1"
+        options={stops.map((x, i) => ({
+          value: x.item.id,
+          label: optionLabel(x, i),
+        }))}
+      />
       <button
         type="button"
         disabled={at < 0 || at >= stops.length - 1}

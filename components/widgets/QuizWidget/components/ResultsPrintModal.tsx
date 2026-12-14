@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -15,7 +16,6 @@ import type {
   WrittenReturnMode,
 } from '@/types';
 import { Modal } from '@/components/common/Modal';
-import { Toggle } from '@/components/common/Toggle';
 import { useCourses } from '@/hooks/useCourses';
 import { useResultsPrintChoice } from '@/hooks/useResultsPrintChoice';
 import type { Course } from '@/utils/course/contract';
@@ -892,49 +892,38 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
     onPick: (id: T) => void,
     anchor: (id: T) => ReturnType<typeof tourFieldAttr>
   ) => (
-    <div className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm text-slate-700">{label}</span>
-      <div
-        className="flex shrink-0 overflow-hidden rounded-lg border border-slate-200"
-        role="radiogroup"
-        aria-label={label}
-      >
-        {items.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            role="radio"
-            aria-checked={value === m.id}
-            onClick={() => onPick(m.id)}
-            {...anchor(m.id)}
-            className={`px-2.5 py-1 text-xs font-semibold transition-colors ${
-              value === m.id
-                ? 'bg-brand-blue-primary text-white'
-                : 'bg-white text-slate-600 hover:bg-slate-50'
-            }`}
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SettingsRow<T>
+      className="py-2"
+      labelClassName="text-sm text-slate-700"
+      label={label}
+      choice={{
+        value,
+        onChange: onPick,
+        options: items.map((m) => ({
+          value: m.id,
+          label: m.label,
+          anchor: anchor(m.id),
+        })),
+      }}
+    />
   );
 
   const toggleRow = (t: { key: BooleanOption; label: string }) => (
-    <div key={t.key} className="flex items-center justify-between gap-3 py-2">
-      <span className="text-sm text-slate-700">{t.label}</span>
-      <Toggle
-        checked={options[t.key]}
-        onChange={(v) => setOption(t.key, v)}
-        anchor={tourFieldAttr(
+    <SettingsRow
+      key={t.key}
+      className="py-2"
+      labelClassName="text-sm text-slate-700"
+      label={t.label}
+      toggle={{
+        checked: options[t.key],
+        onChange: (v) => setOption(t.key, v),
+        anchor: tourFieldAttr(
           'quiz-print.results-option-toggle',
           'quiz',
           t.key
-        )}
-        label={t.label}
-        size="sm"
-      />
-    </div>
+        ),
+      }}
+    />
   );
 
   const shownToggles = TOGGLES.filter((t) => !hiddenOptions.includes(t.key));
@@ -1038,19 +1027,19 @@ export const ResultsPrintModal: React.FC<ResultsPrintModalProps> = ({
           )}
           {writtenControl}
           {hasEarlier && (
-            <div className="flex items-center justify-between gap-3 py-2">
-              <span className="text-sm text-slate-700">Every attempt</span>
-              <Toggle
-                checked={everyAttempt}
-                onChange={setEveryAttempt}
-                anchor={tourTypeAttr(
+            <SettingsRow
+              className="py-2"
+              labelClassName="text-sm text-slate-700"
+              label="Every attempt"
+              toggle={{
+                checked: everyAttempt,
+                onChange: setEveryAttempt,
+                anchor: tourTypeAttr(
                   'quiz-print.results-every-attempt',
                   'quiz'
-                )}
-                label="Every attempt"
-                size="sm"
-              />
-            </div>
+                ),
+              }}
+            />
           )}
           {duplexToggle && toggleRow(duplexToggle)}
         </div>

@@ -17,7 +17,7 @@ import type {
   AiScalePresetId,
 } from '@/types';
 import { Card } from '@/components/common/Card';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { BuildingSelector } from './BuildingSelector';
 import { Select } from '@/components/common/Select';
 
@@ -101,25 +101,25 @@ export const AiResponsibleUseConfigurationPanel: React.FC<
           </ul>
         </div>
 
-        <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-5">
-          <div
-            className="text-xs font-bold text-slate-700"
-            title={AI_POLICY_LINE}
-          >
-            Show the academic dishonesty policy under the full scale
-          </div>
-          <Toggle
-            label="Show the academic dishonesty policy"
-            checked={resolved.showPolicyLine}
-            onChange={(checked) => update({ showPolicyLine: checked })}
-            size="sm"
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="border-t border-slate-200 pt-5"
+          labelClassName="text-xs font-bold text-slate-700"
+          label={
+            <span title={AI_POLICY_LINE}>
+              Show the academic dishonesty policy under the full scale
+            </span>
+          }
+          ariaLabel="Show the academic dishonesty policy"
+          toggle={{
+            checked: resolved.showPolicyLine,
+            onChange: (checked) => update({ showPolicyLine: checked }),
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'ai-responsible-use',
               'showPolicyLine'
-            )}
-          />
-        </div>
+            ),
+          }}
+        />
       </Card>
     </div>
   );

@@ -9,6 +9,8 @@ import {
   uploadArchiveLabel,
 } from '@/components/widgets/Projects/projectUploads';
 import { makeWorkLink } from '@/components/widgets/Projects/projectSteps';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 const formatSize = (bytes: number): string =>
@@ -37,11 +39,11 @@ const StepPicker: React.FC<StepPickerProps> = ({
     <label className="sr-only" htmlFor={id}>
       Which step this is for
     </label>
-    <select
+    <Select
       id={id}
       value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="rounded-xl border border-slate-200 px-2 py-2 text-sm text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+      onChange={(value) => onChange(value)}
+      className="w-auto"
     >
       <option value="">No step</option>
       {steps.map((step) => (
@@ -49,7 +51,7 @@ const StepPicker: React.FC<StepPickerProps> = ({
           {step.title}
         </option>
       ))}
-    </select>
+    </Select>
   </>
 );
 
@@ -168,14 +170,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     )}
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${linkText}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveLink(link)}
-                      aria-label={`Remove ${linkText}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );
@@ -277,14 +280,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     </span>
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${upload.fileName}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveUpload(upload)}
-                      aria-label={`Remove ${upload.fileName}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );

@@ -11,6 +11,7 @@ export type IconButtonVariant =
   | 'glass'
   | 'muted'
   | 'danger-hover'
+  | 'brand-hover'
   | 'on-dark';
 
 export type IconButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
@@ -42,7 +43,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'relative touch-target-expand flex items-center justify-center transition duration-160 ease-out enabled:active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed';
+      'touch-target-expand flex items-center justify-center transition duration-160 ease-out enabled:active:scale-[0.97] focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:opacity-50 disabled:cursor-not-allowed';
 
     const variantStyles: Record<IconButtonVariant, string> = {
       primary:
@@ -57,6 +58,8 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       glass: 'text-slate-600 hover:bg-slate-800/10',
       muted: 'text-slate-500 hover:bg-slate-100 hover:text-slate-700',
       'danger-hover': 'text-slate-400 hover:bg-red-50 hover:text-red-500',
+      'brand-hover':
+        'text-slate-400 hover:bg-brand-blue-lighter hover:text-brand-blue-primary',
       'on-dark': 'text-white/80 hover:bg-white/15 hover:text-white',
     };
 
@@ -71,6 +74,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
       glass: 'bg-slate-800/10 text-slate-800',
       muted: 'bg-slate-100 text-slate-800',
       'danger-hover': 'bg-red-50 text-red-600',
+      'brand-hover': 'bg-brand-blue-lighter text-brand-blue-primary',
       'on-dark': 'bg-white/25 text-white',
     };
 

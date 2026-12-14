@@ -226,17 +226,16 @@ export const PlcResourcesManager: React.FC = () => {
                     defaultValue: 'New Resource',
                   })}
             </span>
-            <button
-              {...tourAttr('admin-plc.resource-close')}
-              type="button"
-              onClick={resetForm}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-sm"
-              aria-label={t('plcDashboard.resources.cancelForm', {
+            <IconButton
+              icon={<X className="w-4 h-4" />}
+              label={t('plcDashboard.resources.cancelForm', {
                 defaultValue: 'Cancel',
               })}
-            >
-              <X className="w-4 h-4" />
-            </button>
+              size="xs"
+              shape="tight"
+              {...tourAttr('admin-plc.resource-close')}
+              onClick={resetForm}
+            />
           </div>
 
           {/* Kind */}
@@ -455,17 +454,18 @@ export const PlcResourcesManager: React.FC = () => {
                   )}
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <button
-                    {...tourFieldAttr('admin-plc.resource-edit', 'plc', res.id)}
-                    onClick={() => handleEdit(res)}
-                    className="p-1.5 text-slate-400 hover:text-brand-blue-primary rounded-lg hover:bg-slate-100 transition-colors"
-                    aria-label={t('plcDashboard.resources.editAction', {
+                  <IconButton
+                    icon={<Pencil className="w-4 h-4" />}
+                    label={t('plcDashboard.resources.editAction', {
                       title: res.title,
                       defaultValue: `Edit ${res.title}`,
                     })}
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
+                    variant="brand-hover"
+                    size="sm"
+                    shape="square"
+                    {...tourFieldAttr('admin-plc.resource-edit', 'plc', res.id)}
+                    onClick={() => handleEdit(res)}
+                  />
                   <IconButton
                     icon={<Trash2 className="w-4 h-4" />}
                     label={t('plcDashboard.resources.deleteAction', {

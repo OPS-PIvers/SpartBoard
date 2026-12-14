@@ -20,10 +20,8 @@ import { useGettingStartedSettings } from '@/hooks/useGettingStarted';
 import { useHelpResources } from '@/hooks/useHelpResources';
 import { useLiveTourSetIds } from '@/hooks/useGuidedLearning';
 import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
-
-const iconButtonClass =
-  'relative touch-target-expand p-1.5 rounded-sm text-slate-500 hover:bg-slate-100 disabled:opacity-40';
 
 const TIER_LABELS: Record<GettingStartedTier, string> = {
   essentials: 'Essentials',
@@ -161,54 +159,54 @@ export const GettingStartedPanel: React.FC = () => {
             </option>
           ))}
         </Select>
-        <button
+        <IconButton
+          icon={<ArrowUp className="w-4 h-4" />}
+          label={`Move ${name} up`}
+          variant="muted"
+          size="sm"
+          shape="tight"
           {...tourFieldAttr(
             'admin.getting-started.move-up',
             'admin',
             entry.itemId
           )}
-          type="button"
           disabled={saving}
           onClick={() =>
             void persist(moveGettingStartedEntry(tours, entry.itemId, -1))
           }
-          aria-label={`Move ${name} up`}
-          className={iconButtonClass}
-        >
-          <ArrowUp className="w-4 h-4" />
-        </button>
-        <button
+        />
+        <IconButton
+          icon={<ArrowDown className="w-4 h-4" />}
+          label={`Move ${name} down`}
+          variant="muted"
+          size="sm"
+          shape="tight"
           {...tourFieldAttr(
             'admin.getting-started.move-down',
             'admin',
             entry.itemId
           )}
-          type="button"
           disabled={saving}
           onClick={() =>
             void persist(moveGettingStartedEntry(tours, entry.itemId, 1))
           }
-          aria-label={`Move ${name} down`}
-          className={iconButtonClass}
-        >
-          <ArrowDown className="w-4 h-4" />
-        </button>
-        <button
+        />
+        <IconButton
+          icon={<X className="w-4 h-4" />}
+          label={`Remove ${name}`}
+          variant="muted"
+          size="sm"
+          shape="tight"
           {...tourFieldAttr(
             'admin.getting-started.remove',
             'admin',
             entry.itemId
           )}
-          type="button"
           disabled={saving}
           onClick={() =>
             void persist(tours.filter((other) => other.itemId !== entry.itemId))
           }
-          aria-label={`Remove ${name}`}
-          className={iconButtonClass}
-        >
-          <X className="w-4 h-4" />
-        </button>
+        />
       </li>
     );
   };

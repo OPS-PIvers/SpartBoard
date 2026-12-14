@@ -8,6 +8,7 @@
  */
 
 import { TextAreaField, TextField } from '@/components/common/TextField';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import {
@@ -28,7 +29,6 @@ import type {
 import { EditorWorkspace } from '@/components/common/EditorWorkspace';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
 import { SortableList } from '@/components/common/SortableList';
-import { Toggle } from '@/components/common/Toggle';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { RubricBuilderPanel } from '@/components/widgets/QuizWidget/components/RubricBuilderPanel';
 import { MAX_STEPS, parseStepLines } from '../projectSteps';
@@ -40,6 +40,7 @@ import { useAuth } from '@/context/useAuth';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 /** ms epoch <-> datetime-local input value (local time, no seconds). */
 const msToLocalInputValue = (ms: number | undefined): string => {
@@ -274,24 +275,22 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
               Rubric
             </SectionLabel>
             <div className="flex gap-2">
-              <select
+              <Select
                 id="project-editor-rubric"
-                {...tourAttr('projects-editor.rubric')}
+                anchor={tourAttr('projects-editor.rubric')}
                 value={draft.rubric?.id ?? ''}
-                onChange={(e) =>
-                  setRubric(rubrics.find((r) => r.id === e.target.value))
-                }
-                className={inputClass}
-              >
-                <option value="">No rubric</option>
-                {rubricOptions.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {(r.id === draft.rubric?.id
-                      ? draft.rubric.title
-                      : r.title) || 'Untitled rubric'}
-                  </option>
-                ))}
-              </select>
+                onChange={(id) => setRubric(rubrics.find((r) => r.id === id))}
+                options={[
+                  { value: '', label: 'No rubric' },
+                  ...rubricOptions.map((r) => ({
+                    value: r.id,
+                    label:
+                      (r.id === draft.rubric?.id
+                        ? draft.rubric.title
+                        : r.title) || 'Untitled rubric',
+                  })),
+                ]}
+              />
               <Button
                 type="button"
                 onClick={() => setRubricBuilderOpen(true)}
@@ -569,25 +568,20 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
         </p>
       </div>
 
-      <label className="flex items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
-        <span className="min-w-0">
-          <span className="block text-sm font-bold text-slate-700">
-            Needs your approval
-          </span>
-          <span className="block text-xs text-slate-500">
-            Groups stop at &ldquo;ready for review&rdquo; and only you can mark
-            this step done.
-          </span>
-        </span>
-        <Toggle
-          checked={Boolean(selectedStep.requiresApproval)}
-          onChange={(next) =>
-            patchStep(selectedStep.id, { requiresApproval: next })
-          }
-          label={`${selectedStep.title || 'This step'} needs approval`}
-          anchor={tourAttr('projects-editor.step-approval')}
-        />
-      </label>
+      <SettingsRow
+        className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5"
+        labelClassName="text-sm font-bold text-slate-700"
+        label="Needs your approval"
+        ariaLabel={`${selectedStep.title || 'This step'} needs approval`}
+        hint="Groups stop at “ready for review” and only you can mark this step done."
+        toggle={{
+          checked: Boolean(selectedStep.requiresApproval),
+          onChange: (next) =>
+            patchStep(selectedStep.id, { requiresApproval: next }),
+          size: 'md',
+          anchor: tourAttr('projects-editor.step-approval'),
+        }}
+      />
     </div>
   );
 

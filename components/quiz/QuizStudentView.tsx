@@ -54,6 +54,7 @@ import {
   type StudentViewFocusSettings,
 } from '@/utils/quizStudentViewSession';
 import { ActiveQuiz, QuizSubmittedWaitScreen } from './QuizStudentApp';
+import { Select } from '@/components/common/Select';
 
 interface LibraryStudentViewProps {
   quiz: QuizData;
@@ -528,19 +529,21 @@ const StudentViewToolbar: React.FC<{
       {versions && versions.length > 1 && (
         <div className="flex items-center gap-1.5 border-r border-slate-700 pr-2">
           {/* no-tour-anchor: lives in the full-screen Student view, which tours don't open */}
-          <select
+          <Select
             value={versionId}
-            onChange={(e) => onVersionChange(e.target.value)}
+            onChange={(value) => onVersionChange(value)}
             aria-label="Version"
             title={versions.find((v) => v.id === versionId)?.label}
-            className="h-7 max-w-md truncate rounded-md border border-slate-600 bg-slate-800 px-2 font-semibold text-white"
+            size="xs"
+            look="dark"
+            className="w-auto max-w-md"
           >
             {versions.map((v) => (
               <option key={v.id} value={v.id}>
                 {v.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       )}
       {level !== undefined && (

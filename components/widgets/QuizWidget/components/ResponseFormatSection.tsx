@@ -22,7 +22,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { AttemptLimitRow } from '@/components/common/library/AssignmentSettingsToggleGroup';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import {
   DEFAULT_RECORDING_CONFIG,
@@ -40,6 +40,7 @@ import {
   recordingModesForQuestion,
   RECORDING_MODE_LABEL_KEYS,
 } from '@/utils/quizRecordingModes';
+import { Select } from '@/components/common/Select';
 
 const hintClass = 'text-xs text-slate-600 mt-1';
 
@@ -161,12 +162,11 @@ export const ResponseFormatControl: React.FC<ResponseFormatSectionProps> = ({
         <label className={labelClass} htmlFor="response-format">
           {tk('formatLabel')}
         </label>
-        <select
+        <Select
           id="response-format"
           value={format}
-          onChange={(e) => setFormat(e.target.value as ResponseFormat)}
-          className={`${inputClass} appearance-none`}
-          {...tourTypeAttr('quiz-editor.response-format', 'quiz')}
+          onChange={(value) => setFormat(value)}
+          anchor={tourTypeAttr('quiz-editor.response-format', 'quiz')}
         >
           {formatOptions.map((o) => (
             <option key={o.value} value={o.value}>
@@ -174,7 +174,7 @@ export const ResponseFormatControl: React.FC<ResponseFormatSectionProps> = ({
             </option>
           ))}
           <option value="whiteboard">{tk('formatWhiteboard')}</option>
-        </select>
+        </Select>
       </div>
     );
   }
@@ -263,21 +263,18 @@ export const SpokenResponseSettings: React.FC<ResponseFormatSectionProps> = ({
           >
             {tk('expiryLabel')}
           </label>
-          <select
+          <Select
             id="recording-prep-expiry"
             value={effectivePrepExpiry(recording.prepExpiry)}
-            onChange={(e) =>
-              patch({ prepExpiry: e.target.value as RecordingPrepExpiry })
-            }
-            className={`${inputClass} appearance-none`}
-            {...tourTypeAttr('quiz-editor.recording-expiry', 'quiz')}
+            onChange={(value) => patch({ prepExpiry: value })}
+            anchor={tourTypeAttr('quiz-editor.recording-expiry', 'quiz')}
           >
             {EXPIRY_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
                 {tk(o.label)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className="w-32 shrink-0">
           <label

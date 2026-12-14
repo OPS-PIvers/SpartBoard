@@ -8,6 +8,7 @@
  */
 
 import { TextAreaField, TextField } from '@/components/common/TextField';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -33,10 +34,10 @@ import { RubricScoringPanel } from '@/components/widgets/QuizWidget/components/R
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { rubricTotalPoints } from '@/utils/rubricPoints';
 import { clampPoints } from '@/utils/gradeDraft';
-import { Toggle } from '@/components/common/Toggle';
 import { tourAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 /** The editable half of a grade; everything else is derived on save. */
@@ -58,9 +59,6 @@ const draftFrom = (grade: ProjectGroupGrade | undefined): GradeDraft => ({
 
 const sameDraft = (a: GradeDraft, b: GradeDraft): boolean =>
   JSON.stringify(a) === JSON.stringify(b);
-
-const stepperButton =
-  'shrink-0 rounded-lg border border-slate-300 p-1 text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-40 disabled:hover:bg-transparent';
 
 interface ProjectGraderProps {
   run: ProjectRun;
@@ -246,17 +244,17 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
           All graded
         </StatusBadge>
       )}
-      <button
-        type="button"
+      <IconButton
+        icon={<ChevronLeft aria-hidden className="h-4 w-4" />}
+        label="Previous group"
+        variant="muted"
+        size="xs"
+        shape="square"
+        className="shrink-0 border border-slate-300 disabled:hover:bg-transparent"
         onClick={() => void move(-1)}
         {...tourAttr('projects.grade-prev')}
         disabled={index === 0 || busy}
-        aria-label="Previous group"
-        title="Previous group"
-        className={stepperButton}
-      >
-        <ChevronLeft aria-hidden className="h-4 w-4" />
-      </button>
+      />
       <button
         type="button"
         onClick={() => skip(1)}
@@ -469,17 +467,17 @@ export const ProjectGrader: React.FC<ProjectGraderProps> = ({
                 </div>
               )}
 
-              <label className="flex items-center justify-between text-xs text-slate-600">
-                Let this group see their score
-                <Toggle
-                  checked={draft.released}
-                  onChange={(next) =>
-                    setDraft((current) => ({ ...current, released: next }))
-                  }
-                  label="Let this group see their score"
-                  anchor={tourAttr('projects.grade-visible')}
-                />
-              </label>
+              <SettingsRow
+                labelClassName="text-xs text-slate-600"
+                label="Let this group see their score"
+                toggle={{
+                  checked: draft.released,
+                  onChange: (next) =>
+                    setDraft((current) => ({ ...current, released: next })),
+                  size: 'md',
+                  anchor: tourAttr('projects.grade-visible'),
+                }}
+              />
 
               {savingError && (
                 <p

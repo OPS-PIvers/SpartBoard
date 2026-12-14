@@ -7,10 +7,8 @@ import {
   Circle,
   type LucideIcon,
 } from 'lucide-react';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** Section heading used across PLC detail and Admin panels. */
-export const EYEBROW =
-  'text-xs font-bold uppercase tracking-widest text-slate-500';
 /** From GoalEditorModal. */
 export const INPUT =
   'rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
@@ -29,7 +27,9 @@ export const SectionHead: React.FC<{
   as?: 'h2' | 'h3';
 }> = ({ title, meta, children, as: Tag = 'h3' }) => (
   <div className="mb-3 flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1">
-    <Tag className={EYEBROW}>{title}</Tag>
+    <SectionLabel as={Tag} size="xs" space="none">
+      {title}
+    </SectionLabel>
     {meta && <span className={`${META} truncate`}>{meta}</span>}
     <span className="flex-1" />
     {children}

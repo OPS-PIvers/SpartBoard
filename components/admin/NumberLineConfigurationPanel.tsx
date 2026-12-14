@@ -16,7 +16,7 @@ import {
   NumberLineJump,
   GlobalFontFamily,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { GLOBAL_FONT_FAMILY_OPTIONS } from '@/config/fonts';
 import { WIDGET_PALETTE } from '@/config/colors';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -24,6 +24,7 @@ import { DraftNumberField } from './DraftNumberField';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 /**
  * Hex color text input with debounced commit. Keeps user keystrokes in
  * local state and only writes the (validated, non-empty) value back to
@@ -310,23 +311,22 @@ export const NumberLineConfigurationPanel: React.FC<
           </Select>
         </div>
 
-        <div className="flex items-center justify-between pt-2">
-          <span className="block text-sm font-medium text-slate-700">
-            Show Arrows on Ends
-          </span>
-          <Toggle
-            anchor={tourFieldAttr(
+        <SettingsRow
+          className="pt-2"
+          labelClassName="text-sm font-medium text-slate-700"
+          label="Show Arrows on Ends"
+          toggle={{
+            checked: currentBuildingConfig.showArrows,
+            onChange: (checked) =>
+              handleUpdateBuilding({ showArrows: checked }),
+            size: 'md',
+            anchor: tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
               'showArrows'
-            )}
-            checked={currentBuildingConfig.showArrows}
-            onChange={(checked) =>
-              handleUpdateBuilding({ showArrows: checked })
-            }
-            label="Show Arrows on Ends"
-          />
-        </div>
+            ),
+          }}
+        />
 
         <div className="border-t border-slate-200 pt-4 space-y-4">
           <div>
@@ -427,8 +427,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 text-slate-500 text-sm">
                   {marker.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default marker"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -439,12 +442,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       markers: markers.filter((m) => m.id !== marker.id),
                     })
                   }
-                  aria-label="Remove default marker"
-                  title="Remove default marker"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>
@@ -562,8 +560,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 font-bold text-slate-700">
                   {jump.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default jump"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -574,12 +575,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       jumps: jumps.filter((j) => j.id !== jump.id),
                     })
                   }
-                  aria-label="Remove default jump"
-                  title="Remove default jump"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>

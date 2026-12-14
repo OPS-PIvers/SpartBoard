@@ -1,7 +1,7 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { EyeOff, Info, Lock, Trash2, User, Users } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   type FlagVisibility,
@@ -77,17 +77,20 @@ const LabeledToggle: React.FC<{
   children: string;
   anchor?: TourAnchorAttrs;
 }> = ({ checked, onChange, disabled, children, anchor }) => (
-  <div className="flex items-center gap-2 text-[13px] text-slate-600">
-    <Toggle
+  <div>
+    <ToggleRow
+      layout="inline"
+      flush
+      labelAfter
+      label={children}
+      labelClassName="text-[13px] text-slate-600"
       checked={checked}
       onChange={onChange}
       disabled={disabled}
       size="xs"
       showLabels={false}
-      label={children}
       anchor={anchor}
     />
-    <span>{children}</span>
   </div>
 );
 
@@ -413,20 +416,16 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
           <h3 id="gb-set-overall" className={H3}>
             Overall grade
           </h3>
-          <div className="flex items-center gap-2 text-[13px] text-slate-600">
-            <Toggle
-              checked={body.categoriesEnabled}
-              onChange={(categoriesEnabled) =>
-                set({ categoriesEnabled }, 'Weighted categories')
-              }
-              disabled={ro}
-              size="xs"
-              showLabels={false}
-              label="Weighted categories"
-              anchor={tourAttr('gradebook.settings.categories-toggle')}
-            />
-            <span>Weighted categories</span>
-          </div>
+          <LabeledToggle
+            checked={body.categoriesEnabled}
+            disabled={ro}
+            anchor={tourAttr('gradebook.settings.categories-toggle')}
+            onChange={(categoriesEnabled) =>
+              set({ categoriesEnabled }, 'Weighted categories')
+            }
+          >
+            Weighted categories
+          </LabeledToggle>
           <span className="flex-1" />
           {!ro && body.categoriesEnabled && (
             <button

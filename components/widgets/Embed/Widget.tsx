@@ -361,6 +361,7 @@ export const EmbedWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           {hasContent &&
             rect &&
             typeof document !== 'undefined' &&
+            // allow-popover: widget action bar, not an anchored panel
             createPortal(
               <div
                 data-settings-exclude

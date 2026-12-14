@@ -54,6 +54,7 @@ import {
 import { selectAvatarPeople } from '@/components/plc/teams/shell/teamShellData';
 import type { ResolvedTeamLayout } from '@/utils/teamLayout';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const SCREENS = [
   'plc',
@@ -243,18 +244,19 @@ export const TeamsShellDevHarness: React.FC = () => {
         <SectionLabel as="span" size="inherit" block={false}>
           Build
         </SectionLabel>
-        <select
+        <Select
           aria-label="Screen"
           value={screen}
-          onChange={(e) => setScreen(e.target.value as Screen)}
-          className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+          onChange={(value) => setScreen(value)}
+          size="xs"
+          className="w-auto"
         >
           {SCREENS.map((id) => (
             <option key={id} value={id}>
               {id}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       <div
         className={initial.capture ? 'flex flex-1 flex-col' : 'min-h-0 flex-1'}

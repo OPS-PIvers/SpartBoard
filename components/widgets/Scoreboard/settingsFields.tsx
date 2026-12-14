@@ -38,6 +38,7 @@ import { appendScoreHistory } from './history';
 import { randomizerGroups } from './groupTeams';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const TeamNameInput: React.FC<
   {
@@ -658,18 +659,20 @@ export const ScoreboardSettings: React.FC<{
                 {team.score}
               </div>
               {!teamsFollowed && (
-                <button
+                <IconButton
+                  icon={<Trash2 className="w-3.5 h-3.5" />}
+                  label={t('widgetSettings.scoreboard.removeTeam')}
+                  variant="danger-hover"
+                  size="sm"
+                  shape="square"
                   onClick={() => removeTeam(team.id)}
-                  className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
                   {...tourFieldAttr(
                     'widget-settings.scoreboard.delete-team',
                     widget.type,
                     `team-${teamIndex + 1}`
                   )}
                   data-tour-widget={widget.id}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
+                />
               )}
             </div>
           ))}

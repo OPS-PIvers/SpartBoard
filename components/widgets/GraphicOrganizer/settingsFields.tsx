@@ -4,6 +4,7 @@ import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type { GraphicOrganizerConfig, GraphicOrganizerTemplate } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 const BUILT_IN_TEMPLATES = [
   { value: 'frayer', label: 'frayer' },
@@ -35,39 +36,37 @@ export const GraphicOrganizerTemplateField: React.FC<{
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
     >
-      <select
+      <Select
         id={`${ctx.id}-select`}
+        size="sm"
         value={config.templateType}
-        onChange={(event) =>
-          ctx.updateConfig({
-            templateType: event.target.value,
-          })
-        }
+        onChange={(templateType) => ctx.updateConfig({ templateType })}
         aria-labelledby={ctx.labelId}
-        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-        {...tourAttr(
+        anchor={tourAttr(
           'widget-settings.graphic-organizer.template',
           ctx.widget.id,
           ctx.widget.type
         )}
-      >
-        {BUILT_IN_TEMPLATES.map((template) => (
-          <option key={template.value} value={template.value}>
-            {ctx.t(`widgetSettings.graphic-organizer.${template.label}`)}
-          </option>
-        ))}
-        {customTemplates.length > 0 && (
-          <optgroup
-            label={ctx.t('widgetSettings.graphic-organizer.customTemplates')}
-          >
-            {customTemplates.map((template) => (
-              <option key={template.id} value={template.id}>
-                {template.name}
-              </option>
-            ))}
-          </optgroup>
-        )}
-      </select>
+        options={[
+          ...BUILT_IN_TEMPLATES.map((template) => ({
+            value: template.value,
+            label: ctx.t(`widgetSettings.graphic-organizer.${template.label}`),
+          })),
+          ...(customTemplates.length > 0
+            ? [
+                {
+                  group: ctx.t(
+                    'widgetSettings.graphic-organizer.customTemplates'
+                  ),
+                  options: customTemplates.map((template) => ({
+                    value: template.id,
+                    label: template.name,
+                  })),
+                },
+              ]
+            : []),
+        ]}
+      />
     </div>
   );
 };

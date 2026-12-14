@@ -35,6 +35,8 @@ import { NoteActionItemsToolbar } from './NoteActionItemsToolbar';
 import { openFieldPicker } from '@/utils/datePicker';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface NoteActionItemsProps {
   items: PlcActionItem[];
@@ -278,18 +280,19 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
     const metaControls = (
       <>
         {canEdit ? (
-          <select
-            {...tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
+          <Select
+            anchor={tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
             value={item.assigneeUid ?? ''}
-            onChange={(e) =>
+            onChange={(value) =>
               updateItem(item.id, {
-                assigneeUid: e.target.value || null,
+                assigneeUid: value || null,
               })
             }
             aria-label={t('plcDashboard.notes.actionItems.assignee', {
               defaultValue: 'Assignee',
             })}
-            className="shrink-0 rounded-md border border-slate-200 bg-white px-1.5 py-1 text-xxs text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+            size="xs"
+            className="w-auto shrink-0"
           >
             <option value="">
               {t('plcDashboard.notes.actionItems.unassigned', {
@@ -301,7 +304,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                 {m.displayName}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           item.assigneeUid && (
             <span className="shrink-0 text-xxs text-slate-400">
@@ -336,18 +339,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
             aria-hidden
           />
           {canEdit ? (
-            <select
-              {...tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
+            <Select
+              anchor={tourFieldAttr('plc-notes.action-owner', 'plc', item.id)}
               value={item.assigneeUid ?? ''}
-              onChange={(e) =>
-                updateItem(item.id, { assigneeUid: e.target.value || null })
+              onChange={(value) =>
+                updateItem(item.id, { assigneeUid: value || null })
               }
               aria-label={t('plcDashboard.notes.actionItems.assignee', {
                 defaultValue: 'Assignee',
               })}
-              className={`w-32 truncate appearance-none bg-none bg-transparent border-0 p-0 text-xs cursor-pointer rounded hover:text-slate-800 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 ${
-                item.assigneeUid ? 'text-slate-600' : 'text-slate-400'
-              }`}
+              size="xs"
+              look="quiet"
+              className="w-32"
             >
               <option value="">
                 {t('plcDashboard.notes.actionItems.unassigned', {
@@ -359,7 +362,7 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
                   {m.displayName}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span
               className={item.assigneeUid ? 'text-slate-600' : 'text-slate-400'}
@@ -383,17 +386,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
     const removeControl = (
       <>
         {canEdit && (
-          <button
-            {...tourFieldAttr('plc-notes.action-remove', 'plc', item.id)}
-            type="button"
-            onClick={() => removeItem(item.id)}
-            aria-label={t('plcDashboard.notes.actionItems.remove', {
+          <IconButton
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            label={t('plcDashboard.notes.actionItems.remove', {
               defaultValue: 'Remove action item',
             })}
-            className="shrink-0 p-1 text-slate-300 hover:text-red-500 rounded-sm transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+            variant="danger-hover"
+            size="xs"
+            shape="tight"
+            className="shrink-0"
+            {...tourFieldAttr('plc-notes.action-remove', 'plc', item.id)}
+            onClick={() => removeItem(item.id)}
+          />
         )}
       </>
     );

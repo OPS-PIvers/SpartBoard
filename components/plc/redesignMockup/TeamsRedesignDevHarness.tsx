@@ -28,6 +28,7 @@ import { BLDG_TEAM, DEPT_TEAM, MENT_TEAM, PLC_TEAM } from './fixtures';
 import { SCREENS, type ScreenId } from './screens';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const PLC_PAGES: ShellPage[] = [
   { id: 'data', label: 'Data overview', icon: BarChart3 },
@@ -242,28 +243,30 @@ export const TeamsRedesignDevHarness: React.FC = () => {
         </SectionLabel>
         <label className="flex items-center gap-2">
           Screen
-          <select // no-tour-anchor: dev-only redesign mockup, never on the board
+          <Select // no-tour-anchor: dev-only redesign mockup, never on the board
             value={screen}
-            onChange={(e) => setScreen(e.target.value as ScreenId)}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            onChange={(value) => setScreen(value)}
+            size="xs"
+            className="w-auto"
           >
             {SCREENS.map(([id, label]) => (
               <option key={id} value={id}>
                 {label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="flex items-center gap-2">
           View as
-          <select // no-tour-anchor: dev-only redesign mockup, never on the board
+          <Select // no-tour-anchor: dev-only redesign mockup, never on the board
             value={lead ? 'lead' : 'member'}
-            onChange={(e) => setLead(e.target.value === 'lead')}
-            className="rounded-sm border border-slate-300 bg-white px-2 py-1"
+            onChange={(value) => setLead(value === 'lead')}
+            size="xs"
+            className="w-auto"
           >
             <option value="lead">Lead</option>
             <option value="member">Member</option>
-          </select>
+          </Select>
         </label>
         <label className="flex items-center gap-1.5">
           <Checkbox

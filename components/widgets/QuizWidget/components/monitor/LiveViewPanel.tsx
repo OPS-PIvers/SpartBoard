@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
 import {
@@ -25,7 +26,6 @@ import type {
   QuizSession,
   StudentOverride,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { NUDGE_NOTE_IDS, NUDGE_NOTE_TEXT } from '@/utils/quizNudgeNotes';
@@ -73,6 +73,7 @@ import { formatAwayDuration } from '@/utils/tabAwayLimit';
 import type { MonitorStudent } from './useMonitorData';
 import { LiveLogList } from './LiveLogList';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 interface LiveViewPanelProps {
@@ -228,18 +229,16 @@ export const LiveViewControls: React.FC<{
 }) => (
   <div className="mt-4 space-y-3 border-t border-slate-200 pt-4">
     {showTell && (
-      <label className="flex items-center justify-between gap-3 font-semibold text-slate-800">
-        Notify student when viewing
-        <span {...anchors.tell}>
-          <Toggle
-            checked={tell}
-            onChange={onTell}
-            size="sm"
-            showLabels={false}
-            label="Notify student when viewing"
-          />
-        </span>
-      </label>
+      <SettingsRow
+        labelClassName="font-semibold text-slate-800"
+        label="Notify student when viewing"
+        toggle={{
+          checked: tell,
+          onChange: onTell,
+          showLabels: false,
+          anchor: anchors.tell,
+        }}
+      />
     )}
     {notifyText && (
       <p className="text-xs text-slate-600">
@@ -249,12 +248,12 @@ export const LiveViewControls: React.FC<{
     {canNudge && (
       <div className="flex items-center gap-2">
         {canNudgeNote && (
-          <select
-            {...anchors.note}
+          <Select
+            anchor={anchors.note}
             aria-label="Nudge note"
             value={noteId}
-            onChange={(e) => onNoteId(e.target.value as QuizNudgeNoteId | '')}
-            className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2 py-2 text-sm text-slate-800"
+            onChange={(value) => onNoteId(value)}
+            className="min-w-0 flex-1"
           >
             <option value="">No note</option>
             {NUDGE_NOTE_IDS.map((id) => (
@@ -262,7 +261,7 @@ export const LiveViewControls: React.FC<{
                 {NUDGE_NOTE_TEXT[id]}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         <button
           type="button"

@@ -2,7 +2,7 @@ import React from 'react';
 import { MessageCircleQuestion, Undo2, X } from 'lucide-react';
 import type { GuidedLearningSet, GuidedLearningStep } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
-import { focusRing, secondaryBtn } from '@/components/common/lightChrome';
+import { secondaryBtn } from '@/components/common/lightChrome';
 import {
   cardInput,
   cardLabel,
@@ -11,6 +11,7 @@ import { MAX_GOAL_CHARS, MAX_NOTE_CHARS } from './recorderProtocol';
 import { scrubCapturedText } from './studentData';
 import { dismissQuestion } from './writeWithClaude';
 import type { WebTourWriting } from './useWebTourWriting';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 type Change = (update: (s: GuidedLearningSet) => GuidedLearningSet) => void;
@@ -108,15 +109,15 @@ export const WebClaudeQuestion: React.FC<{
       />
       <span className="min-w-0 flex-1 wrap-break-word">{question}</span>
       {/* no-tour-anchor: per-step controls repeat on every step */}
-      <button
-        type="button"
-        className={`-m-1 shrink-0 rounded-sm p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 ${focusRing}`}
-        aria-label="Dismiss question"
-        title="Dismiss question"
+      <IconButton
+        icon={<X className="h-4 w-4" aria-hidden="true" />}
+        label="Dismiss question"
+        variant="muted"
+        size="xs"
+        shape="tight"
+        className="-m-1 shrink-0"
         onClick={() => onChange(dismissQuestion(step))}
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
+      />
     </p>
   );
 };

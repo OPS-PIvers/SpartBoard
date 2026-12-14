@@ -21,6 +21,7 @@ import {
   type ImageSources,
   type ImageSourcesBase,
 } from './useImageSources';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 export type ImagePickerSlot =
@@ -93,8 +94,6 @@ const belowGooglePicker = (el: Element | null | undefined): (() => void) => {
 
 const btn =
   'inline-flex min-h-9 whitespace-nowrap items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-700 hover:border-brand-blue-primary hover:text-brand-blue-primary focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-40';
-const iconBtn =
-  'touch-target-expand rounded-md p-1.5 text-slate-500 hover:bg-slate-100 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:opacity-40';
 
 const LinkRow: React.FC<{
   src: ImageSources;
@@ -143,14 +142,14 @@ const LinkRow: React.FC<{
         Add
       </Button>
       {/* no-tour-anchor: closes the link field the Image link button opened */}
-      <button
-        type="button"
+      <IconButton
+        icon={<X size={16} aria-hidden />}
+        label="Cancel image link"
+        variant="muted"
+        size="sm"
+        shape="rounded"
         onClick={onCancel}
-        aria-label="Cancel image link"
-        className={`${iconBtn} hover:text-slate-800`}
-      >
-        <X size={16} aria-hidden />
-      </button>
+      />
     </div>
   );
 };
@@ -485,17 +484,16 @@ export const ImagePicker: React.FC<ImagePickerProps> = ({
               {src.busy ? 'Adding image' : 'Image added'}
             </div>
             {onRemove && (
-              <button
+              <IconButton
+                icon={<Trash2 size={16} aria-hidden />}
+                label="Remove image"
+                variant="danger-hover"
+                size="sm"
+                shape="rounded"
                 {...tag('remove')}
-                type="button"
                 onClick={onRemove}
                 disabled={src.busy || src.disabled}
-                aria-label="Remove image"
-                title="Remove image"
-                className={`${iconBtn} hover:text-brand-red-primary`}
-              >
-                <Trash2 size={16} aria-hidden />
-              </button>
+              />
             )}
           </div>
           <SourceButtons src={view} tag={tag} stretch />

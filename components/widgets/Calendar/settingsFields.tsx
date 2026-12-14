@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { TextField } from '@/components/common/TextField';
 import { ExternalLink, HelpCircle, RefreshCw, Trash2 } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useAuth } from '@/context/useAuth';
 import { useFeaturePermissions } from '@/hooks/useFeaturePermissions';
@@ -42,34 +42,40 @@ export const CalendarBuildingSyncField: React.FC<{
       role="group"
       aria-labelledby={ctx.labelId}
       aria-describedby={ctx.describedBy}
-      className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50 p-3"
+      className="rounded-xl border border-slate-100 bg-slate-50 p-3"
     >
-      <div className="flex min-w-0 flex-col">
-        <span className="text-sm font-medium text-slate-700">
-          {ctx.t('widgetSettings.calendar.syncBuildingSchedule')}
-        </span>
-        {lastSyncAt && (
-          <span className="flex items-center gap-1 text-xxs font-bold uppercase tracking-tight text-slate-400">
-            <RefreshCw className="h-2.5 w-2.5" />
-            {ctx.t('widgetSettings.calendar.syncedAt', {
-              time: new Date(lastSyncAt).toLocaleTimeString([], {
-                hour: '2-digit',
-                minute: '2-digit',
-              }),
-            })}
-          </span>
-        )}
-      </div>
-      <Toggle
-        checked={config.isBuildingSyncEnabled ?? true}
-        onChange={(checked) =>
-          ctx.updateConfig({ isBuildingSyncEnabled: checked })
+      <SettingsRow
+        labelClassName="flex flex-col"
+        label={
+          <>
+            <span className="text-sm font-medium text-slate-700">
+              {ctx.t('widgetSettings.calendar.syncBuildingSchedule')}
+            </span>
+            {lastSyncAt && (
+              <span className="flex items-center gap-1 text-xxs font-bold uppercase tracking-tight text-slate-400">
+                <RefreshCw className="h-2.5 w-2.5" />
+                {ctx.t('widgetSettings.calendar.syncedAt', {
+                  time: new Date(lastSyncAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+                })}
+              </span>
+            )}
+          </>
         }
-        anchor={tourAttr(
-          'widget-settings.calendar.building-sync',
-          ctx.widget.id,
-          ctx.widget.type
-        )}
+        ariaLabel={ctx.t('widgetSettings.calendar.syncBuildingSchedule')}
+        toggle={{
+          checked: config.isBuildingSyncEnabled ?? true,
+          onChange: (checked) =>
+            ctx.updateConfig({ isBuildingSyncEnabled: checked }),
+          size: 'md',
+          anchor: tourAttr(
+            'widget-settings.calendar.building-sync',
+            ctx.widget.id,
+            ctx.widget.type
+          ),
+        }}
       />
     </div>
   );

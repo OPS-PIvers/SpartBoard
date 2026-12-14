@@ -26,6 +26,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const ALL = 'all';
 
@@ -38,8 +39,6 @@ const newId = (): string =>
 
 const inputClass =
   'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
-const selectClass =
-  'rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-700 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30';
 
 interface GoalEditorModalProps {
   goal: PlcGoal | null;
@@ -536,14 +535,14 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                   {routines.length > 0 && (
                     <>
                       <span className="flex-1" />
-                      <select
-                        {...tourAttr('plc-goals.routine-select')}
+                      <Select
+                        anchor={tourAttr('plc-goals.routine-select')}
                         aria-label={t('plcGoals.addRoutine', {
                           defaultValue: 'Add a routine',
                         })}
                         value=""
-                        onChange={(e) => addRoutine(e.target.value)}
-                        className={selectClass}
+                        onChange={(value) => addRoutine(value)}
+                        className="w-auto"
                       >
                         <option value="">
                           {t('plcGoals.addRoutine', {
@@ -555,15 +554,15 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                             {r.name}
                           </option>
                         ))}
-                      </select>
-                      <select
-                        {...tourAttr('plc-goals.routine-grades')}
+                      </Select>
+                      <Select
+                        anchor={tourAttr('plc-goals.routine-grades')}
                         aria-label={t('plcGoals.routineGrades', {
                           defaultValue: 'Routine grades',
                         })}
                         value={grade}
-                        onChange={(e) => setGrade(e.target.value)}
-                        className={selectClass}
+                        onChange={(value) => setGrade(value)}
+                        className="w-auto"
                       >
                         <option value="">{defaultGradeLabel}</option>
                         {gradeLevels.length > 0 && (
@@ -581,7 +580,7 @@ export const GoalEditorModal: React.FC<GoalEditorModalProps> = ({
                             })}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </>
                   )}
                 </div>

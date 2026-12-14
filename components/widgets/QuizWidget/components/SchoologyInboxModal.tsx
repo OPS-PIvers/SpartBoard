@@ -37,6 +37,7 @@ import {
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const SAVE_CONCURRENCY = 2;
 
@@ -472,25 +473,26 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                         <span>
                           You brought this in before as “{row.existing.title}”.
                         </span>
-                        <select
-                          {...tourFieldAttr(
+                        <Select
+                          anchor={tourFieldAttr(
                             'quiz-import.schoology-row-mode',
                             'quiz',
                             id
                           )}
                           value={modeOf(row)}
-                          onChange={(e) =>
+                          onChange={(value) =>
                             setModes({
                               ...modes,
-                              [id]: e.target.value as Mode,
+                              [id]: value,
                             })
                           }
-                          className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-bold text-slate-700"
                           aria-label={`What to do with ${item.quiz.title}`}
+                          size="xs"
+                          className="w-auto"
                         >
                           <option value="update">Update that copy</option>
                           <option value="keep">Keep both</option>
-                        </select>
+                        </Select>
                       </label>
                     )}
                     {item.quiz.warnings.map((w) => (
@@ -525,20 +527,20 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                         )}
                       </button>
                     )}
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" />}
+                      label={`Discard ${item.quiz.title}`}
+                      variant="danger-hover"
+                      size="xs"
+                      shape="square"
                       {...tourFieldAttr(
                         'quiz-import.schoology-row-discard',
                         'quiz',
                         id
                       )}
                       onClick={() => void discard(row)}
-                      aria-label={`Discard ${item.quiz.title}`}
                       title="Discard"
-                      className="rounded-lg p-1 text-slate-400 hover:bg-brand-red-lighter/40 hover:text-brand-red-dark"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    />
                   </div>
                 </div>
               </li>

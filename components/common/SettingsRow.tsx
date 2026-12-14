@@ -63,8 +63,12 @@ interface FieldProps {
   choice?: never;
 }
 
+/** The row's one control, for wrappers that pass it through. */
+export type SettingsRowControl<T extends string = string> =
+  ToggleProps | ChoiceProps<T> | FieldProps;
+
 export type SettingsRowProps<T extends string = string> = SettingsRowBase &
-  (ToggleProps | ChoiceProps<T> | FieldProps);
+  SettingsRowControl<T>;
 
 export const SETTINGS_ROW_LABEL = 'text-sm font-bold text-brand-blue-dark';
 const COMPACT_LABEL =

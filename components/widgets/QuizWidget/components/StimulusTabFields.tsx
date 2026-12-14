@@ -4,8 +4,9 @@ import React, { useContext } from 'react';
 import type { QuizStimulus, QuizStimulusPlacement } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { hasStimulusTab } from '@/utils/quizStimulusTabs';
-import { inputClass, labelClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { StimulusTourTypeContext } from './stimulusTourType';
+import { Select } from '@/components/common/Select';
 
 export const StimulusTabFields: React.FC<{
   stimulus: QuizStimulus;
@@ -43,27 +44,26 @@ export const StimulusTabFields: React.FC<{
           <label htmlFor={`placement-${s.id}`} className={labelClass}>
             Show
           </label>
-          <select
+          <Select
             id={`placement-${s.id}`}
             value={s.placement === 'inline' ? 'inline' : 'panel'}
-            onChange={(e) =>
+            onChange={(value) =>
               onChange({
                 placement:
-                  e.target.value === 'inline'
+                  value === 'inline'
                     ? ('inline' satisfies QuizStimulusPlacement)
                     : undefined,
               })
             }
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'quiz-stimuli.placement',
               tourType,
               String(index)
             )}
-            className={`${inputClass} appearance-none`}
           >
             <option value="panel">Beside the question</option>
             <option value="inline">In the question</option>
-          </select>
+          </Select>
         </div>
       )}
     </div>

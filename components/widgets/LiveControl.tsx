@@ -6,6 +6,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { Z_INDEX } from '@/config/zIndex';
 import { withPreviewFlag } from '@/utils/urlHelpers';
 import { liveStudentLabels } from './liveControlLabels';
+import { IconButton } from '@/components/common/IconButton';
 
 interface LiveControlProps {
   isLive: boolean;
@@ -292,13 +293,15 @@ export const LiveControl: React.FC<LiveControlProps> = ({
                       <Snowflake size={14} />
                     </button>
                     {/* no-tour-anchor: per-student row, exists only while students are joined */}
-                    <button
+                    <IconButton
+                      icon={<Trash2 size={14} />}
+                      label={`Remove ${label}`}
+                      variant="danger-hover"
+                      size="xs"
+                      shape="tight"
+                      className="opacity-0 group-hover:opacity-100"
                       onClick={() => onRemoveStudent(s.id)}
-                      className="p-1 rounded-sm hover:bg-red-50 text-slate-300 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                      aria-label={`Remove ${label}`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    />
                   </div>
                 </div>
               );

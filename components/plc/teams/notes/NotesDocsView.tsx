@@ -7,8 +7,8 @@ import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { useClickOutside } from '@/hooks/useClickOutside';
-import { EYEBROW } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface NotesListEntry {
   key: string;
@@ -146,11 +146,16 @@ export const NotesDocsView: React.FC<NotesDocsViewProps> = ({
           ))}
           {records.length > 0 && (
             <>
-              <h4 className={`${EYEBROW} px-3 pb-1 pt-4`}>
+              <SectionLabel
+                as="h4"
+                size="xs"
+                space="none"
+                className="px-3 pb-1 pt-4"
+              >
                 {t('teams.notes.earlierMeetings', {
                   defaultValue: 'Earlier meetings',
                 })}
-              </h4>
+              </SectionLabel>
               {records.map((entry) => (
                 <NoteListItem key={entry.key} entry={entry} />
               ))}
