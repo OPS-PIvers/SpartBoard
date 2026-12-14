@@ -470,6 +470,60 @@ export function makeVaResponses(): VideoActivityResponse[] {
   ];
 }
 
+const VA_SA_ID = 'vq3';
+
+/** The activity with a short-answer question; one answer is graded, two wait. */
+export function makeVaShortAnswerSession(): VideoActivitySession {
+  const base = makeVaSession('ended');
+  return {
+    ...base,
+    questions: [
+      ...base.questions,
+      {
+        id: VA_SA_ID,
+        type: 'SA',
+        text: 'Explain why leaves look green.',
+        timeLimit: 0,
+        timestamp: 185,
+        correctAnswer: '',
+        incorrectAnswers: [],
+        points: 2,
+      },
+    ],
+  };
+}
+
+export function makeVaShortAnswerResponses(): VideoActivityResponse[] {
+  const written = [
+    'Chlorophyll reflects green light and absorbs red and blue light.',
+    'Because of chlorophyll.',
+    'The leaves are green because the plant is healthy and gets lots of water from the roots.',
+  ];
+  return makeVaResponses().map((r, i) => {
+    if (i > 2) return r;
+    const answeredAt = NOW - 420_000;
+    return {
+      ...r,
+      answers: [
+        ...r.answers,
+        { questionId: VA_SA_ID, answer: written[i], answeredAt },
+      ],
+      ...(i === 0
+        ? {
+            grading: {
+              [VA_SA_ID]: {
+                pointsAwarded: 2,
+                gradedBy: 'mock-user-id',
+                gradedAt: NOW - 60_000,
+                answeredAt,
+              },
+            },
+          }
+        : {}),
+    };
+  });
+}
+
 /** Two classes on one assignment; `perPeriod` gives each class its own Start and Pause. */
 export function makeVaMultiClassSession(
   perPeriod: boolean,

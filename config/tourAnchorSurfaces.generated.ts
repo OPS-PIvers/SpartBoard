@@ -3256,6 +3256,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'video-activity.editor-question-use-current-time': [
       'library.video-activity.editor',
     ],
+    'video-activity.live-back': ['library.video-activity.live'],
     'video-activity.live-start': ['library.video-activity.live'],
     'video-activity.live-who-open': ['library.video-activity.live'],
     'video-activity.live-who-close': ['library.video-activity.live'],
@@ -4661,7 +4662,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'video-activity.results-student-row': ['library.video-activity.results'],
     'video-activity.results-to-mark': ['library.video-activity.results'],
     'video-activity.results-mark-toggle': ['library.video-activity.results'],
-    'video-activity.results-mark-points': ['library.video-activity.results'],
     'quiz-editor.folder': ['quiz.editor'],
     'quiz-editor.ai-close': ['quiz.editor'],
     'quiz-editor.ai-generate': ['quiz.editor'],

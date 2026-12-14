@@ -18,10 +18,11 @@ import {
 } from './rosterStyles';
 
 export interface RosterToolbarAnchors {
-  scores: TourAnchorAttrs;
+  /** Required wherever the Scores and Proficiency colors switches show. */
+  scores?: TourAnchorAttrs;
   /** Required wherever Tab warnings can show. */
   tabWarnings?: TourAnchorAttrs;
-  proficiency: TourAnchorAttrs;
+  proficiency?: TourAnchorAttrs;
   sort: TourAnchorAttrs;
   filter: TourAnchorAttrs;
 }
@@ -65,6 +66,8 @@ export const RosterToolbar: React.FC<{
   scoreSwitches?: boolean;
   /** False drops the Left quiz tab filter where tabs are never tracked; Quiz keeps it so a saved choice still shows. */
   tabsFilter?: boolean;
+  /** The Left tab filter's wording, e.g. "Left activity tab". */
+  tabsFilterLabel?: string;
   anchors?: RosterToolbarAnchors;
   /** Leading chips this list adds, e.g. Quiz's Board view. */
   leading?: React.ReactNode;
@@ -75,6 +78,7 @@ export const RosterToolbar: React.FC<{
   tabWarningsAllowed,
   scoreSwitches = true,
   tabsFilter = true,
+  tabsFilterLabel = 'Left quiz tab',
   anchors = QUIZ_TOOLBAR_ANCHORS,
   leading,
 }) => {
@@ -149,7 +153,7 @@ export const RosterToolbar: React.FC<{
         <option value="hi">Score 80%+</option>
         <option value="mid">Score 60–79%</option>
         <option value="low">Below 60%</option>
-        {tabsFilter && <option value="tabs">Left quiz tab</option>}
+        {tabsFilter && <option value="tabs">{tabsFilterLabel}</option>}
       </select>
     </div>
   );
