@@ -382,6 +382,7 @@ export function groupStudents(all: readonly Loaded[]): Student[] {
       else join(at, i);
     });
   };
+  // Rows sharing a key always join: the kept assignment has one slot per key, so the teacher picks which stays.
   linkBy((i) => rows[i].key);
   linkBy((i) => {
     const pin = PIN_KEY_RE.exec(rows[i].key)?.[1];
@@ -1072,6 +1073,9 @@ async function runMerge(
   );
 
   const keptUids = new Set([...keptFromSource, ...keepTargetFor]);
+  for (const [key, r] of target.responses)
+    if (!drop.includes(key) && str(r.studentUid))
+      keptUids.add(str(r.studentUid));
   await inPool(drop, POOL, (key) => dropResponse(deps, target, key, keptUids));
   await inPool(
     [...from].filter(([, a]) => a !== target),

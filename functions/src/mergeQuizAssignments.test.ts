@@ -720,6 +720,69 @@ describe('applyMerge', () => {
     expect(env.stub.has('quiz_sessions/a1/responses/pin-p2-05')).toBe(true);
   });
 
+  it('keeps the ledger and mark of a dropped row when a kept row shares its sign-in', async () => {
+    const data = seed();
+    data['quiz_sessions/a1/responses/pin-p1-42'] = pinRow(
+      'ipad',
+      'c1',
+      '42',
+      T + 100
+    );
+    data['quiz_sessions/a1/responses/pin-p1-43'] = pinRow(
+      'ipad',
+      'c1',
+      '43',
+      T + 150
+    );
+    data['quiz_sessions/a2/responses/pin-period_1-42'] = pinRow(
+      'anon8',
+      'c1',
+      '42',
+      T + 700
+    );
+    data['quiz_attempt_ledger/a1__ipad'] = { completedAttempts: 1 };
+    data['gradebook_marks/a1__ipad'] = { sessionId: 'a1' };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1', 'pin-p1-42': 'a2' },
+    });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(false);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-43')).toBe(true);
+    expect(env.stub.has('quiz_attempt_ledger/a1__ipad')).toBe(true);
+    expect(env.stub.has('gradebook_marks/a1__ipad')).toBe(true);
+  });
+
+  it('asks the teacher to pick when two classes share a response key', async () => {
+    const data = seed();
+    data['quiz_sessions/a1/responses/pin-block_a-05'] = pinRow(
+      'd1',
+      'c1',
+      '05',
+      T + 100
+    );
+    data['quiz_sessions/a2/responses/pin-block_a-05'] = pinRow(
+      'd2',
+      'c2',
+      '05',
+      T + 700
+    );
+    const env = setup(data);
+    const p = await previewMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+    });
+    if (!p.ok) throw new Error('blocked');
+    expect(p.conflicts.map((c) => c.responseKey)).toContain('pin-block_a-05');
+    await expect(
+      applyMerge(env.deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ code: 'aborted' });
+  });
+
   it('never joins two rows of one assignment', async () => {
     const data = seed();
     data['quiz_sessions/a1/responses/pin-p1-42'] = pinRow(
