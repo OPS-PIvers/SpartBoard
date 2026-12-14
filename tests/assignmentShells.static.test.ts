@@ -83,8 +83,6 @@ const NO_ITEMS = new Set(['writing', 'activity-wall']);
 const NOT_YET_ADOPTED: Record<string, Piece[]> = {
   // AB-261
   writing: ['StudentResultsControl'],
-  // AB-257
-  'video-activity': ['FreeResponseGrader', 'QuestionResults', 'ResultsHome'],
   // AB-259
   'mini-app': [
     'QuestionResults',
@@ -95,10 +93,7 @@ const NOT_YET_ADOPTED: Record<string, Piece[]> = {
 };
 
 // Grader files that don't render FreeResponseGrader today. Only shrinks.
-const OWN_GRADER_FILES: string[] = [
-  // AB-257
-  'components/widgets/VideoActivityWidget/components/results/VaShortAnswerMarking.tsx',
-];
+const OWN_GRADER_FILES: string[] = [];
 
 // Local components that copy a shared piece, and the piece to use instead.
 // wrapper/via: a thin wrapper named like the shell is fine when the file renders that shell itself.
@@ -157,20 +152,6 @@ const KNOWN_COPIES: Record<string, string[]> = {
   'components/widgets/MiniApp/components/SubmissionsModal.tsx': [
     'PeriodAccessControls',
   ],
-  // AB-257
-  'components/widgets/VideoActivityWidget/components/Results.tsx': [
-    'SessionRow',
-  ],
-  'components/widgets/VideoActivityWidget/components/VideoActivityLivePlayer.tsx':
-    ['ActionButton', 'SessionViewHeader'],
-  'components/widgets/VideoActivityWidget/components/monitor/VaRosterList.tsx':
-    ['RowMenu'],
-  'components/widgets/VideoActivityWidget/components/monitor/VideoActivityMonitor.tsx':
-    ['QuestionDetail'],
-  'components/widgets/VideoActivityWidget/components/results/VaResultsParity.tsx':
-    ['DrillRow'],
-  'components/widgets/VideoActivityWidget/components/results/VaShortAnswerMarking.tsx':
-    ['MarkRow', 'VaShortAnswerMarking'],
 };
 
 const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');

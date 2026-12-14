@@ -140,6 +140,7 @@ import {
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
 import { QuestionResults, QuestionDetail } from './QuestionResults';
+import { MonitorFooterButton } from './MonitorFooterButton';
 import { JoinCodeScreen } from './JoinCodeScreen';
 import {
   QuizSettingsScreen,
@@ -2211,17 +2212,13 @@ const FooterNavButton: React.FC<{
   label: string;
   tour: ReturnType<typeof tourAttr>;
   onClick: () => void;
-}> = ({ icon: Icon, label, tour, onClick }) => (
-  <button
-    type="button"
+}> = ({ icon, label, tour, onClick }) => (
+  <MonitorFooterButton
+    icon={icon}
+    label={label}
+    anchor={tour}
     onClick={onClick}
-    {...tour}
-    className={`${footerButton} bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light`}
-    style={footerButtonStyle}
-  >
-    <Icon className="text-brand-blue-primary" style={footerIcon} aria-hidden />
-    {label}
-  </button>
+  />
 );
 
 /** Review game footer (plan D26): Start or Pause, +1 min and the names toggle. */
