@@ -219,5 +219,60 @@
       "folderId": null,
       "order": null
     }
+  },
+  {
+    "name": "another district's set mirrors its orgId",
+    "id": "d1",
+    "set": {
+      "title": "Maps",
+      "imageUrls": [],
+      "steps": [],
+      "mode": "explore",
+      "createdAt": 3,
+      "updatedAt": 4,
+      "orgId": "wayzata"
+    },
+    "expected": {
+      "id": "d1",
+      "title": "Maps",
+      "description": null,
+      "stepCount": 0,
+      "mode": "explore",
+      "thumbnail": "",
+      "createdAt": 3,
+      "updatedAt": 4,
+      "hasLiveTour": false,
+      "isHelpCenter": false,
+      "folderId": null,
+      "order": null,
+      "orgId": "wayzata"
+    }
+  },
+  {
+    "name": "an empty orgId is not mirrored",
+    "id": "d2",
+    "set": {
+      "title": "Maps",
+      "imageUrls": [],
+      "steps": [],
+      "mode": "explore",
+      "createdAt": 3,
+      "updatedAt": 4,
+      "orgId": ""
+    },
+    "expected": {
+      "id": "d2",
+      "title": "Maps",
+      "description": null,
+      "stepCount": 0,
+      "mode": "explore",
+      "thumbnail": "",
+      "createdAt": 3,
+      "updatedAt": 4,
+      "hasLiveTour": false,
+      "isHelpCenter": false,
+      "folderId": null,
+      "order": null
+    }
   }
 ]

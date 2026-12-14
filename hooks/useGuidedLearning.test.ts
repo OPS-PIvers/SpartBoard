@@ -77,6 +77,14 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ googleAccessToken: 'token-1', isAdmin: store.isAdmin }),
 }));
 
+const district = vi.hoisted(() => {
+  const stamp: { orgId?: string } = {};
+  return { stamp };
+});
+vi.mock('@/utils/sessionDistrict', () => ({
+  sessionDistrictStamp: () => Promise.resolve(district.stamp),
+}));
+
 vi.mock('./useGoogleDrive', () => ({
   useGoogleDrive: () => ({ isConnected: true }),
 }));
@@ -146,6 +154,7 @@ beforeEach(() => {
   store.driveInstances = 0;
   store.isAdmin = false;
   store.transactions = 0;
+  district.stamp = {};
 });
 
 describe('useGuidedLearning.saveSet', () => {
@@ -313,6 +322,43 @@ describe('useGuidedLearning revision guard', () => {
     ).loadLatest();
     expect(latest.set.title).toBe('Theirs');
     expect(latest.updatedAt).toBe(150);
+  });
+
+  it("stamps a new set with the caller's district inside the transaction, and keeps a stored one", async () => {
+    store.isAdmin = true;
+    district.stamp = { orgId: 'wayzata' };
+    const { result } = renderHook(() => useGuidedLearning('u1'));
+    await act(async () => {
+      await result.current.saveBuildingSet(buildSet({ updatedAt: 200 }), {
+        expectedUpdatedAt: undefined,
+      });
+    });
+    expect(store.transactions).toBe(1);
+    expect(store.docs.get(BUILDING_PATH)?.orgId).toBe('wayzata');
+
+    store.docs.set(BUILDING_PATH, { updatedAt: 200, orgId: 'minnetonka' });
+    await act(async () => {
+      await result.current.saveBuildingSet(
+        {
+          ...buildSet({ updatedAt: 300 }),
+          orgId: 'wayzata',
+        } as GuidedLearningSet,
+        { expectedUpdatedAt: 200 }
+      );
+    });
+    expect(store.docs.get(BUILDING_PATH)?.orgId).toBe('minnetonka');
+  });
+
+  it('writes no district on an Orono transaction save', async () => {
+    store.isAdmin = true;
+    store.docs.set(BUILDING_PATH, { updatedAt: 100 });
+    const { result } = renderHook(() => useGuidedLearning('u1'));
+    await act(async () => {
+      await result.current.saveBuildingSet(buildSet({ updatedAt: 200 }), {
+        expectedUpdatedAt: 100,
+      });
+    });
+    expect(store.docs.get(BUILDING_PATH)).not.toHaveProperty('orgId');
   });
 
   it('overwrites when the guard carries no expected revision', async () => {

@@ -1,0 +1,1 @@
+- **AB-515** `functions/src/usageDistrict.ts` `uidUsageDistrict`: a failed Auth `getUser` returns `{}` uncached, so that counter or `pin_index` doc is written unstamped (read as Orono's); and `paperHandwritingQuota.ts` (~127) calls it inside the paper-charge transaction. Second-district only, no Orono impact (release 2026.12.13 review, #7750).

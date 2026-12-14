@@ -28,6 +28,7 @@ export interface GlBuildingIndexEntry {
   isHelpCenter: boolean;
   folderId: string | null;
   order: number | null;
+  orgId?: string;
 }
 
 const num = (v: unknown, fallback: number): number =>
@@ -89,6 +90,8 @@ export function buildGlBuildingIndexEntry(
     isHelpCenter: d.helpCenter === true,
     folderId: typeof d.folderId === 'string' ? d.folderId : null,
     order: typeof d.order === 'number' ? d.order : null,
+    // The set's district, so the rules list it outside Orono; Orono's unstamped sets stay unstamped.
+    ...(typeof d.orgId === 'string' && d.orgId ? { orgId: d.orgId } : {}),
   };
 }
 
