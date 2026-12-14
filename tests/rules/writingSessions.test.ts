@@ -17,6 +17,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -791,6 +792,117 @@ describe('frozen copies', () => {
     await assertFails(
       getDocs(collection(asStudent(STUDENT), `${RESP}/drafts`))
     );
+  });
+
+  describe('a per-student results override', () => {
+    const returned = { number: 1, html: 'x', turnedInAt: 1, returnedAt: 2 };
+    const unreturned = { number: 2, html: 'y', turnedInAt: 3 };
+    const withOverride = (resultsOverride: Record<string, unknown>) =>
+      seed(RESP, response({ status: 'returned', resultsOverride }));
+    const returnedOnly = (uid: string) =>
+      getDocs(
+        query(
+          collection(asStudent(uid), `${RESP}/drafts`),
+          where('returnedAt', '>', 0)
+        )
+      );
+
+    beforeEach(async () => {
+      await seed(draft, returned);
+      await seed(`${RESP}/drafts/2`, unreturned);
+    });
+
+    it('hidden: the student reads no copy, returned or not; the teacher still does', async () => {
+      await withOverride({ mode: 'hidden', publishedAt: 1 });
+      await assertFails(getDoc(doc(asStudent(STUDENT), draft)));
+      await assertFails(returnedOnly(STUDENT));
+      await assertSucceeds(getDoc(doc(asTeacher(TEACHER), draft)));
+      await assertSucceeds(
+        getDocs(collection(asTeacher(TEACHER), `${RESP}/drafts`))
+      );
+      await assertFails(getDoc(doc(asTeacher(OTHER_TEACHER), draft)));
+    });
+
+    it('shown score only: the score sits on the response, and no copy is readable', async () => {
+      await withOverride({
+        mode: 'shown',
+        visibility: 'score-only',
+        publishedAt: 1,
+        expiresAt: null,
+        grade: { draftId: '2', pointsAwarded: 8 },
+      });
+      const mine = await assertSucceeds(getDoc(doc(asStudent(STUDENT), RESP)));
+      const shown = mine.data() as {
+        resultsOverride?: { grade?: { pointsAwarded?: number } };
+      };
+      expect(shown.resultsOverride?.grade?.pointsAwarded).toBe(8);
+      await assertFails(getDoc(doc(asStudent(STUDENT), `${RESP}/drafts/2`)));
+      await assertFails(getDoc(doc(asStudent(STUDENT), draft)));
+      await assertFails(returnedOnly(STUDENT));
+    });
+
+    it('shown with feedback: the student lists every copy; a classmate reads none', async () => {
+      await withOverride({
+        mode: 'shown',
+        visibility: 'score-and-responses',
+        publishedAt: 1,
+        expiresAt: null,
+      });
+      const all = await assertSucceeds(
+        getDocs(
+          query(
+            collection(asStudent(STUDENT), `${RESP}/drafts`),
+            orderBy('number', 'desc')
+          )
+        )
+      );
+      expect(all.docs.map((d) => d.id)).toEqual(['2', '1']);
+      await assertSucceeds(getDoc(doc(asStudent(STUDENT), `${RESP}/drafts/2`)));
+      await assertFails(getDoc(doc(asStudent(CLASSMATE), `${RESP}/drafts/2`)));
+      await assertFails(
+        getDocs(collection(asStudent(CLASSMATE), `${RESP}/drafts`))
+      );
+    });
+
+    it('an expired override follows Return again', async () => {
+      await withOverride({
+        mode: 'shown',
+        visibility: 'score-and-responses',
+        publishedAt: 1,
+        expiresAt: 5,
+      });
+      await assertSucceeds(getDoc(doc(asStudent(STUDENT), draft)));
+      await assertFails(getDoc(doc(asStudent(STUDENT), `${RESP}/drafts/2`)));
+      await assertSucceeds(returnedOnly(STUDENT));
+      await assertFails(
+        getDocs(collection(asStudent(STUDENT), `${RESP}/drafts`))
+      );
+      await withOverride({ mode: 'hidden', publishedAt: 1, expiresAt: 5 });
+      await assertSucceeds(getDoc(doc(asStudent(STUDENT), draft)));
+    });
+
+    it('neither the student nor the teacher writes it from the client', async () => {
+      await seed(RESP, response());
+      await assertFails(
+        updateDoc(doc(asStudent(STUDENT), RESP), {
+          resultsOverride: {
+            mode: 'shown',
+            visibility: 'score-and-responses',
+            publishedAt: 1,
+            expiresAt: null,
+          },
+        })
+      );
+      await assertFails(
+        updateDoc(doc(asTeacher(TEACHER), RESP), {
+          resultsOverride: { mode: 'hidden', publishedAt: 1 },
+        })
+      );
+      await withOverride({ mode: 'hidden', publishedAt: 1 });
+      await assertFails(
+        updateDoc(doc(asStudent(STUDENT), RESP), { resultsOverride: null })
+      );
+    });
   });
 
   it('no client writes them, feedback included', async () => {

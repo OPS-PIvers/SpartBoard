@@ -18,6 +18,7 @@ import {
   handleOpenWriting,
   handleReturnWriting,
   handleSaveWritingFeedback,
+  handleSetWritingResults,
   handleTakeBackWriting,
   handleTimedTurnIn,
   handleTurnInWriting,
@@ -603,6 +604,99 @@ describe('saveWritingFeedbackV1', () => {
       draftId: '2',
       pointsAwarded: 9,
     });
+  });
+});
+
+describe('setWritingResultsV1', () => {
+  const results = (data: object, caller = teacher, now = 6_000) =>
+    handleSetWritingResults(
+      db,
+      caller,
+      { sessionId: SID, studentUids: ['stu1'], ...data },
+      now
+    );
+
+  beforeEach(async () => {
+    await open();
+    await turnIn();
+  });
+
+  it('shows the newest scored copy before Return, and regrades follow it', async () => {
+    await feedback('1', { pointsAwarded: 8 });
+    await expect(
+      results({ action: 'show', visibility: 'score-only', expiresAt: null })
+    ).resolves.toEqual({ responsesUpdated: 1, skipped: 0 });
+    expect(store.get(RESP).resultsOverride).toMatchObject({
+      mode: 'shown',
+      visibility: 'score-only',
+      expiresAt: null,
+      grade: { draftId: '1', pointsAwarded: 8 },
+    });
+    // The returned score, which the gradebook reads, stays untouched.
+    expect(store.get(RESP).grade).toBeUndefined();
+    await feedback('1', { pointsAwarded: 6 });
+    expect(store.get(RESP).resultsOverride.grade.pointsAwarded).toBe(6);
+  });
+
+  it('hides and clears without touching the returned score', async () => {
+    await feedback('1', { pointsAwarded: 8 });
+    await ret(false);
+    await results({ action: 'hide' });
+    expect(store.get(RESP).resultsOverride).toEqual({
+      mode: 'hidden',
+      publishedAt: 6_000,
+    });
+    expect(store.get(RESP).grade.pointsAwarded).toBe(8);
+    await feedback('1', { pointsAwarded: 7 });
+    expect(store.get(RESP).resultsOverride.grade).toBeUndefined();
+    await results({ action: 'clear' });
+    expect(store.get(RESP).resultsOverride).toBeUndefined();
+  });
+
+  it('skips a student with nothing submitted or no response', async () => {
+    store.set(`${SESSION}/responses/stu2`, { status: 'draft', draftCount: 0 });
+    await expect(
+      results({
+        action: 'show',
+        visibility: 'score-and-responses',
+        expiresAt: null,
+        studentUids: ['stu1', 'stu2', 'stu3'],
+      })
+    ).resolves.toEqual({ responsesUpdated: 1, skipped: 2 });
+    await expect(
+      results({ action: 'clear', studentUids: ['stu3'] })
+    ).resolves.toEqual({ responsesUpdated: 0, skipped: 1 });
+  });
+
+  it('refuses bad input and anyone but the session teacher', async () => {
+    await expect(
+      results({ action: 'show', visibility: 'score-responses-and-answers' })
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(
+      results({ action: 'show', visibility: 'score-only', expiresAt: 5_000 })
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(
+      results({ action: 'show', visibility: 'score-only', expiresAt: 9_000.5 })
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(
+      results({
+        action: 'hide',
+        studentUids: Array.from({ length: 201 }, (_, i) => `s${i}`),
+      })
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(results({ action: 'erase' })).rejects.toMatchObject({
+      code: 'invalid-argument',
+    });
+    await expect(
+      results({ action: 'hide', studentUids: ['a/b'] })
+    ).rejects.toMatchObject({ code: 'invalid-argument' });
+    await expect(
+      results({ action: 'hide' }, { uid: 't2', student: false, classIds: [] })
+    ).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(results({ action: 'hide' }, student)).rejects.toMatchObject({
+      code: 'permission-denied',
+    });
+    expect(store.get(RESP).resultsOverride).toBeUndefined();
   });
 });
 
