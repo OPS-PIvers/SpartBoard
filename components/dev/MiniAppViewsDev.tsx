@@ -189,7 +189,10 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
     <MiniAppSubmissionsMonitor
       session={SESSION}
       assignmentName={SESSION.assignmentName}
-      submissions={SUBMISSIONS}
+      submissions={SUBMISSIONS.map((sub, i) => ({
+        ...sub,
+        best: ROWS[i].best,
+      }))}
       loading={false}
       error={null}
       names={NAME_MAP}

@@ -87,13 +87,8 @@ const NOT_YET_ADOPTED: Record<string, Piece[]> = {
   'video-activity': ['FreeResponseGrader', 'QuestionResults', 'ResultsHome'],
   // AB-258
   'guided-learning': ['QuestionResults', 'ResultsHome', 'Roster'],
-  // AB-259
-  'mini-app': [
-    'QuestionResults',
-    'ResultsHome',
-    'Roster',
-    'StudentResultsControl',
-  ],
+  // AB-520
+  'mini-app': ['StudentResultsControl'],
 };
 
 // Grader files that don't render FreeResponseGrader today. Only shrinks.
@@ -157,11 +152,6 @@ const KNOWN_COPIES: Record<string, string[]> = {
   // AB-258
   'components/widgets/GuidedLearning/components/results/StudentProgressLine.tsx':
     ['StudentProgressLine'],
-  // AB-259
-  'components/widgets/MiniApp/components/MiniAppResultsView.tsx': ['DrillRow'],
-  'components/widgets/MiniApp/components/SubmissionsModal.tsx': [
-    'PeriodAccessControls',
-  ],
   // AB-257
   'components/widgets/VideoActivityWidget/components/Results.tsx': [
     'SessionRow',
