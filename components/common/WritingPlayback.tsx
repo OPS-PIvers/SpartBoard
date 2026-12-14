@@ -17,7 +17,7 @@ import {
   type ParsedWritingLog,
   type WritingEdit,
 } from '@/utils/writingLog';
-import { BadgePopover } from './BadgePopover';
+import { Popover } from './Popover';
 import { Modal } from './Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -487,35 +487,33 @@ export const WritingPlaybackBadge: React.FC<WritingPlaybackBadgeProps> = ({
 
   return (
     <>
-      <BadgePopover
+      <Popover
         triggerLabel={`Show writing playback for ${studentName}`}
-        dialogLabel={`Writing playback for ${studentName}`}
-        panel={
-          <>
-            <p className="mb-2 flex items-center gap-1.5 font-bold text-slate-800">
-              <History aria-hidden className="h-4 w-4 shrink-0" />
-              Writing playback
-            </p>
-            {hidden && (
-              <p className="mb-2 text-xs font-semibold text-slate-500">
-                Hidden from teachers
-              </p>
-            )}
-            <ul className="space-y-1">
-              {answers.map((a) => (
-                <PlaybackAnswerRow
-                  key={`${a.attempt}-${a.questionId}`}
-                  answer={a}
-                  label={`${label(a)}${manyAttempts ? `, attempt ${a.attempt + 1}` : ''}`}
-                  onOpen={setOpen}
-                />
-              ))}
-            </ul>
-          </>
-        }
+        label={`Writing playback for ${studentName}`}
+        trigger={children(answers.length)}
       >
-        {children(answers.length)}
-      </BadgePopover>
+        <>
+          <p className="mb-2 flex items-center gap-1.5 font-bold text-slate-800">
+            <History aria-hidden className="h-4 w-4 shrink-0" />
+            Writing playback
+          </p>
+          {hidden && (
+            <p className="mb-2 text-xs font-semibold text-slate-500">
+              Hidden from teachers
+            </p>
+          )}
+          <ul className="space-y-1">
+            {answers.map((a) => (
+              <PlaybackAnswerRow
+                key={`${a.attempt}-${a.questionId}`}
+                answer={a}
+                label={`${label(a)}${manyAttempts ? `, attempt ${a.attempt + 1}` : ''}`}
+                onOpen={setOpen}
+              />
+            ))}
+          </ul>
+        </>
+      </Popover>
       {open && (
         <Modal
           isOpen
