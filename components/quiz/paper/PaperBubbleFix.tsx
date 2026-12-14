@@ -72,11 +72,11 @@ export const PaperBubbleFix: React.FC<{
           const blank = (bubbles[r] ?? []).length === 0;
           const keyBlank = (key[r] ?? []).length === 0;
           return (
-            <div key={r} className="flex flex-nowrap items-center gap-2">
-              <span className="min-w-8 text-sm font-semibold text-slate-700">
+            <div key={r} className="flex items-start gap-2">
+              <span className="min-w-8 text-sm font-semibold leading-7 text-slate-700">
                 {row.label}.
               </span>
-              <span className="flex shrink-0 flex-nowrap items-center gap-2">
+              <span className="flex min-w-0 flex-wrap items-center gap-2">
                 {row.letters.map((letter, c) => {
                   const on = (bubbles[r] ?? []).includes(c);
                   const right = isKey(r, c);
@@ -138,7 +138,7 @@ export const PaperBubbleFix: React.FC<{
               {saving && r === 0 && (
                 <Loader2
                   aria-label={tb('saving')}
-                  className="h-4 w-4 animate-spin text-slate-400"
+                  className="mt-1.5 h-4 w-4 shrink-0 animate-spin text-slate-400"
                 />
               )}
             </div>
