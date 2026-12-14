@@ -263,7 +263,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                               'gradebook-settings',
                               f.id
                             )}
-                            className="w-[92px] shrink-0"
+                            className="w-[100px] shrink-0"
                             onChange={(next) =>
                               setFlag(i, { mode: next }, 'Flag value type')
                             }
