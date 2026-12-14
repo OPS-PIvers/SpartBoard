@@ -18,6 +18,7 @@ import {
   deleteDoc,
   query,
   orderBy,
+  where,
   runTransaction,
   type DocumentData,
   type DocumentReference,
@@ -68,6 +69,7 @@ import {
 import { noDriveMessage } from '@/utils/viewAsDrive';
 import { useSandboxedGuidedLearning } from './useTourSandboxed';
 import { isTourSandboxActive } from '@/utils/tourSandbox';
+import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 
 const GL_COLLECTION = 'guided_learning';
 // Users whose closed tombstones were already released this page load.
@@ -117,20 +119,23 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
   id: 'gl-building-index',
   initial: { buildingSets: [], loading: true },
   start: (_param, update) => {
+    let stopped = false;
     let listUnsub: (() => void) | null = null;
+    let metaUnsub: (() => void) | null = null;
     let indexReady: boolean | null = null;
-    const listen = (ready: boolean) => {
+    const listen = (ready: boolean, orgId: string | undefined) => {
       if (ready === indexReady) return;
       indexReady = ready;
       listUnsub?.();
+      const coll = collection(
+        db,
+        ready ? BUILDING_GL_INDEX_COLLECTION : BUILDING_GL_COLLECTION
+      );
+      // Outside Orono the rules list only the caller's district; sorted here to need no composite index.
       listUnsub = onSnapshot(
-        query(
-          collection(
-            db,
-            ready ? BUILDING_GL_INDEX_COLLECTION : BUILDING_GL_COLLECTION
-          ),
-          orderBy('createdAt', 'desc')
-        ),
+        orgId
+          ? query(coll, where('orgId', '==', orgId))
+          : query(coll, orderBy('createdAt', 'desc')),
         (snap) => {
           const buildingSets = snap.docs.flatMap((d) => {
             if (BUILDING_INDEX_CONTROL_IDS.has(d.id)) return [];
@@ -138,6 +143,7 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
             const entry = buildBuildingIndexEntry(d.id, d.data());
             return entry ? [entry] : [];
           });
+          if (orgId) buildingSets.sort((a, b) => b.createdAt - a.createdAt);
           update(() => ({ buildingSets, loading: false }));
         },
         (err) => {
@@ -146,16 +152,20 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
         }
       );
     };
-    const metaUnsub = onSnapshot(
-      doc(db, BUILDING_GL_INDEX_COLLECTION, BUILDING_INDEX_META_ID),
-      (snap) => listen(snap.exists()),
-      (err) => {
-        console.error('[useGuidedLearning] Index marker error:', err);
-        listen(false);
-      }
-    );
+    void sessionDistrictStamp().then(({ orgId }) => {
+      if (stopped) return;
+      metaUnsub = onSnapshot(
+        doc(db, BUILDING_GL_INDEX_COLLECTION, BUILDING_INDEX_META_ID),
+        (snap) => listen(snap.exists(), orgId),
+        (err) => {
+          console.error('[useGuidedLearning] Index marker error:', err);
+          listen(false, orgId);
+        }
+      );
+    });
     return () => {
-      metaUnsub();
+      stopped = true;
+      metaUnsub?.();
       listUnsub?.();
     };
   },
@@ -508,8 +518,10 @@ export const useGuidedLearning = (
       const source = await loadBuildingSet(setId);
       if (!source) throw new Error('Set not found');
       const now = Date.now();
+      const { orgId: _sourceOrg, ...rest } = source as DistrictSet;
       const fresh: GuidedLearningSet = normalizeGuidedLearningSet({
-        ...source,
+        ...rest,
+        ...(await sessionDistrictStamp()),
         id: crypto.randomUUID(),
         title: suggestDuplicateTitle(source.title),
         isBuilding: true,
@@ -594,12 +606,27 @@ export const useGuidedLearning = (
   });
 };
 
+type DistrictSet = GuidedLearningSet & { orgId?: unknown };
+
+// A stored set keeps its district; a new one takes the caller's (none for Orono).
+const withDistrict = (
+  set: GuidedLearningSet,
+  stored: DocumentData | undefined,
+  stamp: { orgId?: string }
+): GuidedLearningSet => {
+  const { orgId: _incoming, ...rest } = set as DistrictSet;
+  if (!stored) return { ...rest, ...stamp };
+  const kept: unknown = stored.orgId;
+  return kept === undefined ? rest : ({ ...rest, orgId: kept } as DistrictSet);
+};
+
 // Transactional revision check for a building set, resolving to the replaced doc.
 const writeBuildingSet = async (
   ref: DocumentReference,
   set: GuidedLearningSet,
   guard: GuidedLearningSaveGuard | undefined
 ): Promise<GuidedLearningSet | undefined> => {
+  const stamp = await sessionDistrictStamp();
   if (!guard) {
     // Best-effort read so unguarded saves (Help Center picker) still prune deleted steps from the anchor queue.
     let stored: GuidedLearningSet | undefined;
@@ -608,7 +635,7 @@ const writeBuildingSet = async (
     } catch {
       stored = undefined;
     }
-    await setDoc(ref, set);
+    await setDoc(ref, withDistrict(set, stored, stamp));
     return stored;
   }
   let previous: GuidedLearningSet | undefined;
@@ -621,7 +648,7 @@ const writeBuildingSet = async (
         Promise.resolve({ set: latest, updatedAt: latest.updatedAt })
       );
     }
-    tx.set(ref, set);
+    tx.set(ref, withDistrict(set, stored, stamp));
   });
   return previous;
 };

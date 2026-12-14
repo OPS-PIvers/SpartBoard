@@ -9,20 +9,24 @@ type Emit = (docs: { id: string; data: unknown }[]) => void;
 
 const fs = vi.hoisted(() => {
   const emit: Record<string, Emit> = {};
+  const stamp: { orgId?: string } = {};
   return {
     listened: [] as string[],
     emit,
     emitMeta: null as null | ((exists: boolean) => void),
     getDoc: vi.fn(),
-    setDoc: vi.fn(() => Promise.resolve()),
+    setDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
+    stamp,
   };
 });
 
 vi.mock('firebase/firestore', () => ({
   collection: (_db: unknown, ...segments: string[]) => segments.join('/'),
   doc: (_db: unknown, ...segments: string[]) => segments.join('/'),
-  query: (path: string) => path,
+  query: (path: string, constraint: string | null) =>
+    constraint ? `${path}?${constraint}` : path,
   orderBy: () => null,
+  where: (field: string, _op: string, value: string) => `${field}=${value}`,
   onSnapshot: (path: string, next: (snap: unknown) => void) => {
     fs.listened.push(path);
     if (path === 'building_guided_learning_index/_meta') {
@@ -43,6 +47,9 @@ vi.mock('firebase/firestore', () => ({
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ googleAccessToken: null, isAdmin: true }),
+}));
+vi.mock('@/utils/sessionDistrict', () => ({
+  sessionDistrictStamp: () => Promise.resolve(fs.stamp),
 }));
 vi.mock('./useGoogleDrive', () => ({
   useGoogleDrive: () => ({ isConnected: false }),
@@ -84,11 +91,15 @@ beforeEach(() => {
   fs.emitMeta = null;
   fs.getDoc.mockReset();
   fs.setDoc.mockClear();
+  fs.stamp = {};
 });
+
+const metaListened = () => waitFor(() => expect(fs.emitMeta).not.toBeNull());
 
 describe('useGuidedLearning building-set index', () => {
   it('lists building sets from the index once backfilled, skipping control docs', async () => {
     const { result } = renderHook(() => useGuidedLearning(undefined));
+    await metaListened();
     expect(fs.listened).toEqual(['building_guided_learning_index/_meta']);
 
     act(() => fs.emitMeta?.(true));
@@ -109,6 +120,7 @@ describe('useGuidedLearning building-set index', () => {
 
   it('falls back to the full sets before the index is backfilled, then switches', async () => {
     const { result } = renderHook(() => useGuidedLearning(undefined));
+    await metaListened();
     act(() => fs.emitMeta?.(false));
     expect(fs.listened).toContain('building_guided_learning');
     expect(fs.listened).not.toContain('building_guided_learning_index');
@@ -169,5 +181,85 @@ describe('useGuidedLearning building-set index', () => {
       `building_guided_learning/${copy?.id}`,
       copy
     );
+  });
+
+  it("lists only the caller's district outside Orono, newest first", async () => {
+    fs.stamp = { orgId: 'wayzata' };
+    const { result } = renderHook(() => useGuidedLearning(undefined));
+    await metaListened();
+    act(() => fs.emitMeta?.(true));
+    const path = 'building_guided_learning_index?orgId=wayzata';
+    expect(fs.listened).toContain(path);
+    const older = { ...entry, id: 'b-0', createdAt: 0 };
+    const newer = { ...entry, id: 'b-2', createdAt: 5 };
+    act(() =>
+      fs.emit[path]([
+        { id: 'b-0', data: older },
+        { id: 'b-2', data: newer },
+      ])
+    );
+    await waitFor(() => expect(result.current.buildingLoading).toBe(false));
+    expect(result.current.buildingSets.map((e) => e.id)).toEqual([
+      'b-2',
+      'b-0',
+    ]);
+  });
+
+  it('falls back to the filtered full sets when the index marker is unreadable', async () => {
+    fs.stamp = { orgId: 'wayzata' };
+    renderHook(() => useGuidedLearning(undefined));
+    await metaListened();
+    act(() => fs.emitMeta?.(false));
+    expect(fs.listened).toContain('building_guided_learning?orgId=wayzata');
+    expect(fs.listened).not.toContain('building_guided_learning');
+  });
+
+  it("stamps a new set with the caller's district", async () => {
+    fs.stamp = { orgId: 'wayzata' };
+    fs.getDoc.mockResolvedValue({ data: () => undefined });
+    const { result } = renderHook(() => useGuidedLearning(undefined));
+    await act(() => result.current.saveBuildingSet(fullSet()));
+    expect(fs.setDoc.mock.calls[0]?.[1]).toMatchObject({ orgId: 'wayzata' });
+  });
+
+  it('keeps the stored district on save, and leaves Orono sets unstamped', async () => {
+    fs.stamp = { orgId: 'wayzata' };
+    fs.getDoc.mockResolvedValue({ data: () => ({ orgId: 'minnetonka' }) });
+    const { result } = renderHook(() => useGuidedLearning(undefined));
+    await act(() => result.current.saveBuildingSet(fullSet()));
+    expect(fs.setDoc.mock.calls[0]?.[1]).toMatchObject({
+      orgId: 'minnetonka',
+    });
+
+    fs.stamp = {};
+    fs.getDoc.mockResolvedValue({ data: () => fullSet() });
+    await act(() =>
+      result.current.saveBuildingSet({
+        ...fullSet(),
+        orgId: 'wayzata',
+      } as GuidedLearningSet)
+    );
+    expect(fs.setDoc.mock.calls[1]?.[1]).not.toHaveProperty('orgId');
+  });
+
+  it("stamps a duplicate with the caller's district, not the source's", async () => {
+    fs.stamp = { orgId: 'wayzata' };
+    fs.getDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ ...fullSet(), orgId: 'minnetonka' }),
+    });
+    const { result } = renderHook(() => useGuidedLearning('admin-1'));
+    await act(() => result.current.duplicateBuildingSet('b-1'));
+    expect(fs.setDoc.mock.calls[0]?.[1]).toMatchObject({ orgId: 'wayzata' });
+  });
+
+  it('writes no district on an Orono duplicate', async () => {
+    fs.getDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => fullSet(),
+    });
+    const { result } = renderHook(() => useGuidedLearning('admin-1'));
+    await act(() => result.current.duplicateBuildingSet('b-1'));
+    expect(fs.setDoc.mock.calls[0]?.[1]).not.toHaveProperty('orgId');
   });
 });

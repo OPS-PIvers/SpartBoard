@@ -73,5 +73,7 @@ export function buildBuildingIndexEntry(
     isHelpCenter: d.helpCenter === true,
     folderId: typeof d.folderId === 'string' ? d.folderId : null,
     order: typeof d.order === 'number' ? d.order : null,
+    // The set's district, so the rules list it outside Orono; Orono's unstamped sets stay unstamped.
+    ...(typeof d.orgId === 'string' && d.orgId ? { orgId: d.orgId } : {}),
   };
 }
