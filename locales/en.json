@@ -5775,9 +5775,6 @@
     "showMeLive": "Show me live",
     "openGuides": "Open guides",
     "liveHint": "Want to try it on your own board? The tour points at each button as you go.",
-    "offer": "Take a 1-minute tour of {{widget}}?",
-    "offerStart": "Start",
-    "offerNoThanks": "No thanks",
     "showMe": "Show me",
     "autoPlaying": "Playing each step for you",
     "yourTurn": "Your turn: click the highlighted spot",
@@ -6220,9 +6217,6 @@
     "recordFromHere": "Record from here"
   },
   "widgetWhatsNew": {
-    "label": "What's new",
-    "dismiss": "Dismiss",
-    "gotIt": "Got it",
     "listTitle": "Widget updates",
     "more": "{{count}} more",
     "showLess": "Show less"

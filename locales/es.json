@@ -4497,9 +4497,6 @@
     "showMeLive": "Muéstramelo en vivo",
     "openGuides": "Abrir guías",
     "liveHint": "¿Quieres probarlo en tu propio tablero? El recorrido te señala cada botón paso a paso.",
-    "offer": "¿Un recorrido de 1 minuto por {{widget}}?",
-    "offerStart": "Empezar",
-    "offerNoThanks": "No, gracias",
     "showMe": "Muéstramelo",
     "autoPlaying": "Reproduciendo cada paso por usted",
     "yourTurn": "Su turno: haga clic en el punto resaltado",
@@ -4942,9 +4939,6 @@
     "recordFromHere": "Grabar desde aquí"
   },
   "widgetWhatsNew": {
-    "label": "Novedades",
-    "dismiss": "Descartar",
-    "gotIt": "Entendido",
     "listTitle": "Novedades de widgets",
     "more": "{{count}} más",
     "showLess": "Mostrar menos"
