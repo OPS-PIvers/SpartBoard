@@ -67,16 +67,26 @@ const CELLS_QUIZ: QuizData = {
       id: 'c6',
       type: 'free-response',
       text: 'Explain why a muscle cell needs more mitochondria than a skin cell.',
+      stimulusIds: ['cells-reading'],
       timeLimit: 0,
       correctAnswer: '',
       incorrectAnswers: [],
       points: 4,
     },
   ],
+  stimuli: [
+    {
+      id: 'cells-reading',
+      type: 'text',
+      url: '',
+      label: 'Reading',
+      text: 'Mitochondria release energy from food. Cells that work hard, like muscle cells, need a lot of energy. A muscle cell can hold thousands of mitochondria. A skin cell does less work and holds far fewer.',
+    },
+  ],
 };
 
 export const QuizPreviewScene: React.FC = () => (
-  <QuizPreview quiz={CELLS_QUIZ} onBack={noop} />
+  <QuizPreview quiz={CELLS_QUIZ} onBack={noop} passageToolsOn />
 );
 
 export const QuizSharedScene: React.FC = () => (

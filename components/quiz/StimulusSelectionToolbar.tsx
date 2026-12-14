@@ -292,7 +292,7 @@ export const StimulusSelectionToolbar: React.FC<{
   const shell = {
     label: t('quizHighlights.tools', 'Stimulus tools'),
     anchors,
-    className: 'fixed z-1000 -translate-x-1/2',
+    className: 'fixed z-popover -translate-x-1/2',
     style: position,
     rootProps: {
       ...holdSelection,
@@ -359,7 +359,7 @@ export const StimulusSelectionToolbar: React.FC<{
         role="toolbar"
         aria-label={shell.label}
         style={position}
-        className="fixed z-1000 -translate-x-1/2 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/10"
+        className="fixed z-popover -translate-x-1/2 rounded-2xl bg-white p-2 shadow-lg ring-1 ring-black/10"
       >
         {quoteButton}
       </div>,

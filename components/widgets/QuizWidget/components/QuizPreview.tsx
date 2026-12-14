@@ -45,6 +45,12 @@ import {
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { StimulusSelectionToolbar } from '@/components/quiz/StimulusSelectionToolbar';
+import {
+  hasSelectableStimulus,
+  useQuizPassageTools,
+} from '@/components/quiz/useQuizPassageTools';
+import { STUDENT_VIEW_SESSION_ID } from '@/utils/quizStudentViewSession';
 
 /** Unbiased Fisher-Yates in-place shuffle (returns new array) */
 function fisherYatesShuffle<T>(arr: T[]): T[] {
@@ -60,14 +66,29 @@ interface QuizPreviewProps {
   quiz: QuizData;
   /** Absent inside a substitute share, where the preview is the whole widget. */
   onBack?: () => void;
+  /** Student highlights, notes and guide bar on stimuli, as assigned quizzes get them. */
+  passageToolsOn?: boolean;
 }
 
-export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
+export const QuizPreview: React.FC<QuizPreviewProps> = ({
+  quiz,
+  onBack,
+  passageToolsOn = false,
+}) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [prevIndex, setPrevIndex] = useState(currentIndex);
+  // Same tools the Student view session gets; highlights stay in memory for this preview.
+  const passageTools = useQuizPassageTools(
+    {
+      id: STUDENT_VIEW_SESSION_ID,
+      allowStimulusHighlights: passageToolsOn,
+      allowLineReader: passageToolsOn,
+    },
+    null
+  );
 
   const rawQuestion = quiz.questions[currentIndex];
   // Random-number questions preview with one sample student's numbers.
@@ -154,8 +175,13 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
     );
   }
 
+  const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
+
   return (
     <div className="flex flex-col h-full font-sans bg-brand-blue-lighter/10">
+      {passageTools.annotations && hasSelectableStimulus(stimuli) && (
+        <StimulusSelectionToolbar annotations={passageTools.annotations} />
+      )}
       {/* Header */}
       <div
         className="flex items-center gap-3 border-b border-brand-blue-primary/10"
@@ -291,15 +317,16 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
             )}
           </div>
 
-          {(question.stimulusIds?.length ?? 0) > 0 && (
+          {stimuli.length > 0 && (
             <div className="space-y-3">
-              {resolveStimuli(question.stimulusIds, quiz.stimuli).map((s) => (
+              {stimuli.map((s) => (
                 <StimulusRenderer
                   key={s.id}
                   stimulus={s}
                   light
                   enforcePlayLimit={false}
                   cqScaled
+                  {...passageTools.stimulusProps}
                 />
               ))}
             </div>
