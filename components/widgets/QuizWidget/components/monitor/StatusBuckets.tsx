@@ -2,13 +2,9 @@ import React from 'react';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { MonitorData } from './useMonitorData';
 
-export type BucketKey = 'notStarted' | 'inProgress' | 'done';
+import { BUCKETS, type BucketKey } from './bucketLabels';
 
-const BUCKETS: { key: BucketKey; label: string }[] = [
-  { key: 'notStarted', label: 'Not started' },
-  { key: 'inProgress', label: 'In progress' },
-  { key: 'done', label: 'Done' },
-];
+export type { BucketKey };
 
 interface StatusBucketsProps {
   counts: MonitorData['counts'];

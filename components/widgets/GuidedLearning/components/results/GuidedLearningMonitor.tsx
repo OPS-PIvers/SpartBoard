@@ -2,6 +2,7 @@ import React, { useState, type ReactNode } from 'react';
 import { BarChart3, Loader2 } from 'lucide-react';
 import { ResultsSheetButton } from '@/components/widgets/QuizWidget/components/results/ResultsSheetButton';
 import type { ResultsSheetExport } from '@/hooks/useResultsSheetExport';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { GuidedLearningPublicStep } from '@/types';
@@ -181,6 +182,7 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                   ))}
                 </div>
               )}
+              {!openBucket && <StudentNamesList rows={rows} />}
             </div>
           ) : (
             <div className="flex flex-col" style={{ gap: 'min(12px, 3cqmin)' }}>

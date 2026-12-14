@@ -100,6 +100,7 @@ import { GameBoard } from '@/components/widgets/QuizWidget/components/game/GameB
 import { useServerNow } from '@/hooks/useServerNow';
 import { readGameClock, summarizeGameBoard } from '@/utils/quizGame';
 import { StatusBuckets, BucketKey } from './StatusBuckets';
+import { StudentNamesList } from './StudentNamesList';
 import { OpenPartControl } from './OpenPartControl';
 import { openQuizPart } from './openPart';
 import { RosterList } from './RosterList';
@@ -1829,6 +1830,27 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                     : undefined
                 }
                 printCopyKeys={printCopyKeys}
+              />
+            )}
+            {!openBucket && !(isGame && boardView) && (
+              <StudentNamesList
+                rows={[
+                  ...(['notStarted', 'inProgress', 'done'] as const).flatMap(
+                    (bucket) =>
+                      data.byBucket[bucket].map((s) => ({
+                        key: s.key,
+                        name: s.name,
+                        sortName: s.sortName,
+                        bucket,
+                      }))
+                  ),
+                  ...data.notJoined.map((s) => ({
+                    key: s.key,
+                    name: s.name,
+                    bucket: 'notStarted' as const,
+                    absent: s.absent,
+                  })),
+                ]}
               />
             )}
           </div>
