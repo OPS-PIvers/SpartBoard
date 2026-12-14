@@ -25,7 +25,7 @@ import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from './LayoutEditorModal';
-import { EYEBROW, INPUT, META, TextLink } from './ui';
+import { INPUT, META, TextLink } from './ui';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 type TeamType = 'plc' | 'department' | 'building' | 'mentoring';
@@ -190,7 +190,9 @@ const PanelSection: React.FC<{
 }> = ({ title, extra, children }) => (
   <section className="pt-6">
     <div className="mb-1 flex items-center gap-3">
-      <h3 className={EYEBROW}>{title}</h3>
+      <SectionLabel as="h3" size="xs" space="none">
+        {title}
+      </SectionLabel>
       <span className="flex-1" />
       {extra}
     </div>

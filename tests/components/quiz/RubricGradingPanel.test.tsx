@@ -114,6 +114,9 @@ describe('RubricGradingPanel', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(
       size.h
     );
+    vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(
+      size.h
+    );
     const gear = screen.getByRole('button', { name: 'Rubric settings' });
     gear.getBoundingClientRect = () => rect as DOMRect;
     fireEvent.click(gear);
@@ -155,7 +158,8 @@ describe('RubricGradingPanel', () => {
       right: 38,
     });
     expect(menu.style.left).toBe('8px');
-    expect(menu.style.top).toBe(`${window.innerHeight - 40 - 4 - 146}px`);
+    expect(menu.style.top).toBe('');
+    expect(menu.style.bottom).toBe('44px');
     vi.restoreAllMocks();
   });
 

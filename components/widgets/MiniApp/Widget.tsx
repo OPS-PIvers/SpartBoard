@@ -643,6 +643,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               !showSaveAsWidget &&
               !showSaveForm &&
               typeof document !== 'undefined' &&
+              // allow-popover: widget action bar, not an anchored panel
               createPortal(
                 (() => {
                   // Smart flip: render above the widget when there isn't room

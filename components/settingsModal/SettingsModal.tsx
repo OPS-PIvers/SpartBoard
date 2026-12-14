@@ -43,6 +43,7 @@ import { usePreviewOptIns } from '@/hooks/usePreviewOptIns';
 import { Modal } from '@/components/common/Modal';
 import { EditorTabs } from '@/components/common/EditorTabs';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export type SettingsSectionId =
   | 'profile'
@@ -197,14 +198,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="h-14 md:h-16 px-4 flex items-center justify-between border-b border-slate-200 shrink-0 bg-white">
           <div className="flex items-center gap-2 overflow-hidden min-w-0">
             {!showMobileMenu && (
-              <button
+              <IconButton
+                icon={<ChevronLeft className="w-6 h-6" />}
+                label={t('sidebar.header.back', { defaultValue: 'Back' })}
+                variant="muted"
+                shape="square"
+                className="md:hidden shrink-0 -ml-2"
                 {...tourAttr('profile.mobile-back')}
                 onClick={() => setShowMobileMenu(true)}
-                className="md:hidden p-2 hover:bg-slate-100 rounded-lg transition-colors shrink-0 -ml-2 text-slate-600"
-                aria-label={t('sidebar.header.back', { defaultValue: 'Back' })}
-              >
-                <ChevronLeft className="w-6 h-6" />
-              </button>
+              />
             )}
             <Settings className="w-4 h-4 text-slate-400 shrink-0 hidden md:block" />
             <h2
@@ -220,16 +222,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </h2>
           </div>
 
-          <button
-            {...tourAttr('profile.close')}
-            onClick={onClose}
-            className="p-2 md:p-1.5 hover:bg-slate-100 rounded-lg transition-colors shrink-0 -mr-2 md:mr-0 text-slate-500"
-            aria-label={t('sidebar.header.closeMenu', {
+          <IconButton
+            icon={<X className="w-6 h-6 md:w-5 md:h-5" />}
+            label={t('sidebar.header.closeMenu', {
               defaultValue: 'Close settings',
             })}
-          >
-            <X className="w-6 h-6 md:w-5 md:h-5" />
-          </button>
+            variant="muted"
+            shape="square"
+            className="md:p-1.5 shrink-0 -mr-2 md:mr-0"
+            {...tourAttr('profile.close')}
+            onClick={onClose}
+          />
         </div>
 
         {/* Body — light rail (md+) + content panel */}

@@ -7,6 +7,7 @@ import { reviewCounts, type ReviewRow } from '@/utils/quizReviewStep';
 import { clearAllReviewStates } from '@/utils/quizReviewMarksStore';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 const focusCls =
@@ -125,15 +126,15 @@ export const QuizReviewScreen: React.FC<{
     <div className="flex flex-col min-h-full">
       <div className="mx-auto w-full max-w-2xl px-4 sm:px-6 py-6 flex flex-col gap-5 flex-1">
         <div className="flex items-center gap-2">
-          <button
+          <IconButton
+            icon={<ArrowLeft className="w-5 h-5" />}
+            label={t('quizReview.backToLast', 'Back to the last question')}
+            variant="muted"
+            shape="square"
+            className="-ml-2"
             {...tourAttr('student.quiz.review-back')}
-            type="button"
             onClick={onBack}
-            aria-label={t('quizReview.backToLast', 'Back to the last question')}
-            className={`p-2 -ml-2 rounded-lg text-slate-500 hover:text-slate-800 hover:bg-slate-100 ${focusCls}`}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
+          />
           <SectionLabel
             as="p"
             size="xs"

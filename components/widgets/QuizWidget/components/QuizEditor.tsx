@@ -133,6 +133,7 @@ import type { QuizGenType } from '@/utils/ai';
 import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PaneProps {
   state: QuizEditorController;
@@ -733,40 +734,40 @@ const QuestionRow = React.memo(function QuestionRow({
           </span>
         )}
       </span>
-      <button
-        type="button"
+      <IconButton
+        icon={<Copy className="w-3.5 h-3.5" />}
+        label="Duplicate question"
+        variant="brand-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDuplicate(question.id);
         }}
-        aria-label="Duplicate question"
-        title="Duplicate question"
         {...tourFieldAttr(
           'quiz-editor.question-duplicate',
           'quiz',
           String(index + 1)
         )}
-        className="text-slate-300 hover:text-brand-blue-primary hover:bg-slate-100 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-      >
-        <Copy className="w-3.5 h-3.5" />
-      </button>
-      <button
-        type="button"
+      />
+      <IconButton
+        icon={<Trash2 className="w-3.5 h-3.5" />}
+        label="Delete question"
+        variant="danger-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100"
         onClick={(e) => {
           e.stopPropagation();
           onDelete(question.id);
         }}
-        aria-label="Delete question"
-        title="Delete question"
         {...tourFieldAttr(
           'quiz-editor.question-delete',
           'quiz',
           String(index + 1)
         )}
-        className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 }, questionRowPropsEqual);

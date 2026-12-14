@@ -2,6 +2,7 @@ import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { Button, type ButtonVariant } from '@/components/common/Button';
 import { Check } from 'lucide-react';
+import { Toggle as SharedToggle } from '@/components/common/Toggle';
 import type {
   ActiveFlag,
   GradebookFlagDef,
@@ -84,7 +85,7 @@ export const LinkBtn: React.FC<
   />
 );
 
-/** Switch-style checkbox used for Share with student and Counts toward overall. */
+/** Switch with its label, for Share with student and Counts toward overall. */
 export const Toggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -94,21 +95,17 @@ export const Toggle: React.FC<{
   anchor?: TourAnchorAttrs;
 }> = ({ checked, onChange, children, disabled, small, anchor }) => (
   <label
-    className={`relative inline-flex cursor-pointer select-none items-center gap-2 text-slate-600 ${
+    className={`inline-flex cursor-pointer select-none items-center gap-2 text-slate-600 ${
       small ? 'text-xs' : 'text-[13px]'
     }`}
   >
-    <input
-      {...anchor}
-      type="checkbox"
-      className="peer absolute h-px w-px opacity-0"
+    <SharedToggle
       checked={checked}
+      onChange={onChange}
       disabled={disabled}
-      onChange={(e) => onChange(e.target.checked)}
-    />
-    <span
-      aria-hidden
-      className="relative h-[18px] w-8 flex-none rounded-full bg-slate-300 transition-colors after:absolute after:left-0.5 after:top-0.5 after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:shadow-sm after:transition-transform peer-checked:bg-brand-blue-primary peer-checked:after:translate-x-3.5 peer-focus-visible:ring-[3px] peer-focus-visible:ring-brand-blue-primary/30"
+      size="xs"
+      showLabels={false}
+      anchor={anchor}
     />
     {children}
   </label>

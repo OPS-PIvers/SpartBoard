@@ -113,6 +113,7 @@ import type {
 } from './shell/types';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface TourEditorPanelProps {
   session: TourEditorSession;
@@ -507,16 +508,16 @@ export const TourEditorPanel: React.FC<TourEditorPanelProps> = ({
     },
     rowAction: onCopyForClaude
       ? (stepId) => (
-          <button
-            type="button"
+          <IconButton
+            icon={<ClipboardCopy className="h-4 w-4" aria-hidden="true" />}
+            label={t('glStudio.copyForClaude')}
+            variant="muted"
+            size="xs"
+            shape="rounded"
+            className="mt-1.5"
             onClick={() => onCopyForClaude(stepId)}
-            aria-label={t('glStudio.copyForClaude')}
-            title={t('glStudio.copyForClaude')}
             data-testid="tour-editor-step-copy-for-claude"
-            className={`mt-1.5 rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 ${focusRing}`}
-          >
-            <ClipboardCopy className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )
       : undefined,
     onAddStep: addStep,

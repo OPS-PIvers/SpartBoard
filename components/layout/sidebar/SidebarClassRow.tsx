@@ -9,6 +9,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 interface SidebarClassRowProps {
   roster: ClassRoster;
   classLinkEnabled: boolean;
@@ -123,16 +124,16 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
           </TextLinkButton>
         )}
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<Pencil className="w-4 h-4" />}
+        label={t('sidebar.classes.edit', { defaultValue: 'Edit Class' })}
+        variant="brand-hover"
+        size="sm"
+        shape="square"
+        className="shrink-0"
         onClick={onEdit}
         {...tourFieldAttr('classes.edit-roster', 'classes', rowKey)}
-        className="shrink-0 p-1.5 text-slate-400 hover:text-brand-blue-primary hover:bg-brand-blue-lighter rounded-lg transition-colors"
-        title={t('sidebar.classes.edit', { defaultValue: 'Edit Class' })}
-        aria-label={t('sidebar.classes.edit', { defaultValue: 'Edit Class' })}
-      >
-        <Pencil className="w-4 h-4" />
-      </button>
+      />
       <div className="shrink-0">
         <OverflowMenu
           items={items}

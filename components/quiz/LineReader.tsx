@@ -128,6 +128,7 @@ export const LineReader: React.FC<{
   const handle =
     'pointer-events-auto absolute! shadow-md ring-2 ring-white touch-none [-webkit-tap-highlight-color:transparent]';
 
+  // allow-popover: reading guide overlay, not an anchored panel
   return createPortal(
     <div
       data-testid="line-reader"

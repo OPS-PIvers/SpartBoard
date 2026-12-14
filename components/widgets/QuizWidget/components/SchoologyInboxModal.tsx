@@ -527,20 +527,20 @@ export const SchoologyInboxModal: React.FC<SchoologyInboxModalProps> = ({
                         )}
                       </button>
                     )}
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" />}
+                      label={`Discard ${item.quiz.title}`}
+                      variant="danger-hover"
+                      size="xs"
+                      shape="square"
                       {...tourFieldAttr(
                         'quiz-import.schoology-row-discard',
                         'quiz',
                         id
                       )}
                       onClick={() => void discard(row)}
-                      aria-label={`Discard ${item.quiz.title}`}
                       title="Discard"
-                      className="rounded-lg p-1 text-slate-400 hover:bg-brand-red-lighter/40 hover:text-brand-red-dark"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    />
                   </div>
                 </div>
               </li>

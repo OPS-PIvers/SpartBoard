@@ -44,6 +44,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { IconButton } from '@/components/common/IconButton';
 
 const MODAL_LABEL_ID = 'assign-student-picker-title';
 
@@ -281,15 +282,14 @@ export const AssignStudentPicker: React.FC<AssignStudentPickerProps> = ({
           {t('assignStudentPicker.title', { defaultValue: 'Choose students' })}
         </h3>
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="w-4 h-4" />}
+        label={t('common.close', { defaultValue: 'Close' })}
+        variant="on-dark"
+        size="xs"
         onClick={onClose}
         {...tourAttr('assign-students-legacy.close')}
-        className="text-white/80 hover:text-white p-1 rounded-full transition-colors"
-        aria-label={t('common.close', { defaultValue: 'Close' })}
-      >
-        <X className="w-4 h-4" />
-      </button>
+      />
     </div>
   );
 

@@ -795,6 +795,7 @@ export const AnnotationOverlay: React.FC = () => {
 
   // True when the canvas owns the pointer: any tool except Select.
   const drawing = interactive && !cursorMode;
+  // allow-popover: board ink layer, not an anchored panel
   const canvasPortal = createPortal(
     <canvas
       ref={canvasRef}
@@ -821,6 +822,7 @@ export const AnnotationOverlay: React.FC = () => {
     canvasTarget
   );
 
+  // allow-popover: annotation toolbar layer, not an anchored panel
   const chromePortal = createPortal(
     <div
       className="fixed inset-0 pointer-events-none overflow-hidden"

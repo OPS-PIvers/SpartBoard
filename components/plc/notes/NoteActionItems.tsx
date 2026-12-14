@@ -36,6 +36,7 @@ import { openFieldPicker } from '@/utils/datePicker';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface NoteActionItemsProps {
   items: PlcActionItem[];
@@ -385,17 +386,18 @@ export const NoteActionItems: React.FC<NoteActionItemsProps> = ({
     const removeControl = (
       <>
         {canEdit && (
-          <button
-            {...tourFieldAttr('plc-notes.action-remove', 'plc', item.id)}
-            type="button"
-            onClick={() => removeItem(item.id)}
-            aria-label={t('plcDashboard.notes.actionItems.remove', {
+          <IconButton
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            label={t('plcDashboard.notes.actionItems.remove', {
               defaultValue: 'Remove action item',
             })}
-            className="shrink-0 p-1 text-slate-300 hover:text-red-500 rounded-sm transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+            variant="danger-hover"
+            size="xs"
+            shape="tight"
+            className="shrink-0"
+            {...tourFieldAttr('plc-notes.action-remove', 'plc', item.id)}
+            onClick={() => removeItem(item.id)}
+          />
         )}
       </>
     );

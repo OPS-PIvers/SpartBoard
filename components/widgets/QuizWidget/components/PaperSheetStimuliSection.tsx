@@ -503,21 +503,21 @@ export const PaperSheetStimuliSection: React.FC<
                           String(index + 1)
                         )}
                       />
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<Trash2 className="h-3.5 w-3.5" />}
+                        label={`Remove ${stimulus.label}`}
+                        variant="danger-hover"
+                        size="xs"
+                        shape="tight"
                         onClick={() =>
                           onChange(stimuli.filter((s) => s.id !== stimulus.id))
                         }
-                        aria-label={`Remove ${stimulus.label}`}
                         {...tourFieldAttr(
                           'quiz-print.sheet-stimulus-remove',
                           'quiz',
                           String(index + 1)
                         )}
-                        className="rounded-sm p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-600"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      />
                     </div>
                     {failedIds.has(stimulus.id) && (
                       <p className="mt-1 text-xs font-semibold text-rose-700">

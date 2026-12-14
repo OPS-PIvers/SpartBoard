@@ -16,6 +16,7 @@ import { Z_INDEX } from '@/config/zIndex';
 import { ToolMetadata, WidgetData, GlobalStyle, DockPosition } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const noop = () => undefined;
 
@@ -212,18 +213,19 @@ export const ToolDockItem = React.memo(
                       </span>
                       <RefreshCcw className="w-3 h-3 text-brand-blue-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0" />
                     </button>
-                    <button
+                    <IconButton
+                      icon={<Trash2 className="w-3 h-3" />}
+                      label="Close Widget"
+                      variant="danger-hover"
+                      size="xs"
+                      shape="rounded"
+                      className="opacity-0 group-hover:opacity-100"
                       {...tourTypeAttr('dock.minimized-close', tool.type)}
                       onClick={() => {
                         onDelete(widget.id);
                         if (minimizedWidgets.length <= 1) setShowPopover(false);
                       }}
-                      className="relative p-1 text-slate-500 hover:text-red-600 hover:bg-red-50/50 rounded-md transition-[color,background-color,opacity] opacity-0 group-hover:opacity-100 touch-target-expand"
-                      aria-label="Close Widget"
-                      title="Close Widget"
-                    >
-                      <Trash2 className="w-3 h-3" />
-                    </button>
+                    />
                   </div>
                 ))}
               </div>

@@ -6,6 +6,7 @@ import { GripVertical, Heading, Trash2 } from 'lucide-react';
 import type { QuizSection } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SectionRowProps {
   section: QuizSection;
@@ -136,16 +137,16 @@ export const SectionRow: React.FC<SectionRowProps> = ({
           </label>
         )}
       </div>
-      <button
-        type="button"
+      <IconButton
+        icon={<Trash2 className="w-3.5 h-3.5" />}
+        label="Remove section"
+        variant="danger-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100 focus:opacity-100"
         onClick={() => onRemove(section.id)}
-        aria-label="Remove section"
-        title="Remove section"
         {...tourTypeAttr('quiz-editor.section-remove', 'quiz')}
-        className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 };

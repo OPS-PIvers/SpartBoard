@@ -249,7 +249,13 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
               >
                 {preset.label}
               </span>
-              <button
+              <IconButton
+                icon={<Pencil className="w-3 h-3" />}
+                label="Rename"
+                variant="brand-hover"
+                size="xs"
+                shape="tight"
+                className="shrink-0"
                 {...tourFieldAttr(
                   'admin.backgrounds.rename-edit',
                   'admin',
@@ -259,10 +265,7 @@ export const ListPresetRow: React.FC<PresetCardProps> = ({
                   setEditingId(preset.id);
                   setEditName(preset.label);
                 }}
-                className="p-1 text-slate-400 hover:text-brand-blue-primary rounded-sm shrink-0"
-              >
-                <Pencil className="w-3 h-3" />
-              </button>
+              />
             </div>
           )}
         </div>

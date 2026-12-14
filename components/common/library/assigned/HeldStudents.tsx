@@ -17,8 +17,7 @@ import {
   useHeldStudentNames,
   type HeldRun,
 } from './heldStudentsData';
-import { BadgePopover } from '@/components/common/BadgePopover';
-import { Z_INDEX } from '@/config/zIndex';
+import { Popover } from '@/components/common/Popover';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 /** Where an edit or removal of a held student's time is written. */
@@ -168,14 +167,19 @@ export const HeldPopover: React.FC<{
   return (
     <>
       {editor?.dialog}
-      <BadgePopover
+      <Popover
         triggerLabel={label}
-        dialogLabel="Scheduled for later"
+        label="Scheduled for later"
         triggerClassName="touch-target-expand relative min-w-0 text-left"
-        triggerAttrs={anchor}
-        panelZIndex={Z_INDEX.popover}
-        panelWidth={360}
-        panel={(close) => (
+        triggerAnchor={anchor}
+        width={360}
+        trigger={
+          <span className="min-w-0 font-semibold text-brand-blue-primary underline decoration-current/40 underline-offset-2 hover:decoration-current">
+            {label}
+          </span>
+        }
+      >
+        {(close) => (
           <div>
             <SectionLabel as="p" size="xs" tracking="wide">
               Scheduled for later
@@ -201,11 +205,7 @@ export const HeldPopover: React.FC<{
             />
           </div>
         )}
-      >
-        <span className="min-w-0 font-semibold text-brand-blue-primary underline decoration-current/40 underline-offset-2 hover:decoration-current">
-          {label}
-        </span>
-      </BadgePopover>
+      </Popover>
     </>
   );
 };

@@ -291,7 +291,7 @@ describe('GuidedLearningWidget assign stepper', () => {
     fireEvent.click(
       within(dialog).getByRole('button', { name: /period 3: all students/i })
     );
-    fireEvent.click(within(dialog).getByLabelText(/grace hopper/i));
+    fireEvent.click(screen.getByLabelText(/grace hopper/i));
     fireEvent.click(within(dialog).getByRole('button', { name: /^assign$/i }));
 
     await waitFor(() =>

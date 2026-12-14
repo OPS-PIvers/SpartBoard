@@ -32,6 +32,7 @@ import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 interface WallEditorModalProps {
   open: boolean;
   entry: ActivityWallLibraryEntry | null;
@@ -536,16 +537,16 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
     return (
       <div className="flex min-h-0 flex-1 flex-col bg-white">
         <div className="flex shrink-0 items-center gap-3 bg-brand-blue-primary px-4 py-3.5 text-white md:px-6">
-          <button
-            type="button"
+          <IconButton
+            icon={<ArrowLeft className="h-5 w-5" aria-hidden />}
+            label={asPage.backLabel}
+            variant="on-dark"
+            size="sm"
+            shape="square"
+            className="-ml-1.5 shrink-0"
             onClick={requestClose}
             {...tourAttr('activity-wall-editor.back', widgetId, widgetType)}
-            aria-label={asPage.backLabel}
-            title={asPage.backLabel}
-            className="relative touch-target-expand -ml-1.5 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden />
-          </button>
+          />
           <h2 className="min-w-0 flex-1 truncate text-lg font-black leading-snug">
             {title}
           </h2>

@@ -36,6 +36,7 @@ import type { QuizSupport } from '@/types';
 import type { ModificationsQuizContext } from './ModificationsView';
 import type { ModificationClassGroup } from './ModificationsView.helpers';
 import { usePickMenu } from './usePickMenu';
+import { AnchoredPanel } from '@/components/common/Popover';
 import { SupportsEditor } from './SupportsEditor';
 import { QuestionsMenu } from './QuestionsMenu';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -146,6 +147,7 @@ const StudentsMenu: React.FC<{
   const { t } = useTranslation();
   const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
   const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState('');
   const pickedSet = new Set(picked);
   const q = search.trim().toLocaleLowerCase();
@@ -184,6 +186,7 @@ const StudentsMenu: React.FC<{
       onKeyDown={onKeyDown}
     >
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
@@ -214,11 +217,13 @@ const StudentsMenu: React.FC<{
         />
       </button>
       {open && (
-        <div
+        <AnchoredPanel
           id={menuId}
-          role="dialog"
-          aria-label="Students"
-          className="absolute left-0 top-full z-10 mt-1 w-[min(20rem,calc(100vw-7rem))] sm:left-auto sm:right-0 rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+          label="Students"
+          anchorRef={triggerRef}
+          onClose={() => setOpen(false)}
+          width={320}
+          padding="sm"
         >
           <SearchField
             value={search}
@@ -365,7 +370,7 @@ const StudentsMenu: React.FC<{
               Done
             </Button>
           </div>
-        </div>
+        </AnchoredPanel>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import type { TabExit } from '@/types';
 import { AuthContext } from '@/context/AuthContextValue';
-import { BadgePopover } from './BadgePopover';
+import { Popover } from './Popover';
 import {
   TAB_EXIT_STATUS_LABEL,
   describeTabExit,
@@ -126,21 +126,19 @@ export const TabExitsPopover: React.FC<TabExitsPopoverProps> = ({
     useContext(AuthContext)?.canAccessFeature?.('tab-away-timer') === true;
   if (!enabled) return <>{children}</>;
   return (
-    <BadgePopover
+    <Popover
       triggerLabel={`Show when ${studentName} left`}
-      dialogLabel={`Times ${studentName} left`}
-      panel={
-        <>
-          <p className="mb-2 font-bold text-slate-800">
-            {studentName} left {logProps.warnings}{' '}
-            {logProps.warnings === 1 ? 'time' : 'times'}
-          </p>
-          <TabExitLog {...logProps} />
-        </>
-      }
+      label={`Times ${studentName} left`}
+      trigger={children}
     >
-      {children}
-    </BadgePopover>
+      <>
+        <p className="mb-2 font-bold text-slate-800">
+          {studentName} left {logProps.warnings}{' '}
+          {logProps.warnings === 1 ? 'time' : 'times'}
+        </p>
+        <TabExitLog {...logProps} />
+      </>
+    </Popover>
   );
 };
 
