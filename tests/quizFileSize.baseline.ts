@@ -5,7 +5,8 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   // Passage tools: +1 to pass the quiz-passage-tools flag into Student View.
   // Grade from monitor: +6 to wire useGradeFromMonitor into the results and monitor views.
   // Preview passage tools: +6 to pass the quiz-passage-tools flag into Preview.
-  'components/widgets/QuizWidget/Widget.tsx': 5454,
+  // Preview written answers: +1 to pass the quiz-stimulus-quotes flag into Preview.
+  'components/widgets/QuizWidget/Widget.tsx': 5455,
 
   'components/widgets/QuizWidget/components/QuizManager.tsx': 4195,
 

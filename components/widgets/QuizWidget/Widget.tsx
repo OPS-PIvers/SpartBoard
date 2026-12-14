@@ -3105,6 +3105,7 @@ const TeacherQuizWidget: React.FC<{
         quiz={loadedQuizData}
         onBack={backToLibrary}
         passageToolsOn={canAccessFeature('quiz-passage-tools')}
+        stimulusQuotesOn={canAccessFeature('quiz-stimulus-quotes')}
       />
     );
   }

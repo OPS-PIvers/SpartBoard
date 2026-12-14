@@ -86,7 +86,12 @@ const CELLS_QUIZ: QuizData = {
 };
 
 export const QuizPreviewScene: React.FC = () => (
-  <QuizPreview quiz={CELLS_QUIZ} onBack={noop} passageToolsOn />
+  <QuizPreview
+    quiz={CELLS_QUIZ}
+    onBack={noop}
+    passageToolsOn
+    stimulusQuotesOn
+  />
 );
 
 export const QuizSharedScene: React.FC = () => (
