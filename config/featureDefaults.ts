@@ -2253,6 +2253,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'writing-student-results': {
+    label: 'Writing results for one student',
+    icon: Eye,
+    description:
+      "Teachers show or hide one student's Writing score and feedback from the Results page. Return still shows them as before.",
+    previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assignments-hub': {
     label: 'Assignments hub',
     icon: ClipboardList,
