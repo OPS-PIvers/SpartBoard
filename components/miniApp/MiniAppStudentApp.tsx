@@ -212,6 +212,7 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     | { key: string; kind: 'ready'; result: PublishedMiniAppResult }
   >({ key: '', kind: 'loading' });
   const loadKey = `${session.id}:${session.scoreVisibility}:${session.scorePublishedAt}`;
+  const classPublished = isPublished(session);
 
   useEffect(() => {
     let cancelled = false;
@@ -225,7 +226,7 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
           : currentUser.uid;
       const own = await readPublishedMiniAppOverride(session.id, docId);
       if (own) return own;
-      return isPublished(session)
+      return classPublished
         ? readPublishedMiniAppResult(session.id, docId)
         : null;
     };
@@ -248,7 +249,7 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     return () => {
       cancelled = true;
     };
-  }, [session.id, loadKey]);
+  }, [session.id, loadKey, classPublished]);
 
   if (state.key !== loadKey || state.kind === 'loading')
     return <FullPageLoader message="Loading…" />;

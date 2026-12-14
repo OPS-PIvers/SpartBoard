@@ -13,10 +13,7 @@ const BATCH_SIZE = 400;
 const MAX_BATCH_BYTES = 4_000_000;
 
 export type MiniAppScoreVisibility =
-  | 'none'
-  | 'score-only'
-  | 'score-and-responses'
-  | 'score-responses-and-answers';
+  'none' | 'score-only' | 'score-and-responses' | 'score-responses-and-answers';
 
 const LEVELS: readonly MiniAppScoreVisibility[] = [
   'none',

@@ -166,6 +166,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'previous-attempt-answers': 'expanded',
   'video-activity-live': 'expanded',
   'mini-app-results': 'expanded',
+  'mini-app-student-results': 'expanded',
   'import-flashcards': 'expanded',
   'import-activity-wall': 'expanded',
   'import-guided-learning': 'expanded',

@@ -18,13 +18,25 @@ import { ScorePill } from '@/components/common/sessionViews';
 import { StudentAnswerLine } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import { SegmentedToggle } from '@/components/widgets/QuizWidget/components/results/SegmentedToggle';
 import {
+  ResultsOverrideBadge,
+  StudentResultsControl,
+} from '@/components/widgets/QuizWidget/components/results/StudentResultsControl';
+import type { ShowResultsDialogAnchors } from '@/components/widgets/QuizWidget/components/results/ShowResultsDialog';
+import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
+import {
   ResultsDrillRow,
   ResultsSummaryCard,
   ScoreDistributionBars,
 } from '@/components/widgets/QuizWidget/components/results/ResultsHome';
 import { scoreColorClasses } from '@/utils/scoreColor';
 import type { StudentQuestionLine } from '@/utils/quizStudentDrilldown';
-import type { MiniAppBestAttempt, MiniAppManifestQuestion } from '@/types';
+import type {
+  MiniAppBestAttempt,
+  MiniAppManifestQuestion,
+  QuizResultsOverride,
+  QuizScoreVisibility,
+  Toast,
+} from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SubmissionDetails } from './SubmissionDetails';
 import { answerSummary } from '@/utils/miniAppSubmissionText';
@@ -41,6 +53,27 @@ export interface MiniAppResultRow {
   /** Latest result from an older app that does not use attempts. */
   legacyPayload?: unknown;
 }
+
+export interface MiniAppStudentResults {
+  actions: StudentResultsActions;
+  classVisibility: QuizScoreVisibility;
+  overrideFor: (rowId: string) => QuizResultsOverride | undefined;
+  addToast: (message: string, type?: Toast['type']) => void;
+}
+
+const SHOW_DIALOG_ANCHORS: ShowResultsDialogAnchors = {
+  level: (level) =>
+    tourFieldAttr('mini-app.results-show-level', 'miniApp', level),
+  expiry: (preset) =>
+    tourFieldAttr('mini-app.results-show-expiry', 'miniApp', preset),
+  cancel: tourTypeAttr('mini-app.results-show-cancel', 'miniApp'),
+  confirm: tourTypeAttr('mini-app.results-show-confirm', 'miniApp'),
+};
+const PANEL_ANCHORS = {
+  show: tourTypeAttr('mini-app.results-student-show', 'miniApp'),
+  hide: tourTypeAttr('mini-app.results-student-hide', 'miniApp'),
+  followClass: tourTypeAttr('mini-app.results-student-follow-class', 'miniApp'),
+};
 
 export interface MiniAppAttemptView {
   attemptNo: number;
@@ -124,6 +157,10 @@ const lastNameOf = (name: string): string => {
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
+// Only a student with a score or saved work has results to show.
+const canShowOf = (row: MiniAppResultRow): boolean =>
+  !!row.best || row.legacyPayload !== undefined;
+
 const FromApp: React.FC = () => (
   <span
     className="font-sans text-brand-gray-primary shrink-0"
@@ -151,6 +188,8 @@ export const MiniAppResultsView: React.FC<{
   pageViews?: React.ReactNode;
   /** Keys the shared Quiz results view choices (hide names, % or points). */
   uid?: string;
+  /** Per-student Show, Hide and Follow class; omitted hides them. */
+  studentResults?: MiniAppStudentResults;
 }> = ({
   title,
   rows,
@@ -162,6 +201,7 @@ export const MiniAppResultsView: React.FC<{
   periodControls,
   pageViews,
   uid,
+  studentResults,
 }) => {
   const hideKey = `${HIDE_NAMES_KEY}.${uid ?? 'anon'}`;
   const viewKey = `${STUDENT_VIEW_KEY}.${uid ?? 'anon'}`;
@@ -580,7 +620,7 @@ export const MiniAppResultsView: React.FC<{
                   />
                 </div>
               </div>
-              {sortedRows.map((row) => {
+              {sortedRows.map((row, rowIndex) => {
                 const open = openId === row.id;
                 const list = attempts[row.id];
                 const best = row.best;
@@ -633,6 +673,11 @@ export const MiniAppResultsView: React.FC<{
                           </span>
                         </button>
                         {best?.gradedBy === 'app' && <FromApp />}
+                        {studentResults && (
+                          <ResultsOverrideBadge
+                            override={studentResults.overrideFor(row.id)}
+                          />
+                        )}
                       </div>
                       <div className="text-right shrink-0">
                         {best ? (
@@ -681,10 +726,57 @@ export const MiniAppResultsView: React.FC<{
                           </>
                         )}
                       </div>
+                      {studentResults && (
+                        // The menu and its dialog sit in the row; keep their clicks from toggling it.
+                        <span
+                          className="shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <StudentResultsControl
+                            responseKey={row.id}
+                            override={studentResults.overrideFor(row.id)}
+                            completed={canShowOf(row)}
+                            displayName={shownName(row)}
+                            classVisibility={studentResults.classVisibility}
+                            actions={studentResults.actions}
+                            addToast={studentResults.addToast}
+                            triggerAnchor={tourFieldAttr(
+                              'mini-app.results-student-menu',
+                              'miniApp',
+                              `row-${rowIndex + 1}`
+                            )}
+                            tourId="mini-app.results-student-menu-item"
+                            tourScope="miniApp"
+                            dialogAnchors={SHOW_DIALOG_ANCHORS}
+                            protectionAllowed={false}
+                          />
+                        </span>
+                      )}
                     </div>
 
                     {open && (
-                      <div style={{ marginTop: 'min(8px, 2cqmin)' }}>
+                      <div
+                        className="flex flex-col"
+                        style={{
+                          marginTop: 'min(8px, 2cqmin)',
+                          gap: 'min(8px, 2cqmin)',
+                        }}
+                      >
+                        {studentResults && (
+                          <StudentResultsControl
+                            layout="panel"
+                            responseKey={row.id}
+                            override={studentResults.overrideFor(row.id)}
+                            completed={canShowOf(row)}
+                            displayName={shownName(row)}
+                            classVisibility={studentResults.classVisibility}
+                            actions={studentResults.actions}
+                            addToast={studentResults.addToast}
+                            panelAnchors={PANEL_ANCHORS}
+                            dialogAnchors={SHOW_DIALOG_ANCHORS}
+                            protectionAllowed={false}
+                          />
+                        )}
                         {list === 'loading' || list === undefined ? (
                           <p
                             className="flex items-center text-brand-gray-primary"

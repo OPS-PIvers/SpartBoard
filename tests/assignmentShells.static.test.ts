@@ -85,8 +85,6 @@ const NOT_YET_ADOPTED: Record<string, Piece[]> = {
   writing: ['StudentResultsControl'],
   // AB-257
   'video-activity': ['FreeResponseGrader', 'QuestionResults', 'ResultsHome'],
-  // AB-520
-  'mini-app': ['StudentResultsControl'],
 };
 
 // Grader files that don't render FreeResponseGrader today. Only shrinks.

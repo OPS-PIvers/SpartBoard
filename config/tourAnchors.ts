@@ -14308,7 +14308,8 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'mini-app.results-student-menu': {
-    label: 'Results options menu button for a student in Mini App results, by row',
+    label:
+      'Results options menu button for a student in Mini App results, by row',
     perField: true,
     panel: true,
   },
@@ -14351,6 +14352,7 @@ export const TOUR_ANCHORS = {
     label: 'Show results button in the Mini App Show results dialog',
     perWidgetType: true,
     panel: true,
+  },
   'mini-app.question-results': {
     label: 'Question results button in the Mini App submissions list',
     perWidgetType: true,
