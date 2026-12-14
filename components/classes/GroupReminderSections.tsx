@@ -9,7 +9,7 @@ import type {
   RosterGroupReminder,
   RosterGroupSymbol,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { searchGroupIcons } from '@/components/groupReminders/groupIcons';
 import { GroupReminderCard } from '@/components/groupReminders/GroupReminderCard';
@@ -193,15 +193,7 @@ const SymbolStep: React.FC<{
   );
 };
 
-const SettingRow: React.FC<{ label: string; children: React.ReactNode }> = ({
-  label,
-  children,
-}) => (
-  <div className="flex items-center justify-between gap-4 min-h-9">
-    <span className="text-sm font-semibold text-slate-800">{label}</span>
-    {children}
-  </div>
-);
+const ROW_LABEL = 'text-sm font-semibold text-slate-800';
 
 const ReminderCardSettings: React.FC<{
   reminder: RosterGroupReminder;
@@ -236,7 +228,11 @@ const ReminderCardSettings: React.FC<{
 
   return (
     <div className="flex-1 min-w-0 flex flex-col gap-3 max-w-md">
-      <SettingRow label={labels.sound}>
+      <SettingsRow
+        className="min-h-9"
+        labelClassName={ROW_LABEL}
+        label={labels.sound}
+      >
         <div className="flex items-center gap-1">
           <Select
             aria-label={labels.sound}
@@ -266,8 +262,12 @@ const ReminderCardSettings: React.FC<{
             {...tourAttr('group-wizard.play-sound')}
           />
         </div>
-      </SettingRow>
-      <SettingRow label={labels.snooze}>
+      </SettingsRow>
+      <SettingsRow
+        className="min-h-9"
+        labelClassName={ROW_LABEL}
+        label={labels.snooze}
+      >
         <Select
           aria-label={labels.snooze}
           anchor={tourAttr('group-wizard.snooze')}
@@ -284,31 +284,40 @@ const ReminderCardSettings: React.FC<{
             </option>
           ))}
         </Select>
-      </SettingRow>
-      <SettingRow label={labels.showName}>
-        <Toggle
-          checked={reminder.showName}
-          onChange={(showName) => onChange({ showName })}
-          label={labels.showName}
-          anchor={tourAttr('group-wizard.show-name')}
-        />
-      </SettingRow>
-      <SettingRow label={labels.showTime}>
-        <Toggle
-          checked={reminder.showTime}
-          onChange={(showTime) => onChange({ showTime })}
-          label={labels.showTime}
-          anchor={tourAttr('group-wizard.show-time')}
-        />
-      </SettingRow>
-      <SettingRow label={labels.showMessage}>
-        <Toggle
-          checked={reminder.showMessage}
-          onChange={(showMessage) => onChange({ showMessage })}
-          label={labels.showMessage}
-          anchor={tourAttr('group-wizard.show-message')}
-        />
-      </SettingRow>
+      </SettingsRow>
+      <SettingsRow
+        className="min-h-9"
+        labelClassName={ROW_LABEL}
+        label={labels.showName}
+        toggle={{
+          checked: reminder.showName,
+          onChange: (showName) => onChange({ showName }),
+          size: 'md',
+          anchor: tourAttr('group-wizard.show-name'),
+        }}
+      />
+      <SettingsRow
+        className="min-h-9"
+        labelClassName={ROW_LABEL}
+        label={labels.showTime}
+        toggle={{
+          checked: reminder.showTime,
+          onChange: (showTime) => onChange({ showTime }),
+          size: 'md',
+          anchor: tourAttr('group-wizard.show-time'),
+        }}
+      />
+      <SettingsRow
+        className="min-h-9"
+        labelClassName={ROW_LABEL}
+        label={labels.showMessage}
+        toggle={{
+          checked: reminder.showMessage,
+          onChange: (showMessage) => onChange({ showMessage }),
+          size: 'md',
+          anchor: tourAttr('group-wizard.show-message'),
+        }}
+      />
       {reminder.showMessage && (
         <TextField
           aria-label={labels.message}
@@ -323,14 +332,17 @@ const ReminderCardSettings: React.FC<{
       )}
       {emailAlertsEnabled && (
         <>
-          <SettingRow label={labels.email}>
-            <Toggle
-              checked={reminder.emailAlert}
-              onChange={(emailAlert) => onChange({ emailAlert })}
-              label={labels.email}
-              anchor={tourAttr('group-wizard.email-alert')}
-            />
-          </SettingRow>
+          <SettingsRow
+            className="min-h-9"
+            labelClassName={ROW_LABEL}
+            label={labels.email}
+            toggle={{
+              checked: reminder.emailAlert,
+              onChange: (emailAlert) => onChange({ emailAlert }),
+              size: 'md',
+              anchor: tourAttr('group-wizard.email-alert'),
+            }}
+          />
           {reminder.emailAlert && (
             <TextAreaField
               aria-label={labels.emailMessage}
@@ -379,14 +391,17 @@ const ScheduleStep: React.FC<{
 
   const toggle = (
     <div className="max-w-md">
-      <SettingRow label={onBoardLabel}>
-        <Toggle
-          checked={reminder.enabled}
-          onChange={(enabled) => onChange({ enabled })}
-          label={onBoardLabel}
-          anchor={tourAttr('group-wizard.on-board')}
-        />
-      </SettingRow>
+      <SettingsRow
+        className="min-h-9"
+        labelClassName={ROW_LABEL}
+        label={onBoardLabel}
+        toggle={{
+          checked: reminder.enabled,
+          onChange: (enabled) => onChange({ enabled }),
+          size: 'md',
+          anchor: tourAttr('group-wizard.on-board'),
+        }}
+      />
     </div>
   );
   if (!reminder.enabled) return toggle;

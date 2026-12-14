@@ -1,8 +1,8 @@
 // Min/Max word-limit row plus the "Enforce limit" switch for a Free Response question.
 
 import React, { useState } from 'react';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
-import { Toggle } from '@/components/common/Toggle';
 import {
   isInvalidWordRange,
   wordLimitBounds,
@@ -145,23 +145,20 @@ export const WordLimitFields: React.FC<Props> = ({
         </p>
       )}
       {hasBound && (
-        <div
-          className="mt-3 flex items-center gap-3"
-          title="Students can't submit outside this range."
-        >
-          <Toggle
+        <div className="mt-3" title="Students can't submit outside this range.">
+          <ToggleRow
+            layout="inline"
+            flush
+            labelAfter
+            labelClassName="text-sm font-bold text-slate-700"
+            label="Enforce limit"
             checked={question.enforceWordLimit === true}
             onChange={(checked) =>
               onChange({ enforceWordLimit: checked ? true : undefined })
             }
-            size="sm"
             showLabels={false}
-            label="Enforce limit"
             anchor={ANCHORS[tourWidgetType].enforce}
           />
-          <p className="text-sm font-bold text-slate-700" aria-hidden>
-            Enforce limit
-          </p>
         </div>
       )}
     </div>

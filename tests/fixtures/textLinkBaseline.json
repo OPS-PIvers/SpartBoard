@@ -1,6 +1,5 @@
 {
   "components/activityWall/submission/ContentFields.tsx": 1,
-  "components/admin/CountdownConfigurationPanel.tsx": 2,
   "components/admin/ScheduleConfigurationPanel.tsx": 1,
   "components/assignmentsHub/AssignmentDetailPane.tsx": 1,
   "components/boardsModal/CreateFromTemplateModal.tsx": 1,

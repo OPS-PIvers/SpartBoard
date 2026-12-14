@@ -60,7 +60,7 @@ import { NeedDoPutThenConfigurationPanel } from './NeedDoPutThenConfigurationPan
 import { StationsConfigurationPanel } from './StationsConfigurationPanel';
 import { FlashcardsConfigurationPanel } from './FlashcardsConfigurationPanel';
 import { RoutineGuideConfigurationPanel } from './RoutineGuideConfigurationPanel';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 
 import { AddLink } from '@/components/common/AddLink';
 // Shared prop shape for all "building-defaults" config panels
@@ -403,30 +403,29 @@ export const FeatureConfigurationPanel: React.FC<
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-xxs font-bold text-slate-500 uppercase">
-                    Show &quot;Feels Like&quot; Temperature
-                  </span>
-                  <Toggle
-                    label="Show Feels Like Temperature"
-                    checked={config.showFeelsLike ?? false}
-                    onChange={(checked) =>
+                <SettingsRow
+                  className="p-2 bg-white rounded-lg border border-slate-200"
+                  labelClassName="text-xxs font-bold text-slate-500 uppercase"
+                  label='Show "Feels Like" Temperature'
+                  ariaLabel="Show Feels Like Temperature"
+                  toggle={{
+                    checked: config.showFeelsLike ?? false,
+                    onChange: (checked) =>
                       updatePermission(tool.type, {
                         config: {
                           ...config,
                           showFeelsLike: checked,
                         },
-                      })
-                    }
-                    size="xs"
-                    showLabels={false}
-                    anchor={tourFieldAttr(
+                      }),
+                    size: 'xs',
+                    showLabels: false,
+                    anchor: tourFieldAttr(
                       'admin.widget-config.field',
                       'weather',
                       'showFeelsLike'
-                    )}
-                  />
-                </div>
+                    ),
+                  }}
+                />
 
                 <WeatherDetailsBuildings
                   config={config}

@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { Settings } from 'lucide-react';
 import type { RubricLevelOrder } from '@/types';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { AnchoredPanel } from '@/components/common/Popover';
@@ -75,22 +75,20 @@ export const RubricGradingSettings: React.FC<RubricGradingSettingsProps> = ({
             onChange={onOpenNextChange}
             anchor={tourTypeAttr('quiz-grading.rubric-open-next', 'quiz')}
           />
-          <div className="flex items-center justify-between gap-2 px-3 py-2">
-            <span className="whitespace-nowrap text-sm font-semibold text-slate-800">
-              Level order
-            </span>
-            <SegmentedControl<RubricLevelOrder>
-              role="radiogroup"
-              ariaLabel="Level order"
-              value={order}
-              onChange={onOrderChange}
-              anchor={tourTypeAttr('quiz-grading.rubric-order', 'quiz')}
-              options={[
+          <SettingsRow<RubricLevelOrder>
+            className="px-3 py-2"
+            labelClassName="whitespace-nowrap text-sm font-semibold text-slate-800"
+            label="Level order"
+            choice={{
+              value: order,
+              onChange: onOrderChange,
+              anchor: tourTypeAttr('quiz-grading.rubric-order', 'quiz'),
+              options: [
                 { value: 'high-first', label: 'Highest' },
                 { value: 'low-first', label: 'Lowest' },
-              ]}
-            />
-          </div>
+              ],
+            }}
+          />
         </AnchoredPanel>
       )}
     </div>

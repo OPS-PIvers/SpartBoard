@@ -1,8 +1,8 @@
 // Editor panel for whether an app sends results, its questions and the answer key (MINI_APP_RESULTS.md D4, D5, D12).
 import { TextField } from '@/components/common/TextField';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import React from 'react';
 import { AlertTriangle, Trash2 } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
 import type { MiniAppQuestionType } from '@/types';
 import {
   QUESTION_TYPE_LABELS,
@@ -112,18 +112,16 @@ export const MiniAppKeyPanel: React.FC<{
 
   return (
     <section className="flex flex-col min-h-0" aria-label="Results">
-      <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-200">
-        <span className="text-sm font-semibold text-slate-800">
-          Students send results
-        </span>
-        <Toggle
-          checked={collectsResults}
-          onChange={onCollectsResultsChange}
-          size="sm"
-          showLabels={false}
-          label="Students send results"
-        />
-      </div>
+      <SettingsRow
+        className="pb-3 border-b border-slate-200"
+        labelClassName="text-sm font-semibold text-slate-800"
+        label="Students send results"
+        toggle={{
+          checked: collectsResults,
+          onChange: onCollectsResultsChange,
+          showLabels: false,
+        }}
+      />
 
       {collectsResults && (
         <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar pb-4">

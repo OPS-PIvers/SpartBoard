@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr } from '@/config/tourAnchors';
 import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { Btn } from '@/components/admin/Organization/components/primitives';
-import { Toggle } from '@/components/common/Toggle';
 import {
   GradebookSettingsEditor,
   SECTION,
@@ -293,27 +293,25 @@ export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
             }}
           />
         </div>
-        <div className="flex items-center gap-3">
-          <span className={ROW_LABEL} id="gb-admin-default">
-            Default for new classes
-          </span>
-          <Toggle
-            anchor={tourAttr('admin.gradebook-settings.default-configuration')}
-            checked={shown.isDefault}
-            onChange={(isDefault) =>
-              saveWithDefault(
-                shown,
-                { ...savedOf(shown), isDefault },
-                isDefault
-                  ? `New classes in these buildings start on ${shown.body.name}`
-                  : `${shown.body.name} is no longer a default`
-              )
-            }
-            size="xs"
-            showLabels={false}
-            label="Default for new classes"
-          />
-        </div>
+        <ToggleRow
+          layout="inline"
+          flush
+          labelClassName={ROW_LABEL}
+          label="Default for new classes"
+          checked={shown.isDefault}
+          onChange={(isDefault) =>
+            saveWithDefault(
+              shown,
+              { ...savedOf(shown), isDefault },
+              isDefault
+                ? `New classes in these buildings start on ${shown.body.name}`
+                : `${shown.body.name} is no longer a default`
+            )
+          }
+          size="xs"
+          showLabels={false}
+          anchor={tourAttr('admin.gradebook-settings.default-configuration')}
+        />
       </section>
 
       <GradebookSettingsEditor

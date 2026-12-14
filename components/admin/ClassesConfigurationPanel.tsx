@@ -7,7 +7,7 @@ import {
   canonicalizeBuildingKeyedRecord,
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -63,26 +63,21 @@ export const ClassesConfigurationPanel: React.FC<
           >
             ClassLink Integration
           </SectionLabel>
-          <div className="flex items-center justify-between p-4 bg-white rounded-xl border border-slate-200 shadow-xs">
-            <div>
-              <span className="text-sm font-bold text-slate-700 block">
-                Enable ClassLink Sync
-              </span>
-            </div>
-            <Toggle
-              label="Enable ClassLink Sync"
-              checked={activeConfig.classLinkEnabled !== false}
-              onChange={(checked) =>
-                handleUpdate({ classLinkEnabled: checked })
-              }
-              size="sm"
-              anchor={tourFieldAttr(
+          <SettingsRow
+            className="p-4 bg-white rounded-xl border border-slate-200 shadow-xs"
+            labelClassName="text-sm font-bold text-slate-700"
+            label="Enable ClassLink Sync"
+            toggle={{
+              checked: activeConfig.classLinkEnabled !== false,
+              onChange: (checked) =>
+                handleUpdate({ classLinkEnabled: checked }),
+              anchor: tourFieldAttr(
                 'admin.widget-config.field',
                 'classes',
                 'classLinkEnabled'
-              )}
-            />
-          </div>
+              ),
+            }}
+          />
         </div>
       </div>
     </div>

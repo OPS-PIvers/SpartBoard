@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { ToggleRow } from '@/components/common/ToggleRow';
 import { TextField } from '@/components/common/TextField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, {
@@ -1289,21 +1290,20 @@ export const AnnouncementsManager: React.FC = () => {
               title="Size & Display"
               icon={<Clock className="w-4 h-4" />}
             >
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 select-none">
-                  <Toggle
-                    checked={form.maximized}
-                    onChange={(checked) =>
-                      setForm((f) => ({ ...f, maximized: checked }))
-                    }
-                    anchor={tourAttr('admin.announcements.maximize')}
-                    label="Maximize (full screen)"
-                  />
-                  <span className="text-sm font-medium text-slate-700">
-                    Maximize (full screen)
-                  </span>
-                </div>
-              </div>
+              <ToggleRow
+                layout="inline"
+                flush
+                labelAfter
+                className="select-none"
+                labelClassName="text-sm font-medium text-slate-700"
+                label="Maximize (full screen)"
+                checked={form.maximized}
+                onChange={(checked) =>
+                  setForm((f) => ({ ...f, maximized: checked }))
+                }
+                size="md"
+                anchor={tourAttr('admin.announcements.maximize')}
+              />
               {!form.maximized && (
                 <div className="flex gap-3">
                   <div className="flex-1">
@@ -1445,19 +1445,19 @@ export const AnnouncementsManager: React.FC = () => {
               )}
               {/* Auto-deactivate end window — applies to both manual and scheduled */}
               <div className="pt-3 border-t border-slate-100">
-                <div className="flex items-center gap-3">
-                  <Toggle
-                    checked={form.autoDeactivateEnabled}
-                    onChange={(v) =>
-                      setForm((f) => ({ ...f, autoDeactivateEnabled: v }))
-                    }
-                    anchor={tourAttr('admin.announcements.auto-deactivate')}
-                    label="Auto-deactivate at end date/time"
-                  />
-                  <div className="text-sm font-medium text-slate-700">
-                    Auto-deactivate at end date/time
-                  </div>
-                </div>
+                <ToggleRow
+                  layout="inline"
+                  flush
+                  labelAfter
+                  labelClassName="text-sm font-medium text-slate-700"
+                  label="Auto-deactivate at end date/time"
+                  checked={form.autoDeactivateEnabled}
+                  onChange={(v) =>
+                    setForm((f) => ({ ...f, autoDeactivateEnabled: v }))
+                  }
+                  size="md"
+                  anchor={tourAttr('admin.announcements.auto-deactivate')}
+                />
                 {form.autoDeactivateEnabled && (
                   <div className="grid grid-cols-2 gap-2 mt-3">
                     <div>

@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { createPortal } from 'react-dom';
 import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
 import {
@@ -25,7 +26,6 @@ import type {
   QuizSession,
   StudentOverride,
 } from '@/types';
-import { Toggle } from '@/components/common/Toggle';
 import { Z_INDEX } from '@/config/zIndex';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import { NUDGE_NOTE_IDS, NUDGE_NOTE_TEXT } from '@/utils/quizNudgeNotes';
@@ -229,18 +229,16 @@ export const LiveViewControls: React.FC<{
 }) => (
   <div className="mt-4 space-y-3 border-t border-slate-200 pt-4">
     {showTell && (
-      <label className="flex items-center justify-between gap-3 font-semibold text-slate-800">
-        Notify student when viewing
-        <span {...anchors.tell}>
-          <Toggle
-            checked={tell}
-            onChange={onTell}
-            size="sm"
-            showLabels={false}
-            label="Notify student when viewing"
-          />
-        </span>
-      </label>
+      <SettingsRow
+        labelClassName="font-semibold text-slate-800"
+        label="Notify student when viewing"
+        toggle={{
+          checked: tell,
+          onChange: onTell,
+          showLabels: false,
+          anchor: anchors.tell,
+        }}
+      />
     )}
     {notifyText && (
       <p className="text-xs text-slate-600">
