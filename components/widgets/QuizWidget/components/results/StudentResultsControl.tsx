@@ -24,6 +24,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   ShowResultsDialog,
   type ShowResultsDialogAnchors,
+  type ShowResultsLevel,
 } from './ShowResultsDialog';
 import type { StudentResultsActions } from './studentResultsSelection';
 
@@ -49,7 +50,9 @@ const formatExpiry = (ms: number): string =>
 /** Row badge for a student whose results differ from the class; null when they follow it. */
 export const ResultsOverrideBadge: React.FC<{
   override: QuizResultsOverride | undefined;
-}> = ({ override }) => {
+  /** Another widget's short level words, such as Writing's "feedback". */
+  shortLevels?: Partial<Record<QuizScoreVisibility, string>>;
+}> = ({ override, shortLevels }) => {
   const state = resultsOverrideState(override);
   if (!override || state === 'follows') return null;
   if (state === 'expired') {
@@ -62,7 +65,7 @@ export const ResultsOverrideBadge: React.FC<{
     <SessionBadge
       tone="info"
       icon={Eye}
-      label={`Shown · ${SHORT_LEVEL[override.visibility]}`}
+      label={`Shown · ${shortLevels?.[override.visibility] ?? SHORT_LEVEL[override.visibility]}`}
     />
   );
 };
@@ -95,10 +98,13 @@ export interface StudentResultsControlProps {
     followClass: TourAnchorAttrs;
   };
   dialogAnchors?: ShowResultsDialogAnchors;
-  /** False drops the dialog's protection options. */
-  protectionAllowed?: boolean;
   /** 1-based position in the student list, so tour anchors are keyed by row. */
   tourRow?: number;
+  /** Another widget's Show results levels, and whether it offers protection. */
+  levels?: ShowResultsLevel[];
+  allowProtection?: boolean;
+  /** The widget's own per-student actions, listed first in the menu (Writing's Return). */
+  extraItems?: OverflowMenuItem[];
 }
 
 /** Show, hide, or return one student's results to the class setting. */
@@ -118,8 +124,10 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
   tourScope,
   panelAnchors,
   dialogAnchors,
-  protectionAllowed,
   tourRow,
+  levels,
+  allowProtection,
+  extraItems,
 }) => {
   const tourKey = tourRow ? `row-${tourRow}` : key;
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -180,12 +188,13 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
       onClose={() => setDialogOpen(false)}
       onConfirm={handleShow}
       anchors={dialogAnchors}
-      protectionAllowed={protectionAllowed}
+      levels={levels}
+      allowProtection={allowProtection}
     />
   );
 
   if (layout === 'menu') {
-    const items: OverflowMenuItem[] = [];
+    const items: OverflowMenuItem[] = [...(extraItems ?? [])];
     if (onUnlock)
       items.push({
         id: 'unlock',

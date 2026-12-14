@@ -3987,6 +3987,7 @@ describe('index barrel — deployed export set', () => {
     'returnWritingV1',
     'returnWritingForRevisionV1',
     'saveWritingFeedbackV1',
+    'setWritingResultsV1',
     'purgeWritingLogs',
     'purgeSupportStaffYear',
     'saveStudentVersionV1',

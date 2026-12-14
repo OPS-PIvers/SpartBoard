@@ -7,6 +7,8 @@ import {
   EyeOff,
   Loader2,
   Pencil,
+  RotateCcw,
+  Undo2,
 } from 'lucide-react';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -20,6 +22,27 @@ import {
 import { SegmentedToggle } from '@/components/widgets/QuizWidget/components/results/SegmentedToggle';
 import { ResultsSheetButton } from '@/components/widgets/QuizWidget/components/results/ResultsSheetButton';
 import type { ResultsSheetExport } from '@/hooks/useResultsSheetExport';
+import {
+  ResultsOverrideBadge,
+  StudentResultsControl,
+} from '@/components/widgets/QuizWidget/components/results/StudentResultsControl';
+import {
+  StudentResultsBulkBar,
+  type StudentResultsBulkBarAnchors,
+} from '@/components/widgets/QuizWidget/components/results/StudentResultsBulkBar';
+import type {
+  ShowResultsDialogAnchors,
+  ShowResultsLevel,
+} from '@/components/widgets/QuizWidget/components/results/ShowResultsDialog';
+import {
+  useStudentResultsSelectionState,
+  type StudentResultsActions,
+} from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
+import { Checkbox } from '@/components/common/Checkbox';
+import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
+import type { QuizResponse, Toast } from '@/types';
+import { logError } from '@/utils/logError';
+import { writingEventAllowed } from '@/utils/writingResponseState';
 import {
   isGradable,
   WRITING_ROW_LABELS,
@@ -41,7 +64,51 @@ export interface WritingResultsViewProps {
   canExport?: boolean;
   /** The assignment page's Students / Results switch; replaces the Results pill. */
   pageViews?: React.ReactNode;
+  /** Per-student Show / Hide / Follow class; the controls render only when provided. */
+  resultsActions?: StudentResultsActions;
+  /** Return or Return for revision from a student's menu. */
+  onReturn?: (studentUid: string, revise: boolean) => Promise<void>;
+  addToast?: (message: string, type?: Toast['type']) => void;
 }
+
+// Writing has no answer key: a student sees their score, or their score and your feedback.
+const WRITING_RESULTS_LEVELS: ShowResultsLevel[] = [
+  { id: 'score-only', title: 'Score only' },
+  { id: 'score-and-responses', title: 'Score & Feedback' },
+];
+const SHORT_LEVELS = { 'score-and-responses': 'feedback' } as const;
+const SHOW_DIALOG_ANCHORS: ShowResultsDialogAnchors = {
+  level: (level) =>
+    tourFieldAttr('writing-results.show-level', 'writing', level),
+  expiry: (preset) =>
+    tourFieldAttr('writing-results.show-expiry', 'writing', preset),
+  cancel: tourTypeAttr('writing-results.show-cancel', 'writing'),
+  confirm: tourTypeAttr('writing-results.show-confirm', 'writing'),
+};
+const BULK_ANCHORS: StudentResultsBulkBarAnchors = {
+  show: tourTypeAttr('writing-results.bulk-show', 'writing'),
+  hide: tourTypeAttr('writing-results.bulk-hide', 'writing'),
+  followClass: tourTypeAttr('writing-results.bulk-follow-class', 'writing'),
+  copyNames: tourTypeAttr('writing-results.bulk-copy-names', 'writing'),
+  print: tourTypeAttr('writing-results.bulk-print', 'writing'),
+  clear: tourTypeAttr('writing-results.bulk-clear', 'writing'),
+  dialog: SHOW_DIALOG_ANCHORS,
+};
+const checkboxStyle = {
+  width: 'min(14px, 4.5cqmin)',
+  height: 'min(14px, 4.5cqmin)',
+} as const;
+const noToast = (): void => undefined;
+
+/** The bulk bar's view of a Writing row: submitted work counts as finished. */
+const bulkResponse = (r: WritingResultRow): QuizResponse => ({
+  studentUid: r.studentUid,
+  joinedAt: r.response?.startedAt ?? 0,
+  status: isGradable(r) ? 'completed' : 'in-progress',
+  answers: [],
+  score: null,
+  submittedAt: r.response?.turnedInAt ?? null,
+});
 
 type Screen = 'home' | 'students';
 type StudentSort = 'lastName' | 'score';
@@ -85,8 +152,13 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   sheet,
   canExport = false,
   pageViews,
+  resultsActions,
+  onReturn,
+  addToast = noToast,
 }) => {
   const [screen, setScreen] = useState<Screen>('home');
+  const selection = useStudentResultsSelectionState();
+  const [returning, setReturning] = useState<string | null>(null);
   const [sort, setSort] = useState<StudentSort>('lastName');
   const [hideNames, setHideNames] = useState(false);
 
@@ -127,6 +199,78 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
   }, [hideNames, masked, rows, sort]);
 
   const goBack = (): void => (screen === 'home' ? onBack() : setScreen('home'));
+
+  const allKeys = rows.map((r) => r.studentUid);
+  const allSelected =
+    allKeys.length > 0 &&
+    allKeys.every((k) => selection.selectedResponseKeys.has(k));
+  const anySelected = allKeys.some((k) =>
+    selection.selectedResponseKeys.has(k)
+  );
+  const bulkResponses = useMemo(() => rows.map(bulkResponse), [rows]);
+  const selectAllBox = (withLabel: boolean) => (
+    <label
+      className="flex cursor-pointer items-center font-sans text-brand-gray-primary"
+      style={{
+        gap: 'min(6px, 1.5cqmin)',
+        fontSize: 'calc(min(11px, 3.5cqmin) * var(--widget-text-scale, 1))',
+      }}
+    >
+      <Checkbox
+        checked={allSelected}
+        indeterminate={anySelected && !allSelected}
+        ariaLabel={withLabel ? undefined : 'Select all'}
+        onChange={() =>
+          allSelected
+            ? selection.clearSelection()
+            : selection.addToSelection(allKeys)
+        }
+        anchor={tourTypeAttr('writing-results.select-all', 'writing')}
+        style={checkboxStyle}
+      />
+      {withLabel && 'Select all'}
+    </label>
+  );
+
+  const doReturn = async (r: WritingResultRow, revise: boolean) => {
+    if (!onReturn) return;
+    setReturning(r.studentUid);
+    try {
+      await onReturn(r.studentUid, revise);
+      addToast(
+        `${revise ? 'Returned for revision' : 'Returned'}: ${shownName(r)}.`,
+        'success'
+      );
+    } catch (err) {
+      logError('WritingResultsView.return', err);
+      addToast(`Could not return ${shownName(r)}. Try again.`, 'error');
+    } finally {
+      setReturning(null);
+    }
+  };
+  const returnItems = (r: WritingResultRow): OverflowMenuItem[] => {
+    const status = r.response?.status;
+    if (!onReturn || !status || !isGradable(r)) return [];
+    const busy = returning === r.studentUid;
+    const items: OverflowMenuItem[] = [];
+    if (writingEventAllowed(status, { type: 'return' }))
+      items.push({
+        id: 'return',
+        label: 'Return',
+        icon: Undo2,
+        loading: busy,
+        onClick: () => void doReturn(r, false),
+      });
+    if (writingEventAllowed(status, { type: 'return-for-revision' }))
+      items.push({
+        id: 'return-revision',
+        label: 'Return for revision',
+        icon: RotateCcw,
+        loading: busy,
+        onClick: () => void doReturn(r, true),
+      });
+    return items;
+  };
 
   return (
     <div className="relative flex h-full w-full flex-col bg-white font-sans text-brand-gray-dark">
@@ -251,94 +395,180 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
               className="flex flex-col"
               style={{ gap: 'min(6px, 1.5cqmin)' }}
             >
-              {graded && (
-                <div className="flex items-center justify-end">
-                  <SegmentedToggle
-                    label="Sort students"
-                    value={sort}
-                    options={[
-                      ['lastName', 'Last name'],
-                      ['score', 'Score'],
-                    ]}
-                    onChange={setSort}
-                    anchor={(v) =>
-                      tourFieldAttr('writing-results.sort', 'writing', v)
-                    }
-                  />
-                </div>
+              {resultsActions && anySelected ? (
+                <StudentResultsBulkBar
+                  responses={bulkResponses}
+                  selection={selection}
+                  actions={resultsActions}
+                  classVisibility="none"
+                  resolveName={(resp) => {
+                    const row = rows.find(
+                      (x) => x.studentUid === resp.studentUid
+                    );
+                    return row ? shownName(row) : 'Student';
+                  }}
+                  addToast={addToast}
+                  anchors={BULK_ANCHORS}
+                  variant="inline"
+                  leading={selectAllBox(false)}
+                  levels={WRITING_RESULTS_LEVELS}
+                  allowProtection={false}
+                />
+              ) : (
+                (graded || resultsActions) && (
+                  <div
+                    className="flex flex-wrap items-center"
+                    style={{
+                      gap: 'min(8px, 2cqmin)',
+                      paddingLeft: 'min(10px, 2.5cqmin)',
+                    }}
+                  >
+                    {resultsActions && selectAllBox(true)}
+                    {graded && (
+                      <div className="ml-auto flex items-center">
+                        <SegmentedToggle
+                          label="Sort students"
+                          value={sort}
+                          options={[
+                            ['lastName', 'Last name'],
+                            ['score', 'Score'],
+                          ]}
+                          onChange={setSort}
+                          anchor={(v) =>
+                            tourFieldAttr('writing-results.sort', 'writing', v)
+                          }
+                        />
+                      </div>
+                    )}
+                  </div>
+                )
               )}
               {studentRows.map((r, i) => {
                 const can = isGradable(r);
                 const grade = r.response?.grade;
                 const pct = percentOf(r);
                 const draftCount = r.response?.draftCount ?? 0;
+                const row = `row-${i + 1}`;
                 return (
-                  <button
+                  <div
                     key={r.studentUid}
-                    type="button"
-                    disabled={!can}
-                    onClick={() => onGrade(r.studentUid)}
-                    {...tourFieldAttr(
-                      'writing-results.student-row',
-                      'writing',
-                      `row-${i + 1}`
-                    )}
-                    className="flex items-center justify-between rounded-lg border border-brand-gray-lightest bg-white text-left transition-colors enabled:hover:border-brand-blue-light disabled:cursor-default"
+                    className="flex items-center rounded-lg border border-brand-gray-lightest bg-white"
                     style={{
                       gap: 'min(8px, 2cqmin)',
                       padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
                     }}
                   >
-                    <div className="min-w-0">
-                      <p
-                        className="truncate font-sans font-medium text-brand-gray-dark"
-                        style={{
-                          fontSize:
-                            'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                        }}
-                        data-pii
-                      >
-                        {shownName(r)}
-                      </p>
-                      <p
-                        className={`truncate ${r.state === 'turned-in' ? 'font-semibold text-yellow-800' : 'text-brand-gray-primary'}`}
-                        style={{
-                          fontSize:
-                            'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                        }}
-                      >
-                        {draftCount > 0
-                          ? `${WRITING_ROW_LABELS[r.state]} · Draft ${draftCount}`
-                          : WRITING_ROW_LABELS[r.state]}
-                      </p>
-                    </div>
-                    <div className="shrink-0 text-right">
-                      {grade?.excused ? (
-                        <span
-                          className="font-sans font-semibold text-brand-gray-primary"
-                          style={{
-                            fontSize:
-                              'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
-                          }}
+                    {resultsActions && (
+                      <Checkbox
+                        ariaLabel={`Select ${shownName(r)}`}
+                        checked={selection.selectedResponseKeys.has(
+                          r.studentUid
+                        )}
+                        onChange={() => selection.toggle(r.studentUid)}
+                        anchor={tourFieldAttr(
+                          'writing-results.student-select',
+                          'writing',
+                          row
+                        )}
+                        style={checkboxStyle}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      disabled={!can}
+                      onClick={() => onGrade(r.studentUid)}
+                      {...tourFieldAttr(
+                        'writing-results.student-row',
+                        'writing',
+                        row
+                      )}
+                      className="flex min-w-0 flex-1 items-center justify-between rounded-sm text-left enabled:hover:text-brand-blue-primary disabled:cursor-default"
+                      style={{ gap: 'min(8px, 2cqmin)' }}
+                    >
+                      <div className="min-w-0">
+                        <div
+                          className="flex min-w-0 flex-wrap items-center"
+                          style={{ gap: 'min(6px, 1.5cqmin)' }}
                         >
-                          Excused
-                        </span>
-                      ) : pct !== null ? (
-                        <>
-                          <ScorePill score={pct} display="percent" />
                           <p
-                            className="text-brand-gray-primary tabular-nums"
+                            className="truncate font-sans font-medium text-brand-gray-dark"
                             style={{
                               fontSize:
-                                'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+                            }}
+                            data-pii
+                          >
+                            {shownName(r)}
+                          </p>
+                          {resultsActions && (
+                            <ResultsOverrideBadge
+                              override={r.response?.resultsOverride}
+                              shortLevels={SHORT_LEVELS}
+                            />
+                          )}
+                        </div>
+                        <p
+                          className={`truncate ${r.state === 'turned-in' ? 'font-semibold text-yellow-800' : 'text-brand-gray-primary'}`}
+                          style={{
+                            fontSize:
+                              'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+                          }}
+                        >
+                          {draftCount > 0
+                            ? `${WRITING_ROW_LABELS[r.state]} · Draft ${draftCount}`
+                            : WRITING_ROW_LABELS[r.state]}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        {grade?.excused ? (
+                          <span
+                            className="font-sans font-semibold text-brand-gray-primary"
+                            style={{
+                              fontSize:
+                                'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
                             }}
                           >
-                            {grade?.pointsAwarded}/{grade?.maxPoints} pts
-                          </p>
-                        </>
-                      ) : null}
-                    </div>
-                  </button>
+                            Excused
+                          </span>
+                        ) : pct !== null ? (
+                          <>
+                            <ScorePill score={pct} display="percent" />
+                            <p
+                              className="text-brand-gray-primary tabular-nums"
+                              style={{
+                                fontSize:
+                                  'calc(min(10px, 3cqmin) * var(--widget-text-scale, 1))',
+                              }}
+                            >
+                              {grade?.pointsAwarded}/{grade?.maxPoints} pts
+                            </p>
+                          </>
+                        ) : null}
+                      </div>
+                    </button>
+                    {resultsActions && r.response && (
+                      <StudentResultsControl
+                        responseKey={r.studentUid}
+                        override={r.response?.resultsOverride}
+                        completed={can}
+                        displayName={shownName(r)}
+                        classVisibility="none"
+                        actions={resultsActions}
+                        addToast={addToast}
+                        triggerAnchor={tourFieldAttr(
+                          'writing-results.student-menu',
+                          'writing',
+                          row
+                        )}
+                        tourId="writing-results.student-menu-item"
+                        tourScope="writing"
+                        dialogAnchors={SHOW_DIALOG_ANCHORS}
+                        levels={WRITING_RESULTS_LEVELS}
+                        allowProtection={false}
+                        extraItems={returnItems(r)}
+                      />
+                    )}
+                  </div>
                 );
               })}
             </div>

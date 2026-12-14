@@ -748,7 +748,7 @@ export const MiniAppResultsView: React.FC<{
                             tourId="mini-app.results-student-menu-item"
                             tourScope="miniApp"
                             dialogAnchors={SHOW_DIALOG_ANCHORS}
-                            protectionAllowed={false}
+                            allowProtection={false}
                           />
                         </span>
                       )}
@@ -774,7 +774,7 @@ export const MiniAppResultsView: React.FC<{
                             addToast={studentResults.addToast}
                             panelAnchors={PANEL_ANCHORS}
                             dialogAnchors={SHOW_DIALOG_ANCHORS}
-                            protectionAllowed={false}
+                            allowProtection={false}
                           />
                         )}
                         {list === 'loading' || list === undefined ? (

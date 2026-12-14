@@ -80,10 +80,7 @@ const WRITTEN_ANSWERS = new Set(['video-activity', 'writing']);
 const NO_ITEMS = new Set(['writing', 'activity-wall']);
 
 // Shared pieces a widget doesn't use yet. Only shrinks: delete the entry in the PR that adopts the piece.
-const NOT_YET_ADOPTED: Record<string, Piece[]> = {
-  // AB-261
-  writing: ['StudentResultsControl'],
-};
+const NOT_YET_ADOPTED: Record<string, Piece[]> = {};
 
 // Grader files that don't render FreeResponseGrader today. Only shrinks.
 const OWN_GRADER_FILES: string[] = [];

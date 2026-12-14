@@ -190,6 +190,7 @@ export {
   returnWritingV1,
   returnWritingForRevisionV1,
   saveWritingFeedbackV1,
+  setWritingResultsV1,
 } from './writingResponses';
 export { purgeWritingLogs } from './writingLogPurge';
 export { purgeSupportStaffYear } from './supportStaff/purge';

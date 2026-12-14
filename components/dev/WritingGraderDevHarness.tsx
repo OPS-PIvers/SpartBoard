@@ -1,4 +1,4 @@
-// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0]`: Writing results, grader and feedback on fixtures.
+// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0]`: Writing results, grader and feedback on fixtures.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -9,6 +9,7 @@ import type {
   WritingPeerMark,
   WritingResponse,
   WritingResponseStatus,
+  WritingResultsOverride,
 } from '@/types';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
@@ -19,7 +20,11 @@ import { mockAuth } from '@/components/student/studentMocks';
 import { DialogContainer } from '@/components/common/DialogContainer';
 import { WritingResultsView } from '@/components/widgets/Writing/components/results/WritingResultsView';
 import { WritingGrader } from '@/components/widgets/Writing/components/results/WritingGrader';
-import { WritingReturnedFeedbackView } from '@/components/student/writing/WritingReturnedFeedback';
+import {
+  WritingReturnedFeedbackView,
+  WritingScoreOnlyView,
+} from '@/components/student/writing/WritingReturnedFeedback';
+import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import type { WritingDraftWithId } from '@/hooks/useWritingResults';
 import {
   buildWritingRows,
@@ -488,8 +493,56 @@ export const WritingGraderDevHarness: React.FC<{
     }),
     [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext, flagsOff]
   );
+  // Per-student results on the Students list: Liam hidden, Ava shown with feedback until changed.
+  const [overrides, setOverrides] = useState<
+    Record<string, WritingResultsOverride>
+  >(() => ({
+    u2: { mode: 'hidden', publishedAt: 1 },
+    u3: {
+      mode: 'shown',
+      visibility: 'score-and-responses',
+      publishedAt: 1,
+      expiresAt: null,
+    },
+  }));
+  const resultsActions: StudentResultsActions = {
+    publish: (keys, visibility, expiresAt) => {
+      setOverrides((o) => ({
+        ...o,
+        ...Object.fromEntries(
+          keys.map((k) => [
+            k,
+            { mode: 'shown', visibility, publishedAt: 1, expiresAt },
+          ])
+        ),
+      }));
+      return Promise.resolve({ responsesUpdated: keys.length, skipped: 0 });
+    },
+    hide: (keys) => {
+      setOverrides((o) => ({
+        ...o,
+        ...Object.fromEntries(
+          keys.map((k) => [k, { mode: 'hidden', publishedAt: 1 }])
+        ),
+      }));
+      return Promise.resolve();
+    },
+    clear: (keys) => {
+      setOverrides((o) =>
+        Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)))
+      );
+      return Promise.resolve();
+    },
+  };
   const responses = NAMES.flatMap(([uid, , , status]) =>
-    status ? [response(uid, status, grading)] : []
+    status
+      ? [
+          {
+            ...response(uid, status, grading),
+            ...(overrides[uid] ? { resultsOverride: overrides[uid] } : {}),
+          },
+        ]
+      : []
   );
   const rows = buildWritingRows(
     responses,
@@ -532,10 +585,20 @@ export const WritingGraderDevHarness: React.FC<{
           >
             {view === 'student' ? (
               <div className={fill ? 'w-full p-4 pb-12' : 'w-full max-w-3xl'}>
-                <WritingReturnedFeedbackView
-                  drafts={[draft('2', 2, true, max), draft('1', 1, true, max)]}
-                  grading={grading}
-                />
+                {params.has('scoreonly') ? (
+                  <WritingScoreOnlyView
+                    grade={draft('2', 2, true, max).grade}
+                    grading={grading}
+                  />
+                ) : (
+                  <WritingReturnedFeedbackView
+                    drafts={[
+                      draft('2', 2, true, max),
+                      draft('1', 1, true, max),
+                    ]}
+                    grading={grading}
+                  />
+                )}
               </div>
             ) : (
               <div
@@ -567,6 +630,8 @@ export const WritingGraderDevHarness: React.FC<{
                   error={false}
                   onBack={noop}
                   onGrade={noop}
+                  resultsActions={flagsOff ? undefined : resultsActions}
+                  onReturn={() => Promise.resolve()}
                   canExport
                   sheet={{
                     exporting: false,

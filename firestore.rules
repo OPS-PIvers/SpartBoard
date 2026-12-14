@@ -5985,10 +5985,16 @@ service cloud.firestore {
             && isBool('closed') && isStr('log') && incoming().log.size() <= 200000;
         }
         // Frozen copies, with their feedback and score; the student sees one only after it is returned.
+        // A live per-student override (setWritingResultsV1) wins: hidden shows none, shown with feedback shows all.
         match /drafts/{d} {
           allow read: if wrDraftReadOk(authUid());
           function wrDraftReadOk(u) {
-            return wrTeacher(u) || (wrMine(u) && 'returnedAt' in existing());
+            return wrTeacher(u) || (wrMine(u) && wrDraftShown(wrR().get('resultsOverride', null)));
+          }
+          function wrDraftShown(o) {
+            return (o == null || (o.get('expiresAt', null) is int && nowMs() >= o.expiresAt))
+              ? 'returnedAt' in existing()
+              : o.mode == 'shown' && o.get('visibility', '') == 'score-and-responses';
           }
         }
         // Peer review notes on this piece, made only by writingPeerReviewV1; the writer only closes them.
