@@ -2737,6 +2737,7 @@ export const LiveTourRunner: React.FC = () => {
   if (typeof document === 'undefined') return null;
   if (!tour && !offeringResume) {
     if (chainOffer) {
+      // allow-popover: tour layer, not an anchored panel
       return createPortal(
         <div
           data-tour-ignore=""
@@ -2757,6 +2758,7 @@ export const LiveTourRunner: React.FC = () => {
       );
     }
     if (!cheering) return null;
+    // allow-popover: tour layer, not an anchored panel
     return createPortal(
       <div
         data-tour-ignore=""
@@ -3268,6 +3270,7 @@ export const LiveTourRunner: React.FC = () => {
 
   // No box of its own, so each layer stacks on its own z-index around a lifted dock.
   // Clicks on the tour's own controls must not reach the board, which deselects the widget a step points at.
+  // allow-popover: tour layer, not an anchored panel
   return createPortal(
     <div
       data-tour-ignore=""

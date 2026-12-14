@@ -12,23 +12,12 @@
  * folders from `useFolders()` and handle the move/commit themselves.
  */
 
-import React, {
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type RefObject,
-} from 'react';
-import { createPortal } from 'react-dom';
-import { WidgetAccentScope } from '@/components/common/WidgetAccentScope';
+import React, { useId, useMemo, type RefObject } from 'react';
 import { Folder as FolderIcon, Check, Inbox } from 'lucide-react';
-import { Z_INDEX } from '@/config/zIndex';
 import { Modal } from '@/components/common/Modal';
+import { AnchoredPanel } from '@/components/common/Popover';
 import type { LibraryFolder } from '@/types';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
-import { isEscapeFromWidgetInput, scrollMovesAnchor } from '@/utils/domHelpers';
 import { flattenTree } from '@/utils/folderTree';
 import { folderColorSwatch } from './folderColors';
 
@@ -43,17 +32,13 @@ export interface FolderPickerPopoverProps {
   title?: string;
   /**
    * Layout mode:
-   *   - `'popover'` (default): portal-rendered card anchored via `anchorRef`
-   *     to escape clipping ancestors (`overflow: hidden`, `will-change:
-   *     transform`, etc.) inside widgets and modals.
+   *   - `'popover'` (default): the shared AnchoredPanel hung from `anchorRef`.
    *   - `'dialog'`: fixed-position centered modal with a backdrop, suitable
    *     for use from a row action without a stable anchor.
    */
   variant?: 'popover' | 'dialog';
   /**
-   * Anchor element for the `'popover'` variant. The popover is positioned
-   * with `position: fixed` relative to this element's bounding rect.
-   * Required for `'popover'`, ignored for `'dialog'`.
+   * Anchor element for the `'popover'` variant; without one it opens as a dialog.
    */
   anchorRef?: RefObject<HTMLElement | null>;
   rootAnchor?: TourAnchorAttrs;
@@ -63,7 +48,7 @@ export interface FolderPickerPopoverProps {
 }
 
 const POPOVER_WIDTH = 256;
-const POPOVER_GAP = 4;
+const POPOVER_MAX_HEIGHT = 288;
 
 export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
   folders,
@@ -77,72 +62,8 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
   rowAnchor,
   rootLabel,
 }) => {
-  const containerRef = useRef<HTMLDivElement>(null);
   const headerId = useId();
-  const isPortaledPopover = variant === 'popover' && !!anchorRef;
-  const [anchorPos, setAnchorPos] = useState<{
-    top: number;
-    left: number;
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    if (!isPortaledPopover || !anchorRef?.current) return;
-    const rect = anchorRef.current.getBoundingClientRect();
-    const viewportW =
-      typeof window !== 'undefined' ? window.innerWidth : rect.right;
-    const left = Math.max(
-      8,
-      Math.min(rect.left, viewportW - POPOVER_WIDTH - 8)
-    );
-    setAnchorPos({ top: rect.bottom + POPOVER_GAP, left });
-  }, [isPortaledPopover, anchorRef]);
-
-  useEffect(() => {
-    if (variant === 'dialog') return undefined;
-    const handlePointer = (event: MouseEvent | TouchEvent): void => {
-      const target = event.target as Node | null;
-      if (!target) return;
-      if (containerRef.current && containerRef.current.contains(target)) return;
-      if (
-        isPortaledPopover &&
-        anchorRef?.current &&
-        anchorRef.current.contains(target)
-      ) {
-        return;
-      }
-      onClose();
-    };
-    const handleKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
-      if (isEscapeFromWidgetInput(event)) return;
-      // Capture phase + stopImmediatePropagation: wins over the host's own document or window Escape handler (Boards window close, widget minimize #2266).
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      onClose();
-    };
-    document.addEventListener('mousedown', handlePointer);
-    document.addEventListener('touchstart', handlePointer);
-    document.addEventListener('keydown', handleKey, true);
-    return () => {
-      document.removeEventListener('mousedown', handlePointer);
-      document.removeEventListener('touchstart', handlePointer);
-      document.removeEventListener('keydown', handleKey, true);
-    };
-  }, [onClose, isPortaledPopover, anchorRef, variant]);
-
-  useLayoutEffect(() => {
-    if (!isPortaledPopover) return;
-    const close = () => onClose();
-    const closeOnScroll = (e: Event) => {
-      if (scrollMovesAnchor(e, anchorRef?.current ?? null)) onClose();
-    };
-    window.addEventListener('resize', close);
-    window.addEventListener('scroll', closeOnScroll, true);
-    return () => {
-      window.removeEventListener('resize', close);
-      window.removeEventListener('scroll', closeOnScroll, true);
-    };
-  }, [isPortaledPopover, onClose, anchorRef]);
+  const asDialog = variant === 'dialog' || !anchorRef;
 
   const flat = useMemo(
     () => flattenTree(folders, (f) => f.parentId),
@@ -184,33 +105,8 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
     );
   };
 
-  const cardClass =
-    variant === 'dialog'
-      ? 'relative flex max-h-[80vh] w-full flex-col rounded-xl border border-slate-200 bg-white/95 shadow-2xl backdrop-blur-md'
-      : isPortaledPopover
-        ? 'flex max-h-72 flex-col rounded-xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur-md'
-        : 'absolute z-50 mt-1 flex max-h-72 w-64 flex-col rounded-xl border border-slate-200 bg-white/95 shadow-xl backdrop-blur-md';
-
-  const cardStyle: React.CSSProperties | undefined =
-    isPortaledPopover && anchorPos
-      ? {
-          position: 'fixed',
-          top: anchorPos.top,
-          left: anchorPos.left,
-          width: POPOVER_WIDTH,
-          zIndex: Z_INDEX.modalNestedContent,
-        }
-      : undefined;
-
-  const card = (
-    <div
-      ref={containerRef}
-      role={variant === 'dialog' ? undefined : 'dialog'}
-      aria-labelledby={variant === 'dialog' ? undefined : headerId}
-      data-click-outside-ignore={isPortaledPopover ? 'true' : undefined}
-      className={cardClass}
-      style={cardStyle}
-    >
+  const content = (
+    <>
       <header
         id={headerId}
         className="border-b border-slate-200 font-semibold text-slate-500"
@@ -263,10 +159,10 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
           )
         )}
       </div>
-    </div>
+    </>
   );
 
-  if (variant === 'dialog') {
+  if (asDialog) {
     return (
       <Modal
         isOpen
@@ -277,18 +173,26 @@ export const FolderPickerPopover: React.FC<FolderPickerPopoverProps> = ({
         captureEscape
         ariaLabelledby={headerId}
       >
-        {card}
+        <div className="relative flex max-h-[80vh] w-full flex-col rounded-xl border border-slate-200 bg-white/95 shadow-2xl backdrop-blur-md">
+          {content}
+        </div>
       </Modal>
     );
   }
 
-  if (isPortaledPopover) {
-    if (!anchorPos || typeof document === 'undefined') return null;
-    return createPortal(
-      <WidgetAccentScope>{card}</WidgetAccentScope>,
-      document.body
-    );
-  }
-
-  return card;
+  return (
+    <AnchoredPanel
+      labelledBy={headerId}
+      anchorRef={anchorRef}
+      onClose={onClose}
+      align="start"
+      width={POPOVER_WIDTH}
+      maxHeight={POPOVER_MAX_HEIGHT}
+      padding="none"
+      className="flex flex-col"
+      captureEscape
+    >
+      {content}
+    </AnchoredPanel>
+  );
 };

@@ -3066,6 +3066,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       {/* Drag-to-Edge Visual Preview Overlay */}
       {snapPreviewZone &&
         typeof document !== 'undefined' &&
+        // allow-popover: snap preview overlay, not an anchored panel
         createPortal(
           <div
             data-testid="snap-preview"
@@ -3252,6 +3253,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
           on parent layers can't clip it. */}
       {pinnedTooltipPos &&
         typeof document !== 'undefined' &&
+        // allow-popover: pinned tooltip, not an anchored panel
         createPortal(
           <div
             data-testid="pinned-tooltip"
@@ -3276,7 +3278,8 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
   return (
     <>
       {(isMaximized || isSpotlighted) && typeof document !== 'undefined'
-        ? createPortal(content, document.body)
+        ? // allow-popover: maximized window layer, not an anchored panel
+          createPortal(content, document.body)
         : content}
 
       {!isMaximized &&
@@ -3301,6 +3304,7 @@ export const DraggableWindow: React.FC<DraggableWindowProps> = ({
       {showTools &&
         !isMaximized &&
         typeof document !== 'undefined' &&
+        // allow-popover: widget toolbar, not an anchored panel
         createPortal(
           <div
             ref={menuRef}

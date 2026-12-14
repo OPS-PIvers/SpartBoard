@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Calculator } from 'lucide-react';
-import { BadgePopover } from '@/components/common/BadgePopover';
+import { Popover } from '@/components/common/Popover';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { formatScoreDelta } from '../history';
 
@@ -84,17 +84,19 @@ const ScoreAmountPopover: React.FC<
   const wrapRef = useRef<HTMLSpanElement>(null);
   return (
     <span ref={wrapRef} className="inline-flex">
-      <BadgePopover
+      <Popover
         triggerLabel={triggerLabel}
-        dialogLabel={label}
-        panelWidth={PANEL_WIDTH}
-        flush
+        label={label}
+        width={PANEL_WIDTH}
+        padding="none"
         triggerClassName={triggerClassName}
-        triggerAttrs={{
+        triggerAnchor={{
           ...tourFieldAttr('scoreboard.more-amounts', 'scoreboard', fieldKey),
           'data-tour-widget': widgetId,
         }}
-        panel={(close) => (
+        trigger={children}
+      >
+        {(close) => (
           <AmountPanel
             amounts={amounts}
             bgClass={bgClass}
@@ -111,9 +113,7 @@ const ScoreAmountPopover: React.FC<
             }}
           />
         )}
-      >
-        {children}
-      </BadgePopover>
+      </Popover>
     </span>
   );
 };
