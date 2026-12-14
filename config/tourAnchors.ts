@@ -14307,6 +14307,51 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'mini-app.results-student-menu': {
+    label: 'Results options menu button for a student in Mini App results, by row',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-student-menu-item': {
+    label: 'Item in a results options menu in Mini App results, by item',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-student-show': {
+    label: 'Show results button in an open student row in Mini App results',
+    perWidgetType: true,
+    panel: true,
+  },
+  'mini-app.results-student-hide': {
+    label: 'Hide button in an open student row in Mini App results',
+    perWidgetType: true,
+    panel: true,
+  },
+  'mini-app.results-student-follow-class': {
+    label: 'Follow class button in an open student row in Mini App results',
+    perWidgetType: true,
+    panel: true,
+  },
+  'mini-app.results-show-level': {
+    label: 'What they see option in the Mini App Show results dialog, by level',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-show-expiry': {
+    label: 'Stop showing option in the Mini App Show results dialog, by option',
+    perField: true,
+    panel: true,
+  },
+  'mini-app.results-show-cancel': {
+    label: 'Cancel in the Mini App Show results dialog',
+    perWidgetType: true,
+    panel: true,
+  },
+  'mini-app.results-show-confirm': {
+    label: 'Show results button in the Mini App Show results dialog',
+    perWidgetType: true,
+    panel: true,
+  },
   'mini-app.save-as-widget-close': {
     label: 'Close button in the Mini App Save as Widget dialog',
     perWidgetType: true,

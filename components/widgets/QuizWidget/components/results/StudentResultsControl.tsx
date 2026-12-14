@@ -95,6 +95,8 @@ export interface StudentResultsControlProps {
     followClass: TourAnchorAttrs;
   };
   dialogAnchors?: ShowResultsDialogAnchors;
+  /** False drops the dialog's protection options. */
+  protectionAllowed?: boolean;
   /** 1-based position in the student list, so tour anchors are keyed by row. */
   tourRow?: number;
 }
@@ -116,6 +118,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
   tourScope,
   panelAnchors,
   dialogAnchors,
+  protectionAllowed,
   tourRow,
 }) => {
   const tourKey = tourRow ? `row-${tourRow}` : key;
@@ -177,6 +180,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
       onClose={() => setDialogOpen(false)}
       onConfirm={handleShow}
       anchors={dialogAnchors}
+      protectionAllowed={protectionAllowed}
     />
   );
 

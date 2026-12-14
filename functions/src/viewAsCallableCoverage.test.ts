@@ -206,6 +206,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   resetOrganizationUserPassword: 'outward',
   retryPaperTranscriptionV1: 'outward',
   setAssignmentTargetsV1: 'outward',
+  setMiniAppStudentResultsV1: 'outward',
   saveSupportAccommodationsV1: 'outward',
   saveSupportNoteV1: 'outward',
   editSupportNoteV1: 'outward',

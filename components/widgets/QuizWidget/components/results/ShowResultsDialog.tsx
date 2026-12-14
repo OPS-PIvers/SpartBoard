@@ -52,6 +52,8 @@ interface ShowResultsDialogProps {
     protection: ResultsProtection | undefined
   ) => Promise<void>;
   anchors?: ShowResultsDialogAnchors;
+  /** False drops the protection options, for results pages that don't apply them. */
+  protectionAllowed?: boolean;
 }
 
 export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
@@ -61,9 +63,10 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
   onClose,
   onConfirm,
   anchors,
+  protectionAllowed = true,
 }) => {
   const { canAccessFeature } = useAuth();
-  const showProtection = canAccessFeature('gradebook');
+  const showProtection = protectionAllowed && canAccessFeature('gradebook');
   const [protection, setProtection] = useState<ResultsProtection>(
     () => initialProtection ?? RESULTS_PROTECTION_DEFAULTS
   );

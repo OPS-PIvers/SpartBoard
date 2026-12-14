@@ -255,3 +255,68 @@ describe('the teacher key library', () => {
     );
   });
 });
+
+describe('one student’s own results copy', () => {
+  const path = (key: string) => `mini_app_sessions/v2/publishedOverride/${key}`;
+  beforeEach(async () => {
+    await seed(
+      sessionPath('v2'),
+      sessionDoc({ resultsVersion: 2, status: 'ended' })
+    );
+    await seed(path('p-open'), {
+      studentUid: STUDENT_UID,
+      score: 3,
+      expiresAt: null,
+    });
+    await seed(path('p-later'), {
+      studentUid: STUDENT_UID,
+      score: 3,
+      expiresAt: Date.now() + 3_600_000,
+    });
+    await seed(path('p-past'), {
+      studentUid: STUDENT_UID,
+      score: 3,
+      expiresAt: Date.now() - 1_000,
+    });
+    await seed(path('p-other'), {
+      studentUid: 'someone-else',
+      score: 1,
+      expiresAt: null,
+    });
+  });
+
+  it('lets the student read their own copy until its end date, even when the class sees nothing', async () => {
+    await assertSucceeds(getDoc(doc(asStudent(), path('p-open'))));
+    await assertSucceeds(getDoc(doc(asStudent(), path('p-later'))));
+    await assertFails(getDoc(doc(asStudent(), path('p-past'))));
+  });
+
+  it("refuses another student's copy and a missing one", async () => {
+    await assertFails(getDoc(doc(asStudent(), path('p-other'))));
+    await assertFails(getDoc(doc(asStudent(), path('p-missing'))));
+  });
+
+  it('lets only the session teacher read every copy', async () => {
+    await assertSucceeds(getDoc(doc(asTeacher(), path('p-other'))));
+    await assertFails(
+      getDoc(doc(asTeacher(OTHER_TEACHER_UID), path('p-other')))
+    );
+  });
+
+  it('lets nobody write a copy', async () => {
+    await assertFails(
+      setDoc(doc(asStudent(), path('p-new')), {
+        studentUid: STUDENT_UID,
+        score: 9,
+        expiresAt: null,
+      })
+    );
+    await assertFails(
+      setDoc(doc(asTeacher(), path('p-new')), {
+        studentUid: STUDENT_UID,
+        score: 9,
+        expiresAt: null,
+      })
+    );
+  });
+});

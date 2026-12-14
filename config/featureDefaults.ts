@@ -1438,6 +1438,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Per-student Show, Hide and Follow class on Mini App results.
+  'mini-app-student-results': {
+    label: 'Mini App results per student',
+    icon: ListChecks,
+    description:
+      "Teachers show or hide one student's Mini App results apart from the class.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Dropdown and Drag blank types.
   'quiz-blank-types': {
     label: 'Fill in the blank: dropdown and drag',
