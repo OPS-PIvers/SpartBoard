@@ -15,7 +15,6 @@ import {
   Field,
   Input,
   LocalModal,
-  Select,
   ViewHeader,
   type AccentColor,
 } from '@/components/admin/Organization/components/primitives';
@@ -35,6 +34,7 @@ import {
 } from '@/components/admin/Organization/lib/mediaTakes';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 // The console lists whatever `artifactArchive` entries exist and deletes them
 // as a set (every take of one question for one student). It is compliance
@@ -182,10 +182,10 @@ export const MediaReviewView: React.FC<MediaReviewViewProps> = ({
           htmlFor="mr-teacher"
         >
           <Select
-            {...tourAttr('admin.org.media-teacher-filter')}
+            anchor={tourAttr('admin.org.media-teacher-filter')}
             id="mr-teacher"
             value={filters.teacherUid}
-            onChange={(e) => setFilter({ teacherUid: e.target.value })}
+            onChange={(next) => setFilter({ teacherUid: next })}
           >
             <option value="">{t('admin.mediaReview.allTeachers')}</option>
             {teachers.map((teacher) => (

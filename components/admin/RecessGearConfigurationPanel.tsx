@@ -6,6 +6,7 @@ import { SettingsRow } from '@/components/common/SettingsRow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { DraftNumberField } from './DraftNumberField';
+import { Select } from '@/components/common/Select';
 
 export interface RecessGearConfigurationPanelProps {
   uploadWeatherImage?: (rangeId: string, file: File) => Promise<string>;
@@ -255,25 +256,25 @@ export const RecessGearConfigurationPanel: React.FC<
               className="p-3 bg-white border border-slate-200 rounded-lg space-y-3"
             >
               <div className="flex items-center gap-2 flex-wrap">
-                <select
-                  {...tourFieldAttr(
+                <Select
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'recessGear',
                     `rangeType-${range.id}`
                   )}
                   value={range.type ?? 'range'}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     updateRange(range.id, {
-                      type: e.target
-                        .value as RecessGearTemperatureRange['type'],
+                      type: next,
                     })
                   }
-                  className="text-xxs font-bold border border-slate-200 rounded-sm px-1 py-1"
+                  size="xs"
+                  className="w-auto"
                 >
                   <option value="range">Range</option>
                   <option value="above">Above</option>
                   <option value="below">Below</option>
-                </select>
+                </Select>
 
                 {(range.type === 'range' || !range.type) && (
                   <>
@@ -343,25 +344,25 @@ export const RecessGearConfigurationPanel: React.FC<
                   </div>
                 )}
 
-                <select
-                  {...tourFieldAttr(
+                <Select
+                  anchor={tourFieldAttr(
                     'admin.widget-config.field',
                     'recessGear',
                     `rangeCategory-${range.id}`
                   )}
                   value={range.category}
-                  onChange={(e) =>
+                  onChange={(next) =>
                     updateRange(range.id, {
-                      category: e.target
-                        .value as RecessGearTemperatureRange['category'],
+                      category: next,
                     })
                   }
-                  className="text-xxs font-bold border border-slate-200 rounded-sm px-1 py-1"
+                  size="xs"
+                  className="w-auto"
                 >
                   <option value="clothing">Clothing</option>
                   <option value="footwear">Footwear</option>
                   <option value="accessory">Accessory</option>
-                </select>
+                </Select>
 
                 <div className="flex-1" />
                 <button

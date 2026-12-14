@@ -76,6 +76,7 @@ import {
 } from './OverviewCharts';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface EngagementCounts {
   total: number;
@@ -1406,11 +1407,11 @@ const KpiUserModal: React.FC<{
             anchor={tourAttr('admin.analytics.user-search')}
             className="flex-1"
           />
-          <select
-            {...tourAttr('admin.analytics.user-building-filter')}
+          <Select
+            anchor={tourAttr('admin.analytics.user-building-filter')}
             value={buildingFilter}
-            onChange={(e) => setBuildingFilter(e.target.value)}
-            className="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-slate-50 focus:outline-hidden focus:ring-2 focus:ring-blue-500"
+            onChange={(next) => setBuildingFilter(next)}
+            className="w-auto"
           >
             <option value="all">All Buildings</option>
             {availableBuildings.map((id) => (
@@ -1420,7 +1421,7 @@ const KpiUserModal: React.FC<{
                   : (KNOWN_BUILDINGS.lookup(id)?.name ?? `Unknown (${id})`)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Count */}
@@ -2088,12 +2089,12 @@ export const AnalyticsManager: React.FC = () => {
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
-          <select
-            {...tourAttr('admin.analytics.domain-filter')}
+          <Select
+            anchor={tourAttr('admin.analytics.domain-filter')}
             value={selectedDomain}
-            onChange={(e) => setSelectedDomain(e.target.value)}
+            onChange={(next) => setSelectedDomain(next)}
             aria-label="Filter by domain"
-            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 bg-white outline-hidden focus:ring-2 focus:ring-blue-500"
+            className="w-auto"
           >
             <option value="all">All Domains</option>
             {uniqueDomains.map((d) => (
@@ -2101,13 +2102,13 @@ export const AnalyticsManager: React.FC = () => {
                 {d}
               </option>
             ))}
-          </select>
-          <select
-            {...tourAttr('admin.analytics.building-filter')}
+          </Select>
+          <Select
+            anchor={tourAttr('admin.analytics.building-filter')}
             value={selectedBuilding}
-            onChange={(e) => setSelectedBuilding(e.target.value)}
+            onChange={(next) => setSelectedBuilding(next)}
             aria-label="Filter by building"
-            className="border border-slate-200 rounded-lg px-3 py-1.5 text-sm text-slate-700 bg-white outline-hidden focus:ring-2 focus:ring-blue-500"
+            className="w-auto"
           >
             <option value="all">All Buildings</option>
             {hasNoBuildingUsers && (
@@ -2118,7 +2119,7 @@ export const AnalyticsManager: React.FC = () => {
                 {b.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <SnapshotFreshnessBadge meta={data?.meta} />

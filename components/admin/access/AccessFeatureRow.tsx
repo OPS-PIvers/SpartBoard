@@ -45,6 +45,7 @@ import {
   type InputSignSettings,
 } from '@/utils/inputSignalSettings';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const LEVELS: { level: AccessLevel; label: string; Icon: typeof Shield }[] = [
   { level: 'admin', label: 'Admin', Icon: Shield },
@@ -318,23 +319,23 @@ export const ModelTierEditor: React.FC<{
       <SectionLabel size="xs" block={false} htmlFor={`${featureId}-model-tier`}>
         Model
       </SectionLabel>
-      <select
+      <Select
         id={`${featureId}-model-tier`}
-        {...tourFieldAttr('admin.features.model-tier', 'admin', featureId)}
+        anchor={tourFieldAttr('admin.features.model-tier', 'admin', featureId)}
         value={tier}
-        onChange={(e) =>
+        onChange={(next) =>
           onUpdate({
             config: {
               ...permission.config,
-              modelTier: e.target.value,
+              modelTier: next,
             },
           })
         }
-        className="px-2 py-1 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+        className="w-auto"
       >
         <option value="standard">Standard</option>
         <option value="advanced">Advanced</option>
-      </select>
+      </Select>
     </div>
   );
 };
@@ -419,23 +420,27 @@ export const TranscribeModeEditor: React.FC<{
       >
         Transcription mode
       </SectionLabel>
-      <select
+      <Select
         id={`${featureId}-transcribe-mode`}
-        {...tourFieldAttr('admin.features.transcribe-mode', 'admin', featureId)}
+        anchor={tourFieldAttr(
+          'admin.features.transcribe-mode',
+          'admin',
+          featureId
+        )}
         value={mode}
-        onChange={(e) =>
+        onChange={(next) =>
           onUpdate({
             config: {
               ...permission.config,
-              [SPEECH_ROW_KEYS.transcribeMode]: e.target.value,
+              [SPEECH_ROW_KEYS.transcribeMode]: next,
             },
           })
         }
-        className="px-2 py-1 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+        className="w-auto"
       >
         <option value="verbatim">Exact words</option>
         <option value="smart">Smart</option>
-      </select>
+      </Select>
       <span className="text-xs text-slate-500">
         Only used with the Gemini 3.5 Transcribe model. Smart adds punctuation
         but also fixes grammar and drops repeated words.

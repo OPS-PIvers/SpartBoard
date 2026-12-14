@@ -25,7 +25,6 @@ import { DocEmbed, HeroHead } from './DepartmentHubMock';
 import { STAFF } from './fixtures';
 import {
   INPUT,
-  MenuSelect,
   META,
   PAGE,
   Row,
@@ -35,6 +34,7 @@ import {
   StatusLabel,
   TextLink,
 } from './ui';
+import { Select } from '@/components/common/Select';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface Update {
@@ -322,14 +322,17 @@ export const BuildingUpdatesMock: React.FC<{ isLead: boolean }> = ({
         <SectionLabel as="h3" size="xs" space="none">
           Updates
         </SectionLabel>
-        <MenuSelect
-          label="Filter updates"
+        <Select
+          aria-label="Filter updates"
           value="all"
           options={[
             { value: 'all', label: 'All' },
             { value: 'ack', label: 'Needs acknowledgement' },
             { value: 'pinned', label: 'Pinned' },
           ]}
+          onChange={() => undefined}
+          look="quiet"
+          size="sm"
         />
       </div>
       {UPDATES.map((u) => (

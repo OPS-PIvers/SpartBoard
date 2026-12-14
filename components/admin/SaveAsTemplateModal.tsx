@@ -30,6 +30,7 @@ import { logError } from '@/utils/logError';
 import { sanitizeBoardForRecipient } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 /**
@@ -406,11 +407,11 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
             </p>
           ) : (
             <div className="flex gap-2">
-              <select
-                {...tourAttr('admin.save-template.existing-template')}
+              <Select
+                anchor={tourAttr('admin.save-template.existing-template')}
                 value={selectedTemplateId}
-                onChange={(e) => setSelectedTemplateId(e.target.value)}
-                className="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/30"
+                onChange={(next) => setSelectedTemplateId(next)}
+                className="flex-1"
               >
                 <option value="">Select a template…</option>
                 {templates.map((t) => (
@@ -418,7 +419,7 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <Button
                 {...tourAttr('admin.save-template.update-existing')}
                 onClick={() => void handleUpdate()}

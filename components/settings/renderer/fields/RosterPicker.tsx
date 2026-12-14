@@ -6,6 +6,7 @@ import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 import { resolveLabel } from '../resolveLabel';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
+import { Select } from '@/components/common/Select';
 
 type RosterMode = 'class' | 'custom';
 const MODES: ReadonlyArray<RosterMode> = ['class', 'custom'];
@@ -78,14 +79,14 @@ export const RosterPicker: React.FC<
         })}
       </div>
       {mode === 'class' && (
-        <select // no-tour-anchor: covered by the settings.field row anchor
+        <Select // no-tour-anchor: covered by the settings.field row anchor
           aria-label="Class"
           value={widgetRoster.rosterId ?? ''}
           disabled={disabled || rosters.length === 0}
-          onChange={(e) => {
-            if (e.target.value) widgetRoster.selectRoster(e.target.value);
+          onChange={(next) => {
+            if (next) widgetRoster.selectRoster(next);
           }}
-          className="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700"
+          size="sm"
         >
           <option value="" disabled>
             Select class
@@ -95,7 +96,7 @@ export const RosterPicker: React.FC<
               {`${roster.name} (${roster.studentCount})`}
             </option>
           ))}
-        </select>
+        </Select>
       )}
     </div>
   );

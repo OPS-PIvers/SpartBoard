@@ -10,8 +10,8 @@ import {
 } from '@/utils/gradebook/gradebookCore';
 import type { GradebookScaleOption } from '@/hooks/useGradebookSettings';
 import { ScaleLevelsEditor } from './ScaleLevelsEditor';
-import { SelectBox } from './SelectBox';
 import { PROFICIENCY_METHODS } from './proficiencyMethods';
+import { Select } from '@/components/common/Select';
 
 export interface ProficiencyValue {
   scale: GradebookScaleChoice;
@@ -61,17 +61,18 @@ export const ProficiencyFields: React.FC<ProficiencyFieldsProps> = ({
     sharedEditable ? sharedScaleEdit?.onCommit(scale) : setCustom(scale, label);
   return (
     <>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <label htmlFor={`${idPrefix}-scale`} className={LABEL}>
           Scale
         </label>
-        <SelectBox
+        <Select
           id={`${idPrefix}-scale`}
-          {...anchors.scale}
+          className="flex-1 min-w-40 max-w-[320px]"
+          anchor={anchors.scale}
           value={scaleValue}
           disabled={ro}
-          onChange={(e) => {
-            const v = e.target.value;
+          onChange={(next) => {
+            const v = next;
             if (v === 'custom') setCustom(shownScale, 'Scale');
             else if (v.startsWith('plc:'))
               onChange(
@@ -87,7 +88,7 @@ export const ProficiencyFields: React.FC<ProficiencyFieldsProps> = ({
               {o.label}
             </option>
           ))}
-        </SelectBox>
+        </Select>
       </div>
       <ScaleLevelsEditor
         scale={shownScale}
@@ -100,28 +101,24 @@ export const ProficiencyFields: React.FC<ProficiencyFieldsProps> = ({
           kind === 'cutoff' ? setCutoffs(next, label) : setCustom(next, label)
         }
       />
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <label htmlFor={`${idPrefix}-method`} className={LABEL}>
           Combine evidence
         </label>
-        <SelectBox
+        <Select
           id={`${idPrefix}-method`}
-          {...anchors.method}
+          className="flex-1 min-w-40 max-w-[320px]"
+          anchor={anchors.method}
           value={value.method}
           disabled={ro}
-          onChange={(e) =>
-            onChange(
-              { method: e.target.value as ProficiencyMethod },
-              'Combine evidence'
-            )
-          }
+          onChange={(next) => onChange({ method: next }, 'Combine evidence')}
         >
           {PROFICIENCY_METHODS.map((m) => (
             <option key={m.value} value={m.value}>
               {m.label}
             </option>
           ))}
-        </SelectBox>
+        </Select>
       </div>
     </>
   );

@@ -46,6 +46,7 @@ import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -925,22 +926,22 @@ export const CalendarConfigurationModal: React.FC<
                     >
                       Default Font Family
                     </label>
-                    <select
+                    <Select
                       id={`cal-font-${selectedBuildingId}`}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
                         'fontFamily'
                       )}
                       value={currentBuildingConfig.fontFamily ?? 'global'}
-                      onChange={(e) => {
-                        const selected = e.target.value;
+                      onChange={(next) => {
+                        const selected = next;
                         updateBuilding({
                           fontFamily:
                             selected === 'global' ? undefined : selected,
                         });
                       }}
-                      className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+                      size="sm"
                     >
                       {FONTS.map((f) => (
                         <option key={f.id} value={f.id}>
@@ -949,7 +950,7 @@ export const CalendarConfigurationModal: React.FC<
                             : `${f.label} (${f.icon})`}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>
@@ -959,27 +960,27 @@ export const CalendarConfigurationModal: React.FC<
                     >
                       Default Text Size
                     </label>
-                    <select
+                    <Select
                       id={`cal-size-${selectedBuildingId}`}
-                      {...tourFieldAttr(
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'calendar',
                         'textSizePreset'
                       )}
                       value={currentBuildingConfig.textSizePreset ?? 'medium'}
-                      onChange={(e) =>
+                      onChange={(next) =>
                         updateBuilding({
-                          textSizePreset: e.target.value as TextSizePreset,
+                          textSizePreset: next,
                         })
                       }
-                      className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+                      size="sm"
                     >
                       {TEXT_SIZE_PRESET_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
                           {opt.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <div>

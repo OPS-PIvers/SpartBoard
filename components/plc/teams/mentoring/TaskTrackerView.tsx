@@ -7,7 +7,6 @@ import { DataTable } from '@/components/plc/redesignMockup/charts/DataTable';
 import {
   Figure,
   META,
-  MenuSelect,
   PAGE,
   Section,
   SectionHead,
@@ -122,17 +121,19 @@ export const TaskTrackerView: React.FC<TaskTrackerViewProps> = ({
       <Section label="Pairs">
         <SectionHead title="Pairs">
           {counts && (
-            <MenuSelect
-              label="Filter pairs"
+            <Select
+              aria-label="Filter pairs"
               anchor={tourAttr('teams.tracker.filter')}
               value={filter}
-              onChange={(v) => onFilter(v as TrackerFilter)}
+              onChange={(v) => onFilter(v)}
               options={[
                 { value: 'all', label: 'All pairs' },
                 { value: 'late', label: 'Late' },
                 { value: 'none', label: 'Not started' },
                 { value: 'done', label: 'Submitted' },
               ]}
+              look="quiet"
+              size="sm"
             />
           )}
         </SectionHead>

@@ -5,7 +5,6 @@ import { Pin } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import {
-  MenuSelect,
   META,
   Section,
   StatusLabel,
@@ -22,6 +21,7 @@ import { ReactionButton, UpdateBody } from './UpdateParts';
 import { reactionCount, shortDate } from './updateFormat';
 import { UpdateComposer, type AttachPicker } from './UpdateComposer';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 export interface UpdatesViewProps {
@@ -281,12 +281,14 @@ export const UpdatesView: React.FC<UpdatesViewProps> = (props) => {
         <SectionLabel as="h3" size="xs" space="none">
           Updates
         </SectionLabel>
-        <MenuSelect
-          label="Filter updates"
+        <Select
+          aria-label="Filter updates"
           anchor={tourAttr('teams.updates.filter')}
           value={filter}
           options={FILTERS}
-          onChange={(v) => setFilter(v as UpdatesFilter)}
+          onChange={(v) => setFilter(v)}
+          look="quiet"
+          size="sm"
         />
       </div>
       {!loading && shown.length === 0 && (

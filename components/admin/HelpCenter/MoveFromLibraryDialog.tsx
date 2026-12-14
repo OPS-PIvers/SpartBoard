@@ -2,10 +2,7 @@ import React, { useState } from 'react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { Modal } from '@/components/common/Modal';
-import {
-  Btn,
-  Select,
-} from '@/components/admin/Organization/components/primitives';
+import { Btn } from '@/components/admin/Organization/components/primitives';
 import { Checkbox } from '@/components/common/Checkbox';
 import { useDialog } from '@/context/useDialog';
 import type { UseGuidedLearningResult } from '@/hooks/useGuidedLearning';
@@ -20,6 +17,7 @@ import {
 } from '@/utils/helpCenterItems';
 import { helpCenterSetIdsOf } from '@/components/widgets/GuidedLearning/utils/helpCenterSets';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 type Owner = 'mine' | 'building';
@@ -191,9 +189,8 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
             Type
             <Select
               value={type}
-              onChange={(e) => setType(e.target.value as TypeFilter)}
-              {...tourAttr('admin.help-center.move-type')}
-              className="h-11!"
+              onChange={(next) => setType(next)}
+              anchor={tourAttr('admin.help-center.move-type')}
             >
               <option value="all">All</option>
               <option value="live-tour">Live tour</option>
@@ -204,9 +201,8 @@ export const MoveFromLibraryDialog: React.FC<MoveFromLibraryDialogProps> = ({
             Owner
             <Select
               value={owner}
-              onChange={(e) => setOwner(e.target.value as Owner)}
-              {...tourAttr('admin.help-center.move-owner')}
-              className="h-11!"
+              onChange={(next) => setOwner(next)}
+              anchor={tourAttr('admin.help-center.move-owner')}
             >
               <option value="mine">Mine</option>
               <option value="building">Building</option>

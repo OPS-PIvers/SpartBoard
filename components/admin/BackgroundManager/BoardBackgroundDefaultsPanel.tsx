@@ -13,6 +13,7 @@ import {
   type BoardBackgroundDefaults,
 } from '@/utils/boardBackgroundDefaults';
 import { logError } from '@/utils/logError';
+import { Select } from '@/components/common/Select';
 
 const settingsRef = () =>
   doc(db, 'admin_settings', BOARD_BACKGROUNDS_SETTINGS_DOC);
@@ -83,12 +84,12 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
     label: string,
     inheritLabel: string
   ) => (
-    <select
-      {...anchor}
+    <Select
+      anchor={anchor}
       aria-label={label}
       value={value ?? ''}
-      onChange={(e) => onChange(e.target.value)}
-      className="min-w-0 sm:flex-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800"
+      onChange={(next) => onChange(next)}
+      className="min-w-0 sm:flex-1 w-auto"
     >
       <option value="">{inheritLabel}</option>
       {options.map((o) => (
@@ -96,7 +97,7 @@ export const BoardBackgroundDefaultsPanel: React.FC<Props> = ({
           {o.label}
         </option>
       ))}
-    </select>
+    </Select>
   );
 
   return (

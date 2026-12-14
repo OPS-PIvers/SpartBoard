@@ -16,6 +16,7 @@ import { Card } from '@/components/common/Card';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
+import { Select } from '@/components/common/Select';
 
 interface WorkSymbolsConfigurationPanelProps {
   config: WorkSymbolsGlobalConfig;
@@ -97,16 +98,16 @@ export const WorkSymbolsConfigurationPanel: React.FC<
           >
             Default Font Family
           </label>
-          <select
+          <Select
             id={`ws-font-${selectedBuildingId}`}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'work-symbols',
               'fontFamily'
             )}
             value={currentBuildingConfig.fontFamily ?? 'global'}
-            onChange={(e) => {
-              const selected = e.target.value;
+            onChange={(next) => {
+              const selected = next;
               handleUpdateBuilding({
                 // 'global' is the sentinel for "inherit the dashboard font" —
                 // persist it as undefined so saved configs only ever hold a
@@ -114,7 +115,7 @@ export const WorkSymbolsConfigurationPanel: React.FC<
                 fontFamily: selected === 'global' ? undefined : selected,
               });
             }}
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {FONTS.map((f) => (
               <option key={f.id} value={f.id}>
@@ -123,7 +124,7 @@ export const WorkSymbolsConfigurationPanel: React.FC<
                   : `${f.label} (${f.icon})`}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Default Text Size */}
@@ -134,27 +135,27 @@ export const WorkSymbolsConfigurationPanel: React.FC<
           >
             Default Text Size
           </label>
-          <select
+          <Select
             id={`ws-size-${selectedBuildingId}`}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'work-symbols',
               'textSizePreset'
             )}
             value={currentBuildingConfig.textSizePreset ?? 'medium'}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                textSizePreset: e.target.value as TextSizePreset,
+                textSizePreset: next,
               })
             }
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {TEXT_SIZE_PRESET_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         {/* Default Text Colour */}
@@ -190,28 +191,27 @@ export const WorkSymbolsConfigurationPanel: React.FC<
           >
             Default Title Position
           </label>
-          <select
+          <Select
             id={`ws-title-pos-${selectedBuildingId}`}
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'work-symbols',
               'titlePosition'
             )}
             value={currentBuildingConfig.titlePosition ?? 'bottom'}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                titlePosition: e.target
-                  .value as BuildingWorkSymbolsDefaults['titlePosition'],
+                titlePosition: next,
               })
             }
-            className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+            size="sm"
           >
             {TITLE_POSITION_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
                 {opt.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </Card>
     </div>

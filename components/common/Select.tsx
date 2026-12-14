@@ -186,7 +186,11 @@ export const Select = <T extends string = string>({
           onChangeEvent?.(e);
           onChange(e.target.value as T);
         }}
-        className={selectClass(look, size, Boolean(error))}
+        className={selectClass(
+          look,
+          size,
+          Boolean(error) || rest['aria-invalid'] === true
+        )}
         style={scaled ? { ...SCALED_SELECT_STYLE, ...style } : style}
       >
         {placeholder !== undefined && (

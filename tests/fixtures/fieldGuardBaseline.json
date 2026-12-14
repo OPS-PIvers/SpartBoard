@@ -218,8 +218,6 @@
   "classConstants": {
     "components/activityWall/submission/ContentFields.tsx": 1,
     "components/activityWall/submission/MapPinPicker.tsx": 1,
-    "components/admin/access/AiModelsPanel.tsx": 1,
-    "components/admin/FlashcardsSpeakConfigurationPanel.tsx": 1,
     "components/admin/Gradebook/DistrictConfigsCard.tsx": 1,
     "components/admin/Gradebook/GradingPeriodSetsCard.tsx": 1,
     "components/admin/ImportBlockList/ImportBlockListPanel.tsx": 1,

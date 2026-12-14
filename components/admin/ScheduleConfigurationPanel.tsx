@@ -54,6 +54,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 interface ScheduleConfigurationPanelProps {
   config: ScheduleGlobalConfig;
   onChange: (newConfig: ScheduleGlobalConfig) => void;
@@ -261,18 +262,17 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
           <span className="text-xs font-medium text-slate-700 w-28">
             {date}
           </span>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'schedule',
               `specialDaySchedule-${date}`
             )}
             value={scheduleId}
-            onChange={(e) =>
-              onChange({ ...dateOverrides, [date]: e.target.value })
-            }
+            onChange={(next) => onChange({ ...dateOverrides, [date]: next })}
             aria-label={`Schedule for ${date}`}
-            className="flex-1 px-2 py-1.5 text-xs border border-slate-200 rounded-sm bg-white outline-hidden"
+            size="sm"
+            className="flex-1"
           >
             {!schedules.some((s) => s.id === scheduleId) && (
               <option value={scheduleId}>Deleted schedule</option>
@@ -282,7 +282,7 @@ const SpecialDaysCard: React.FC<SpecialDaysCardProps> = ({
                 {s.name}
               </option>
             ))}
-          </select>
+          </Select>
           <button
             {...tourFieldAttr(
               'admin.widget-config.field',
@@ -807,16 +807,16 @@ export const ScheduleConfigurationPanel: React.FC<
             >
               Default Font Family
             </label>
-            <select
+            <Select
               id={`sched-font-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'fontFamily'
               )}
               value={currentBuildingConfig.fontFamily ?? 'global'}
-              onChange={(e) => {
-                const selected = e.target.value;
+              onChange={(next) => {
+                const selected = next;
                 handleUpdateBuilding({
                   // 'global' is the sentinel for "inherit the dashboard font" —
                   // persist it as undefined so saved configs only ever hold a
@@ -824,7 +824,7 @@ export const ScheduleConfigurationPanel: React.FC<
                   fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}
-              className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+              size="sm"
             >
               {FONTS.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -833,7 +833,7 @@ export const ScheduleConfigurationPanel: React.FC<
                     : `${f.label} (${f.icon})`}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Default Text Size */}
@@ -844,27 +844,27 @@ export const ScheduleConfigurationPanel: React.FC<
             >
               Default Text Size
             </label>
-            <select
+            <Select
               id={`sched-size-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'schedule',
                 'textSizePreset'
               )}
               value={currentBuildingConfig.textSizePreset ?? 'medium'}
-              onChange={(e) =>
+              onChange={(next) =>
                 handleUpdateBuilding({
-                  textSizePreset: e.target.value as TextSizePreset,
+                  textSizePreset: next,
                 })
               }
-              className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+              size="sm"
             >
               {TEXT_SIZE_PRESET_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Default Text Colour */}

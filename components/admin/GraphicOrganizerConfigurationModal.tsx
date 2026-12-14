@@ -27,6 +27,7 @@ import { HexColorField } from './HexColorField';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 interface GraphicOrganizerConfigurationModalProps {
@@ -386,26 +387,22 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                   <label className="block text-sm font-bold text-slate-700 mb-1">
                     Default Template
                   </label>
-                  <select
+                  <Select
                     value={currentAppearanceDefaults.templateType ?? ''}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'graphic-organizer',
                       'templateType'
                     )}
-                    onChange={(e) => {
-                      const selected = e.target.value;
+                    onChange={(next) => {
+                      const selected = next;
                       updateAppearanceDefaults({
                         // Empty = "no override"; persist as undefined so the
                         // widget's own default (frayer) applies rather than
                         // implying a stored value (mirrors the font sentinel).
-                        templateType:
-                          selected === ''
-                            ? undefined
-                            : (selected as GraphicOrganizerLayoutType),
+                        templateType: selected === '' ? undefined : selected,
                       });
                     }}
-                    className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                   >
                     <option value="">
                       Widget default (no override — Frayer)
@@ -415,7 +412,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                         {opt.label}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Default Font Family */}
@@ -423,15 +420,15 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                   <label className="block text-sm font-bold text-slate-700 mb-1">
                     Default Font Family
                   </label>
-                  <select
+                  <Select
                     value={currentAppearanceDefaults.fontFamily ?? 'global'}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'graphic-organizer',
                       'fontFamily'
                     )}
-                    onChange={(e) => {
-                      const selected = e.target.value;
+                    onChange={(next) => {
+                      const selected = next;
                       updateAppearanceDefaults({
                         // 'global' = inherit the dashboard font; persist as
                         // undefined so saved configs only hold a concrete
@@ -440,7 +437,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                           selected === 'global' ? undefined : selected,
                       });
                     }}
-                    className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                   >
                     {FONTS.map((f) => (
                       <option key={f.id} value={f.id}>
@@ -449,7 +445,7 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                           : `${f.label} (${f.icon})`}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </div>
 
                 {/* Default Surface Colour */}
@@ -647,26 +643,21 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                       <label className="block text-sm font-bold text-slate-700 mb-1">
                         Base Layout
                       </label>
-                      <select
+                      <Select
                         value={currentTemplateDraft.layout}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'graphic-organizer',
                           'templateLayout'
                         )}
-                        onChange={(e) =>
-                          handleLayoutChange(
-                            e.target.value as GraphicOrganizerLayoutType
-                          )
-                        }
-                        className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
+                        onChange={(next) => handleLayoutChange(next)}
                       >
                         {LAYOUT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Font Family */}
@@ -674,27 +665,26 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                       <label className="block text-sm font-bold text-slate-700 mb-1">
                         Font Family
                       </label>
-                      <select
+                      <Select
                         value={currentTemplateDraft.fontFamily ?? 'sans'}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'admin.widget-config.field',
                           'graphic-organizer',
                           'templateFontFamily'
                         )}
-                        onChange={(e) =>
+                        onChange={(next) =>
                           setCurrentTemplateDraft({
                             ...currentTemplateDraft,
-                            fontFamily: e.target.value as GlobalFontFamily,
+                            fontFamily: next,
                           })
                         }
-                        className="w-full rounded-lg border-slate-300 shadow-xs focus:border-indigo-500 focus:ring-indigo-500"
                       >
                         {FONT_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
 
                     {/* Node Default Labels */}
