@@ -546,7 +546,7 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
                         ) : null}
                       </div>
                     </button>
-                    {resultsActions && (
+                    {resultsActions && r.response && (
                       <StudentResultsControl
                         responseKey={r.studentUid}
                         override={r.response?.resultsOverride}
