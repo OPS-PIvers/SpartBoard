@@ -1,13 +1,14 @@
 // Read-only, speaker-numbered transcript of one recording, loaded when first opened (MR-D17).
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { PlcTranscriptSegment } from '@/types';
 import { formatTranscriptTime } from '@/utils/plcMeetingNotes';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 interface RecordingTranscriptProps {
   recordingId: string;
   loadTranscript: (recordingId: string) => Promise<{
@@ -63,7 +64,7 @@ export const RecordingTranscript: React.FC<RecordingTranscriptProps> = ({
               })}
             </p>
           ) : !segments ? (
-            <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+            <Spinner size="sm" tone="muted" />
           ) : (
             segments.map((s, i) => (
               <p

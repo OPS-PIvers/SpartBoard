@@ -1,12 +1,13 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { X, Loader2 } from 'lucide-react';
+import { X } from 'lucide-react';
 import { GoogleDriveIcon } from './GoogleDriveIcon';
 import { useAuth } from '@/context/useAuth';
 import { useFirstRun } from '@/hooks/useFirstRun';
 import { useTourRunning } from '@/components/tours/tourState';
 import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 // Long enough that a teacher who dismisses isn't re-asked the same week, short
 // enough that coverage still climbs. They keep working either way.
@@ -104,11 +105,7 @@ export const DriveOfflineGrantCard: React.FC = () => {
             type="button"
             size="sm"
           >
-            {isConnecting ? (
-              <Loader2 className="w-3 h-3 animate-spin" />
-            ) : (
-              'Approve'
-            )}
+            {isConnecting ? <Spinner size="xxs" /> : 'Approve'}
           </Button>
 
           <IconButton

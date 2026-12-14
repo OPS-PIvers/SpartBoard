@@ -1,8 +1,9 @@
 // View as unlock: audited reason and recent-activity warning (docs/plans/shipped/ADMIN_VIEW_AS.md D10, D11).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
+import { Spinner } from '@/components/common/Spinner';
 
 export const UNLOCK_REASON_MIN = 3;
 export const UNLOCK_REASON_MAX = 500;
@@ -97,7 +98,7 @@ export const UnlockDialog: React.FC<UnlockDialogProps> = ({
             disabled={!valid || busy}
             className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 text-sm font-semibold text-white hover:bg-slate-700 disabled:opacity-50"
           >
-            {busy && <Loader2 size={14} className="animate-spin" />}
+            {busy && <Spinner size="xs" />}
             Unlock
           </button>
         </div>

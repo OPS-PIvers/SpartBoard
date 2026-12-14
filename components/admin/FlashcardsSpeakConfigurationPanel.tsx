@@ -3,7 +3,7 @@ import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { doc, setDoc } from 'firebase/firestore';
-import { Loader2, Mic, Save } from 'lucide-react';
+import { Mic, Save } from 'lucide-react';
 import { db } from '@/config/firebase';
 import type { FlashcardsSpeakAdminConfig, SpeakLanguage } from '@/types';
 import {
@@ -21,6 +21,7 @@ import {
 import { useFlashcardsSpeakAdminConfig } from '@/hooks/useFlashcardsSpeakAdminConfig';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const fieldClass =
   'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -149,7 +150,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
 
       {!seeded ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           {t('common.loading')}
         </div>
       ) : (
@@ -271,7 +272,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
               textCase="sentence"
             >
               {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Save className="h-4 w-4" aria-hidden />
               )}

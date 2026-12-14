@@ -14,7 +14,6 @@ import {
   ChevronDown,
   ExternalLink,
   FileText,
-  Loader2,
   PanelLeftClose,
   Plus,
   StickyNote,
@@ -85,6 +84,7 @@ import { usePlcLearningTargets } from '@/hooks/useLearningTargets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface NotesBodyProps {
   plc: Plc;
@@ -770,7 +770,7 @@ const NotesBodyInner: React.FC<
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[300px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -1157,7 +1157,7 @@ const NotesBodyInner: React.FC<
       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-brand-blue-primary hover:bg-brand-blue-lighter/40 disabled:opacity-60 rounded-lg transition-colors shrink-0`}
     >
       {noteGoogleDoc.creatingNoteId === selectedNote.id ? (
-        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+        <Spinner size="xs" />
       ) : (
         <ExternalLink className="w-3.5 h-3.5" />
       )}

@@ -3,13 +3,14 @@ import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { useTranslation } from 'react-i18next';
 import { httpsCallable } from 'firebase/functions';
-import { Loader2 } from 'lucide-react';
+
 import { functions, isAuthBypass } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { Toggle } from '@/components/common/Toggle';
 import { requestAndExchangeAuthCode } from '@/utils/googleOAuthRefresh';
 import { logError } from '@/utils/logError';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export const GOOGLE_TASKS_SCOPE = 'https://www.googleapis.com/auth/tasks';
 
@@ -107,7 +108,7 @@ export const GoogleTasksSettings: React.FC = () => {
             })}
           </span>
           {busy || status === null ? (
-            <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+            <Spinner size="sm" tone="muted" />
           ) : (
             <Toggle
               checked={status.enabled}

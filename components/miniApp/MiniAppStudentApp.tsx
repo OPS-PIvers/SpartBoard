@@ -35,14 +35,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import {
-  Loader2,
-  AlertCircle,
-  CheckCircle2,
-  Box,
-  RefreshCw,
-  Flag,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Box, RefreshCw, Flag } from 'lucide-react';
 import { auth, db, functions } from '@/config/firebase';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { logError } from '@/utils/logError';
@@ -100,6 +93,7 @@ import {
   type SubmissionStatus,
   type SubmitRequest,
 } from './miniAppViewState';
+import { Spinner } from '@/components/common/Spinner';
 
 const SESSIONS_COLLECTION = 'mini_app_sessions';
 
@@ -1003,7 +997,7 @@ export const AppViewer: React.FC<{
         >
           {status.kind === 'submitting' ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Spinner size="xs" />
               Saving…
             </>
           ) : (
@@ -1032,7 +1026,7 @@ const SubmissionStatusOverlay: React.FC<{
   if (status.kind === 'submitting') {
     return (
       <div className={`${base} bg-slate-800 text-white`} role="status">
-        <Loader2 className="w-4 h-4 animate-spin" />
+        <Spinner size="sm" />
         Saving your answer…
       </div>
     );
@@ -1074,7 +1068,7 @@ const SubmissionStatusOverlay: React.FC<{
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
   <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
-    <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
+    <Spinner size="xl" className="text-indigo-400" />
     <p className="text-white/70 font-medium">{message}</p>
   </div>
 );

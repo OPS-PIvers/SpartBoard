@@ -6,7 +6,7 @@
 
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { KeyRound, Loader2, X } from 'lucide-react';
+import { KeyRound, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { TestAndKeyUploader } from '@/components/common/library/importer/TestAndKeyUploader';
 import type { QuizData, QuizQuestion } from '@/types';
@@ -18,6 +18,7 @@ import { keyFillLabel, readKeyFill, type ReadKeyFile } from './keyFillRead';
 import { multiAnswerCorrectOptions } from '@/utils/quizMultiAnswer';
 import { countQuestionsNeedingKey } from '@/utils/quizNeedsKey';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The answer as the teacher will recognise it: its letter on the paper, then its text. */
 function answerShown(before: QuizQuestion, after: QuizQuestion): string {
@@ -262,7 +263,7 @@ export const AnswerKeyFillModal: React.FC<AnswerKeyFillModalProps> = ({
       )}
       {(step === 'reading' || step === 'saving') && (
         <div className="flex items-center gap-3 px-5 py-8 text-sm text-slate-600">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Spinner size="md" />
           {step === 'reading' ? 'Importing…' : 'Saving…'}
         </div>
       )}

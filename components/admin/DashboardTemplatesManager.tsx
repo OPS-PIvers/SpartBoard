@@ -31,7 +31,6 @@ import {
   Plus,
   Trash2,
   LayoutTemplate,
-  Loader2,
   Save,
   Shield,
   Globe,
@@ -39,6 +38,7 @@ import {
 } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type AccessLevel = 'admin' | 'beta' | 'public';
 
@@ -331,11 +331,7 @@ export const DashboardTemplatesManager: React.FC = () => {
               type="button"
               textCase="sentence"
             >
-              {creating ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Plus className="w-4 h-4" />
-              )}
+              {creating ? <Spinner size="sm" /> : <Plus className="w-4 h-4" />}
               Create
             </Button>
             <Button
@@ -357,7 +353,7 @@ export const DashboardTemplatesManager: React.FC = () => {
       {/* Template Rows */}
       {loading ? (
         <div className="flex items-center justify-center py-12 text-slate-400">
-          <Loader2 className="w-5 h-5 animate-spin mr-2" />
+          <Spinner size="md" className="mr-2" />
           <span className="text-sm">Loading templates…</span>
         </div>
       ) : errored ? (
@@ -594,7 +590,7 @@ export const DashboardTemplatesManager: React.FC = () => {
                           }`}
                         >
                           {isSaving ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <Spinner size="sm" />
                           ) : (
                             <Save className="w-4 h-4" />
                           )}

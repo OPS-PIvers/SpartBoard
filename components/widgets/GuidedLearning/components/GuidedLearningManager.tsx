@@ -30,7 +30,6 @@ import {
   Wand2,
   Building2,
   BookOpen,
-  Loader2,
   Archive as ArchiveIcon,
   RotateCcw,
   Copy,
@@ -112,6 +111,7 @@ import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 /* ─── Unified list item ───────────────────────────────────────────────────── */
 
@@ -1399,8 +1399,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           className="flex items-center justify-center text-slate-500"
           style={{ height: 'min(160px, 40cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
           />
         </div>
@@ -1550,8 +1550,8 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
           className="flex items-center justify-center text-slate-500"
           style={{ height: 'min(160px, 40cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(20px, 5cqmin)', height: 'min(20px, 5cqmin)' }}
           />
         </div>

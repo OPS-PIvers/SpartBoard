@@ -1,10 +1,11 @@
 import React, { useCallback, useState } from 'react';
-import { Loader2, ImageIcon, AlertCircle } from 'lucide-react';
+import { ImageIcon, AlertCircle } from 'lucide-react';
 import { useGooglePicker } from '@/hooks/useGooglePicker';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { useStorage } from '@/hooks/useStorage';
 import { useAuth } from '@/context/useAuth';
 import { blobToBase64 } from '@/utils/fileEncoding';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface PickedDriveImage {
   url: string;
@@ -119,7 +120,7 @@ export const DriveImagePicker: React.FC<DriveImagePickerProps> = ({
         className={buttonClasses}
       >
         {loading ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <Spinner size="xs" />
         ) : (
           <ImageIcon className="w-3.5 h-3.5" />
         )}

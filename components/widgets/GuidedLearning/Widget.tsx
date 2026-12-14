@@ -75,7 +75,7 @@ import { logError } from '@/utils/logError';
 import {} from '@/components/common/AssignClassPicker.helpers';
 import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
 import {} from '@/utils/studentTargetRef';
-import { AlertTriangle, Loader2 } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { normalizeGuidedLearningSet } from './utils/setMigration';
@@ -112,6 +112,7 @@ import { withFrozenAnswerKeys } from './utils/resultsScoring';
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import {} from './components/GuidedLearningAssignStepper';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 // Code-split (Phase 5): heavy GL surfaces load on demand, not with the dashboard.
 const GuidedLearningManager = lazy(() =>
@@ -155,9 +156,10 @@ const HELP_MOVE_TOAST: Record<MoveOutcome, string> = {
 
 const LazySpinner: React.FC = () => (
   <div className="h-full flex items-center justify-center">
-    <Loader2
-      className="text-indigo-400 animate-spin"
+    <Spinner
+      size="ml"
       style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
+      className="text-indigo-400"
     />
   </div>
 );
@@ -165,9 +167,10 @@ const LazySpinner: React.FC = () => (
 // Absolute overlay spinner for lazily-loaded modal/dialog surfaces.
 const LazyOverlaySpinner: React.FC = () => (
   <div className="absolute inset-0 z-10 flex items-center justify-center bg-slate-900/30">
-    <Loader2
-      className="text-white animate-spin"
+    <Spinner
+      size="ml"
       style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
+      className="text-white"
     />
   </div>
 );
@@ -175,7 +178,7 @@ const LazyOverlaySpinner: React.FC = () => (
 // Visible fixed overlay while the editor modal chunk loads (no dead clicks).
 const ModalChunkFallback: React.FC = () => (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40">
-    <Loader2 className="h-8 w-8 animate-spin text-white" />
+    <Spinner size="lg" className="text-white" />
   </div>
 );
 
@@ -997,12 +1000,13 @@ const TeacherGuidedLearningWidget: React.FC<{
       <WidgetLayout
         content={
           <div className="h-full flex items-center justify-center">
-            <Loader2
-              className="text-indigo-400 animate-spin"
+            <Spinner
+              size="ml"
               style={{
                 width: 'min(32px, 8cqmin)',
                 height: 'min(32px, 8cqmin)',
               }}
+              className="text-indigo-400"
             />
           </div>
         }

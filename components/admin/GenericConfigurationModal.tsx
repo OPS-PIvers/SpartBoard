@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
-import { X, Save, Loader2 } from 'lucide-react';
+import { X, Save } from 'lucide-react';
 import {
   FeaturePermission,
   WidgetType,
@@ -12,6 +12,7 @@ import { FeatureConfigurationPanel } from './FeatureConfigurationPanel';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface GenericConfigurationModalProps {
   tool: ToolMetadata;
@@ -94,7 +95,7 @@ export const GenericConfigurationModal: React.FC<
         >
           {isSaving ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+              <Spinner size="sm" /> Saving...
             </>
           ) : (
             <>

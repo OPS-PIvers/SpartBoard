@@ -4,7 +4,6 @@ import {
   ClipboardCheck,
   Copy,
   FilePlus2,
-  Loader2,
   Pencil,
   Printer,
   Share2,
@@ -43,6 +42,7 @@ import {
   RubricImportFlow,
   type RubricImportJob,
 } from '@/components/import/RubricImportFlow';
+import { Spinner } from '@/components/common/Spinner';
 
 const plural = (n: number, one: string, other: string) =>
   `${n} ${n === 1 ? one : other}`;
@@ -229,10 +229,7 @@ export const RubricsSection: React.FC<{ source?: UseRubricsResult }> = ({
       >
         {loading ? (
           <div className="grid place-items-center py-16">
-            <Loader2
-              className="h-8 w-8 animate-spin text-brand-blue-primary"
-              aria-label="Loading"
-            />
+            <Spinner size="lg" tone="brand" label="Loading" />
           </div>
         ) : error ? (
           <p className="py-16 text-center text-sm font-semibold text-slate-600">

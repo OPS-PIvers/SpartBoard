@@ -10,7 +10,6 @@ import {
   ChevronRight,
   Folder,
   Image as ImageIcon,
-  Loader2,
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -40,6 +39,7 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -300,7 +300,7 @@ export const CartridgeBankImportModal: React.FC<
         role="status"
         className="flex flex-col items-center gap-3 py-12 text-center"
       >
-        <Loader2 className="w-8 h-8 text-brand-blue-primary animate-spin" />
+        <Spinner size="lg" tone="brand" />
         <p className="font-bold text-slate-700 text-sm">Reading {file.name}…</p>
         <p className="text-xs text-slate-500">
           Linked pictures are copied now, so a large export can take a minute.

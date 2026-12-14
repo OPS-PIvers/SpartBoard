@@ -1,8 +1,9 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Modal } from '@/components/common/Modal';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The window shown while an AI Conversion runs, with its one Cancel. */
 export const AiConversionWait: React.FC<{
@@ -41,7 +42,7 @@ export const AiConversionWait: React.FC<{
         role="status"
         className="flex items-center justify-center gap-2 text-sm font-medium text-slate-600"
       >
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
         {status}
       </p>
       {note && <p className="pt-2 text-xs text-slate-500">{note}</p>}

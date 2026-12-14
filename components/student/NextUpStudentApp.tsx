@@ -4,14 +4,9 @@ import { db, auth } from '@/config/firebase';
 import { useStudentAuthBootstrap } from '@/hooks/useStudentAuthBootstrap';
 import { NextUpSession } from '@/types';
 import { useDialog } from '@/context/useDialog';
-import {
-  ListOrdered,
-  UserPlus,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-} from 'lucide-react';
+import { ListOrdered, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const ENTRIES_SUBCOLLECTION = 'entries';
@@ -111,7 +106,7 @@ export const NextUpStudentApp: React.FC = () => {
   if (!authInitialized || (loading && !shownError)) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+        <Spinner size="xl" className="text-blue-600" />
         <p className="text-slate-500 mt-4 font-medium">
           {!authInitialized ? 'Initializing...' : 'Connecting to queue...'}
         </p>
@@ -207,7 +202,7 @@ export const NextUpStudentApp: React.FC = () => {
                 className="w-full py-5 bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-black text-lg rounded-2xl flex items-center justify-center gap-3 transition-all shadow-lg active:scale-95 shadow-blue-200"
               >
                 {submitting ? (
-                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <Spinner size="ml" />
                 ) : (
                   <>
                     GET IN LINE <UserPlus className="w-6 h-6" />

@@ -1,7 +1,8 @@
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
-import { Loader2 } from 'lucide-react';
+
 import type { LucideIcon } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
 
 interface ActionButtonProps {
   variant: 'primary' | 'secondary' | 'danger';
@@ -65,9 +66,10 @@ export const ActionButton: React.FC<ActionButtonProps> = ({
     }}
   >
     {loading ? (
-      <Loader2
+      <Spinner
+        size="ml"
         style={{ width: 'min(16px, 4.5cqmin)', height: 'min(16px, 4.5cqmin)' }}
-        className="shrink-0 animate-spin"
+        className="shrink-0"
       />
     ) : (
       Icon && (

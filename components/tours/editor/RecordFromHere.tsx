@@ -1,7 +1,7 @@
 import React, { useContext, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import type { GuidedLearningStep, WidgetType } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { chromeSurface } from '@/components/common/lightChrome';
@@ -24,6 +24,7 @@ import {
 import type { RecordedFrame } from '@/components/widgets/GuidedLearning/components/recorder/buildRecordedSet';
 import type { TourRecording } from '@/components/widgets/GuidedLearning/components/recorder/useTourCapture';
 import { recordedTourSteps } from './recordedSteps';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Longest wait for the frames before the steps go in without pictures. */
 export const UPLOAD_TIMEOUT_MS = 30_000;
@@ -168,10 +169,7 @@ export const RecordFromHere: React.FC<Props> = ({
           top: 'calc(1rem + env(safe-area-inset-top, 0px))',
         }}
       >
-        <Loader2
-          className="h-4 w-4 animate-spin text-brand-blue-primary"
-          aria-hidden="true"
-        />
+        <Spinner size="sm" tone="brand" />
         {busy}
       </div>,
       document.body

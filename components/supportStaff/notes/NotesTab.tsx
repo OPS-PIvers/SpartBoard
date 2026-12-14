@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -26,6 +26,7 @@ import {
   type SupportNotesSource,
 } from '@/utils/supportStaff/notes';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
   month: 'short',
@@ -150,7 +151,7 @@ export const NotesTab: React.FC<{
   if (state.key.split('\u0000')[0] !== studentSourcedId)
     return (
       <div className="flex justify-center py-10 text-slate-400">
-        <Loader2 size={20} className="animate-spin" aria-label="Loading" />
+        <Spinner size="md" label="Loading" />
       </div>
     );
   const data = state.data;
@@ -336,9 +337,7 @@ export const NotesTab: React.FC<{
                 textCase="sentence"
                 className="min-h-[40px]"
               >
-                {busy && (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                )}
+                {busy && <Spinner size="sm" />}
                 Save
               </Button>
               <button
@@ -465,9 +464,7 @@ export const NotesTab: React.FC<{
               textCase="sentence"
               className="min-h-[40px] ml-auto"
             >
-              {busy && !replyTo && !editing && (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              )}
+              {busy && !replyTo && !editing && <Spinner size="sm" />}
               Save note
             </Button>
           </div>
@@ -498,7 +495,7 @@ export const NotesTab: React.FC<{
             textCase="sentence"
             className="min-h-[40px]"
           >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+            {busy && <Spinner size="sm" />}
             Connect Google Drive
           </Button>
           {error && (
@@ -605,12 +602,7 @@ export const NotesTab: React.FC<{
                             textCase="sentence"
                             className="min-h-[40px]"
                           >
-                            {busy && (
-                              <Loader2
-                                className="h-4 w-4 animate-spin"
-                                aria-hidden
-                              />
-                            )}
+                            {busy && <Spinner size="sm" />}
                             Save reply
                           </Button>
                           <button

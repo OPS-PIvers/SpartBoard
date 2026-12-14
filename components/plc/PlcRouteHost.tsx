@@ -18,7 +18,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Users2, ArrowLeft } from 'lucide-react';
+import { Users2, ArrowLeft } from 'lucide-react';
 
 import { usePlcs } from '@/hooks/usePlcs';
 import { useAuth } from '@/context/useAuth';
@@ -27,6 +27,7 @@ import { PlcDashboard } from './PlcDashboard';
 import { PlcIndexHub } from './PlcIndexHub';
 import { spaNavigate, type ParsedPlcPath } from '@/utils/plcPath';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcRouteHostProps {
   /** Parsed pathname — the single source of truth for which PLC + section. */
@@ -75,9 +76,10 @@ export const PlcRouteHost: React.FC<PlcRouteHostProps> = ({ parsed }) => {
   if (loading && !activePlc) {
     return (
       <FullScreenSurface>
-        <Loader2
-          className="w-10 h-10 text-brand-blue-primary animate-spin"
-          aria-label={t('plcRoute.groupLoading', {
+        <Spinner
+          size="xl"
+          tone="brand"
+          label={t('plcRoute.groupLoading', {
             defaultValue: 'Loading team…',
           })}
         />

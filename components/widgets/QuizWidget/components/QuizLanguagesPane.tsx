@@ -12,7 +12,7 @@ import { isMultiBlank, joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
 import { useTranslation } from 'react-i18next';
-import { Languages, Loader2 } from 'lucide-react';
+import { Languages } from 'lucide-react';
 import type { QuestionTranslation, QuizData, QuizMetadata } from '@/types';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
@@ -25,6 +25,7 @@ import { multiAnswerOptions } from '@/utils/quizMultiAnswer';
 import { Checkbox } from '@/components/common/Checkbox';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface QuizLanguagesPaneProps {
   quiz: QuizData;
@@ -179,10 +180,7 @@ export const QuizLanguagesContextPane: React.FC<QuizLanguagesPaneProps> = ({
                 size="sm"
               >
                 {busy && (
-                  <Loader2
-                    className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-                    aria-hidden
-                  />
+                  <Spinner size="xs" className="motion-reduce:animate-none" />
                 )}
                 {t('quizTranslation.editor.generate')}
               </Button>

@@ -3,12 +3,13 @@ import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useEffect, useState } from 'react';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
-import { Loader2, School, X } from 'lucide-react';
+import { School, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { DraftNumberField } from './DraftNumberField';
 
 import { AddLink } from '@/components/common/AddLink';
+import { Spinner } from '@/components/common/Spinner';
 const SCHOOLOGY_CATEGORIES_DOC = 'schoology_categories';
 const DEFAULT_SCHOOLOGY_CATEGORIES = [
   { title: 'Academic Practice', weight: 20 },
@@ -128,7 +129,7 @@ export const SchoologyCategoriesPanel: React.FC = () => {
         </div>
       ) : !rows ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (
@@ -219,7 +220,7 @@ export const SchoologyCategoriesPanel: React.FC = () => {
               onClick={() => void save()}
               textCase="sentence"
             >
-              {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+              {saving && <Spinner size="sm" />}
               Save
             </Button>
             {saved && <span className="text-sm text-emerald-600">Saved</span>}

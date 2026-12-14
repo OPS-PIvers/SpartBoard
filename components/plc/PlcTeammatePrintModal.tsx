@@ -17,7 +17,6 @@ import {
   ChevronRight,
   CloudOff,
   Info,
-  Loader2,
   Printer,
   UserRound,
 } from 'lucide-react';
@@ -54,6 +53,7 @@ import { lastFirst } from '@/utils/studentName';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const MAX_SPARES = 20;
 
@@ -643,7 +643,7 @@ export const PlcTeammatePrintModal: React.FC<PlcTeammatePrintModalProps> = ({
     <div className="flex flex-col gap-4 py-4">
       {loading && (
         <p className="flex items-center gap-2 py-6 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
           {t('plcDashboard.teammatePrint.loading', {
             defaultValue: 'Loading their classes…',
           })}

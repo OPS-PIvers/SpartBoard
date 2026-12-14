@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { EyeOff, Loader2, Plus } from 'lucide-react';
+import { EyeOff, Plus } from 'lucide-react';
 import { useDialog } from '@/context/useDialog';
 import type {
   ActivityWallIdentificationMode,
@@ -44,6 +44,7 @@ import {
   type PostDraft,
 } from './submission/submitPost';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 const IMAGE_SIZE_STORAGE_KEY = 'activity_wall_student_image_size';
 const identityStorageKey = (sessionId: string) =>
@@ -239,7 +240,7 @@ export const ActivityWallStudentApp: React.FC = () => {
   if (state.kind === 'loading' || state.kind === 'redirecting') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-100 p-4 text-center text-slate-700">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" className="mr-2" />
         Loading activity…
       </div>
     );
