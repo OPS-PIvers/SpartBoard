@@ -17,6 +17,7 @@ import { useAutosave, type AutosaveStatus } from '@/hooks/useAutosave';
 import { usePageHistoryEntry } from '@/hooks/usePageHistoryEntry';
 import { EditorAutosaveContext } from './editorAutosaveContext';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { IconButton } from './IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface EditorAutosaveConfig {
@@ -334,16 +335,16 @@ export const EditorModalShell: React.FC<EditorModalShellProps> = ({
         square={isFullscreen || Boolean(asPage)}
         leading={
           asPage ? (
-            <button
-              type="button"
+            <IconButton
+              icon={<ArrowLeft className="h-5 w-5" aria-hidden />}
+              label={asPage.backLabel}
+              variant="on-dark"
+              size="sm"
+              shape="square"
+              className="-ml-2 shrink-0"
               onClick={() => void requestClose()}
               {...(tourScope ? tourTypeAttr('editor.back', tourScope) : {})}
-              aria-label={asPage.backLabel}
-              title={asPage.backLabel}
-              className="relative touch-target-expand -ml-2 shrink-0 rounded-lg p-1.5 text-white hover:bg-white/20"
-            >
-              <ArrowLeft className="h-5 w-5" aria-hidden />
-            </button>
+            />
           ) : undefined
         }
         title={

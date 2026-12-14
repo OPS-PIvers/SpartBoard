@@ -56,6 +56,7 @@ import type {
   TourShellStep,
   TourShellStepMenuItem,
 } from './types';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 const MAIN_ICON: Record<TourMainState, typeof Play> = {
@@ -630,17 +631,16 @@ const OutlineRow: React.FC<{
           />
         )}
         {adapter.onMove && (
-          <button
-            type="button"
+          <IconButton
+            icon={<GripVertical className="h-4 w-4" aria-hidden="true" />}
+            label={t('tours.editor.reorder', { n: index + 1 })}
+            size="xs"
+            shape="rounded"
+            className="mr-1 mt-1.5 cursor-grab touch-none active:cursor-grabbing"
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={t('tours.editor.reorder', { n: index + 1 })}
-            title={t('tours.editor.reorder', { n: index + 1 })}
-            className={`mr-1 mt-1.5 cursor-grab touch-none rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing ${focusRing}`}
-          >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
       {selected && adapter.renderCard(step.id, index)}

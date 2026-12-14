@@ -13,6 +13,7 @@ import { renderCatalystIcon } from '@/components/widgets/Catalyst/catalystHelper
 import { IconOrImageInput } from './IconOrImageInput';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface StationEditorProps {
   station: Station;
@@ -72,36 +73,34 @@ export const StationEditor: React.FC<StationEditorProps> = ({
             {station.maxStudents != null && ` · max ${station.maxStudents}`}
           </SectionLabel>
         </div>
-        <button
-          type="button"
+        <IconButton
+          icon={<ArrowUp size={14} />}
+          label="Move up"
+          size="sm"
+          shape="rounded"
           onClick={onMoveUp}
           disabled={index === 0}
-          className="p-1.5 rounded-md text-slate-400 enabled:hover:text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30 transition-colors"
-          aria-label="Move up"
           {...tourFieldAttr(
             'widget-settings.stations.move-up',
             widgetType ?? 'stations',
             fieldKey
           )}
           data-tour-widget={widgetId}
-        >
-          <ArrowUp size={14} />
-        </button>
-        <button
-          type="button"
+        />
+        <IconButton
+          icon={<ArrowDown size={14} />}
+          label="Move down"
+          size="sm"
+          shape="rounded"
           onClick={onMoveDown}
           disabled={index === total - 1}
-          className="p-1.5 rounded-md text-slate-400 enabled:hover:text-slate-700 enabled:hover:bg-slate-100 disabled:opacity-30 transition-colors"
-          aria-label="Move down"
           {...tourFieldAttr(
             'widget-settings.stations.move-down',
             widgetType ?? 'stations',
             fieldKey
           )}
           data-tour-widget={widgetId}
-        >
-          <ArrowDown size={14} />
-        </button>
+        />
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
@@ -116,20 +115,20 @@ export const StationEditor: React.FC<StationEditorProps> = ({
         >
           {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
         </button>
-        <button
-          type="button"
+        <IconButton
+          icon={<Trash2 size={14} />}
+          label="Delete station"
+          variant="danger-hover"
+          size="sm"
+          shape="rounded"
           onClick={onDelete}
-          className="p-1.5 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-red-50 transition-colors"
-          aria-label="Delete station"
           {...tourFieldAttr(
             'widget-settings.stations.delete-station',
             widgetType ?? 'stations',
             fieldKey
           )}
           data-tour-widget={widgetId}
-        >
-          <Trash2 size={14} />
-        </button>
+        />
       </div>
 
       {expanded && (

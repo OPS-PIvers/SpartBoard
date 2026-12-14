@@ -20,6 +20,7 @@ import {
   tourFieldAttr,
   type TourAnchorAttrs,
 } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface ClassChecklistProps {
   rosters: ClassRoster[];
@@ -181,20 +182,23 @@ export const ClassChecklist: React.FC<ClassChecklistProps> = ({
     const off = disabled || available.length === 0;
     const sectionText = `${members.length} sections`;
     const chevron = (
-      <button
-        type="button"
+      <IconButton
+        icon={
+          <ChevronRight
+            className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`}
+            aria-hidden="true"
+          />
+        }
+        label={`${open ? 'Hide' : 'Show'} sections in ${course.name}`}
+        variant="brand-hover"
+        size="xs"
+        shape="rounded"
+        className="shrink-0"
         onClick={() => setOpenById((prev) => ({ ...prev, [course.id]: !open }))}
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
-        aria-label={`${open ? 'Hide' : 'Show'} sections in ${course.name}`}
         {...tourFieldAttr('assign-classes.course-expand', 'assign', rowKey)}
-        className="touch-target-expand shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-blue-primary"
-      >
-        <ChevronRight
-          className={`h-4 w-4 transition-transform ${open ? 'rotate-90' : ''}`}
-          aria-hidden="true"
-        />
-      </button>
+      />
     );
     const box = (
       <Checkbox

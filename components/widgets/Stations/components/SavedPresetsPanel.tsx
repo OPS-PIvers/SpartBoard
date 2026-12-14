@@ -8,6 +8,7 @@ import { useDialog } from '@/context/useDialog';
 import { useStorage } from '@/hooks/useStorage';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SavedPresetsPanelProps {
   stations: Station[];
@@ -197,11 +198,13 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                 <Download size={11} />
                 Load
               </button>
-              <button
-                type="button"
+              <IconButton
+                icon={<Trash2 size={13} />}
+                label={`Delete preset ${preset.name}`}
+                variant="danger-hover"
+                size="sm"
+                shape="square"
                 onClick={() => void handleDelete(preset)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-brand-red-primary hover:bg-red-50 transition-colors"
-                aria-label={`Delete preset ${preset.name}`}
                 {...(widgetType
                   ? tourFieldAttr(
                       'widget-settings.stations.delete-preset',
@@ -210,9 +213,7 @@ export const SavedPresetsPanel: React.FC<SavedPresetsPanelProps> = ({
                     )
                   : {})}
                 data-tour-widget={widgetId}
-              >
-                <Trash2 size={13} />
-              </button>
+              />
             </div>
           ))}
         </div>

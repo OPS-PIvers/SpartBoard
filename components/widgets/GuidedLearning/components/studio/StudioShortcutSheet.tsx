@@ -9,6 +9,7 @@ import {
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface ShortcutRow {
   id: string;
@@ -115,15 +116,14 @@ export const StudioShortcutSheet: React.FC<{ onClose: () => void }> = ({
           >
             {t('glStudio.shortcutsTitle')}
           </h2>
-          <button
-            type="button"
+          <IconButton
+            icon={<X className="h-4 w-4" aria-hidden="true" />}
+            label={t('glStudio.shortcutsClose')}
+            variant="muted"
+            shape="square"
             onClick={onClose}
             {...tourAttr('modal.close')}
-            aria-label={t('glStudio.shortcutsClose')}
-            className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         </div>
         <div className="grid gap-6 overflow-y-auto px-5 py-4 custom-scrollbar md:grid-cols-2">
           {groups.map((group) => (

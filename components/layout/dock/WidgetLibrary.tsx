@@ -763,7 +763,13 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                       >
                         {/* Top-left: delete (with confirm) */}
                         {onDeleteSavedWidget && (
-                          <button
+                          <IconButton
+                            icon={<Trash2 className="w-3.5 h-3.5" />}
+                            label="Delete saved widget"
+                            variant="danger-hover"
+                            size="xs"
+                            shape="rounded"
+                            className="absolute top-1 left-1 opacity-0 group-hover:opacity-100"
                             onClick={(e) => {
                               e.stopPropagation();
                               onDeleteSavedWidget(sw.id);
@@ -773,12 +779,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                               'saved',
                               sw.id
                             )}
-                            className="absolute top-1 left-1 p-1 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-red-50 opacity-0 group-hover:opacity-100 transition-all"
-                            aria-label="Delete saved widget"
-                            title="Delete saved widget"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          />
                         )}
                         {/* Top-right: pin toggle */}
                         {onToggleSavedWidgetPin && (

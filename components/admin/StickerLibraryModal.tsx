@@ -12,6 +12,7 @@ import { useDialog } from '@/context/useDialog';
 import { Modal } from '@/components/common/Modal';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface StickerLibraryModalProps {
   stickers: (string | GlobalSticker)[];
@@ -180,13 +181,12 @@ export const StickerLibraryModal: React.FC<StickerLibraryModalProps> = ({
                 ? t('admin.stickers.saveChanges')
                 : t('common.saved')}
           </button>
-          <button
+          <IconButton
+            icon={<X size={20} />}
+            label={t('common.close')}
             {...tourAttr('admin.stickers.modal-close')}
             onClick={handleClose}
-            className="p-2 hover:bg-slate-100 rounded-full text-slate-400 transition-colors"
-          >
-            <X size={20} />
-          </button>
+          />
         </div>
       </div>
 

@@ -14,6 +14,7 @@ import {
   switchPlan,
 } from './seatingPlans';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SeatingPlanPickerProps {
   widgetId: string;
@@ -103,9 +104,6 @@ export const SeatingPlanPicker: React.FC<SeatingPlanPickerProps> = ({
     onChange(deletePlan(configRef.current, active.id));
   };
 
-  const iconButton =
-    'relative touch-target-expand p-1.5 rounded-md text-slate-500 hover:bg-slate-200 hover:text-slate-700 transition-colors disabled:opacity-40 disabled:hover:bg-transparent';
-
   return (
     <div className="p-2 border-b border-slate-200 space-y-1.5">
       <SectionLabel as="p" weight="black" space="none">
@@ -131,26 +129,26 @@ export const SeatingPlanPicker: React.FC<SeatingPlanPickerProps> = ({
           </select>
           {active && (
             <>
-              <button
-                type="button"
+              <IconButton
+                icon={<Pencil className="w-3.5 h-3.5" />}
+                label="Rename plan"
+                variant="muted"
+                size="sm"
+                shape="rounded"
+                className="disabled:hover:bg-transparent"
                 {...tourAttr('seating.rename-plan', widgetId, 'seating-chart')}
                 onClick={() => void handleRename()}
-                className={iconButton}
-                title="Rename plan"
-                aria-label="Rename plan"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
+              />
+              <IconButton
+                icon={<Trash2 className="w-3.5 h-3.5" />}
+                label="Delete plan"
+                variant="muted"
+                size="sm"
+                shape="rounded"
+                className="disabled:hover:bg-transparent"
                 {...tourAttr('seating.delete-plan', widgetId, 'seating-chart')}
                 onClick={() => void handleDelete()}
-                className={iconButton}
-                title="Delete plan"
-                aria-label="Delete plan"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
-              </button>
+              />
             </>
           )}
         </div>

@@ -253,17 +253,16 @@ const ReminderCardSettings: React.FC<{
               </option>
             ))}
           </select>
-          <button
-            type="button"
+          <IconButton
+            icon={<Play size={16} />}
+            label={labels.play}
+            variant="brand-hover"
+            shape="square"
+            className="disabled:hover:bg-transparent"
             disabled={reminder.sound === 'off'}
             onClick={() => playReminderSound(reminder.sound)}
-            aria-label={labels.play}
-            title={labels.play}
             {...tourAttr('group-wizard.play-sound')}
-            className="p-2 rounded-lg text-slate-500 hover:text-brand-blue-primary hover:bg-slate-100 transition-colors disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-slate-500"
-          >
-            <Play size={16} />
-          </button>
+          />
         </div>
       </SettingsRow>
       <SettingsRow

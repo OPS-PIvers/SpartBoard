@@ -22,6 +22,7 @@ import {
   fetchDriveAudioBlobUrl,
 } from '@/utils/soundboardAudioUrl';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface SoundboardConfigurationPanelProps {
   config: SoundboardGlobalConfig;
@@ -620,18 +621,19 @@ export const SoundboardConfigurationPanel: React.FC<
                     </div>
                   </div>
 
-                  <button
+                  <IconButton
+                    icon={<Trash2 size={16} />}
+                    label="Remove sound"
+                    variant="danger-hover"
+                    shape="square"
+                    className="mt-6"
                     onClick={() => removeCustomSound(index)}
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'soundboard',
                       `remove-${sound.id}`
                     )}
-                    className="p-2 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors mt-6"
-                    title="Remove sound"
-                  >
-                    <Trash2 size={16} />
-                  </button>
+                  />
                 </div>
               );
             })}

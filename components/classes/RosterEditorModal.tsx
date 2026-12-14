@@ -71,6 +71,7 @@ import {
   RestrictionsPickerCandidate,
 } from './RestrictionsPicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface RosterEditorModalProps {
@@ -992,20 +993,17 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       ariaLabel={baseTitle}
       customHeader={
         <div className="flex h-14 shrink-0 items-center gap-2 bg-brand-blue-primary px-3 text-white md:h-16 md:px-4">
-          <button
-            type="button"
+          <IconButton
+            icon={<ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+            label={t('sidebar.classes.backToClasses', {
+              defaultValue: 'Back to My Classes',
+            })}
+            variant="on-dark"
+            shape="square"
+            className="shrink-0"
             onClick={() => void requestClose()}
-            aria-label={t('sidebar.classes.backToClasses', {
-              defaultValue: 'Back to My Classes',
-            })}
-            title={t('sidebar.classes.backToClasses', {
-              defaultValue: 'Back to My Classes',
-            })}
             {...tourAttr('roster-editor.back')}
-            className="shrink-0 rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
+          />
           {classMenu && classNav?.style === 'menu' ? (
             classMenu
           ) : (
@@ -1270,19 +1268,20 @@ const RosterRow: React.FC<RosterRowProps> = ({
           onToggle={onToggleRestriction}
         />
       )}
-      <button
+      <IconButton
+        icon={<X size={16} />}
+        label={removeLabel}
+        variant="danger-hover"
+        size="sm"
+        shape="rounded"
+        className="justify-self-end"
         onClick={onDelete}
-        aria-label={removeLabel}
-        title={removeLabel}
         {...tourFieldAttr(
           'roster-editor.remove-student',
           'roster-editor',
           `row-${index + 1}`
         )}
-        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors justify-self-end"
-      >
-        <X size={16} />
-      </button>
+      />
     </li>
   );
 };

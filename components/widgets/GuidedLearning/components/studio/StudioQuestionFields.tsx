@@ -17,6 +17,7 @@ import {
 import { useAuth } from '@/context/useAuth';
 import { TargetsField } from '@/components/quiz/targets/TargetsField';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 type StepChange = (next: GuidedLearningStep, field?: string | false) => void;
 
@@ -28,9 +29,6 @@ const QUESTION_TYPES: readonly GuidedLearningQuestionType[] = [
 const MAX_CHOICES = 6;
 const MAX_PAIRS = 8;
 const MAX_ITEMS = 10;
-
-const removeButtonClass =
-  'shrink-0 rounded-md p-1.5 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40';
 
 const emptyQuestion = (): GuidedLearningQuestion => ({
   type: 'multiple-choice',
@@ -152,8 +150,13 @@ const ChoicesEditor: React.FC<{
               </span>
             )}
             {choices.length > 2 && (
-              <button
-                type="button"
+              <IconButton
+                icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                label={t('glStudio.removeChoice', { n })}
+                variant="danger-hover"
+                size="sm"
+                shape="rounded"
+                className="shrink-0"
                 onClick={() =>
                   update(
                     {
@@ -164,11 +167,7 @@ const ChoicesEditor: React.FC<{
                   )
                 }
                 {...tourAttr('studio.question-choice-remove')}
-                aria-label={t('glStudio.removeChoice', { n })}
-                className={removeButtonClass}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
+              />
             )}
           </div>
         );
@@ -241,8 +240,13 @@ const PairsEditor: React.FC<{
               className="min-w-0 flex-1"
             />
             {pairs.length > 2 && (
-              <button
-                type="button"
+              <IconButton
+                icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                label={t('glStudio.removePair', { n })}
+                variant="danger-hover"
+                size="sm"
+                shape="rounded"
+                className="shrink-0"
                 onClick={() =>
                   update(
                     { matchingPairs: pairs.filter((_, i) => i !== idx) },
@@ -250,11 +254,7 @@ const PairsEditor: React.FC<{
                   )
                 }
                 {...tourAttr('studio.question-match-remove')}
-                aria-label={t('glStudio.removePair', { n })}
-                className={removeButtonClass}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
+              />
             )}
           </div>
         );
@@ -316,8 +316,13 @@ const SortingEditor: React.FC<{
               className="min-w-0 flex-1"
             />
             {items.length > 2 && (
-              <button
-                type="button"
+              <IconButton
+                icon={<Trash2 className="h-4 w-4" aria-hidden="true" />}
+                label={t('glStudio.removeItem', { n })}
+                variant="danger-hover"
+                size="sm"
+                shape="rounded"
+                className="shrink-0"
                 onClick={() =>
                   update(
                     { sortingItems: items.filter((_, i) => i !== idx) },
@@ -325,11 +330,7 @@ const SortingEditor: React.FC<{
                   )
                 }
                 {...tourAttr('studio.question-sort-remove')}
-                aria-label={t('glStudio.removeItem', { n })}
-                className={removeButtonClass}
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
+              />
             )}
           </div>
         );

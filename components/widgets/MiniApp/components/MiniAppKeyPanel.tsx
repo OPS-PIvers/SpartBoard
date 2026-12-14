@@ -12,6 +12,7 @@ import {
 import { tourTypeAttr } from '@/config/tourAnchors';
 
 import { AddLink } from '@/components/common/AddLink';
+import { IconButton } from '@/components/common/IconButton';
 const FIELD =
   'w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-800 placeholder-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 const SMALL_LABEL = 'block text-xs font-medium text-slate-500 mb-1';
@@ -155,14 +156,15 @@ export const MiniAppKeyPanel: React.FC<{
                     className="placeholder-slate-400"
                   />
                   {/* no-tour-anchor: per-question row, generated from the answer key list */}
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<Trash2 className="w-4 h-4" />}
+                    label={`Remove question ${i + 1}`}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="rounded"
+                    className="shrink-0"
                     onClick={() => onRowsChange(rows.filter((_, j) => j !== i))}
-                    aria-label={`Remove question ${i + 1}`}
-                    className="p-1.5 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-slate-100 shrink-0"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  />
                 </div>
                 <div className="grid grid-cols-[1fr_5rem_4rem] gap-2 pl-8">
                   <label className="block">

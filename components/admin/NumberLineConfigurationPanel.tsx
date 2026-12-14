@@ -24,6 +24,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 /**
  * Hex color text input with debounced commit. Keeps user keystrokes in
  * local state and only writes the (validated, non-empty) value back to
@@ -427,8 +428,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 text-slate-500 text-sm">
                   {marker.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default marker"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -439,12 +443,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       markers: markers.filter((m) => m.id !== marker.id),
                     })
                   }
-                  aria-label="Remove default marker"
-                  title="Remove default marker"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>
@@ -562,8 +561,11 @@ export const NumberLineConfigurationPanel: React.FC<
                 <div className="flex-1 font-bold text-slate-700">
                   {jump.label}
                 </div>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<X className="w-4 h-4" />}
+                  label="Remove default jump"
+                  variant="danger-hover"
+                  size="xs"
                   {...tourFieldAttr(
                     'admin.widget-config.field',
                     'numberLine',
@@ -574,12 +576,7 @@ export const NumberLineConfigurationPanel: React.FC<
                       jumps: jumps.filter((j) => j.id !== jump.id),
                     })
                   }
-                  aria-label="Remove default jump"
-                  title="Remove default jump"
-                  className="text-slate-400 hover:text-red-500 p-1 rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-red-500"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                />
               </div>
             ))}
           </div>

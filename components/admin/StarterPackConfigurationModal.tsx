@@ -565,17 +565,19 @@ export const StarterPackConfigurationModal: React.FC<
     <div className="px-6 py-3.5 flex items-center justify-between gap-3 bg-brand-blue-primary text-white rounded-t-2xl shrink-0">
       <div className="flex items-center gap-3">
         {view === 'editor' && (
-          <button
+          <IconButton
+            icon={<ChevronLeft className="w-5 h-5" />}
+            label="Back"
+            variant="on-dark"
+            size="sm"
+            shape="square"
             onClick={() => void handleBack()}
             {...tourFieldAttr(
               'admin.widget-config.field',
               'starter-pack',
               'back'
             )}
-            className="p-1.5 hover:bg-white/15 rounded-lg transition-colors text-white/80"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
+          />
         )}
         <div className="bg-white/15 p-2 rounded-xl text-white">
           <Package className="w-6 h-6" />
@@ -595,13 +597,14 @@ export const StarterPackConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-5 h-5" />}
+        label="Close"
+        variant="on-dark"
+        shape="square"
         onClick={onClose}
         {...tourTypeAttr('admin.widget-config.close', 'starter-pack')}
-        className="p-2 hover:bg-white/15 rounded-xl transition-colors text-white/80 hover:text-white"
-      >
-        <X className="w-5 h-5" />
-      </button>
+      />
     </div>
   );
 
@@ -773,18 +776,18 @@ export const StarterPackConfigurationModal: React.FC<
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
-                      <button
+                      <IconButton
+                        icon={<Edit2 className="w-4 h-4" />}
+                        label="Edit pack"
+                        variant="brand-hover"
+                        shape="square"
                         onClick={() => handleEdit(pack)}
                         {...tourFieldAttr(
                           'admin.widget-config.field',
                           'starter-pack',
                           `edit-${pack.id}`
                         )}
-                        className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
-                        title="Edit pack"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                      />
                       <IconButton
                         icon={<Trash2 className="w-4 h-4" />}
                         label="Delete pack"
@@ -1185,17 +1188,20 @@ export const StarterPackConfigurationModal: React.FC<
                         >
                           <LayoutTemplate className="w-4 h-4" />
                         </button>
-                        <button
+                        <IconButton
+                          icon={<Trash2 className="w-4 h-4" />}
+                          label="Remove widget"
+                          variant="danger-hover"
+                          size="sm"
+                          shape="square"
+                          className="shrink-0"
                           onClick={() => handleRemoveWidget(index)}
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'starter-pack',
                             `removeWidget-${index}`
                           )}
-                          className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors shrink-0"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        />
                       </div>
                       {isSnapOpen && (
                         <div className="px-3 pb-3 border-t border-slate-200">

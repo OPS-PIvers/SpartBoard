@@ -13,6 +13,7 @@ import { Plus, Trash2, Settings2 } from 'lucide-react';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { Card } from '@/components/common/Card';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface EmbedConfigurationPanelProps {
   config: EmbedGlobalConfig;
@@ -184,17 +185,19 @@ export const EmbedConfigurationPanel: React.FC<
                   <span className="text-xs font-medium text-slate-700">
                     {domain}
                   </span>
-                  <button
+                  <IconButton
+                    icon={<Trash2 className="w-3.5 h-3.5" />}
+                    label={`Remove ${domain}`}
+                    variant="danger-hover"
+                    size="sm"
+                    shape="tight"
                     {...tourFieldAttr(
                       'admin.widget-config.field',
                       'embed',
                       `remove-${domain}`
                     )}
                     onClick={() => handleRemoveUrl(domain)}
-                    className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-sm transition-colors"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  />
                 </div>
               ))
             )}
