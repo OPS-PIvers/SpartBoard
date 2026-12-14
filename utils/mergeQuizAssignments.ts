@@ -59,10 +59,10 @@ export interface MergeApplied {
   merged: number;
 }
 
-// A merge can run as long as the function's 540s limit, well past the SDK's 70s default.
+// Outlasts the function's 540s limit; the SDK's default is 70s.
 const call = <Req, Res>(data: Req) =>
   httpsCallable<Req, Res>(functions, 'mergeQuizAssignmentsV1', {
-    timeout: 540_000,
+    timeout: 560_000,
   })(data).then((r) => r.data);
 
 /** Checks whether these assignments can merge and lists students with results in more than one. */

@@ -109,6 +109,8 @@ export interface MergeDeps {
   deleteTree: (ref: DocRef) => Promise<void>;
   /** Copies every Storage object under one prefix to another. */
   copyPrefix: (from: string, to: string) => Promise<void>;
+  /** Deletes every Storage object under one prefix. */
+  deletePrefix: (prefix: string) => Promise<void>;
   /** Pointer doc ids for every student the assignment targets or skips. */
   pointerUids: (assignment: Doc) => string[];
   /** Whether the caller may use the preview flag. */
@@ -349,32 +351,48 @@ interface Student {
 
 const PIN_KEY_RE = /^pin-[a-z0-9_]+-([a-z0-9_]+)$/;
 
-/** Rows are one student when they share a response key, or the same PIN from the same sign-in under another class name. */
+/** Rows are one student when they share a response key, or a PIN in the same class under another class name; two rows of one assignment never join. */
 export function groupStudents(all: readonly Loaded[]): Student[] {
-  const parent = new Map<string, string>();
-  const find = (x: string): string => {
-    const p = parent.get(x);
-    if (p === undefined || p === x) return x;
-    const root = find(p);
-    parent.set(x, root);
-    return root;
-  };
   const rows: Row[] = [];
+  const responses: Doc[] = [];
   for (const a of all)
     for (const [key, r] of a.responses) {
       rows.push({ a, key, work: hasWork(r) });
-      const pin = PIN_KEY_RE.exec(key)?.[1];
-      const uid = str(r.studentUid);
-      if (!pin || !uid) continue;
-      const k = find(`k:${key}`);
-      const p = find(`p:${uid}|${pin}`);
-      if (k !== p) parent.set(p, k);
+      responses.push(r);
     }
-  const groups = new Map<string, Row[]>();
-  for (const row of rows) {
-    const g = find(`k:${row.key}`);
+  const parent = rows.map((_, i) => i);
+  const owners = rows.map((row) => new Set([row.a]));
+  const find = (i: number): number => {
+    if (parent[i] !== i) parent[i] = find(parent[i]);
+    return parent[i];
+  };
+  const join = (i: number, j: number) => {
+    const [x, y] = [find(i), find(j)];
+    if (x === y || [...owners[y]].some((a) => owners[x].has(a))) return;
+    parent[y] = x;
+    for (const a of owners[y]) owners[x].add(a);
+  };
+  const linkBy = (label: (i: number) => string) => {
+    const first = new Map<string, number>();
+    rows.forEach((_, i) => {
+      const l = label(i);
+      if (!l) return;
+      const at = first.get(l);
+      if (at === undefined) first.set(l, i);
+      else join(at, i);
+    });
+  };
+  linkBy((i) => rows[i].key);
+  linkBy((i) => {
+    const pin = PIN_KEY_RE.exec(rows[i].key)?.[1];
+    const cls = str(responses[i].classId);
+    return pin && cls ? `${cls}|${pin}` : '';
+  });
+  const groups = new Map<number, Row[]>();
+  rows.forEach((row, i) => {
+    const g = find(i);
     groups.set(g, [...(groups.get(g) ?? []), row]);
-  }
+  });
   return [...groups.values()].map((list) => ({
     rows: list,
     withWork: [...new Set(list.filter((r) => r.work).map((r) => r.a))],
@@ -920,10 +938,26 @@ async function sweepOrphans(
 async function dropResponse(
   deps: MergeDeps,
   target: Loaded,
-  key: string
+  key: string,
+  keptUids: ReadonlySet<string>
 ): Promise<void> {
+  const { db } = deps;
   await deps.deleteTree(target.sessionRef.collection('responses').doc(key));
   await target.sessionRef.collection('attemptScores').doc(key).delete();
+  for (const [ref, name] of [
+    [target.sessionRef, 'seats'],
+    [target.assignmentRef, 'live_log'],
+  ] as const)
+    for (const d of (
+      await ref.collection(name).where('responseKey', '==', key).get()
+    ).docs)
+      await d.ref.delete();
+  await deps.deletePrefix(`${MEDIA_ROOT}/${target.id}/${key}/`);
+  // The ledger and mark are per sign-in, so they go only when no kept row shares it.
+  const uid = str(target.responses.get(key)?.studentUid);
+  if (!uid || keptUids.has(uid)) return;
+  await db.collection(LEDGER).doc(`${target.id}__${uid}`).delete();
+  await deps.deleteTree(db.collection(MARKS).doc(`${target.id}__${uid}`));
 }
 
 export async function applyMerge(
@@ -1037,7 +1071,8 @@ async function runMerge(
     { merge: true }
   );
 
-  await inPool(drop, POOL, (key) => dropResponse(deps, target, key));
+  const keptUids = new Set([...keptFromSource, ...keepTargetFor]);
+  await inPool(drop, POOL, (key) => dropResponse(deps, target, key, keptUids));
   await inPool(
     [...from].filter(([, a]) => a !== target),
     POOL,
@@ -1081,6 +1116,8 @@ function liveDeps(): MergeDeps {
       for (const f of files)
         await f.copy(bucket.file(`${to}${f.name.slice(from.length)}`));
     },
+    deletePrefix: (prefix) =>
+      admin.storage().bucket().deleteFiles({ prefix, force: true }),
     pointerUids: (assignment) => {
       const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
       return secret
