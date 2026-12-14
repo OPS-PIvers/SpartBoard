@@ -46,9 +46,11 @@ export const Spinner: React.FC<SpinnerProps> = ({
   label,
 }) => {
   const block = layout === 'block';
+  const shownSize = size ?? (block ? 'ml' : 'sm');
+  const shownTone = tone ?? (block ? 'brand' : 'current');
   const icon = (
     <Loader2
-      className={`${SIZE_CLASS[size ?? (block ? 'ml' : 'sm')]} ${TONE_CLASS[tone ?? (block ? 'brand' : 'current')]} animate-spin ${block ? '' : className}`}
+      className={`${SIZE_CLASS[shownSize]} ${TONE_CLASS[shownTone]} animate-spin ${block ? '' : className}`}
       role={!block && label ? 'status' : undefined}
       aria-label={!block ? label : undefined}
       aria-hidden={block || !label ? true : undefined}
@@ -57,7 +59,12 @@ export const Spinner: React.FC<SpinnerProps> = ({
   if (!block) return icon;
   return (
     <div
-      {...pieceMarker('Spinner', { size, tone, layout, text })}
+      {...pieceMarker('Spinner', {
+        size: shownSize,
+        tone: shownTone,
+        layout,
+        text,
+      })}
       role="status"
       aria-label={label ?? text ?? 'Loading'}
       className={`flex h-full w-full flex-col items-center justify-center gap-2 py-8 ${className}`}

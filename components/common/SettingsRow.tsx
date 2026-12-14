@@ -86,6 +86,7 @@ export const SettingsRow = <T extends string = string>(
   } = props;
   const id = useId();
   const hintId = `${id}-hint`;
+  const labelId = `${id}-label`;
   const name = ariaLabel ?? (typeof label === 'string' ? label : undefined);
   const textClass =
     labelClassName ?? (compact ? COMPACT_LABEL : SETTINGS_ROW_LABEL);
@@ -122,6 +123,7 @@ export const SettingsRow = <T extends string = string>(
           disabled: disabled ? true : o.disabled,
         }))}
         ariaLabel={name}
+        ariaLabelledBy={name ? undefined : labelId}
         anchor={c.anchor}
         size={c.size}
       />
@@ -140,12 +142,17 @@ export const SettingsRow = <T extends string = string>(
       {...pieceMarker('SettingsRow', {
         label: typeof label === 'string' ? label : undefined,
         hint: typeof hint === 'string' ? hint : undefined,
+        control: props.toggle ? 'toggle' : props.choice ? 'choice' : 'select',
+        checked: props.toggle?.checked,
+        value: props.choice?.value,
+        options: props.choice?.options.map((o) => o.label).join('\n'),
         disabled,
       })}
       className={`${divided ? 'border-b border-slate-100 py-2.5 last:border-b-0' : ''} ${disabled ? 'opacity-40' : ''} ${className}`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
         <Label
+          id={labelId}
           htmlFor={labelFor}
           className={`min-w-0 flex-1 basis-40 ${labelFor && !disabled ? 'cursor-pointer' : ''} ${textClass}`}
         >

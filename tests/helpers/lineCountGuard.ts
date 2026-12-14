@@ -3,7 +3,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 
-// Shared runner for shrink-only guards that count matching lines per file under components/.
+// Shared runner for shrink-only guards that count matching lines per file under components/ (App.tsx and context/ are out of scope).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const toRel = (abs: string) => relative(repoRoot, abs).split(sep).join('/');
 

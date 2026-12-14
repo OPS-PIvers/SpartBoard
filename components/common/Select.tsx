@@ -143,7 +143,7 @@ export const Select = <T extends string = string>({
 
   const field = (
     <span
-      className={`relative ${fullWidth ? 'flex w-full' : 'inline-flex max-w-full'} ${visibleLabel || look === 'quiet' ? '' : className} items-center`}
+      className={`relative ${fullWidth ? 'flex w-full' : 'inline-flex max-w-full'} ${visibleLabel || look === 'quiet' || error || hint ? '' : className} items-center`}
     >
       <select // no-tour-anchor: each caller passes its own anchor
         {...rest}
@@ -186,6 +186,10 @@ export const Select = <T extends string = string>({
   );
   const marker = pieceMarker('Select', {
     label,
+    options: options
+      ?.flatMap((o) => (isGroup(o) ? o.options : [o]))
+      .map((o) => o.label)
+      .join('\n'),
     value,
     size,
     look,
@@ -212,10 +216,7 @@ export const Select = <T extends string = string>({
   }
   if (error || hint) {
     return (
-      <div
-        {...marker}
-        className={`space-y-1.5 ${look === 'quiet' ? className : ''}`}
-      >
+      <div {...marker} className={`space-y-1.5 ${className}`}>
         {field}
         <p
           id={messageId}
