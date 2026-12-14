@@ -3472,6 +3472,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'gl-results.period-extend': ['guidedLearning.results'],
     'gl-results.status-bucket': ['guidedLearning.results'],
     'gl-results.question-results': ['guidedLearning.results'],
+    'gl-results.question-result': ['guidedLearning.results'],
     'gl-capture.upload': ['guidedLearning.capture'],
     'gl-capture.screen-start': ['guidedLearning.capture'],
     'gl-capture.snap': ['guidedLearning.capture'],

@@ -15241,6 +15241,12 @@ export const TOUR_ANCHORS = {
   'gl-results.question-results': {
     label: 'Question results button in results',
   },
+  'gl-results.question-result': {
+    label: 'Question row in Guided Learning Question results',
+    perField: true,
+    rows: true,
+    rowList: 'gl-results-question-result',
+  },
   'gl-capture.upload': {
     label: 'Upload file button in the capture dialog',
     panel: true,
