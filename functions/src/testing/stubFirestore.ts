@@ -58,6 +58,9 @@ export interface StubTx {
   delete: (ref: StubDocRef) => void;
 }
 
+/** Stands in for `FieldValue.delete()`: `update` removes a field set to it. */
+export const STUB_FIELD_DELETE = Object.freeze({ stubFieldDelete: true });
+
 export class AlreadyExistsError extends Error {
   code = 6;
   constructor(path: string) {
@@ -272,7 +275,10 @@ export function makeStubFirestore(
         hooks.beforeWrite?.('update', path);
         const existing = store.get(path);
         if (!existing) return Promise.reject(new Error(`5 NOT_FOUND: ${path}`));
-        store.set(path, { ...existing, ...data });
+        const next = { ...existing, ...data };
+        for (const [k, v] of Object.entries(data))
+          if (v === STUB_FIELD_DELETE) delete next[k];
+        store.set(path, next);
         writes.push({ op: 'update', path, data });
         return Promise.resolve();
       },
