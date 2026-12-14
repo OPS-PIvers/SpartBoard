@@ -19,7 +19,7 @@ export const AccommodationLanguageSelect: React.FC<{
       onChange={(e) => onChange(e.target.value || undefined)}
       aria-label="Language"
       {...anchor}
-      className="h-8 w-44 cursor-pointer appearance-none truncate rounded-lg border border-brand-blue-primary/40 bg-white pl-2.5 pr-8 text-sm font-semibold text-brand-blue-dark hover:bg-brand-blue-lighter/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary touch:h-11"
+      className="h-8 min-w-44 max-w-full cursor-pointer appearance-none truncate rounded-lg border border-brand-blue-primary/40 bg-white pl-2.5 pr-8 text-sm font-semibold text-brand-blue-dark hover:bg-brand-blue-lighter/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary touch:h-11"
     >
       <option value="">{emptyLabel}</option>
       {languages.map((code) => (
