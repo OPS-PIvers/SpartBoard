@@ -1,9 +1,10 @@
 import React from 'react';
-import { ArrowLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { bucketScores } from '@/utils/scoreColor';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const headerIcon = {
   width: 'min(16px, 5cqmin)',
@@ -283,7 +284,7 @@ export const FooterButton: React.FC<{
     style={footerButtonStyle}
   >
     {busy ? (
-      <Loader2 aria-hidden className="animate-spin" style={footerIcon} />
+      <Spinner size="ml" style={footerIcon} />
     ) : (
       <Icon
         aria-hidden

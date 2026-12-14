@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Loader2, Unlink } from 'lucide-react';
+import { Unlink } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import type { ClassRoster } from '@/types';
 import { unlinkLtiSection } from '@/utils/ltiCourseLinks';
 import type { SchoologyCourseLink } from '@/hooks/useSchoologyCourseLinks';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SchoologyLinkedCoursesProps {
   links: SchoologyCourseLink[];
@@ -86,7 +87,7 @@ export const SchoologyLinkedCourses: React.FC<SchoologyLinkedCoursesProps> = ({
               className="inline-flex items-center gap-1.5 text-sm font-bold text-slate-600 hover:text-brand-red-primary border border-slate-200 hover:border-brand-red-primary/40 px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
             >
               {busy === link.contextId ? (
-                <Loader2 size={14} className="animate-spin" />
+                <Spinner size="xs" />
               ) : (
                 <Unlink size={14} />
               )}

@@ -1,9 +1,10 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef } from 'react';
-import { AlertTriangle, Loader2, X } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface AIGeneratorOverlayProps {
   open: boolean;
@@ -141,7 +142,7 @@ export const AIGeneratorOverlay: React.FC<AIGeneratorOverlayProps> = ({
           >
             {generating ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Generating...
+                <Spinner size="sm" /> Generating...
               </>
             ) : (
               generateLabel

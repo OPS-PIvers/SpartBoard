@@ -15,9 +15,10 @@ import { Button } from '@/components/common/Button';
 import { APP_NAME } from '@/config/constants';
 import React, { useState } from 'react';
 import { collection, doc, setDoc } from 'firebase/firestore';
-import { Loader2, LogIn, Mail, Send, CheckCircle2 } from 'lucide-react';
+import { LogIn, Mail, Send, CheckCircle2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
+import { Spinner } from '@/components/common/Spinner';
 
 const CONTACT_EMAIL = 'spartboard@orono.k12.mn.us';
 
@@ -129,7 +130,7 @@ export const RequestRolloutPage: React.FC = () => {
         <div className="mt-8">
           {loading ? (
             <div className="flex justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+              <Spinner size="lg" tone="brand" />
             </div>
           ) : submitted ? (
             <div className="rounded-2xl border border-green-200 bg-green-50 p-8 text-center">
@@ -158,7 +159,7 @@ export const RequestRolloutPage: React.FC = () => {
                   shape="xl"
                 >
                   {signingIn ? (
-                    <Loader2 className="h-5 w-5 animate-spin" />
+                    <Spinner size="md" />
                   ) : (
                     <LogIn className="h-5 w-5" />
                   )}
@@ -275,7 +276,7 @@ export const RequestRolloutPage: React.FC = () => {
                 shape="xl"
               >
                 {submitting ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
+                  <Spinner size="md" />
                 ) : (
                   <Send className="h-5 w-5" />
                 )}

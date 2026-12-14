@@ -29,7 +29,6 @@ import {
   FileText,
   Film,
   LayoutDashboard,
-  Loader2,
   Search,
   StickyNote,
   X,
@@ -46,6 +45,7 @@ import type {
 } from './plcSearchIndex';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcSearchBoxProps {
   /** The active PLC's id — targets the on-demand boards subscription. */
@@ -232,7 +232,7 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
         <div className="absolute left-0 right-0 z-modal-content mt-1.5 max-h-[60vh] overflow-y-auto rounded-xl border border-slate-200 bg-white text-left shadow-xl">
           {loadingBoards && flat.length === 0 ? (
             <div className="flex items-center gap-2 px-3 py-4 text-xs text-slate-500">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
               {t('plcDashboard.search.searching', {
                 defaultValue: 'Searching…',
               })}

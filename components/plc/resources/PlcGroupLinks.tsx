@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Link2, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ExternalLink, Link2, Plus, Trash2 } from 'lucide-react';
 import type { Plc, PlcLink } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
@@ -12,6 +12,7 @@ import { logError } from '@/utils/logError';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcGroupLinksProps {
   plc: Plc;
@@ -188,7 +189,7 @@ export const PlcGroupLinks: React.FC<PlcGroupLinksProps> = ({ plc }) => {
 
       {loading ? (
         <div className="flex items-center text-slate-400 py-2">
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Spinner size="sm" />
         </div>
       ) : links.length === 0 ? (
         !adding && (

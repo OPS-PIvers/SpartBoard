@@ -1,7 +1,7 @@
 // A colleague's guided activity open on a shared board: read-only, and Assign copies it into the viewer's library.
 
 import React, { Suspense, lazy } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { useAuth } from '@/context/useAuth';
 import { useGuidedLearning } from '@/hooks/useGuidedLearning';
 import { SharedBoardItemPanel } from '@/components/sharedBoard/SharedBoardItemGate';
@@ -12,6 +12,7 @@ import {
   type SharedBoardItemDoc,
 } from '@/utils/sharedBoardItems';
 import type { GuidedLearningSet } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
 
 const GuidedLearningPlayer = lazy(() =>
   import('./components/GuidedLearningPlayer').then((m) => ({
@@ -55,8 +56,9 @@ export const SharedBoardGuidedLearningView: React.FC<{
       <Suspense
         fallback={
           <div className="flex h-full items-center justify-center">
-            <Loader2
-              className="animate-spin text-slate-400"
+            <Spinner
+              size="ml"
+              tone="muted"
               style={{
                 width: 'min(32px, 8cqmin)',
                 height: 'min(32px, 8cqmin)',

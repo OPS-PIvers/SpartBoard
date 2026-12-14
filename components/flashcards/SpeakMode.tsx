@@ -10,7 +10,6 @@ import {
   Check,
   Download,
   ExternalLink,
-  Loader2,
   Mic,
   MicOff,
   Play,
@@ -78,6 +77,7 @@ import {
 } from './speak/speakJudge';
 import { withMicPermissionPrompt } from '@/utils/permissionPrompt';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 // A phrase of up to four words fits well inside 8 seconds; the hook stops the take at the limit.
 const SPEAK_RECORDING: RecordingConfig = {
@@ -410,10 +410,10 @@ const SpeakSetup: React.FC<{
           fontSize: 'calc(min(13px, 3.4cqmin) * var(--widget-text-scale, 1))',
         }}
       >
-        <Loader2
-          aria-hidden="true"
-          className="animate-spin motion-reduce:animate-none"
+        <Spinner
+          size="ml"
           style={iconStyle}
+          className="motion-reduce:animate-none"
         />
         {t('flashcards.speak.setup.starting')}
       </p>
@@ -1324,10 +1324,10 @@ const SpeakPractice: React.FC<SpeakModeProps> = ({
                 'calc(min(14px, 3.6cqmin) * var(--widget-text-scale, 1))',
             }}
           >
-            <Loader2
-              aria-hidden="true"
-              className="animate-spin motion-reduce:animate-none"
+            <Spinner
+              size="ml"
               style={iconStyle}
+              className="motion-reduce:animate-none"
             />
             {t('flashcards.speak.player.checking')}
           </p>

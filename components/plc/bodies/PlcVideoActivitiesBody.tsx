@@ -42,7 +42,6 @@ import {
   ExternalLink,
   Film,
   History,
-  Loader2,
   Pencil,
   Plus,
   Trash2,
@@ -92,6 +91,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcVideoActivitiesBodyProps {
   plc: Plc;
@@ -747,7 +747,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -928,10 +928,7 @@ export const PlcVideoActivitiesBody: React.FC<PlcVideoActivitiesBodyProps> = ({
                   }
                 >
                   {isBusy ? (
-                    <Loader2
-                      className="w-3 h-3 animate-spin"
-                      aria-hidden="true"
-                    />
+                    <Spinner size="xxs" />
                   ) : (
                     <Download className="w-3 h-3" aria-hidden="true" />
                   )}

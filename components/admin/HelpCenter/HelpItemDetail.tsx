@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   Check,
   ClipboardCopy,
-  Loader2,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -39,6 +38,7 @@ import {
 
 import { HelpItemFreshservice } from './HelpItemFreshservice';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const TourHealthPanel = lazy(() => import('./TourHealthPanel'));
 
@@ -164,9 +164,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
           : set.steps.length;
 
   const spinner = (name: string) =>
-    busy === name ? (
-      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-    ) : undefined;
+    busy === name ? <Spinner size="sm" /> : undefined;
 
   const publishControl = info.published ? (
     <Btn
@@ -486,14 +484,7 @@ export const HelpItemDetail: React.FC<HelpItemDetailProps> = ({
       )}
 
       {isTour && item.setId && (
-        <Suspense
-          fallback={
-            <Loader2
-              className="w-4 h-4 animate-spin text-slate-500"
-              aria-hidden="true"
-            />
-          }
-        >
+        <Suspense fallback={<Spinner size="sm" className="text-slate-500" />}>
           <TourHealthPanel setId={item.setId} updatedAt={set?.updatedAt} />
         </Suspense>
       )}

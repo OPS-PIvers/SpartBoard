@@ -15,7 +15,6 @@ import {
   FolderInput,
   GripVertical,
   History,
-  Loader2,
   MoreVertical,
   Pencil,
   Plus,
@@ -77,6 +76,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcAssessmentListProps {
   plc: Plc;
@@ -1170,7 +1170,7 @@ export const PlcAssessmentList: React.FC<PlcAssessmentListProps> = ({
       <div className="flex-1 min-h-0 mt-4">
         {loading ? (
           <div className="flex items-center justify-center py-12 text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+            <Spinner size="ml" />
             <span className="sr-only">
               {t('plcDashboard.assessmentList.loading', {
                 defaultValue: 'Loading assessments…',

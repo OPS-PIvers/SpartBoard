@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Loader2, Lock, PauseCircle, UserX } from 'lucide-react';
+import { ArrowRight, Lock, PauseCircle, UserX } from 'lucide-react';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
 import type { PeriodLockState } from './periodLockState';
 import {
@@ -11,6 +11,7 @@ import {
   StudentScreenShell,
   StudentScreenTitle,
 } from './StudentScreenShell';
+import { Spinner } from '@/components/common/Spinner';
 
 interface StudentPeriodLockedScreenProps {
   title: string;
@@ -158,10 +159,7 @@ export const StudentPeriodPicker: React.FC<StudentPeriodPickerProps> = ({
             >
               <span className="min-w-0 break-words text-left">{period}</span>
               {picked ? (
-                <Loader2
-                  className="h-4 w-4 shrink-0 animate-spin"
-                  aria-hidden
-                />
+                <Spinner size="sm" className="shrink-0" />
               ) : (
                 <ArrowRight
                   className="h-4 w-4 shrink-0 text-slate-400"

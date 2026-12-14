@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
-import { Code2, Copy, Link2, Loader2, ShieldOff } from 'lucide-react';
+import { Code2, Copy, Link2, ShieldOff } from 'lucide-react';
 import type { FlashcardSet } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface FlashcardShareModalProps {
   isOpen: boolean;
@@ -130,10 +131,7 @@ export const FlashcardShareModal: React.FC<FlashcardShareModalProps> = ({
               disabled={busy || set.cards.length === 0}
               icon={
                 busy ? (
-                  <Loader2
-                    aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />
+                  <Spinner size="sm" />
                 ) : (
                   <Link2 aria-hidden="true" className="h-4 w-4" />
                 )

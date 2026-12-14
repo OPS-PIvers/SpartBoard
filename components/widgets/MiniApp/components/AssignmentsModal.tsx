@@ -14,7 +14,6 @@ import {
   BarChart3,
   Link2,
   Clock3,
-  Loader2,
   Pencil,
   Ban,
   Check,
@@ -23,6 +22,7 @@ import {
 } from 'lucide-react';
 import { MiniAppSession } from '@/types';
 import { SubmissionsModal } from './SubmissionsModal';
+import { Spinner } from '@/components/common/Spinner';
 
 interface AssignmentsModalProps {
   appTitle: string;
@@ -121,7 +121,7 @@ export const AssignmentsModal: React.FC<AssignmentsModalProps> = ({
 
           {loading ? (
             <div className="py-10 flex items-center justify-center text-brand-blue-primary">
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             </div>
           ) : sessions.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50 p-8 text-center">

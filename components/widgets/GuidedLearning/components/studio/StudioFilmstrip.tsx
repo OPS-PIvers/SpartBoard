@@ -48,6 +48,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StudioWelcomeCard } from './StudioWelcomeCard';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SlideItem {
   id: string;
@@ -533,7 +534,7 @@ const FilmstripBody = React.memo(function FilmstripBody({
         </CurrentSlideContext.Provider>
         {uploadProgress && (
           <p className="mt-2 flex items-center gap-1.5 text-xxs font-bold text-brand-blue-primary">
-            <Loader2 className="h-3 w-3 shrink-0 animate-spin" />
+            <Spinner size="xxs" className="shrink-0" />
             <span className="truncate">
               {t('glStudio.uploadingFile', {
                 name: uploadProgress.fileName,

@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
-import { Bookmark, X, Check, Loader2 } from 'lucide-react';
+import { Bookmark, X, Check } from 'lucide-react';
 import {
   CUSTOM_WIDGET_ICON_OPTIONS,
   getCustomWidgetIcon,
@@ -9,6 +9,7 @@ import {
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const COLOR_PRESETS: ReadonlyArray<{ label: string; value: string }> = [
   { label: 'Blue', value: 'bg-blue-500' },
@@ -210,7 +211,7 @@ export const SaveAsWidgetModal: React.FC<SaveAsWidgetModalProps> = ({
             shape="xl"
           >
             {isSaving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Spinner size="sm" />
             ) : (
               <Bookmark className="w-4 h-4" />
             )}

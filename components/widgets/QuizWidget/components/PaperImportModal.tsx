@@ -25,7 +25,6 @@ import {
   CloudDownload,
   FileUp,
   History,
-  Loader2,
   ScanLine,
   Tag,
   X,
@@ -130,6 +129,7 @@ import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const IMPORT_CHUNK = 200;
 /** Debounce for parking the review on the batch doc (plan Q26). */
@@ -1906,7 +1906,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50"
             >
               {picking ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Spinner size="sm" />
               ) : (
                 <CloudDownload className="h-4 w-4" />
               )}
@@ -2751,7 +2751,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       {step === 'setup' && renderSetup()}
       {(step === 'reading' || step === 'importing') && (
         <div className="flex items-center gap-3 px-5 py-8 text-sm text-slate-600">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Spinner size="md" />
           {progress || (step === 'reading' ? 'Reading…' : 'Importing…')}
         </div>
       )}

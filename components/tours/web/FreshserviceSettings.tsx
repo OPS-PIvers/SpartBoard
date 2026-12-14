@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Modal } from '@/components/common/Modal';
 import {
   inputLight,
@@ -12,6 +12,7 @@ import {
   saveFreshserviceSettings,
   type FreshserviceStatus,
 } from './freshservice';
+import { Spinner } from '@/components/common/Spinner';
 
 const errorText = (err: unknown, fallback: string) => {
   const code = (err as { code?: string } | null)?.code ?? '';
@@ -87,9 +88,7 @@ export const FreshserviceSettings: React.FC<{
             onClick={() => void save()}
             disabled={!status || saving || !domain.trim() || !folderId.trim()}
           >
-            {saving && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
+            {saving && <Spinner size="sm" />}
             Save
           </button>
         </div>
@@ -97,10 +96,7 @@ export const FreshserviceSettings: React.FC<{
     >
       {!status ? (
         <div className="flex justify-center py-8">
-          <Loader2
-            className="h-6 w-6 animate-spin text-slate-400"
-            aria-label="Loading"
-          />
+          <Spinner size="ml" tone="muted" label="Loading" />
         </div>
       ) : (
         <div className="flex flex-col gap-4 pb-4">

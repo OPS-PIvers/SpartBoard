@@ -1,7 +1,7 @@
 // Thread E owns this file: the family link switch and its confirms (D10, D13, D14, D23).
 import React, { useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy, Loader2 } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Toggle } from '@/components/common/Toggle';
 import { primaryBtn, secondaryBtn } from '@/components/common/lightChrome';
@@ -22,6 +22,7 @@ import {
 import type { CourseGroupProps } from './types';
 import { copyText } from '@/utils/copyText';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 type Confirm = 'on' | 'off' | null;
 
@@ -111,10 +112,11 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
           </button>
         )}
         {busy && (
-          <Loader2
-            role="status"
-            aria-label={t('course.family.saving')}
-            className="h-4 w-4 animate-spin text-slate-400 motion-reduce:animate-none"
+          <Spinner
+            size="sm"
+            tone="muted"
+            label={t('course.family.saving')}
+            className="motion-reduce:animate-none"
           />
         )}
         <Toggle
@@ -169,10 +171,7 @@ export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
               className={`${primaryBtn} inline-flex items-center gap-1.5`}
             >
               {busy && (
-                <Loader2
-                  className="h-4 w-4 animate-spin motion-reduce:animate-none"
-                  aria-hidden="true"
-                />
+                <Spinner size="sm" className="motion-reduce:animate-none" />
               )}
               {confirm === 'on'
                 ? t('course.family.confirmOn.action')

@@ -35,6 +35,8 @@ export interface SpinnerProps {
   label?: string;
   /** Colour or layout classes; a block spinner puts them on its panel. */
   className?: string;
+  /** Inline size for widget faces that scale with cqmin; wins over `size`. */
+  style?: React.CSSProperties;
 }
 
 export const Spinner: React.FC<SpinnerProps> = ({
@@ -44,6 +46,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
   text,
   className = '',
   label,
+  style,
 }) => {
   const block = layout === 'block';
   const shownSize = size ?? (block ? 'ml' : 'sm');
@@ -51,6 +54,7 @@ export const Spinner: React.FC<SpinnerProps> = ({
   const icon = (
     <Loader2
       className={`${SIZE_CLASS[shownSize]} ${TONE_CLASS[shownTone]} animate-spin ${block ? '' : className}`}
+      style={style}
       role={!block && label ? 'status' : undefined}
       aria-label={!block ? label : undefined}
       aria-hidden={block || !label ? true : undefined}

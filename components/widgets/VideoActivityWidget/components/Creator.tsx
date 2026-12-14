@@ -21,7 +21,6 @@ import {
   FileSpreadsheet,
   PlusCircle,
   Search as SearchIcon,
-  Loader2,
   AlertCircle,
   Wand2,
   Check,
@@ -40,6 +39,7 @@ import { ImportWizard } from '@/components/common/library/importer';
 import { createVideoActivityImportAdapter } from '../adapters/videoActivityImportAdapter';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface CreatorProps {
   onBack: () => void;
@@ -673,8 +673,8 @@ export const Creator: React.FC<CreatorProps> = ({
               >
                 {isGenerating ? (
                   <>
-                    <Loader2
-                      className="animate-spin"
+                    <Spinner
+                      size="ml"
                       style={{
                         width: 'min(20px, 5cqmin)',
                         height: 'min(20px, 5cqmin)',
@@ -753,8 +753,8 @@ const SearchTab: React.FC<SearchTabProps> = ({
         }}
       >
         {searching ? (
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(16px, 4cqmin)', height: 'min(16px, 4cqmin)' }}
           />
         ) : (
@@ -915,8 +915,8 @@ const RecommendTab: React.FC<RecommendTabProps> = ({
       >
         {recommending ? (
           <>
-            <Loader2
-              className="animate-spin"
+            <Spinner
+              size="ml"
               style={{
                 width: 'min(16px, 4cqmin)',
                 height: 'min(16px, 4cqmin)',

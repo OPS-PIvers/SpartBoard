@@ -1,6 +1,6 @@
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React from 'react';
-import { ArrowLeft, ClipboardList, Loader2 } from 'lucide-react';
+import { ArrowLeft, ClipboardList } from 'lucide-react';
 import { spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -15,6 +15,7 @@ import { GradebookGrid } from './GradebookGrid';
 import { GradebookAnalysis } from './analysis/GradebookAnalysis';
 import { GradebookAnalyzeModal } from './analysis/GradebookAnalyzeModal';
 import { GradebookStudentView } from './student/GradebookStudentView';
+import { Spinner } from '@/components/common/Spinner';
 
 const isTyping = (el: EventTarget | null): boolean =>
   el instanceof HTMLElement &&
@@ -134,10 +135,7 @@ export const GradebookPage: React.FC<{
   if (gb.status === 'loading') {
     body = (
       <div className="grid flex-1 place-items-center">
-        <Loader2
-          className="h-10 w-10 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="xl" tone="brand" label="Loading" />
       </div>
     );
   } else if (gb.status === 'error') {

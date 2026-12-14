@@ -22,7 +22,6 @@ import {
   ChevronRight,
   FileText,
   Link2,
-  Loader2,
   Paperclip,
   Shuffle,
   Trash2,
@@ -79,6 +78,7 @@ import {
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 /** What the panel needs to list and edit stimuli; a quiz also attaches them to questions. */
 export type StimulusListState = Pick<
@@ -471,7 +471,7 @@ export const StimulusManagerPanel: React.FC<{
           >
             <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
               {intake.busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Upload className="h-4 w-4" aria-hidden />
               )}
@@ -674,9 +674,7 @@ const ReadAloudTextRow: React.FC<{
               textCase="sentence"
               size="sm"
             >
-              {busy && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              )}
+              {busy && <Spinner size="xs" />}
               {busy
                 ? t('quizReadAloud.extracting', 'Extracting…')
                 : t('quizReadAloud.extract', 'Extract text')}
@@ -1264,7 +1262,7 @@ const AttachStimulusSection: React.FC<{
       >
         <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           {intake.busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Spinner size="xs" />
           ) : (
             <Upload className="h-3.5 w-3.5" aria-hidden />
           )}

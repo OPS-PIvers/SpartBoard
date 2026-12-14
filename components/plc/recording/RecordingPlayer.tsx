@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getBlob, ref } from 'firebase/storage';
-import { Download, Loader2, Pause, Play, Trash2 } from 'lucide-react';
+import { Download, Pause, Play, Trash2 } from 'lucide-react';
 import { storage } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { formatRecordingClock } from './recordingTime';
 import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface RecordingPart {
   path: string;
@@ -164,7 +165,7 @@ export const RecordingPlayer: React.FC<RecordingPlayerProps> = ({
         className="shrink-0 p-1 rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter/60 disabled:opacity-60 transition-colors"
       >
         {status === 'loading' ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+          <Spinner size="xs" />
         ) : playing ? (
           <Pause className="w-3.5 h-3.5" />
         ) : (

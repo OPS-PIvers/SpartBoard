@@ -1,7 +1,7 @@
 // Writing peer review setup: what partners can do, and who reads whose writing.
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
-import { Loader2, Shuffle } from 'lucide-react';
+import { Shuffle } from 'lucide-react';
 import type { WritingPeerAccess } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -16,6 +16,7 @@ import {
   type PeerGroup,
 } from '@/utils/writingPeerReview';
 import { PEER_PAIRING_STRINGS } from './peerPairingStrings';
+import { Spinner } from '@/components/common/Spinner';
 
 const TYPE = 'writing';
 
@@ -96,9 +97,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
             onClick={() => void run('end')}
             className={`${buttonBase} text-red-700 hover:bg-red-50`}
           >
-            {busy === 'end' && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
+            {busy === 'end' && <Spinner size="sm" />}
             {S.end}
           </button>
         )}
@@ -119,9 +118,7 @@ export const PeerPairingModal: React.FC<PeerPairingModalProps> = ({
           onClick={() => void run('save')}
           className={`${buttonBase} bg-yellow-800 text-white hover:bg-yellow-900`}
         >
-          {busy === 'save' && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          )}
+          {busy === 'save' && <Spinner size="sm" />}
           {running ? S.save : S.start}
         </button>
       </div>

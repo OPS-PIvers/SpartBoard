@@ -14,7 +14,7 @@ import {
   useClipboardBlock,
   usePrintBlock,
 } from '@/hooks/usePageProtections';
-import { ExternalLink, Loader2, Maximize } from 'lucide-react';
+import { ExternalLink, Maximize } from 'lucide-react';
 import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
 import { SchoolProfileCard } from '@/components/common/SchoolProfileCard';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
@@ -26,6 +26,7 @@ import {
   markPopOutPending,
   subscribeHandOff,
 } from '@/utils/attemptHandOff';
+import { Spinner } from '@/components/common/Spinner';
 
 const COVER_CLASS =
   'fixed inset-0 flex flex-col items-center justify-center gap-4 bg-slate-50 p-6 text-center';
@@ -189,10 +190,7 @@ export const SchoolProfileCover: React.FC<{
       <StudentBrandBackdrop fixed={false} />
       <div className="relative flex min-h-full items-center justify-center px-4 py-8">
         {gate === 'checking' ? (
-          <Loader2
-            className="h-6 w-6 animate-spin text-brand-blue-primary"
-            aria-hidden="true"
-          />
+          <Spinner size="ml" tone="brand" />
         ) : (
           <SchoolProfileCard
             state={gate}

@@ -6,14 +6,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  CheckCircle2,
-  AlertCircle,
-  Loader2,
-  Plus,
-  Settings,
-  Users,
-} from 'lucide-react';
+import { CheckCircle2, AlertCircle, Plus, Settings, Users } from 'lucide-react';
 import type { GuidedLearningSet } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { focusRing, headerBar } from '@/components/common/lightChrome';
@@ -37,6 +30,7 @@ import { webToursDevSeed } from './webToursDevSeed';
 import { useCanFreshservice, useCanFreshserviceSettings } from './freshservice';
 import { useFreshserviceArticles } from './freshserviceArticles';
 import { SearchField } from '@/components/common/SearchField';
+import { Spinner } from '@/components/common/Spinner';
 
 const TourAuthorsDialog = lazy(() =>
   import('./TourAuthorsDialog').then((m) => ({
@@ -354,7 +348,7 @@ export const WebToursPage: React.FC = () => {
               {...tourAttr('web-tours.new')}
             >
               {creating ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Spinner size="sm" />
               ) : (
                 <Plus className="h-4 w-4" aria-hidden="true" />
               )}
@@ -400,10 +394,7 @@ export const WebToursPage: React.FC = () => {
           </p>
         ) : tours === null ? (
           <div className="flex justify-center py-10">
-            <Loader2
-              className="h-6 w-6 animate-spin text-slate-400"
-              aria-label="Loading web tours"
-            />
+            <Spinner size="ml" tone="muted" label="Loading web tours" />
           </div>
         ) : (
           <div className="flex flex-col gap-3">

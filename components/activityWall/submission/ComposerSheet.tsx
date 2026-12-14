@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Loader2, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { ActivityWallSession, ActivityWallSubmission } from '@/types';
 import type { WallPlacement } from '@/components/activityWall/render';
@@ -34,6 +34,7 @@ import {
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const MapPinPicker = lazy(() => import('./MapPinPicker'));
 
@@ -367,7 +368,7 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
             fullWidth
           >
             {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
             ) : (
               <Send className="h-4 w-4" aria-hidden="true" />
             )}

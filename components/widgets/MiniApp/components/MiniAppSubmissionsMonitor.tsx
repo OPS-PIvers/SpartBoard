@@ -1,6 +1,6 @@
 // Older Mini App submissions laid out like the Quiz monitor.
 import React, { useState } from 'react';
-import { ChevronRight, Inbox, Loader2 } from 'lucide-react';
+import { ChevronRight, Inbox } from 'lucide-react';
 import type { MiniAppSession } from '@/types';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useDashboard } from '@/context/useDashboard';
@@ -25,6 +25,7 @@ import {
   StatusBuckets,
   type BucketKey,
 } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface MonitorSubmission {
   id: string;
@@ -225,7 +226,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
           </p>
         ) : loading || namesLoading ? (
           <div className="h-full flex items-center justify-center text-brand-blue-primary">
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Spinner size="md" />
           </div>
         ) : submissions.length === 0 && !knowRoster && !classRow ? (
           <ScaledEmptyState
@@ -238,7 +239,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             {classRow}
             {cantFilter ? null : membersLoading ? (
               <div className="flex justify-center text-brand-blue-primary">
-                <Loader2 className="w-5 h-5 animate-spin" />
+                <Spinner size="md" />
               </div>
             ) : (
               <>

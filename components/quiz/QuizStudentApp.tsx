@@ -83,7 +83,6 @@ import {
 import {
   ClipboardList,
   PencilLine,
-  Loader2,
   CheckCircle2,
   Timer,
   ArrowRight,
@@ -451,6 +450,7 @@ import {
 } from '@/utils/quizAudio';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
@@ -1700,9 +1700,10 @@ const QuizJoinFlow: React.FC<{
         return (
           <div className="min-h-screen bg-brand-blue-dark flex flex-col items-center justify-center gap-4 p-6">
             {!(dealPending && drawRefusedKey === drawKey) && (
-              <Loader2
-                className="w-8 h-8 text-white/70 animate-spin"
-                aria-label={t('quizStudent.common.loadingQuestions')}
+              <Spinner
+                size="lg"
+                label={t('quizStudent.common.loadingQuestions')}
+                className="text-white/70"
               />
             )}
             {dealPending && drawRefusedKey === drawKey && (
@@ -3772,8 +3773,11 @@ export const ActiveQuiz: React.FC<{
             : 'bg-slate-900'
         }`}
       >
-        <Loader2
-          className={`w-8 h-8 animate-spin ${isStudentPaced ? 'text-brand-blue-primary' : 'text-violet-400'}`}
+        <Spinner
+          size="lg"
+          className={
+            isStudentPaced ? 'text-brand-blue-primary' : 'text-violet-400'
+          }
         />
       </div>
     );
@@ -5564,7 +5568,7 @@ export const ActiveQuiz: React.FC<{
                                   fullWidth
                                 >
                                   {submitting ? (
-                                    <Loader2 className="w-5 h-5 animate-spin" />
+                                    <Spinner size="md" />
                                   ) : atLastStep ? (
                                     <>
                                       {saveError
@@ -5594,7 +5598,7 @@ export const ActiveQuiz: React.FC<{
                               className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
                             >
                               {submitting ? (
-                                <Loader2 className="w-5 h-5 animate-spin" />
+                                <Spinner size="md" />
                               ) : (
                                 t('quizStudent.nav.submitAnswer')
                               )}
@@ -5788,7 +5792,7 @@ export const ActiveQuiz: React.FC<{
                               fullWidth
                             >
                               {submitting ? (
-                                <Loader2 className="w-5 h-5 animate-spin" />
+                                <Spinner size="md" />
                               ) : atLastStep ? (
                                 <>
                                   {saveError
@@ -5823,7 +5827,7 @@ export const ActiveQuiz: React.FC<{
                           className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
                         >
                           {submitting ? (
-                            <Loader2 className="w-5 h-5 animate-spin" />
+                            <Spinner size="md" />
                           ) : (
                             t('quizStudent.nav.submitAnswer')
                           )}
@@ -5959,7 +5963,7 @@ export const ActiveQuiz: React.FC<{
                               <div
                                 className={`h-48 border rounded-2xl flex items-center justify-center ${editorFallbackCls}`}
                               >
-                                <Loader2 className="w-5 h-5 animate-spin text-slate-500" />
+                                <Spinner size="md" className="text-slate-500" />
                               </div>
                             }
                           >
@@ -6064,7 +6068,7 @@ export const ActiveQuiz: React.FC<{
                                 fullWidth
                               >
                                 {submitting ? (
-                                  <Loader2 className="w-5 h-5 animate-spin" />
+                                  <Spinner size="md" />
                                 ) : atLastStep ? (
                                   <>
                                     {saveError
@@ -6122,7 +6126,7 @@ export const ActiveQuiz: React.FC<{
                               className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
                             >
                               {submitting ? (
-                                <Loader2 className="w-5 h-5 animate-spin" />
+                                <Spinner size="md" />
                               ) : (
                                 t('quizStudent.nav.submitResponse')
                               )}
@@ -6354,7 +6358,7 @@ const StructuredQuestionInput: React.FC<{
             }`}
           >
             {submitting ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             ) : isStudentPaced ? (
               isLastQuestion ? (
                 <>
@@ -6680,13 +6684,13 @@ const ReviewPhase: React.FC<{
               scoreSuffix={getScoreSuffix(session)}
             />
             <div className="flex items-center gap-2 text-slate-500 text-sm">
-              <Loader2 className="w-4 h-4 animate-spin" />
+              <Spinner size="sm" />
               {t('quizStudent.review.waiting')}
             </div>
           </div>
         ) : (
           <div className="flex items-center gap-2 text-slate-500 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Spinner size="sm" />
             {t('quizStudent.review.waiting')}
           </div>
         )}
@@ -7969,9 +7973,7 @@ const PaperPlaceholderLabel: React.FC<{
         light ? 'text-slate-500' : 'text-slate-300'
       }`}
     >
-      {placeholder === 'transcribing' && (
-        <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-      )}
+      {placeholder === 'transcribing' && <Spinner size="xs" />}
       {t(`quizMediaResponse.paperReview.${placeholder}`)}
     </p>
   );
@@ -8373,9 +8375,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
           <div className="mb-2">{attemptsNote}</div>
         ) : (
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Loader2
-              className={`w-4 h-4 animate-spin ${light ? 'text-brand-blue-primary' : ''}`}
-            />
+            <Spinner size="sm" tone={light ? 'brand' : 'current'} />
             {t('quizStudent.submitted.waitingFinal')}
           </div>
         )}
@@ -8452,8 +8452,9 @@ const FullPageLoader: React.FC<{ message: string; light?: boolean }> = ({
       light ? 'bg-linear-to-b from-white to-slate-100' : 'bg-slate-900'
     }`}
   >
-    <Loader2
-      className={`w-10 h-10 animate-spin ${light ? 'text-brand-blue-primary' : 'text-violet-400'}`}
+    <Spinner
+      size="xl"
+      className={light ? 'text-brand-blue-primary' : 'text-violet-400'}
     />
     <p className={`text-sm ${light ? 'text-slate-500' : 'text-slate-400'}`}>
       {message}

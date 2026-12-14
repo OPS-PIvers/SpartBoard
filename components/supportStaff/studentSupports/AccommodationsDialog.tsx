@@ -1,6 +1,6 @@
 // A student's accommodations on Student supports, a step at a time in the assign stepper.
 import React from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
 import { AssignStepper } from '@/components/common/library/assignStepper/AssignStepper';
@@ -16,6 +16,7 @@ import {
 import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 export interface AccommodationsDialogProps {
   studentSourcedId: string;
   studentName: string;
@@ -171,7 +172,7 @@ export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
   else if (!draft.sets)
     top = (
       <div className="flex justify-center py-10 text-slate-400">
-        <Loader2 size={20} className="animate-spin" aria-label="Loading" />
+        <Spinner size="md" label="Loading" />
       </div>
     );
   else if (draft.saveError)

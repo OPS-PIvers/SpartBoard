@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { promptLabel } from '@/utils/quizPromptText';
 import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
-import { ArrowRight, Loader2, Play } from 'lucide-react';
+import { ArrowRight, Play } from 'lucide-react';
 import { QuizSession, QuizQuestion } from '@/types';
 import { resolveStimuli } from '@/utils/quizStimuli';
 import { CollapsibleStimuli } from '@/components/quiz/QuizStimulusView';
@@ -11,6 +11,7 @@ import { formatRevealedAnswer } from '@/utils/quizFibAlternates';
 import { tourAttr } from '@/config/tourAnchors';
 import { sectionStartingAt } from '@/utils/reviewLaunch';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface CurrentQuestionCardProps {
   session: QuizSession;
@@ -121,8 +122,8 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
           }}
         >
           {advancing ? (
-            <Loader2
-              className="animate-spin"
+            <Spinner
+              size="ml"
               style={{
                 width: 'min(16px, 5cqmin)',
                 height: 'min(16px, 5cqmin)',
@@ -283,8 +284,8 @@ export const CurrentQuestionCard: React.FC<CurrentQuestionCardProps> = ({
             }}
           >
             {advancing ? (
-              <Loader2
-                className="animate-spin"
+              <Spinner
+                size="ml"
                 style={{
                   width: 'min(15px, 4.5cqmin)',
                   height: 'min(15px, 4.5cqmin)',

@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { ImagePlus, Trash2 } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { ImageLightbox } from '@/components/common/ImageLightbox';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import type { CardImageState, CardImageUploader } from './useCardImage';
+import { Spinner } from '@/components/common/Spinner';
 
 const ICON = { width: 'min(15px, 4cqmin)', height: 'min(15px, 4cqmin)' };
 const THUMB = 'min(26px, 6.5cqmin)';
@@ -126,7 +127,7 @@ export const CardImageButton: React.FC<ButtonProps> = ({
         {...anchor}
       >
         {image.uploading ? (
-          <Loader2 style={ICON} className="animate-spin" aria-hidden />
+          <Spinner size="ml" style={ICON} />
         ) : (
           <ImagePlus style={ICON} aria-hidden />
         )}

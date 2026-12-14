@@ -1,9 +1,10 @@
 // A colleague's item on a shared board whose board copy is still loading or isn't there yet.
 
 import React from 'react';
-import { Hourglass, Loader2 } from 'lucide-react';
+import { Hourglass } from 'lucide-react';
 import { useDashboardCanvasSelector } from '@/context/dashboardCanvasStore';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { Spinner } from '@/components/common/Spinner';
 
 export const SharedBoardItemUnavailable: React.FC<{
   /** The item's name in the notice, such as "quiz" or "Video Activity". */
@@ -23,8 +24,8 @@ export const SharedBoardItemUnavailable: React.FC<{
         className="flex flex-col items-center justify-center h-full text-slate-400"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
         <span

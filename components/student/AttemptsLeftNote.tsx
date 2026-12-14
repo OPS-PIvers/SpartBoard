@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, RotateCcw } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
 
 /** After a submission: how many attempts the student has left, and a New attempt button. */
 export const AttemptsLeftNote: React.FC<{
@@ -57,10 +58,7 @@ export const AttemptsLeftNote: React.FC<{
           }`}
         >
           {busy ? (
-            <Loader2
-              aria-hidden="true"
-              className="h-4 w-4 animate-spin motion-reduce:animate-none"
-            />
+            <Spinner size="sm" className="motion-reduce:animate-none" />
           ) : (
             <RotateCcw aria-hidden="true" className="h-4 w-4" />
           )}

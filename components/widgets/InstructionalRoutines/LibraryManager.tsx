@@ -5,7 +5,6 @@ import {
   Trash2,
   PlusCircle,
   Sparkles,
-  Loader2,
   Image as ImageIcon,
   X,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ import { Card } from '@/components/common/Card';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const PROCESSING_TOAST = 'ir-library-processing';
 
@@ -248,7 +248,7 @@ export const LibraryManager: React.FC<LibraryManagerProps> = ({
           onChange={(next) => setStepImage(index, type, next)}
           buttonContent={(busy) =>
             busy ? (
-              <Loader2 size={16} className="animate-spin text-blue-500" />
+              <Spinner size="sm" className="text-blue-500" />
             ) : url ? (
               <img
                 src={url}

@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useState, useEffect, useCallback } from 'react';
-import { Loader2, ImageOff } from 'lucide-react';
+import { ImageOff } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { useDebounce } from '@/hooks/useDebounce';
 import {
@@ -10,6 +10,7 @@ import {
   type PexelsPhoto,
 } from '@/utils/pexelsService';
 import { SearchField } from '@/components/common/SearchField';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface StockPhotoSelection {
   url: string;
@@ -159,7 +160,7 @@ export const StockPhotoPicker: React.FC<StockPhotoPickerProps> = ({
           {/* Loading spinner */}
           {loading && (
             <div className="flex justify-center py-6">
-              <Loader2 size={24} className="animate-spin text-slate-400" />
+              <Spinner size="ml" tone="muted" />
             </div>
           )}
 

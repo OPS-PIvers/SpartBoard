@@ -31,6 +31,7 @@ import { Button } from '@/components/common/Button';
 export { SelectBox } from './SelectBox';
 import { SelectBox } from './SelectBox';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Tooltip } from '@/components/common/Tooltip';
 
 export { FIELD };
 
@@ -150,7 +151,11 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                 <th className="border-b border-slate-200 p-2 w-[188px]">
                   <span className="inline-flex items-center gap-1.5">
                     Value
-                    <span className="relative group inline-flex">
+                    <Tooltip
+                      id="gb-value-tip"
+                      width="wide"
+                      text="Unscored value. Leave blank for no effect."
+                    >
                       <button
                         type="button"
                         aria-label="About value"
@@ -160,14 +165,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                       >
                         <Info size={14} aria-hidden />
                       </button>
-                      <span
-                        id="gb-value-tip"
-                        role="tooltip"
-                        className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1.5 w-56 rounded-lg bg-slate-800 px-2.5 py-2 text-xs font-medium normal-case tracking-normal text-white shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 z-10"
-                      >
-                        Unscored value. Leave blank for no effect.
-                      </span>
-                    </span>
+                    </Tooltip>
                   </span>
                 </th>
                 <th className="border-b border-slate-200 p-2 w-[112px] leading-tight">
@@ -326,7 +324,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                       />
                     </td>
                     <td className="px-2 py-2.5">
-                      <span className="relative group inline-flex">
+                      <Tooltip text={v.label}>
                         <button
                           type="button"
                           disabled={ro}
@@ -353,13 +351,7 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                         >
                           <v.Icon size={16} aria-hidden />
                         </button>
-                        <span
-                          role="tooltip"
-                          className="pointer-events-none absolute top-full left-1/2 -translate-x-1/2 mt-1 whitespace-nowrap rounded-lg bg-slate-800 px-2 py-1 text-xs font-medium text-white shadow-lg opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 z-10"
-                        >
-                          {v.label}
-                        </span>
-                      </span>
+                      </Tooltip>
                     </td>
                     <td className="px-2 py-2.5">
                       {ro ? null : f.builtIn ? (
