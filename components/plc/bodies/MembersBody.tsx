@@ -22,6 +22,7 @@ import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface MembersBodyProps {
   plc: Plc;
@@ -495,8 +496,8 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                         email: m.email || m.uid,
                       })}
                     </label>
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'plc-members.role',
                         'plc',
                         `row-${rowIndex + 1}`
@@ -504,17 +505,16 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                       id={`plc-role-${m.uid}`}
                       value={m.role === 'lead' ? 'member' : m.role}
                       disabled={rowBusy}
-                      onChange={(e) =>
-                        void handleChangeRole(m, e.target.value as PlcRole)
-                      }
-                      className="text-xxs font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      onChange={(value) => void handleChangeRole(m, value)}
+                      size="xs"
+                      className="w-auto"
                     >
                       {ASSIGNABLE_ROLES.map((r) => (
                         <option key={r} value={r}>
                           {roleLabel(r)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {myRole === 'lead' && (
                       <IconButton
                         icon={<Crown aria-hidden="true" className="w-4 h-4" />}

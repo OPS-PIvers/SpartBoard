@@ -1,5 +1,4 @@
 import React from 'react';
-import { ChevronDown } from 'lucide-react';
 
 /** Mockup `.card`: half width on laptops, full width with `wide` and on phones. */
 export const AnalysisCard: React.FC<{
@@ -36,20 +35,4 @@ export const Kpi: React.FC<{ value: React.ReactNode; label: string }> = ({
     <b className="text-2xl font-bold text-slate-900">{value}</b>
     <span className="text-xs text-slate-500">{label}</span>
   </div>
-);
-
-/** Native select with the prototype's chevron. */
-export const AnalysisSelect: React.FC<
-  React.SelectHTMLAttributes<HTMLSelectElement> & { wrapClassName?: string }
-> = ({ wrapClassName = '', className = '', ...rest }) => (
-  <span className={`relative inline-flex ${wrapClassName}`}>
-    <select
-      {...rest}
-      className={`appearance-none rounded-lg border border-slate-300 bg-white pl-3 pr-8 text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30 ${className}`}
-    />
-    <ChevronDown
-      className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
-      aria-hidden
-    />
-  </span>
 );

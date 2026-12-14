@@ -13,7 +13,7 @@ import {
   type FieldSize,
 } from './fieldStyles';
 
-export type SelectLook = 'boxed' | 'quiet' | 'dark';
+export type SelectLook = 'boxed' | 'quiet' | 'dark' | 'glass';
 /** `scaled` sits on a widget face and grows with the widget and its text size. */
 export type SelectSize = FieldSize | 'scaled';
 
@@ -48,7 +48,7 @@ export interface SelectProps<T extends string = string> extends NativeSelect {
   size?: SelectSize;
   /** Font size for `size="scaled"`; padding and chevron follow it. */
   scaledFontSize?: string;
-  /** `boxed` is the form field; `quiet` reads as text in a toolbar; `dark` sits on slate-800. */
+  /** `boxed` is the form field; `quiet` reads as text in a toolbar; `dark` sits on slate-800; `glass` sits on a frosted panel. */
   look?: SelectLook;
   anchor?: TourAnchorAttrs;
   selectRef?: React.Ref<HTMLSelectElement>;
@@ -92,6 +92,8 @@ const SCALED_SELECT_STYLE: React.CSSProperties = {
 };
 const QUIET =
   'rounded-md border border-transparent bg-transparent font-semibold text-slate-700 hover:bg-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40 disabled:text-slate-400 disabled:hover:bg-transparent';
+const GLASS =
+  'rounded-xl! border border-white/60 bg-white/80 font-bold text-slate-600 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:text-slate-400';
 const DARK =
   'border border-slate-600 bg-slate-800 text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-light/50 focus:border-brand-blue-light disabled:text-slate-400';
 
@@ -100,6 +102,7 @@ const SCALED_LOOK: Record<SelectLook, string> = {
     'rounded-lg border border-slate-300 bg-white text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary disabled:bg-slate-50 disabled:text-slate-500',
   quiet: QUIET,
   dark: `rounded-md ${DARK}`,
+  glass: GLASS,
 };
 
 const selectClass = (
@@ -112,9 +115,11 @@ const selectClass = (
   const box =
     look === 'quiet'
       ? `${QUIET} ${QUIET_SIZES[size]} field-sizing-content`
-      : look === 'dark'
-        ? `${FIELD_SIZES[size]} ${DARK} ${invalid ? 'border-brand-red!' : ''}`
-        : fieldClass({ size, invalid, fullWidth: false });
+      : look === 'glass'
+        ? `${FIELD_SIZES[size]} ${GLASS}`
+        : look === 'dark'
+          ? `${FIELD_SIZES[size]} ${DARK} ${invalid ? 'border-brand-red!' : ''}`
+          : fieldClass({ size, invalid, fullWidth: false });
   return `${box} ${look === 'quiet' ? '' : 'w-full'} min-w-0 cursor-pointer appearance-none truncate ${ARROW_ROOM[size]} disabled:cursor-not-allowed`;
 };
 

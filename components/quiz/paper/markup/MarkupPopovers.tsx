@@ -19,6 +19,7 @@ import { tourTypeAttr } from '@/config/tourAnchors';
 import type { PaperMarkupEditor } from './usePaperMarkupEditor';
 import type { SavedMarkupComments } from './types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const GAP = 8;
 const OFFSET = 6;
@@ -317,14 +318,14 @@ export const MarkupCommentEditor: React.FC<{
         className="max-h-48 min-h-18 w-full resize-none rounded-lg border [field-sizing:content] border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-brand-blue-primary focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20"
       />
       {saved && saved.list.length > 0 && (
-        <select
+        <Select
           value=""
-          onChange={(e) => {
-            if (e.target.value) insert(e.target.value);
+          onChange={(value) => {
+            if (value) insert(value);
           }}
           aria-label={tm('snippets')}
-          {...tourTypeAttr('quiz-grading.markup-snippet', 'quiz')}
-          className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
+          anchor={tourTypeAttr('quiz-grading.markup-snippet', 'quiz')}
+          size="xs"
         >
           <option value="">{tm('snippets')}</option>
           {saved.list.map((s) => (
@@ -332,7 +333,7 @@ export const MarkupCommentEditor: React.FC<{
               {s}
             </option>
           ))}
-        </select>
+        </Select>
       )}
       <div className="flex items-center gap-2">
         {saved && <SaveForReuse saved={saved} text={text} />}

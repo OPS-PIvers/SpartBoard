@@ -10,7 +10,7 @@ import type {
 } from '@/types';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { placedImages } from '@/utils/whiteboard/startingPage';
-import { labelClass, inputClass } from './quizEditorFieldStyles';
+import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import {
   BLANK_STARTING_PAGE,
@@ -20,6 +20,7 @@ import {
 import { WhiteboardStartingPagePreviewModal } from './WhiteboardStartingPagePreviewModal';
 import { WhiteboardInsertImageModal } from './WhiteboardInsertImageModal';
 import { withEdits } from './whiteboardStartingPageEdit';
+import { Select } from '@/components/common/Select';
 
 type PatternKind = WhiteboardStartingPattern['kind'];
 
@@ -94,21 +95,22 @@ export const WhiteboardStartingPagePicker: React.FC<
           {tk('startingPageLabel')}
         </label>
         <div className="flex items-center gap-2">
-          <select
+          <Select
             id="wb-starting-page"
             value={pattern.kind}
-            onChange={(e) =>
-              setPattern(defaultPattern(e.target.value as PatternKind))
-            }
-            className={`${inputClass} appearance-none min-w-0 flex-1 max-w-[16rem]`}
-            {...tourTypeAttr('quiz-editor.whiteboard-starting-page', 'quiz')}
+            onChange={(value) => setPattern(defaultPattern(value))}
+            anchor={tourTypeAttr(
+              'quiz-editor.whiteboard-starting-page',
+              'quiz'
+            )}
+            className="min-w-0 flex-1 max-w-[16rem]"
           >
             {PATTERN_ORDER.map((kind) => (
               <option key={kind} value={kind}>
                 {tk(`pattern.${kind}`)}
               </option>
             ))}
-          </select>
+          </Select>
           <Button
             type="button"
             onClick={() => setInsertOpen(true)}
@@ -177,24 +179,23 @@ export const WhiteboardStartingPagePicker: React.FC<
               <label className={labelClass} htmlFor="wb-shape">
                 {tk('shapeLabel')}
               </label>
-              <select
+              <Select
                 id="wb-shape"
                 value={pattern.shape}
-                onChange={(e) =>
+                onChange={(value) =>
                   setPattern({
                     kind: 'shape',
-                    shape: e.target.value as WhiteboardShapeKind,
+                    shape: value,
                   })
                 }
-                className={`${inputClass} appearance-none`}
-                {...tourTypeAttr('quiz-editor.whiteboard-shape', 'quiz')}
+                anchor={tourTypeAttr('quiz-editor.whiteboard-shape', 'quiz')}
               >
                 {SHAPE_ORDER.map((s) => (
                   <option key={s} value={s}>
                     {tk(`shape.${s}`)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
             {pattern.shape === 'polygon' &&
               num('sides', tk('sides'), pattern.sides ?? 6, (n) => ({

@@ -42,6 +42,7 @@ import {
 } from '@/utils/paperSheetTemplateSvg';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 /** The five templates D9 specifies, with a starting point for each. */
 const TEMPLATE_CHOICES: readonly PaperSheetTemplate[] = [
@@ -120,12 +121,15 @@ function templateFields(
         <>
           <label className="flex items-center gap-1 text-xs text-slate-600">
             Quadrants
-            <select
-              value={template.quadrants}
+            <Select
+              value={String(template.quadrants)}
               aria-label="Quadrants"
-              {...tourTypeAttr('quiz-print.sheet-stimulus-quadrants', 'quiz')}
-              onChange={(e) => {
-                const quadrants = Number(e.target.value) === 1 ? 1 : 4;
+              anchor={tourTypeAttr(
+                'quiz-print.sheet-stimulus-quadrants',
+                'quiz'
+              )}
+              onChange={(value) => {
+                const quadrants = Number(value) === 1 ? 1 : 4;
                 onChange({
                   ...template,
                   quadrants,
@@ -133,11 +137,12 @@ function templateFields(
                   min: quadrants === 1 ? 0 : Math.min(template.min, 0),
                 });
               }}
-              className="rounded-sm border border-slate-200 px-1.5 py-0.5 text-xs"
+              size="xs"
+              className="w-auto"
             >
               <option value={1}>1</option>
               <option value={4}>4</option>
-            </select>
+            </Select>
           </label>
           {template.quadrants === 4 &&
             numberField('Lowest', template.min, (min) =>
@@ -544,21 +549,22 @@ export const PaperSheetStimuliSection: React.FC<
                         size="xs"
                         className="min-w-0 flex-1"
                       />
-                      <select
-                        value={stimulus.page ?? 0}
+                      <Select
+                        value={String(stimulus.page ?? 0)}
                         aria-label={`Pages for ${stimulus.label}`}
-                        {...tourFieldAttr(
+                        anchor={tourFieldAttr(
                           'quiz-print.sheet-stimulus-pages',
                           'quiz',
                           String(index + 1)
                         )}
-                        onChange={(e) => {
-                          const page = Number(e.target.value);
+                        onChange={(value) => {
+                          const page = Number(value);
                           update(stimulus.id, {
                             page: page === 0 ? undefined : page,
                           });
                         }}
-                        className="rounded-sm border border-slate-200 px-2 py-1 text-xs"
+                        size="xs"
+                        className="w-auto"
                       >
                         <option value={0}>Every page</option>
                         {Array.from({ length: pageCount }, (_, i) => (
@@ -566,7 +572,7 @@ export const PaperSheetStimuliSection: React.FC<
                             Page {i + 1}
                           </option>
                         ))}
-                      </select>
+                      </Select>
                     </div>
                   </li>
                 ))}

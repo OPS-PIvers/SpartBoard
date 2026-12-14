@@ -12,6 +12,7 @@ import {
 } from '@/utils/ltiCourseLinks';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SchoologyPasteLinkProps {
@@ -163,13 +164,13 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
             </span>
           </p>
           <div className="flex items-center gap-2">
-            <select
-              {...tourAttr('schoology-link.paste-class')}
+            <Select
+              anchor={tourAttr('schoology-link.paste-class')}
               aria-label="Class to link"
               value={rosterId}
               disabled={linking}
-              onChange={(e) => setRosterId(e.target.value)}
-              className="flex-1 min-w-0 px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 disabled:opacity-50"
+              onChange={(value) => setRosterId(value)}
+              className="flex-1 min-w-0"
             >
               <option value="">Choose a class…</option>
               {ordered.map((r) => {
@@ -183,7 +184,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
                   </option>
                 );
               })}
-            </select>
+            </Select>
             <Button
               type="button"
               {...tourAttr('schoology-link.paste-link')}

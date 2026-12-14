@@ -12,6 +12,7 @@ import {
   sortDraftsNewestFirst,
   writingMaxPoints,
 } from '@/utils/writingGrading';
+import { Select } from '@/components/common/Select';
 
 export const WritingReturnedFeedbackView: React.FC<{
   drafts: WritingDraftWithId[];
@@ -35,18 +36,19 @@ export const WritingReturnedFeedbackView: React.FC<{
         <h2 className="text-base font-bold text-slate-900">Feedback</h2>
         {ordered.length > 1 ? (
           // no-tour-anchor: student page
-          <select
+          <Select
             aria-label="Draft"
             value={draft.id}
-            onChange={(e) => setPicked(e.target.value)}
-            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-semibold text-slate-800"
+            onChange={(value) => setPicked(value)}
+            size="sm"
+            className="w-auto"
           >
             {ordered.map((d) => (
               <option key={d.id} value={d.id}>
                 {`Draft ${d.number}`}
               </option>
             ))}
-          </select>
+          </Select>
         ) : (
           <span className="text-sm font-semibold text-slate-600">
             {`Draft ${draft.number}`}

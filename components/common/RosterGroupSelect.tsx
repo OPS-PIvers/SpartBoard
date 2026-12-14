@@ -4,6 +4,7 @@ import {
   countRosterGroupMembers,
   groupMakerGroups,
 } from '@/utils/rosterGroups';
+import { Select } from '@/components/common/Select';
 
 interface RosterGroupSelectProps {
   roster: ClassRoster | undefined;
@@ -35,12 +36,11 @@ export const RosterGroupSelect: React.FC<RosterGroupSelectProps> = ({
   const groups = groupMakerGroups(roster);
   if (groups.length === 0) return null;
   return (
-    <select
+    <Select
       id={id}
       aria-label={ariaLabel}
       value={value ?? ''}
-      onChange={(e) => onChange(e.target.value || null)}
-      className="w-full px-3 py-2 text-sm font-semibold text-slate-700 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary"
+      onChange={(value) => onChange(value || null)}
     >
       <option value="">{wholeClassLabel}</option>
       {groups.map((group) => (
@@ -48,6 +48,6 @@ export const RosterGroupSelect: React.FC<RosterGroupSelectProps> = ({
           {`${group.name} (${countRosterGroupMembers(roster, group.id) ?? 0})`}
         </option>
       ))}
-    </select>
+    </Select>
   );
 };

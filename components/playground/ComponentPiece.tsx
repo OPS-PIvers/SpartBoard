@@ -471,7 +471,11 @@ const RENDERERS: Record<
         hint={str(p.hint) || undefined}
         error={str(p.error) || undefined}
         size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
-        look={oneOf(p.look, ['boxed', 'quiet', 'dark'] as const, 'boxed')}
+        look={oneOf(
+          p.look,
+          ['boxed', 'quiet', 'dark', 'glass'] as const,
+          'boxed'
+        )}
         disabled={bool(p.disabled)}
       />
     );
