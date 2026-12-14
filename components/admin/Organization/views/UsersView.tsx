@@ -35,7 +35,6 @@ import {
   PopoverOption,
   RowMenu,
   Segmented,
-  Select,
   StatusPill,
   ViewHeader,
   LocalModal,
@@ -48,6 +47,7 @@ import {
   canonicalizeBuildingIds,
 } from '@/config/buildings';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
 
 interface Props {
   users: UserRecord[];
@@ -353,11 +353,11 @@ export const UsersView: React.FC<Props> = ({
         />
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <Select
-            {...tourAttr('admin.org.user-role-filter')}
+            anchor={tourAttr('admin.org.user-role-filter')}
             value={roleFilter}
-            onChange={(e) => changeRoleFilter(e.target.value)}
-            className="flex-1 sm:w-40"
+            onChange={(next) => changeRoleFilter(next)}
             aria-label="Filter by role"
+            className="flex-1 sm:w-40"
           >
             <option value="">All roles</option>
             {roles.map((r) => (
@@ -367,11 +367,11 @@ export const UsersView: React.FC<Props> = ({
             ))}
           </Select>
           <Select
-            {...tourAttr('admin.org.user-building-filter')}
+            anchor={tourAttr('admin.org.user-building-filter')}
             value={buildingFilter}
-            onChange={(e) => changeBuildingFilter(e.target.value)}
-            className="flex-1 sm:w-48"
+            onChange={(next) => changeBuildingFilter(next)}
             aria-label="Filter by building"
+            className="flex-1 sm:w-48"
           >
             <option value="">All buildings</option>
             {visibleBuildings.map((b) => (
@@ -395,11 +395,11 @@ export const UsersView: React.FC<Props> = ({
         />
         <div className="sm:ml-auto">
           <Select
-            {...tourAttr('admin.org.user-sort')}
+            anchor={tourAttr('admin.org.user-sort')}
             value={sort}
-            onChange={(e) => setSort(e.target.value as SortKey)}
-            className="w-full sm:w-48"
+            onChange={(next) => setSort(next)}
             aria-label="Sort"
+            className="sm:w-48"
           >
             <option value="name_asc">Name A-Z</option>
             <option value="name_desc">Name Z-A</option>
@@ -1328,9 +1328,9 @@ const InviteModal: React.FC<{
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Role">
             <Select
-              {...tourAttr('admin.org.invite-role')}
+              anchor={tourAttr('admin.org.invite-role')}
               value={role}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(next) => setRole(next)}
             >
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -1680,10 +1680,10 @@ const EditUserModal: React.FC<{
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field label="Role">
             <Select
-              {...tourAttr('admin.org.edit-user-role')}
+              anchor={tourAttr('admin.org.edit-user-role')}
               value={role}
               disabled={roleLocked}
-              onChange={(e) => setRole(e.target.value)}
+              onChange={(next) => setRole(next)}
             >
               {roles.map((r) => (
                 <option key={r.id} value={r.id}>

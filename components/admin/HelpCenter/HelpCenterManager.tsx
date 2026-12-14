@@ -25,7 +25,6 @@ import { useOrganizations } from '@/hooks/useOrganizations';
 import {
   Btn,
   CellPopover,
-  Select,
 } from '@/components/admin/Organization/components/primitives';
 import { Modal } from '@/components/common/Modal';
 import { TourStepList } from '@/components/tours/TourStepList';
@@ -87,6 +86,7 @@ import {
   type HelpItemFieldPatch,
 } from './helpCenterAdmin';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
 
 type ShowFilter = 'all' | 'hidden' | 'published' | 'attention' | 'unmapped';
 
@@ -593,9 +593,9 @@ export const HelpCenterManager: React.FC = () => {
             <Select
               aria-label="Show"
               value={show}
-              onChange={(e) => setShow(e.target.value as ShowFilter)}
-              {...tourAttr('admin.help-center.show')}
-              className="h-11! w-auto!"
+              onChange={(next) => setShow(next)}
+              anchor={tourAttr('admin.help-center.show')}
+              className="w-auto!"
             >
               <option value="all">All</option>
               <option value="hidden">Hidden</option>

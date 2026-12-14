@@ -25,6 +25,7 @@ import {
   canonicalBuildingId,
   canonicalizeBuildingIds,
 } from '@/config/buildings';
+import { Select } from '@/components/common/Select';
 
 const ORONO_EMAIL_REGEX = /^[^\s@]+@orono\.k12\.mn\.us$/i;
 
@@ -81,19 +82,19 @@ export const PresetSubEmailsManager: React.FC = () => {
         >
           Building
         </label>
-        <select
-          {...tourAttr('admin.sub-presets.building')}
+        <Select
+          anchor={tourAttr('admin.sub-presets.building')}
           id="preset-sub-building"
           value={selectedBuildingId}
-          onChange={(e) => setSelectedBuildingId(e.target.value)}
-          className="w-full max-w-xs rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+          onChange={(next) => setSelectedBuildingId(next)}
+          className="max-w-xs"
         >
           {buildings.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {buildings.length === 0 && (

@@ -1,11 +1,9 @@
 // Small presentational pieces for the Teams redesign harness, built only from classes the PLC pages already use.
 
 import React from 'react';
-import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   AlertTriangle,
   CheckCircle2,
-  ChevronDown,
   Circle,
   type LucideIcon,
 } from 'lucide-react';
@@ -57,35 +55,6 @@ export const TextLink: React.FC<
     {Icon && <Icon className="h-3.5 w-3.5" aria-hidden="true" />}
     {children}
   </button>
-);
-
-/** One-line sort or filter menu: a native select that reads as text. */
-export const MenuSelect: React.FC<{
-  label: string;
-  value: string;
-  options: { value: string; label: string }[];
-  onChange?: (value: string) => void;
-  anchor?: TourAnchorAttrs;
-}> = ({ label, value, options, onChange, anchor }) => (
-  <span className="relative inline-flex items-center">
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange?.(e.target.value)}
-      {...anchor}
-      className="appearance-none rounded-md bg-transparent py-1 pl-1.5 pr-5 field-sizing-content text-xs font-semibold text-slate-700 hover:bg-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary/40"
-    >
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>
-          {o.label}
-        </option>
-      ))}
-    </select>
-    <ChevronDown
-      className="pointer-events-none absolute right-1 h-3 w-3 text-slate-400"
-      aria-hidden="true"
-    />
-  </span>
 );
 
 export type StatusTone = 'done' | 'warn' | 'none';

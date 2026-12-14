@@ -6,9 +6,10 @@ import {
   canonicalizeBuildingKeyedRecord,
 } from '@/config/buildings';
 import { BuildingSelector } from './BuildingSelector';
-import { RevealGridGlobalConfig, GlobalFontFamily } from '@/types';
+import { RevealGridGlobalConfig } from '@/types';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 interface RevealGridConfigurationPanelProps {
   config: Record<string, unknown>;
@@ -163,22 +164,19 @@ export const RevealGridConfigurationPanel: React.FC<
           <label className="block text-xs font-bold text-slate-500 uppercase mb-2">
             Font Family
           </label>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'reveal-grid',
               'fontFamily'
             )}
             value={currentDefaults.fontFamily ?? 'global'}
-            onChange={(e) =>
+            onChange={(next) =>
               updateBuildingDefaults({
-                fontFamily:
-                  e.target.value === 'global'
-                    ? undefined
-                    : (e.target.value as GlobalFontFamily),
+                fontFamily: next === 'global' ? undefined : next,
               })
             }
-            className="w-full px-3 py-1.5 text-xs border border-slate-200 rounded-xl focus:ring-2 focus:ring-brand-blue-primary outline-hidden font-bold"
+            size="sm"
           >
             <option value="global">Use Dashboard Default</option>
             <option value="sans">Sans Serif</option>
@@ -191,7 +189,7 @@ export const RevealGridConfigurationPanel: React.FC<
             <option value="slab">Slab</option>
             <option value="retro">Retro</option>
             <option value="marker">Marker</option>
-          </select>
+          </Select>
         </div>
 
         {/* Default Card Front Color */}

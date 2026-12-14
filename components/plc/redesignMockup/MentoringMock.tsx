@@ -13,7 +13,6 @@ import {
   ActionItem,
   Figure,
   INPUT,
-  MenuSelect,
   META,
   PAGE,
   Row,
@@ -24,6 +23,7 @@ import {
   TextLink,
   type StatusTone,
 } from './ui';
+import { Select } from '@/components/common/Select';
 
 interface Task {
   id: string;
@@ -464,8 +464,8 @@ export const TaskTrackerMock: React.FC<{ onWorkspace: () => void }> = ({
       </Section>
       <Section label="Pairs">
         <SectionHead title="Pairs">
-          <MenuSelect
-            label="Filter pairs"
+          <Select
+            aria-label="Filter pairs"
             value="all"
             options={[
               { value: 'all', label: 'All pairs' },
@@ -473,6 +473,9 @@ export const TaskTrackerMock: React.FC<{ onWorkspace: () => void }> = ({
               { value: 'none', label: 'Not started' },
               { value: 'done', label: 'Submitted' },
             ]}
+            onChange={() => undefined}
+            look="quiet"
+            size="sm"
           />
         </SectionHead>
         <DataTable

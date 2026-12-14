@@ -13,8 +13,8 @@ import {
   ViewHeader,
   LocalModal,
   Field,
-  Select,
 } from '@/components/admin/Organization/components/primitives';
+import { Select } from '@/components/common/Select';
 
 const PLAN_LABEL: Record<Plan, string> = {
   basic: 'Basic Pack',
@@ -308,9 +308,9 @@ const CreateOrgModal: React.FC<{
           </Field>
           <Field label="Plan">
             <Select
-              {...tourAttr('admin.org.new-org-plan')}
+              anchor={tourAttr('admin.org.new-org-plan')}
               value={plan}
-              onChange={(e) => setPlan(e.target.value as Plan)}
+              onChange={(next) => setPlan(next)}
             >
               <option value="basic">Basic Pack</option>
               <option value="expanded">Expanded Pack</option>

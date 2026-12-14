@@ -158,7 +158,11 @@ export const Select = <T extends string = string>({
           onChangeEvent?.(e);
           onChange(e.target.value as T);
         }}
-        className={selectClass(look, size, Boolean(error))}
+        className={selectClass(
+          look,
+          size,
+          Boolean(error) || rest['aria-invalid'] === true
+        )}
       >
         {placeholder !== undefined && (
           <option value="" disabled>

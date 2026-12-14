@@ -38,6 +38,7 @@ import {
   useDistrictFolders,
 } from '@/hooks/useDistrictLibraryFolders';
 import { childFolders, folderChain } from '@/utils/districtLibraryFolders';
+import { Select } from '@/components/common/Select';
 
 const formatDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
@@ -419,12 +420,12 @@ export const DistrictLibraryPanel: React.FC = () => {
           {plan.some((p) => p.action === 'add') && (
             <label className="mt-3 flex items-center gap-2 text-sm text-slate-700">
               Put new items in
-              <select
+              <Select
                 value={uploadFolder ?? ''}
-                onChange={(e) => setUploadFolder(e.target.value || null)}
+                onChange={(next) => setUploadFolder(next || null)}
                 disabled={!!progress}
-                {...tourAttr('admin.district-library.upload-folder')}
-                className="rounded-md border border-slate-300 bg-white px-2 py-1 text-sm"
+                anchor={tourAttr('admin.district-library.upload-folder')}
+                className="w-auto"
               >
                 <option value="">Top level</option>
                 {folderOptions.map((o) => (
@@ -432,7 +433,7 @@ export const DistrictLibraryPanel: React.FC = () => {
                     {o.label}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
           <div className="mt-3 flex items-center gap-2">

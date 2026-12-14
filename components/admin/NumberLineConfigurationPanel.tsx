@@ -12,7 +12,6 @@ import { BuildingSelector } from './BuildingSelector';
 import {
   NumberLineGlobalConfig,
   BuildingNumberLineDefaults,
-  NumberLineMode,
   NumberLineMarker,
   NumberLineJump,
   GlobalFontFamily,
@@ -24,6 +23,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Select } from '@/components/common/Select';
 /**
  * Hex color text input with debounced commit. Keeps user keystrokes in
  * local state and only writes the (validated, non-empty) value back to
@@ -291,24 +291,23 @@ export const NumberLineConfigurationPanel: React.FC<
           <label className="block text-sm font-medium text-slate-700 mb-1">
             Default Display Mode
           </label>
-          <select
-            {...tourFieldAttr(
+          <Select
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'numberLine',
               'displayMode'
             )}
             value={currentBuildingConfig.displayMode}
-            onChange={(e) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                displayMode: e.target.value as NumberLineMode,
+                displayMode: next,
               })
             }
-            className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           >
             <option value="integers">Integers</option>
             <option value="decimals">Decimals</option>
             <option value="fractions">Fractions</option>
-          </select>
+          </Select>
         </div>
 
         <div className="flex items-center justify-between pt-2">
@@ -595,30 +594,26 @@ export const NumberLineConfigurationPanel: React.FC<
             <label className="block text-sm font-medium text-slate-700 mb-1">
               Default Font Family
             </label>
-            <select
-              {...tourFieldAttr(
+            <Select
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'numberLine',
                 'fontFamily'
               )}
               value={currentBuildingConfig.fontFamily ?? 'global'}
-              onChange={(e) => {
-                const selected = e.target.value;
+              onChange={(next) => {
+                const selected = next;
                 handleUpdateBuilding({
-                  fontFamily:
-                    selected === 'global'
-                      ? undefined
-                      : (selected as GlobalFontFamily),
+                  fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}
-              className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             >
               {FONT_FAMILY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>

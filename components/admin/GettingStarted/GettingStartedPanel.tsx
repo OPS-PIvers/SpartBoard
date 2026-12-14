@@ -19,9 +19,8 @@ import { useAuth } from '@/context/useAuth';
 import { useGettingStartedSettings } from '@/hooks/useGettingStarted';
 import { useHelpResources } from '@/hooks/useHelpResources';
 import { useLiveTourSetIds } from '@/hooks/useGuidedLearning';
+import { Select } from '@/components/common/Select';
 
-const selectClass =
-  'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 const iconButtonClass =
   'relative touch-target-expand p-1.5 rounded-sm text-slate-500 hover:bg-slate-100 disabled:opacity-40';
 
@@ -116,8 +115,8 @@ export const GettingStartedPanel: React.FC = () => {
         >
           {itemsLoading ? '…' : name}
         </span>
-        <select
-          {...tourFieldAttr(
+        <Select
+          anchor={tourFieldAttr(
             'admin.getting-started.tier',
             'admin',
             entry.itemId
@@ -125,21 +124,21 @@ export const GettingStartedPanel: React.FC = () => {
           aria-label={`Tier for ${name}`}
           value={entry.tier}
           disabled={saving}
-          onChange={(e) =>
+          className="w-auto"
+          onChange={(next) =>
             update(entry.itemId, {
-              tier: e.target.value as GettingStartedTier,
+              tier: next,
             })
           }
-          className={selectClass}
         >
           {Object.entries(TIER_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
             </option>
           ))}
-        </select>
-        <select
-          {...tourFieldAttr(
+        </Select>
+        <Select
+          anchor={tourFieldAttr(
             'admin.getting-started.done-when',
             'admin',
             entry.itemId
@@ -148,19 +147,19 @@ export const GettingStartedPanel: React.FC = () => {
           title="What checks this tour off"
           value={entry.doneWhen}
           disabled={saving}
-          onChange={(e) =>
+          className="w-auto"
+          onChange={(next) =>
             update(entry.itemId, {
-              doneWhen: e.target.value as GettingStartedDoneWhen,
+              doneWhen: next,
             })
           }
-          className={selectClass}
         >
           {GETTING_STARTED_DONE_WHEN.map((value) => (
             <option key={value} value={value}>
               {DONE_WHEN_LABELS[value]}
             </option>
           ))}
-        </select>
+        </Select>
         <button
           {...tourFieldAttr(
             'admin.getting-started.move-up',
@@ -257,12 +256,12 @@ export const GettingStartedPanel: React.FC = () => {
               add();
             }}
           >
-            <select
-              {...tourAttr('admin.getting-started.pick-tour')}
+            <Select
+              anchor={tourAttr('admin.getting-started.pick-tour')}
               aria-label="Tour to add"
               value={picked}
-              onChange={(e) => setPicked(e.target.value)}
-              className={`${selectClass} flex-1 min-w-48`}
+              onChange={(next) => setPicked(next)}
+              className="flex-1 min-w-48"
             >
               <option value="">Choose a live tour</option>
               {options.map((item) => (
@@ -270,7 +269,7 @@ export const GettingStartedPanel: React.FC = () => {
                   {titleOf(item.id)}
                 </option>
               ))}
-            </select>
+            </Select>
             <Button
               {...tourAttr('admin.getting-started.add')}
               type="submit"

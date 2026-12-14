@@ -71,6 +71,7 @@ import {
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 // Widget types that make practical sense as announcements
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
@@ -225,31 +226,27 @@ const ExpectationsConfigEditor: React.FC<{
         <label className="block text-xs font-semibold text-slate-700 mb-1">
           Work Mode
         </label>
-        <select
-          {...tourAttr('admin.announcements.work-mode')}
+        <Select
+          anchor={tourAttr('admin.announcements.work-mode')}
           value={workMode ?? ''}
-          onChange={(e) =>
-            onChange({ ...config, workMode: e.target.value || null })
-          }
-          className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+          onChange={(next) => onChange({ ...config, workMode: next || null })}
         >
           <option value="">None</option>
           <option value="individual">Individual</option>
           <option value="partner">Partner</option>
           <option value="group">Group</option>
-        </select>
+        </Select>
       </div>
       <div>
         <label className="block text-xs font-semibold text-slate-700 mb-1">
           Interaction Mode
         </label>
-        <select
-          {...tourAttr('admin.announcements.interaction-mode')}
+        <Select
+          anchor={tourAttr('admin.announcements.interaction-mode')}
           value={interactionMode ?? ''}
-          onChange={(e) =>
-            onChange({ ...config, interactionMode: e.target.value || null })
+          onChange={(next) =>
+            onChange({ ...config, interactionMode: next || null })
           }
-          className="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
         >
           <option value="">None</option>
           <option value="none">Silent</option>
@@ -257,7 +254,7 @@ const ExpectationsConfigEditor: React.FC<{
           <option value="listening">Listening</option>
           <option value="productive">Productive</option>
           <option value="discussion">Discussion</option>
-        </select>
+        </Select>
       </div>
     </div>
   );
@@ -1262,20 +1259,17 @@ export const AnnouncementsManager: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   Widget Type
                 </label>
-                <select
-                  {...tourAttr('admin.announcements.widget-type')}
+                <Select
+                  anchor={tourAttr('admin.announcements.widget-type')}
                   value={form.widgetType}
-                  onChange={(e) =>
-                    handleWidgetTypeChange(e.target.value as WidgetType)
-                  }
-                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                  onChange={(next) => handleWidgetTypeChange(next)}
                 >
                   {ANNOUNCEMENT_WIDGET_TYPES.map((type) => (
                     <option key={type} value={type}>
                       {getWidgetLabel(type)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </div>
               {renderConfigEditor(form, setForm)}
             </FormSection>
@@ -1578,26 +1572,25 @@ export const AnnouncementsManager: React.FC = () => {
                       }
                       className="flex-1 px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
                     />
-                    <select
-                      {...tourAttr('admin.announcements.dismissal-unit')}
+                    <Select
+                      anchor={tourAttr('admin.announcements.dismissal-unit')}
                       value={form.dismissalDurationUnit}
-                      onChange={(e) =>
+                      onChange={(next) =>
                         setForm((f) => ({
                           ...f,
-                          dismissalDurationUnit: e.target.value as
-                            'seconds' | 'minutes',
+                          dismissalDurationUnit: next,
                           dismissalDurationSeconds: convertDismissalDuration(
                             f.dismissalDurationSeconds,
                             f.dismissalDurationUnit,
-                            e.target.value as 'seconds' | 'minutes'
+                            next
                           ),
                         }))
                       }
-                      className="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+                      className="w-auto"
                     >
                       <option value="seconds">seconds</option>
                       <option value="minutes">minutes</option>
-                    </select>
+                    </Select>
                   </div>
                 </div>
               )}

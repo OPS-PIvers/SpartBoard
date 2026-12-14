@@ -8,7 +8,6 @@ import {
   Figure,
   INPUT,
   META,
-  MenuSelect,
   PAGE,
   Section,
   SectionHead,
@@ -17,6 +16,7 @@ import {
   type StatusTone,
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 export type TrackerFilter = 'all' | 'late' | 'none' | 'done';
 
@@ -122,17 +122,19 @@ export const TaskTrackerView: React.FC<TaskTrackerViewProps> = ({
       <Section label="Pairs">
         <SectionHead title="Pairs">
           {counts && (
-            <MenuSelect
-              label="Filter pairs"
+            <Select
+              aria-label="Filter pairs"
               anchor={tourAttr('teams.tracker.filter')}
               value={filter}
-              onChange={(v) => onFilter(v as TrackerFilter)}
+              onChange={(v) => onFilter(v)}
               options={[
                 { value: 'all', label: 'All pairs' },
                 { value: 'late', label: 'Late' },
                 { value: 'none', label: 'Not started' },
                 { value: 'done', label: 'Submitted' },
               ]}
+              look="quiet"
+              size="sm"
             />
           )}
         </SectionHead>

@@ -16,6 +16,7 @@ import { PlcResourceKind } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 // English fallbacks only — the real, localized strings live at
 // plcDashboard.resources.kindBadge.<kind> in locales/*.json.
@@ -249,23 +250,22 @@ export const PlcResourcesManager: React.FC = () => {
             >
               {t('plcDashboard.resources.kindLabel', { defaultValue: 'Kind' })}
             </SectionLabel>
-            <select
-              {...tourFieldAttr('admin-plc.resource-field', 'plc', 'kind')}
+            <Select
+              anchor={tourFieldAttr('admin-plc.resource-field', 'plc', 'kind')}
               value={form.kind}
-              onChange={(e) =>
+              onChange={(next) =>
                 setForm((f) => ({
                   ...f,
-                  kind: e.target.value as PlcResourceKind,
+                  kind: next,
                 }))
               }
-              className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
             >
               {(Object.keys(KIND_LABELS) as PlcResourceKind[]).map((k) => (
                 <option key={k} value={k}>
                   {getKindLabel(t, k)}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {/* Title */}

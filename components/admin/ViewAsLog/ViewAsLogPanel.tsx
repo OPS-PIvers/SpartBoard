@@ -10,6 +10,7 @@ import {
   type ViewAsLogEntry,
 } from './useViewAsLog';
 import { formatLogValue } from './formatLogValue';
+import { Select } from '@/components/common/Select';
 
 const ACTION_LABELS: Record<ViewAsAuditAction, string> = {
   view_as_start: 'Opened',
@@ -265,12 +266,12 @@ const FilterSelect: React.FC<{
     <label htmlFor={id} className="text-xs font-bold text-slate-700">
       {label}
     </label>
-    <select
-      {...tourAttr('admin.view-as-log.filter')}
+    <Select
+      anchor={tourAttr('admin.view-as-log.filter')}
       id={id}
       value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-64 max-w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+      onChange={(next) => onChange(next)}
+      className="w-64 max-w-full"
     >
       <option value="">All</option>
       {options.map((o) => (
@@ -278,7 +279,7 @@ const FilterSelect: React.FC<{
           {o}
         </option>
       ))}
-    </select>
+    </Select>
   </div>
 );
 

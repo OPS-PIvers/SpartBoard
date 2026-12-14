@@ -63,6 +63,7 @@ import { RoutineGuideConfigurationPanel } from './RoutineGuideConfigurationPanel
 import { Toggle } from '@/components/common/Toggle';
 
 import { AddLink } from '@/components/common/AddLink';
+import { Select } from '@/components/common/Select';
 // Shared prop shape for all "building-defaults" config panels
 type BuildingConfigPanel = React.ComponentType<{
   uploadWeatherImage?: (rangeId: string, file: File) => Promise<string>;
@@ -463,25 +464,25 @@ export const FeatureConfigurationPanel: React.FC<
                         className="bg-white border border-slate-200 rounded-lg p-2 space-y-2"
                       >
                         <div className="flex items-center gap-2">
-                          <select
+                          <Select
                             value={range.type ?? 'range'}
-                            {...tourFieldAttr(
+                            anchor={tourFieldAttr(
                               'admin.widget-config.field',
                               'weather',
                               `rangeType-${range.id}`
                             )}
-                            onChange={(e) =>
+                            onChange={(next) =>
                               updateWeatherRange(tool.type, range.id, {
-                                type: e.target
-                                  .value as WeatherTemperatureRange['type'],
+                                type: next,
                               })
                             }
-                            className="text-xxs font-bold border border-slate-200 rounded-sm px-1 py-1"
+                            size="xs"
+                            className="w-auto"
                           >
                             <option value="range">Range</option>
                             <option value="above">Above</option>
                             <option value="below">Below</option>
-                          </select>
+                          </Select>
 
                           {(range.type === 'range' || !range.type) && (
                             <>

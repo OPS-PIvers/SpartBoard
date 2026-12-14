@@ -28,6 +28,7 @@ import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPre
 import { DraftNumberField } from './DraftNumberField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
 
 interface TranslationUsage {
   units: number;
@@ -290,17 +291,16 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                         )}
                       </td>
                       <td className="px-4 py-2 space-y-1">
-                        <select
-                          {...tourFieldAttr(
+                        <Select
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'quiz',
                             `premiumVoice-${tag}`
                           )}
                           aria-label={`${label} premium voice`}
-                          className={selectClass}
                           value={draft.voicesByLanguage[tag] ?? ''}
-                          onChange={(e) =>
-                            setVoice('voicesByLanguage', tag, e.target.value)
+                          onChange={(next) =>
+                            setVoice('voicesByLanguage', tag, next)
                           }
                         >
                           {voices.neural2.map((v) => (
@@ -308,7 +308,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                               {v}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <ReadAloudPreviewButton
                           language={tag}
                           voice={draft.voicesByLanguage[tag]}
@@ -316,21 +316,16 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                         />
                       </td>
                       <td className="px-4 py-2 space-y-1">
-                        <select
-                          {...tourFieldAttr(
+                        <Select
+                          anchor={tourFieldAttr(
                             'admin.widget-config.field',
                             'quiz',
                             `standardVoice-${tag}`
                           )}
                           aria-label={`${label} Standard fallback voice`}
-                          className={selectClass}
                           value={draft.standardVoicesByLanguage[tag] ?? ''}
-                          onChange={(e) =>
-                            setVoice(
-                              'standardVoicesByLanguage',
-                              tag,
-                              e.target.value
-                            )
+                          onChange={(next) =>
+                            setVoice('standardVoicesByLanguage', tag, next)
                           }
                         >
                           {voices.standard.map((v) => (
@@ -338,7 +333,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
                               {v}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <ReadAloudPreviewButton
                           language={tag}
                           voice={draft.standardVoicesByLanguage[tag]}

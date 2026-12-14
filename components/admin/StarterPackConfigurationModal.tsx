@@ -54,6 +54,7 @@ import { calculateSnapBounds } from '@/utils/layoutMath';
 import { DraftNumberField } from './DraftNumberField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface StarterPackConfigurationModalProps {
   isOpen: boolean;
@@ -1271,24 +1272,21 @@ export const StarterPackConfigurationModal: React.FC<
                     <label className="text-xs font-semibold text-slate-600 block mb-1">
                       Widget Type
                     </label>
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'admin.widget-config.field',
                         'starter-pack',
                         'newWidgetType'
                       )}
                       value={newWidgetType}
-                      onChange={(e) =>
-                        handleWidgetTypeChange(e.target.value as WidgetType)
-                      }
-                      className="w-full px-3 py-2 border-2 border-slate-200 rounded-xl focus:border-indigo-500 focus:outline-hidden transition-colors text-sm"
+                      onChange={(next) => handleWidgetTypeChange(next)}
                     >
                       {ADDABLE_TOOLS.map((t) => (
                         <option key={t.type} value={t.type}>
                           {t.label}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   <button

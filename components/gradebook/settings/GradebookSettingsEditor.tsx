@@ -4,7 +4,6 @@ import { EyeOff, Info, Lock, Trash2, User, Users } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
-  type FlagValueMode,
   type FlagVisibility,
   type GradebookSettingsBody,
   type ProficiencyScale,
@@ -28,9 +27,8 @@ import {
 } from './settingsFields';
 import { ProficiencyFields, type ProficiencyValue } from './ProficiencyFields';
 import { Button } from '@/components/common/Button';
-export { SelectBox } from './SelectBox';
-import { SelectBox } from './SelectBox';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
 
 export { FIELD };
 
@@ -256,28 +254,23 @@ export const GradebookSettingsEditor: React.FC<EditorProps> = ({
                         </span>
                       ) : (
                         <span className="flex items-center gap-1.5">
-                          <SelectBox
+                          <Select
                             value={f.mode ?? 'score'}
                             disabled={ro}
                             aria-label={`${f.name} value type`}
-                            {...tourFieldAttr(
+                            anchor={tourFieldAttr(
                               'gradebook.settings.flag-mode',
                               'gradebook-settings',
                               f.id
                             )}
-                            wrapClassName="w-[92px] shrink-0"
-                            className="h-8! pl-2! text-[13px]"
-                            onChange={(e) =>
-                              setFlag(
-                                i,
-                                { mode: e.target.value as FlagValueMode },
-                                'Flag value type'
-                              )
+                            className="w-[92px] shrink-0"
+                            onChange={(next) =>
+                              setFlag(i, { mode: next }, 'Flag value type')
                             }
                           >
                             <option value="score">Score</option>
                             <option value="deduct">Deduct</option>
-                          </SelectBox>
+                          </Select>
                           <PctInput
                             value={f.value}
                             disabled={ro}

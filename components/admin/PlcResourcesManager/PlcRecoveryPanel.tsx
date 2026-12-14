@@ -22,6 +22,7 @@ import { useDashboard } from '@/context/useDashboard';
 import { getPlcMembers } from '@/utils/plc';
 import { Plc, PlcMember } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 /**
  * Admin recovery surface (Decision 3.4, §3.4 / §6): lets an in-org SITE ADMIN
@@ -430,20 +431,20 @@ export const PlcRecoveryPanel: React.FC = () => {
                             defaultValue: 'New lead',
                           })}
                         </label>
-                        <select
-                          {...tourAttr('admin-plc.recovery-new-lead')}
+                        <Select
+                          anchor={tourAttr('admin-plc.recovery-new-lead')}
                           id={`new-lead-${plc.id}`}
                           value={selectedLead}
-                          onChange={(e) => setSelectedLead(e.target.value)}
+                          onChange={(next) => setSelectedLead(next)}
                           disabled={isBusy}
-                          className="bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 text-sm text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
+                          className="w-auto"
                         >
                           {eligible.map((m) => (
                             <option key={m.uid} value={m.uid}>
                               {m.displayName || m.email || m.uid}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                         <Button
                           {...tourAttr('admin-plc.recovery-reassign-confirm')}
                           type="button"

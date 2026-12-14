@@ -12,13 +12,13 @@ import {
   ChecklistGlobalConfig,
   BuildingChecklistDefaults,
   ChecklistDefaultItem,
-  GlobalFontFamily,
 } from '@/types';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { Card } from '@/components/common/Card';
 import { HexColorField } from './HexColorField';
 import { GLOBAL_FONT_FAMILY_OPTIONS } from '@/config/fonts';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 interface ChecklistConfigurationPanelProps {
   config: ChecklistGlobalConfig;
@@ -148,23 +148,20 @@ export const ChecklistConfigurationPanel: React.FC<
             <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">
               Default Font Family
             </label>
-            <select
-              {...tourFieldAttr(
+            <Select
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'checklist',
                 'fontFamily'
               )}
               value={currentBuildingConfig.fontFamily ?? 'global'}
-              onChange={(e) => {
-                const selected = e.target.value;
+              onChange={(next) => {
+                const selected = next;
                 handleUpdateBuilding({
-                  fontFamily:
-                    selected === 'global'
-                      ? undefined
-                      : (selected as GlobalFontFamily),
+                  fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}
-              className="w-full px-2 py-1.5 text-xs border border-slate-200 rounded-sm focus:ring-1 focus:ring-brand-blue-primary outline-hidden bg-white"
+              size="sm"
             >
               <option value="global">Global (Dashboard default)</option>
               {GLOBAL_FONT_FAMILY_OPTIONS.map((opt) => (
@@ -172,7 +169,7 @@ export const ChecklistConfigurationPanel: React.FC<
                   {opt.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           <div>
             <label className="text-xxs font-bold text-slate-500 uppercase mb-1 block">

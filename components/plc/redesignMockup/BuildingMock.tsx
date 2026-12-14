@@ -26,7 +26,6 @@ import { STAFF } from './fixtures';
 import {
   EYEBROW,
   INPUT,
-  MenuSelect,
   META,
   PAGE,
   Row,
@@ -36,6 +35,7 @@ import {
   StatusLabel,
   TextLink,
 } from './ui';
+import { Select } from '@/components/common/Select';
 
 interface Update {
   title: string;
@@ -318,14 +318,17 @@ export const BuildingUpdatesMock: React.FC<{ isLead: boolean }> = ({
       )}
       <div className={`flex items-center gap-2 ${isLead ? '' : 'pt-6'}`}>
         <h3 className={EYEBROW}>Updates</h3>
-        <MenuSelect
-          label="Filter updates"
+        <Select
+          aria-label="Filter updates"
           value="all"
           options={[
             { value: 'all', label: 'All' },
             { value: 'ack', label: 'Needs acknowledgement' },
             { value: 'pinned', label: 'Pinned' },
           ]}
+          onChange={() => undefined}
+          look="quiet"
+          size="sm"
         />
       </div>
       {UPDATES.map((u) => (

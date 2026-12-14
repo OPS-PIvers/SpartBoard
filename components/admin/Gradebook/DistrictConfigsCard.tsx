@@ -18,6 +18,7 @@ import {
   defaultsToClear,
   type DistrictConfig,
 } from '@/utils/gradebook/settingsConfig';
+import { Select } from '@/components/common/Select';
 
 type Saved = Omit<DistrictConfig, 'id'>;
 
@@ -178,22 +179,22 @@ export const DistrictConfigsCard: React.FC<DistrictConfigsCardProps> = ({
               }}
             />
           ) : (
-            <select
-              {...tourAttr('admin.gradebook-settings.configuration-select')}
+            <Select
+              anchor={tourAttr('admin.gradebook-settings.configuration-select')}
               id="gb-admin-cfg"
               value={shown.id}
-              className={`${FIELD} flex-1 min-w-0 max-w-[320px]`}
-              onChange={(e) => {
-                setPickedId(e.target.value);
+              onChange={(next) => {
+                setPickedId(next);
                 setConfirmDelete(false);
               }}
+              className="flex-1 min-w-0 max-w-[320px]"
             >
               {configs.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.body.name}
                 </option>
               ))}
-            </select>
+            </Select>
           )}
           <span className="flex gap-0.5">
             <button

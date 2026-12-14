@@ -30,11 +30,8 @@ import {
   type GradebookClassOption,
   type GradebookConfigEntry,
 } from '@/utils/gradebook/settingsConfig';
-import {
-  GradebookSettingsEditor,
-  SECTION,
-  SelectBox,
-} from './GradebookSettingsEditor';
+import { GradebookSettingsEditor, SECTION } from './GradebookSettingsEditor';
+import { Select } from '@/components/common/Select';
 
 export interface GradebookSettingsModalProps {
   isOpen: boolean;
@@ -243,12 +240,13 @@ export const GradebookSettingsModalView: React.FC<
                   }}
                 />
               ) : (
-                <SelectBox
+                <Select
                   id="gb-cfg"
-                  {...tourAttr('gradebook.settings.config')}
+                  className="flex-1 min-w-0 max-w-[320px]"
+                  anchor={tourAttr('gradebook.settings.config')}
                   value={shown.key}
-                  onChange={(e) => {
-                    setPickedKey(e.target.value);
+                  onChange={(next) => {
+                    setPickedKey(next);
                     setConfirmDelete(false);
                     setApplyOpen(false);
                   }}
@@ -269,7 +267,7 @@ export const GradebookSettingsModalView: React.FC<
                       </optgroup>
                     ) : null
                   )}
-                </SelectBox>
+                </Select>
               )}
               <span className="flex gap-0.5">
                 {!ro && (

@@ -25,7 +25,6 @@ import { ChartLegend } from '@/components/plc/redesignMockup/charts/ChartTooltip
 import { TrendLine } from '@/components/plc/redesignMockup/charts/TrendLine';
 import {
   Figure,
-  MenuSelect,
   META,
   Section,
   SectionHead,
@@ -39,6 +38,7 @@ import type {
 import { ITEM_COLUMNS, buildItemRows, itemLegend } from './itemAnalysisRows';
 import { useBandLabel, useDateFormat } from './format';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 const COMPACT_QUESTIONS = 8;
 
@@ -239,13 +239,13 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
         >
           {ordered.length > 0 && (
             <>
-              <MenuSelect
-                label={t('plcDashboard.assessmentDetail.sortQuestions', {
+              <Select
+                aria-label={t('plcDashboard.assessmentDetail.sortQuestions', {
                   defaultValue: 'Sort questions',
                 })}
                 value={sort}
                 anchor={tourAttr('teams.data.sort-questions')}
-                onChange={(v) => setSort(v as 'low' | 'order')}
+                onChange={(v) => setSort(v)}
                 options={[
                   {
                     value: 'low',
@@ -260,6 +260,8 @@ export const AssessmentHeroView: React.FC<AssessmentHeroViewProps> = ({
                     }),
                   },
                 ]}
+                look="quiet"
+                size="sm"
               />
               <ChartLegend items={itemLegend(t)} />
               <TableToggle
