@@ -110,6 +110,8 @@ import {
   makeQuizConfig,
   makeVaSession,
   makeVaResponses,
+  makeVaShortAnswerSession,
+  makeVaShortAnswerResponses,
   makeVaMultiClassSession,
   makeVaMultiClassResponses,
   makeTranslatedFibQuizData,
@@ -139,6 +141,7 @@ import {
   type VaStudentStateKey,
 } from './devViewStates';
 import { VaStudentAnswerDevView } from './VaStudentAnswerDevView';
+import { VaPresentScene } from './playgroundVaScenes';
 
 // Picking a view moves the State select onto a key that view actually reads.
 const DEFAULT_STATE_FOR_VIEW: Record<ViewKey, StateKey> = {
@@ -147,6 +150,7 @@ const DEFAULT_STATE_FOR_VIEW: Record<ViewKey, StateKey> = {
   'quiz-results': 'populated',
   'va-monitor': 'live',
   'va-results': 'populated',
+  'va-live': 'live',
   'audio-capture': 'prep',
   'recording-controls': 'rc-enabled-defaults',
   'quiz-editor': 'qe-gated',
@@ -902,11 +906,21 @@ export const SessionView: React.FC<{
     return <VaMonitorDev session={session} responses={responses} />;
   }
 
+  if (view === 'va-live') return <VaPresentScene />;
+
   // va-results
-  const responses = state === 'empty' ? [] : makeVaResponses();
+  const shortAnswer = state === 'short-answer';
+  const responses =
+    state === 'empty'
+      ? []
+      : shortAnswer
+        ? makeVaShortAnswerResponses()
+        : makeVaResponses();
   return (
     <VideoActivityResults
-      session={makeVaSession('ended')}
+      session={
+        shortAnswer ? makeVaShortAnswerSession() : makeVaSession('ended')
+      }
       responses={responses}
       onBack={() => undefined}
     />

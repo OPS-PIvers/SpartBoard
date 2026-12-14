@@ -29,6 +29,8 @@ export const MonitorHeader: React.FC<{
   paddingRight?: number | string;
   /** The assignment page shows no word for a class not opened yet (ASSIGNED_LIST_AND_PAGE V2). */
   hidePill?: boolean;
+  /** Controls before the pill, e.g. a live session's End. */
+  actions?: React.ReactNode;
 }> = ({
   title,
   status,
@@ -39,6 +41,7 @@ export const MonitorHeader: React.FC<{
   backAnchor,
   paddingRight = 'min(12px, 3cqmin)',
   hidePill = false,
+  actions,
 }) => {
   const pill = classStatus
     ? {
@@ -83,6 +86,7 @@ export const MonitorHeader: React.FC<{
       >
         {title}
       </p>
+      {actions}
       {!hidePill && (
         <span
           className={`shrink-0 rounded-full font-sans font-semibold uppercase tracking-wider ${pill.cls}`}

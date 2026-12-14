@@ -14518,6 +14518,9 @@ export const TOUR_ANCHORS = {
     persists: true,
     sandboxed: true,
   },
+  'video-activity.live-back': {
+    label: 'Back button in the live video activity header',
+  },
   'video-activity.live-start': {
     label: 'Start button in the live video activity waiting room',
     persists: true,
@@ -20125,18 +20128,10 @@ export const TOUR_ANCHORS = {
   },
   'video-activity.results-mark-toggle': {
     label:
-      'Mark button on a short-answer question in the Video Activity results',
+      'Grade button on a short-answer question in the Video Activity results',
     perField: true,
     panel: true,
     rows: true,
-    rowList: 'video-activity-results-questions',
-  },
-  'video-activity.results-mark-points': {
-    label:
-      "Points box for a student's short answer in the Video Activity results",
-    perField: true,
-    panel: true,
-    persists: true,
     rowList: 'video-activity-results-questions',
   },
   'quiz-editor.folder': {

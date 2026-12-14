@@ -4496,9 +4496,6 @@
     "showMeLive": "Montrez-moi en direct",
     "openGuides": "Ouvrir les guides",
     "liveHint": "Vous voulez essayer sur votre propre tableau ? La visite vous montre chaque bouton au fur et à mesure.",
-    "offer": "Une visite d'une minute de {{widget}} ?",
-    "offerStart": "Commencer",
-    "offerNoThanks": "Non merci",
     "showMe": "Montrez-moi",
     "autoPlaying": "Chaque étape est jouée pour vous",
     "yourTurn": "À vous : cliquez sur la zone en surbrillance",
@@ -4941,9 +4938,6 @@
     "recordFromHere": "Enregistrer à partir d'ici"
   },
   "widgetWhatsNew": {
-    "label": "Nouveautés",
-    "dismiss": "Ignorer",
-    "gotIt": "Compris",
     "listTitle": "Mises à jour des widgets",
     "more": "{{count}} de plus",
     "showLess": "Afficher moins"
