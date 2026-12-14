@@ -78,6 +78,7 @@ import {
 } from './stimulusTourType';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 /** What the panel needs to list and edit stimuli; a quiz also attaches them to questions. */
 export type StimulusListState = Pick<
@@ -787,19 +788,19 @@ const StimulusCard: React.FC<{
                     .join(', ')}
           </span>
         )}
-        <button
-          type="button"
+        <IconButton
+          icon={<Trash2 className="w-3.5 h-3.5" />}
+          label="Delete stimulus"
+          variant="danger-hover"
+          size="xs"
+          shape="tight"
           onClick={() => deleteStimulus(s.id)}
-          aria-label="Delete stimulus"
           {...tourFieldAttr(
             'quiz-stimuli.card-delete',
             tourType,
             String(index)
           )}
-          className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        />
       </div>
       {open && (
         <div className="px-3 pb-3 pt-1 border-t border-slate-100 space-y-3">

@@ -33,6 +33,7 @@ import {
 } from './submitPost';
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
+import { IconButton } from '@/components/common/IconButton';
 
 const MapPinPicker = lazy(() => import('./MapPinPicker'));
 
@@ -225,15 +226,14 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
       <h2 id="aw-composer-title" className="text-lg font-black text-slate-900">
         {heading}
       </h2>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="h-5 w-5" aria-hidden="true" />}
+        label="Close composer"
+        variant="muted"
+        size="sm"
         onClick={onClose}
-        aria-label="Close composer"
         {...tour(tourAttr('student.activity-wall.composer-close'))}
-        className="rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-      >
-        <X className="h-5 w-5" aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 

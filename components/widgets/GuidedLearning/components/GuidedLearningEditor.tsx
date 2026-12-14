@@ -51,6 +51,7 @@ import {
 } from './editorShared/setOptions';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 // ─── Context pane ────────────────────────────────────────────────────────────
 
@@ -693,24 +694,26 @@ export const GuidedLearningEditorContextPane = React.memo(
                 )}
                 {imageUrls.length > 1 && (
                   <div className="flex items-center gap-1 ml-auto">
-                    <button
+                    <IconButton
+                      icon={<ChevronUp className="w-4 h-4" />}
+                      label="Move slide earlier"
+                      variant="muted"
+                      size="sm"
+                      shape="tight"
                       onClick={() => moveImage(currentImageIndex, -1)}
                       disabled={currentImageIndex === 0}
-                      className="p-1.5 text-slate-500 disabled:opacity-30 hover:bg-slate-200 rounded-sm transition-colors"
                       {...tourAttr('gl-editor.slide-earlier')}
-                      aria-label="Move slide earlier"
-                    >
-                      <ChevronUp className="w-4 h-4" />
-                    </button>
-                    <button
+                    />
+                    <IconButton
+                      icon={<ChevronDown className="w-4 h-4" />}
+                      label="Move slide later"
+                      variant="muted"
+                      size="sm"
+                      shape="tight"
                       onClick={() => moveImage(currentImageIndex, 1)}
                       disabled={currentImageIndex === imageUrls.length - 1}
-                      className="p-1.5 text-slate-500 disabled:opacity-30 hover:bg-slate-200 rounded-sm transition-colors"
                       {...tourAttr('gl-editor.slide-later')}
-                      aria-label="Move slide later"
-                    >
-                      <ChevronDown className="w-4 h-4" />
-                    </button>
+                    />
                   </div>
                 )}
                 <button

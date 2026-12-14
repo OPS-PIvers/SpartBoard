@@ -165,26 +165,24 @@ export const FibDropdownEditor: React.FC<{
                 )}
                 className={`${inputClass} ${isRight(i, choice) ? 'border-emerald-500/60 text-emerald-800 font-bold' : ''}`}
               />
-              <button
+              <IconButton
+                icon={<ChevronUp className="w-4 h-4" />}
+                label={`Move choice ${j + 1} up`}
+                size="xs"
+                shape="square"
                 // no-tour-anchor: reorder arrow; tours point at the choice itself
-                type="button"
                 disabled={j === 0}
                 onClick={() => write(i, move(choices, j, j - 1), answers[i])}
-                className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded-lg"
-                aria-label={`Move choice ${j + 1} up`}
-              >
-                <ChevronUp className="w-4 h-4" />
-              </button>
-              <button
+              />
+              <IconButton
+                icon={<ChevronDown className="w-4 h-4" />}
+                label={`Move choice ${j + 1} down`}
+                size="xs"
+                shape="square"
                 // no-tour-anchor: reorder arrow; tours point at the choice itself
-                type="button"
                 disabled={j === choices.length - 1}
                 onClick={() => write(i, move(choices, j, j + 1), answers[i])}
-                className="p-1 text-slate-400 hover:text-slate-700 disabled:opacity-30 rounded-lg"
-                aria-label={`Move choice ${j + 1} down`}
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
+              />
               <IconButton
                 icon={<X className="w-4 h-4" />}
                 label={`Remove choice ${j + 1}`}

@@ -220,19 +220,19 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           {...tourAttr('boards-modal.board-edit')}
         />
         {canShare && (
-          <button
-            type="button"
+          <IconButton
+            icon={<Share2 className="w-3.5 h-3.5" />}
+            label={t('boardsModal.share', { defaultValue: 'Share' })}
+            variant="brand-hover"
+            size="xs"
+            shape="tight"
             onClick={(e) => {
               e.stopPropagation();
               onShare();
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            aria-label={t('boardsModal.share', { defaultValue: 'Share' })}
             {...tourAttr('boards.share-board')}
-            className="p-1 rounded-sm text-slate-300 hover:text-brand-blue-primary hover:bg-brand-blue-lighter transition"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-          </button>
+          />
         )}
         <button
           type="button"

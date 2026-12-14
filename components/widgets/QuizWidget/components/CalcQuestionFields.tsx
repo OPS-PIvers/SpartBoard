@@ -21,6 +21,7 @@ import {
 import { labelClass } from './quizEditorFieldStyles';
 import { DraftNumberInput } from './DraftNumberInput';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const smallInput =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 text-sm px-2 py-1.5 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary';
@@ -75,16 +76,15 @@ export const CalcNumbersSection: React.FC<{
         <p className="flex-1 min-w-0 text-sm text-slate-800 whitespace-pre-line wrap-break-word">
           <PromptText text={fillCalcPrompt(q.text, calc, values)} />
         </p>
-        <button
-          type="button"
+        <IconButton
+          icon={<RefreshCw className="w-4 h-4" />}
+          label="New numbers"
+          size="xs"
+          shape="rounded"
+          className="shrink-0"
           onClick={onNextSample}
-          title="New numbers"
-          aria-label="New numbers"
-          className="shrink-0 p-1 rounded-md text-slate-400 hover:text-slate-700 touch-target-expand"
           {...tourTypeAttr('quiz-editor.calc-new-numbers', 'quiz')}
-        >
-          <RefreshCw className="w-4 h-4" />
-        </button>
+        />
       </div>
       <div>
         <span className={labelClass}>Random numbers</span>

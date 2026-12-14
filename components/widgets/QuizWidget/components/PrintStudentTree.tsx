@@ -6,6 +6,7 @@ import type {
   PrintTreeSection,
 } from '@/utils/quizResultsPrintTree';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface PrintTreeStudent {
   key: string;
@@ -95,19 +96,22 @@ export const PrintStudentTree: React.FC<PrintStudentTreeProps> = ({
     isOpen: boolean,
     anchor: ReturnType<typeof tourFieldAttr>
   ) => (
-    <button
-      type="button"
+    <IconButton
+      icon={
+        <ChevronRight
+          className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-90' : ''}`}
+          aria-hidden
+        />
+      }
+      label={`${isOpen ? 'Hide' : 'Show'} ${name}`}
+      variant="brand-hover"
+      size="xs"
+      shape="rounded"
+      className="shrink-0"
       onClick={() => toggleOpen(id, isOpen)}
       aria-expanded={isOpen}
-      aria-label={`${isOpen ? 'Hide' : 'Show'} ${name}`}
       {...anchor}
-      className="touch-target-expand shrink-0 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-blue-primary"
-    >
-      <ChevronRight
-        className={`h-4 w-4 transition-transform ${isOpen ? 'rotate-90' : ''}`}
-        aria-hidden
-      />
-    </button>
+    />
   );
 
   const groupRow = (

@@ -24,6 +24,7 @@ import {
 import { Z_INDEX } from '@/config/zIndex';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 /** Upper bound for the minutes field on a timer-mode duration input. */
 const MAX_TIMER_MINUTES = 180;
@@ -174,11 +175,14 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                   : 'Today'}
             </span>
           )}
-          <button
-            type="button"
+          <IconButton
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            label="Delete event"
+            variant="danger-hover"
+            size="sm"
+            shape="tight"
+            className="shrink-0"
             onClick={() => onDelete(item.id)}
-            className="p-1.5 text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm transition-colors shrink-0"
-            aria-label="Delete event"
             {...(widgetType
               ? tourFieldAttr(
                   'widget-settings.schedule.delete-event',
@@ -187,9 +191,7 @@ export const SortableScheduleItem: React.FC<SortableScheduleItemProps> =
                 )
               : {})}
             data-tour-widget={widgetId}
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+          />
         </div>
         {/* Row 2: times (clock) OR duration (timer) + toggles */}
         <div className="flex items-center gap-1.5 px-2 pb-2 pl-9">

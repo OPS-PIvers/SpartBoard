@@ -6,6 +6,7 @@ import { storage } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { formatRecordingClock } from './recordingTime';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface RecordingPart {
   path: string;
@@ -196,35 +197,31 @@ export const RecordingPlayer: React.FC<RecordingPlayerProps> = ({
             })
           : meta}
       </span>
-      <button
+      <IconButton
+        icon={<Download className="w-3.5 h-3.5" />}
+        label={t('plcDashboard.notes.recording.download', {
+          defaultValue: 'Download',
+        })}
+        variant="brand-hover"
+        size="xs"
+        shape="tight"
+        className="shrink-0"
         {...tourAttr('plc-recording.download')}
-        type="button"
         onClick={() => void handleDownload()}
-        aria-label={t('plcDashboard.notes.recording.download', {
-          defaultValue: 'Download',
-        })}
-        title={t('plcDashboard.notes.recording.download', {
-          defaultValue: 'Download',
-        })}
-        className="shrink-0 p-1 text-slate-400 hover:text-brand-blue-primary rounded-sm transition-colors"
-      >
-        <Download className="w-3.5 h-3.5" />
-      </button>
+      />
       {onDelete && (
-        <button
+        <IconButton
+          icon={<Trash2 className="w-3.5 h-3.5" />}
+          label={t('plcDashboard.notes.recording.delete', {
+            defaultValue: 'Delete recording',
+          })}
+          variant="danger-hover"
+          size="xs"
+          shape="tight"
+          className="shrink-0"
           {...tourAttr('plc-recording.delete')}
-          type="button"
           onClick={onDelete}
-          aria-label={t('plcDashboard.notes.recording.delete', {
-            defaultValue: 'Delete recording',
-          })}
-          title={t('plcDashboard.notes.recording.delete', {
-            defaultValue: 'Delete recording',
-          })}
-          className="shrink-0 p-1 text-slate-300 hover:text-red-500 rounded-sm transition-colors"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        />
       )}
     </div>
   );

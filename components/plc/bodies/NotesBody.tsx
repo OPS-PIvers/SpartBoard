@@ -991,20 +991,18 @@ const NotesBodyInner: React.FC<
         <SectionLabel as="h3" space="none">
           {t('plcDashboard.notes.heading', { defaultValue: 'Notes' })}
         </SectionLabel>
-        <button
+        <IconButton
+          icon={<PanelLeftClose className="w-4 h-4" />}
+          label={t('plcDashboard.notes.sidePanels.showActionItems', {
+            defaultValue: 'Show action items',
+          })}
+          variant="brand-hover"
+          size="xs"
+          shape="rounded"
+          className="ml-auto"
           {...tourAttr('plc-notes.header-show-actions')}
-          type="button"
           onClick={() => setOpenPanel('actions')}
-          aria-label={t('plcDashboard.notes.sidePanels.showActionItems', {
-            defaultValue: 'Show action items',
-          })}
-          title={t('plcDashboard.notes.sidePanels.showActionItems', {
-            defaultValue: 'Show action items',
-          })}
-          className="ml-auto p-1 text-slate-400 hover:text-brand-blue-primary hover:bg-slate-100 rounded-md transition-colors"
-        >
-          <PanelLeftClose className="w-4 h-4" />
-        </button>
+        />
         {canEdit && (
           <div ref={newMenuRef} className="relative">
             <Button

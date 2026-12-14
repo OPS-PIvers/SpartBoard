@@ -22,6 +22,7 @@ import { useDialog } from '@/context/useDialog';
 import { useBackdropDismiss } from '@/hooks/useBackdropDismiss';
 import { DialogVariant } from '@/context/DialogContextValue';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from './IconButton';
 
 // ─── Variant config ───────────────────────────────────────────────────────────
 
@@ -344,14 +345,15 @@ const PromptDialog: React.FC<{
         <h3 id={titleId} className="font-bold text-base text-white">
           {title}
         </h3>
-        <button
+        <IconButton
+          icon={<X size={16} />}
+          label="Cancel"
+          variant="on-dark"
+          size="xs"
+          shape="square"
           onClick={onCancel}
           {...tourAttr('prompt-dialog.cancel')}
-          className="p-1 hover:bg-slate-700 rounded-lg text-slate-400 hover:text-slate-200 transition-colors"
-          aria-label="Cancel"
-        >
-          <X size={16} />
-        </button>
+        />
       </div>
 
       {/* Message + input */}

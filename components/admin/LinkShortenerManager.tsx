@@ -576,19 +576,19 @@ export const LinkShortenerManager: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 align-top text-right">
                       <div className="inline-flex items-center gap-1">
-                        <button
+                        <IconButton
+                          icon={<Pencil className="w-4 h-4" />}
+                          label="Edit link"
+                          variant="muted"
+                          size="sm"
+                          shape="rounded"
                           {...tourFieldAttr(
                             'admin.links.edit',
                             'admin',
                             link.code
                           )}
-                          type="button"
                           onClick={() => setEditing(link)}
-                          aria-label="Edit link"
-                          className="p-1.5 rounded-md hover:bg-slate-200 text-slate-600"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
+                        />
                         <button
                           {...tourFieldAttr(
                             'admin.links.delete',

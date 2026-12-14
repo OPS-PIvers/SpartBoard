@@ -47,6 +47,7 @@ import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
   { value: 'small', label: 'Small' },
@@ -335,13 +336,13 @@ export const CalendarConfigurationModal: React.FC<
             Reconnect Google
           </button>
         )}
-        <button
+        <IconButton
+          icon={<X className="w-6 h-6" />}
+          label="Close"
+          variant="on-dark"
           // no-tour-anchor: header X duplicates the anchored footer Close
           onClick={onClose}
-          className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-        >
-          <X className="w-6 h-6" />
-        </button>
+        />
       </div>
     </div>
   );

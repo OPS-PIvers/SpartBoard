@@ -71,6 +71,7 @@ import {
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 // Widget types that make practical sense as announcements
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
@@ -587,13 +588,14 @@ export const PollResponsesPanel: React.FC<{
             {announcement.name}
           </span>
         </div>
-        <button
+        <IconButton
+          icon={<X className="w-4 h-4" />}
+          label="Close"
+          size="xs"
+          shape="tight"
           {...tourAttr('admin.announcements.poll-results-close')}
           onClick={onClose}
-          className="p-1 text-slate-400 hover:text-slate-600 rounded-sm"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        />
       </div>
       <div className="flex-1 overflow-y-auto p-4 space-y-3">
         <p className="text-xs text-slate-500 font-medium">
@@ -1149,30 +1151,30 @@ export const AnnouncementsManager: React.FC = () => {
                         </>
                       )}
                     </button>
-                    <button
+                    <IconButton
+                      icon={<Edit2 className="w-4 h-4" />}
+                      label="Edit announcement"
+                      variant="brand-hover"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.announcements.edit',
                         'admin',
                         a.id
                       )}
                       onClick={() => openEdit(a)}
-                      title="Edit announcement"
-                      className="p-2 text-slate-500 hover:text-brand-blue-primary hover:bg-blue-50 rounded-lg transition-colors"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button
+                    />
+                    <IconButton
+                      icon={<Copy className="w-4 h-4" />}
+                      label="Duplicate announcement"
+                      variant="brand-hover"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.announcements.duplicate',
                         'admin',
                         a.id
                       )}
                       onClick={() => void handleDuplicate(a)}
-                      title="Duplicate announcement"
-                      className="p-2 text-slate-500 hover:text-brand-blue-primary hover:bg-blue-50 rounded-lg transition-colors"
-                    >
-                      <Copy className="w-4 h-4" />
-                    </button>
+                    />
                     {confirmDeleteId === a.id ? (
                       <div className="flex items-center gap-1">
                         <Button
@@ -1205,18 +1207,18 @@ export const AnnouncementsManager: React.FC = () => {
                         </Button>
                       </div>
                     ) : (
-                      <button
+                      <IconButton
+                        icon={<Trash2 className="w-4 h-4" />}
+                        label="Delete announcement"
+                        variant="danger-hover"
+                        shape="square"
                         {...tourFieldAttr(
                           'admin.announcements.delete',
                           'admin',
                           a.id
                         )}
                         onClick={() => setConfirmDeleteId(a.id)}
-                        title="Delete announcement"
-                        className="p-2 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      />
                     )}
                   </div>
                 </div>
@@ -1233,13 +1235,14 @@ export const AnnouncementsManager: React.FC = () => {
             <h3 className="font-bold text-slate-800 text-base">
               {editingId ? 'Edit Announcement' : 'New Announcement'}
             </h3>
-            <button
+            <IconButton
+              icon={<X className="w-5 h-5" />}
+              label="Close"
+              size="xs"
+              shape="square"
               {...tourAttr('admin.announcements.form-close')}
               onClick={closeForm}
-              className="p-1 text-slate-400 hover:text-slate-600 rounded-lg transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            />
           </div>
 
           <div className="p-5 space-y-4">
