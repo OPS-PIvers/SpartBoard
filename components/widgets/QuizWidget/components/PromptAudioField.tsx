@@ -1,13 +1,14 @@
 // The question prompt's recorded audio: a toolbar mic button that opens a popover with the recording's controls.
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Mic, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
+import { Mic, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
 import type { QuestionAudio } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { formatAudioDuration, questionAudioUrl } from '@/utils/questionAudio';
 import { usePromptAudio } from './usePromptAudio';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export type PromptAudioState = ReturnType<typeof usePromptAudio>;
 
@@ -176,10 +177,7 @@ const PromptAudioPanel: React.FC<{
   if (saving) {
     return (
       <div className="flex min-h-8 items-center gap-2 px-1 text-sm text-slate-600">
-        <Loader2
-          className="h-4 w-4 animate-spin motion-reduce:animate-none"
-          aria-hidden
-        />
+        <Spinner size="sm" className="motion-reduce:animate-none" />
         Saving audio
       </div>
     );

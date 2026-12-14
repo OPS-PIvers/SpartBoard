@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Loader2, UsersRound } from 'lucide-react';
+import { ArrowLeft, UsersRound } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
 import { EditorTabs } from '@/components/common/EditorTabs';
@@ -10,6 +10,7 @@ import {
   type PageNavStatus,
 } from '@/components/common/PageNavRail';
 import { CaseloadMessage } from './CaseloadMessage';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface SupportRailStudent {
   id: string;
@@ -142,10 +143,7 @@ export function SupportPageShell<T extends string>({
   } else if (status === 'loading') {
     body = (
       <div className="flex flex-1 justify-center py-16">
-        <Loader2
-          className="h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="ml" tone="brand" label="Loading" />
       </div>
     );
   } else if (status === 'error') {

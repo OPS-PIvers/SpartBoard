@@ -11,7 +11,7 @@ import { TextAreaField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { plainMathText } from '@/utils/promptMath';
-import { CloudDownload, FileUp, Loader2, ScanText, X } from 'lucide-react';
+import { CloudDownload, FileUp, ScanText, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { AiRetryLink } from '@/components/common/library/importer/AiRetryLink';
@@ -40,6 +40,7 @@ import { rasterizeScan, type RasterizedPage } from '@/utils/paperScanRaster';
 import type { RasterPage } from '@/utils/paperSheetReader';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PaperQuestionTextModalProps {
   quiz: QuizData;
@@ -388,7 +389,7 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50"
         >
           {picking ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+            <Spinner size="sm" />
           ) : (
             <CloudDownload className="h-4 w-4" />
           )}
@@ -582,7 +583,7 @@ export const PaperQuestionTextModal: React.FC<PaperQuestionTextModalProps> = ({
         (readDocument ? renderUploaderSetup() : renderSetup())}
       {(step === 'reading' || step === 'saving') && (
         <div className="flex items-center gap-3 px-5 py-8 text-sm text-slate-600">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Spinner size="md" />
           {step === 'reading' ? progress || 'Reading…' : 'Saving…'}
         </div>
       )}

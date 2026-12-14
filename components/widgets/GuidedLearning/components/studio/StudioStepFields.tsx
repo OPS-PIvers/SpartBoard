@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Loader2, Upload } from 'lucide-react';
+import { AlertCircle, Upload } from 'lucide-react';
 import type {
   GuidedLearningInteractionType,
   GuidedLearningOverlayType,
@@ -21,6 +21,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 type StepChange = (next: GuidedLearningStep, field?: string | false) => void;
 
@@ -369,10 +370,7 @@ const MediaField: React.FC<{
       >
         {progress !== null ? (
           <>
-            <Loader2
-              className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-              aria-hidden="true"
-            />
+            <Spinner size="xs" className="motion-reduce:animate-none" />
             {t('glStudio.uploadingPercent', { percent: progress })}
           </>
         ) : (

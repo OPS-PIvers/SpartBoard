@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
-import {
-  Eye,
-  EyeOff,
-  Loader2,
-  LockOpen,
-  MoreVertical,
-  Users,
-} from 'lucide-react';
+import { Eye, EyeOff, LockOpen, MoreVertical, Users } from 'lucide-react';
 import { SessionBadge } from '@/components/common/sessionViews';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
@@ -26,6 +19,7 @@ import {
   type ShowResultsDialogAnchors,
 } from './ShowResultsDialog';
 import type { StudentResultsActions } from './studentResultsSelection';
+import { Spinner } from '@/components/common/Spinner';
 
 const FOLLOW_CLASS_TIP =
   "Remove this student's override so they see what the class sees.";
@@ -306,7 +300,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
           style={buttonStyle}
         >
           {busy === 'hide' ? (
-            <Loader2 className="animate-spin" style={iconStyle} />
+            <Spinner size="ml" style={iconStyle} />
           ) : (
             <EyeOff style={iconStyle} />
           )}
@@ -329,7 +323,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
           style={buttonStyle}
         >
           {busy === 'clear' ? (
-            <Loader2 className="animate-spin" style={iconStyle} />
+            <Spinner size="ml" style={iconStyle} />
           ) : (
             <Users style={iconStyle} />
           )}

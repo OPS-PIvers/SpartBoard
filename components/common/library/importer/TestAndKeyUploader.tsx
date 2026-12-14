@@ -7,7 +7,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { CloudDownload, FilePlus, FileText, Loader2, X } from 'lucide-react';
+import { CloudDownload, FilePlus, FileText, X } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { useFilesDrop } from '@/hooks/useFileDrop';
 import { documentKind } from '@/utils/quizDocumentImport/fileKind';
@@ -22,6 +22,7 @@ import {
   naturalCompare,
   type UploadedDocument,
 } from '@/utils/quizDocumentImport/uploadIntake';
+import { Spinner } from '@/components/common/Spinner';
 
 export type { UploadedDocument };
 
@@ -359,7 +360,7 @@ export const TestAndKeyUploader: React.FC<TestAndKeyUploaderProps> = ({
       shape="xl"
       fullWidth
     >
-      {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+      {busy && <Spinner size="sm" />}
       {busy && busyLabel
         ? busyLabel
         : keyAloneLabel && showTest && !content.test && content.key
@@ -617,9 +618,7 @@ const DropZone: React.FC<DropZoneProps> = ({
         <div className="mt-auto flex flex-col items-center gap-1.5 text-center">
           {!content && (
             <>
-              {working && (
-                <Loader2 className="h-5 w-5 animate-spin text-slate-500" />
-              )}
+              {working && <Spinner size="md" className="text-slate-500" />}
               <p className="text-xs text-slate-600">
                 {drop.dragging ? 'Drop it here' : `Drop a file here · ${hint}`}
               </p>

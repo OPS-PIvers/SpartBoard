@@ -2,7 +2,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { Loader2, Save, Volume2 } from 'lucide-react';
+import { Save, Volume2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import type {
@@ -28,6 +28,7 @@ import { ReadAloudPreviewButton } from '@/components/quiz/readAloud/ReadAloudPre
 import { DraftNumberField } from './DraftNumberField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 interface TranslationUsage {
   units: number;
@@ -229,7 +230,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
 
       {!seeded ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (
@@ -530,7 +531,7 @@ export const QuizReadAloudConfigurationPanel: React.FC<
               textCase="sentence"
             >
               {saving ? (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Save className="w-4 h-4" aria-hidden />
               )}

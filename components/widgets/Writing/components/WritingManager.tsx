@@ -9,7 +9,6 @@ import React, {
 import {
   CheckSquare,
   Inbox,
-  Loader2,
   NotebookPen,
   Play,
   Plus,
@@ -72,6 +71,7 @@ import { WritingAssignmentRow } from './WritingAssignmentRow';
 import { WritingAssignedTab } from './WritingAssignedTab';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { Spinner } from '@/components/common/Spinner';
 
 type Item = WritingAssignmentDefinition;
 
@@ -785,9 +785,9 @@ const LoadingRow: React.FC = () => (
     className="flex items-center justify-center text-brand-blue-primary"
     style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
   >
-    <Loader2
-      className="animate-spin"
-      aria-label="Loading"
+    <Spinner
+      size="ml"
+      label="Loading"
       style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
     />
   </div>

@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { StepsView } from '@/components/tours/steps/StepsView';
 import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
 import {
@@ -16,6 +16,7 @@ import {
   type PublicTourView,
 } from './publicTourApi';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 type Load =
   | { kind: 'loading' }
@@ -157,10 +158,11 @@ export const PublicTourPage: React.FC = () => {
   if (!tour)
     return (
       <div className="flex h-screen h-dvh w-full items-center justify-center bg-slate-100 print:bg-white">
-        <Loader2
-          role="status"
-          aria-label={labels.loading}
-          className="h-8 w-8 animate-spin text-slate-400 motion-reduce:animate-none"
+        <Spinner
+          size="lg"
+          tone="muted"
+          label={labels.loading}
+          className="motion-reduce:animate-none"
         />
       </div>
     );

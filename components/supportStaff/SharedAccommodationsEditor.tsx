@@ -2,7 +2,7 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { tourAttr } from '@/config/tourAnchors';
 import { Toggle } from '@/components/common/Toggle';
 import { PageSelect } from '@/components/supportStaff/caseload/PageSelect';
@@ -19,6 +19,7 @@ import type {
 } from '@/utils/supportStaff/sharedAccommodations';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 export interface SharedAccommodationsEditorProps {
   studentSourcedId: string;
   /** "Last, First", resolved from ClassLink by the host. */
@@ -105,7 +106,7 @@ export const SharedAccommodationsEditor: React.FC<
   if (!sets) {
     return (
       <div className="flex justify-center py-10 text-slate-400">
-        <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }

@@ -71,6 +71,7 @@ import {
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 // Widget types that make practical sense as announcements
 const ANNOUNCEMENT_WIDGET_TYPES: WidgetType[] = [
@@ -1022,7 +1023,7 @@ export const AnnouncementsManager: React.FC = () => {
 
         {loading && (
           <div className="flex items-center justify-center py-16 text-slate-400">
-            <div className="animate-spin w-6 h-6 border-2 border-slate-300 border-t-brand-blue-primary rounded-full" />
+            <Spinner size="ml" tone="brand" />
           </div>
         )}
 
@@ -1724,9 +1725,7 @@ export const AnnouncementsManager: React.FC = () => {
               type="button"
               textCase="sentence"
             >
-              {saving && (
-                <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              )}
+              {saving && <Spinner size="sm" />}
               {editingId ? 'Save Changes' : 'Create Announcement'}
             </Button>
           </div>

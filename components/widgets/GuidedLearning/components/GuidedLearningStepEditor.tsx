@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { TextField } from '@/components/common/TextField';
 import { Select } from '@/components/common/Select';
 import { AddLink } from '@/components/common/AddLink';
-import { Loader2, Trash2, Upload } from 'lucide-react';
+import { Trash2, Upload } from 'lucide-react';
 import { GuidedLearningStep, GuidedLearningQuestionType } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useStorage } from '@/hooks/useStorage';
@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 interface Props {
   step: GuidedLearningStep;
   /** 1-indexed position of this step among all steps. Shown in the header. */
@@ -558,7 +559,7 @@ const StepMediaUpload: React.FC<{
       >
         {progress !== null ? (
           <>
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Spinner size="xs" />
             Uploading… {progress}%
           </>
         ) : (

@@ -1,12 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import {
-  BarChart3,
-  ChevronDown,
-  Loader2,
-  Mic,
-  Settings,
-  Square,
-} from 'lucide-react';
+import { BarChart3, ChevronDown, Mic, Settings, Square } from 'lucide-react';
 import type {
   FlashcardAssignment,
   FlashcardSession,
@@ -56,6 +49,7 @@ import {
   FlashcardCardDetail,
   FlashcardCardList,
 } from './FlashcardCardResults';
+import { Spinner } from '@/components/common/Spinner';
 
 const STUDY_BUCKET_LABELS: Partial<Record<BucketKey, string>> = {
   done: 'Mastered',
@@ -438,10 +432,11 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
           </p>
         </div>
         {busyFlag === key ? (
-          <Loader2
-            className="shrink-0 animate-spin text-brand-gray-light"
-            aria-label="Saving"
+          <Spinner
+            size="ml"
+            label="Saving"
             style={icon}
+            className="shrink-0 text-brand-gray-light"
           />
         ) : (
           <div
@@ -734,7 +729,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               style={footerButtonStyle}
             >
               {ending ? (
-                <Loader2 className="animate-spin" style={icon} />
+                <Spinner size="ml" style={icon} />
               ) : (
                 <Square aria-hidden style={icon} />
               )}

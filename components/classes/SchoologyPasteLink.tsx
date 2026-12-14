@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
-import { Check, Link2, Loader2 } from 'lucide-react';
+import { Check, Link2 } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import type { ClassRoster } from '@/types';
 import {
@@ -12,6 +12,7 @@ import {
 } from '@/utils/ltiCourseLinks';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SchoologyPasteLinkProps {
   /** The teacher's ClassLink and admin test-class rosters. */
@@ -142,11 +143,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
           disabled={!url.trim() || checking || linking}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-blue-primary border border-brand-blue-primary/30 hover:border-brand-blue-primary px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          {checking ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <Link2 size={14} />
-          )}
+          {checking ? <Spinner size="xs" /> : <Link2 size={14} />}
           Check
         </button>
       </div>
@@ -195,7 +192,7 @@ export const SchoologyPasteLink: React.FC<SchoologyPasteLinkProps> = ({
               textCase="sentence"
               className="shrink-0"
             >
-              {linking && <Loader2 size={14} className="animate-spin" />}
+              {linking && <Spinner size="xs" />}
               {preview.linkedRosterId ? 'Re-link' : 'Link'}
             </Button>
           </div>

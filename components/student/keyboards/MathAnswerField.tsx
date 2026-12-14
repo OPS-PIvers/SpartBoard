@@ -6,11 +6,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import type { MathfieldElement } from 'mathlive';
 import { tidyAsciiMath } from '@/utils/mathAnswer';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { loadMathLive } from './loadMathLive';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface MathAnswerFieldProps {
   /** Plain math text; read once on mount (remount with a `key` to reload). */
@@ -148,9 +149,7 @@ const MathAnswerField: React.FC<MathAnswerFieldProps> = ({
       } ${className}`}
     >
       <div ref={hostRef} className="flex-1 min-w-0" />
-      {!ready && !failed && (
-        <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
-      )}
+      {!ready && !failed && <Spinner size="md" tone="muted" />}
       {failed && (
         <span className="text-sm text-red-600">
           The math keyboard did not load. Refresh the page to try again.

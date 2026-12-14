@@ -28,7 +28,6 @@ import {
   X,
   Link2,
   BarChart3,
-  Loader2,
   Bookmark,
   QrCode,
 } from 'lucide-react';
@@ -86,6 +85,7 @@ import {
 
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
+import { Spinner } from '@/components/common/Spinner';
 
 // --- MAIN WIDGET COMPONENT ---
 export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
@@ -843,10 +843,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                             {...tourTypeAttr('mini-app.toolbar-qr', 'miniApp')}
                           >
                             {isCreatingQrShare ? (
-                              <Loader2
-                                style={iconStyle}
-                                className="animate-spin"
-                              />
+                              <Spinner size="ml" style={iconStyle} />
                             ) : (
                               <QrCode style={iconStyle} />
                             )}

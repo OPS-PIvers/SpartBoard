@@ -2,7 +2,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { collection, onSnapshot, query, where } from 'firebase/firestore';
-import { Loader2, Layout, Folder } from 'lucide-react';
+import { Layout, Folder } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { db, isAuthBypass } from '@/config/firebase';
 import { DEFAULT_BOARD_BACKGROUND } from '@/config/backgrounds';
@@ -19,6 +19,7 @@ import { logError } from '@/utils/logError';
 import { migrateBoardWidgets } from '@/utils/migration';
 import { importedConnections } from '@/utils/dashboardSanitize';
 import { mockTemplateStore } from '@/hooks/useTemplateStore';
+import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   isOpen: boolean;
@@ -213,7 +214,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
       <div className="space-y-3 p-1">
         {loading && (
           <div className="flex items-center gap-2 text-slate-400 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Spinner size="sm" />
             {t('templatePicker.loading', {
               defaultValue: 'Loading templates…',
             })}
@@ -270,7 +271,7 @@ export const CreateFromTemplateModal: React.FC<Props> = ({
                   </p>
                 </div>
                 {busyTemplateId === tpl.id && (
-                  <Loader2 className="w-4 h-4 animate-spin text-slate-400" />
+                  <Spinner size="sm" tone="muted" />
                 )}
               </li>
             ))}

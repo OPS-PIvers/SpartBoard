@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { isImeComposing } from '@/utils/imeComposing';
 import React, { useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { AI_PROMPT_TEXTAREA_CLASS } from '@/components/common/aiPanelStyles';
 import { GlassCard } from '@/components/common/GlassCard';
 import { Modal } from '@/components/common/Modal';
@@ -16,6 +16,7 @@ import { DriveFileAttachment } from '@/components/common/DriveFileAttachment';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface MagicLayoutModalProps {
   onClose: () => void;
@@ -159,7 +160,7 @@ export const MagicLayoutModal: React.FC<MagicLayoutModalProps> = ({
           >
             {isGenerating ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Spinner size="sm" />
                 <span>Generating...</span>
               </>
             ) : (

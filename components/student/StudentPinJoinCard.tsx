@@ -1,6 +1,6 @@
 import React, { useId } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { tourAttr, type TourAnchorId } from '@/config/tourAnchors';
 import { TeacherPreviewBanner } from './TeacherPreviewBanner';
 import {
@@ -12,6 +12,7 @@ import {
   StudentScreenShell,
   StudentScreenTitle,
 } from './StudentScreenShell';
+import { Spinner } from '@/components/common/Spinner';
 
 interface StudentPinJoinCardProps {
   /** The app or activity name above the title. */
@@ -124,7 +125,7 @@ export const StudentPinJoinCard: React.FC<StudentPinJoinCardProps> = ({
           className={`mt-1 ${STUDENT_PRIMARY_BUTTON}`}
         >
           {busy ? (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Spinner size="sm" />
           ) : (
             <>
               {submitLabel ?? t('quizStudent.join.join')}

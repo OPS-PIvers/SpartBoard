@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { GRADEBOOK_KIND_META } from '@/components/gradebook/kindMeta';
 import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
@@ -20,6 +20,7 @@ import {
 } from '@/utils/supportStaff/caseload';
 import { CaseloadMessage } from './CaseloadMessage';
 import { CaseloadWorkView } from './CaseloadWorkView';
+import { Spinner } from '@/components/common/Spinner';
 
 const ROW_ANCHORS = new Set([
   'student.assignments.work-row',
@@ -95,10 +96,7 @@ export const CoursesTab: React.FC<{
   if (state.status === 'loading')
     return (
       <div className="flex justify-center py-16">
-        <Loader2
-          className="h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="ml" tone="brand" label="Loading" />
       </div>
     );
   if (state.status === 'error')

@@ -7,7 +7,6 @@ import {
   CheckCircle2,
   Circle,
   Link2,
-  Loader2,
   RotateCcw,
 } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
@@ -31,6 +30,7 @@ import {
 import { incrementHelpOpenCount } from '@/hooks/useHelpResources';
 import { resetGettingStartedProgress } from '@/utils/gettingStartedProgress';
 import { spaNavigate } from '@/utils/plcPath';
+import { Spinner } from '@/components/common/Spinner';
 
 const CopyPageLinkButton: React.FC = () => {
   const { t } = useTranslation();
@@ -51,7 +51,7 @@ const CopyPageLinkButton: React.FC = () => {
       className="min-h-11"
     >
       {state === 'working' ? (
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
       ) : state === 'done' ? (
         <Check className="w-4 h-4 text-emerald-600" aria-hidden="true" />
       ) : (
@@ -256,7 +256,7 @@ export const GettingStartedPage: React.FC = () => {
 
         {loading ? (
           <div className="flex justify-center py-16 text-slate-400">
-            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            <Spinner size="md" />
           </div>
         ) : isEmpty ? (
           <p className="py-16 text-center text-sm text-slate-600">

@@ -1,12 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { httpsCallable } from 'firebase/functions';
-import {
-  AlertCircle,
-  CheckCircle2,
-  ExternalLink,
-  Loader2,
-  XCircle,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, ExternalLink, XCircle } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import type {
   FieldCtx,
@@ -19,6 +13,7 @@ import { useEmbedConfig } from './hooks/useEmbedConfig';
 import { TRUSTED_EMBED_HOSTNAMES } from './trustedHostnames';
 import type { EmbedConfig } from '@/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface CompatibilityResult {
   isEmbeddable: boolean;
@@ -136,10 +131,7 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
   if (isLoading) {
     return (
       <div className="flex justify-center p-2">
-        <Loader2
-          className="w-4 h-4 animate-spin text-slate-400"
-          aria-hidden="true"
-        />
+        <Spinner size="sm" tone="muted" />
       </div>
     );
   }
@@ -156,11 +148,7 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
           disabled={!url || isVerifying}
           className="px-3 py-2 bg-slate-900 text-white rounded-lg text-xxs font-bold hover:bg-slate-800 disabled:bg-slate-200 transition-all flex items-center gap-2 shrink-0"
         >
-          {isVerifying ? (
-            <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
-          ) : (
-            label('verifyButton')
-          )}
+          {isVerifying ? <Spinner size="xxs" /> : label('verifyButton')}
         </button>
         {url && (
           <a

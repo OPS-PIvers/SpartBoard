@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ChevronDown, Loader2 } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import type { PeriodAccess } from '@/types';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useServerNow } from '@/hooks/useServerNow';
@@ -9,6 +9,7 @@ import {
   effectivePeriodState,
   type EffectivePeriodState,
 } from '@/utils/periodAccess';
+import { Spinner } from '@/components/common/Spinner';
 
 const STATE_TEXT: Record<
   EffectivePeriodState,
@@ -97,9 +98,8 @@ const Chip: React.FC<{
         }}
       >
         {busy ? (
-          <Loader2
-            className="animate-spin"
-            aria-hidden
+          <Spinner
+            size="ml"
             style={{
               width: 'min(11px, 3.8cqmin)',
               height: 'min(11px, 3.8cqmin)',

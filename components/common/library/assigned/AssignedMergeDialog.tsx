@@ -1,8 +1,9 @@
 import React from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Button } from '@/components/common/Button';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface MergeColumn {
   id: string;
@@ -83,9 +84,7 @@ export const AssignedMergeDialog: React.FC<AssignedMergeDialogProps> = ({
           textCase="sentence"
           shape="xl"
         >
-          {busy && (
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-          )}
+          {busy && <Spinner size="sm" />}
           Merge
         </Button>
       )}
@@ -109,7 +108,7 @@ export const AssignedMergeDialog: React.FC<AssignedMergeDialogProps> = ({
       </p>
       {state.kind === 'loading' && (
         <p className={`mt-3 flex items-center gap-2 ${TEXT}`} role="status">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
           Checking the assignments
         </p>
       )}

@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { Modal } from '@/components/common/Modal';
 import { useDashboard } from '@/context/useDashboard';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
@@ -12,6 +12,7 @@ import {
   AI_CONVERSION_TRUNCATED_NOTE,
 } from '@/utils/import/aiConversion';
 import type { BoardPlan } from '@/utils/import/boardConversion';
+import { Spinner } from '@/components/common/Spinner';
 
 const BOARD_WAIT_MS = 2000;
 
@@ -101,7 +102,7 @@ export const BoardImportReview: React.FC<BoardImportReviewProps> = ({
         textCase="sentence"
         shape="xl"
       >
-        {creating && <Loader2 className="w-4 h-4 animate-spin" />}
+        {creating && <Spinner size="sm" />}
         Create board
       </Button>
     </div>

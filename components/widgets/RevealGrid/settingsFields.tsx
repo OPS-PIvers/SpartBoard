@@ -11,7 +11,6 @@ import {
   ChevronUp,
   ClipboardType,
   FolderOpen,
-  Loader2,
   Plus,
   Save,
   Share2,
@@ -23,6 +22,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { parseCsvRecords } from '@/utils/csv';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const SET_FOLDERS = ['RevealGridSets'];
 
@@ -300,7 +300,7 @@ export const RevealGridCardsField: React.FC<{
             )}
           >
             {isLoadingDrive ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Spinner size="sm" />
             ) : (
               <Save className="h-4 w-4" />
             )}

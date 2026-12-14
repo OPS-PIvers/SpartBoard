@@ -15,7 +15,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
-  Loader2,
   X,
 } from 'lucide-react';
 import type {
@@ -74,6 +73,7 @@ import { formatAwayDuration } from '@/utils/tabAwayLimit';
 import type { MonitorStudent } from './useMonitorData';
 import { LiveLogList } from './LiveLogList';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LiveViewPanelProps {
   session: QuizSession;
@@ -725,7 +725,7 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
                     className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-slate-300 font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-60"
                   >
                     {shotAt != null ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                      <Spinner size="sm" />
                     ) : (
                       <Camera className="h-4 w-4" aria-hidden />
                     )}

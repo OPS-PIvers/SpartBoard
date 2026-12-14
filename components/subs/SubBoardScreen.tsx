@@ -18,7 +18,7 @@
 
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { SubProfileToolbar } from './SubProfileToolbar';
 import { teacherCardAccent, teacherInitials } from './subsView';
 import { useSubstituteShare } from '@/hooks/useSubstituteShares';
@@ -32,6 +32,7 @@ import { useAuth } from '@/context/useAuth';
 import { tourAttr } from '@/config/tourAnchors';
 import { SubsHelpButton } from './tours/SubsHelpButton';
 import type { SubstituteShareDoc } from '@/hooks/useSubstituteShares';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SubBoardScreenProps {
   shareId: string;
@@ -78,7 +79,7 @@ export const SubBoardScreen: React.FC<SubBoardScreenProps> = ({
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-        <Loader2 className="w-8 h-8 animate-spin" />
+        <Spinner size="lg" />
       </div>
     );
   }

@@ -6,7 +6,6 @@ import {
   Copy,
   GraduationCap,
   HeartHandshake,
-  Loader2,
   Lock,
   Pencil,
   Plus,
@@ -67,6 +66,7 @@ import {
   type SupportedStudent,
 } from '@/utils/supportStaff/studentSupports';
 import { AccommodationsDialog } from './AccommodationsDialog';
+import { Spinner } from '@/components/common/Spinner';
 
 const ALL = 'all';
 
@@ -789,10 +789,7 @@ export const StudentSupportsPage: React.FC<{
   } else if (state.status === 'loading') {
     body = (
       <div className="flex flex-1 justify-center py-16">
-        <Loader2
-          className="h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="ml" tone="brand" label="Loading" />
       </div>
     );
   } else if (state.status === 'error') {
@@ -937,12 +934,7 @@ export const StudentSupportsPage: React.FC<{
                 </div>
               ))}
             </div>
-            {busy && (
-              <Loader2
-                className="h-4 w-4 animate-spin text-slate-400"
-                aria-label="Saving"
-              />
-            )}
+            {busy && <Spinner size="sm" tone="muted" label="Saving" />}
           </div>
         </main>
       </>

@@ -5,7 +5,6 @@ import {
   ChevronDown,
   FlaskConical,
   GraduationCap,
-  Loader2,
 } from 'lucide-react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -17,6 +16,7 @@ import { isSuperAdminActor } from '@/utils/superAdmin';
 import { switchForFeature } from './accessSearch';
 import { useRolloutSwitch } from './useRolloutSwitch';
 import { AdminSwitchRow } from './AdminSwitchRow';
+import { Spinner } from '@/components/common/Spinner';
 
 // True when the rules refuse this switch's write for the signed-in admin.
 const useSuperAdminLock = (sw: RolloutSwitch): boolean => {
@@ -35,7 +35,7 @@ export const DistrictSwitch: React.FC<{
         District
       </span>
       {state.enabled === null ? (
-        <Loader2 className="h-4 w-4 animate-spin text-slate-400" />
+        <Spinner size="sm" tone="muted" />
       ) : (
         <Toggle
           checked={state.enabled}
@@ -110,7 +110,7 @@ export const WrapUpMenu: React.FC<{
         size="xs"
       >
         {busy ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+          <Spinner size="xs" />
         ) : (
           <Archive className="w-3.5 h-3.5" aria-hidden />
         )}
