@@ -38,7 +38,7 @@ describe('BulkActionBar — move picker layering', () => {
 
     expect(container.contains(picker)).toBe(false);
     expect(picker.style.position).toBe('fixed');
-    expect(picker.style.zIndex).toBe(String(Z_INDEX.modalNestedContent));
+    expect(picker.style.zIndex).toBe(String(Z_INDEX.popover));
   });
 
   it('still commits the chosen folder', async () => {
