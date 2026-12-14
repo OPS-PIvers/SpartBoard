@@ -34,6 +34,8 @@ export const SegmentedControl: <T extends string>(props: {
     title?: string;
   }[];
   ariaLabel?: string;
+  /** Id of a visible label, when there is no ariaLabel. */
+  ariaLabelledBy?: string;
   role?: 'tablist' | 'radiogroup';
   /** Stretches to the container with equal-width, taller options. */
   fullWidth?: boolean;
@@ -55,6 +57,7 @@ export const SegmentedControl: <T extends string>(props: {
   onChange,
   options,
   ariaLabel,
+  ariaLabelledBy,
   role = 'tablist',
   fullWidth = false,
   anchor,
@@ -89,6 +92,7 @@ export const SegmentedControl: <T extends string>(props: {
       {...anchor}
       role={role}
       aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       onKeyDown={onKeyDown}
       className={`${fullWidth ? 'grid grid-flow-col auto-cols-fr w-full' : 'inline-flex'} ${
         scrollable ? 'max-w-full overflow-x-auto' : ''
