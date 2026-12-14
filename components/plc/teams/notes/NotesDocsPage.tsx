@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Loader2, StickyNote, Trash2 } from 'lucide-react';
+import { ExternalLink, StickyNote, Trash2 } from 'lucide-react';
 import type { PlcDoc, PlcNote } from '@/types';
 import { getPlcGroupType } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -55,6 +55,7 @@ import { openTeamPage, takePendingNotesItem } from './teamNotesNavigation';
 import { useTeamNav } from '@/components/plc/teams/TeamNavContext';
 import type { TeamPageProps } from '@/components/plc/teams/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 type Selection =
   | { kind: 'note'; id: string }
@@ -424,7 +425,7 @@ const NotesDocsInner: React.FC<
   if (loading) {
     article = (
       <div className="flex flex-1 items-center justify-center text-slate-400">
-        <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   } else if (selection?.kind === 'record') {

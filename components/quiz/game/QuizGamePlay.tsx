@@ -16,7 +16,6 @@ import {
   Check,
   Flame,
   Hand,
-  Loader2,
   Pause,
   Timer,
   Trophy,
@@ -84,6 +83,7 @@ import { loadGamePicks, saveGamePicks } from './gamePicks';
 import { effectivePageProtections } from '@/utils/pageProtections';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface GameAnswerResult {
   isCorrect: boolean;
@@ -957,17 +957,15 @@ const GameQuestion: React.FC<{
           shape="xl"
           fullWidth
         >
-          {submitting ? (
-            <Loader2 className="h-5 w-5 animate-spin" />
-          ) : (
-            t('quizGame.submit', 'Submit')
-          )}
+          {submitting ? <Spinner size="md" /> : t('quizGame.submit', 'Submit')}
         </Button>
       )}
       {question.type === 'MC' && submitting && (
-        <Loader2
-          className="mx-auto h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label={t('quizGame.checking', 'Checking')}
+        <Spinner
+          size="ml"
+          tone="brand"
+          label={t('quizGame.checking', 'Checking')}
+          className="mx-auto"
         />
       )}
     </div>

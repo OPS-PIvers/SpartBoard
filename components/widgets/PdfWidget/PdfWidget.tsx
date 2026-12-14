@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { FileText, Upload, ArrowLeft, Loader2 } from 'lucide-react';
+import { FileText, Upload, ArrowLeft } from 'lucide-react';
 import {
   collection,
   onSnapshot,
@@ -41,6 +41,7 @@ import { beginWidgetDrag, endWidgetDrag } from '@/utils/widgetDragFlag';
 import { estimateFirestoreBytes } from '@/utils/firestoreDocSize';
 import { PdfPageViewer } from './PdfPageViewer';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Page drawing shares the board document with every other widget, so it stays well under the 1 MiB cap. */
 export const PDF_DRAWING_MAX_BYTES = 250 * 1024;
@@ -451,8 +452,8 @@ export const PdfWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             {...tourAttr('pdf.upload', widget.id, widget.type)}
           >
             {uploading ? (
-              <Loader2
-                className="animate-spin"
+              <Spinner
+                size="ml"
                 style={{
                   width: 'min(14px, 3.5cqmin)',
                   height: 'min(14px, 3.5cqmin)',

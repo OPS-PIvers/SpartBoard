@@ -1,6 +1,6 @@
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { tourAttr } from '@/config/tourAnchors';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { StudentGradesState } from '@/hooks/useStudentGrades';
@@ -21,6 +21,7 @@ import {
 import type { GradebookView } from '../grades/GradebookViewTabs';
 import { StudentTargetsView } from '../grades/StudentTargetsView';
 import { DoneRow, EmptyBox, ListBox } from './LandingRows';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LandingGradebookProps {
   grades: StudentGradesState;
@@ -77,10 +78,7 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   if (grades.status === 'loading') {
     return (
       <div className="flex min-h-[200px] items-center justify-center">
-        <Loader2
-          className="h-8 w-8 animate-spin text-brand-blue-primary"
-          aria-label="Loading grades"
-        />
+        <Spinner size="lg" tone="brand" label="Loading grades" />
       </div>
     );
   }

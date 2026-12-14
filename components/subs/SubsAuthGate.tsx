@@ -12,18 +12,13 @@
 
 import { Button } from '@/components/common/Button';
 import React, { useEffect } from 'react';
-import {
-  GraduationCap,
-  Loader2,
-  LogOut,
-  ShieldAlert,
-  UserX,
-} from 'lucide-react';
+import { GraduationCap, LogOut, ShieldAlert, UserX } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { isViewAsTab } from '@/utils/viewAsTab';
 import { OPERATOR_ORG_ID } from '@/config/organization';
 import { DISTRICT_SETTINGS_FEATURE } from '@/config/districtSettings';
 import { UnlicensedScreen } from '@/components/auth/UnlicensedScreen';
+import { Spinner } from '@/components/common/Spinner';
 
 const ALLOWED_DOMAIN = '@orono.k12.mn.us';
 
@@ -87,7 +82,7 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
     return (
       <PortalShell>
         <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Loader2 className="w-8 h-8 animate-spin" />
+          <Spinner size="lg" />
           <span className="text-sm">Checking sign-in…</span>
         </div>
       </PortalShell>
@@ -154,7 +149,7 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
     return (
       <PortalShell>
         <div className="flex flex-col items-center gap-3 text-slate-500">
-          <Loader2 className="w-8 h-8 animate-spin" />
+          <Spinner size="lg" />
           <span className="text-sm">Checking sign-in…</span>
         </div>
       </PortalShell>

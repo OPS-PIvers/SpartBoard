@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, ChartColumn, Loader2 } from 'lucide-react';
+import { ArrowLeft, ChartColumn } from 'lucide-react';
 import type { ClassRoster, RosterGroup } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -45,6 +45,7 @@ import type {
 import { useAnalysisKinds } from './analysisKinds';
 import { DevSampleDataButton } from '@/components/layout/sidebar/DevSampleDataButton';
 import { isDevProject } from '@/components/layout/sidebar/DevSyncFromProdButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const ALL = 'all';
 
@@ -339,10 +340,7 @@ export const AnalysisPage: React.FC<{
   } else if (loading) {
     body = (
       <div className="grid flex-1 place-items-center">
-        <Loader2
-          className="h-10 w-10 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="xl" tone="brand" label="Loading" />
       </div>
     );
   } else {

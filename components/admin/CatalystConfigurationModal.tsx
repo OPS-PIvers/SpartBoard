@@ -4,7 +4,6 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   X,
   Save,
-  Loader2,
   Plus,
   Trash2,
   Edit2,
@@ -41,6 +40,7 @@ import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -550,7 +550,7 @@ export const CatalystConfigurationModal: React.FC<
       <div className="flex-1 overflow-y-auto custom-scrollbar">
         {loading ? (
           <div className="flex items-center justify-center py-12 text-slate-400">
-            <Loader2 className="w-6 h-6 animate-spin mr-2" />
+            <Spinner size="ml" className="mr-2" />
             Loading…
           </div>
         ) : view === 'sets-list' ? (
@@ -1036,11 +1036,7 @@ export const CatalystConfigurationModal: React.FC<
             disabled={saving || uploading || isAuthBypass}
             className="flex items-center gap-2 px-5 py-2 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-colors disabled:opacity-60"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Save className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Save className="w-4 h-4" />}
             Save Set
           </button>
         </div>
@@ -1076,11 +1072,7 @@ export const CatalystConfigurationModal: React.FC<
             disabled={saving || uploading}
             className="flex items-center gap-2 px-5 py-2 bg-slate-800 text-white rounded-xl text-sm font-bold hover:bg-slate-900 transition-colors disabled:opacity-60"
           >
-            {saving ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Plus className="w-4 h-4" />
-            )}
+            {saving ? <Spinner size="sm" /> : <Plus className="w-4 h-4" />}
             Apply to Set
           </button>
         </div>

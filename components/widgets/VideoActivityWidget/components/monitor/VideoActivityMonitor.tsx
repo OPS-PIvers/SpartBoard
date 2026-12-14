@@ -5,7 +5,6 @@ import { PromptText } from '@/components/common/PromptText';
 import {
   BarChart3,
   ChevronRight,
-  Loader2,
   Pause,
   Play,
   Settings,
@@ -57,6 +56,7 @@ import {
 } from './vaMonitorData';
 import { lastFirst } from '@/utils/studentName';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const TYPE = 'video-activity';
 
@@ -576,7 +576,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
               style={footerButtonStyle}
             >
               {toggling ? (
-                <Loader2 className="animate-spin" style={footerIcon} />
+                <Spinner size="ml" style={footerIcon} />
               ) : isStopped ? (
                 <Play style={footerIcon} />
               ) : (
@@ -595,7 +595,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
             style={footerButtonStyle}
           >
             {ending ? (
-              <Loader2 className="animate-spin" style={footerIcon} />
+              <Spinner size="ml" style={footerIcon} />
             ) : (
               <Square style={footerIcon} />
             )}

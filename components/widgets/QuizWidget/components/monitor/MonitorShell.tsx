@@ -15,7 +15,6 @@ import {
   Eye,
   EyeOff,
   Hash,
-  Loader2,
   MonitorPlay,
   MoreHorizontal,
   Pause,
@@ -154,6 +153,7 @@ import {
   studentCanEnterAnyGate,
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The attempt to delete or the one to bring back is not saved. */
 const isMissingAttempt = (err: unknown): boolean => {
@@ -1951,8 +1951,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }}
               >
                 {toggling ? (
-                  <Loader2
-                    className="animate-spin"
+                  <Spinner
+                    size="ml"
                     style={{
                       width: 'min(14px, 4.5cqmin)',
                       height: 'min(14px, 4.5cqmin)',
@@ -2012,8 +2012,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               }}
             >
               {ending ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',
@@ -2260,7 +2260,7 @@ const GameControls: React.FC<{
         style={footerButtonStyle}
       >
         {busy ? (
-          <Loader2 className="animate-spin" style={footerIcon} />
+          <Spinner size="ml" style={footerIcon} />
         ) : (
           <Play style={footerIcon} aria-hidden />
         )}

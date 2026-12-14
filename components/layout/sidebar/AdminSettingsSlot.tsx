@@ -1,24 +1,25 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { LazyChunkErrorBoundary } from '@/components/common/LazyChunkErrorBoundary';
 import { Modal } from '@/components/common/Modal';
 import { loadAdminSettings } from './adminSettingsLoader';
 import type { AdminSettingsTabRequest } from '@/components/admin/AdminSettings';
+import { Spinner } from '@/components/common/Spinner';
 
 // Lazy: AdminSettings pulls in recharts + the admin surface (~1.2MB) but only admins open it.
 const AdminSettings = React.lazy(() =>
   loadAdminSettings().then((m) => ({ default: m.AdminSettings }))
 );
 
-const Spinner: React.FC<{ label: string }> = ({ label }) => (
+const LoadingOverlay: React.FC<{ label: string }> = ({ label }) => (
   <div
     role="status"
     aria-label={label}
     className="fixed inset-0 z-modal flex items-center justify-center bg-slate-900/40"
   >
-    <Loader2 className="h-8 w-8 animate-spin text-white" aria-hidden />
+    <Spinner size="lg" className="text-white" />
   </div>
 );
 
@@ -32,7 +33,7 @@ export const AdminSettingsSlot: React.FC<{
     <LazyChunkErrorBoundary
       fallback={({ onRetry, updating }) =>
         updating ? (
-          <Spinner label={loadingLabel} />
+          <LoadingOverlay label={loadingLabel} />
         ) : (
           <Modal
             isOpen
@@ -66,7 +67,7 @@ export const AdminSettingsSlot: React.FC<{
         )
       }
     >
-      <React.Suspense fallback={<Spinner label={loadingLabel} />}>
+      <React.Suspense fallback={<LoadingOverlay label={loadingLabel} />}>
         <AdminSettings onClose={onClose} tabRequest={tabRequest} />
       </React.Suspense>
     </LazyChunkErrorBoundary>

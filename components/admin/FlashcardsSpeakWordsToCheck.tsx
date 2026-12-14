@@ -10,7 +10,7 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { httpsCallable } from 'firebase/functions';
-import { Loader2, Mic, RefreshCw, Volume2, Wrench } from 'lucide-react';
+import { Mic, RefreshCw, Volume2, Wrench } from 'lucide-react';
 import { FlashcardsSpeakWordFix } from './FlashcardsSpeakWordFix';
 import {
   readSpeakSpelling,
@@ -41,6 +41,7 @@ import {
   subscribeVoices,
 } from '@/utils/pronunciation/hearIt';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface SpeakWordToCheck {
   key: string;
@@ -245,7 +246,7 @@ export const FlashcardsSpeakWordsToCheck: React.FC<{
 
       {loading && !result ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           {t('common.loading')}
         </div>
       ) : failed && !result ? (

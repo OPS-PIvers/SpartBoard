@@ -7,7 +7,6 @@ import {
   FileText,
   LayoutPanelLeft,
   Check,
-  Loader2,
   ArrowRight,
 } from 'lucide-react';
 import { Plc, PlcResource, PlcResourceKind } from '@/types';
@@ -26,6 +25,7 @@ import type { PlcSectionId } from '@/components/plc/sections';
 import { PlcGroupLinks } from './PlcGroupLinks';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcResourcesBodyProps {
   plc: Plc;
@@ -220,7 +220,7 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-40 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin mr-2" />
+        <Spinner size="md" className="mr-2" />
         <span className="text-sm">
           {t('plcDashboard.resources.loading', {
             defaultValue: 'Loading resources…',
@@ -348,7 +348,7 @@ export const PlcResourcesBody: React.FC<PlcResourcesBodyProps> = ({
                       }
                     >
                       {isPending ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <Spinner size="xs" />
                       ) : isDone ? (
                         <Check className="w-3.5 h-3.5" />
                       ) : isDeepLink ? (

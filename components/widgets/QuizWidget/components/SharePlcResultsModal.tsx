@@ -10,7 +10,7 @@
 
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
-import { Loader2, Plus, Users2, X } from 'lucide-react';
+import { Plus, Users2, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { Plc, PlcCommonAssessment } from '@/types';
 import { usePlcAssessments } from '@/hooks/usePlcAssessments';
@@ -18,6 +18,7 @@ import { getPlcMembers } from '@/utils/plc';
 import { rankPoolCandidates } from '@/utils/plcPooling';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SharePlcResultsModalProps {
   /** PLCs the teacher belongs to; the caller only opens this with ≥ 1. */
@@ -203,10 +204,7 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
                 className="flex items-center gap-2 text-xs text-slate-500"
                 role="status"
               >
-                <Loader2
-                  className="w-3.5 h-3.5 animate-spin"
-                  aria-hidden="true"
-                />
+                <Spinner size="xs" />
                 Loading assessments…
               </div>
             ) : (
@@ -324,12 +322,7 @@ export const SharePlcResultsModal: React.FC<SharePlcResultsModalProps> = ({
                   textCase="sentence"
                   size="sm"
                 >
-                  {submitting && (
-                    <Loader2
-                      className="w-3.5 h-3.5 animate-spin"
-                      aria-hidden="true"
-                    />
-                  )}
+                  {submitting && <Spinner size="xs" />}
                   Share results
                 </Button>
               </div>

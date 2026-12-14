@@ -41,7 +41,6 @@ import {
   CheckCircle2,
   XCircle,
   Trophy,
-  Loader2,
   ExternalLink,
   AlertTriangle,
   User,
@@ -310,6 +309,7 @@ import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 /**
  * Export-error banner state. Generic errors render as a plain message; a
@@ -3078,8 +3078,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               }}
             >
               {pushingGrades ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',
@@ -3121,8 +3121,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               }}
             >
               {pushingSchoologyGrades || toolColumnPush.busy ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',
@@ -3171,11 +3171,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 style={footerIconButtonStyle}
               >
                 {sheetRefresh.busy ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <RefreshCw aria-hidden style={footerIcon} />
                 )}
@@ -3209,11 +3205,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 style={footerButtonStyle}
               >
                 {exporting ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <FileSpreadsheet aria-hidden style={footerIcon} />
                 )}
@@ -5731,8 +5723,8 @@ const StudentsScreen: React.FC<{
                         }}
                       >
                         {isUnlocking ? (
-                          <Loader2
-                            className="animate-spin"
+                          <Spinner
+                            size="ml"
                             style={{
                               width: 'min(14px, 4cqmin)',
                               height: 'min(14px, 4cqmin)',
@@ -5791,8 +5783,8 @@ const StudentsScreen: React.FC<{
                         style={{ padding: 'min(6px, 1.5cqmin)' }}
                       >
                         {isDeleting ? (
-                          <Loader2
-                            className="animate-spin"
+                          <Spinner
+                            size="ml"
                             style={{
                               width: 'min(14px, 4cqmin)',
                               height: 'min(14px, 4cqmin)',

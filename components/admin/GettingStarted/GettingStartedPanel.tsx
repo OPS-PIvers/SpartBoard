@@ -3,7 +3,7 @@ import { Button } from '@/components/common/Button';
 import { helpAudienceOf } from '@/types/helpCenter';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
-import { ArrowDown, ArrowUp, Footprints, Loader2, Plus, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Footprints, Plus, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import {
   GETTING_STARTED_DONE_WHEN,
@@ -19,6 +19,7 @@ import { useAuth } from '@/context/useAuth';
 import { useGettingStartedSettings } from '@/hooks/useGettingStarted';
 import { useHelpResources } from '@/hooks/useHelpResources';
 import { useLiveTourSetIds } from '@/hooks/useGuidedLearning';
+import { Spinner } from '@/components/common/Spinner';
 
 const selectClass =
   'rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -224,7 +225,7 @@ export const GettingStartedPanel: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (

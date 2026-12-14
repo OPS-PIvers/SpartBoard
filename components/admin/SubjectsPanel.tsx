@@ -7,7 +7,6 @@ import {
   Archive,
   ArchiveRestore,
   Library,
-  Loader2,
   Lock,
   Pencil,
   Plus,
@@ -21,6 +20,7 @@ import {
 } from '@/config/subjects';
 import { useSubjects } from '@/hooks/useSubjects';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
@@ -89,7 +89,7 @@ export const SubjectsPanel: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (

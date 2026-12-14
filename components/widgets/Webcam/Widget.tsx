@@ -15,7 +15,6 @@ import {
   X,
   Grid,
   FileText,
-  Loader2,
   Copy,
   Check,
   Video,
@@ -63,6 +62,7 @@ import {
   toOcrDataUrl,
 } from './docCamView';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const NO_SIZE: Size = { width: 0, height: 0 };
 const videoSizeOf = (v: HTMLVideoElement): Size => ({
@@ -977,8 +977,8 @@ export const WebcamWidget: React.FC<{
                     title="Extract Text (OCR)"
                   >
                     {isExtracting ? (
-                      <Loader2
-                        className="animate-spin"
+                      <Spinner
+                        size="ml"
                         style={{
                           width: 'min(20px, 5cqmin)',
                           height: 'min(20px, 5cqmin)',
@@ -1112,8 +1112,8 @@ export const WebcamWidget: React.FC<{
                       marginBottom: 'min(16px, 4cqmin)',
                     }}
                   >
-                    <Loader2
-                      className="animate-spin"
+                    <Spinner
+                      size="ml"
                       style={{
                         width: 'min(48px, 12cqmin)',
                         height: 'min(48px, 12cqmin)',

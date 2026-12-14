@@ -33,7 +33,6 @@ import {
   ExternalLink,
   Eye,
   LayoutDashboard,
-  Loader2,
   Users2,
 } from 'lucide-react';
 import type { Plc } from '@/types';
@@ -44,6 +43,7 @@ import {
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcSharedBoardsBodyProps {
   plc: Plc;
@@ -103,7 +103,7 @@ export const PlcSharedBoardsBody: React.FC<PlcSharedBoardsBodyProps> = ({
   if (loading) {
     return (
       <div className="flex items-center justify-center h-full min-h-[200px] text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }

@@ -12,7 +12,6 @@ import {
   Eye,
   EyeOff,
   Highlighter,
-  Loader2,
   Minus,
   MousePointer2,
   MoveUpRight,
@@ -53,6 +52,7 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PageEditorOverlayProps {
   title: string;
@@ -455,12 +455,13 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
             </div>
           ) : !svgToEdit ? (
             <div className="h-full w-full flex items-center justify-center">
-              <Loader2
-                className="text-indigo-500 animate-spin"
+              <Spinner
+                size="ml"
                 style={{
                   width: 'min(32px, 9cqmin)',
                   height: 'min(32px, 9cqmin)',
                 }}
+                className="text-indigo-500"
               />
             </div>
           ) : (
@@ -1607,12 +1608,13 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
         }}
         title="Autosaving"
       >
-        <Loader2
-          className="animate-spin text-indigo-500"
+        <Spinner
+          size="ml"
           style={{
             width: 'min(14px, 3.5cqmin)',
             height: 'min(14px, 3.5cqmin)',
           }}
+          className="text-indigo-500"
         />
         Saving…
       </span>

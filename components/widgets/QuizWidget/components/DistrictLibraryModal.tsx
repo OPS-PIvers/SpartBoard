@@ -10,7 +10,6 @@ import {
   Folder,
   Library,
   ListChecks,
-  Loader2,
   Plus,
   X,
 } from 'lucide-react';
@@ -32,6 +31,7 @@ import { SearchField } from '@/components/common/SearchField';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 /** Each distinct source credited in an item's question notes, with how many questions it covers. */
 function itemSources(
   item: Pick<DistrictLibraryItem, 'questionNotes'>
@@ -208,7 +208,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
             className="shrink-0"
           >
             {busy ? (
-              <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+              <Spinner size="xs" />
             ) : (
               <Plus className="w-3.5 h-3.5" aria-hidden />
             )}
@@ -398,7 +398,7 @@ export const DistrictLibraryModal: React.FC<DistrictLibraryModalProps> = ({
             className="shrink-0"
           >
             {busyId === 'add-all' ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+              <Spinner size="xs" />
             ) : remaining.length === 0 ? (
               <Check className="h-3.5 w-3.5" aria-hidden />
             ) : (

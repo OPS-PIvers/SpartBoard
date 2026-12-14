@@ -1,13 +1,6 @@
 // The Writing results face, laid out like Quiz's: summary, distribution, a Students drill-down and the grader in the footer.
 import React, { useMemo, useState } from 'react';
-import {
-  ArrowLeft,
-  BarChart3,
-  Eye,
-  EyeOff,
-  Loader2,
-  Pencil,
-} from 'lucide-react';
+import { ArrowLeft, BarChart3, Eye, EyeOff, Pencil } from 'lucide-react';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { ScorePill } from '@/components/common/sessionViews';
@@ -25,6 +18,7 @@ import {
   WRITING_ROW_LABELS,
   type WritingResultRow,
 } from '@/utils/writingGrading';
+import { Spinner } from '@/components/common/Spinner';
 
 const ACCENT = LIBRARY_HEADER_ACCENTS.writing ?? '#854d0e';
 
@@ -190,9 +184,9 @@ export const WritingResultsView: React.FC<WritingResultsViewProps> = ({
 
       {loading ? (
         <div className="flex flex-1 items-center justify-center text-yellow-800">
-          <Loader2
-            aria-label="Loading"
-            className="animate-spin"
+          <Spinner
+            size="ml"
+            label="Loading"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>

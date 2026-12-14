@@ -8,7 +8,6 @@ import {
   FileText,
   HardDrive,
   Link2,
-  Loader2,
   Paperclip,
   Plus,
   Upload,
@@ -30,6 +29,7 @@ import { usePasteFiles } from '@/components/common/fileAdd/usePasteFiles';
 import { usePickMenu } from './usePickMenu';
 import { MAX_SUPPORTS } from './modificationGroups';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const TITLE_MAX = 80;
 const TEXT_MAX = 1000;
@@ -289,7 +289,7 @@ export const SupportsEditor: React.FC<{
               className="touch-target-expand h-8"
             >
               {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Spinner size="xs" />
               ) : (
                 <Plus className="h-3.5 w-3.5" aria-hidden />
               )}
@@ -385,7 +385,7 @@ export const SupportsEditor: React.FC<{
           >
             <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
               {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Upload className="h-4 w-4" aria-hidden />
               )}

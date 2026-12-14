@@ -12,7 +12,6 @@ import {
   AlertTriangle,
   Check,
   Hourglass,
-  Loader2,
   MicOff,
   PenLine,
   RotateCcw,
@@ -65,6 +64,7 @@ import type { CommitState } from './AudioResponseCapture';
 import { useRedoCount } from './useRedoCount';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface WhiteboardResponseCaptureProps {
   config: RecordingConfig;
@@ -542,7 +542,7 @@ export const WhiteboardResponseCapture: React.FC<
             )}
             {phase === 'requesting-permission' && (
               <p className="flex items-center gap-2 text-sm text-slate-600">
-                <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                <Spinner size="sm" />
                 {t('quizMediaResponse.capture.requestingMic')}
               </p>
             )}
@@ -646,7 +646,7 @@ export const WhiteboardResponseCapture: React.FC<
                   className="outline-brand-blue-primary"
                 >
                   {commitState === 'committing' ? (
-                    <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                    <Spinner size="sm" />
                   ) : (
                     <Check aria-hidden className="h-4 w-4" />
                   )}
@@ -765,10 +765,7 @@ export const WhiteboardResponseCapture: React.FC<
                   className="mt-0.5 h-4 w-4 shrink-0"
                 />
               ) : (
-                <Loader2
-                  aria-hidden
-                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin"
-                />
+                <Spinner size="sm" className="mt-0.5 shrink-0" />
               )}
               {archiveFailed
                 ? onRetryUpload

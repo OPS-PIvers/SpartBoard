@@ -13,6 +13,7 @@ import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import type { PlcInvitation } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
 
 const INVITATIONS_COLLECTION = 'plc_invitations';
 
@@ -134,7 +135,7 @@ const SignInPromptCard: React.FC<{ plcName?: string }> = ({ plcName }) => {
           className="group relative overflow-hidden"
         >
           {signingIn ? (
-            <Loader2 className="w-5 h-5 animate-spin relative z-10" />
+            <Spinner size="md" className="relative z-10" />
           ) : (
             <span className="flex items-center gap-3 relative z-10">
               <LogIn className="w-5 h-5 transition-transform group-hover:-translate-x-1" />
@@ -159,7 +160,7 @@ const AcceptedCard: React.FC<{ plcName: string }> = ({ plcName }) => (
       <p className="text-slate-600 mb-2 text-sm sm:text-base">
         Redirecting you to {APP_NAME}…
       </p>
-      <Loader2 className="w-5 h-5 text-brand-blue-primary animate-spin mt-2" />
+      <Spinner size="md" tone="brand" className="mt-2" />
     </div>
   </AuthShell>
 );
@@ -220,7 +221,7 @@ const AcceptPanel: React.FC<{
             className="group relative"
           >
             {action.kind === 'accepting' ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             ) : (
               'Accept invitation'
             )}
@@ -231,7 +232,7 @@ const AcceptPanel: React.FC<{
             className="w-full bg-white text-slate-700 py-4 rounded-2xl font-semibold border border-slate-200 hover:bg-slate-50 transition-colors active:scale-[0.98] disabled:opacity-70 disabled:active:scale-100 disabled:cursor-not-allowed"
           >
             {action.kind === 'declining' ? (
-              <Loader2 className="w-5 h-5 animate-spin mx-auto" />
+              <Spinner size="md" className="mx-auto" />
             ) : (
               'Decline'
             )}

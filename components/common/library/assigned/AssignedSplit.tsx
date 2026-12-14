@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, Inbox, Loader2 } from 'lucide-react';
+import { ChevronDown, Inbox } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SearchField } from '@/components/common/SearchField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -13,6 +13,7 @@ import {
   type SplitClass,
   type SplitView,
 } from './assignedSplitModel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface SplitItem {
   id: string;
@@ -142,9 +143,9 @@ export function AssignedSplit<T extends SplitItem>({
   if (loading && items.length === 0)
     return (
       <div className="flex flex-1 items-center justify-center text-brand-blue-primary/60">
-        <Loader2
-          className="animate-spin"
-          aria-label="Loading"
+        <Spinner
+          size="ml"
+          label="Loading"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
       </div>

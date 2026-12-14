@@ -28,7 +28,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
-  Loader2,
   Link2,
   CheckCircle2,
   Copy,
@@ -40,6 +39,7 @@ import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import { copyText } from '@/utils/copyText';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface ViewOnlyShareModalProps {
   /** The thing being shared (quiz title, set title, activity title). */
@@ -226,7 +226,7 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
             fullWidth
           >
             {isCreating ? (
-              <Loader2 aria-hidden="true" className="w-4 h-4 animate-spin" />
+              <Spinner size="sm" />
             ) : (
               <Link2 aria-hidden="true" className="w-4 h-4" />
             )}
