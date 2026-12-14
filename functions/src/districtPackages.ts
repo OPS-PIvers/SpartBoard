@@ -210,6 +210,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'grader-paper-scan': 'full',
   'modification-levels': 'full',
   'writing-peer-review': 'full',
+  'writing-student-results': 'full',
   'focus-sessions': 'full',
   'input-signals': 'full',
   'managed-profile-check': 'full',

@@ -197,6 +197,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'webcam-ai',
   'whiteboard-pro',
   'writing-peer-review',
+  'writing-student-results',
 ];
 
 export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
