@@ -173,17 +173,21 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         .filter(([id]) => !submitted.has(id))
         .sort(([, a], [, b]) => compareLastFirst(a, b))
     : [];
-  // Per question: students whose best attempt answered it, and how many got it right.
-  const questionStats = questions.map((q) => {
-    const marks = done
-      .map((sub) => sub.best?.items?.find((m) => m.id === q.id))
-      .filter((m) => m !== undefined);
-    return {
-      q,
-      answered: marks.length,
-      correct: marks.filter((m) => m.correct).length,
-    };
-  });
+  // Per question: students whose best attempt has a mark on it, and how many got it right.
+  const questionStats = questions
+    .map((q, n) => {
+      const marks = done
+        .map((sub) => sub.best?.items?.find((m) => m.id === q.id))
+        .filter((m) => m !== undefined);
+      return {
+        q,
+        number: n + 1,
+        answered: marks.length,
+        correct: marks.filter((m) => m.correct).length,
+      };
+    })
+    // Unscored questions have no marks to count.
+    .filter((st) => st.q.type !== 'other' || st.answered > 0);
   const counts = {
     notStarted: notStarted.length,
     inProgress: 0,
@@ -234,7 +238,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             ? assignmentName
             : screen === 'questions'
               ? 'Question results'
-              : `Question ${screen + 1}`
+              : `Question ${questionStats[screen]?.number ?? screen + 1}`
         }
         status={session.status === 'ended' ? 'ended' : 'live'}
         accent={LIBRARY_HEADER_ACCENTS.miniApp}
@@ -261,9 +265,9 @@ export const MiniAppSubmissionsMonitor: React.FC<{
           </div>
         ) : screen === 'questions' ? (
           <ItemResultsList
-            items={questionStats.map(({ q, answered }, i) => ({
+            items={questionStats.map(({ q, number, answered }) => ({
               id: q.id,
-              label: `Q${i + 1}`,
+              label: `Q${number}`,
               text: q.prompt,
               answered,
             }))}
@@ -274,7 +278,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
           />
         ) : typeof screen === 'number' && questionStats[screen] ? (
           <ItemDetailView
-            heading={`Question ${screen + 1}`}
+            heading={`Question ${questionStats[screen].number}`}
             text={questionStats[screen].q.prompt}
             totalAnswered={questionStats[screen].answered}
             rows={[
@@ -400,7 +404,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
           </div>
         )}
       </div>
-      {screen === 'home' && questions.length > 0 && (
+      {screen === 'home' && questionStats.length > 0 && (
         <div
           className="flex shrink-0 items-center justify-end border-t border-brand-gray-lightest"
           style={{ padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)' }}
