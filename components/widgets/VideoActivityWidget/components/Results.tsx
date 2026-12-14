@@ -800,7 +800,9 @@ export const Results: React.FC<ResultsProps> = ({
             {...tourAttr('video-activity.results-to-mark')}
             type="button"
             onClick={() => setGrading({})}
-            className="w-full flex items-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 font-bold hover:bg-amber-100 transition-colors"
+            disabled={outward.locked}
+            title={outward.lockedTitle}
+            className="w-full flex items-center rounded-xl border border-amber-200 bg-amber-50 text-amber-800 font-bold hover:bg-amber-100 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
             style={{
               gap: 'min(8px, 2cqmin)',
               padding: 'min(8px, 2cqmin) min(12px, 3cqmin)',
@@ -932,6 +934,8 @@ export const Results: React.FC<ResultsProps> = ({
                         size="xs"
                         textCase="sentence"
                         onClick={() => setGrading({ questionId: q.id })}
+                        disabled={outward.locked}
+                        title={outward.lockedTitle}
                         {...tourFieldAttr(
                           'video-activity.results-mark-toggle',
                           'video-activity',
@@ -1345,7 +1349,7 @@ export const Results: React.FC<ResultsProps> = ({
           </div>
         </div>
       )}
-      {grading && user?.uid && (
+      {grading && user?.uid && !outward.locked && (
         <VaGrader
           session={session}
           questions={questions}
