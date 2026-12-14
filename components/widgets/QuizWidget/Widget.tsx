@@ -3100,7 +3100,13 @@ const TeacherQuizWidget: React.FC<{
   };
 
   if (view === 'preview' && loadedQuizData) {
-    return <QuizPreview quiz={loadedQuizData} onBack={backToLibrary} />;
+    return (
+      <QuizPreview
+        quiz={loadedQuizData}
+        onBack={backToLibrary}
+        passageToolsOn={canAccessFeature('quiz-passage-tools')}
+      />
+    );
   }
 
   const publishInProgressDialog = publishInProgressFor ? (
