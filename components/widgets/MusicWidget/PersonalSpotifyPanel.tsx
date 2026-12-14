@@ -23,6 +23,7 @@ import { SpotifyPremiumDialog } from '@/components/spotify/SpotifyPremiumDialog'
 import { hasDismissedSpotifyPremiumNotice } from '@/utils/spotifyPremiumNotice';
 import type { TranslateFn } from '@/components/settings/schema/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
@@ -203,20 +204,19 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
                 </p>
               </div>
             </div>
-            <button
-              type="button"
+            <IconButton
+              icon={<LogOut className="w-4 h-4" />}
+              label={label('spotifyDisconnect')}
+              variant="danger-hover"
+              size="sm"
+              shape="tight"
               onClick={() => void triggerDisconnect()}
               {...tourAttr(
                 'widget-settings.music.spotify-disconnect',
                 widget.id,
                 widget.type
               )}
-              className="p-1.5 text-slate-500 hover:text-red-600 hover:bg-red-50 rounded-sm transition"
-              title={label('spotifyDisconnect')}
-              aria-label={label('spotifyDisconnect')}
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            />
           </div>
 
           {disconnectWarning && (

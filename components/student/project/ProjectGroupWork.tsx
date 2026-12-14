@@ -9,6 +9,7 @@ import {
   uploadArchiveLabel,
 } from '@/components/widgets/Projects/projectUploads';
 import { makeWorkLink } from '@/components/widgets/Projects/projectSteps';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 const formatSize = (bytes: number): string =>
@@ -168,14 +169,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     )}
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${linkText}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveLink(link)}
-                      aria-label={`Remove ${linkText}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );
@@ -277,14 +279,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     </span>
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${upload.fileName}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveUpload(upload)}
-                      aria-label={`Remove ${upload.fileName}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );

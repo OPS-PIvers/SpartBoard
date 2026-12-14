@@ -26,7 +26,7 @@ import React, {
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { TabExitsPopover } from '@/components/common/TabExitsPopover';
-import { BadgePopover } from '@/components/common/BadgePopover';
+import { Popover } from '@/components/common/Popover';
 import { LiveLogList } from './monitor/LiveLogList';
 import { useQuizLiveLog } from '@/hooks/useQuizLiveLog';
 import { QUIZ_LIVE_VIEW_FEATURE } from '@/utils/quizLiveView';
@@ -5465,26 +5465,26 @@ const StudentsScreen: React.FC<{
                     </TabExitsPopover>
                   )}
                   {liveLog && liveLog.length > 0 && (
-                    <BadgePopover
+                    <Popover
                       triggerLabel={`Show Live view log for ${displayName}`}
-                      dialogLabel={`Live view log for ${displayName}`}
-                      panel={
-                        <>
-                          <p className="mb-2 font-bold text-slate-800">
-                            Live view log
-                          </p>
-                          <LiveLogList entries={liveLog} />
-                        </>
+                      label={`Live view log for ${displayName}`}
+                      trigger={
+                        <span title="Live view log" className="shrink-0">
+                          <SessionBadge
+                            tone="neutral"
+                            icon={Eye}
+                            label={`${liveLog.length}`}
+                          />
+                        </span>
                       }
                     >
-                      <span title="Live view log" className="shrink-0">
-                        <SessionBadge
-                          tone="neutral"
-                          icon={Eye}
-                          label={`${liveLog.length}`}
-                        />
-                      </span>
-                    </BadgePopover>
+                      <>
+                        <p className="mb-2 font-bold text-slate-800">
+                          Live view log
+                        </p>
+                        <LiveLogList entries={liveLog} />
+                      </>
+                    </Popover>
                   )}
                   <InputSignalsBadge
                     signals={r.inputSignals}

@@ -40,6 +40,7 @@ import { Modal } from '@/components/common/Modal';
 import { SearchField } from '@/components/common/SearchField';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 const MAX_IMAGE_SIZE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -496,7 +497,12 @@ export const CatalystConfigurationModal: React.FC<
       <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
         <div className="flex items-center gap-3">
           {view === 'set-editor' && (
-            <button
+            <IconButton
+              icon={<ChevronLeft className="w-5 h-5" />}
+              label="Back"
+              variant="muted"
+              size="sm"
+              shape="square"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'catalyst',
@@ -506,13 +512,15 @@ export const CatalystConfigurationModal: React.FC<
                 setView('sets-list');
                 revokePreview();
               }}
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+            />
           )}
           {view === 'routine-editor' && (
-            <button
+            <IconButton
+              icon={<ChevronLeft className="w-5 h-5" />}
+              label="Back"
+              variant="muted"
+              size="sm"
+              shape="square"
               {...tourFieldAttr(
                 'admin.widget-config.field',
                 'catalyst',
@@ -522,10 +530,7 @@ export const CatalystConfigurationModal: React.FC<
                 setView('set-editor');
                 revokePreview();
               }}
-              className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 transition-colors"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
+            />
           )}
           <div className="flex items-center gap-2">
             <Zap className="w-5 h-5 text-indigo-600" />
@@ -537,13 +542,13 @@ export const CatalystConfigurationModal: React.FC<
             </h2>
           </div>
         </div>
-        <button
+        <IconButton
+          icon={<X className="w-5 h-5" />}
+          label="Close"
+          shape="square"
           {...tourTypeAttr('admin.widget-config.close', 'catalyst')}
           onClick={onClose}
-          className="p-2 rounded-lg hover:bg-slate-100 text-slate-400 transition-colors"
-        >
-          <X className="w-5 h-5" />
-        </button>
+        />
       </div>
 
       {/* Body */}
@@ -751,17 +756,19 @@ export const CatalystConfigurationModal: React.FC<
                       </div>
 
                       <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1 bg-slate-50 shadow-xs rounded-md border border-slate-200 p-0.5">
-                        <button
+                        <IconButton
+                          icon={<Edit2 className="w-3.5 h-3.5" />}
+                          label="Edit routine"
+                          variant="muted"
+                          size="xs"
+                          shape="tight"
                           {...tourFieldAttr(
                             'admin.widget-config.field',
                             'catalyst',
                             `editRoutine-${routine.id}`
                           )}
                           onClick={() => openRoutineEditor(routine)}
-                          className="p-1 hover:bg-slate-200 rounded-sm text-slate-600"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
+                        />
                         <button
                           {...tourFieldAttr(
                             'admin.widget-config.field',

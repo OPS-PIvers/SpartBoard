@@ -34,7 +34,7 @@ import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { logError } from '@/utils/logError';
-import { focusRing, headerIconBtn } from '@/components/common/lightChrome';
+import { headerIconBtn } from '@/components/common/lightChrome';
 import { buildNameMatcher } from '@/components/widgets/GuidedLearning/components/recorder/redaction';
 import {
   buildWebTourPrompt,
@@ -140,6 +140,7 @@ import { useWebPictureTools } from './useWebPictureTools';
 import { changedPictureSteps } from './pictureChange';
 import { webTourEditorDevSeed } from './webEditorDevSeed';
 import { copyText } from '@/utils/copyText';
+import { IconButton } from '@/components/common/IconButton';
 
 // A recorded target is no longer Claude's written one.
 const withoutWritten = ({ written: _written, ...rest }: WebTourBinding) => rest;
@@ -1248,16 +1249,16 @@ const WebTourEditorBody: React.FC<{
     rowAction: canCopyForClaude
       ? (stepId) => (
           // no-tour-anchor: per-step control repeats on every step
-          <button
-            type="button"
+          <IconButton
+            icon={<ClipboardCopy className="h-4 w-4" aria-hidden="true" />}
+            label="Copy for Claude"
+            variant="muted"
+            size="xs"
+            shape="rounded"
+            className="mt-1.5"
             onClick={() => void copyForClaude(stepId)}
-            aria-label="Copy for Claude"
-            title="Copy for Claude"
             data-testid="web-tour-step-copy-for-claude"
-            className={`mt-1.5 rounded-md p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700 ${focusRing}`}
-          >
-            <ClipboardCopy className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )
       : undefined,
     onAddStep: addStep,

@@ -47,7 +47,7 @@ import {
 import { mergeGroupEdits } from '@/utils/rosterGroups';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
-import { BadgePopover } from '@/components/common/BadgePopover';
+import { Popover } from '@/components/common/Popover';
 import type { SupportStaffListEntry } from '@/utils/supportStaff/contract';
 import {
   useRosterSupportContacts,
@@ -71,6 +71,7 @@ import {
   RestrictionsPickerCandidate,
 } from './RestrictionsPicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface RosterEditorModalProps {
@@ -992,20 +993,17 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       ariaLabel={baseTitle}
       customHeader={
         <div className="flex h-14 shrink-0 items-center gap-2 bg-brand-blue-primary px-3 text-white md:h-16 md:px-4">
-          <button
-            type="button"
+          <IconButton
+            icon={<ArrowLeft className="h-5 w-5" aria-hidden="true" />}
+            label={t('sidebar.classes.backToClasses', {
+              defaultValue: 'Back to My Classes',
+            })}
+            variant="on-dark"
+            shape="square"
+            className="shrink-0"
             onClick={() => void requestClose()}
-            aria-label={t('sidebar.classes.backToClasses', {
-              defaultValue: 'Back to My Classes',
-            })}
-            title={t('sidebar.classes.backToClasses', {
-              defaultValue: 'Back to My Classes',
-            })}
             {...tourAttr('roster-editor.back')}
-            className="shrink-0 rounded-lg p-2 text-white/85 transition-colors hover:bg-white/15 hover:text-white focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-white"
-          >
-            <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-          </button>
+          />
           {classMenu && classNav?.style === 'menu' ? (
             classMenu
           ) : (
@@ -1270,19 +1268,20 @@ const RosterRow: React.FC<RosterRowProps> = ({
           onToggle={onToggleRestriction}
         />
       )}
-      <button
+      <IconButton
+        icon={<X size={16} />}
+        label={removeLabel}
+        variant="danger-hover"
+        size="sm"
+        shape="rounded"
+        className="justify-self-end"
         onClick={onDelete}
-        aria-label={removeLabel}
-        title={removeLabel}
         {...tourFieldAttr(
           'roster-editor.remove-student',
           'roster-editor',
           `row-${index + 1}`
         )}
-        className="p-1.5 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors justify-self-end"
-      >
-        <X size={16} />
-      </button>
+      />
     </li>
   );
 };
@@ -1428,59 +1427,59 @@ const ClassRail: React.FC<ClassNavProps> = (props) => {
 const ClassSwitcher: React.FC<ClassNavProps> = (props) => {
   const { listLabel, count } = useClassNavLabels();
   return (
-    <BadgePopover
+    <Popover
       triggerLabel={listLabel}
-      dialogLabel={listLabel}
+      label={listLabel}
       triggerClassName="min-w-0 rounded-lg! hover:bg-white/15 focus-visible:ring-white!"
-      panel={
-        <ul className="-my-1 divide-y divide-slate-200/70">
-          {props.rosters.map((r, i) => {
-            const on = r.id === props.currentId;
-            return (
-              <li key={r.id}>
-                <button
-                  type="button"
-                  aria-current={on ? 'page' : undefined}
-                  onClick={() => props.onSwitch(r.id)}
-                  {...tourFieldAttr(
-                    'roster-editor.class',
-                    'roster-editor',
-                    `class-${i + 1}`
-                  )}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-hidden"
-                >
-                  <span className="w-4 shrink-0 text-brand-blue-primary">
-                    {on && <Check size={16} aria-hidden="true" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={`block text-sm [overflow-wrap:anywhere] ${on ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}
-                    >
-                      {classLabel(r, props)}
-                    </span>
-                    <span className="block text-xs text-slate-500">
-                      {count(r.studentCount)}
-                    </span>
-                  </span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+      trigger={
+        <span
+          className="flex min-w-0 items-center gap-1.5 px-2 py-1 text-white"
+          {...tourAttr('roster-editor.switch-class')}
+        >
+          <span className="truncate text-base font-bold md:text-lg">
+            {props.currentName}
+          </span>
+          <ChevronDown
+            className="h-4 w-4 shrink-0 text-white/80"
+            aria-hidden="true"
+          />
+        </span>
       }
     >
-      <span
-        className="flex min-w-0 items-center gap-1.5 px-2 py-1 text-white"
-        {...tourAttr('roster-editor.switch-class')}
-      >
-        <span className="truncate text-base font-bold md:text-lg">
-          {props.currentName}
-        </span>
-        <ChevronDown
-          className="h-4 w-4 shrink-0 text-white/80"
-          aria-hidden="true"
-        />
-      </span>
-    </BadgePopover>
+      <ul className="-my-1 divide-y divide-slate-200/70">
+        {props.rosters.map((r, i) => {
+          const on = r.id === props.currentId;
+          return (
+            <li key={r.id}>
+              <button
+                type="button"
+                aria-current={on ? 'page' : undefined}
+                onClick={() => props.onSwitch(r.id)}
+                {...tourFieldAttr(
+                  'roster-editor.class',
+                  'roster-editor',
+                  `class-${i + 1}`
+                )}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-hidden"
+              >
+                <span className="w-4 shrink-0 text-brand-blue-primary">
+                  {on && <Check size={16} aria-hidden="true" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block text-sm [overflow-wrap:anywhere] ${on ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}
+                  >
+                    {classLabel(r, props)}
+                  </span>
+                  <span className="block text-xs text-slate-500">
+                    {count(r.studentCount)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Popover>
   );
 };

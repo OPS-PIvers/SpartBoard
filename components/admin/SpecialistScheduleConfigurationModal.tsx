@@ -45,6 +45,7 @@ import {
   countPreStartSchoolDays,
 } from '@/components/widgets/SpecialistSchedule/utils';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 interface SpecialistScheduleConfigurationModalProps {
@@ -369,13 +370,13 @@ export const SpecialistScheduleConfigurationModal: React.FC<
           </p>
         </div>
       </div>
-      <button
+      <IconButton
+        icon={<X className="w-6 h-6" />}
+        label="Close"
+        variant="on-dark"
         onClick={onClose}
         {...tourTypeAttr('admin.widget-config.close', 'specialist-schedule')}
-        className="p-2 hover:bg-white/15 rounded-full text-white/80 transition-colors"
-      >
-        <X className="w-6 h-6" />
-      </button>
+      />
     </div>
   );
 

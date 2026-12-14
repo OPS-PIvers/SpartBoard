@@ -106,6 +106,7 @@ export const ICON_BUTTON_VARIANTS = [
   'glass',
   'muted',
   'danger-hover',
+  'brand-hover',
   'on-dark',
 ] as const;
 const SIZES_SM_LG = ['sm', 'md', 'lg'] as const;
@@ -1282,13 +1283,14 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   ActiveClassChip: 'Reads the board roster.',
   AlignmentGuidesOverlay: 'Board drag overlay.',
   GuideMarks: 'Alignment guide lines drawn during a drag.',
+  PopoverLayer: 'Portals caller-placed content; Popover is its Piece.',
+  AnchoredPanel: 'Hangs from a caller element; Popover is its Piece.',
   AnnotationCanvas: 'Board drawing layer.',
   AnonymousJoinBlockedScreen: 'Full student page.',
   AnswerWritingPlayback: 'Needs a recorded writing session.',
   AppPickersSwitch: 'App-wide picker installer, renders nothing.',
   AutosaveIndicator: 'Bound to an editor autosave context.',
   AwayNowChip: 'Needs live student tab data.',
-  BadgePopover: 'Needs a live session.',
   ChecklistSelect: 'Its menu is a popover; Unpack keeps it as a box.',
   ChipSelect: 'Wraps a native select with caller options.',
   ColorPresetPicker: 'A settings drawer section bound to widget config.',

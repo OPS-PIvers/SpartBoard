@@ -6,12 +6,7 @@ import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from '@/components/plc/redesignMockup/LayoutEditorModal';
-import {
-  EYEBROW,
-  INPUT,
-  META,
-  TextLink,
-} from '@/components/plc/redesignMockup/ui';
+import { INPUT, META, TextLink } from '@/components/plc/redesignMockup/ui';
 import { BUILT_IN_TEAM_TYPE_PRESETS } from '@/config/teamTypePresets';
 import { GOAL_COACH_MAX_CRITERIA } from '@/config/goalCoachRubric';
 import {
@@ -71,7 +66,9 @@ const PanelSection: React.FC<{
 }> = ({ title, extra, children }) => (
   <section className="pt-6">
     <div className="mb-1 flex items-center gap-3">
-      <h3 className={EYEBROW}>{title}</h3>
+      <SectionLabel as="h3" size="xs" space="none">
+        {title}
+      </SectionLabel>
       <span className="flex-1" />
       {extra}
     </div>

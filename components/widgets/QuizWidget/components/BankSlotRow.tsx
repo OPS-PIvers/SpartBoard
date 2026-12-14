@@ -17,6 +17,7 @@ import type { QuizEditorBankApi } from './QuizEditorModal';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface BankSlotRowProps {
   slot: QuizBankSlot;
@@ -87,18 +88,19 @@ export const BankSlotRow = React.memo(function BankSlotRow({
           {describeBankSlot(slot, eligibleCount)}
         </span>
       </span>
-      <button
-        type="button"
+      <IconButton
+        icon={<Trash2 className="w-3.5 h-3.5" />}
+        label="Remove bank slot"
+        variant="danger-hover"
+        size="xs"
+        shape="tight"
+        className="opacity-0 group-hover:opacity-100"
         {...tourFieldAttr('quiz-banks.slot-remove-icon', 'quiz', slot.id)}
         onClick={(e) => {
           e.stopPropagation();
           onRemove(slot.id);
         }}
-        aria-label="Remove bank slot"
-        className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors opacity-0 group-hover:opacity-100"
-      >
-        <Trash2 className="w-3.5 h-3.5" />
-      </button>
+      />
     </div>
   );
 }, bankSlotRowPropsEqual);

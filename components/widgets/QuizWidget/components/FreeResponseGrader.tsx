@@ -184,6 +184,7 @@ import {
 import { useSavedMarkupComments } from '@/components/quiz/paper/markup/useSavedMarkupComments';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
 const RAIL_NAME_COLLATOR = new Intl.Collator(undefined, {
@@ -2308,9 +2309,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     </span>
   );
 
-  const stepperButton =
-    'rounded-sm p-1 text-slate-500 transition-colors hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-30';
-
   // Graded shows beside the score and ungraded shows nothing; other states (excused, transcribing) stay here.
   const headerScored =
     headerVocabulary.key.endsWith('.scored') &&
@@ -2501,16 +2499,17 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         </StatusBadge>
       )}
       {autoAdvanceSwitch}
-      <button
-        type="button"
+      <IconButton
+        icon={<ChevronLeft aria-hidden className="h-4 w-4" />}
+        label={tg('prev')}
+        variant="muted"
+        size="sm"
+        shape="square"
+        className="shrink-0 border border-slate-300"
         onClick={() => advance(-1)}
         {...tourTypeAttr('quiz-grading.advance-prev', 'quiz')}
-        aria-label={tg('prev')}
         title={`${tg('prev')} (←)`}
-        className="shrink-0 rounded-lg border border-slate-300 p-1.5 text-slate-600 transition-colors hover:bg-slate-100"
-      >
-        <ChevronLeft aria-hidden className="h-4 w-4" />
-      </button>
+      />
       <Button
         type="button"
         onClick={() => advance(1)}
@@ -2651,17 +2650,16 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
             aria-label={tg('queueLabel')}
             className="flex flex-col items-center gap-2 border-r border-slate-200 bg-slate-100 py-2"
           >
-            <button
-              type="button"
+            <IconButton
+              icon={<PanelLeftOpen aria-hidden className="h-4 w-4" />}
+              label={tg('expandList')}
+              variant="muted"
+              size="xs"
+              shape="tight"
               onClick={toggleRail}
-              aria-label={tg('expandList')}
               {...tourTypeAttr('quiz-grading.rail-expand', 'quiz')}
-              title={tg('expandList')}
               aria-expanded={false}
-              className={stepperButton}
-            >
-              <PanelLeftOpen aria-hidden className="h-4 w-4" />
-            </button>
+            />
             <p
               aria-label={gradedCountLabel}
               title={gradedCountLabel}
@@ -2685,17 +2683,16 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               {showClassFilter && classFilterSelect}
               {modeToggle(false)}
               <div className="flex items-center gap-1">
-                <button
-                  type="button"
+                <IconButton
+                  icon={<PanelLeftClose aria-hidden className="h-4 w-4" />}
+                  label={tg('collapseList')}
+                  variant="muted"
+                  size="xs"
+                  shape="tight"
                   onClick={toggleRail}
-                  aria-label={tg('collapseList')}
                   {...tourTypeAttr('quiz-grading.rail-collapse', 'quiz')}
-                  title={tg('collapseList')}
                   aria-expanded
-                  className={stepperButton}
-                >
-                  <PanelLeftClose aria-hidden className="h-4 w-4" />
-                </button>
+                />
                 <SectionLabel
                   as="p"
                   size="micro"
@@ -2894,17 +2891,16 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 aria-label={labels?.questionLabel ?? tg('questionLabel')}
                 className="ml-auto inline-flex items-center gap-0.5 normal-case tracking-normal"
               >
-                <button
-                  type="button"
+                <IconButton
+                  icon={<ChevronLeft aria-hidden className="h-4 w-4" />}
+                  label={tg('prevQuestion')}
+                  variant="muted"
+                  size="xs"
+                  shape="tight"
                   onClick={goPrevQuestion}
                   disabled={questionIdx === 0}
-                  aria-label={tg('prevQuestion')}
                   {...tourTypeAttr('quiz-grading.question-prev', 'quiz')}
-                  title={tg('prevQuestion')}
-                  className={stepperButton}
-                >
-                  <ChevronLeft aria-hidden className="h-4 w-4" />
-                </button>
+                />
                 <span className="min-w-18 text-center text-xs font-bold text-slate-700">
                   {labels?.questionStep
                     ? labels.questionStep(
@@ -2917,17 +2913,16 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                         total: questions.length,
                       })}
                 </span>
-                <button
-                  type="button"
+                <IconButton
+                  icon={<ChevronRight aria-hidden className="h-4 w-4" />}
+                  label={tg('nextQuestion')}
+                  variant="muted"
+                  size="xs"
+                  shape="tight"
                   onClick={goNextQuestion}
                   disabled={questionIdx >= questions.length - 1}
-                  aria-label={tg('nextQuestion')}
                   {...tourTypeAttr('quiz-grading.question-next', 'quiz')}
-                  title={tg('nextQuestion')}
-                  className={stepperButton}
-                >
-                  <ChevronRight aria-hidden className="h-4 w-4" />
-                </button>
+                />
               </span>
             </SectionLabel>
             {question.promptAudio && (

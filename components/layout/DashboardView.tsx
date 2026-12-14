@@ -1829,6 +1829,7 @@ export const DashboardView: React.FC = () => {
       />
 
       {marqueeRect &&
+        // allow-popover: selection marquee, not an anchored panel
         createPortal(
           <div
             aria-hidden="true"
@@ -1841,6 +1842,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Group-building mode floating action bar */}
       {groupBuildMode &&
+        // allow-popover: group-building action bar, not an anchored panel
         createPortal(
           <>
             {/* Instruction banner */}
@@ -1977,6 +1979,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Spotlight Dimming Overlay */}
       {isSpotlightLive(activeDashboard.settings, activeDashboard.widgets) &&
+        // allow-popover: spotlight dimming layer, not an anchored panel
         createPortal(
           <div
             className="fixed inset-0 z-backdrop bg-slate-900/80 animate-in fade-in duration-200"
