@@ -112,6 +112,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'merge-assignments',
   'mini-app-ai',
   'mini-app-results',
+  'mini-app-student-results',
   'modification-levels',
   'music-my-songs',
   'need-do-put-then-redesign',

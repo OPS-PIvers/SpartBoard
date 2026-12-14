@@ -4010,6 +4010,7 @@ describe('index barrel — deployed export set', () => {
     'reopenFlashcardCheckV1',
     'submitMiniAppResultV1',
     'publishMiniAppScoresV1',
+    'setMiniAppStudentResultsV1',
     'resolveFlashcardFlagV1',
     'rescoreFlashcardCheckV1',
     // Shared board Activity Wall editing

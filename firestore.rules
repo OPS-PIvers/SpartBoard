@@ -4783,6 +4783,17 @@ service cloud.firestore {
         }
       }
 
+      // One student's own results, written only by setMiniAppStudentResultsV1; readable until its end date.
+      match /publishedOverride/{key} {
+        allow read: if signedIn() && maPoReadOk(authUid());
+        function maPoReadOk(u) {
+          return maOwner(u) ||
+                 (existing().studentUid == u &&
+                  (existing().get('expiresAt', null) == null ||
+                   request.time.toMillis() < existing().expiresAt));
+        }
+      }
+
       // v2 answer key copied at assign; students never read it (MINI_APP_RESULTS.md D5).
       match /private/{docId} {
         allow create, update: if !isStudentRoleUser() && contentWriteOk('mini_app_sessions', sessionId);

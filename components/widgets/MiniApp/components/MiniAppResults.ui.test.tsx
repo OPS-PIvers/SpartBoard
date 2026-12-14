@@ -143,4 +143,54 @@ describe('MiniAppResultsView', () => {
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(loadAttempts).toHaveBeenCalledWith('a');
   });
+
+  it('hides one student and shows their badge', async () => {
+    const hide = vi.fn(() => Promise.resolve());
+    const addToast = vi.fn();
+    const view = (hidden: boolean) => (
+      <MiniAppResultsView
+        title="Fraction Pizza"
+        onBack={() => undefined}
+        rows={[
+          {
+            id: 'a',
+            name: 'Ava',
+            attemptCount: 1,
+            best: { score: 1, maxScore: 2, attemptNo: 1, gradedBy: 'server' },
+            lastSubmittedAt: 1,
+            doneOnly: false,
+          },
+        ]}
+        questions={[]}
+        attemptLimit={null}
+        loadAttempts={() => Promise.resolve([])}
+        studentResults={{
+          actions: {
+            publish: vi.fn(() =>
+              Promise.resolve({ responsesUpdated: 1, skipped: 0 })
+            ),
+            hide,
+            clear: vi.fn(() => Promise.resolve()),
+          },
+          classVisibility: 'score-only',
+          overrideFor: () =>
+            hidden ? { mode: 'hidden', publishedAt: 1 } : undefined,
+          addToast,
+        }}
+      />
+    );
+    const { rerender } = render(view(false));
+    fireEvent.click(screen.getByRole('button', { name: /Students/ }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Results options for Ava' })
+    );
+    fireEvent.click(await screen.findByText('Hide results from student'));
+    await waitFor(() => expect(hide).toHaveBeenCalledWith(['a']));
+    expect(addToast).toHaveBeenCalledWith(
+      'Results hidden from Ava.',
+      'success'
+    );
+    rerender(view(true));
+    expect(screen.getByText('Hidden')).toBeInTheDocument();
+  });
 });

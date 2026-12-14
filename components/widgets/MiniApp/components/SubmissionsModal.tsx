@@ -33,6 +33,7 @@ import { useDashboard } from '@/context/useDashboard';
 import type {
   MiniAppBestAttempt,
   MiniAppSession,
+  QuizResultsOverride,
   StaffResponseFields,
 } from '@/types';
 import { staffResultsLabel } from '@/utils/staffAudience';
@@ -41,6 +42,8 @@ import {
   type MiniAppAttemptView,
 } from './MiniAppResultsView';
 import { exportMiniAppResults } from '@/utils/miniAppResultsExport';
+import { setMiniAppStudentResults } from '@/utils/miniAppResults';
+import type { StudentResultsActions } from '@/components/widgets/QuizWidget/components/results/studentResultsSelection';
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
 import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { hasPeriodAccess } from '@/utils/periodAccess';
@@ -58,6 +61,7 @@ interface SubmissionRow extends StaffResponseFields {
   attemptCount?: number;
   best?: MiniAppBestAttempt | null;
   lastSubmittedAt?: number;
+  resultsOverride?: QuizResultsOverride;
 }
 
 interface SubmissionsModalProps {
@@ -82,9 +86,15 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
   onClose,
   onView,
 }) => {
-  const { user, orgId, ensureGoogleScope, refreshGoogleToken, isExternalUser } =
-    useAuth();
-  const { rosters } = useDashboard();
+  const {
+    user,
+    orgId,
+    ensureGoogleScope,
+    refreshGoogleToken,
+    isExternalUser,
+    canAccessFeature,
+  } = useAuth();
+  const { rosters, addToast } = useDashboard();
   // No Let in now here: a student shows up only once they submit.
   const perPeriod = hasPeriodAccess(session) && session.status === 'active';
   const periodActions = usePeriodAccess(
@@ -169,6 +179,9 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
                 typeof data.lastSubmittedAt === 'number'
                   ? data.lastSubmittedAt
                   : undefined,
+              ...(data.resultsOverride
+                ? { resultsOverride: data.resultsOverride }
+                : {}),
               ...(typeof data.staffEmail === 'string'
                 ? { staffEmail: data.staffEmail, staffName: data.staffName }
                 : {}),
@@ -195,6 +208,24 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     );
     return unsub;
   }, [sessionId]);
+
+  // Quiz's per-student Show / Hide / Follow class, run on the server.
+  const studentResultsActions: StudentResultsActions = {
+    publish: (keys, visibility, expiresAt) =>
+      setMiniAppStudentResults({
+        sessionId,
+        keys,
+        action: 'show',
+        visibility,
+        expiresAt,
+      }),
+    hide: async (keys) => {
+      await setMiniAppStudentResults({ sessionId, keys, action: 'hide' });
+    },
+    clear: async (keys) => {
+      await setMiniAppStudentResults({ sessionId, keys, action: 'clear' });
+    },
+  };
 
   const periodControls =
     perPeriod && session.periodAccess ? (
@@ -308,6 +339,18 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
           }
           periodControls={periodControls}
           pageViews={pageViews('results')}
+          studentResults={
+            session.status === 'ended' &&
+            canAccessFeature('mini-app-student-results')
+              ? {
+                  actions: studentResultsActions,
+                  classVisibility: session.scoreVisibility ?? 'none',
+                  overrideFor: (id) =>
+                    submissions.find((s) => s.id === id)?.resultsOverride,
+                  addToast,
+                }
+              : undefined
+          }
         />
       )}
     </div>

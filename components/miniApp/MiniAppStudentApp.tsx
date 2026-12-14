@@ -89,6 +89,7 @@ import {
 import { isStudentFacingPath } from '@/config/studentContextMenu';
 import {
   readOwnMiniAppSubmission,
+  readPublishedMiniAppOverride,
   readPublishedMiniAppResult,
   submitErrorCode,
   submitMiniAppResult,
@@ -178,7 +179,7 @@ const SessionLoader: React.FC = () => {
   if (staffGate.screen) return staffGate.screen;
 
   if (session.status === 'ended') {
-    return isPublished(session) ? (
+    return isPublished(session) || mayHaveOwnResults(session) ? (
       <EndedWithResults session={session} />
     ) : (
       <EndedScreen appTitle={session.appTitle} />
@@ -197,6 +198,10 @@ const isPublished = (session: MiniAppSession): boolean =>
   session.scoreVisibility !== 'none' &&
   typeof session.scorePublishedAt === 'number';
 
+// A teacher can show one student their results while the class sees none.
+const mayHaveOwnResults = (session: MiniAppSession): boolean =>
+  session.resultsVersion === 2 && session.mode !== 'view-only';
+
 /** An ended assignment whose results are published: the student's own copy, or the ended screen when they have none. */
 const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
   session,
@@ -207,6 +212,7 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     | { key: string; kind: 'ready'; result: PublishedMiniAppResult }
   >({ key: '', kind: 'loading' });
   const loadKey = `${session.id}:${session.scoreVisibility}:${session.scorePublishedAt}`;
+  const classPublished = isPublished(session);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,7 +224,11 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
         token.claims?.studentRole === true
           ? await getCachedPseudonym(session.id, currentUser.uid)
           : currentUser.uid;
-      return readPublishedMiniAppResult(session.id, docId);
+      const own = await readPublishedMiniAppOverride(session.id, docId);
+      if (own) return own;
+      return classPublished
+        ? readPublishedMiniAppResult(session.id, docId)
+        : null;
     };
     load().then(
       (result) => {
@@ -239,7 +249,7 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     return () => {
       cancelled = true;
     };
-  }, [session.id, loadKey]);
+  }, [session.id, loadKey, classPublished]);
 
   if (state.key !== loadKey || state.kind === 'loading')
     return <FullPageLoader message="Loading…" />;
