@@ -11,7 +11,7 @@
  * test stays self-contained.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   ClassRoster,
@@ -338,7 +338,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     vi.useRealTimers();
   });
 
-  it('renders the calm default face: buckets with counts, no roster, no join code, no score pills', () => {
+  it('renders the default face: buckets with counts, every name with its status, no join code, no score pills', () => {
     renderMonitor({
       responses: [
         makeResponse({ pin: '1111', classPeriod: 'Period 1' }),
@@ -355,11 +355,21 @@ describe('QuizLiveMonitor (rebuilt)', () => {
         }),
       ],
     });
-    expect(screen.getByText('Not started')).toBeInTheDocument();
-    expect(screen.getByText('In progress')).toBeInTheDocument();
-    expect(screen.getByText('Done')).toBeInTheDocument();
-    // Roster stays collapsed and the join code is on-demand only.
-    expect(screen.queryByText(/PIN 1111/)).not.toBeInTheDocument();
+    const counts = screen.getByRole('group', { name: 'Student status' });
+    expect(within(counts).getByText('Not started')).toBeInTheDocument();
+    expect(within(counts).getByText('In progress')).toBeInTheDocument();
+    expect(within(counts).getByText('Done')).toBeInTheDocument();
+    // Names show by default with only their status; details wait for a tapped count.
+    const names = screen.getByLabelText('Students');
+    expect(within(names).getByText(/PIN 1111/)).toBeInTheDocument();
+    expect(within(names).getByText(/PIN 2222/)).toBeInTheDocument();
+    expect(within(names).getByText(/PIN 3333/)).toBeInTheDocument();
+    expect(within(names).getByText('Done')).toBeInTheDocument();
+    expect(within(names).getByText('In progress')).toBeInTheDocument();
+    expect(within(names).getByText('Not started')).toBeInTheDocument();
+    expect(
+      screen.queryAllByRole('button', { name: /Actions for/ })
+    ).toHaveLength(0);
     expect(screen.queryByText('ABC123')).not.toBeInTheDocument();
     expect(screen.queryByText(/%$/)).not.toBeInTheDocument();
   });
@@ -369,9 +379,10 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       responses: [makeResponse({ pin: '1111', classPeriod: 'Period 1' })],
     });
     openBucket(/Done/);
+    expect(screen.queryByLabelText('Students')).not.toBeInTheDocument();
     expect(screen.getByText(/PIN 1111/)).toBeInTheDocument();
     openBucket(/Done/);
-    expect(screen.queryByText(/PIN 1111/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Students')).toBeInTheDocument();
   });
 
   it('counts hands and idle separately; board view (default) hides who they are', () => {

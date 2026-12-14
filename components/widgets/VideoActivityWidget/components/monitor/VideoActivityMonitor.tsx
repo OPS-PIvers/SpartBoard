@@ -32,6 +32,7 @@ import { gradeVideoActivityAnswer } from '@/utils/videoActivityGrading';
 import { isLiveVideoActivitySession } from '@/utils/videoActivityLive';
 import { AnswerDistributionBars } from '@/components/common/AnswerDistributionBars';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -440,6 +441,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                 }
               />
             )}
+            {!openBucket && <StudentNamesList rows={students} />}
           </div>
         )}
 
