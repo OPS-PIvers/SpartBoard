@@ -1,8 +1,9 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Octagon } from 'lucide-react';
+import { Octagon } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface QuizStopScreenProps {
   /** The part the student waits to start. */
@@ -59,7 +60,7 @@ export const QuizStopScreen: React.FC<QuizStopScreenProps> = ({
           shape="xl"
           className="mt-2 mb-8"
         >
-          {starting && <Loader2 className="w-5 h-5 animate-spin" aria-hidden />}
+          {starting && <Spinner size="md" />}
           {t('quizParts.start', 'Start Part {{part}}', { part })}
         </Button>
       ) : (

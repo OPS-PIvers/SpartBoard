@@ -1,9 +1,10 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { AlertCircle, Loader2, Users } from 'lucide-react';
+import { AlertCircle, Users } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import type { SubRosterStatus } from '@/hooks/useSubstituteRosters';
+import { Spinner } from '@/components/common/Spinner';
 
 type PromptStatus = Extract<SubRosterStatus, 'locked' | 'partial' | 'error'>;
 
@@ -56,7 +57,7 @@ export const SubRosterPrompt: React.FC<SubRosterPromptProps> = ({
         role="status"
         className="flex items-center gap-2 rounded-full bg-white/85 backdrop-blur-xl border border-slate-200/70 shadow-md px-3 py-1.5 text-xs text-slate-600"
       >
-        <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden />
+        <Spinner size="xs" />
         Loading class lists…
       </div>
     );

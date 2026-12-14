@@ -1,10 +1,10 @@
 import { Button } from '@/components/common/Button';
 import React, { useId, useState } from 'react';
-import { Loader2 } from 'lucide-react';
 import { Select } from '@/components/common/Select';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
+import { Spinner } from '@/components/common/Spinner';
 
 type Who = 'everyone' | 'students';
 
@@ -85,9 +85,7 @@ export const AssignedReopenDialog: React.FC<AssignedReopenDialogProps> = ({
             textCase="sentence"
             shape="xl"
           >
-            {busy && (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            )}
+            {busy && <Spinner size="sm" />}
             Reopen
           </Button>
         </div>

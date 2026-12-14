@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useRef, useState } from 'react';
-import { FileUp, Link2, Loader2, Paperclip, Trash2 } from 'lucide-react';
+import { FileUp, Link2, Paperclip, Trash2 } from 'lucide-react';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
 import {
   PROJECT_UPLOAD_ACCEPT,
@@ -10,6 +10,7 @@ import {
 } from '@/components/widgets/Projects/projectUploads';
 import { makeWorkLink } from '@/components/widgets/Projects/projectSteps';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
@@ -239,7 +240,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
 
         {uploadsLoading ? (
           <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Spinner size="sm" />
             Loading files…
           </p>
         ) : uploads.length === 0 ? (
@@ -316,7 +317,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
             />
             {uploading && (
               <p className="flex items-center gap-2 text-xs text-slate-500">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Spinner size="xs" />
                 Uploading…
               </p>
             )}

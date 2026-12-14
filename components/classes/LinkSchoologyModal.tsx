@@ -15,7 +15,7 @@
  */
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { GraduationCap, Loader2, Check, AlertTriangle } from 'lucide-react';
+import { GraduationCap, Check, AlertTriangle } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { functions } from '@/config/firebase';
 import type { ClassRoster } from '@/types';
@@ -34,6 +34,7 @@ import { SchoologyFindCourses } from './SchoologyFindCourses';
 import { syncRosterMirrors } from '@/utils/ltiRosterMirrors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LinkSchoologyModalProps {
   isOpen: boolean;
@@ -405,9 +406,7 @@ export const LinkSchoologyModal: React.FC<LinkSchoologyModalProps> = ({
                     textCase="sentence"
                     className="shrink-0"
                   >
-                    {state === 'linking' && (
-                      <Loader2 size={14} className="animate-spin" />
-                    )}
+                    {state === 'linking' && <Spinner size="xs" />}
                     {state === 'linked' ? 'Linked' : 'Link'}
                   </Button>
                 </div>

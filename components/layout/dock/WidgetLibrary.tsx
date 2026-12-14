@@ -708,6 +708,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 aria-label="Filter by category"
                 anchor={tourAttr('library.filter-category')}
                 size="sm"
+                look="glass"
                 className="flex-1 sm:flex-none"
               >
                 <option value="all">All Categories</option>
@@ -723,6 +724,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 aria-label="Filter by grade level"
                 anchor={tourAttr('library.filter-grade')}
                 size="sm"
+                look="glass"
                 className="flex-1 sm:flex-none"
               >
                 {GRADE_OPTIONS.map((g) => (
@@ -737,6 +739,7 @@ export const WidgetLibrary = forwardRef<HTMLDivElement, WidgetLibraryProps>(
                 aria-label="Sort widgets"
                 anchor={tourAttr('library.sort')}
                 size="sm"
+                look="glass"
                 className="flex-1 sm:flex-none"
               >
                 <option value="az">A–Z</option>

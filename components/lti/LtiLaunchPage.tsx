@@ -12,9 +12,10 @@
  */
 import React, { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { signInWithCustomToken } from 'firebase/auth';
-import { AlertTriangle, Loader2, ExternalLink } from 'lucide-react';
+import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { ltiExchangeCallable } from './ltiExchangeCallable';
+import { Spinner } from '@/components/common/Spinner';
 
 const QuizStudentApp = lazy(() =>
   import('@/components/quiz/QuizStudentApp').then((m) => ({
@@ -50,7 +51,7 @@ const NO_CODE_MESSAGE =
 
 const PageLoader: React.FC = () => (
   <div className="flex min-h-screen items-center justify-center bg-slate-50">
-    <Loader2 className="h-10 w-10 animate-spin text-brand-blue-primary" />
+    <Spinner size="xl" tone="brand" />
   </div>
 );
 
@@ -136,7 +137,7 @@ export const LtiLaunchPage: React.FC = () => {
       <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl ring-1 ring-slate-100">
         {phase === 'working' && (
           <div className="flex flex-col items-center gap-3 py-6 text-center">
-            <Loader2 className="h-10 w-10 animate-spin text-brand-blue-primary" />
+            <Spinner size="xl" tone="brand" />
             <p className="text-base font-medium text-slate-700">
               Validating your Schoology launch…
             </p>

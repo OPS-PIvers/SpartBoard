@@ -3,7 +3,6 @@ import {
   Copy,
   Eye,
   EyeOff,
-  Loader2,
   Printer,
   RotateCcw,
   Send,
@@ -40,6 +39,7 @@ import type {
   StudentResultsSelection,
 } from './studentResultsSelection';
 import { copyText } from '@/utils/copyText';
+import { Spinner } from '@/components/common/Spinner';
 
 interface StudentResultsBulkBarProps {
   /** Rows on screen; selected keys outside this list are ignored. */
@@ -256,7 +256,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
         style={buttonStyle}
       >
         {busy === 'hide' ? (
-          <Loader2 className="animate-spin" style={iconStyle} />
+          <Spinner size="ml" style={iconStyle} />
         ) : (
           <EyeOff style={iconStyle} />
         )}
@@ -274,7 +274,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
         style={buttonStyle}
       >
         {busy === 'clear' ? (
-          <Loader2 className="animate-spin" style={iconStyle} />
+          <Spinner size="ml" style={iconStyle} />
         ) : (
           <Users style={iconStyle} />
         )}
@@ -326,7 +326,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
           style={buttonStyle}
         >
           {busy === 'reopen' ? (
-            <Loader2 className="animate-spin" style={iconStyle} />
+            <Spinner size="ml" style={iconStyle} />
           ) : (
             <RotateCcw style={iconStyle} />
           )}
@@ -348,7 +348,7 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
           style={buttonStyle}
         >
           {busy === 'submit' ? (
-            <Loader2 className="animate-spin" style={iconStyle} />
+            <Spinner size="ml" style={iconStyle} />
           ) : (
             <Send style={iconStyle} />
           )}

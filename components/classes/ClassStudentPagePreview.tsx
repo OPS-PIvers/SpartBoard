@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, Loader2, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { useAuth } from '@/context/useAuth';
@@ -39,6 +39,7 @@ import {
 } from '@/hooks/useClassPageAgendas';
 import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const NO_CHECKS: TurnInMap = {};
 
@@ -252,9 +253,10 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
           )}
         </div>
         {opening && (
-          <Loader2
-            className="h-4 w-4 shrink-0 animate-spin text-slate-300"
-            aria-label="Opening"
+          <Spinner
+            size="sm"
+            label="Opening"
+            className="shrink-0 text-slate-300"
           />
         )}
         <button
@@ -274,7 +276,7 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
       >
         {status === 'loading' ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-50 text-slate-500">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+            <Spinner size="lg" tone="brand" />
           </div>
         ) : (
           <StudentLandingLayout

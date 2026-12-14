@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Check, Loader2, Search } from 'lucide-react';
+import { Check, Search } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import type { ClassRoster } from '@/types';
 import {
@@ -13,6 +13,7 @@ import {
 import { syncRosterMirrorsBatch } from '@/utils/ltiRosterMirrors';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SchoologyFindCoursesProps {
   /** Every roster; ClassLink ones are looked up. */
@@ -158,11 +159,7 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
           {...tourAttr('schoology-link.find')}
           className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-blue-primary border border-brand-blue-primary/30 hover:border-brand-blue-primary px-3 py-2 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
         >
-          {finding ? (
-            <Loader2 size={14} className="animate-spin" />
-          ) : (
-            <Search size={14} />
-          )}
+          {finding ? <Spinner size="xs" /> : <Search size={14} />}
           {rows ? 'Check again' : 'Find my Schoology courses'}
         </button>
       </div>
@@ -237,7 +234,7 @@ export const SchoologyFindCourses: React.FC<SchoologyFindCoursesProps> = ({
               {...tourAttr('schoology-link.link-selected')}
               textCase="sentence"
             >
-              {linking && <Loader2 size={14} className="animate-spin" />}
+              {linking && <Spinner size="xs" />}
               Link selected ({checked.size})
             </Button>
           </div>

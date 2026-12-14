@@ -1,6 +1,6 @@
 import React from 'react';
 import { TextField } from '@/components/common/TextField';
-import { Code, Link2, Loader2 } from 'lucide-react';
+import { Code, Link2 } from 'lucide-react';
 import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { tourAttr } from '@/config/tourAnchors';
 import { resolveLabel } from '@/components/settings/renderer/resolveLabel';
@@ -8,6 +8,7 @@ import { useWidgetBuildingId } from '@/hooks/useWidgetBuildingId';
 import { useEmbedConfig } from './hooks/useEmbedConfig';
 import { EmbedVerifyControl } from './EmbedVerifyControl';
 import type { EmbedConfig } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
 
 type Props = CustomRenderCtx;
 
@@ -34,10 +35,7 @@ const EmbedContentControlImpl: React.FC<Props> = ({
   if (isLoading) {
     return (
       <div className="flex justify-center p-2">
-        <Loader2
-          className="w-4 h-4 animate-spin text-slate-400"
-          aria-hidden="true"
-        />
+        <Spinner size="sm" tone="muted" />
       </div>
     );
   }

@@ -2,7 +2,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import type { PlcMember, PlcRecording } from '@/types';
 import { usePlcMeetingNotes } from '@/hooks/usePlcMeetingNotes';
 import {
@@ -14,6 +14,7 @@ import { logError } from '@/utils/logError';
 import { RecordingTranscript } from './RecordingTranscript';
 import { MeetingNotesReviewModal } from './MeetingNotesReviewModal';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface RecordingMeetingNotesProps {
   plcId: string;
@@ -108,7 +109,7 @@ export const RecordingMeetingNotes: React.FC<RecordingMeetingNotesProps> = ({
   if (state === 'working') {
     status = (
       <span className="inline-flex items-center gap-1.5 text-xxs text-slate-500">
-        <Loader2 className="w-3 h-3 animate-spin" />
+        <Spinner size="xxs" />
         {t('plcDashboard.notes.meetingNotes.working', {
           defaultValue: 'Making notes',
         })}

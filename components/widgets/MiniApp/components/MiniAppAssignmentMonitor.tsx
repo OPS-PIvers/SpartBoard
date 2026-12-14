@@ -1,11 +1,12 @@
 // Opens one assignment's monitor or results from the In Progress and Completed rows.
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { Loader2 } from 'lucide-react';
+
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import type { MiniAppAssignment, MiniAppSession } from '@/types';
 import { SubmissionsModal } from './SubmissionsModal';
+import { Spinner } from '@/components/common/Spinner';
 
 export const MiniAppAssignmentMonitor: React.FC<{
   assignment: MiniAppAssignment;
@@ -37,7 +38,7 @@ export const MiniAppAssignmentMonitor: React.FC<{
   if (!session || session.id !== sessionId) {
     return (
       <div className="absolute inset-0 z-overlay flex items-center justify-center bg-white text-brand-blue-primary">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }

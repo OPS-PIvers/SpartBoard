@@ -1,12 +1,13 @@
 // Teacher-side voice preview (D10): editor "Preview voice" and admin "Play sample".
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, Square, Volume2 } from 'lucide-react';
+import { Square, Volume2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   resolveReadAloudUrl,
   synthesizeQuizAudio,
 } from '@/utils/quizReadAloudApi';
+import { Spinner } from '@/components/common/Spinner';
 
 type State = 'idle' | 'loading' | 'playing' | 'error';
 
@@ -85,10 +86,7 @@ export const ReadAloudPreviewButton: React.FC<{
         }`}
       >
         {state === 'loading' ? (
-          <Loader2
-            className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
-            aria-hidden
-          />
+          <Spinner size="xs" className="motion-reduce:animate-none" />
         ) : state === 'playing' ? (
           <Square className="h-3 w-3 fill-current" aria-hidden />
         ) : (

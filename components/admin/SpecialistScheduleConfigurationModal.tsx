@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Settings2,
   Save,
-  Loader2,
   ChevronLeft,
   ChevronRight,
   Plus,
@@ -46,6 +45,7 @@ import {
   countPreStartSchoolDays,
 } from '@/components/widgets/SpecialistSchedule/utils';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface SpecialistScheduleConfigurationModalProps {
   isOpen: boolean;
@@ -404,7 +404,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
         >
           {saving ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+              <Spinner size="sm" /> Saving...
             </>
           ) : (
             <>
@@ -430,7 +430,7 @@ export const SpecialistScheduleConfigurationModal: React.FC<
       <div className="p-6 space-y-8">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="w-10 h-10 text-teal-500 animate-spin" />
+            <Spinner size="xl" className="text-teal-500" />
             <SectionLabel as="p" size="sm" tone="faint" space="none">
               Loading Configuration...
             </SectionLabel>

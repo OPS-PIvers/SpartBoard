@@ -11,7 +11,6 @@ import {
   Ban,
   Settings2,
   Save,
-  Loader2,
   RefreshCw,
   Clock,
   CheckCircle2,
@@ -47,6 +46,7 @@ import { FONTS } from '@/config/fonts';
 import { HexColorField } from './HexColorField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const TEXT_SIZE_PRESET_OPTIONS: { value: TextSizePreset; label: string }[] = [
   { value: 'small', label: 'Small' },
@@ -370,7 +370,7 @@ export const CalendarConfigurationModal: React.FC<
         >
           {saving ? (
             <>
-              <Loader2 className="w-4 h-4 animate-spin" /> Saving...
+              <Spinner size="sm" /> Saving...
             </>
           ) : (
             <>
@@ -396,7 +396,7 @@ export const CalendarConfigurationModal: React.FC<
       <div className="p-6 space-y-8">
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            <Loader2 className="w-10 h-10 text-rose-500 animate-spin" />
+            <Spinner size="xl" className="text-rose-500" />
             <SectionLabel as="p" size="sm" tone="faint" space="none">
               Loading Configuration...
             </SectionLabel>
@@ -494,8 +494,7 @@ export const CalendarConfigurationModal: React.FC<
                   >
                     {syncing ? (
                       <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />{' '}
-                        Syncing...
+                        <Spinner size="xs" /> Syncing...
                       </>
                     ) : (
                       <>

@@ -7,7 +7,6 @@ import {
   Download,
   GraduationCap,
   Check,
-  Loader2,
   AlertTriangle,
 } from 'lucide-react';
 import { httpsCallable } from 'firebase/functions';
@@ -54,6 +53,7 @@ import { CourseClassList } from '@/components/classes/course/CourseClassList';
 import { CourseActionsMenu } from '@/components/classes/course/CourseActionsMenu';
 import { useCourses } from '@/hooks/useCourses';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Google Classroom OAuth scope for read-only course listing. */
 const CLASSROOM_COURSES_READONLY_SCOPE =
@@ -852,9 +852,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                     {...tourAttr('classes.classroom-unlink')}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-bold text-red-600 hover:bg-red-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isUnlinking && (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    )}
+                    {isUnlinking && <Spinner size="sm" />}
                     {t('sidebar.classes.linkGoogleClassroom.unlink', {
                       defaultValue: 'Unlink',
                     })}
@@ -881,7 +879,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
                   textCase="sentence"
                   shape="xl"
                 >
-                  {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isSaving && <Spinner size="sm" />}
                   {t('sidebar.classes.linkGoogleClassroom.confirm', {
                     defaultValue: 'Link Class',
                   })}
@@ -900,7 +898,7 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
 
             {courseLoadState === 'loading' && (
               <div className="flex flex-col items-center justify-center gap-3 py-12 text-slate-400">
-                <Loader2 className="w-7 h-7 animate-spin text-brand-blue-primary" />
+                <Spinner size="lg" tone="brand" />
                 <p className="text-sm font-semibold">
                   {t('sidebar.classes.linkGoogleClassroom.loading', {
                     defaultValue: 'Loading your Google Classroom courses…',

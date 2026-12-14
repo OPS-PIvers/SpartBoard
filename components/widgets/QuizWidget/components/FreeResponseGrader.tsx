@@ -43,7 +43,6 @@ import {
   Clock,
   FileScan,
   History,
-  Loader2,
   Mic,
   MicOff,
   Monitor,
@@ -186,6 +185,7 @@ import { useSavedMarkupComments } from '@/components/quiz/paper/markup/useSavedM
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const RAIL_NAME_COLLATOR = new Intl.Collator(undefined, {
   sensitivity: 'base',
@@ -2411,7 +2411,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         role="status"
         className="inline-flex items-center gap-1 text-xs font-semibold text-white/80"
       >
-        <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+        <Spinner size="xs" />
         {tg('status.saving')}
       </span>
     ) : status === 'saved' ? (

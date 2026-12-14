@@ -29,7 +29,6 @@ import {
   FileSpreadsheet,
   FileUp,
   Info,
-  Loader2,
   Wand2,
   X,
 } from 'lucide-react';
@@ -47,6 +46,7 @@ import { copyText } from '@/utils/copyText';
 import { UrlAddRow } from '@/components/common/fileAdd/FileAddSources';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type Step = 'source' | 'preview' | 'confirm';
 
@@ -772,7 +772,7 @@ export function ImportWizard<TData>({
                     {...tourAttr('import-wizard.pick-sheet')}
                   >
                     {picking ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <Spinner size="xs" />
                     ) : (
                       <FileSpreadsheet className="h-3.5 w-3.5" />
                     )}
@@ -847,7 +847,7 @@ export function ImportWizard<TData>({
               className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 py-2 bg-white border-2 border-brand-blue-primary/20 hover:border-brand-blue-primary/40 rounded-xl text-brand-blue-primary font-black transition-all shadow-xs active:scale-95 disabled:opacity-50 text-xs uppercase tracking-widest"
             >
               {creatingTemplate ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Spinner size="xs" />
               ) : (
                 <FileSpreadsheet className="w-3.5 h-3.5" />
               )}
@@ -862,7 +862,7 @@ export function ImportWizard<TData>({
               className="flex-1 min-w-[160px] inline-flex items-center justify-center gap-1.5 py-2 bg-white border-2 border-brand-blue-primary/20 hover:border-brand-blue-primary/40 rounded-xl text-brand-blue-primary font-black transition-all shadow-xs active:scale-95 disabled:opacity-50 text-xs uppercase tracking-widest"
             >
               {copyState === 'copying' ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Spinner size="xs" />
               ) : (
                 <Copy className="w-3.5 h-3.5" />
               )}
@@ -903,7 +903,7 @@ export function ImportWizard<TData>({
               shape="xl"
             >
               {loading ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Spinner size="sm" />
               ) : (
                 <FileSpreadsheet className="w-4 h-4" />
               )}
@@ -1159,7 +1159,7 @@ export function ImportWizard<TData>({
           >
             {saving ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" />
+                <Spinner size="sm" />
                 Saving…
               </>
             ) : (
@@ -1201,7 +1201,7 @@ export function ImportWizard<TData>({
             aria-live="polite"
             className="absolute inset-0 z-20 rounded-2xl bg-white/80 backdrop-blur-xs flex flex-col items-center justify-center gap-3 animate-in fade-in duration-150"
           >
-            <Loader2 className="w-8 h-8 text-brand-blue-primary animate-spin" />
+            <Spinner size="lg" tone="brand" />
             <p className="font-bold text-slate-700 text-sm">{loadingLabel}</p>
             <p className="text-xs text-slate-500 font-medium">
               This can take a moment. Please keep this window open.
@@ -1312,7 +1312,7 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
           >
             {isGenerating ? (
               <>
-                <Loader2 className="w-4 h-4 animate-spin" /> Generating…
+                <Spinner size="sm" /> Generating…
               </>
             ) : (
               'Generate'

@@ -7,6 +7,7 @@ import { APP_NAME } from '@/config/constants';
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { refreshAccessTokenViaBackend } from '@/utils/googleOAuthRefresh';
+import { Spinner } from '@/components/common/Spinner';
 
 // Mirrors AuthorizeRequest / AuthorizeResponse in functions/src/mcp/authorizeCallables.ts.
 interface AuthorizeRequest {
@@ -71,7 +72,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-const Spinner: React.FC = () => (
+const PageLoading: React.FC = () => (
   <div className="min-h-screen w-full flex items-center justify-center bg-slate-50">
     <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
   </div>
@@ -204,7 +205,7 @@ export const ConnectPage: React.FC = () => {
       />
     );
   }
-  if (loading) return <Spinner />;
+  if (loading) return <PageLoading />;
 
   if (!user) {
     return (
@@ -234,7 +235,7 @@ export const ConnectPage: React.FC = () => {
             fullWidth
           >
             {busy === 'signin' ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
+              <Spinner size="md" />
             ) : (
               <>
                 <LogIn className="w-5 h-5" />
@@ -247,7 +248,7 @@ export const ConnectPage: React.FC = () => {
     );
   }
 
-  if (preview.kind === 'loading') return <Spinner />;
+  if (preview.kind === 'loading') return <PageLoading />;
   if (preview.kind === 'error') {
     return <Message title="This link didn't work" body={preview.message} />;
   }
@@ -342,11 +343,7 @@ export const ConnectPage: React.FC = () => {
           shape="xl"
           fullWidth
         >
-          {busy === 'approve' ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : (
-            'Allow'
-          )}
+          {busy === 'approve' ? <Spinner size="md" /> : 'Allow'}
         </Button>
         <button /* no-tour-anchor: standalone /connect page, never on the board */
           onClick={() => {
@@ -356,7 +353,7 @@ export const ConnectPage: React.FC = () => {
           className="w-full bg-white text-slate-700 py-4 rounded-2xl font-semibold border border-slate-200 hover:bg-slate-50 transition-colors disabled:opacity-70"
         >
           {busy === 'deny' ? (
-            <Loader2 className="w-5 h-5 animate-spin mx-auto" />
+            <Spinner size="md" className="mx-auto" />
           ) : (
             'Cancel'
           )}

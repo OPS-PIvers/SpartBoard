@@ -10,7 +10,6 @@ import {
   Folder,
   Library,
   Link2,
-  Loader2,
   MessagesSquare,
   Paperclip,
   X,
@@ -39,6 +38,7 @@ import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const SAVE_CONCURRENCY = 3;
 
@@ -323,7 +323,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
             role="status"
             className="flex flex-col items-center gap-3 py-10 text-center"
           >
-            <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+            <Spinner size="lg" tone="brand" />
             <p className="text-sm font-bold text-slate-700">
               Reading “{row.title}” with AI…
             </p>
@@ -388,7 +388,7 @@ export const CourseImportScreen: React.FC<CourseImportScreenProps> = ({
         role="status"
         className="flex flex-col items-center gap-3 py-12 text-center"
       >
-        <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+        <Spinner size="lg" tone="brand" />
         <p className="text-sm font-bold text-slate-700">Reading {file.name}…</p>
       </div>
     );
@@ -753,9 +753,7 @@ const FinishScreen: React.FC<{
             {...tourAttr('import-course.links-board')}
             className="inline-flex items-center gap-1.5 rounded-xl border border-brand-blue-primary px-4 py-2 text-sm font-bold text-brand-blue-primary hover:bg-brand-blue-lighter disabled:opacity-50"
           >
-            {linksBoard === 'making' && (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            )}
+            {linksBoard === 'making' && <Spinner size="sm" />}
             Put these links on a new board
           </button>
         )}

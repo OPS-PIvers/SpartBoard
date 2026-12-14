@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Footprints,
-  Loader2,
   Maximize2,
   Minimize2,
   Pencil,
@@ -30,6 +29,7 @@ import { liveTourStepsOf, tourStepsOf } from '@/components/tours/tourSession';
 import { LiveTourStepsView } from '@/components/tours/steps/LiveTourStepsView';
 import { TourStepList } from '@/components/tours/TourStepList';
 import { useCanRunLiveTour } from '@/components/tours/useCanRunLiveTour';
+import { Spinner } from '@/components/common/Spinner';
 
 // Lazy so the Help modal never pulls the Guided Learning player until a guide opens.
 const GuidedLearningPlayer = lazy(() =>
@@ -101,7 +101,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
   ) {
     return (
       <div className="flex items-center justify-center py-16 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -177,7 +177,7 @@ const GuidedLearningViewer: React.FC<{ setId: string; fill: boolean }> = ({
       <Suspense
         fallback={
           <div className="absolute inset-0 flex items-center justify-center text-slate-400">
-            <Loader2 className="w-5 h-5 animate-spin" />
+            <Spinner size="md" />
           </div>
         }
       >

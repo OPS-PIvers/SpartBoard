@@ -18,7 +18,6 @@ import {
   ChevronRight,
   ClipboardList,
   Layers,
-  Loader2,
   Video,
 } from 'lucide-react';
 import {
@@ -59,6 +58,7 @@ import { AssessmentStatusBadge } from './PlcAssessmentList';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcAssessmentDetailProps {
   plc: Plc;
@@ -423,7 +423,7 @@ export const PlcAssessmentDetail: React.FC<PlcAssessmentDetailProps> = ({
     if (assessmentsLoading || aggregatesLoading) {
       return (
         <div className="flex items-center justify-center py-12 text-slate-400">
-          <Loader2 className="w-6 h-6 animate-spin" aria-hidden="true" />
+          <Spinner size="ml" />
         </div>
       );
     }

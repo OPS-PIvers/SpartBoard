@@ -4,11 +4,11 @@ import {
   AlertTriangle,
   CheckCircle2,
   Info,
-  Loader2,
   X,
 } from 'lucide-react';
 import { useDashboard } from '@/context/useDashboard';
 import { isTourAnchorId, tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export const ToastContainer: React.FC = () => {
   const { toasts, removeToast } = useDashboard();
@@ -56,7 +56,7 @@ export const ToastContainer: React.FC = () => {
             case 'warning':
               return <AlertTriangle className="w-5 h-5 text-yellow-600" />;
             case 'loading':
-              return <Loader2 className="w-5 h-5 text-blue-600 animate-spin" />;
+              return <Spinner size="md" className="text-blue-600" />;
             case 'info':
             default:
               return <Info className="w-5 h-5 text-blue-600" />;

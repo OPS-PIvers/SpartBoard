@@ -14,7 +14,7 @@
 
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useState } from 'react';
-import { CheckCircle2, Crown, Loader2, LogOut, Music2 } from 'lucide-react';
+import { CheckCircle2, Crown, LogOut, Music2 } from 'lucide-react';
 import { WidgetData } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useAuth } from '@/context/useAuth';
@@ -23,6 +23,7 @@ import { SpotifyPremiumDialog } from '@/components/spotify/SpotifyPremiumDialog'
 import { hasDismissedSpotifyPremiumNotice } from '@/utils/spotifyPremiumNotice';
 import type { TranslateFn } from '@/components/settings/schema/types';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface Props {
   widget: WidgetData;
@@ -91,7 +92,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
       {/* ── Connection status / Connect button ── */}
       {state.status === 'unknown' && (
         <div className="flex items-center gap-2 p-3 bg-slate-50 rounded-lg border border-slate-200 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Spinner size="sm" />
           {label('spotifyChecking')}
         </div>
       )}
@@ -114,7 +115,7 @@ export const PersonalSpotifyPanel: React.FC<Props> = ({ widget, t }) => {
 
       {state.status === 'connecting' && (
         <div className="flex items-center gap-2 p-3 bg-green-50 rounded-lg border border-green-200 text-sm text-green-700">
-          <Loader2 className="w-4 h-4 animate-spin" />
+          <Spinner size="sm" />
           {label('spotifyWaiting')}
         </div>
       )}

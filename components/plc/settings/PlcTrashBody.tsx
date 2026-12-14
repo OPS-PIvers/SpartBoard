@@ -5,7 +5,6 @@ import {
   BookOpen,
   ClipboardCheck,
   Film,
-  Loader2,
   MessageSquare,
   RotateCcw,
   StickyNote,
@@ -20,6 +19,7 @@ import {
 } from '@/hooks/usePlcTrash';
 import { logError } from '@/utils/logError';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcTrashBodyProps {
   plc: Plc;
@@ -122,7 +122,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-10 text-slate-400">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -209,7 +209,7 @@ export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
                   })}
                 >
                   {isRestoring ? (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <Spinner size="xs" />
                   ) : (
                     <RotateCcw className="w-3.5 h-3.5" />
                   )}

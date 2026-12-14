@@ -18,7 +18,6 @@ import {
   Trash2,
   Users,
   CheckSquare,
-  Loader2,
 } from 'lucide-react';
 import type {
   ProjectDefinition,
@@ -74,6 +73,7 @@ import {
 import { useFolderViewSidebar } from '@/components/common/library/useFolderViewSidebar';
 import type { LibraryPageHost } from '@/components/libraryPage/useLibraryPageHost';
 import { useLibraryPageItem } from '@/components/libraryPage/useLibraryPageItem';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatDate = (ms: number): string =>
   new Date(ms).toLocaleDateString(undefined, {
@@ -982,8 +982,8 @@ const LoadingRow: React.FC<{ label: string }> = ({ label }) => (
     className="flex items-center justify-center text-brand-blue-primary"
     style={{ gap: 'min(12px, 3cqmin)', height: 'min(160px, 40cqmin)' }}
   >
-    <Loader2
-      className="animate-spin"
+    <Spinner
+      size="ml"
       style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
     />
     <span

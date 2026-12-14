@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronRight,
   Inbox,
-  Loader2,
   PowerOff,
   Merge,
   Send,
@@ -44,6 +43,7 @@ import {
 import { LibrarySelectToggle } from '../LibrarySelectToggle';
 import { SearchField } from '@/components/common/SearchField';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface AssignedListItem {
   id: string;
@@ -518,8 +518,8 @@ export function AssignedList<T extends AssignedListItem>({
         className="flex flex-1 flex-col items-center justify-center text-brand-blue-primary/60"
         style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
         <span

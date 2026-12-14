@@ -14,7 +14,6 @@ import {
   X,
   Plus,
   Users,
-  Loader2,
   ArrowLeft,
   Check,
   ChevronDown,
@@ -73,6 +72,7 @@ import {
 } from './RestrictionsPicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 interface RosterEditorModalProps {
   isOpen: boolean;
@@ -602,11 +602,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
       {...tourAttr('roster-editor.save')}
       className={`${isPage ? 'bg-white text-brand-blue-primary hover:bg-brand-blue-lighter' : 'bg-brand-blue-primary text-white hover:bg-brand-blue-dark shadow-xs'} px-5 py-2 rounded-xl flex gap-1.5 items-center text-sm font-bold uppercase tracking-wider transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
     >
-      {saving ? (
-        <Loader2 size={16} className="animate-spin" aria-hidden="true" />
-      ) : (
-        <Save size={16} />
-      )}{' '}
+      {saving ? <Spinner size="sm" /> : <Save size={16} />}{' '}
       {saving
         ? t('common.saving', { defaultValue: 'Saving…' })
         : t('common.save', { defaultValue: 'Save' })}

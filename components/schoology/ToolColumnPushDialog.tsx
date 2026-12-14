@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useState } from 'react';
-import { AlertTriangle, Loader2, X } from 'lucide-react';
+import { AlertTriangle, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { functions } from '@/config/firebase';
@@ -16,6 +16,7 @@ import { shownCourseRows } from '@/utils/schoologyShownCourseRows';
 
 import { AddLink } from '@/components/common/AddLink';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 interface ToolColumnPushDialogProps {
   data: ToolColumnCategoriesData;
   sessionId: string;
@@ -349,9 +350,7 @@ export const ToolColumnPushDialog: React.FC<ToolColumnPushDialogProps> = ({
                       textCase="sentence"
                       size="sm"
                     >
-                      {e.creating && (
-                        <Loader2 size={12} className="animate-spin" />
-                      )}
+                      {e.creating && <Spinner size="xxs" />}
                       Create categories
                     </Button>
                     <button

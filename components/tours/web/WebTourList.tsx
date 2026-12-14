@@ -12,7 +12,6 @@ import {
   Check,
   ChevronDown,
   Globe,
-  Loader2,
   Pencil,
   Play,
   Radar,
@@ -61,6 +60,7 @@ import {
   type TourStatus,
 } from './webTourStatus';
 import { copyText } from '@/utils/copyText';
+import { Spinner } from '@/components/common/Spinner';
 
 const rowBtnBase = `inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold disabled:opacity-50 ${focusRing}`;
 const rowBtn = `${rowBtnBase} text-brand-blue-primary hover:bg-brand-blue-lighter`;
@@ -162,10 +162,7 @@ const TitleField: React.FC<{
           {...tourFieldAttr('web-tours.title', 'web-tours', setId)}
         />
         {saving && (
-          <Loader2
-            className="h-4 w-4 shrink-0 animate-spin text-slate-400"
-            aria-label="Saving"
-          />
+          <Spinner size="sm" tone="muted" label="Saving" className="shrink-0" />
         )}
       </div>
     );
@@ -324,7 +321,7 @@ const ShareMenu: React.FC<{
         {...tourFieldAttr('web-tours.copy-link', 'web-tours', set.id)}
       >
         {busy ? (
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
         ) : (
           <Share2 className="h-4 w-4" aria-hidden="true" />
         )}

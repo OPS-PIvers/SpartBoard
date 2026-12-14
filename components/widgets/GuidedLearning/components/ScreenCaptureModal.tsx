@@ -21,7 +21,6 @@ import {
   Camera,
   Circle,
   Film,
-  Loader2,
   MonitorUp,
   Square,
   Upload,
@@ -32,6 +31,7 @@ import { canCaptureDisplay, grabFrame } from '../utils/displayCapture';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { Modal } from '@/components/common/Modal';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 export type CaptureMode = 'snap' | 'record' | 'video-file';
 
@@ -353,11 +353,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
               type="button"
               textCase="sentence"
             >
-              {busy ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Camera className="w-4 h-4" />
-              )}
+              {busy ? <Spinner size="sm" /> : <Camera className="w-4 h-4" />}
               Snap frame
             </Button>
           )}
@@ -398,11 +394,7 @@ export const ScreenCaptureModal: React.FC<Props> = ({
                 type="button"
                 textCase="sentence"
               >
-                {busy ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Camera className="w-4 h-4" />
-                )}
+                {busy ? <Spinner size="sm" /> : <Camera className="w-4 h-4" />}
                 Add frame
               </Button>
               <Button

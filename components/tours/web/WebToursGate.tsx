@@ -1,8 +1,9 @@
 import React, { lazy, Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { useAuth } from '@/context/useAuth';
 import { WebTourEditorRosters } from './WebTourEditorRosters';
 import { useTourAuthor } from './useTourAuthor';
+import { Spinner } from '@/components/common/Spinner';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -13,12 +14,9 @@ const WebToursPage = lazy(() =>
   import('./WebToursPage').then((m) => ({ default: m.WebToursPage }))
 );
 
-const Spinner: React.FC = () => (
+const PageLoading: React.FC = () => (
   <main className="flex h-screen h-dvh items-center justify-center bg-white">
-    <Loader2
-      className="h-6 w-6 animate-spin text-slate-400"
-      aria-label="Loading"
-    />
+    <Spinner size="ml" tone="muted" label="Loading" />
   </main>
 );
 
@@ -26,15 +24,15 @@ const Spinner: React.FC = () => (
 export const WebToursGate: React.FC = () => {
   const { user, loading, globalPermissionsLoaded, isAdmin } = useAuth();
   const access = useTourAuthor();
-  if (loading) return <Spinner />;
+  if (loading) return <PageLoading />;
   if (!user)
     return (
-      <Suspense fallback={<Spinner />}>
+      <Suspense fallback={<PageLoading />}>
         <SignInPage />
       </Suspense>
     );
   if (!globalPermissionsLoaded || isAdmin === null || !access.ready)
-    return <Spinner />;
+    return <PageLoading />;
   if (!access.author || !access.passes('web-tours'))
     return (
       <main className="flex h-screen h-dvh items-center justify-center bg-white px-4">
@@ -47,7 +45,7 @@ export const WebToursGate: React.FC = () => {
     );
   return (
     <WebTourEditorRosters>
-      <Suspense fallback={<Spinner />}>
+      <Suspense fallback={<PageLoading />}>
         <WebToursPage />
       </Suspense>
     </WebTourEditorRosters>

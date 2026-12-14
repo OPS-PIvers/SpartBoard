@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import type { GuidedLearningSet } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import {
@@ -30,6 +30,7 @@ import {
 import { articleIssues, issueLines } from './stepsHtmlExport';
 import { webTourSequenceOf } from './tourSequence';
 import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const NEW = 'new';
 
@@ -247,9 +248,7 @@ export const FreshserviceSendDialog: React.FC<{
             onClick={() => void send()}
             disabled={!canSend}
           >
-            {sending && (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            )}
+            {sending && <Spinner size="sm" />}
             Send draft
           </button>
         </div>
@@ -257,10 +256,7 @@ export const FreshserviceSendDialog: React.FC<{
     >
       {!catalog ? (
         <div className="flex justify-center py-8">
-          <Loader2
-            className="h-6 w-6 animate-spin text-slate-400"
-            aria-label="Loading"
-          />
+          <Spinner size="ml" tone="muted" label="Loading" />
         </div>
       ) : !catalog.ready ? (
         <p className="pb-4 text-sm text-slate-700">

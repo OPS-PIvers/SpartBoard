@@ -6,7 +6,6 @@ import {
   Eye,
   FileUp,
   Library,
-  Loader2,
   Plus,
   FolderMinus,
   Folder,
@@ -46,6 +45,7 @@ import { placementSourceKey } from '@/hooks/useLibraryPlacements';
 import { useBankMenuActions } from './useBankMenuActions';
 import { LibraryKindIcon } from './LibraryKindIcon';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Banks filed in the Quiz library's folders, listed flat beside the Quiz sidebar. */
 export interface BankLibraryFolders {
@@ -664,7 +664,7 @@ export const QuizBanksTab: React.FC<QuizBanksTabProps> = ({
 
   const body = loading ? (
     <div className="flex flex-col items-center justify-center h-full text-brand-blue-primary gap-3 py-10">
-      <Loader2 className="w-8 h-8 animate-spin" />
+      <Spinner size="lg" />
       <span className="text-sm font-medium">Loading banks…</span>
     </div>
   ) : (

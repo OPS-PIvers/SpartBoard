@@ -1,13 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { httpsCallable } from 'firebase/functions';
-import {
-  AlertTriangle,
-  ArrowDown,
-  ArrowDownUp,
-  ArrowUp,
-  Loader2,
-} from 'lucide-react';
+import { AlertTriangle, ArrowDown, ArrowDownUp, ArrowUp } from 'lucide-react';
 import { functions } from '@/config/firebase';
 import { Modal } from '@/components/common/Modal';
 import { logError } from '@/utils/logError';
@@ -18,6 +12,7 @@ import {
   type StudentKpiCategory,
 } from './activeStudents';
 import { SearchField } from '@/components/common/SearchField';
+import { Spinner } from '@/components/common/Spinner';
 
 const TITLES: Record<StudentKpiCategory, string> = {
   monthlyStudents: 'Monthly Active Students',
@@ -140,7 +135,7 @@ export const ActiveStudentsModal: React.FC<{
           </p>
         ) : !result ? (
           <p className="flex items-center gap-2 text-sm text-slate-500 py-8 justify-center">
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Spinner size="sm" />
             Loading students…
           </p>
         ) : (

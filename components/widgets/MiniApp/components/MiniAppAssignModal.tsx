@@ -7,7 +7,6 @@ import {
   Copy,
   ExternalLink,
   Link2,
-  Loader2,
   X,
 } from 'lucide-react';
 import type {
@@ -19,6 +18,7 @@ import { copyText } from '@/utils/copyText';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 // --- M17 B3: setAssignmentTargetsV1 client caller ---
 // Mirrors `functions/src/studentAssignmentTargets.ts` — kept local (not the
@@ -335,12 +335,12 @@ export const MiniAppAssignModal: React.FC<MiniAppAssignModalProps> = ({
                 }}
               >
                 {isCreating ? (
-                  <Loader2
+                  <Spinner
+                    size="ml"
                     style={{
                       width: 'min(16px, 5cqmin)',
                       height: 'min(16px, 5cqmin)',
                     }}
-                    className="animate-spin"
                   />
                 ) : (
                   <Link2

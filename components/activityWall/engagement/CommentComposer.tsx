@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { Loader2, Send } from 'lucide-react';
+import { Send } from 'lucide-react';
 import type { ActivityWallIdentificationMode } from '@/types';
 import { buildParticipantLabel } from './participantLabel';
 import type { PostCommentInput } from './useWallEngagement';
 import { tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface CommentComposerProps {
   identificationMode: ActivityWallIdentificationMode;
@@ -162,7 +163,7 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({
           className="inline-flex shrink-0 items-center gap-1 rounded-md bg-white/15 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-white/25 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70 disabled:cursor-not-allowed disabled:opacity-50"
         >
           {submitting ? (
-            <Loader2 aria-hidden="true" className="h-3.5 w-3.5 animate-spin" />
+            <Spinner size="xs" />
           ) : (
             <Send aria-hidden="true" className="w-3.5 h-3.5" />
           )}

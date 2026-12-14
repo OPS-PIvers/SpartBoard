@@ -34,6 +34,7 @@ import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButt
 import { MathText } from '@/components/common/MathText';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { Spinner } from '@/components/common/Spinner';
+import { Tooltip } from '@/components/common/Tooltip';
 import { Select } from '@/components/common/Select';
 import { Popover } from '@/components/common/Popover';
 import { SettingsRow } from '@/components/common/SettingsRow';
@@ -428,6 +429,20 @@ const RENDERERS: Record<
   ),
   MathText: (p) => <MathText text={str(p.text)} format={bool(p.format)} />,
   GoogleDriveIcon: () => <GoogleDriveIcon className="h-6 w-6" />,
+  Tooltip: (p) => (
+    <div className="flex h-full w-full items-center justify-center">
+      <Tooltip
+        text={str(p.text)}
+        side={oneOf(p.side, ['top', 'bottom'] as const, 'top')}
+        width={oneOf(p.width, ['auto', 'wide'] as const, 'auto')}
+        look={oneOf(p.look, ['plain', 'caps'] as const, 'plain')}
+      >
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-600">
+          ?
+        </span>
+      </Tooltip>
+    </div>
+  ),
   Spinner: (p) => (
     <Spinner
       size={oneOf(
@@ -456,7 +471,11 @@ const RENDERERS: Record<
         hint={str(p.hint) || undefined}
         error={str(p.error) || undefined}
         size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
-        look={oneOf(p.look, ['boxed', 'quiet', 'dark'] as const, 'boxed')}
+        look={oneOf(
+          p.look,
+          ['boxed', 'quiet', 'dark', 'glass'] as const,
+          'boxed'
+        )}
         disabled={bool(p.disabled)}
       />
     );

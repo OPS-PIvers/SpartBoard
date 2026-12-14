@@ -1,8 +1,9 @@
 import { Button } from '@/components/common/Button';
 import { isImeComposing } from '@/utils/imeComposing';
 import React, { useState } from 'react';
-import { Wand2, Loader2, AlertCircle } from 'lucide-react';
+import { Wand2, AlertCircle } from 'lucide-react';
 import { useViewAsOutward } from '@/hooks/useViewAsOutward';
+import { Spinner } from '@/components/common/Spinner';
 
 interface MagicInputProps<T> {
   /** Async function to call when generating. Should return the result. */
@@ -86,11 +87,7 @@ export const MagicInput = <T,>({
           size="sm"
           className="absolute right-1.5 top-1.5 bottom-1.5"
         >
-          {isLoading ? (
-            <Loader2 size={12} className="animate-spin" />
-          ) : (
-            <span>{buttonLabel}</span>
-          )}
+          {isLoading ? <Spinner size="xxs" /> : <span>{buttonLabel}</span>}
         </Button>
       </div>
       {error && (

@@ -2,7 +2,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
-import { Copy, Loader2, PencilRuler, Plus, Trash2 } from 'lucide-react';
+import { Copy, PencilRuler, Plus, Trash2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDialog } from '@/context/useDialog';
@@ -21,6 +21,7 @@ import { sketchPerson } from '@/components/playground/sketchPerson';
 import { useComputerScreen } from '@/components/playground/useComputerScreen';
 import { CopyForClaudeButton } from '@/components/playground/CopyForClaudeButton';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatWhen = (ms: number): string =>
   ms
@@ -135,7 +136,7 @@ export const PlaygroundTab: React.FC = () => {
             className="ml-auto"
           >
             {busy ? (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+              <Spinner size="sm" />
             ) : (
               <Plus className="w-4 h-4" aria-hidden />
             )}
@@ -175,7 +176,7 @@ export const PlaygroundTab: React.FC = () => {
 
       {sketches === null && !error ? (
         <div className="mt-4 flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : shown.length === 0 ? (

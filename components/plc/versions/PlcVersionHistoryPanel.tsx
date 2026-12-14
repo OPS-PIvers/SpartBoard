@@ -32,7 +32,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { History, Loader2, RotateCcw } from 'lucide-react';
+import { History, RotateCcw } from 'lucide-react';
 import type { Plc, SyncedVersionSnapshot } from '@/types';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
@@ -50,6 +50,7 @@ import {
   restoreSyncedVideoActivityVersion,
 } from '@/hooks/useSyncedVideoActivityGroups';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export type PlcVersionKind = 'quiz' | 'video-activity';
 
@@ -268,7 +269,7 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
             role="status"
             className="flex items-center justify-center gap-2 py-10 text-slate-500"
           >
-            <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+            <Spinner size="md" />
             <span>
               {t('plcDashboard.versions.loading', {
                 defaultValue: 'Loading version history…',
@@ -361,10 +362,7 @@ export const PlcVersionHistoryPanel: React.FC<PlcVersionHistoryPanelProps> = ({
                     className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-brand-blue-lighter hover:bg-brand-blue-light/30 text-brand-blue-primary text-xxs font-bold uppercase tracking-wider transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40"
                   >
                     {isRestoring ? (
-                      <Loader2
-                        className="w-3 h-3 animate-spin"
-                        aria-hidden="true"
-                      />
+                      <Spinner size="xxs" />
                     ) : (
                       <RotateCcw className="w-3 h-3" aria-hidden="true" />
                     )}

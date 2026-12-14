@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
-import { ArrowLeft, GraduationCap, Loader2, School } from 'lucide-react';
+import { ArrowLeft, GraduationCap, School } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAdminBuildings } from '@/hooks/useAdminBuildings';
 import { useSubstituteShares } from '@/hooks/useSubstituteShares';
@@ -11,6 +11,7 @@ import { SubDirectoryCard } from './SubDirectoryCard';
 import { tourAttr } from '@/config/tourAnchors';
 import { PortalOffPanel } from './SubsAuthGate';
 import { SubsHelpButton } from './tours/SubsHelpButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface TeacherDirectoryScreenProps {
   buildingId: string;
@@ -138,7 +139,7 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
 
           {loading ? (
             <div className="flex items-center justify-center py-24 text-slate-400">
-              <Loader2 className="w-6 h-6 animate-spin" />
+              <Spinner size="ml" />
             </div>
           ) : entries.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white shadow-xs p-12 text-center">

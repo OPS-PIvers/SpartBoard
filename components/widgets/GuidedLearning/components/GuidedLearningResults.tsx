@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { staffResultsLabel } from '@/utils/staffAudience';
-import { BarChart2, X, Loader2, Eye } from 'lucide-react';
+import { BarChart2, X, Eye } from 'lucide-react';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -75,6 +75,7 @@ import {
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { iconBtn } from '@/components/common/lightChrome';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 type PeriodSession = PeriodAccessSessionFields & {
   id: string;
@@ -748,9 +749,10 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
 
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2
-            className="text-slate-500 animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
+            className="text-slate-500"
           />
         </div>
       ) : (

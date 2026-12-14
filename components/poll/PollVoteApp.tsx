@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useMemo, useReducer, useState } from 'react';
-import { Check, Loader2, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { auth, db } from '@/config/firebase';
 import { signInAnonymously } from 'firebase/auth';
 import {
@@ -25,6 +25,7 @@ import {
   pollPhoneReducer,
 } from './pollPhoneState';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-100">
@@ -275,7 +276,7 @@ export const PollVoteApp: React.FC = () => {
   if (view.k === 'loading') {
     return (
       <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center gap-3 p-4">
-        <Loader2 className="w-5 h-5 animate-spin" />
+        <Spinner size="md" />
         Finding your poll…
       </div>
     );
@@ -306,7 +307,7 @@ export const PollVoteApp: React.FC = () => {
           <h1 className="text-xl font-black">You&apos;re in!</h1>
         </div>
         <div className="p-8 flex flex-col items-center gap-3 text-center">
-          <Loader2 className="w-6 h-6 animate-spin text-slate-400" />
+          <Spinner size="ml" tone="muted" />
           <p className="text-slate-600 font-semibold">
             Waiting for your teacher to open voting…
           </p>
@@ -527,7 +528,7 @@ export const PollVoteApp: React.FC = () => {
 
         {submitting && (
           <div className="flex items-center justify-center gap-2 text-slate-500 text-sm">
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Spinner size="sm" />
             Sending your vote…
           </div>
         )}

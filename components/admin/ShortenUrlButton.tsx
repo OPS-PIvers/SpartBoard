@@ -1,11 +1,12 @@
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
-import { Link2, Loader2, Check } from 'lucide-react';
+import { Link2, Check } from 'lucide-react';
 
 import { useAuth } from '@/context/useAuth';
 import { useCreateShortLink } from '@/hooks/useShortLinks';
 import { buildShortUrl } from '@/utils/shortLinkValidation';
+import { Spinner } from '@/components/common/Spinner';
 
 interface ShortenUrlButtonProps {
   /** The long URL to shorten. Button is disabled when blank. */
@@ -98,7 +99,7 @@ export const ShortenUrlButton: React.FC<ShortenUrlButtonProps> = ({
         size="sm"
       >
         {state === 'working' ? (
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+          <Spinner size="xs" />
         ) : state === 'done' ? (
           <Check className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
         ) : (

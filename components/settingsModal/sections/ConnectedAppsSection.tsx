@@ -10,13 +10,14 @@ import {
   where,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import { Loader2, Plug, Sparkles } from 'lucide-react';
+import { Plug, Sparkles } from 'lucide-react';
 import { db, functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
 import { logError } from '@/utils/logError';
 import { GoogleTasksSettings } from './GoogleTasksSettings';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 interface GrantRow {
   id: string;
@@ -151,7 +152,7 @@ export const ConnectedAppsSection: React.FC = () => {
       {showClaude && (
         <>
           {grants === null ? (
-            <Loader2 className="w-5 h-5 animate-spin text-slate-400" />
+            <Spinner size="md" tone="muted" />
           ) : grants.length === 0 ? (
             <div className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">
               <p className="font-semibold text-slate-800 mb-1">
@@ -200,7 +201,7 @@ export const ConnectedAppsSection: React.FC = () => {
                     className="text-xs font-semibold text-brand-red-primary border border-brand-red-primary/30 rounded-lg px-3 py-1.5 hover:bg-brand-red-primary/5 disabled:opacity-60"
                   >
                     {revoking === grant.id ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <Spinner size="xs" />
                     ) : (
                       t('settings.connectedApps.disconnect', {
                         defaultValue: 'Disconnect',

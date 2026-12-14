@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Eye, Loader2, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import {
   tourAttr,
@@ -22,6 +22,7 @@ import {
 } from '@/utils/quizResultsVisibility';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -234,7 +235,7 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
               tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
             textCase="sentence"
           >
-            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            {submitting && <Spinner size="sm" />}
             Show results
           </Button>
         </div>
