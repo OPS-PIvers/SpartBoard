@@ -4938,9 +4938,6 @@
     "recordFromHere": "Ab hier aufnehmen"
   },
   "widgetWhatsNew": {
-    "label": "Neu",
-    "dismiss": "Ausblenden",
-    "gotIt": "Verstanden",
     "listTitle": "Widget-Updates",
     "more": "{{count}} weitere",
     "showLess": "Weniger anzeigen"

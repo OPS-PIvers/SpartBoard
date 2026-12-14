@@ -4939,9 +4939,6 @@
     "recordFromHere": "Grabar desde aquí"
   },
   "widgetWhatsNew": {
-    "label": "Novedades",
-    "dismiss": "Descartar",
-    "gotIt": "Entendido",
     "listTitle": "Novedades de widgets",
     "more": "{{count}} más",
     "showLess": "Mostrar menos"

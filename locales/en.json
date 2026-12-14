@@ -6217,9 +6217,6 @@
     "recordFromHere": "Record from here"
   },
   "widgetWhatsNew": {
-    "label": "What's new",
-    "dismiss": "Dismiss",
-    "gotIt": "Got it",
     "listTitle": "Widget updates",
     "more": "{{count}} more",
     "showLess": "Show less"
