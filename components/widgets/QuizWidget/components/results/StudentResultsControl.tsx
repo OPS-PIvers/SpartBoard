@@ -164,7 +164,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
   };
 
   const showLabel =
-    state === 'shown' ? 'Change results shown…' : 'Show results to student…';
+    state === 'shown' ? 'Change results shown' : 'Show results to student';
   const canHide = state !== 'hidden';
   const canClear = state !== 'follows';
 
