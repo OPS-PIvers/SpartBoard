@@ -7,6 +7,7 @@ import {
   GuidedLearningSet,
   type GuidedLearningResponse,
   type GuidedLearningPublicStep,
+  type GuidedLearningStep,
   type GuidedLearningScoreVisibility,
   type PeriodAccessSessionFields,
   type SubLaunchedSessionFields,
@@ -45,6 +46,7 @@ import {
   GuidedLearningMonitor,
   type GlMonitorRow,
   type GlMonitorStatus,
+  type GlQuestionStat,
 } from './results/GuidedLearningMonitor';
 import {
   GL_CONTENT_COLLECTION,
@@ -107,6 +109,51 @@ interface Props {
   viewOnlyFallback?: ReactNode;
   /** The assignment is archived; the monitor shows it as Ended. */
   ended?: boolean;
+}
+
+type GlFirstAnswer = { stepId: string; answer: string | string[] };
+
+/** Per-question correct counts and answer bars over the given students' first answers. */
+function buildQuestionStats(
+  qSteps: GuidedLearningStep[],
+  stats: readonly { firstAnswers: GlFirstAnswer[] }[]
+): GlQuestionStat[] {
+  const answersByStep = new Map<string, GlFirstAnswer[]>();
+  for (const { firstAnswers } of stats)
+    for (const a of firstAnswers) {
+      const bucket = answersByStep.get(a.stepId);
+      if (bucket) bucket.push(a);
+      else answersByStep.set(a.stepId, [a]);
+    }
+  return qSteps.map((step) => {
+    const stepAnswers = answersByStep.get(step.id) ?? [];
+    const correct = stepAnswers.filter((a) =>
+      isAnswerCorrect(step, a.answer)
+    ).length;
+    const pct =
+      stepAnswers.length > 0
+        ? Math.round((correct / stepAnswers.length) * 100)
+        : null;
+    const choices = step.question?.choices ?? [];
+    const rows: DistributionBarRow[] =
+      step.question?.type === 'multiple-choice' && choices.length > 0
+        ? choices.map((choice) => ({
+            label: choice,
+            count: stepAnswers.filter((a) => a.answer === choice).length,
+            isCorrect: choice === step.question?.correctAnswer,
+          }))
+        : stepAnswers.length > 0
+          ? [
+              { label: 'Correct', count: correct, isCorrect: true },
+              {
+                label: 'Incorrect',
+                count: stepAnswers.length - correct,
+                isCorrect: false,
+              },
+            ]
+          : [];
+    return { step, correct, total: stepAnswers.length, pct, rows };
+  });
 }
 
 const NO_RESPONSES: GuidedLearningResponse[] = [];
@@ -308,66 +355,24 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     orgId
   );
 
-  const { questionSteps, questionStats, responseStats } = useMemo(() => {
+  const { questionSteps, responseStats } = useMemo(() => {
     const qSteps = scoringStepsForSession(sessionSteps, set.steps);
-
-    // Create a fast lookup map for question steps.
     const qStepMap = new Map(qSteps.map((step) => [step.id, step]));
-
-    // Pre-process responses to create lookup maps for efficiency.
-    const answersByStep = new Map<string, { answer: string | string[] }[]>();
-
     const rStats = responses.map((r) => {
       let qCorrect = 0;
       const seen = new Set<string>();
+      const firstAnswers: GlFirstAnswer[] = [];
       // First answer per step counts, matching the CSV export and published scores.
       for (const a of r.answers) {
         const step = qStepMap.get(a.stepId);
         if (!step || seen.has(a.stepId)) continue;
         seen.add(a.stepId);
         if (isAnswerCorrect(step, a.answer)) qCorrect++;
-        const bucket = answersByStep.get(a.stepId);
-        if (bucket) bucket.push(a);
-        else answersByStep.set(a.stepId, [a]);
+        firstAnswers.push(a);
       }
-      return { response: r, qCorrect };
+      return { response: r, qCorrect, firstAnswers };
     });
-
-    const qStats = qSteps.map((step) => {
-      const stepAnswers = answersByStep.get(step.id) ?? [];
-      const correct = stepAnswers.filter((a) =>
-        isAnswerCorrect(step, a.answer)
-      ).length;
-      const pct =
-        stepAnswers.length > 0
-          ? Math.round((correct / stepAnswers.length) * 100)
-          : null;
-      const choices = step.question?.choices ?? [];
-      const rows: DistributionBarRow[] =
-        step.question?.type === 'multiple-choice' && choices.length > 0
-          ? choices.map((choice) => ({
-              label: choice,
-              count: stepAnswers.filter((a) => a.answer === choice).length,
-              isCorrect: choice === step.question?.correctAnswer,
-            }))
-          : stepAnswers.length > 0
-            ? [
-                { label: 'Correct', count: correct, isCorrect: true },
-                {
-                  label: 'Incorrect',
-                  count: stepAnswers.length - correct,
-                  isCorrect: false,
-                },
-              ]
-            : [];
-      return { step, correct, total: stepAnswers.length, pct, rows };
-    });
-
-    return {
-      questionSteps: qSteps,
-      questionStats: qStats,
-      responseStats: rStats,
-    };
+    return { questionSteps: qSteps, responseStats: rStats };
   }, [sessionSteps, set.steps, responses]);
 
   const resultsActions = useMemo<StudentResultsActions | null>(() => {
@@ -613,7 +618,14 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
             </div>
           ) : null
         }
-        questionStats={questionStats}
+        questionStats={buildQuestionStats(
+          questionSteps,
+          selectedClass
+            ? responseStats.filter((st) =>
+                inPickedClass(st.response.studentAnonymousId, st.response)
+              )
+            : responseStats
+        )}
         summary={{
           scores:
             questionSteps.length > 0
