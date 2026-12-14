@@ -85,8 +85,6 @@ const NOT_YET_ADOPTED: Record<string, Piece[]> = {
   writing: ['StudentResultsControl'],
   // AB-257
   'video-activity': ['FreeResponseGrader', 'QuestionResults', 'ResultsHome'],
-  // AB-258
-  'guided-learning': ['QuestionResults', 'ResultsHome', 'Roster'],
   // AB-259
   'mini-app': [
     'QuestionResults',
@@ -154,9 +152,6 @@ const LEGACY_NAMES =
 
 // Copies that exist today, per file. Only shrinks: delete the entry in the PR that moves the file onto the shared piece.
 const KNOWN_COPIES: Record<string, string[]> = {
-  // AB-258
-  'components/widgets/GuidedLearning/components/results/StudentProgressLine.tsx':
-    ['StudentProgressLine'],
   // AB-259
   'components/widgets/MiniApp/components/MiniAppResultsView.tsx': ['DrillRow'],
   'components/widgets/MiniApp/components/SubmissionsModal.tsx': [

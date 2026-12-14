@@ -45,7 +45,7 @@ import {
 } from '@/utils/assignAvailability';
 import { AssignmentStatusChip } from './AssignmentStatusChip';
 import { tourAttr } from '@/config/tourAnchors';
-import { StudentProgressLine } from '@/components/widgets/GuidedLearning/components/results/StudentProgressLine';
+import { StudentStepProgress } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
 import type { StudentProgressSummary } from '@/components/widgets/GuidedLearning/utils/progress';
 import {
   useGuidedLearningSessionShape,
@@ -94,9 +94,9 @@ const RosterRow: React.FC<{
           !row.removed &&
           !row.manual &&
           row.status !== 'not-started' && (
-            <StudentProgressLine
+            <StudentStepProgress
               progress={progress.byUid.get(row.key)}
-              playerV2={progress.playerV2}
+              tracked={progress.playerV2}
               stepCount={progress.stepCount}
               className="text-xs text-slate-500"
             />
