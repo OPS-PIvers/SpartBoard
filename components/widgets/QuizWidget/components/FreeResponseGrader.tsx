@@ -3062,9 +3062,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   <PaperScanPanel
                     scan={paperScan}
                     view={mode === 'student' ? 'page' : 'question'}
-                  >
-                    {paperBubbleFix}
-                  </PaperScanPanel>
+                  />
                 )}
                 {!paperBubbleFix && (studentAnswer || !isPaperAnswer) && (
                   <div className="-mt-2 flex flex-wrap items-baseline gap-2">
@@ -3520,6 +3518,8 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               />
             </div>
           )}
+
+          {target && !isMedia && paperBubbleFix}
 
           {target && !isMedia && !autoTarget && (
             <div className="border-t border-slate-200 pt-3">
