@@ -69,7 +69,6 @@ import {
   KeyRound,
   ScanLine,
   ScanText,
-  Download,
   Library,
   CopyPlus,
   FolderInput,
@@ -205,6 +204,7 @@ import { useQuizFolderShare, type QuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { libraryLinkText } from '@/components/common/library/assigned';
+import { quizExportAction } from '../useQuizExport';
 import {
   deriveAssignedStatus,
   quizAssignedInput,
@@ -349,8 +349,9 @@ interface QuizManagerProps {
   onImport: () => void;
   /** OCR the printed test paper into question text; `undefined` hides the entry. */
   onReadPaperQuestions?: (quiz: QuizMetadata) => void;
-  /** Open the Export quiz dialog; `undefined` hides the entry. */
-  onExport?: (quiz: QuizMetadata) => void;
+  /** Export quiz dialog; `undefined` hides the entry. */ onExport?: (
+    quiz: QuizMetadata
+  ) => void;
   /** Fill missing answers from a key file; shown only on quizzes that need one (R31). */
   onAddAnswerKey?: (quiz: QuizMetadata) => void;
   /** Open the paper assign flow for a library quiz. Absent when the feature is off. */
@@ -1571,17 +1572,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             },
           ]
         : []),
-      ...(onExport
-        ? [
-            {
-              id: 'export',
-              label: 'Export',
-              icon: Download,
-              onClick: () => onExport(quiz),
-              anchor: tourTypeAttr('quiz-library.export', 'quiz'),
-            },
-          ]
-        : []),
+      ...(onExport ? [quizExportAction(() => onExport(quiz))] : []),
       onShareWithPlc
         ? {
             id: 'share',

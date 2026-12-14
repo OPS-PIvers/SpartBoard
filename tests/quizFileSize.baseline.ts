@@ -6,9 +6,11 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   // Grade from monitor: +6 to wire useGradeFromMonitor into the results and monitor views.
   // Preview passage tools: +6 to pass the quiz-passage-tools flag into Preview.
   // Preview written answers: +1 to pass the quiz-stimulus-quotes flag into Preview.
-  'components/widgets/QuizWidget/Widget.tsx': 5455,
+  // Export quiz: +5 to wire useQuizExport (menu, dialog) into the widget.
+  'components/widgets/QuizWidget/Widget.tsx': 5460,
 
-  'components/widgets/QuizWidget/components/QuizManager.tsx': 4195,
+  // Export quiz: +5 for the onExport prop and its menu row from useQuizExport.
+  'components/widgets/QuizWidget/components/QuizManager.tsx': 4200,
 
   // PR 7587: +20 for the Absent hold on a first join (state lives in useAbsentHold).
   'hooks/useQuizSession.ts': 4465,

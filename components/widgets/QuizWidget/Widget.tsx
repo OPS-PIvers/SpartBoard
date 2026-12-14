@@ -275,7 +275,7 @@ import {
   paperRewordQuestions,
 } from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
-import { QuizExportModal } from './components/QuizExportModal';
+import { useQuizExport } from './useQuizExport';
 import { AnswerKeyFillModal } from './components/AnswerKeyFill';
 import { httpsCallable } from 'firebase/functions';
 import type {
@@ -1583,7 +1583,6 @@ const TeacherQuizWidget: React.FC<{
     createdPaperIdsRef.current.add(id);
     return id;
   };
-  const [exportQuiz, setExportQuiz] = useState<QuizData | null>(null);
   const [paperOcr, setPaperOcr] = useState<{
     quiz: QuizData;
     meta: QuizMetadata;
@@ -1865,6 +1864,8 @@ const TeacherQuizWidget: React.FC<{
     },
     [loadQuizData, loadBankContentsForQuiz, addToast]
   );
+
+  const quizExport = useQuizExport(loadQuiz);
 
   // Quiet fetch for the assign modal's lazy question load — must not touch
   // loadingQuizData (the full-pane spinner would unmount QuizManager and the
@@ -4345,14 +4346,7 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined
         }
-        onExport={
-          canAccessFeature('quiz-export')
-            ? async (meta) => {
-                const data = await loadQuiz(meta);
-                if (data) setExportQuiz(data);
-              }
-            : undefined
-        }
+        onExport={quizExport.onExport}
         onReadPaperQuestions={
           paperSheets.enabled
             ? async (meta) => {
@@ -5360,13 +5354,7 @@ const TeacherQuizWidget: React.FC<{
           onError={(message) => addToast(message, 'error')}
         />
       )}
-      {exportQuiz && (
-        <QuizExportModal
-          quiz={exportQuiz}
-          onClose={() => setExportQuiz(null)}
-          onError={(message) => addToast(message, 'error')}
-        />
-      )}
+      {quizExport.dialog}
       {paperOcr && (
         <PaperQuestionTextModal
           quiz={paperOcr.quiz}
