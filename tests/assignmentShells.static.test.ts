@@ -81,15 +81,8 @@ const NO_ITEMS = new Set(['writing', 'activity-wall']);
 
 // Shared pieces a widget doesn't use yet. Only shrinks: delete the entry in the PR that adopts the piece.
 const NOT_YET_ADOPTED: Record<string, Piece[]> = {
-  // AB-261
-  writing: ['StudentResultsControl'],
-  // AB-259
-  'mini-app': [
-    'QuestionResults',
-    'ResultsHome',
-    'Roster',
-    'StudentResultsControl',
-  ],
+  // AB-520
+  'mini-app': ['StudentResultsControl'],
 };
 
 // Grader files that don't render FreeResponseGrader today. Only shrinks.
@@ -146,13 +139,7 @@ const LEGACY_NAMES =
   /\b(SessionRow|SessionViewHeader|StatTile|SegmentedTabs|ActionButton|PeriodAccessControls)\b/g;
 
 // Copies that exist today, per file. Only shrinks: delete the entry in the PR that moves the file onto the shared piece.
-const KNOWN_COPIES: Record<string, string[]> = {
-  // AB-259
-  'components/widgets/MiniApp/components/MiniAppResultsView.tsx': ['DrillRow'],
-  'components/widgets/MiniApp/components/SubmissionsModal.tsx': [
-    'PeriodAccessControls',
-  ],
-};
+const KNOWN_COPIES: Record<string, string[]> = {};
 
 const read = (path: string) => readFileSync(resolve(repoRoot, path), 'utf8');
 

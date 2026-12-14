@@ -240,3 +240,25 @@ export async function returnWriting(
     revise ? 'returnWritingForRevisionV1' : 'returnWritingV1'
   )(input);
 }
+
+export interface SetWritingResultsInput {
+  sessionId: string;
+  studentUids: string[];
+  action: 'show' | 'hide' | 'clear';
+  visibility?: 'score-only' | 'score-and-responses';
+  expiresAt?: number | null;
+}
+
+/** Shows, hides or clears chosen students' results apart from Return. */
+export async function setWritingResults(
+  input: SetWritingResultsInput
+): Promise<{ responsesUpdated: number; skipped: number }> {
+  const res = await httpsCallable<
+    SetWritingResultsInput,
+    { responsesUpdated: number; skipped: number }
+  >(
+    functions,
+    'setWritingResultsV1'
+  )(input);
+  return res.data;
+}

@@ -41,9 +41,10 @@ import {
   type MiniAppAttemptView,
 } from './MiniAppResultsView';
 import { exportMiniAppResults } from '@/utils/miniAppResultsExport';
-import { usePeriodAccess } from '@/hooks/usePeriodAccess';
+import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
+import { usePeriodRunner } from '@/hooks/usePeriodRunner';
 import { hasPeriodAccess } from '@/utils/periodAccess';
-import { PeriodAccessControls } from '@/components/common/sessionViews/PeriodAccessControls';
+import { PeriodAccessStrip } from '@/components/widgets/QuizWidget/components/monitor/PeriodAccessStrip';
 import { MiniAppSubmissionsMonitor } from './MiniAppSubmissionsMonitor';
 import {
   AssignmentPageViews,
@@ -96,6 +97,7 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     },
     rosters
   );
+  const runPeriod = usePeriodRunner('MiniAppSubmissionsModal.periodAccess');
   const {
     byAssignmentPseudonym: rosterNames,
     loading: namesLoading,
@@ -196,10 +198,14 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
 
   const periodControls =
     perPeriod && session.periodAccess ? (
-      <PeriodAccessControls
+      <PeriodAccessStrip
         periodAccess={session.periodAccess}
-        actions={periodActions}
-        logTag="MiniAppSubmissionsModal.periodAccess"
+        onStart={(key) => runPeriod(() => periodActions.startPeriod(key))}
+        onPause={(key) => runPeriod(() => periodActions.pausePeriod(key))}
+        onExtend={(key, by) =>
+          runPeriod(() => periodActions.extendPeriod(key, by))
+        }
+        extendMs={EXTEND_MS}
       />
     ) : undefined;
 
@@ -221,7 +227,12 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
       <MiniAppSubmissionsMonitor
         session={session}
         assignmentName={assignmentName}
-        submissions={submissions}
+        submissions={submissions.map((s) => ({
+          id: s.id,
+          submittedAt: s.submittedAt,
+          payload: s.payload,
+          best: s.best ?? null,
+        }))}
         loading={loading}
         error={error}
         names={byAssignmentPseudonym}
