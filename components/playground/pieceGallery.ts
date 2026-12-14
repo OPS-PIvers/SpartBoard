@@ -387,6 +387,31 @@ export const GALLERY: GalleryCategory[] = [
         spec: { kind: 'component', component: 'StepSlider' },
       },
       {
+        id: 'settings-row-choice',
+        label: 'Settings row with choices',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'SettingsRow',
+          props: { control: 'choice', label: 'Show answers' },
+        },
+      },
+      {
+        id: 'settings-row-select',
+        label: 'Settings row with dropdown',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'SettingsRow',
+          props: {
+            control: 'select',
+            label: 'Starts in',
+            options: 'Period 1\nPeriod 2\nPeriod 3',
+            value: 'Period 1',
+          },
+        },
+      },
+      {
         id: 'toggle-row',
         label: 'Toggle row',
         wide: true,
@@ -713,6 +738,17 @@ export const GALLERY: GalleryCategory[] = [
         },
       })),
       {
+        id: 'spinner-block',
+        label: 'Loading panel',
+        wide: true,
+        spec: {
+          kind: 'component',
+          component: 'Spinner',
+          props: { layout: 'block', tone: 'brand', text: 'Loading classes' },
+          size: { w: 280, h: 140 },
+        },
+      },
+      {
         id: 'loader-button',
         label: 'Button loading',
         spec: {
@@ -799,6 +835,11 @@ export const GALLERY: GalleryCategory[] = [
     icon: Menu,
     tiles: [
       {
+        id: 'popover',
+        label: 'Popover',
+        spec: { kind: 'component', component: 'Popover' },
+      },
+      {
         id: 'menu-actions',
         label: 'Actions',
         wide: true,
@@ -868,6 +909,22 @@ export const GALLERY: GalleryCategory[] = [
           component: 'SearchField',
           props: { size: 'sm' },
           size: { w: 200, h: 32 },
+        },
+      },
+      {
+        id: 'select',
+        label: 'Dropdown',
+        wide: true,
+        spec: { kind: 'component', component: 'Select' },
+      },
+      {
+        id: 'select-quiet',
+        label: 'Text dropdown',
+        spec: {
+          kind: 'component',
+          component: 'Select',
+          props: { look: 'quiet', size: 'sm' },
+          size: { w: 110, h: 28 },
         },
       },
       {

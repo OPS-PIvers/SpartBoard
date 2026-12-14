@@ -726,6 +726,14 @@ const TourStepsDevHarness = import.meta.env.DEV
     )
   : null;
 
+const SharedPiecesDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SharedPiecesDevHarness').then((module) => ({
+        default: module.SharedPiecesDevHarness,
+      }))
+    )
+  : null;
+
 const SectionLabelDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/SectionLabelDevHarness').then((module) => ({
@@ -2206,6 +2214,19 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <TourStepsDevHarness />
+      </Suspense>
+    );
+  }
+
+  if (
+    import.meta.env.DEV &&
+    SharedPiecesDevHarness &&
+    isAuthBypass &&
+    pathname === '/shared-pieces-dev'
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <SharedPiecesDevHarness />
       </Suspense>
     );
   }
