@@ -32,7 +32,6 @@ import { logError } from '@/utils/logError';
 import { useResultsSheetExport } from '@/hooks/useResultsSheetExport';
 import { exportGuidedLearningResults } from '@/utils/guidedLearningResultsExport';
 import { GuidedLearningEngagement } from './results/GuidedLearningEngagement';
-import { StudentProgressLine } from './results/StudentProgressLine';
 import { useGuidedLearningStudentProgress } from '@/hooks/useGuidedLearningStudentProgress';
 import { LaunchedBySubTag } from '@/components/common/sessionViews/LaunchedBySubTag';
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
@@ -60,6 +59,9 @@ import {
 } from '@/utils/gradebook/finalScoreOverlay';
 import { guidedLearningLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { FinalScoreNote } from '@/components/gradebook/FinalScoreNote';
+import { StudentStepProgress } from '@/components/widgets/QuizWidget/components/results/StudentAnswerLine';
+import { RosterScorePill } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import type { DistributionBarRow } from '@/components/common/AnswerDistributionBars';
 import {
   ResultsOverrideBadge,
   StudentResultsControl,
@@ -340,7 +342,25 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
         stepAnswers.length > 0
           ? Math.round((correct / stepAnswers.length) * 100)
           : null;
-      return { step, correct, total: stepAnswers.length, pct };
+      const choices = step.question?.choices ?? [];
+      const rows: DistributionBarRow[] =
+        step.question?.type === 'multiple-choice' && choices.length > 0
+          ? choices.map((choice) => ({
+              label: choice,
+              count: stepAnswers.filter((a) => a.answer === choice).length,
+              isCorrect: choice === step.question?.correctAnswer,
+            }))
+          : stepAnswers.length > 0
+            ? [
+                { label: 'Correct', count: correct, isCorrect: true },
+                {
+                  label: 'Incorrect',
+                  count: stepAnswers.length - correct,
+                  isCorrect: false,
+                },
+              ]
+            : [];
+      return { step, correct, total: stepAnswers.length, pct, rows };
     });
 
     return {
@@ -532,9 +552,9 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   if (!viewOnly) {
     const progressLine = (uid: string) =>
       showStudentProgress && sessionLoaded && progressByUid ? (
-        <StudentProgressLine
+        <StudentStepProgress
           progress={progressByUid.get(uid)}
-          playerV2={playerV2}
+          tracked={playerV2}
           stepCount={sessionSteps?.length ?? set.steps.length}
           className="text-brand-gray-primary"
           style={{
@@ -594,6 +614,17 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
           ) : null
         }
         questionStats={questionStats}
+        summary={{
+          scores:
+            questionSteps.length > 0
+              ? monitorRows
+                  .filter((row) => row.bucket === 'done')
+                  .map((row) =>
+                    Math.round((row.qCorrect / questionSteps.length) * 100)
+                  )
+              : [],
+          total: monitorRows.length,
+        }}
         engagement={
           playerV2 ? (
             <GuidedLearningEngagement set={set} sessionId={sessionId} />
@@ -649,16 +680,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                 </span>
               )}
               {finalPct !== null && (
-                <span
-                  className="rounded-full bg-brand-blue-lighter text-brand-blue-dark font-sans font-semibold tabular-nums"
-                  style={{
-                    fontSize:
-                      'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                    padding: 'min(2px, 0.5cqmin) min(8px, 2cqmin)',
-                  }}
-                >
-                  {Math.round(finalPct)}%
-                </span>
+                <RosterScorePill score={Math.round(finalPct)} suffix="%" />
               )}
               {final && finalOverlay && (
                 <FinalScoreNote

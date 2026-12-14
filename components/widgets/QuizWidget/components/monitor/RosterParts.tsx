@@ -226,6 +226,8 @@ export const RosterRow: React.FC<{
   tint?: string;
   /** Shown after the name in red, e.g. "duplicate?". */
   nameNote?: React.ReactNode;
+  /** A small line under the name, e.g. "Slide 7 of 12". */
+  detail?: React.ReactNode;
   children: React.ReactNode;
   below?: React.ReactNode;
   rowAttrs?: TourAnchorAttrs;
@@ -237,28 +239,39 @@ export const RosterRow: React.FC<{
   name,
   tint = 'bg-white',
   nameNote,
+  detail,
   children,
   below,
   rowAttrs,
   muted = false,
   wrapName = false,
 }) => {
+  const nameLine = (
+    <div
+      className="flex items-center min-w-0"
+      style={{ gap: 'min(6px, 1.5cqmin)' }}
+    >
+      <p
+        className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
+        style={{
+          fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
+        }}
+      >
+        {name}
+      </p>
+      {nameNote}
+    </div>
+  );
   const line = (
     <>
-      <div
-        className="flex items-center min-w-0"
-        style={{ gap: 'min(6px, 1.5cqmin)' }}
-      >
-        <p
-          className={`font-sans font-medium ${wrapName ? 'min-w-0 wrap-break-word' : 'truncate'} ${muted ? 'text-brand-gray-primary' : 'text-brand-gray-dark'}`}
-          style={{
-            fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-          }}
-        >
-          {name}
-        </p>
-        {nameNote}
-      </div>
+      {detail == null ? (
+        nameLine
+      ) : (
+        <div className="min-w-0">
+          {nameLine}
+          {detail}
+        </div>
+      )}
       <div
         className="flex items-center shrink-0"
         style={{ gap: 'min(6px, 1.5cqmin)' }}

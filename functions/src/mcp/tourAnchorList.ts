@@ -65172,6 +65172,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "gl-results.question-result",
+    "label": "Question row in Guided Learning Question results",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "gl-results-question-result",
+    "routes": [
+      {
+        "surface": "guidedLearning.results",
+        "kind": "panel",
+        "widget_type": "guided-learning",
+        "path": [
+          "library-shell.tab:guided-learning#active",
+          "library-shell.card-primary-action:guided-learning#row-1",
+          "gl-results.question-results"
+        ],
+        "reveal": "gl-results.question-results",
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "gl-capture.upload",
     "label": "Upload file button in the capture dialog",
     "scope": "board",
