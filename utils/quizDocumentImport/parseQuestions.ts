@@ -181,6 +181,9 @@ const reach = (
 const QUESTION_ASCENT = 0.02;
 /** A lead-in that points at a picture, "Use the diagram to answer questions 17-20". */
 const PICTURE_LEAD = new RegExp(`\\b(?:fig\\.|(?:${PICTURE_WORDS})s?)\\b`, 'i');
+/** "use this diagram for the entire test", "refer to the chart throughout": every question uses it. */
+const WHOLE_TEST =
+  /\b(?:(?:entire|whole|full|rest\s+of\s+the)\s+(?:test|quiz|exam|assessment)|(?:all|every|each)\s+(?:of\s+the\s+)?(?:questions?|items?|problems?)|throughout)\b/i;
 /** How many lines a Word caption may sit from its picture. */
 const CAPTION_REACH = 8;
 /** A stem that leans on what was printed before it. */
@@ -1403,6 +1406,9 @@ export function parseDocument(
   } | null = null;
   /** Pictures waiting for the question printed under them. */
   let pendingPictures: string[] = [];
+  /** Pictures printed above the first question, and whether the text there says every question uses them. */
+  const frontPictures: string[] = [];
+  let frontPicturesShared = false;
   /** Matching directions that may still wrap onto the next line. */
   let directionsOpen: MatchingGroup | null = null;
 
@@ -1775,6 +1781,7 @@ export function parseDocument(
       // question it sits under.
       const open = current;
       if (!line.imageIds?.length) return;
+      if (drafts.length === 0) frontPictures.push(...line.imageIds);
       // A picture heading its page, or set in a lead-in, belongs to the question under it.
       if (line.leads || (!open && drafts.length > 0)) {
         pendingPictures.push(...line.imageIds);
@@ -1784,6 +1791,13 @@ export function parseDocument(
       return;
     }
     if (headers.has(tidy(text))) return;
+    if (
+      drafts.length === 0 &&
+      PICTURE_LEAD.test(text) &&
+      WHOLE_TEST.test(text)
+    ) {
+      frontPicturesShared = true;
+    }
     // A stray full stop or dash on a line of its own says nothing.
     if (text.length <= 2 && !/[\p{L}\p{N}]/u.test(text)) {
       current?.imageIds.push(...(line.imageIds ?? []));
@@ -2521,6 +2535,13 @@ export function parseDocument(
       ...(draft.pictureNotes ?? []),
       `The lettering printed with this question’s picture (${lost.join(', ')}) isn’t part of the picture in a Word file or Google Doc. Add it to the picture, or import the test as a PDF.`,
     ];
+  }
+
+  // A picture above question 1 that the test says to use throughout goes with every question, after its own.
+  if (frontPicturesShared && frontPictures.length > 0) {
+    for (const draft of drafts) {
+      draft.imageIds = [...new Set([...draft.imageIds, ...frontPictures])];
+    }
   }
 
   // Every item in a set answers from its whole term list, wherever that was printed.
