@@ -606,6 +606,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "dice#count",
       "dice#diceColor",
       "dice#dotColor",
+      "dice#mode",
+      "dice#numberMax",
+      "dice#numberMin",
+      "dice#sides",
       "drawing#background",
       "drawing#width",
       "embed#mode",
@@ -816,6 +820,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "clock#showTime",
       "countdown#countToday",
       "countdown#includeWeekends",
+      "dice#showTally",
       "drawing#shapeFill",
       "embed#blockNewTabs",
       "flashcards#presentShuffle",
@@ -4652,6 +4657,55 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "dice.roll",
     "label": "Roll Dice button",
     "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.dice.face",
+        "kind": "widget",
+        "widget_type": "dice",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dice.count-down",
+    "label": "Minus button that removes a die, coin, number or spinner section",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.dice.face",
+        "kind": "widget",
+        "widget_type": "dice",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dice.count-up",
+    "label": "Plus button that adds a die, coin, number or spinner section",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.dice.face",
+        "kind": "widget",
+        "widget_type": "dice",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dice.tally-clear",
+    "label": "Clear button on the Dice tally",
+    "scope": "widget",
+    "destructive": true,
     "routes": [
       {
         "surface": "widgets.dice.face",

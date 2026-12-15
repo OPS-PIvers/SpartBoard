@@ -1273,6 +1273,7 @@ export const pieceHugs = (value: string): boolean => {
 /** Shared components in components/common that are not Pieces, each with the reason. */
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
+  CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
   AbsentStudentsModal: 'A whole dialog.',
   AnnotationPopover: 'Floats over a live text selection or highlight.',

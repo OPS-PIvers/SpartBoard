@@ -2328,12 +2328,35 @@ export interface RandomConfig {
   recentGroupings?: { scope: string; groups: { names: string[] }[] }[];
 }
 
+export type DiceMode = 'dice' | 'coin' | 'spinner' | 'number';
+export type CoinSide = 'heads' | 'tails';
+
+/** Outcome counts for one setup; `key` changes when the setup changes. */
+export interface DiceTally {
+  key: string;
+  counts: Record<string, number>;
+}
+
 export interface DiceConfig {
   count: number;
   diceColor?: string;
   dotColor?: string;
   /** Last roll result persisted so remote rolls are reflected on the board. */
   lastRoll?: number[];
+  mode?: DiceMode;
+  /** Sides per die: 4, 6, 8, 10, 12 or 20. */
+  sides?: number;
+  coinCount?: number;
+  lastFlip?: CoinSide[];
+  spinnerSections?: number;
+  /** 1-based section the spinner last landed on. */
+  lastSpin?: number;
+  numberCount?: number;
+  numberMin?: number;
+  numberMax?: number;
+  lastNumbers?: number[];
+  showTally?: boolean;
+  tally?: DiceTally;
 }
 
 export interface SoundboardSound {
@@ -12602,7 +12625,9 @@ export type GlobalFeature =
   /** Writing results: show or hide one student's score and feedback apart from Return. */
   | 'writing-student-results'
   /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
-  | 'quiz-export';
+  | 'quiz-export'
+  /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
+  | 'dice-modes';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

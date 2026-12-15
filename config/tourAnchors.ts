@@ -1107,6 +1107,19 @@ export const TOUR_ANCHORS = {
     destructive: true,
   },
   'dice.roll': { label: 'Roll Dice button', perWidget: true },
+  'dice.count-down': {
+    label: 'Minus button that removes a die, coin, number or spinner section',
+    perWidget: true,
+  },
+  'dice.count-up': {
+    label: 'Plus button that adds a die, coin, number or spinner section',
+    perWidget: true,
+  },
+  'dice.tally-clear': {
+    label: 'Clear button on the Dice tally',
+    perWidget: true,
+    destructive: true,
+  },
   'random.pick': {
     label: 'Randomize/Pick button in Random Picker',
     perWidget: true,

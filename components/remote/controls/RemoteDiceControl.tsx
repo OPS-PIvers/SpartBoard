@@ -131,6 +131,20 @@ export const RemoteDiceControl: React.FC<RemoteDiceControlProps> = ({
     );
   };
 
+  // The remote rolls six-sided dice only; other modes run on the board.
+  if ((config.mode ?? 'dice') !== 'dice' || (config.sides ?? 6) !== 6) {
+    return (
+      <div className="flex flex-col items-center gap-3 p-6 h-full justify-center text-center">
+        <SectionLabel as="div" size="xs" tone="onDark" space="none">
+          Dice
+        </SectionLabel>
+        <p className="text-white/80 font-semibold">
+          This mode works on the board only.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col items-center gap-6 p-6 h-full justify-center">
       <SectionLabel as="div" size="xs" tone="onDark" space="none">
