@@ -31,7 +31,7 @@ import type { SeatingEditor } from './useSeatingEditor';
 import type { FurnitureType } from './roomModel';
 import { ROOM_LAYOUT_IDS, type RoomLayoutId } from './roomLayouts';
 
-export const FURNITURE_BUTTONS: {
+const FURNITURE_BUTTONS: {
   type: FurnitureType;
   label: string;
   icon: React.ElementType;
@@ -43,7 +43,7 @@ export const FURNITURE_BUTTONS: {
   { type: 'rug', label: 'Rug', icon: Armchair },
 ];
 
-export const LAYOUT_LABELS: Record<RoomLayoutId, string> = {
+const LAYOUT_LABELS: Record<RoomLayoutId, string> = {
   rows: 'Rows',
   pairs: 'Pairs',
   pods: 'Groups of 4',
@@ -65,7 +65,9 @@ const Section: React.FC<{
 );
 
 /** Room mode: layouts, furniture to add, and the room itself. */
-export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
+export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
+  editor,
+}) => {
   const [layout, setLayout] = useState<RoomLayoutId>('rows');
   const [seats, setSeats] = useState<number | undefined>(undefined);
   const [columns, setColumns] = useState(6);
@@ -80,7 +82,10 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({ editor }) 
             aria-label="Layout"
             value={layout}
             onChange={(v) => setLayout(v)}
-            options={ROOM_LAYOUT_IDS.map((id) => ({ value: id, label: LAYOUT_LABELS[id] }))}
+            options={ROOM_LAYOUT_IDS.map((id) => ({
+              value: id,
+              label: LAYOUT_LABELS[id],
+            }))}
           />
           <NumberField
             size="sm"
@@ -107,7 +112,9 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({ editor }) 
           size="sm"
           textCase="sentence"
           fullWidth
-          onClick={() => void editor.applyLayout({ layout, seats: seatCount, columns })}
+          onClick={() =>
+            void editor.applyLayout({ layout, seats: seatCount, columns })
+          }
         >
           Use layout
         </Button>
@@ -132,12 +139,13 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({ editor }) 
 };
 
 /** Room mode: what you can do to the selected pieces. */
-export const SelectionPanel: React.FC<{ editor: SeatingEditor; compact?: boolean }> = ({
-  editor,
-  compact = false,
-}) => {
+export const SelectionPanel: React.FC<{
+  editor: SeatingEditor;
+  compact?: boolean;
+}> = ({ editor, compact = false }) => {
   const ids = editor.selectedIds;
-  const one = ids.size === 1 ? editor.furniture.find((f) => ids.has(f.id)) : undefined;
+  const one =
+    ids.size === 1 ? editor.furniture.find((f) => ids.has(f.id)) : undefined;
   if (ids.size === 0) return null;
   const actions = (
     <div className="flex items-center gap-0.5 flex-wrap">
@@ -187,7 +195,9 @@ export const SelectionPanel: React.FC<{ editor: SeatingEditor; compact?: boolean
             label="Label"
             value={one.label ?? ''}
             maxLength={40}
-            onChange={(v) => editor.updatePiece(one.id, { label: v || undefined })}
+            onChange={(v) =>
+              editor.updatePiece(one.id, { label: v || undefined })
+            }
           />
           <NumberField
             size="sm"
@@ -195,7 +205,11 @@ export const SelectionPanel: React.FC<{ editor: SeatingEditor; compact?: boolean
             min={30}
             max={600}
             value={Math.round(one.width)}
-            onChange={(n) => editor.updatePiece(one.id, { width: Math.max(30, Math.min(600, n)) })}
+            onChange={(n) =>
+              editor.updatePiece(one.id, {
+                width: Math.max(30, Math.min(600, n)),
+              })
+            }
           />
           <NumberField
             size="sm"
@@ -203,7 +217,11 @@ export const SelectionPanel: React.FC<{ editor: SeatingEditor; compact?: boolean
             min={30}
             max={600}
             value={Math.round(one.height)}
-            onChange={(n) => editor.updatePiece(one.id, { height: Math.max(30, Math.min(600, n)) })}
+            onChange={(n) =>
+              editor.updatePiece(one.id, {
+                height: Math.max(30, Math.min(600, n)),
+              })
+            }
           />
         </div>
       )}
@@ -252,14 +270,13 @@ const StudentRow: React.FC<{
       }}
       onClick={() => editor.setActiveStudentId(active ? null : student.id)}
       className={`group flex items-center gap-2 px-2 py-1 rounded-md cursor-pointer ${
-        active ? 'bg-brand-blue-lighter ring-1 ring-brand-blue-primary' : 'hover:bg-slate-100'
+        active
+          ? 'bg-brand-blue-lighter ring-1 ring-brand-blue-primary'
+          : 'hover:bg-slate-100'
       }`}
     >
       {editor.showPhotos && (
-        <Avatar
-          size={28}
-          occupant={{ ...student, photoUrl: url }}
-        />
+        <Avatar size={28} occupant={{ ...student, photoUrl: url }} />
       )}
       <span
         className={`flex-1 min-w-0 text-sm truncate ${seated ? 'text-slate-500' : 'font-semibold text-slate-800'}`}
@@ -298,10 +315,10 @@ const StudentRow: React.FC<{
 };
 
 /** Seats mode: who still needs a seat, plus seating actions. */
-export const SeatsPanel: React.FC<{ editor: SeatingEditor; onOpenRules?: () => void }> = ({
-  editor,
-  onOpenRules,
-}) => {
+export const SeatsPanel: React.FC<{
+  editor: SeatingEditor;
+  onOpenRules?: () => void;
+}> = ({ editor, onOpenRules }) => {
   const seated = editor.students.filter((s) => editor.seats[s.id]);
   return (
     <>
@@ -355,7 +372,9 @@ export const SeatsPanel: React.FC<{ editor: SeatingEditor; onOpenRules?: () => v
       </Section>
       <div className="flex-1 overflow-y-auto px-1.5 py-2 pb-4">
         {editor.noClass ? (
-          <p className="px-2 py-4 text-sm text-slate-500 text-center">Select a class.</p>
+          <p className="px-2 py-4 text-sm text-slate-500 text-center">
+            Select a class.
+          </p>
         ) : (
           <>
             <SectionLabel as="h3" weight="bold" space="xs" className="px-2">
@@ -363,7 +382,12 @@ export const SeatsPanel: React.FC<{ editor: SeatingEditor; onOpenRules?: () => v
             </SectionLabel>
             <ul className="mb-3">
               {editor.unseated.map((s) => (
-                <StudentRow key={s.id} editor={editor} student={s} seated={false} />
+                <StudentRow
+                  key={s.id}
+                  editor={editor}
+                  student={s}
+                  seated={false}
+                />
               ))}
             </ul>
             {seated.length > 0 && (

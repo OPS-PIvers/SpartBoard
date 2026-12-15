@@ -1,33 +1,9 @@
 import React from 'react';
 import type { FurnitureItem } from '@/types';
-
-export interface SeatOccupant {
-  id: string;
-  first: string;
-  last: string;
-  photoKey: string;
-  photoUrl?: string;
-}
-
-/** Font size in room units that keeps one line of text inside `width`. */
-export const fitLine = (text: string, width: number, max: number, min = 6) => {
-  const whole = width / (Math.max(1, text.length) * 0.6);
-  if (whole >= min) return Math.min(max, whole);
-  // Too long for one line: size for the longest part and let it wrap at spaces and hyphens.
-  const part = Math.max(1, ...text.split(/[\s-]+/).map((p) => p.length + 1));
-  return Math.max(min, Math.min(max, width / (part * 0.6)));
-};
+import { PIECE_LABEL, fitLine, type SeatOccupant } from './seatText';
 
 const initials = (o: SeatOccupant) =>
   `${o.first.charAt(0)}${o.last.charAt(0)}`.toUpperCase() || '?';
-
-export const PIECE_LABEL: Record<FurnitureItem['type'], string> = {
-  desk: '',
-  'table-rect': '',
-  'table-round': '',
-  rug: 'Rug',
-  'teacher-desk': 'Teacher',
-};
 
 const surface = (type: FurnitureItem['type']): string => {
   switch (type) {
@@ -184,7 +160,16 @@ const OccupantBlock: React.FC<{
   active: boolean;
   onPointerDown?: (e: React.PointerEvent, studentId: string) => void;
   onDragStart?: (e: React.DragEvent, studentId: string) => void;
-}> = ({ occupant, w, h, showPhotos, compact, active, onPointerDown, onDragStart }) => {
+}> = ({
+  occupant,
+  w,
+  h,
+  showPhotos,
+  compact,
+  active,
+  onPointerDown,
+  onDragStart,
+}) => {
   const nameLines = compact ? 1 : 2;
   const avatar = showPhotos
     ? Math.max(12, Math.min(w * 0.62, h - nameLines * 15 - 4))
@@ -196,7 +181,9 @@ const OccupantBlock: React.FC<{
       data-seat-student={occupant.id}
       draggable={!!onDragStart}
       onDragStart={onDragStart ? (e) => onDragStart(e, occupant.id) : undefined}
-      onPointerDown={onPointerDown ? (e) => onPointerDown(e, occupant.id) : undefined}
+      onPointerDown={
+        onPointerDown ? (e) => onPointerDown(e, occupant.id) : undefined
+      }
       className={`flex flex-col items-center justify-center min-w-0 rounded-md ${
         active ? 'bg-brand-blue-lighter ring-2 ring-brand-blue-primary' : ''
       } ${onPointerDown ? 'cursor-pointer' : ''}`}

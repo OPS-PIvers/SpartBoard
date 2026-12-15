@@ -1,5 +1,27 @@
+// Pure room layouts, copied into the connector by tests/mcpSeatingLayoutsCopy.test.ts.
 import type { FurnitureItem } from '@/types';
-import { FURNITURE_SIZES, MAX_ROOM, snapTo, type RoomSize } from './roomModel';
+
+export interface RoomSize {
+  w: number;
+  h: number;
+}
+
+export const MAX_ROOM: RoomSize = { w: 2400, h: 1800 };
+/** Snap step for moves and resizes, in room units. */
+export const ROOM_GRID = 10;
+
+export type FurnitureType = FurnitureItem['type'];
+
+export const FURNITURE_SIZES: Record<FurnitureType, RoomSize> = {
+  desk: { w: 100, h: 80 },
+  'table-rect': { w: 180, h: 90 },
+  'table-round': { w: 130, h: 130 },
+  rug: { w: 220, h: 150 },
+  'teacher-desk': { w: 150, h: 70 },
+};
+
+export const snapTo = (n: number, step = ROOM_GRID): number =>
+  Math.round(n / step) * step;
 
 export type RoomLayoutId = 'rows' | 'pairs' | 'pods' | 'horseshoe' | 'tables';
 
@@ -66,12 +88,16 @@ const grid = (
     // A short last row is centred under the others.
     const inRow = r === rows - 1 ? count - r * perRow : perRow;
     const rowOffset = ((usedCols - inRow) * (cell.w + gapX)) / 2;
-    items.push(...place(rowOffset + c * (cell.w + gapX), r * (cell.h + gapY), i));
+    items.push(
+      ...place(rowOffset + c * (cell.w + gapX), r * (cell.h + gapY), i)
+    );
   }
   return { items, w, h };
 };
 
-const horseshoe = (seats: number): { items: FurnitureItem[]; w: number; h: number } => {
+const horseshoe = (
+  seats: number
+): { items: FurnitureItem[]; w: number; h: number } => {
   // Desks along the back and both sides, open toward the front.
   const side = Math.max(1, Math.round(seats / 3));
   const back = Math.max(1, seats - side * 2);
@@ -81,7 +107,9 @@ const horseshoe = (seats: number): { items: FurnitureItem[]; w: number; h: numbe
   const items: FurnitureItem[] = [];
   const backW = back * (DESK.w + gap) - gap;
   for (let i = 0; i < back; i++)
-    items.push(piece('desk', (w - backW) / 2 + i * (DESK.w + gap), h - DESK.h, DESK));
+    items.push(
+      piece('desk', (w - backW) / 2 + i * (DESK.w + gap), h - DESK.h, DESK)
+    );
   // Side desks are turned to face the middle; their box is drawn before rotation.
   for (let i = 0; i < side; i++) {
     const cy = i * (DESK.w + gap) + DESK.w / 2;
@@ -103,11 +131,16 @@ export function buildRoomLayout(req: RoomLayoutRequest): {
   switch (req.layout) {
     case 'rows': {
       const cols = Math.max(1, Math.min(12, req.columns ?? 6));
-      block = grid(seats, cols, DESK, 30, 40, (x, y) => [piece('desk', x, y, DESK)]);
+      block = grid(seats, cols, DESK, 30, 40, (x, y) => [
+        piece('desk', x, y, DESK),
+      ]);
       break;
     }
     case 'pairs': {
-      const pairsPerRow = Math.max(1, Math.min(6, Math.round((req.columns ?? 6) / 2)));
+      const pairsPerRow = Math.max(
+        1,
+        Math.min(6, Math.round((req.columns ?? 6) / 2))
+      );
       const pairCount = Math.ceil(seats / 2);
       const pair = { w: DESK.w * 2, h: DESK.h };
       block = grid(pairCount, pairsPerRow, pair, 60, 40, (x, y, i) => {
@@ -121,7 +154,10 @@ export function buildRoomLayout(req: RoomLayoutRequest): {
     case 'pods': {
       const podCount = Math.ceil(seats / 4);
       const pod = { w: DESK.w * 2, h: DESK.h * 2 };
-      const perRow = Math.max(1, Math.min(5, Math.ceil(Math.sqrt(podCount * 1.6))));
+      const perRow = Math.max(
+        1,
+        Math.min(5, Math.ceil(Math.sqrt(podCount * 1.6)))
+      );
       let left = seats;
       block = grid(podCount, perRow, pod, 70, 60, (x, y) => {
         const n = Math.min(4, left);
@@ -138,7 +174,10 @@ export function buildRoomLayout(req: RoomLayoutRequest): {
     }
     case 'tables': {
       const tableCount = Math.ceil(seats / 4);
-      const perRow = Math.max(1, Math.min(4, Math.ceil(Math.sqrt(tableCount * 1.4))));
+      const perRow = Math.max(
+        1,
+        Math.min(4, Math.ceil(Math.sqrt(tableCount * 1.4)))
+      );
       block = grid(tableCount, perRow, TABLE, 80, 70, (x, y) => [
         piece('table-rect', x, y, TABLE),
       ]);
@@ -148,7 +187,10 @@ export function buildRoomLayout(req: RoomLayoutRequest): {
       block = horseshoe(seats);
       break;
   }
-  const w = Math.min(MAX_ROOM.w, Math.max(1000, snapTo(block.w + MARGIN * 2, 50)));
+  const w = Math.min(
+    MAX_ROOM.w,
+    Math.max(1000, snapTo(block.w + MARGIN * 2, 50))
+  );
   const h = Math.min(
     MAX_ROOM.h,
     Math.max(700, snapTo(block.h + MARGIN + FRONT + 40, 50))
@@ -161,6 +203,8 @@ export function buildRoomLayout(req: RoomLayoutRequest): {
     y: Math.round(f.y + oy),
   }));
   if (req.teacherDesk !== false)
-    furniture.unshift(piece('teacher-desk', w - MARGIN - TEACHER.w, 40, TEACHER));
+    furniture.unshift(
+      piece('teacher-desk', w - MARGIN - TEACHER.w, 40, TEACHER)
+    );
   return { furniture, room: { w, h } };
 }

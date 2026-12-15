@@ -1,9 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type {
-  FurnitureItem,
-  SeatingChartConfig,
-  WidgetData,
-} from '@/types';
+import type { FurnitureItem, SeatingChartConfig, WidgetData } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
@@ -41,8 +37,8 @@ import {
   seatsPatch,
   type Seats,
 } from './seats';
-import { photoKeyFor, useStudentPhotos } from './studentPhotos';
-import type { SeatOccupant } from './SeatPiece';
+import { photoKeyFor, useStudentPhotos } from './photoUtils';
+import type { SeatOccupant } from './seatText';
 import type { CanvasMode } from './RoomCanvas';
 
 export interface EditorStudent {
@@ -123,8 +119,7 @@ export function useSeatingEditor(widget: WidgetData) {
         listName: s.last ? `${s.last}, ${s.first}` : s.first,
       }))
       .sort(
-        (a, b) =>
-          a.last.localeCompare(b.last) || a.first.localeCompare(b.first)
+        (a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)
       );
   }, [rosterMode, roster, config.names]);
 
@@ -133,7 +128,8 @@ export function useSeatingEditor(widget: WidgetData) {
     [roster, config.rosterPoolGroupId, groupsOn]
   );
   const students = useMemo(
-    () => (poolIds ? allStudents.filter((s) => poolIds.has(s.id)) : allStudents),
+    () =>
+      poolIds ? allStudents.filter((s) => poolIds.has(s.id)) : allStudents,
     [allStudents, poolIds]
   );
   const studentById = useMemo(
@@ -183,7 +179,11 @@ export function useSeatingEditor(widget: WidgetData) {
     setHist({ undo: undoStack.current.length, redo: redoStack.current.length });
 
   const commitRoom = useCallback(
-    (next: FurnitureItem[], nextRoom?: RoomSize, extra?: Partial<SeatingChartConfig>) => {
+    (
+      next: FurnitureItem[],
+      nextRoom?: RoomSize,
+      extra?: Partial<SeatingChartConfig>
+    ) => {
       const cur = latest.current;
       undoStack.current = [
         ...undoStack.current.slice(-(HISTORY_LIMIT - 1)),
@@ -226,25 +226,33 @@ export function useSeatingEditor(widget: WidgetData) {
 
   const duplicateSelected = () => {
     if (selectedIds.size === 0) return;
-    const { furniture: next, newIds } = duplicatePieces(furniture, selectedIds, room);
+    const { furniture: next, newIds } = duplicatePieces(
+      furniture,
+      selectedIds,
+      room
+    );
     commitRoom(next);
     setSelectedIds(newIds);
   };
 
   const rotateSelected = (delta: number) =>
-    selectedIds.size > 0 && commitRoom(rotatePieces(furniture, selectedIds, delta));
+    selectedIds.size > 0 &&
+    commitRoom(rotatePieces(furniture, selectedIds, delta));
 
   const nudgeSelected = (dx: number, dy: number) =>
     selectedIds.size > 0 &&
     commitRoom(nudgePieces(furniture, selectedIds, dx, dy, room), room);
 
-  const align = (m: AlignMode) => commitRoom(alignPieces(furniture, selectedIds, m));
+  const align = (m: AlignMode) =>
+    commitRoom(alignPieces(furniture, selectedIds, m));
   const distribute = (axis: 'x' | 'y') =>
     commitRoom(distributePieces(furniture, selectedIds, axis));
 
   const updatePiece = (id: string, change: Partial<FurnitureItem>) =>
     commitRoom(
-      furniture.map((f) => (f.id === id ? clampToRoom({ ...f, ...change }, room) : f))
+      furniture.map((f) =>
+        f.id === id ? clampToRoom({ ...f, ...change }, room) : f
+      )
     );
 
   const setRoomSize = (next: RoomSize) =>
@@ -253,7 +261,9 @@ export function useSeatingEditor(widget: WidgetData) {
       next
     );
 
-  const applyLayout = async (req: Omit<RoomLayoutRequest, 'seats'> & { seats?: number }) => {
+  const applyLayout = async (
+    req: Omit<RoomLayoutRequest, 'seats'> & { seats?: number }
+  ) => {
     const hasSeats = Object.keys(seats).length > 0;
     if (furniture.length > 0) {
       const ok = await showConfirm(
@@ -264,7 +274,10 @@ export function useSeatingEditor(widget: WidgetData) {
       );
       if (!ok) return;
     }
-    const built = buildRoomLayout({ ...req, seats: req.seats ?? (students.length || 24) });
+    const built = buildRoomLayout({
+      ...req,
+      seats: req.seats ?? (students.length || 24),
+    });
     commitRoom(built.furniture, built.room, {
       ...detachPlan(latest.current),
       assignments: {},
@@ -303,18 +316,30 @@ export function useSeatingEditor(widget: WidgetData) {
 
   const rules = useMemo(
     () =>
-      rulesForRoster(config.seatingRules, new Set(allStudents.map((s) => s.id))),
+      rulesForRoster(
+        config.seatingRules,
+        new Set(allStudents.map((s) => s.id))
+      ),
     [config.seatingRules, allStudents]
   );
 
   const report = (result: SeatResult) => {
     const count = Object.keys(result.placed).length;
-    const names = new Map(allStudents.map((s) => [s.id, `${s.first} ${s.last}`.trim()]));
-    const broken = describeBreaks(result.broken, (id) => names.get(id) ?? 'a student');
+    const names = new Map(
+      allStudents.map((s) => [s.id, `${s.first} ${s.last}`.trim()])
+    );
+    const broken = describeBreaks(
+      result.broken,
+      (id) => names.get(id) ?? 'a student'
+    );
     const left =
-      result.unplaced.length > 0 ? ` ${result.unplaced.length} need a seat.` : '';
+      result.unplaced.length > 0
+        ? ` ${result.unplaced.length} need a seat.`
+        : '';
     addToast(
-      broken ? `Seated ${count} students. ${broken}${left}` : `Seated ${count} students.${left}`,
+      broken
+        ? `Seated ${count} students. ${broken}${left}`
+        : `Seated ${count} students.${left}`,
       broken || left ? 'info' : 'success'
     );
   };
@@ -330,7 +355,12 @@ export function useSeatingEditor(widget: WidgetData) {
       addToast('Every student has a seat.', 'info');
       return;
     }
-    const result = seatWithRules(seatPieces, unseated.map((s) => s.id), seats, rules);
+    const result = seatWithRules(
+      seatPieces,
+      unseated.map((s) => s.id),
+      seats,
+      rules
+    );
     writeSeats({ ...seats, ...result.placed });
     report(result);
   };
@@ -351,7 +381,12 @@ export function useSeatingEditor(widget: WidgetData) {
     const fixed = Object.fromEntries(
       Object.entries(seats).filter(([id]) => !shown.has(id))
     );
-    const result = seatWithRules(seatPieces, students.map((s) => s.id), fixed, rules);
+    const result = seatWithRules(
+      seatPieces,
+      students.map((s) => s.id),
+      fixed,
+      rules
+    );
     writeSeats({ ...fixed, ...result.placed });
     report(result);
   };
@@ -363,7 +398,10 @@ export function useSeatingEditor(widget: WidgetData) {
       variant: 'danger',
     });
     if (!ok) return;
-    patch({ ...detachPlan(latest.current), ...seatsPatch(latest.current, rosterId, {}) });
+    patch({
+      ...detachPlan(latest.current),
+      ...seatsPatch(latest.current, rosterId, {}),
+    });
   };
 
   // --- photos ---
@@ -386,9 +424,11 @@ export function useSeatingEditor(widget: WidgetData) {
   const removePhoto = async (studentId: string) => {
     const s = allStudents.find((x) => x.id === studentId);
     if (!s) return;
-    await photos.remove(s.photoKey).catch(() =>
-      addToast('The photo could not be removed. Try again.', 'error')
-    );
+    await photos
+      .remove(s.photoKey)
+      .catch(() =>
+        addToast('The photo could not be removed. Try again.', 'error')
+      );
   };
 
   // --- present ---

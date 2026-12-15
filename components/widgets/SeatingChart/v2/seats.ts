@@ -1,8 +1,4 @@
-import type {
-  FurnitureItem,
-  SeatingChartConfig,
-  SeatingPlan,
-} from '@/types';
+import type { FurnitureItem, SeatingChartConfig, SeatingPlan } from '@/types';
 import { isSeatPiece } from './roomModel';
 
 export type Seats = Record<string, string>;
@@ -25,10 +21,14 @@ export const seatsPatch = (
   rosterId: string | null | undefined,
   seats: Seats
 ): Partial<SeatingChartConfig> => {
-  if (config.rosterMode === 'custom' || !rosterId) return { assignments: seats };
+  if (config.rosterMode === 'custom' || !rosterId)
+    return { assignments: seats };
   return {
     assignments: seats,
-    assignmentsByClass: { ...(config.assignmentsByClass ?? {}), [rosterId]: seats },
+    assignmentsByClass: {
+      ...(config.assignmentsByClass ?? {}),
+      [rosterId]: seats,
+    },
   };
 };
 
@@ -65,7 +65,9 @@ export const placeStudent = (
 /** Seats that still point at furniture on the board. */
 export const liveSeats = (seats: Seats, furniture: FurnitureItem[]): Seats => {
   const ids = new Set(furniture.map((f) => f.id));
-  return Object.fromEntries(Object.entries(seats).filter(([, s]) => ids.has(s)));
+  return Object.fromEntries(
+    Object.entries(seats).filter(([, s]) => ids.has(s))
+  );
 };
 
 /** Plans saved for this class (plans from before per-class seats show for every class). */

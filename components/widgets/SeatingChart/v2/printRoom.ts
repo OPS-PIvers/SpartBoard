@@ -1,7 +1,7 @@
 import type { FurnitureItem } from '@/types';
 import { escapeHtml, type PrintableDocument } from '@/utils/printHtmlDocument';
 import type { RoomSize } from './roomModel';
-import { fitLine, PIECE_LABEL, type SeatOccupant } from './SeatPiece';
+import { fitLine, PIECE_LABEL, type SeatOccupant } from './seatText';
 
 const PX_PER_MM = 96 / 25.4;
 const MARGIN_MM = { vertical: 9, horizontal: 10 };
@@ -29,10 +29,13 @@ export interface RoomPrintJob {
 
 const surface: Record<FurnitureItem['type'], string> = {
   desk: 'background:#fff;border:1.5px solid #475569;border-radius:8px;',
-  'table-rect': 'background:#fff;border:1.5px solid #475569;border-radius:12px;',
-  'table-round': 'background:#fff;border:1.5px solid #475569;border-radius:50%;',
+  'table-rect':
+    'background:#fff;border:1.5px solid #475569;border-radius:12px;',
+  'table-round':
+    'background:#fff;border:1.5px solid #475569;border-radius:50%;',
   rug: 'background:#f8fafc;border:2px dashed #94a3b8;border-radius:16px;',
-  'teacher-desk': 'background:#e2e8f0;border:1.5px solid #475569;border-radius:8px;',
+  'teacher-desk':
+    'background:#e2e8f0;border:1.5px solid #475569;border-radius:8px;',
 };
 
 const occupantHtml = (
@@ -43,7 +46,9 @@ const occupantHtml = (
   compact: boolean
 ): string => {
   const lines = compact ? 1 : 2;
-  const avatar = showPhotos ? Math.max(12, Math.min(w * 0.62, h - lines * 15 - 4)) : 0;
+  const avatar = showPhotos
+    ? Math.max(12, Math.min(w * 0.62, h - lines * 15 - 4))
+    : 0;
   const initials = `${o.first.charAt(0)}${o.last.charAt(0)}`.toUpperCase();
   const photo = !showPhotos
     ? ''
@@ -75,7 +80,13 @@ const pieceHtml = (
     const rows = Math.ceil(occupants.length / cols);
     inner = `<div style="display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4px;width:100%;height:100%">${occupants
       .map((o) =>
-        occupantHtml(o, (iw - 8) / cols - 4, (ih - 8) / rows - 4, showPhotos, true)
+        occupantHtml(
+          o,
+          (iw - 8) / cols - 4,
+          (ih - 8) / rows - 4,
+          showPhotos,
+          true
+        )
       )
       .join('')}</div>`;
   } else if (label) {
@@ -104,7 +115,9 @@ export const buildRoomPrint = (job: RoomPrintJob): PrintableDocument => {
         .map(escapeHtml)
         .join(' &middot; ');
       const pieces = job.furniture
-        .map((f) => pieceHtml(f, page.occupantsBySeat.get(f.id) ?? [], job.showPhotos))
+        .map((f) =>
+          pieceHtml(f, page.occupantsBySeat.get(f.id) ?? [], job.showPhotos)
+        )
         .join('');
       return `<section class="sheet">
         <header>

@@ -9,7 +9,8 @@ import {
   type Handle,
   type RoomSize,
 } from './roomModel';
-import { SeatPiece, type SeatOccupant } from './SeatPiece';
+import { SeatPiece } from './SeatPiece';
+import type { SeatOccupant } from './seatText';
 
 export type CanvasMode = 'view' | 'seats' | 'room';
 
@@ -259,7 +260,11 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     frameRef.current?.setPointerCapture(e.pointerId);
   };
 
-  const startHandle = (e: React.PointerEvent, id: string, handle: Handle | 'rotate') => {
+  const startHandle = (
+    e: React.PointerEvent,
+    id: string,
+    handle: Handle | 'rotate'
+  ) => {
     e.stopPropagation();
     e.preventDefault();
     const origin = furniture.find((f) => f.id === id);
@@ -305,7 +310,9 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
 
   const onDragOver = (e: React.DragEvent) => {
     if (mode !== 'seats') return;
-    const student = e.dataTransfer.types.includes('application/x-seating-student');
+    const student = e.dataTransfer.types.includes(
+      'application/x-seating-student'
+    );
     if (!student && !isImageDrag(e)) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = student ? 'move' : 'copy';
@@ -403,25 +410,28 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                   ? 'target'
                   : null;
           return (
-              <SeatPiece
-                key={item.id}
-                onPiecePointerDown={(e) => startPieceDrag(e, item.id)}
-                className={mode === 'room' ? 'cursor-move' : ''}
-                item={item}
-                occupants={occupantsBySeat.get(item.id) ?? []}
-                showPhotos={showPhotos}
-                tone={tone}
-                activeStudentId={mode === 'seats' ? activeStudentId : null}
-                {...(mode === 'seats'
-                  ? {
-                      onOccupantPointerDown,
-                      onOccupantDragStart: (e: React.DragEvent, id: string) => {
-                        e.dataTransfer.setData('application/x-seating-student', id);
-                        e.dataTransfer.effectAllowed = 'move';
-                      },
-                    }
-                  : {})}
-              />
+            <SeatPiece
+              key={item.id}
+              onPiecePointerDown={(e) => startPieceDrag(e, item.id)}
+              className={mode === 'room' ? 'cursor-move' : ''}
+              item={item}
+              occupants={occupantsBySeat.get(item.id) ?? []}
+              showPhotos={showPhotos}
+              tone={tone}
+              activeStudentId={mode === 'seats' ? activeStudentId : null}
+              {...(mode === 'seats'
+                ? {
+                    onOccupantPointerDown,
+                    onOccupantDragStart: (e: React.DragEvent, id: string) => {
+                      e.dataTransfer.setData(
+                        'application/x-seating-student',
+                        id
+                      );
+                      e.dataTransfer.effectAllowed = 'move';
+                    },
+                  }
+                : {})}
+            />
           );
         })}
 
@@ -460,7 +470,9 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
               top: single.y,
               width: single.width,
               height: single.height,
-              transform: single.rotation ? `rotate(${single.rotation}deg)` : undefined,
+              transform: single.rotation
+                ? `rotate(${single.rotation}deg)`
+                : undefined,
             }}
           >
             <div
@@ -502,7 +514,10 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
       </div>
       {overlay?.({
         scale: fit.scale,
-        toScreen: (x, y) => ({ x: fit.x + x * fit.scale, y: fit.y + y * fit.scale }),
+        toScreen: (x, y) => ({
+          x: fit.x + x * fit.scale,
+          y: fit.y + y * fit.scale,
+        }),
       })}
     </div>
   );

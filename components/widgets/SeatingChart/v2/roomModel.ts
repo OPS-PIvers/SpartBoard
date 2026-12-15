@@ -1,38 +1,34 @@
 import type { FurnitureItem, SeatingChartConfig } from '@/types';
+import {
+  FURNITURE_SIZES,
+  MAX_ROOM,
+  ROOM_GRID,
+  snapTo,
+  type FurnitureType,
+  type RoomSize,
+} from './roomLayouts';
 
-export interface RoomSize {
-  w: number;
-  h: number;
-}
+export {
+  FURNITURE_SIZES,
+  MAX_ROOM,
+  ROOM_GRID,
+  snapTo,
+  type FurnitureType,
+  type RoomSize,
+};
 
 export const DEFAULT_ROOM: RoomSize = { w: 1000, h: 700 };
 export const MIN_ROOM: RoomSize = { w: 400, h: 300 };
-export const MAX_ROOM: RoomSize = { w: 2400, h: 1800 };
-/** Snap step for moves and resizes, in room units. */
-export const ROOM_GRID = 10;
 /** Smallest a piece can be resized to. */
 export const MIN_PIECE = 30;
 /** Distance within which an edge or centre snaps to another piece's. */
 export const GUIDE_SNAP = 6;
-
-export type FurnitureType = FurnitureItem['type'];
-
-export const FURNITURE_SIZES: Record<FurnitureType, RoomSize> = {
-  desk: { w: 100, h: 80 },
-  'table-rect': { w: 180, h: 90 },
-  'table-round': { w: 130, h: 130 },
-  rug: { w: 220, h: 150 },
-  'teacher-desk': { w: 150, h: 70 },
-};
 
 const num = (n: unknown, fallback = 0): number =>
   typeof n === 'number' && Number.isFinite(n) ? n : fallback;
 
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
-
-export const snapTo = (n: number, step = ROOM_GRID): number =>
-  Math.round(n / step) * step;
 
 /** Axis-aligned box the piece covers once rotated about its centre. */
 export const pieceBounds = (f: FurnitureItem) => {
@@ -95,7 +91,10 @@ export const fitRoom = (
 };
 
 /** Keeps a piece's top-left inside the room. */
-export const clampToRoom = (f: FurnitureItem, room: RoomSize): FurnitureItem => ({
+export const clampToRoom = (
+  f: FurnitureItem,
+  room: RoomSize
+): FurnitureItem => ({
   ...f,
   x: clamp(f.x, 0, Math.max(0, room.w - f.width)),
   y: clamp(f.y, 0, Math.max(0, room.h - f.height)),
@@ -137,7 +136,10 @@ export const duplicatePieces = (
   const copies = furniture
     .filter((f) => ids.has(f.id))
     .map((f) =>
-      clampToRoom({ ...f, id: crypto.randomUUID(), x: f.x + 20, y: f.y + 20 }, room)
+      clampToRoom(
+        { ...f, id: crypto.randomUUID(), x: f.x + 20, y: f.y + 20 },
+        room
+      )
     );
   return {
     furniture: [...furniture, ...copies],
@@ -146,7 +148,10 @@ export const duplicatePieces = (
 };
 
 export const removePieces = (
-  config: Pick<SeatingChartConfig, 'furniture' | 'assignments' | 'assignmentsByClass'>,
+  config: Pick<
+    SeatingChartConfig,
+    'furniture' | 'assignments' | 'assignmentsByClass'
+  >,
   ids: ReadonlySet<string>
 ) => {
   const keep = (a: Record<string, string> = {}) =>
@@ -157,7 +162,10 @@ export const removePieces = (
     ...(config.assignmentsByClass
       ? {
           assignmentsByClass: Object.fromEntries(
-            Object.entries(config.assignmentsByClass).map(([k, v]) => [k, keep(v)])
+            Object.entries(config.assignmentsByClass).map(([k, v]) => [
+              k,
+              keep(v),
+            ])
           ),
         }
       : {}),
@@ -170,7 +178,9 @@ export const rotatePieces = (
   delta: number
 ): FurnitureItem[] =>
   furniture.map((f) =>
-    ids.has(f.id) ? { ...f, rotation: (((f.rotation + delta) % 360) + 360) % 360 } : f
+    ids.has(f.id)
+      ? { ...f, rotation: (((f.rotation + delta) % 360) + 360) % 360 }
+      : f
   );
 
 export const nudgePieces = (
@@ -218,7 +228,10 @@ export const snapMove = (
     for (const v of vals)
       for (const t of targets) {
         const d = t - v;
-        if (Math.abs(d) <= GUIDE_SNAP && (!hit || Math.abs(d) < Math.abs(hit.shift)))
+        if (
+          Math.abs(d) <= GUIDE_SNAP &&
+          (!hit || Math.abs(d) < Math.abs(hit.shift))
+        )
           hit = { shift: d, at: t };
       }
     return hit;
@@ -298,7 +311,8 @@ export const rotationToward = (
   return ((snapped % 360) + 360) % 360;
 };
 
-export type AlignMode = 'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
+export type AlignMode =
+  'left' | 'hcenter' | 'right' | 'top' | 'vcenter' | 'bottom';
 
 export const alignPieces = (
   furniture: FurnitureItem[],
@@ -359,12 +373,23 @@ export const distributePieces = (
 };
 
 /** Grows the room to fit every piece, never shrinking below the default. */
-export const roomAround = (furniture: FurnitureItem[], room: RoomSize): RoomSize => {
+export const roomAround = (
+  furniture: FurnitureItem[],
+  room: RoomSize
+): RoomSize => {
   const ext = furnitureExtents(furniture);
   if (!ext) return room;
   return {
-    w: clamp(Math.max(room.w, snapTo(ext.maxX + 40, 50)), MIN_ROOM.w, MAX_ROOM.w),
-    h: clamp(Math.max(room.h, snapTo(ext.maxY + 40, 50)), MIN_ROOM.h, MAX_ROOM.h),
+    w: clamp(
+      Math.max(room.w, snapTo(ext.maxX + 40, 50)),
+      MIN_ROOM.w,
+      MAX_ROOM.w
+    ),
+    h: clamp(
+      Math.max(room.h, snapTo(ext.maxY + 40, 50)),
+      MIN_ROOM.h,
+      MAX_ROOM.h
+    ),
   };
 };
 
