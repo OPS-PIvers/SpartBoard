@@ -137,6 +137,12 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'widget-connections',
   'widget-settings-defaults',
   'youtube-paste-picker',
+  'assign-manual-close',
+  'absent-blocks-assignment',
+  'delete-attempt',
+  'student-pause',
+  'merge-assignments',
+  'assigned-student-search',
 ];
 
 /** A fact, or `feature:<id>` for a feature the teacher can use. */

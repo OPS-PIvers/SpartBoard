@@ -1,5 +1,4 @@
-import React, { useContext, useId, useState } from 'react';
-import { AuthContext } from '@/context/AuthContextValue';
+import React, { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CalendarClock, ChevronDown, Clock, X } from 'lucide-react';
 import type { ClassRoster } from '@/types';
@@ -249,8 +248,6 @@ export const SpecRows: React.FC<{
   opensNow?: boolean;
   /** Offers Now / Manually ended in place of the dates; absent keeps the dates fixed. */
   onOpenEnded?: (next: { opensNow: boolean; noEnd: boolean }) => void;
-  /** Only Opens offers Now; Closes keeps its date. */
-  opensOnly?: boolean;
   /** Only Closes offers its open-ended choice; Opens keeps its date. */
   closesOnly?: boolean;
   /** Closes' open-ended choice; defaults to "Manually ended". */
@@ -267,13 +264,11 @@ export const SpecRows: React.FC<{
   hideOpens,
   opensNow,
   onOpenEnded,
-  opensOnly,
   closesOnly,
   endedLabel,
 }) => {
   const { t } = useTranslation();
   const openEnded = !!onOpenEnded;
-  const closesOpenEnded = openEnded && !opensOnly;
   const opensOpenEnded = openEnded && !closesOnly;
   const setOpenEnded = (next: { opensNow?: boolean; noEnd?: boolean }) =>
     onOpenEnded?.({
@@ -322,7 +317,7 @@ export const SpecRows: React.FC<{
           }
         />
       )}
-      {closesOpenEnded && noEnd && (
+      {openEnded && noEnd && (
         <OpenEndedField
           label={untilLabel}
           side="closes"
@@ -342,7 +337,7 @@ export const SpecRows: React.FC<{
           onChange={(closes) => onChange({ ...spec, closes })}
           cqScaled={cqScaled}
           clear={
-            closesOpenEnded
+            openEnded
               ? {
                   label: endsLabel,
                   onClear: () => setOpenEnded({ noEnd: true }),
@@ -463,13 +458,8 @@ export const AssignAvailabilitySection: React.FC<{
   const noEnd = resource && !!value.noEnd;
   const scoped = eachClassAllowed && rosters.length > 1;
   const eachClass = !!value.byRoster && scoped;
-  const auth = useContext(AuthContext);
   // Submit work can stay open until the teacher ends it.
-  const endedOffered =
-    !resource &&
-    !eachClass &&
-    (auth?.canAccessFeature?.('assign-manual-close') === true ||
-      !!value.closesManually);
+  const endedOffered = !resource && !eachClass;
   const closesEnded = endedOffered && !!value.closesManually;
   const usesBell = (spec: AvailabilitySpec) =>
     spec.opens.time === 'bell' || spec.closes.time === 'bell';

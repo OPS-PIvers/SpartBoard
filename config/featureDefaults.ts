@@ -3,7 +3,6 @@ import type React from 'react';
 import {
   CopyPlus,
   CircleDot,
-  UserSearch,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -76,10 +75,6 @@ import {
   UserCheck,
   History,
   ListTodo,
-  UserX,
-  Trash2,
-  Merge,
-  PauseCircle,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -2072,41 +2067,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'assign-manual-close': {
-    label: 'Close assignments when ended',
-    icon: CalendarClock,
-    description:
-      'Scheduled assigning can close when the teacher ends the assignment. There is no set close time.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'absent-blocks-assignment': {
-    label: "Absent students can't open assignments",
-    icon: UserX,
-    description:
-      "A student marked Absent in a monitor can't open that assignment. Clearing Absent or Let in opens it again.",
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'delete-attempt': {
-    label: 'Delete attempt',
-    icon: Trash2,
-    description:
-      "Teachers delete one of a student's attempts from the monitor. Deleting the latest attempt brings back the one before it.",
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'assign-live-choice': {
     label: 'Assign: edit a live assignment',
     icon: CopyPlus,
@@ -2121,30 +2081,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
       'activity-wall',
       'writing',
     ],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'merge-assignments': {
-    label: 'Merge assignments',
-    icon: Merge,
-    description:
-      'Teachers select finished assignments of the same quiz on the Assigned tab and merge them into one.',
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'student-pause': {
-    label: 'Pause one student',
-    icon: PauseCircle,
-    description:
-      "Teachers pause and resume one student from the Quiz monitor. The student's answers stay saved.",
-    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
@@ -2238,17 +2174,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Library,
     description:
       'A Library page in the sidebar menu. Teachers manage their rubrics there.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'assigned-student-search': {
-    label: 'Search assignments by student',
-    icon: UserSearch,
-    description:
-      "Search on the Assigned tab also finds students. Type a student's name to see every assignment that student has.",
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

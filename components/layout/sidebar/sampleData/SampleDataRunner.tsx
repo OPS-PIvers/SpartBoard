@@ -522,7 +522,6 @@ export const SampleDataRunner: React.FC<{
   };
 
   const pauseStudents = async (sessionId: string, keys: string[]) => {
-    if (!canAccessFeature('student-pause')) return;
     for (const key of keys) await setQuizStudentPaused(sessionId, key, true);
   };
 

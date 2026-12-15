@@ -440,22 +440,17 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
   const isOwner = authContext?.user?.uid === session.teacherUid;
-  const deleteAttemptOn =
-    isOwner && authContext?.canAccessFeature?.('delete-attempt') === true;
   const deleteAttempt = useMemo(
     () =>
       onDeleteAttempt ??
-      (deleteAttemptOn
+      (isOwner
         ? (key: string, attempt: number) =>
             deleteQuizAttempt(session.id, key, attempt)
         : undefined),
-    [onDeleteAttempt, deleteAttemptOn, session.id]
+    [onDeleteAttempt, isOwner, session.id]
   );
   // Absent rows block the join on the server; the owner's monitor keeps the session's list in step.
-  const absentBlockOn =
-    isOwner &&
-    session.status !== 'ended' &&
-    authContext?.canAccessFeature?.('absent-blocks-assignment') === true;
+  const absentBlockOn = isOwner && session.status !== 'ended';
   const absentRows = data.allNotJoined;
   const sessionAbsentUntil = session.absentUntil;
   useEffect(() => {
@@ -1240,8 +1235,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
   const studentPauseOn =
     session.status !== 'ended' &&
     !outward.locked &&
-    (!!onPauseStudent ||
-      (isOwner && authContext?.canAccessFeature?.('student-pause') === true));
+    (!!onPauseStudent || isOwner);
   const canLetInOnResume = perPeriod || canSetTime;
   const handlePauseStudent = async (key: string, paused: boolean) => {
     try {

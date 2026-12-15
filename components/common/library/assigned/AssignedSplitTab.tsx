@@ -64,17 +64,13 @@ export function AssignedSplitTab<R extends SplitRow>({
   tourWidgetType,
   host,
 }: AssignedSplitTabProps<R>): React.ReactElement {
-  const { featurePermissions, canAccessFeature } = useAuth();
-  const studentSearch = canAccessFeature('assigned-student-search');
+  const { featurePermissions } = useAuth();
   const alsoMatches = useMemo(
-    () =>
-      studentSearch
-        ? (query: string) => {
-            const m = studentMatcher(rosters, query);
-            return m ? (it: { row: R }) => m(it.row.assignment) : null;
-          }
-        : undefined,
-    [studentSearch, rosters]
+    () => (query: string) => {
+      const m = studentMatcher(rosters, query);
+      return m ? (it: { row: R }) => m(it.row.assignment) : null;
+    },
+    [rosters]
   );
   const items = useMemo(
     () =>
@@ -138,9 +134,7 @@ export function AssignedSplitTab<R extends SplitRow>({
       nowMs={now}
       loading={loading}
       kindLabel={kindLabel}
-      searchPlaceholder={
-        studentSearch ? `${searchPlaceholder} or students` : searchPlaceholder
-      }
+      searchPlaceholder={`${searchPlaceholder} or students`}
       alsoMatches={alsoMatches}
       emptyTitle={emptyTitle}
       emptySub={emptySub}

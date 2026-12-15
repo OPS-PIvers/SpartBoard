@@ -5,7 +5,6 @@ import * as logger from 'firebase-functions/logger';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { isGlobalFeatureGranted } from './featureGrant';
 import { loadSessionContext } from './gradebook/gradeIndex';
 import { isReviewQuiz, keyQuestions } from './gradebook/gradeRowMath';
 import type { GroupQuestion } from './plcAssessmentMath';
@@ -20,7 +19,6 @@ type Firestore = admin.firestore.Firestore;
 type DocRef = admin.firestore.DocumentReference;
 type Doc = Record<string, unknown>;
 
-export const MERGE_FEATURE = 'merge-assignments';
 export const MAX_MERGE_ASSIGNMENTS = 10;
 export const MAX_MERGE_RESPONSES = 600;
 const MEDIA_ROOT = 'quiz_response_media';
@@ -113,8 +111,6 @@ export interface MergeDeps {
   deletePrefix: (prefix: string) => Promise<void>;
   /** Pointer doc ids for every student the assignment targets or skips. */
   pointerUids: (assignment: Doc) => string[];
-  /** Whether the caller may use the preview flag. */
-  allowed: (caller: MergeCaller) => Promise<boolean>;
   now: () => number;
 }
 
@@ -464,16 +460,13 @@ function parseIds(raw: Doc): string[] {
 }
 
 /** Checks the caller and the ids. */
-async function authorize(
-  deps: MergeDeps,
+function authorize(
   caller: MergeCaller | null,
   raw: Doc
-): Promise<{ uid: string; ids: string[] }> {
+): { uid: string; ids: string[] } {
   if (!caller) throw new HttpsError('unauthenticated', 'Sign in required.');
   if (caller.anonymous || caller.studentRole)
     throw new HttpsError('permission-denied', 'Teachers only.');
-  if (!(await deps.allowed(caller)))
-    throw new HttpsError('permission-denied', 'Merging is not turned on.');
   return { uid: caller.uid, ids: parseIds(raw) };
 }
 
@@ -492,7 +485,7 @@ export async function previewMerge(
   caller: MergeCaller | null,
   raw: Doc
 ): Promise<MergePreview> {
-  const { uid, ids } = await authorize(deps, caller, raw);
+  const { uid, ids } = authorize(caller, raw);
   const all = await loadIds(deps, uid, ids);
   if (!Array.isArray(all)) return all;
   const blocked = blockFor(all, deps.now());
@@ -966,7 +959,7 @@ export async function applyMerge(
   caller: MergeCaller | null,
   raw: Doc
 ): Promise<MergeApplied> {
-  const { uid, ids } = await authorize(deps, caller, raw);
+  const { uid, ids } = authorize(caller, raw);
   const release = await takeLock(deps, uid, ids);
   try {
     return await runMerge(deps, uid, ids, raw);
@@ -1128,7 +1121,6 @@ function liveDeps(): MergeDeps {
         ? pointerRefsFromAssignment(assignment).map((r) => uidForRef(r, secret))
         : [];
     },
-    allowed: (c) => isGlobalFeatureGranted(db, MERGE_FEATURE, c.email, c.uid),
     now: () => Date.now(),
   };
 }

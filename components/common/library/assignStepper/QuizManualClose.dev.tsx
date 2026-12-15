@@ -44,8 +44,7 @@ const Preview: React.FC = () => {
         dueTime: '23:59',
       },
       new Date(),
-      false,
-      true
+      false
     )
   );
   const [behavior, setBehavior] = useState<QuizBehaviorSettings>(() =>
