@@ -5397,3 +5397,13 @@ rather than "no data") is also still open.
 - Fixes pushed: none
 - Reviews posted: 1
   - Needs changes (release sequencing): #7203. Unchanged since 695e28fb. CI is green, and the PR still merges cleanly. `lunch-count-server-send` is still `admin` on both `dev-paul` and `main`.
+
+## 2026-12-15
+
+- PRs reviewed: #7787 Redesign the Assigned tab split layout, #7778 guided-learning widget grader gate flake (G1/G2), #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 0 needing action. There are no open inline threads. The one note on #7787 (scoring cost) was already answered by the author, and #7203 has had nothing new since Dec 14. 0 fixed, 0 explained.
+- Fixes pushed: none
+- Reviews posted: 3
+  - Ready with minor notes: #7787. Nit: the "Close" buttons don't name their class for screen readers. Test gap: the `toGrade`/`avgPct` tally in `buildAssignedInput`.
+  - Ready: #7778. A harness-only settle fix; I traced the mutation and confirm loop.
+  - Needs changes (release sequencing): #7203. Unchanged since 695e28fb.
