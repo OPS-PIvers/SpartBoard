@@ -438,7 +438,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     );
   };
 
-  // C25: students of this teacher's who wait for an adult's Start; null sets (flag off, sub portal) hold nobody.
+  // C25: students of this teacher's who wait for an adult's Start; null sets (sub portal) hold nobody.
   const isOwner = authContext?.user?.uid === session.teacherUid;
   const deleteAttempt = useMemo(
     () =>

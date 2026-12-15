@@ -16,8 +16,6 @@ import type {
   ResponseArtifact,
 } from '@/types';
 
-export const TEACHER_AUDIO_UPLOAD_FEATURE = 'quiz-teacher-audio-upload';
-
 /** Matches the student playback cap (`MAX_PLAYBACK_BYTES` in the playback callable). */
 export const MAX_TEACHER_AUDIO_BYTES = 4 * 1024 * 1024;
 

@@ -48,7 +48,6 @@ type LaunchKind = (typeof LAUNCHABLE_KINDS)[number];
 
 const MAX_ROSTERS = 20;
 const STIMULUS_QUOTES_FEATURE = 'quiz-stimulus-quotes';
-const CROSS_OUT_FEATURE = 'quiz-cross-out';
 const PASSAGE_TOOLS_FEATURE = 'quiz-passage-tools';
 const INPUT_SIGNALS_FEATURE = 'input-signals';
 const EXTRA_PICKS_FEATURE = 'choose-all-extra-picks';
@@ -1579,7 +1578,6 @@ export async function handleLaunchSubAssignment(
     hostUid,
     STIMULUS_QUOTES_FEATURE
   );
-  const crossOutOn = await deps.hostHasFeature(db, hostUid, CROSS_OUT_FEATURE);
   const passageToolsOn = await deps.hostHasFeature(
     db,
     hostUid,
@@ -1611,7 +1609,7 @@ export async function handleLaunchSubAssignment(
     mediaResponseEnabled: false,
     showLearningTargets: false,
     ...(stimulusQuotesOn ? { allowStimulusQuotes: true } : {}),
-    ...(crossOutOn ? { allowCrossOut: true } : {}),
+    allowCrossOut: true,
     ...(passageToolsOn
       ? { allowStimulusHighlights: true, allowLineReader: true }
       : {}),

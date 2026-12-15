@@ -59,8 +59,6 @@ import { Select } from '@/components/common/Select';
 interface LibraryStudentViewProps {
   quiz: QuizData;
   behavior: QuizBehaviorSettings;
-  /** Teacher has quiz-cross-out, so choices get the cross-out button as Assign stamps it. */
-  crossOutOn?: boolean;
   /** Teacher has the quiz time limit, so a quiz-wide limit runs as Assign stamps it. */
   timeLimitOn?: boolean;
   /** Teacher has read aloud, so "Read aloud for entire class" plays as Assign stamps it. */
@@ -77,7 +75,6 @@ interface AssignedStudentViewProps {
   assigned: AssignedStudentView;
   quiz?: undefined;
   behavior?: undefined;
-  crossOutOn?: undefined;
   timeLimitOn?: undefined;
   readAloudOn?: undefined;
   stimulusQuotesOn?: undefined;
@@ -133,7 +130,6 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
   behavior,
   assigned,
   tabAwayTimerOn: teacherAwayTimerOn,
-  crossOutOn = false,
   timeLimitOn = false,
   readAloudOn = false,
   stimulusQuotesOn = false,
@@ -166,7 +162,6 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
         ? assigned.session
         : buildStudentViewSession(quiz, behavior, tabAwayTimerOn, {
             stimulusTabs: true,
-            crossOut: crossOutOn,
             timeLimit: timeLimitOn,
             readAloud: readAloudOn,
             stimulusQuotes: stimulusQuotesOn,
@@ -177,7 +172,6 @@ export const QuizStudentView: React.FC<QuizStudentViewProps> = ({
       quiz,
       behavior,
       tabAwayTimerOn,
-      crossOutOn,
       timeLimitOn,
       readAloudOn,
       stimulusQuotesOn,

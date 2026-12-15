@@ -43,8 +43,16 @@ describe('QuizPreview passage tools', () => {
     expect(screen.getByRole('button', { name: /guide bar/i })).toBeVisible();
   });
 
-  it('gives written-response questions the student answer box', async () => {
+  it('keeps the graded-manually note without the flag', () => {
     render(<QuizPreview quiz={QUIZ} />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(
+      screen.getByText('Open-ended answer, graded manually.')
+    ).toBeVisible();
+  });
+
+  it('gives written-response questions the student answer box', async () => {
+    render(<QuizPreview quiz={QUIZ} stimulusQuotesOn />);
     expect(await screen.findByRole('textbox')).toHaveAttribute(
       'contenteditable',
       'true'

@@ -1,0 +1,1 @@
+| PT-456 | Export a quiz as PDF or CSV (`quiz-export`) | On your real account, open a quiz's menu in the Quiz library and select Export. Check the PDF and the CSV both open and list every question, choice and answer. | "Export quiz is Public: retire the `quiz-export` gate, lazy-load the export dialog and write the release note." |

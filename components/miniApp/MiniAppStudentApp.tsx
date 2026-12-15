@@ -194,7 +194,9 @@ const isPublished = (session: MiniAppSession): boolean =>
 
 // A teacher can show one student their results while the class sees none.
 const mayHaveOwnResults = (session: MiniAppSession): boolean =>
-  session.resultsVersion === 2 && session.mode !== 'view-only';
+  session.resultsVersion === 2 &&
+  session.mode !== 'view-only' &&
+  session.studentResultsShown === true;
 
 /** An ended assignment whose results are published: the student's own copy, or the ended screen when they have none. */
 const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
@@ -205,8 +207,9 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     | { key: string; kind: 'none' }
     | { key: string; kind: 'ready'; result: PublishedMiniAppResult }
   >({ key: '', kind: 'loading' });
-  const loadKey = `${session.id}:${session.scoreVisibility}:${session.scorePublishedAt}`;
+  const loadKey = `${session.id}:${session.scoreVisibility}:${session.scorePublishedAt}:${session.studentResultsShown === true}`;
   const classPublished = isPublished(session);
+  const ownPossible = mayHaveOwnResults(session);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,7 +221,9 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
         token.claims?.studentRole === true
           ? await getCachedPseudonym(session.id, currentUser.uid)
           : currentUser.uid;
-      const own = await readPublishedMiniAppOverride(session.id, docId);
+      const own = ownPossible
+        ? await readPublishedMiniAppOverride(session.id, docId)
+        : null;
       if (own) return own;
       return classPublished
         ? readPublishedMiniAppResult(session.id, docId)
@@ -243,7 +248,7 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     return () => {
       cancelled = true;
     };
-  }, [session.id, loadKey, classPublished]);
+  }, [session.id, loadKey, classPublished, ownPossible]);
 
   if (state.key !== loadKey || state.kind === 'loading')
     return <FullPageLoader message="Loading…" />;
