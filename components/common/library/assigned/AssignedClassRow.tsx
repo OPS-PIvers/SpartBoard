@@ -202,7 +202,6 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
   );
 };
 
-/** One class of one assignment: name and pill, a fixed progress column, one button and a menu. */
 /** One class of one assignment: name and pill, a fixed progress column and its action slots. */
 export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   title,

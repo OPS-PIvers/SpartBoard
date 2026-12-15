@@ -129,7 +129,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
       case 'results':
         return act(onResults);
       case 'grade': {
-        const n = gradeCount ?? 0;
+        const n = c.toGrade ?? gradeCount ?? 0;
         return onResults
           ? {
               kind: 'grade',
