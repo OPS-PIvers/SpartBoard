@@ -90,6 +90,7 @@ import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
 import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
 import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
+import { injectStorageShim } from '@/utils/miniAppHelper';
 import { Spinner } from '@/components/common/Spinner';
 
 // --- MAIN WIDGET COMPONENT ---
@@ -117,6 +118,8 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const config = (widget.config ?? {}) as MiniAppConfig;
   const activeApp = config.activeApp ?? null;
   const activeHtml = useMiniAppHtml(activeApp);
+  const activeRaw = activeHtml.status === 'ready' ? activeHtml.html : '';
+  const activeDoc = useMemo(() => injectStorageShim(activeRaw), [activeRaw]);
   const storeHtml = useMiniAppHtmlStore();
 
   const sessionTeacher = useMiniAppSessionTeacher();
@@ -987,10 +990,10 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             {runningBar}
             <div className="flex-1 min-h-0 w-full flex flex-col bg-white">
               <MiniAppHtmlGate state={activeHtml}>
-                {(html) => (
+                {() => (
                   <iframe
                     ref={iframeRef}
-                    srcDoc={html}
+                    srcDoc={activeDoc}
                     className="flex-1 min-h-0 w-full border-none bg-white" // Keep bg-white for iframe content visibility
                     // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
                     sandbox="allow-scripts allow-forms allow-popups allow-modals"

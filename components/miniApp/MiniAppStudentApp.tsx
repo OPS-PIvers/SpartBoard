@@ -79,6 +79,7 @@ import {
   MSG_SUBMIT_RESULT,
   injectContextMenuGuard,
   injectMiniAppHelper,
+  injectStorageShim,
   type MiniAppInitPayload,
 } from '@/utils/miniAppHelper';
 import { isStudentFacingPath } from '@/config/studentContextMenu';
@@ -958,7 +959,8 @@ export const AppViewer: React.FC<{
   });
   const rawHtml = appHtml.status === 'ready' ? appHtml.html : '';
   const srcDoc = useMemo(() => {
-    const html = isV2 ? injectMiniAppHelper(rawHtml) : rawHtml;
+    const shimmed = injectStorageShim(rawHtml);
+    const html = isV2 ? injectMiniAppHelper(shimmed) : shimmed;
     return menuGuardInjected ? injectContextMenuGuard(html) : html;
   }, [isV2, rawHtml, menuGuardInjected]);
 

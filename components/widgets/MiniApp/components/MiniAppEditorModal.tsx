@@ -11,7 +11,7 @@ import { AiActionButton } from '@/components/common/AiActionButton';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Code2, Eye, FileText, Play, Undo2 } from 'lucide-react';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { injectMiniAppHelper } from '@/utils/miniAppHelper';
+import { injectMiniAppHelper, injectStorageShim } from '@/utils/miniAppHelper';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import {
   LibraryFolder,
@@ -213,7 +213,10 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       miniAppHtmlBytes(html) > MINI_APP_INLINE_MAX_BYTES,
     [html]
   );
-  const previewDoc = useMemo(() => injectMiniAppHelper(html), [html]);
+  const previewDoc = useMemo(
+    () => injectMiniAppHelper(injectStorageShim(html)),
+    [html]
+  );
   const originalDraft = useMemo(
     () => fromDrafts(toDrafts(app?.manifest, loadedKey)),
     [app?.manifest, loadedKey]
