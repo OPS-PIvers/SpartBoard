@@ -94,7 +94,9 @@ describe('withVerifiedClassesRetry', () => {
 describe('openClassLinkImport', () => {
   it('opens My Classes with the ClassLink importer', () => {
     const seen = vi.fn();
-    const listener = (e: Event) => seen((e as CustomEvent).detail);
+    const listener = (e: Event) => {
+      seen((e as CustomEvent<unknown>).detail);
+    };
     window.addEventListener('open-sidebar', listener);
     openClassLinkImport();
     window.removeEventListener('open-sidebar', listener);
