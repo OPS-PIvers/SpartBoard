@@ -1,5 +1,5 @@
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import { DiceWidget } from './Widget';
+import { ClassicDiceWidget as DiceWidget } from './ClassicWidget';
 import {
   useGlobalStyle,
   useDashboardActions,

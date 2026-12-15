@@ -74,6 +74,7 @@ import {
   UserCheck,
   History,
   ListTodo,
+  Dices,
 } from 'lucide-react';
 import type {
   AccessLevel,
@@ -2088,6 +2089,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       "Teachers show or hide one student's Writing score and feedback from the Results page. Return still shows them as before.",
     previewWidgets: ['writing'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'dice-modes': {
+    label: 'Dice modes',
+    icon: Dices,
+    description:
+      'The Dice widget gets a new look. It adds a coin flip, a spinner and a random number. Teachers add or remove dice on the widget. A tally can show the results so far.',
+    previewWidgets: ['dice'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
