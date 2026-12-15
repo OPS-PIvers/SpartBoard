@@ -1,4 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { uploadDriveAsset } from '@/utils/driveAssetUpload';
 import {
@@ -21,6 +28,12 @@ interface PhotoEntry {
 // Blob URLs live for the page so switching boards doesn't download again.
 const loaded = new Map<string, { blob: Blob; url: string }>();
 
+/** Frees a replaced or removed photo's blob URL. */
+const forget = (entry: PhotoEntry) => {
+  loaded.delete(entry.fileId);
+  if (entry.url) URL.revokeObjectURL(entry.url);
+};
+
 /** Loads and saves the teacher's student photos, kept private in their Drive. */
 export const DriveStudentPhotosProvider: React.FC<{
   enabled: boolean;
@@ -29,6 +42,11 @@ export const DriveStudentPhotosProvider: React.FC<{
   const { driveService } = useGoogleDrive();
   const [entries, setEntries] = useState<Map<string, PhotoEntry> | null>(null);
   const [status, setStatus] = useState<PhotoStatus>('off');
+  // Read by save and remove, so two quick saves never both miss the older file.
+  const entriesRef = useRef(entries);
+  useLayoutEffect(() => {
+    entriesRef.current = entries;
+  });
 
   useEffect(() => {
     if (!enabled || !driveService) return;
@@ -65,7 +83,12 @@ export const DriveStudentPhotosProvider: React.FC<{
           })
         );
         if (cancelled) return;
-        setEntries(next);
+        // A photo saved while this list loaded is newer than what Drive listed.
+        setEntries((prev) => {
+          const merged = new Map(next);
+          for (const [k, v] of prev ?? []) merged.set(k, v);
+          return merged;
+        });
         setStatus('ready');
       } catch (err) {
         console.warn('[SeatingChart] Student photos failed to load', err);
@@ -81,7 +104,7 @@ export const DriveStudentPhotosProvider: React.FC<{
     async (key: string, image: Blob, nameHint: string) => {
       if (!driveService) throw new Error('Connect Google Drive to add photos.');
       const small = await shrinkPhoto(image);
-      const old = entries?.get(key);
+      const old = entriesRef.current?.get(key);
       const file = await uploadDriveAsset(driveService, {
         blob: small,
         name: `${nameHint || 'Student'} photo.jpg`,
@@ -91,29 +114,31 @@ export const DriveStudentPhotosProvider: React.FC<{
       });
       const url = URL.createObjectURL(small);
       loaded.set(file.id, { blob: small, url });
-      setEntries((prev) => {
-        const next = new Map(prev ?? []);
-        next.set(key, { fileId: file.id, blob: small, url });
-        return next;
-      });
+      const next = new Map(entriesRef.current ?? []);
+      next.set(key, { fileId: file.id, blob: small, url });
+      entriesRef.current = next;
+      setEntries(next);
       setStatus('ready');
-      if (old) await driveService.deleteFile(old.fileId).catch(() => undefined);
+      if (old) {
+        forget(old);
+        await driveService.deleteFile(old.fileId).catch(() => undefined);
+      }
     },
-    [driveService, entries]
+    [driveService]
   );
 
   const remove = useCallback(
     async (key: string) => {
-      const old = entries?.get(key);
+      const old = entriesRef.current?.get(key);
       if (!old || !driveService) return;
       await driveService.deleteFile(old.fileId);
-      setEntries((prev) => {
-        const next = new Map(prev ?? []);
-        next.delete(key);
-        return next;
-      });
+      const next = new Map(entriesRef.current ?? []);
+      next.delete(key);
+      entriesRef.current = next;
+      setEntries(next);
+      forget(old);
     },
-    [driveService, entries]
+    [driveService]
   );
 
   const api = useMemo<StudentPhotosApi>(

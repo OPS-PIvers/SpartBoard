@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { FurnitureItem, SeatingChartConfig, WidgetData } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
@@ -21,7 +28,6 @@ import {
   isSeatPiece,
   newPiece,
   nudgePieces,
-  removePieces,
   roomAround,
   roomFor,
   rotatePieces,
@@ -35,6 +41,8 @@ import {
   placeStudent,
   seatsForClass,
   seatsPatch,
+  withClassPlans,
+  type ClassMembers,
   type Seats,
 } from './seats';
 import { photoKeyFor, useStudentPhotos } from './photoUtils';
@@ -86,7 +94,7 @@ export function useSeatingEditor(widget: WidgetData) {
 
   // Latest config for handlers that run after an await or a pointer gesture.
   const latest = useRef(config);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = config;
   });
 
@@ -138,14 +146,27 @@ export function useSeatingEditor(widget: WidgetData) {
   );
 
   // --- seats ---
+  const members = useMemo<ClassMembers>(
+    () =>
+      new Map(rosters.map((r) => [r.id, new Set(r.students.map((s) => s.id))])),
+    [rosters]
+  );
   const seats = useMemo(
-    () => liveSeats(seatsForClass(config, rosterId), furniture),
-    [config, rosterId, furniture]
+    () => liveSeats(seatsForClass(config, rosterId, members), furniture),
+    [config, rosterId, members, furniture]
   );
   const writeSeats = useCallback(
-    (next: Seats) => patch(seatsPatch(latest.current, rosterId, next)),
-    [patch, rosterId]
+    (next: Seats) => patch(seatsPatch(latest.current, rosterId, next, members)),
+    [patch, rosterId, members]
   );
+  /** Saves the live seats into this class's active plan, then detaches it; other classes' plans are left alone. */
+  const detachClassPlan = () =>
+    withClassPlans(
+      latest.current,
+      rosterId,
+      (view) => (view.activePlanId ? detachPlan(view) : null),
+      members
+    ) ?? {};
 
   const occupantsBySeat = useMemo(() => {
     const map = new Map<string, SeatOccupant[]>();
@@ -216,11 +237,13 @@ export function useSeatingEditor(widget: WidgetData) {
     setSelectedIds(new Set([piece.id]));
   };
 
+  // Seats on removed pieces are kept, so Undo brings the students back.
   const deleteSelected = () => {
     if (selectedIds.size === 0) return;
-    commitRoom(furniture, room, {
-      ...removePieces(latest.current, selectedIds),
-    });
+    commitRoom(
+      furniture.filter((f) => !selectedIds.has(f.id)),
+      room
+    );
     setSelectedIds(new Set());
   };
 
@@ -277,12 +300,9 @@ export function useSeatingEditor(widget: WidgetData) {
     );
   };
 
+  // Old seats point at the old pieces, so they stop showing; Undo brings both back.
   const replaceRoom = (next: FurnitureItem[], nextRoom: RoomSize) => {
-    commitRoom(next, nextRoom, {
-      ...detachPlan(latest.current),
-      assignments: {},
-      assignmentsByClass: {},
-    });
+    commitRoom(next, nextRoom);
     setSelectedIds(new Set());
   };
 
@@ -375,7 +395,7 @@ export function useSeatingEditor(widget: WidgetData) {
 
   const shuffleAll = async () => {
     if (seatPieces.length === 0 || students.length === 0) {
-      addToast('Add desks and pick a class first.', 'info');
+      addToast('Add desks and select a class first.', 'info');
       return;
     }
     if (Object.keys(seats).length > 0) {
@@ -407,8 +427,8 @@ export function useSeatingEditor(widget: WidgetData) {
     });
     if (!ok) return;
     patch({
-      ...detachPlan(latest.current),
-      ...seatsPatch(latest.current, rosterId, {}),
+      ...detachClassPlan(),
+      ...seatsPatch(latest.current, rosterId, {}, members),
     });
   };
 
@@ -489,7 +509,7 @@ export function useSeatingEditor(widget: WidgetData) {
     const map = new Map<string, SeatOccupant[]>();
     if (!r) return map;
     const byId = new Map(r.students.map((s) => [s.id, s]));
-    const classSeats = liveSeats(seatsForClass(config, id), furniture);
+    const classSeats = liveSeats(seatsForClass(config, id, members), furniture);
     for (const [studentId, seatId] of Object.entries(classSeats)) {
       const s = byId.get(studentId);
       if (!s) continue;

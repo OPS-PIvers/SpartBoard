@@ -41,7 +41,12 @@ export const useRoomKeys =
 /** Pasting a picture while a student is picked saves it as their photo. */
 export const usePhotoPaste =
   (editor: SeatingEditor) => (e: React.ClipboardEvent) => {
-    if (editor.mode !== 'seats' || !editor.activeStudentId) return;
+    if (
+      editor.mode !== 'seats' ||
+      !editor.activeStudentId ||
+      !editor.showPhotos
+    )
+      return;
     const img = imageFromTransfer(e.clipboardData);
     if (!img) return;
     e.preventDefault();

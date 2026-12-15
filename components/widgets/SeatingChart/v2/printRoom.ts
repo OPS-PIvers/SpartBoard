@@ -119,8 +119,7 @@ export const buildRoomPrint = (job: RoomPrintJob): PrintableDocument => {
     .map((page) => {
       const details = [page.className, page.planName]
         .filter((v): v is string => !!v)
-        .map(escapeHtml)
-        .join(' &middot; ');
+        .join(' · ');
       const pieces = job.furniture
         .map((f) =>
           pieceHtml(f, page.occupantsBySeat.get(f.id) ?? [], job.showPhotos)

@@ -724,9 +724,19 @@ async function applyOps(
               throw new OpProblem(
                 'these scoreboard teams come from a class; change them in SpartBoard'
               );
-            // A built room replaces all furniture, so Claude needn't have seen the old pieces.
-            if (!op.settings || !('room_layout' in op.settings))
-              assertShown(type, settings, current);
+            // A built room replaces all furniture, so only those two keys skip the check.
+            const built = !!op.settings && 'room_layout' in op.settings;
+            assertShown(
+              type,
+              built
+                ? Object.fromEntries(
+                    Object.entries(settings).filter(
+                      ([k]) => k !== 'furniture' && k !== 'room'
+                    )
+                  )
+                : settings,
+              current
+            );
             const checked = checkWidgetSettings(
               type,
               withHidden(type, settings, current, session.notes)

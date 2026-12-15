@@ -147,31 +147,6 @@ export const duplicatePieces = (
   };
 };
 
-export const removePieces = (
-  config: Pick<
-    SeatingChartConfig,
-    'furniture' | 'assignments' | 'assignmentsByClass'
-  >,
-  ids: ReadonlySet<string>
-) => {
-  const keep = (a: Record<string, string> = {}) =>
-    Object.fromEntries(Object.entries(a).filter(([, seat]) => !ids.has(seat)));
-  return {
-    furniture: (config.furniture ?? []).filter((f) => !ids.has(f.id)),
-    assignments: keep(config.assignments),
-    ...(config.assignmentsByClass
-      ? {
-          assignmentsByClass: Object.fromEntries(
-            Object.entries(config.assignmentsByClass).map(([k, v]) => [
-              k,
-              keep(v),
-            ])
-          ),
-        }
-      : {}),
-  };
-};
-
 export const rotatePieces = (
   furniture: FurnitureItem[],
   ids: ReadonlySet<string>,

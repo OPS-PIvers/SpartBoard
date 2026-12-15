@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { WidgetData } from '@/types';
+import type { SeatingChartConfig, WidgetData } from '@/types';
 import { printHtmlDocument } from '@/utils/printHtmlDocument';
 import { SeatingRulesModal } from '../SeatingRulesModal';
 import { getActivePlan } from '../seatingPlans';
@@ -103,7 +103,9 @@ export const SeatingChartV2: React.FC<{ widget: WidgetData }> = ({
       </MemoryStudentPhotosProvider>
     );
   return (
-    <DriveStudentPhotosProvider enabled>
+    <DriveStudentPhotosProvider
+      enabled={(widget.config as SeatingChartConfig).showPhotos !== false}
+    >
       <Editor widget={widget} />
     </DriveStudentPhotosProvider>
   );

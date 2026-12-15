@@ -112,7 +112,8 @@ export function pruneSeats(config: Doc): Doc {
           )
         )
       : {};
-  const out: Doc = { ...config };
+  // The plan on screen no longer matches the seats, so it is no longer the active one.
+  const out: Doc = { ...config, activePlanId: null };
   if (isObject(config.assignments)) out.assignments = keep(config.assignments);
   if (isObject(config.assignmentsByClass))
     out.assignmentsByClass = Object.fromEntries(

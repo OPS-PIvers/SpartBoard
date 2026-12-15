@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FurnitureItem } from '@/types';
-import { alignPieces, removePieces, roomFor, snapMove } from './roomModel';
+import { alignPieces, roomFor, snapMove } from './roomModel';
 import { buildRoomLayout, ROOM_LAYOUT_IDS } from './roomLayouts';
 import { liveSeats, placeStudent, seatsForClass, seatsPatch } from './seats';
 
@@ -42,19 +42,6 @@ describe('room', () => {
     );
     expect(next.map((f) => f.x)).toEqual([50, 50, 400]);
   });
-
-  it('clears the seats of removed furniture in every class', () => {
-    const out = removePieces(
-      {
-        furniture: [desk('a', 0, 0), desk('b', 200, 0)],
-        assignments: { s1: 'a', s2: 'b' },
-        assignmentsByClass: { p1: { s1: 'a', s2: 'b' }, p2: { s3: 'a' } },
-      },
-      new Set(['a'])
-    );
-    expect(out.assignments).toEqual({ s2: 'b' });
-    expect(out.assignmentsByClass).toEqual({ p1: { s2: 'b' }, p2: {} });
-  });
 });
 
 describe('layouts', () => {
@@ -83,9 +70,26 @@ describe('seats per class', () => {
     expect(seatsForClass(config, 'p2')).toEqual({ s9: 'b' });
   });
 
-  it('reads old charts without per-class seats from the shared seats', () => {
-    expect(seatsForClass({ assignments: { s1: 'a' } }, 'p1')).toEqual({
-      s1: 'a',
+  it("reads an old chart's shared seats for this class's students only", () => {
+    const members = new Map([
+      ['p1', new Set(['s1'])],
+      ['p2', new Set(['s2'])],
+    ]);
+    const old = { assignments: { s1: 'a', s2: 'b' } };
+    expect(seatsForClass(old, 'p1', members)).toEqual({ s1: 'a' });
+    expect(seatsForClass(old, 'p2', members)).toEqual({ s2: 'b' });
+  });
+
+  it("keeps the other classes' seats on the first save of an old chart", () => {
+    const members = new Map([
+      ['p1', new Set(['s1', 's3'])],
+      ['p2', new Set(['s2'])],
+    ]);
+    const old = { assignments: { s1: 'a', s2: 'b' } };
+    const out = seatsPatch(old, 'p1', { s1: 'a', s3: 'c' }, members);
+    expect(out.assignmentsByClass).toEqual({
+      p1: { s1: 'a', s3: 'c' },
+      p2: { s2: 'b' },
     });
   });
 

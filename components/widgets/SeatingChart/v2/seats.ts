@@ -3,15 +3,24 @@ import { isSeatPiece } from './roomModel';
 
 export type Seats = Record<string, string>;
 
-/** The seats of one class; boards from before per-class seats fall back to the shared ones. */
+/** Student ids of each class, for splitting seats saved before per-class seats. */
+export type ClassMembers = ReadonlyMap<string, ReadonlySet<string>>;
+
+const only = (seats: Seats, ids: ReadonlySet<string> | undefined): Seats =>
+  ids
+    ? Object.fromEntries(Object.entries(seats).filter(([s]) => ids.has(s)))
+    : seats;
+
+/** The seats of one class; boards from before per-class seats read the shared seats of this class's students. */
 export const seatsForClass = (
   config: Partial<SeatingChartConfig>,
-  rosterId: string | null | undefined
+  rosterId: string | null | undefined,
+  members?: ClassMembers
 ): Seats => {
   if (config.rosterMode === 'custom' || !rosterId)
     return config.assignments ?? {};
   const byClass = config.assignmentsByClass;
-  if (!byClass) return config.assignments ?? {};
+  if (!byClass) return only(config.assignments ?? {}, members?.get(rosterId));
   return byClass[rosterId] ?? {};
 };
 
@@ -19,16 +28,22 @@ export const seatsForClass = (
 export const seatsPatch = (
   config: Partial<SeatingChartConfig>,
   rosterId: string | null | undefined,
-  seats: Seats
+  seats: Seats,
+  members?: ClassMembers
 ): Partial<SeatingChartConfig> => {
   if (config.rosterMode === 'custom' || !rosterId)
     return { assignments: seats };
+  // First per-class save on an old board: every other class keeps its own students' seats.
+  const base: Record<string, Seats> = config.assignmentsByClass ?? {};
+  if (!config.assignmentsByClass)
+    for (const [id, ids] of members ?? [])
+      if (id !== rosterId) {
+        const theirs = only(config.assignments ?? {}, ids);
+        if (Object.keys(theirs).length > 0) base[id] = theirs;
+      }
   return {
     assignments: seats,
-    assignmentsByClass: {
-      ...(config.assignmentsByClass ?? {}),
-      [rosterId]: seats,
-    },
+    assignmentsByClass: { ...base, [rosterId]: seats },
   };
 };
 
@@ -87,13 +102,14 @@ export const plansForClass = (
 export const withClassPlans = (
   config: SeatingChartConfig,
   rosterId: string | null | undefined,
-  change: (view: SeatingChartConfig) => Partial<SeatingChartConfig> | null
+  change: (view: SeatingChartConfig) => Partial<SeatingChartConfig> | null,
+  members?: ClassMembers
 ): Partial<SeatingChartConfig> | null => {
   const mine = plansForClass(config, rosterId);
   const mineIds = new Set(mine.map((p) => p.id));
   const view: SeatingChartConfig = {
     ...config,
-    assignments: seatsForClass(config, rosterId),
+    assignments: seatsForClass(config, rosterId, members),
     savedPlans: mine,
     activePlanId:
       config.activePlanId && mineIds.has(config.activePlanId)
@@ -114,6 +130,9 @@ export const withClassPlans = (
   }
   if ('activePlanId' in patch) out.activePlanId = patch.activePlanId ?? null;
   if (patch.assignments)
-    Object.assign(out, seatsPatch(config, rosterId, patch.assignments));
+    Object.assign(
+      out,
+      seatsPatch(config, rosterId, patch.assignments, members)
+    );
   return out;
 };
