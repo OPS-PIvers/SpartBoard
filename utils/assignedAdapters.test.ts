@@ -341,3 +341,50 @@ describe('Writing adapter', () => {
     expect(s.bucket).toBe('active');
   });
 });
+
+describe('class averages', () => {
+  it('turns a Flashcards Check score into a percent of its total', () => {
+    expect(
+      flashcardAssignedResponse({
+        classId: 'c1',
+        submittedAt: 9,
+        score: 7,
+        total: 8,
+      }).scorePct
+    ).toBe(88);
+    expect(
+      flashcardAssignedResponse({ classId: 'c1', submittedAt: 9 }).scorePct
+    ).toBeNull();
+  });
+
+  it('turns a Mini App best attempt into a percent, and none without one', () => {
+    expect(
+      miniAppAssignedResponse('c1', 'P1', { score: 3, maxScore: 4 }).scorePct
+    ).toBe(75);
+    expect(
+      miniAppAssignedResponse('c1', 'P1', { score: 0, maxScore: 0 }).scorePct
+    ).toBeNull();
+  });
+
+  it('averages a Check class across submitted progress docs', () => {
+    const input = flashcardAssignedInput(
+      fc({ periodAccess: { c1: row({ state: 'open' }) } }),
+      loaded([
+        flashcardAssignedResponse({
+          classId: 'c1',
+          submittedAt: 9,
+          score: 1,
+          total: 2,
+        }),
+        flashcardAssignedResponse({
+          classId: 'c1',
+          submittedAt: 9,
+          score: 2,
+          total: 2,
+        }),
+      ])
+    );
+    expect(input.classes[0].avgPct).toBe(75);
+    expect(input.classes[0].toGrade).toBeNull();
+  });
+});

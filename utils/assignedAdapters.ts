@@ -5,6 +5,7 @@ import type {
   GuidedLearningAssignment,
   GuidedLearningResponse,
   MiniAppAssignment,
+  MiniAppBestAttempt,
   VideoActivityAssignment,
   VideoActivityResponse,
   WritingAssignmentRecord,
@@ -18,6 +19,12 @@ import {
   type AssignedInput,
   type AssignedResponse,
 } from '@/utils/assignedStatus';
+
+/** A whole-number percent of points, or null without a score out of something. */
+const pctOf = (score?: number | null, max?: number | null) =>
+  typeof score === 'number' && typeof max === 'number' && max > 0
+    ? Math.round((score / max) * 100)
+    : null;
 
 /** Assigned tab marks a kind's doc may carry once its Close and Move to Finished write them (D24, D5). */
 interface Marks {
@@ -86,12 +93,14 @@ export function guidedLearningAssignedInput(
 /** A Mini App submission as the row counts it; submissions carry no class, so the caller names it. */
 export const miniAppAssignedResponse = (
   classId?: string,
-  classPeriod?: string
+  classPeriod?: string,
+  best?: Pick<MiniAppBestAttempt, 'score' | 'maxScore'> | null
 ): AssignedResponse => ({
   classId,
   classPeriod,
   started: true,
   submitted: true,
+  scorePct: pctOf(best?.score, best?.maxScore),
 });
 
 /** Normalizes a Mini App assignment; only results-version 2 runs publish scores. */
@@ -115,11 +124,12 @@ export function miniAppAssignedInput(
 
 /** A Flashcards progress doc as the row counts it; only a Check is submitted. */
 export const flashcardAssignedResponse = (
-  r: Pick<FlashcardProgress, 'classId' | 'submittedAt'>
+  r: Pick<FlashcardProgress, 'classId' | 'submittedAt' | 'score' | 'total'>
 ): AssignedResponse => ({
   classId: r.classId,
   started: true,
   submitted: r.submittedAt != null,
+  scorePct: pctOf(r.score, r.total),
 });
 
 /** Normalizes a Flashcards assignment; a Study resource never publishes scores. */

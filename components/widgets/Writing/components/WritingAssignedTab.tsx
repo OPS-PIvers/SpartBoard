@@ -28,7 +28,11 @@ import { Trash2 } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { useDashboard } from '@/context/useDashboard';
-import type { ClassRoster, WritingAssignmentRecord } from '@/types';
+import type {
+  ClassRoster,
+  WritingAssignmentRecord,
+  WritingAssignmentSession,
+} from '@/types';
 import {
   AssignedLeftOpenFlag,
   AssignedList,
@@ -120,7 +124,43 @@ const wantsLiveData = (r: WritingAssignmentRecord) =>
     r.closedAt != null ||
     Object.values(r.periodAccess ?? {}).some((p) => p.closedAt != null));
 
-const gradingCache = new Map<string, Promise<Grading | null>>();
+/** The session fields the Assigned tab reads: grading, and the rules for the settings card. */
+type SessionRules = Pick<
+  WritingAssignmentSession,
+  | 'grading'
+  | 'allowPaste'
+  | 'spellCheck'
+  | 'recordingNotice'
+  | 'studentCanViewRecord'
+  | 'timeLimitMinutes'
+  | 'tabWarningsEnabled'
+  | 'focusLevel'
+  | 'blockPrint'
+>;
+
+const sessionCache = new Map<string, Promise<SessionRules | null>>();
+
+/** Reads a session once; it is fixed at assign time, and a failed read is retried next time. */
+function readSession(id: string): Promise<SessionRules | null> {
+  let pending = sessionCache.get(id);
+  if (!pending) {
+    pending = getDoc(doc(db, 'writing_assignment_sessions', id))
+      .then((snap) => {
+        const data = snap.data() as SessionRules | undefined;
+        return data?.grading ? data : null;
+      })
+      .catch((err: unknown) => {
+        logError('WritingAssignedTab.grading', err, { sessionId: id });
+        return null;
+      })
+      .then((g) => {
+        if (!g) sessionCache.delete(id);
+        return g;
+      });
+    sessionCache.set(id, pending);
+  }
+  return pending;
+}
 
 /** Each session's grading, read once; it is fixed at assign time. */
 function useGrading(ids: readonly string[]) {
@@ -130,35 +170,39 @@ function useGrading(ids: readonly string[]) {
   useEffect(() => {
     if (!key) return undefined;
     let cancelled = false;
-    for (const id of key.split('|')) {
-      let pending = gradingCache.get(id);
-      if (!pending) {
-        pending = getDoc(doc(db, 'writing_assignment_sessions', id))
-          .then((snap) => {
-            const grading = snap.get('grading') as
-              Grading['grading'] | undefined;
-            return grading ? { grading } : null;
-          })
-          .catch((err: unknown) => {
-            logError('WritingAssignedTab.grading', err, { sessionId: id });
-            return null;
-          })
-          .then((g) => {
-            // A failed read is retried next time, never read as ungraded.
-            if (!g) gradingCache.delete(id);
-            return g;
-          });
-        gradingCache.set(id, pending);
-      }
-      void pending.then((g) => {
-        if (!cancelled) setById((prev) => ({ ...prev, [id]: g }));
+    for (const id of key.split('|'))
+      void readSession(id).then((g) => {
+        if (!cancelled)
+          setById((prev) => ({
+            ...prev,
+            [id]: g ? { grading: g.grading } : null,
+          }));
       });
-    }
     return () => {
       cancelled = true;
     };
   }, [key]);
   return fixture?.grading ?? byId;
+}
+
+/** One session's rules for the settings card; null until read, or under the harness fixture. */
+function useSessionRules(id: string | null): SessionRules | null {
+  const fixture = useContext(WritingAssignedFixture);
+  const key = fixture ? null : id;
+  const [got, setGot] = useState<{ id: string; rules: SessionRules } | null>(
+    null
+  );
+  useEffect(() => {
+    if (!key) return undefined;
+    let cancelled = false;
+    void readSession(key).then((rules) => {
+      if (!cancelled && rules) setGot({ id: key, rules });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+  return got && got.id === key ? got.rules : null;
 }
 
 /** Turned-in and returned counts per class, from count queries so no piece's text is downloaded. */
@@ -293,13 +337,18 @@ export const WritingAssignedTab: React.FC<WritingAssignedTabProps> = ({
           responses = [];
           for (const [k, c] of Object.entries(counts)) {
             waiting += c.turnedIn;
-            const piece = {
+            const piece = (needsGrade?: boolean) => ({
               ...(k ? { classId: k } : {}),
               started: true,
               submitted: true,
-            };
-            for (let i = 0; i < c.turnedIn + c.returned; i++)
-              responses.push(piece);
+              ...(needsGrade == null ? {} : { needsGrade }),
+            });
+            // A turned-in piece waits for its grade until it is returned.
+            const graded = grading ? grading.grading.mode !== 'ungraded' : null;
+            for (let i = 0; i < c.turnedIn; i++)
+              responses.push(piece(graded ?? undefined));
+            for (let i = 0; i < c.returned; i++)
+              responses.push(piece(graded == null ? undefined : false));
           }
         }
         const ungraded = grading?.grading.mode === 'ungraded';
@@ -510,6 +559,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
 }) => {
   const { record: r, status, needsGrading, bells, picked } = row;
   const split = classKey !== undefined;
+  const rules = useSessionRules(split && classKey == null ? r.id : null);
   const { addToast } = useDashboard();
   const { uid, lifecycle } = useWritingLifecycle();
   const actions = useAssignmentClassActions(
@@ -705,7 +755,7 @@ const WritingAssignedRowHost: React.FC<RowHostProps> = ({
           onResults={() => onResults(r)}
           gradeCount={needsGrading}
           onClassAction={onClassAction}
-          settings={classKey == null ? writingSettings(r) : undefined}
+          settings={classKey == null ? writingSettings(r, rules) : undefined}
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'

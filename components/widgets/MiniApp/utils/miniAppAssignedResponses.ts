@@ -1,5 +1,5 @@
 import type { DocumentData } from 'firebase/firestore';
-import type { MiniAppAssignment } from '@/types';
+import type { MiniAppAssignment, MiniAppSubmission } from '@/types';
 import type { AssignedResponse } from '@/utils/assignedStatus';
 import { miniAppAssignedResponse } from '@/utils/assignedAdapters';
 
@@ -13,5 +13,11 @@ export function miniAppRowResponses(
     rows.find(([, r]) => r.state !== 'closed' || r.closedAt != null) ??
     rows[0] ??
     [];
-  return docs.map(() => miniAppAssignedResponse(key, row?.label));
+  return docs.map((d) =>
+    miniAppAssignedResponse(
+      key,
+      row?.label,
+      d.best as MiniAppSubmission['best'] | undefined
+    )
+  );
 }

@@ -65,7 +65,12 @@ import {
   type PickedStudents,
 } from '@/utils/assignedStudents';
 import { logError } from '@/utils/logError';
-import { isVideoActivityResponseAwaitingGrade } from '@/utils/videoActivityGrading';
+import {
+  canScoreVideoActivityResponse,
+  computeVideoActivityScorePct,
+  hasNoMarkedVideoActivityScore,
+  isVideoActivityResponseAwaitingGrade,
+} from '@/utils/videoActivityGrading';
 import { scoredVideoActivityQuestions } from '@/utils/videoActivityLive';
 import { normalizeVideoActivityQuestions } from '@/utils/videoActivityNormalize';
 import {
@@ -143,6 +148,19 @@ const toGrade = (
 ) =>
   r.completedAt != null ||
   ((isLive(a) || closedSingleLine(a)) && (r.answers ?? []).length > 0);
+
+/** A submitted response's grading, as the split view's per-class progress reads it. */
+const gradeOf = (qs: VideoActivityQuestion[], r: VideoActivityResponse) => {
+  const answers = r.answers ?? [];
+  return {
+    needsGrade: isVideoActivityResponseAwaitingGrade(qs, { ...r, answers }),
+    scorePct:
+      canScoreVideoActivityResponse(qs, answers) &&
+      !hasNoMarkedVideoActivityScore(qs, answers, r.grading)
+        ? computeVideoActivityScorePct(qs, answers, r.grading)
+        : null,
+  };
+};
 
 /** A row still being worked: anything not ended before the Assigned tab handled it (D20). */
 const wantsLiveData = (a: MarkedAssignment) =>
@@ -385,7 +403,14 @@ export const VideoActivityAssignedTab: React.FC<
           : classSizes;
         const status = deriveAssignedStatus(
           videoActivityAssignedInput(a, {
-            responses: responses?.map(videoActivityAssignedResponse) ?? null,
+            responses:
+              responses?.map((r) => {
+                const base = videoActivityAssignedResponse(r);
+                const qs = questionsByKey[gradingKey(a)];
+                return base.submitted && qs
+                  ? { ...base, ...gradeOf(qs, r) }
+                  : base;
+              }) ?? null,
             needsGrading,
             countsKnown: loaded != null || (!live && a.mode === 'view-only'),
             classSizes: sizes,
