@@ -521,20 +521,27 @@ async function libraryPatch(
       return { activeActivityId: id, activeActivityOwnerUid: uid };
     case 'guided-learning':
       return { view: 'player', playerSetId: id, playerSetOwnerUid: uid };
-    case 'miniApp':
-      if (typeof item.html !== 'string' || !item.html.trim())
+    case 'miniApp': {
+      // Apps over 1 MB keep their HTML in Drive; the widget downloads it.
+      const htmlFile =
+        typeof item.html === 'string' && !item.html && isObject(item.htmlFile)
+          ? item.htmlFile
+          : null;
+      if (!htmlFile && (typeof item.html !== 'string' || !item.html.trim()))
         throw new OpProblem(`mini-app ${id} has no app to show`);
       return {
         activeApp: {
           id,
           title,
-          html: item.html,
+          html: htmlFile ? '' : item.html,
+          ...(htmlFile ? { htmlFile } : {}),
           createdAt: num(item.createdAt) || Date.now(),
           ...(item.collectsResults === true ? { collectsResults: true } : {}),
           ...(isObject(item.manifest) ? { manifest: item.manifest } : {}),
         },
         activeAppUnsaved: false,
       };
+    }
     default:
       throw new OpProblem(
         `a ${widgetTypeName(type)} widget doesn't show library items`

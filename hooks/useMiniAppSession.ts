@@ -140,6 +140,7 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
         appId: app.id,
         appTitle: app.title,
         appHtml: inContent ? '' : app.html,
+        ...(!inContent && app.htmlFile ? { appHtmlFile: app.htmlFile } : {}),
         ...(inContent
           ? {
               appInContent: true,
@@ -199,7 +200,10 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
               MA_CONTENT_COLLECTION,
               MA_CONTENT_DOC
             ),
-            { appHtml: app.html } satisfies MiniAppSessionContent
+            {
+              appHtml: app.html,
+              ...(app.htmlFile ? { appHtmlFile: app.htmlFile } : {}),
+            } satisfies MiniAppSessionContent
           );
         if (key)
           batch.set(

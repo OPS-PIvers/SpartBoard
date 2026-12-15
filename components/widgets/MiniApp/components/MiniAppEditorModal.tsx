@@ -28,6 +28,9 @@ import {
   type MiniAppQuestionDraft,
 } from '@/utils/miniAppEditorDraft';
 import { MiniAppKeyPanel } from './MiniAppKeyPanel';
+import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
+import { isDriveHtml } from '@/utils/miniAppHtmlFile';
+import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import { MiniAppTryAsStudent } from './MiniAppTryAsStudent';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
 import { FolderSelectField } from '@/components/common/library/FolderSelectField';
@@ -64,7 +67,7 @@ interface MiniAppEditorModalProps {
 
 export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   isOpen,
-  app,
+  app: appProp,
   onClose,
   onSave,
   folders,
@@ -79,6 +82,18 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   const editorOn = resultsOn || canAccessFeature('mini-app-results');
   const aiOn =
     canAccessFeature('gemini-functions') && canAccessFeature('mini-app-ai');
+
+  // A big app's HTML downloads from Drive first; editing waits for it.
+  const htmlState = useMiniAppHtml(appProp);
+  const htmlReady = htmlState.status === 'ready';
+  const loadedHtml = htmlReady ? htmlState.html : null;
+  const app = useMemo(
+    () =>
+      appProp && isDriveHtml(appProp) && loadedHtml !== null
+        ? { ...appProp, html: loadedHtml }
+        : appProp,
+    [appProp, loadedHtml]
+  );
 
   // --- Snapshot originals ---
   const originalTitle = app?.title ?? '';
@@ -222,7 +237,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
 
   // Persist only — the shell owns closing.
   const persistDraft = async () => {
-    if (!app) return;
+    if (!app || !htmlReady) return;
     setSaving(true);
     try {
       const writesKey = resultsOn && collectsResults;
@@ -250,7 +265,12 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       };
       if (targets) next.targets = targets;
       else delete next.targets;
-      await onSave(next);
+      // Unchanged Drive HTML keeps its file, so a title edit never uploads the app again.
+      await onSave(
+        appProp?.htmlFile && isDriveHtml(appProp) && html === originalHtml
+          ? { ...next, html: '', htmlFile: appProp.htmlFile }
+          : next
+      );
     } finally {
       setSaving(false);
     }
@@ -361,7 +381,11 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       isDirty={isDirty}
       isSaving={saving}
       onSave={persistDraft}
-      autosave={{ draftToken, resetKey: app?.id }}
+      autosave={{
+        draftToken,
+        resetKey: `${app?.id}:${htmlReady}`,
+        enabled: htmlReady,
+      }}
       incompleteNotice={incompleteNotice}
       onClose={onClose}
       saveLabel="Save App"
@@ -513,60 +537,66 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
           </div>
         )}
 
-        <div
-          className={`flex-1 flex min-h-[250px] ${resultsOn ? 'flex-col lg:flex-row gap-5' : 'flex-col'}`}
-        >
-          {/* HTML Code textarea */}
-          <div className="flex-1 flex flex-col min-h-[250px]">
-            <div className="mb-2">
-              <SegmentedControl
-                value={view}
-                onChange={setView}
-                ariaLabel="Show the app or its code"
-                anchor={tourTypeAttr('mini-app.view-toggle', 'miniApp')}
-                options={[
-                  { value: 'preview', label: 'Preview', icon: Eye },
-                  { value: 'code', label: 'Code', icon: Code2 },
-                ]}
-              />
+        {!htmlReady ? (
+          <div className="flex-1 min-h-[250px] rounded-xl border border-slate-200 bg-white">
+            <MiniAppHtmlGate state={htmlState}>{() => null}</MiniAppHtmlGate>
+          </div>
+        ) : (
+          <div
+            className={`flex-1 flex min-h-[250px] ${resultsOn ? 'flex-col lg:flex-row gap-5' : 'flex-col'}`}
+          >
+            {/* HTML Code textarea */}
+            <div className="flex-1 flex flex-col min-h-[250px]">
+              <div className="mb-2">
+                <SegmentedControl
+                  value={view}
+                  onChange={setView}
+                  ariaLabel="Show the app or its code"
+                  anchor={tourTypeAttr('mini-app.view-toggle', 'miniApp')}
+                  options={[
+                    { value: 'preview', label: 'Preview', icon: Eye },
+                    { value: 'code', label: 'Code', icon: Code2 },
+                  ]}
+                />
+              </div>
+              {view === 'preview' ? (
+                <iframe
+                  srcDoc={previewDoc}
+                  title={`${title || 'Mini app'} preview`}
+                  sandbox="allow-scripts allow-forms allow-modals"
+                  className="flex-1 w-full rounded-xl border border-slate-200 bg-white"
+                />
+              ) : (
+                <TextAreaField
+                  value={html}
+                  onChange={(v) => {
+                    setHtml(v);
+                    setBeforeAi(null);
+                  }}
+                  aria-label="HTML code"
+                  spellCheck={false}
+                  anchor={tourTypeAttr('mini-app.html-code', 'miniApp')}
+                  placeholder="Paste your HTML, CSS, and JS here..."
+                  size="sm"
+                  variant="mono"
+                  resize="none"
+                  className="flex-1 placeholder-slate-400 custom-scrollbar"
+                />
+              )}
             </div>
-            {view === 'preview' ? (
-              <iframe
-                srcDoc={previewDoc}
-                title={`${title || 'Mini app'} preview`}
-                sandbox="allow-scripts allow-forms allow-modals"
-                className="flex-1 w-full rounded-xl border border-slate-200 bg-white"
-              />
-            ) : (
-              <TextAreaField
-                value={html}
-                onChange={(v) => {
-                  setHtml(v);
-                  setBeforeAi(null);
-                }}
-                aria-label="HTML code"
-                spellCheck={false}
-                anchor={tourTypeAttr('mini-app.html-code', 'miniApp')}
-                placeholder="Paste your HTML, CSS, and JS here..."
-                size="sm"
-                variant="mono"
-                resize="none"
-                className="flex-1 placeholder-slate-400 custom-scrollbar"
-              />
+            {resultsOn && (
+              <div className="lg:w-[380px] shrink-0 flex flex-col min-h-0 lg:border-l lg:border-slate-200 lg:pl-5">
+                <MiniAppKeyPanel
+                  collectsResults={collectsResults}
+                  onCollectsResultsChange={setCollectsResults}
+                  rows={rows}
+                  onRowsChange={editRows}
+                  problems={problems}
+                />
+              </div>
             )}
           </div>
-          {resultsOn && (
-            <div className="lg:w-[380px] shrink-0 flex flex-col min-h-0 lg:border-l lg:border-slate-200 lg:pl-5">
-              <MiniAppKeyPanel
-                collectsResults={collectsResults}
-                onCollectsResultsChange={setCollectsResults}
-                rows={rows}
-                onRowsChange={editRows}
-                problems={problems}
-              />
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </EditorModalShell>
   );

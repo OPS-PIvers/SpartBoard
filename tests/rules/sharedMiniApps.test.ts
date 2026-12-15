@@ -135,6 +135,18 @@ describe('shared_mini_apps create', () => {
       )
     );
   });
+  it('lets staff share a big app by its Drive file, and a colleague read it', async () => {
+    const ref = await assertSucceeds(
+      addDoc(collection(staff(AUTHOR_UID), 'shared_mini_apps'), {
+        ...valid(AUTHOR_UID),
+        html: '',
+        htmlFile: { driveFileId: 'drive-file-1', bytes: 21_000_000 },
+        submitCheck: { len: 21_000_000, submits: true },
+      })
+    );
+    await assertSucceeds(getDoc(doc(staff(COLLEAGUE_UID), ref.path)));
+    await assertFails(getDoc(doc(student(), ref.path)));
+  });
   it('refuses extra fields', async () => {
     await assertFails(
       addDoc(collection(staff(AUTHOR_UID), 'shared_mini_apps'), {

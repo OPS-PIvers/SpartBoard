@@ -22,6 +22,7 @@ import { isTourSandboxActive } from '@/utils/tourSandbox';
 import { logError } from '@/utils/logError';
 import { shareMiniApp } from '@/utils/miniAppShare';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
+import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
 import { withoutClaudeReview } from '@/utils/claudeReview';
 import { buildMiniAppExportFilename } from '../exportFilename';
 import { createMiniAppImportAdapter } from '../adapters/miniAppImportAdapter';
@@ -47,6 +48,7 @@ export function useMiniAppLibrary({
   const uid = user?.uid;
   const [savingGlobalId, setSavingGlobalId] = useState<string | null>(null);
   const { folders, moveItem } = useFolders(uid, 'miniapp');
+  const storeHtml = useMiniAppHtmlStore();
 
   const newApp = (): MiniAppItem => ({
     id: crypto.randomUUID(),
@@ -93,11 +95,13 @@ export function useMiniAppLibrary({
   const saveApp = async (updated: MiniAppItem) => {
     if (!uid) throw new Error('Not authenticated');
     const existing = library.find((a) => a.id === updated.id);
-    const appData: MiniAppItem = stampSubmitCheck({
-      ...withoutClaudeReview(updated),
-      createdAt: existing?.createdAt ?? updated.createdAt,
-      order: existing?.order ?? updated.order ?? 0,
-    });
+    const appData: MiniAppItem = await storeHtml(
+      stampSubmitCheck({
+        ...withoutClaudeReview(updated),
+        createdAt: existing?.createdAt ?? updated.createdAt,
+        order: existing?.order ?? updated.order ?? 0,
+      })
+    );
     if (!sandboxMiniAppWrite(appData, realLibrary))
       await setDoc(doc(db, 'users', uid, 'miniapps', appData.id), appData);
     // The editor autosaves, so only the first write is news.
@@ -207,8 +211,8 @@ export function useMiniAppLibrary({
   };
 
   const importAdapter = useMemo(
-    () => (uid ? createMiniAppImportAdapter(uid) : null),
-    [uid]
+    () => (uid ? createMiniAppImportAdapter(uid, storeHtml) : null),
+    [uid, storeHtml]
   );
 
   return {

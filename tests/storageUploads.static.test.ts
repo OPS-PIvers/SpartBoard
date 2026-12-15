@@ -262,6 +262,8 @@ const MAKE_PUBLIC_CALL = /\.makePublic\(/g;
 
 const RAW_DRIVE_FETCHES: Record<string, number> = {
   'utils/driveRequest.ts': 1,
+  // Students download big Mini Apps with the web key and no token, which DriveSession requires.
+  'utils/miniAppHtmlFile.ts': 1,
 };
 
 const MAKE_PUBLIC_CALLS: Record<string, number> = {

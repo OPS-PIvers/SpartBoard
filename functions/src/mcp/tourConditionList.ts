@@ -98,6 +98,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'magic-layout',
   'managed-profile-check',
   'mini-app-ai',
+  'mini-app-large-files',
   'mini-app-paste-save',
   'mini-app-results',
   'mini-app-student-results',
