@@ -283,6 +283,10 @@ describe('VA score-only publish keeps right/wrong off responses', () => {
     expect(
       vaPublishedAnswers(done, graded, 'score-only', 1, true, 'pin-p-01', 'u1')
     ).toEqual(bare);
+    const pinProven = { ...done, pin: '0123' };
+    expect(
+      vaPublishedAnswers(pinProven, graded, 'score-only', 1, true, 'u1', 'u1')
+    ).toEqual(bare);
   });
 
   it('marks the response when score-only withholds verdicts, and clears it otherwise', () => {
