@@ -979,9 +979,7 @@ export class GoogleDriveService {
   }
 
   /** Files in one of the app's folders, with their app properties (newest first, up to 1000). */
-  async listAppFolderFiles(
-    folderPath: string
-  ): Promise<
+  async listAppFolderFiles(folderPath: string): Promise<
     (DriveFile & {
       appProperties?: Record<string, string>;
       modifiedTime?: string;
