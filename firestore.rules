@@ -6318,7 +6318,8 @@ service cloud.firestore {
         // shorthands: on
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
-      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
+      // A missing set has no district yet, so any admin may read it (a guarded save's transaction reads before creating).
+      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || myDistrictDoc(cur()) || globalAdmin())));
       // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
       allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin()) || docStaff(cur()) || docAdmin(cur())));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
