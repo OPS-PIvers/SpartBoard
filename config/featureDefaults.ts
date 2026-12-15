@@ -651,14 +651,14 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Stimulus highlights, notes and guide bar. Admin-only until Paul has tested it in prod.
+  // Stimulus highlights, notes and guide bar.
   'quiz-passage-tools': {
     label: 'Stimulus highlights and guide bar',
     icon: Highlighter,
     description:
       'Students can highlight stimulus text, add notes and use a guide bar on every quiz.',
     previewWidgets: ['quiz'],
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     category: 'students',
     defaultAccessLevel: 'admin',
