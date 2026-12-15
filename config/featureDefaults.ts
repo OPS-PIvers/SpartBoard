@@ -1529,6 +1529,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'seating-chart-v2': {
+    label: 'Seating Chart: new room editor',
+    icon: LayoutGrid,
+    description:
+      'Easier room editing, student photos on seats, seats for each class and a one-page print.',
+    stage: 'preview',
+    previewWidgets: ['seating-chart'],
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'document-camera-pro': {
     label: 'Camera as a document camera',
     icon: Camera,

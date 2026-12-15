@@ -44,6 +44,7 @@ import { useDialog } from '@/context/useDialog';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { shuffleArray, getRandomInt } from '@/utils/randomHelpers';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { SeatingChartV2 } from './v2/SeatingChartV2';
 
 // Drag state tracks current positions for all items being dragged simultaneously
 type DragPositions = Map<string, { x: number; y: number }>;
@@ -59,6 +60,12 @@ interface RubberBand {
 export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
+  const v2 = useAuth().canAccessFeature('seating-chart-v2');
+  if (v2) return <SeatingChartV2 widget={widget} />;
+  return <SeatingChartV1 widget={widget} />;
+};
+
+const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { t } = useTranslation();
   const { updateWidget, addToast } = useDashboard();
   const { showConfirm } = useDialog();

@@ -4465,6 +4465,22 @@ export interface SeatingChartConfig {
   activePlanId?: string | null;
   /** Shuffle rules for this board; student ids, class rosters only. */
   seatingRules?: SeatingChartRules;
+  /** Room size in room units; furniture sits inside it and the room scales to fit the widget. */
+  room?: { w: number; h: number };
+  /** Seats of the board's other classes, keyed by roster id; `assignments` holds the class on screen. */
+  assignmentsByClass?: Record<string, Record<string, string>>;
+  /** Show student photos on seats (photos live in the teacher's Drive). */
+  showPhotos?: boolean;
+  /** Saved rooms; lives only in the profile's `savedWidgetPresets['seating-chart']`, never on a widget. */
+  savedRooms?: SavedSeatingRoom[];
+}
+
+export interface SavedSeatingRoom {
+  id: string;
+  name: string;
+  room: { w: number; h: number };
+  furniture: FurnitureItem[];
+  savedAt: number;
 }
 
 export interface SeatingChartRules {
@@ -4478,6 +4494,8 @@ export interface SeatingPlan {
   id: string;
   name: string;
   assignments: Record<string, string>;
+  /** The class the plan seats; unset on plans saved before seats were kept per class. */
+  rosterId?: string;
 }
 
 /**
@@ -12510,6 +12528,8 @@ export type GlobalFeature =
   | 'weather-details'
   /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */
   | 'seating-chart-plans'
+  /** Seating Chart rebuild: room editor, student photos, seats per class, one-page print. */
+  | 'seating-chart-v2'
   /** Sound widget target level, Too loud alert, calibration, quiet time goal and summary (pro-grade-2/NOISE_METER_PLAN.md). */
   | 'noise-meter-pro'
   /** Camera as a document camera: zoom, pan, rotate, freeze, draw, compare, resolution. */

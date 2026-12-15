@@ -158,6 +158,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'schoology-quiz-import',
   'screen-recording',
   'seating-chart-plans',
+  'seating-chart-v2',
   'share-content-safeguards',
   'share-link-tracking',
   'smart-paste',
