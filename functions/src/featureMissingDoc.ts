@@ -55,6 +55,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'mini-app-results',
   'mini-app-student-results',
   'mini-app-paste-save',
+  'mini-app-large-files',
   'quiz-stimulus-quotes',
   'quiz-passage-tools',
   'quiz-blank-types',

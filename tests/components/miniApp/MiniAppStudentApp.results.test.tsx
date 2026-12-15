@@ -59,7 +59,10 @@ vi.mock('firebase/firestore', () => ({
 }));
 
 import { MiniAppStudentApp } from '@/components/miniApp/MiniAppStudentApp';
-import { injectContextMenuGuard } from '@/utils/miniAppHelper';
+import {
+  injectContextMenuGuard,
+  injectStorageShim,
+} from '@/utils/miniAppHelper';
 
 const APP =
   '<!DOCTYPE html><html><head><title>t</title></head><body></body></html>';
@@ -112,7 +115,9 @@ describe('v1 sessions are unchanged', () => {
   it('runs the app as-is and writes a legacy result directly', async () => {
     h.session = session();
     const { iframe, frameWindow, postMessage } = await mountFrame();
-    expect(iframe.getAttribute('srcdoc')).toBe(injectContextMenuGuard(APP));
+    expect(iframe.getAttribute('srcdoc')).toBe(
+      injectContextMenuGuard(injectStorageShim(APP))
+    );
 
     iframe.dispatchEvent(new Event('load'));
     expect(postMessage).toHaveBeenCalledWith(
@@ -152,7 +157,9 @@ describe('v1 sessions are unchanged', () => {
       resultsVersion: 2,
     });
     const { iframe, frameWindow } = await mountFrame();
-    expect(iframe.getAttribute('srcdoc')).toBe(injectContextMenuGuard(APP));
+    expect(iframe.getAttribute('srcdoc')).toBe(
+      injectContextMenuGuard(injectStorageShim(APP))
+    );
     post(frameWindow, { type: 'SPART_MINIAPP_RESULT', payload: { score: 3 } });
     await new Promise((r) => setTimeout(r, 20));
     expect(h.submit).not.toHaveBeenCalled();

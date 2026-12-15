@@ -3952,7 +3952,10 @@ export interface MiniAppItem {
   title: string;
   /** Set by the Claude connector until the teacher opens the editor (utils/claudeReview.ts). */
   claudeReviewPendingAt?: number | null;
+  /** Empty when the app is too big for Firestore and lives in `htmlFile`. */
   html: string;
+  /** A big app's HTML, kept as a link-shared file in the teacher's Drive. */
+  htmlFile?: MiniAppHtmlFile;
   createdAt: number;
   order?: number;
   /**
@@ -3968,6 +3971,12 @@ export interface MiniAppItem {
   submitCheck?: { len: number; submits: boolean };
   /** Learning targets in Quiz's tag shape; copied to the gradebook column when assigned. */
   targets?: QuestionTargetTag[];
+}
+
+/** A Mini App's HTML stored in Drive; each save makes a new file, so the id names one version. */
+export interface MiniAppHtmlFile {
+  driveFileId: string;
+  bytes: number;
 }
 
 export type MiniAppQuestionType =
@@ -4071,6 +4080,8 @@ export interface MiniAppSession
   appId: string;
   appTitle: string;
   appHtml: string;
+  /** Set instead of `appHtml` for a big app whose HTML lives in Drive. */
+  appHtmlFile?: MiniAppHtmlFile;
   /** Per-period sessions keep the app in `content/app`; `appHtml` here stays empty. */
   appInContent?: boolean;
   teacherUid: string;
@@ -12486,6 +12497,7 @@ export type GlobalFeature =
   | 'mini-app-student-results'
   /** Mini Apps: pasted HTML saves to the library, and a running app shows its actions in a bar inside the widget. */
   | 'mini-app-paste-save'
+  | 'mini-app-large-files'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */

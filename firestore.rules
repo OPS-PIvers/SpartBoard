@@ -1984,7 +1984,7 @@ service cloud.firestore {
       allow create: if staffSignedIn()
                     && myOrigAuthor()
                     && newKeys().hasOnly([
-                         'title', 'html', 'collectsResults', 'manifest',
+                         'title', 'html', 'htmlFile', 'submitCheck', 'collectsResults', 'manifest',
                          'answerKey', 'originalAuthor', 'sharedAt', 'orgId'
                        ])
                     && myDistrictDoc(incoming())

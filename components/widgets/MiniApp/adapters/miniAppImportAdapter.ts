@@ -173,7 +173,9 @@ function renderMiniAppPreview(data: MiniAppImportData): React.ReactElement {
  * in at construction time so the wizard has everything it needs for `save()`.
  */
 export function createMiniAppImportAdapter(
-  userId: string
+  userId: string,
+  storeHtml: (app: MiniAppItem) => Promise<MiniAppItem> = (app) =>
+    Promise.resolve(app)
 ): ImportAdapter<MiniAppImportData> {
   return {
     widgetLabel: 'Mini App',
@@ -202,7 +204,8 @@ export function createMiniAppImportAdapter(
       // at the very top of the list.
       const baseOrder = -Date.now();
 
-      data.rows.forEach((row, index) => {
+      const apps: MiniAppItem[] = [];
+      for (const [index, row] of data.rows.entries()) {
         const id = crypto.randomUUID();
         // When the user typed a title in the confirm step, apply it to the
         // single-row import. For multi-row (future) we leave per-row titles.
@@ -219,8 +222,9 @@ export function createMiniAppImportAdapter(
           // top; subsequent rows follow with strictly larger orders.
           order: baseOrder - (total - 1 - index),
         };
-        batch.set(doc(appsRef, id), stampSubmitCheck(appData));
-      });
+        apps.push(await storeHtml(stampSubmitCheck(appData)));
+      }
+      for (const app of apps) batch.set(doc(appsRef, app.id), app);
 
       await batch.commit();
     },

@@ -113,6 +113,7 @@ import type { FolderDeleteActions } from '@/components/common/library/FolderSide
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pickedStudents } from '@/utils/assignedStudents';
 import { miniAppCanSubmit } from '@/utils/miniAppSubmitCheck';
+import { miniAppSize } from '@/utils/miniAppHtmlFile';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
@@ -121,7 +122,7 @@ const MiniAppRowMeta: React.FC<{ app: MiniAppItem }> = ({ app }) => {
   return (
     <span className="inline-flex min-w-0 flex-wrap items-center gap-x-2">
       <span className="font-mono">
-        {(app.html.length / 1024).toFixed(1)} KB
+        {(miniAppSize(app) / 1024).toFixed(1)} KB
       </span>
       {!miniAppCanSubmit(app) && (
         <span className="inline-flex items-center gap-1 text-slate-500">
@@ -289,7 +290,7 @@ function getRowCreatedAt(row: UnifiedRow): number {
 }
 
 function getRowSize(row: UnifiedRow): number {
-  return row.item.html.length;
+  return miniAppSize(row.item);
 }
 
 function compareStrings(a: string, b: string, dir: LibrarySortDir): number {

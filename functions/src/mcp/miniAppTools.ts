@@ -54,6 +54,12 @@ type MiniApp = Record<string, unknown> & {
   manifest?: MiniAppManifest;
 };
 
+// Apps over 1 MB keep their HTML in the teacher's Drive (htmlFile), which this connector can't read.
+const inDrive = (app: Record<string, unknown>): boolean =>
+  !app.html && typeof app.htmlFile === 'object' && app.htmlFile !== null;
+const IN_DRIVE_ERROR =
+  'This app is over 1 MB, so its HTML is saved in Google Drive. Edit its HTML in SpartBoard. Nothing was saved.';
+
 const appPath = (uid: string, id: string) => `users/${uid}/${COLLECTION}/${id}`;
 const keyPath = (uid: string, id: string) => `users/${uid}/mini_app_keys/${id}`;
 const RESULTS_FEATURE_ID = 'mini-app-results';
@@ -182,9 +188,16 @@ function summarize(id: string, data: Record<string, unknown>) {
   return {
     app_id: id,
     title: data.title,
-    ...(typeof data.html === 'string'
-      ? { size_kb: Math.round(data.html.length / 102.4) / 10 }
-      : {}),
+    ...(inDrive(data)
+      ? {
+          size_kb:
+            Math.round(
+              Number((data.htmlFile as { bytes?: unknown }).bytes ?? 0) / 102.4
+            ) / 10,
+        }
+      : typeof data.html === 'string'
+        ? { size_kb: Math.round(data.html.length / 102.4) / 10 }
+        : {}),
     folder_id: data.folderId ?? null,
     ...(data.collectsResults === true ? { collects_results: true } : {}),
     created_at: iso(data.createdAt),
@@ -274,9 +287,13 @@ async function saveEdit(
   });
   const now = Date.now();
   // Order and createdAt stay put, as saveMiniApp keeps them.
+  const withoutFile: MiniApp = { ...next };
+  delete withoutFile.htmlFile;
   const doc: MiniApp = {
-    ...next,
-    submitCheck: miniAppSubmitCheck(next.html),
+    ...(inDrive(next) ? next : withoutFile),
+    submitCheck: inDrive(next)
+      ? next.submitCheck
+      : miniAppSubmitCheck(next.html),
     createdAt: previous.createdAt,
     order: previous.order ?? 0,
     updatedAt: now,
@@ -383,6 +400,13 @@ export function registerMiniAppTools(
     ({ app_id, part }) =>
       run('get_mini_app', ctx, async () => {
         const app = await readApp(ctx, app_id);
+        if (inDrive(app)) {
+          return {
+            ...summarize(app_id, app),
+            html: '',
+            note: 'This app is over 1 MB, so its HTML is saved in Google Drive and is not available here. You can still change its title or folder.',
+          };
+        }
         const parts = htmlParts(app.html);
         const n = part ?? 1;
         if (n > parts.length) {
@@ -540,6 +564,11 @@ export function registerMiniAppTools(
         if (input.folder_id)
           await assertFolder(ctx, 'mini_apps', input.folder_id);
         const existing = await readApp(ctx, input.app_id);
+        if (
+          inDrive(existing) &&
+          (input.html !== undefined || input.html_edits !== undefined)
+        )
+          throw new ToolError(IN_DRIVE_ERROR);
         const html =
           input.html_edits !== undefined
             ? assertHtml(
@@ -558,7 +587,12 @@ export function registerMiniAppTools(
           results.collects_results !== undefined ||
           results.manifest !== undefined ||
           results.answer_key !== undefined;
-        if (collects && touchesResults && (await miniAppResultsOn(ctx)))
+        if (
+          collects &&
+          touchesResults &&
+          !inDrive(existing) &&
+          (await miniAppResultsOn(ctx))
+        )
           assertResultsApp(
             html ?? existing.html,
             results.manifest ?? existing.manifest,

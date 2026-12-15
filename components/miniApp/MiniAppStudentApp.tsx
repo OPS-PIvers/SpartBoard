@@ -16,6 +16,8 @@
  *     PII; for anonymous users the docId is the anon Firebase Auth UID.
  */
 
+import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
+import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import React, {
   useState,
   useEffect,
@@ -77,6 +79,7 @@ import {
   MSG_SUBMIT_RESULT,
   injectContextMenuGuard,
   injectMiniAppHelper,
+  injectStorageShim,
   type MiniAppInitPayload,
 } from '@/utils/miniAppHelper';
 import { isStudentFacingPath } from '@/config/studentContextMenu';
@@ -950,10 +953,16 @@ export const AppViewer: React.FC<{
     return () => window.clearTimeout(timeout);
   }, [status]);
 
+  const appHtml = useMiniAppHtml({
+    html: session.appHtml,
+    htmlFile: session.appHtmlFile,
+  });
+  const rawHtml = appHtml.status === 'ready' ? appHtml.html : '';
   const srcDoc = useMemo(() => {
-    const html = isV2 ? injectMiniAppHelper(session.appHtml) : session.appHtml;
+    const shimmed = injectStorageShim(rawHtml);
+    const html = isV2 ? injectMiniAppHelper(shimmed) : shimmed;
     return menuGuardInjected ? injectContextMenuGuard(html) : html;
-  }, [isV2, session.appHtml, menuGuardInjected]);
+  }, [isV2, rawHtml, menuGuardInjected]);
 
   // Teacher skipped this student for this assignment.
   if (view.kind === 'excluded') return <AssignmentExcludedNotice />;
@@ -978,15 +987,19 @@ export const AppViewer: React.FC<{
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-slate-900 flex flex-col">
       <div className="absolute top-0 left-0 right-0 h-1 bg-indigo-500 z-10" />
-      <iframe
-        ref={iframeRef}
-        srcDoc={srcDoc}
-        title={session.appTitle}
-        sandbox="allow-scripts allow-forms allow-modals"
-        className="flex-1 w-full border-0"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
-        onLoad={handleIframeLoad}
-      />
+      <MiniAppHtmlGate state={appHtml} tone="dark">
+        {() => (
+          <iframe
+            ref={iframeRef}
+            srcDoc={srcDoc}
+            title={session.appTitle}
+            sandbox="allow-scripts allow-forms allow-modals"
+            className="flex-1 w-full border-0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope"
+            onLoad={handleIframeLoad}
+          />
+        )}
+      </MiniAppHtmlGate>
       {paused && (
         <StudentPeriodPausedOverlay closed={windowHeld && !periodPaused} />
       )}

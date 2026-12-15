@@ -87,6 +87,10 @@ import {
 
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
+import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
+import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
+import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
+import { injectStorageShim } from '@/utils/miniAppHelper';
 import { Spinner } from '@/components/common/Spinner';
 
 // --- MAIN WIDGET COMPONENT ---
@@ -113,6 +117,10 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const { saveSavedWidget } = useSavedWidgets();
   const config = (widget.config ?? {}) as MiniAppConfig;
   const activeApp = config.activeApp ?? null;
+  const activeHtml = useMiniAppHtml(activeApp);
+  const activeRaw = activeHtml.status === 'ready' ? activeHtml.html : '';
+  const activeDoc = useMemo(() => injectStorageShim(activeRaw), [activeRaw]);
+  const storeHtml = useMiniAppHtmlStore();
 
   const sessionTeacher = useMiniAppSessionTeacher();
   const { createSession } = sessionTeacher;
@@ -255,6 +263,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               id: activeApp.id,
               title: activeApp.title,
               html: activeApp.html,
+              ...(activeApp.htmlFile ? { htmlFile: activeApp.htmlFile } : {}),
               createdAt: activeApp.createdAt,
             },
           },
@@ -456,16 +465,18 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     try {
       const id = activeApp.id;
       const appsRef = collection(db, 'users', user.uid, 'miniapps');
-      const appData: MiniAppItem = stampSubmitCheck({
-        id,
-        title,
-        html: activeApp.html,
-        createdAt: activeApp.createdAt,
-        order:
-          library.length > 0
-            ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
-            : 0,
-      });
+      const appData: MiniAppItem = await storeHtml(
+        stampSubmitCheck({
+          id,
+          title,
+          html: activeApp.html,
+          createdAt: activeApp.createdAt,
+          order:
+            library.length > 0
+              ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
+              : 0,
+        })
+      );
       if (!sandboxMiniAppWrite(appData, realLibrary))
         await setDoc(doc(appsRef, id), appData);
       // Clear unsaved flag and update title
@@ -977,14 +988,20 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 document.body
               )}
             {runningBar}
-            <iframe
-              ref={iframeRef}
-              srcDoc={activeApp.html}
-              className="flex-1 min-h-0 w-full border-none bg-white" // Keep bg-white for iframe content visibility
-              // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
-              sandbox="allow-scripts allow-forms allow-popups allow-modals"
-              title={activeApp.title}
-            />
+            <div className="flex-1 min-h-0 w-full flex flex-col bg-white">
+              <MiniAppHtmlGate state={activeHtml}>
+                {() => (
+                  <iframe
+                    ref={iframeRef}
+                    srcDoc={activeDoc}
+                    className="flex-1 min-h-0 w-full border-none bg-white" // Keep bg-white for iframe content visibility
+                    // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
+                    sandbox="allow-scripts allow-forms allow-popups allow-modals"
+                    title={activeApp.title}
+                  />
+                )}
+              </MiniAppHtmlGate>
+            </div>
             {/* Save-to-library overlay (shown when user pastes HTML and hasn't saved yet) */}
             {showSaveForm && (
               <div

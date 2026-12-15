@@ -5,6 +5,7 @@ export const DRIVE_UPLOAD_FOLDERS = [
   'Assets/Backgrounds',
   'Assets/DisplayImages',
   'Assets/HotspotImages',
+  'Assets/MiniApps',
   'Assets/PDFs',
   'Assets/PaperSheetStimuli',
   'Assets/QuizAudio',

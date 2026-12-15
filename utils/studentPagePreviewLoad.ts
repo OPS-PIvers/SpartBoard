@@ -1,4 +1,5 @@
 // One-time reads behind View Student Page's Open: each assignment's student content, read as its teacher.
+import { loadMiniAppHtml } from '@/utils/miniAppHtmlFile';
 import {
   collection,
   doc,
@@ -180,7 +181,10 @@ export async function loadStudentPagePreviewItem(
       return {
         kind,
         title: session.appTitle,
-        html: session.appHtml ?? '',
+        html:
+          !session.appHtml && session.appHtmlFile
+            ? await loadMiniAppHtml(session.appHtmlFile)
+            : (session.appHtml ?? ''),
         manifest: session.manifest ?? { questions: [] },
         answerKey: (key as MiniAppAnswerKey | null) ?? { questions: {} },
       };

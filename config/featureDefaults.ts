@@ -1429,6 +1429,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'mini-app-large-files': {
+    label: 'Mini Apps over 1 MB',
+    icon: Save,
+    description:
+      "Mini Apps over 1 MB are saved to the teacher's Google Drive. Students load them from there.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Dropdown and Drag blank types.
   'quiz-blank-types': {
     label: 'Fill in the blank: dropdown and drag',
