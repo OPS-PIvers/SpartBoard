@@ -530,6 +530,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/widgets/MiniApp/Widget.tsx',
       'components/widgets/MiniApp/components/MiniAppAssignModal.tsx',
+      'components/widgets/MiniApp/components/MiniAppRunningBar.tsx',
     ],
     opensWith: 'mini-app.card-run:miniApp',
     parent: 'library.mini-app',

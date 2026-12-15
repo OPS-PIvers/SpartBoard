@@ -12484,6 +12484,8 @@ export type GlobalFeature =
   | 'mini-app-results'
   /** Mini App results: Show, Hide or Follow class for one student on the results page (AB-520). */
   | 'mini-app-student-results'
+  /** Mini Apps: pasted HTML saves to the library, and a running app shows its actions in a bar inside the widget. */
+  | 'mini-app-paste-save'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
