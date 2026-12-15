@@ -29,7 +29,10 @@ import {
 } from '@/utils/miniAppEditorDraft';
 import { MiniAppKeyPanel } from './MiniAppKeyPanel';
 import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
-import { isDriveHtml } from '@/utils/miniAppHtmlFile';
+import {
+  MINI_APP_INLINE_MAX_BYTES,
+  isDriveHtml,
+} from '@/utils/miniAppHtmlFile';
 import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import { MiniAppTryAsStudent } from './MiniAppTryAsStudent';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
@@ -384,7 +387,10 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
       autosave={{
         draftToken,
         resetKey: `${app?.id}:${htmlReady}`,
-        enabled: htmlReady,
+        // Changed big HTML uploads a new Drive file, so it saves only on Save.
+        enabled:
+          htmlReady &&
+          (html === originalHtml || html.length <= MINI_APP_INLINE_MAX_BYTES),
       }}
       incompleteNotice={incompleteNotice}
       onClose={onClose}
