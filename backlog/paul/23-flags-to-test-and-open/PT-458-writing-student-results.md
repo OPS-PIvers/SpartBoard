@@ -1,0 +1,1 @@
+| PT-458 | Writing results for one student (`writing-student-results`) | On a Writing assignment, show one student their results with feedback, another score only, and hide a third. Check each student's view, then Return one. | "Writing results for one student is Public: retire the `writing-student-results` gate and write the release note." |
