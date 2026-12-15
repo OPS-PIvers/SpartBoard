@@ -253,15 +253,13 @@ export const useGuidedLearning = (
   const { isConnected } = useGoogleDrive();
   // Shared across every GL widget on the board: one listener per collection.
   const personal = useSharedSubscription(personalSetsSource, userId ?? null);
-  const building = useSharedSubscription(
-    buildingIndexSource,
-    buildingIndexKey(user?.uid)
-  );
+  const buildingKey = buildingIndexKey(user?.uid);
+  const building = useSharedSubscription(buildingIndexSource, buildingKey);
   const sets = personal.sets;
   const loading = userId ? personal.loading : false;
   const error = personal.error;
   const buildingSets = building.buildingSets;
-  const buildingLoading = building.loading;
+  const buildingLoading = buildingKey ? building.loading : false;
 
   // One service per token, so its folder cache survives across saves.
   const driveService = useMemo((): GuidedLearningDriveLike | null => {

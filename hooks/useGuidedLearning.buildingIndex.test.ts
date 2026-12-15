@@ -245,6 +245,7 @@ describe('useGuidedLearning building-set index', () => {
     await act(() => Promise.resolve());
     expect(fs.listened).toEqual([]);
     expect(result.current.buildingSets).toEqual([]);
+    expect(result.current.buildingLoading).toBe(false);
   });
 
   it('falls back to the filtered full sets when the index marker is unreadable', async () => {
