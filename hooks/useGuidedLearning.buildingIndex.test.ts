@@ -18,6 +18,7 @@ const fs = vi.hoisted(() => {
     setDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
     stamp,
     uid: undefined as string | undefined,
+    stopped: [] as string[],
   };
 });
 
@@ -36,7 +37,9 @@ vi.mock('firebase/firestore', () => ({
       fs.emit[path] = (docs) =>
         next({ docs: docs.map((d) => ({ id: d.id, data: () => d.data })) });
     }
-    return () => undefined;
+    return () => {
+      fs.stopped.push(path);
+    };
   },
   getDoc: fs.getDoc,
   setDoc: fs.setDoc,
@@ -97,7 +100,8 @@ beforeEach(() => {
   fs.getDoc.mockReset();
   fs.setDoc.mockClear();
   fs.stamp = {};
-  fs.uid = undefined;
+  fs.uid = 'u1';
+  fs.stopped = [];
 });
 
 const metaListened = () => waitFor(() => expect(fs.emitMeta).not.toBeNull());
@@ -222,11 +226,25 @@ describe('useGuidedLearning building-set index', () => {
     fs.uid = 'wayzata-admin';
     fs.stamp = { orgId: 'wayzata' };
     rerender();
+    expect(fs.stopped).toEqual(
+      expect.arrayContaining([
+        'building_guided_learning_index/_meta',
+        'building_guided_learning_index',
+      ])
+    );
     await metaListened();
     act(() => fs.emitMeta?.(true));
     expect(fs.listened).toContain(
       'building_guided_learning_index?orgId=wayzata'
     );
+  });
+
+  it('opens no building listener while signed out', async () => {
+    fs.uid = undefined;
+    const { result } = renderHook(() => useGuidedLearning(undefined));
+    await act(() => Promise.resolve());
+    expect(fs.listened).toEqual([]);
+    expect(result.current.buildingSets).toEqual([]);
   });
 
   it('falls back to the filtered full sets when the index marker is unreadable', async () => {

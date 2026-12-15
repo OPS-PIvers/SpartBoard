@@ -181,8 +181,8 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
 };
 
 // Keyed by account, so signing in to another district in the same tab reopens the list with that district's filter.
-const buildingIndexKey = (uid: string | undefined): string =>
-  uid ?? 'signed-out';
+const buildingIndexKey = (uid: string | undefined): string | null =>
+  uid ?? null;
 
 /** Building sets with a live tour, read from the shared library index; empty until loaded. */
 export const useLiveTourSetIds = (): ReadonlySet<string> => {
