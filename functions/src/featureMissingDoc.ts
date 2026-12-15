@@ -112,7 +112,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'merge-assignments',
   'assign-live-choice',
   'student-pause',
-  'grader-paper-scan',
   'modification-levels',
   'checklist-face-edit',
   'support-staff',

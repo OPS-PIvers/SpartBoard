@@ -74,14 +74,13 @@ const paperResponse = (withPage: boolean, blank = false) =>
 
 const renderGrader = (
   response: QuizResponse,
-  flagOn = true,
   setBubble?: PaperWrittenActions['setBubble']
 ) => {
   const loadKeptPage = vi.fn(() =>
     Promise.resolve(new Blob(['x'], { type: 'image/jpeg' }))
   );
   const auth = {
-    canAccessFeature: (id: string) => flagOn && id === 'grader-paper-scan',
+    canAccessFeature: () => false,
     canAccessQuizMediaResponse: () => false,
   } as unknown as AuthContextType;
   render(
@@ -130,7 +129,7 @@ describe('FreeResponseGrader scanned sheet', () => {
 
   it("saves the teacher's bubble in place of the student response", async () => {
     const setBubble = vi.fn(() => Promise.resolve());
-    renderGrader(paperResponse(true), true, setBubble);
+    renderGrader(paperResponse(true), setBubble);
     const b = await screen.findByRole('button', {
       name: /^Question 1: B, picked/,
     });
@@ -154,12 +153,5 @@ describe('FreeResponseGrader scanned sheet', () => {
     renderGrader(paperResponse(false));
     expect(await screen.findByText(/Pick the right answer/)).toBeTruthy();
     expect(screen.queryByText('Scanned sheet')).toBeNull();
-  });
-
-  it('shows nothing with the flag off', async () => {
-    const { loadKeptPage } = renderGrader(paperResponse(true), false);
-    expect(await screen.findByText(/Pick the right answer/)).toBeTruthy();
-    expect(screen.queryByText('Scanned sheet')).toBeNull();
-    expect(loadKeptPage).not.toHaveBeenCalled();
   });
 });
