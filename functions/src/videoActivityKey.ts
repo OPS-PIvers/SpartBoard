@@ -163,7 +163,8 @@ export async function handleCheckVideoActivityAnswer(
   db: admin.firestore.Firestore,
   callerUid: string | null,
   rawInput: unknown,
-  nowMs = Date.now()
+  nowMs = Date.now(),
+  pinLogin = false
 ): Promise<CheckVideoActivityAnswerResult> {
   if (!callerUid) throw new HttpsError('unauthenticated', 'Sign in required.');
   const input = parseCheckVideoActivityAnswerInput(rawInput);
@@ -198,14 +199,14 @@ export async function handleCheckVideoActivityAnswer(
   const responseDoc = responseSnap.docs[0];
   const isLive = session.sessionMode === 'teacher';
   const isStudent = !isTeacher && !isViewOnly && !!responseDoc;
-  // PIN joins and share views cost nothing to repeat; a uid-keyed response belongs to a signed-in student.
+  // PIN joins and share views cost nothing to repeat; a uid-keyed response is a signed-in or pinLoginV1 seat.
   const freeIdentity = !isTeacher && responseDoc?.id !== callerUid;
-  // A graded self-paced answer gets no verdict or key on a PIN seat, or when one sign-in holds several seats.
+  // A graded self-paced answer gets no verdict or key on any PIN seat (pinLoginV1 ones too), or when one sign-in holds several seats.
   const untiedSeat =
     isStudent &&
     !isLive &&
     !rules.requireCorrectAnswer &&
-    (freeIdentity || responseSnap.docs.length > 1);
+    (freeIdentity || pinLogin || responseSnap.docs.length > 1);
   // A live student waits for the board's reveal, and a hidden answer never leaves the server.
   const withholdKey =
     (isLive && isStudent) || (!isTeacher && !rules.revealAnswer) || untiedSeat;
@@ -372,7 +373,9 @@ export const checkVideoActivityAnswerV1 = onCall(
     return handleCheckVideoActivityAnswer(
       admin.firestore(),
       request.auth?.uid ?? null,
-      request.data
+      request.data,
+      Date.now(),
+      request.auth?.token.pinLogin === true
     );
   }
 );

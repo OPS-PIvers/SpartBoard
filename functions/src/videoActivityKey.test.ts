@@ -365,6 +365,16 @@ describe('handleCheckVideoActivityAnswer when wrong answers are kept', () => {
     ).resolves.toEqual({ isCorrect: true, correctAnswer: 'Paris' });
   });
 
+  it('gives a uid-keyed seat signed in through pinLoginV1 no verdict or key', async () => {
+    const { docs, db } = setup();
+    await expect(
+      handleCheckVideoActivityAnswer(db, 'stu', input('Rome'), 1000, true)
+    ).resolves.toEqual({ isCorrect: null, correctAnswer: '' });
+    expect(docs[RESPONSE].answers).toEqual([
+      { questionId: 'q1', answer: 'Rome', answeredAt: 1000 },
+    ]);
+  });
+
   it('still gives a PIN joiner the verdict in require-correct, which records only right answers', async () => {
     const pin = `${SESSION}/responses/pin-p1-02`;
     const { docs } = setup({}, { settings: {} });
