@@ -31,7 +31,7 @@ const TEXT: React.CSSProperties = {
   fontSize: 'calc(min(13px, 3.7cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** The assignment's settings under its title: a grid when open, one line when collapsed. */
+/** The assignment's settings under its title: a full-width grid when open, one line when collapsed. */
 export const AssignmentSettingsCard: React.FC<{
   items: readonly SettingItem[];
   tourWidgetType: string;
@@ -46,20 +46,17 @@ export const AssignmentSettingsCard: React.FC<{
     .map((i) => `${i.label} ${i.value}`)
     .join(' · ');
   return (
-    <div
-      className="rounded-xl border border-slate-200 bg-slate-50/70"
-      style={{ marginTop: 'min(8px, 1.8cqmin)' }}
-    >
+    <div style={{ marginTop: 'min(6px, 1.4cqmin)' }}>
       <button
         type="button"
         aria-expanded={open}
         onClick={toggle}
         {...tourTypeAttr('library-shell.assigned-settings', tourWidgetType)}
-        className="flex w-full items-center rounded-xl text-left text-slate-500 hover:text-slate-700"
+        className="flex w-full items-center text-left text-slate-500 hover:text-slate-700"
         style={{
           ...SMALL,
           gap: 'min(6px, 1.4cqmin)',
-          padding: 'min(8px, 1.8cqmin) min(12px, 2.6cqmin)',
+          padding: 'min(6px, 1.4cqmin) 0',
         }}
       >
         <span className="font-semibold">Settings</span>
@@ -70,7 +67,7 @@ export const AssignmentSettingsCard: React.FC<{
         )}
         <ChevronDown
           aria-hidden="true"
-          className={`ml-auto shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}
           style={{
             width: 'min(14px, 3.8cqmin)',
             height: 'min(14px, 3.8cqmin)',
@@ -79,11 +76,11 @@ export const AssignmentSettingsCard: React.FC<{
       </button>
       {open && (
         <dl
-          className="grid grid-cols-2 [@container(min-width:820px)]:grid-cols-3"
+          className="grid [grid-template-columns:repeat(auto-fill,minmax(min(170px,40cqw),1fr))]"
           style={{
             columnGap: 'min(24px, 5cqmin)',
-            rowGap: 'min(8px, 1.8cqmin)',
-            padding: '0 min(12px, 2.6cqmin) min(12px, 2.6cqmin)',
+            rowGap: 'min(10px, 2.2cqmin)',
+            paddingBottom: 'min(4px, 1cqmin)',
           }}
         >
           {items.map((i) => (

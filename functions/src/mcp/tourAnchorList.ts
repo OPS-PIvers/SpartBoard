@@ -30314,7 +30314,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "library-shell.assigned-class-main",
-    "label": "Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade",
+    "label": "Monitor, Results or Grade button on one class of an assignment",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-class-start",
+    "label": "Open, Pause, Resume or Reopen button on one class of an assignment",
+    "scope": "field",
+    "persists": true,
+    "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-class-close",
+    "label": "Close button on one open class of an assignment",
     "scope": "field",
     "persists": true,
     "row_wildcard": true,

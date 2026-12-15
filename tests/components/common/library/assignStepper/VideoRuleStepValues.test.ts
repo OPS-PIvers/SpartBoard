@@ -121,7 +121,7 @@ describe('formatVideoFeedbackValue', () => {
       formatVideoFeedbackValue(
         make({ showResultToStudent: false, showCorrectAnswerToStudent: true })
       )
-    ).toBe('Nothing until I release results');
+    ).toBe('When published manually');
   });
 });
 

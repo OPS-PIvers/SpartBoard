@@ -34,6 +34,7 @@ import {
 import { withTargetTag } from '@/utils/quizDocumentImport/suggestedTargets';
 import { reviewExtrasFor } from '@/utils/quizDocumentImport/toQuizData';
 import { sectionsForQuestions } from '@/utils/quizSections';
+import { matchingPairs } from '@/utils/paperSheetPlan';
 import {
   spillMessage,
   spillWarnings,
@@ -90,6 +91,10 @@ const choicePicturesOf = (
       return url && only ? [[image.text, { url }] as const] : [];
     })
   );
+
+/** The number the test printed, once the import kept one; otherwise the row's place. */
+const shownNumber = (q: QuizQuestion, index: number): string =>
+  q.sourceLabel?.trim() ? q.sourceLabel : String(index + 1);
 
 /** Every choice the document listed, answer first so the order is stable. */
 const choicesOf = (q: QuizQuestion): string[] => {
@@ -220,9 +225,9 @@ const ReviewTable: React.FC<
    * upload serves them all (D14), so a teacher moving it off this question
    * needs to see where else it lands.
    */
-  const sharedWith = (imageId: string, questionId: string): number[] =>
+  const sharedWith = (imageId: string, questionId: string): string[] =>
     allQuestions
-      .map((q, i) => ({ q, number: i + 1 }))
+      .map((q, i) => ({ q, number: shownNumber(q, i) }))
       .filter(
         ({ q }) => q.id !== questionId && q.stimulusIds?.includes(imageId)
       )
@@ -381,19 +386,14 @@ const ReviewTable: React.FC<
                     )}
                     checked={included}
                     onChange={(checked) => toggle(q.id, checked)}
-                    ariaLabel={`Create question ${index + 1}`}
+                    ariaLabel={`Create question ${shownNumber(q, index)}`}
                     className="mt-1"
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-baseline gap-2">
                       <span className="font-mono text-xs font-bold text-slate-400">
-                        {index + 1}
+                        {shownNumber(q, index)}
                       </span>
-                      {q.sourceLabel && (
-                        <span className="font-mono text-xxs text-slate-400">
-                          printed {q.sourceLabel}
-                        </span>
-                      )}
                       <StatusBadge tone="neutral" shape="tag">
                         {TYPE_LABEL[q.type]}
                       </StatusBadge>
@@ -461,7 +461,7 @@ const ReviewTable: React.FC<
                         }))
                       }
                       rows={2}
-                      aria-label={`Question ${index + 1} text`}
+                      aria-label={`Question ${shownNumber(q, index)} text`}
                     />
                     {hasPromptMath(q.text) && (
                       <p className="text-sm text-slate-800 whitespace-pre-line wrap-break-word">
@@ -470,10 +470,10 @@ const ReviewTable: React.FC<
                     )}
                     {stemSpill && <SpillNote warning={stemSpill} />}
 
-                    {targetSlots?.row(q, index + 1, (tag) =>
+                    {targetSlots?.row(q, shownNumber(q, index), (tag) =>
                       applyTargets(new Map([[q.id, tag]]))
                     )}
-                    {standardSlots?.row(q, index + 1, (tag) =>
+                    {standardSlots?.row(q, shownNumber(q, index), (tag) =>
                       applyTargets(new Map([[q.id, tag]]))
                     )}
 
@@ -521,7 +521,7 @@ const ReviewTable: React.FC<
                                     };
                                   })
                                 }
-                                ariaLabel={`Question ${index + 1}, correct answer: ${plainMathText(choice)}`}
+                                ariaLabel={`Question ${shownNumber(q, index)}, correct answer: ${plainMathText(choice)}`}
                               />
                               <span
                                 className={`min-w-0 flex-1 ${choiceSpill(choiceIndex) ? 'wrap-break-word' : 'truncate'}`}
@@ -540,72 +540,122 @@ const ReviewTable: React.FC<
                       </fieldset>
                     )}
 
-                    {choices.length > 0 && q.type !== 'MA' && (
-                      <fieldset className="space-y-1">
-                        <SectionLabel as="legend" tracking="wider" space="none">
-                          Correct answer
+                    {q.type === 'Matching' && q.correctAnswer.trim() && (
+                      <div className="space-y-1 text-sm text-slate-700">
+                        <SectionLabel as="p" tracking="wider" space="none">
+                          Pairs
                         </SectionLabel>
-                        {choices.map((choice, choiceIndex) => (
-                          <label
-                            key={`${q.id}-${choiceIndex}`}
-                            className="flex items-center gap-2 text-sm text-slate-700"
-                          >
-                            <input
-                              type="radio"
-                              {...tourFieldAttr(
-                                'quiz-import.review-answer-radio',
-                                'quiz',
-                                `${q.id}-${choiceIndex}`
-                              )}
-                              name={`answer-${q.id}`}
-                              checked={q.correctAnswer === choice}
-                              onChange={() =>
-                                updateQuestion(q.id, (prev) => {
-                                  const all =
-                                    choiceOrder.get(q.id) ?? choicesOf(prev);
-                                  const picked = all.indexOf(choice);
-                                  return {
-                                    ...prev,
-                                    correctAnswer: choice,
-                                    incorrectAnswers: all.filter(
-                                      (c) => c !== choice
-                                    ),
-                                    // The list keeps its printed order under the new answer.
-                                    ...(prev.type === 'MC'
-                                      ? {
-                                          optionOrder: questionFromRows(
-                                            all.map((text, i) => ({
-                                              text,
-                                              correct: i === picked,
-                                            })),
-                                            false
-                                          ).optionOrder,
-                                        }
-                                      : {}),
-                                    // Answering it here clears the flag, so the
-                                    // quiz can be assigned without a second pass.
-                                    needsKey: false,
-                                  };
-                                })
-                              }
-                              className="shrink-0 accent-brand-blue-primary"
-                              aria-label={`Question ${index + 1}, answer: ${plainMathText(choice)}`}
-                            />
-                            <span
-                              className={`min-w-0 flex-1 ${choiceSpill(choiceIndex) ? 'wrap-break-word' : 'truncate'}`}
-                            >
-                              <AnswerPictureText
-                                text={choice}
-                                pictures={choicePictures}
-                              />
-                            </span>
-                            {choiceSpill(choiceIndex) && (
-                              <SpillNote warning={choiceSpill(choiceIndex)} />
-                            )}
-                          </label>
-                        ))}
-                      </fieldset>
+                        <ul className="space-y-0.5">
+                          {matchingPairs(q.correctAnswer).map(
+                            ([term, match], i) => (
+                              <li key={`${q.id}-pair-${i}`}>
+                                <MathText text={term} /> →{' '}
+                                <span className="font-bold">
+                                  <MathText text={match} />
+                                </span>
+                              </li>
+                            )
+                          )}
+                        </ul>
+                        {(q.matchingDistractors ?? []).length > 0 && (
+                          <p className="text-xs text-slate-500">
+                            Extra definitions:{' '}
+                            {(q.matchingDistractors ?? [])
+                              .map(plainMathText)
+                              .join(', ')}
+                          </p>
+                        )}
+                      </div>
                     )}
+
+                    {q.type === 'Ordering' && q.correctAnswer.trim() && (
+                      <div className="space-y-1 text-sm text-slate-700">
+                        <SectionLabel as="p" tracking="wider" space="none">
+                          Correct order
+                        </SectionLabel>
+                        <ol className="list-decimal space-y-0.5 pl-5">
+                          {q.correctAnswer.split('|').map((item, i) => (
+                            <li key={`${q.id}-order-${i}`}>
+                              <MathText text={item} />
+                            </li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+
+                    {choices.length > 0 &&
+                      q.type !== 'MA' &&
+                      q.type !== 'Matching' &&
+                      q.type !== 'Ordering' && (
+                        <fieldset className="space-y-1">
+                          <SectionLabel
+                            as="legend"
+                            tracking="wider"
+                            space="none"
+                          >
+                            Correct answer
+                          </SectionLabel>
+                          {choices.map((choice, choiceIndex) => (
+                            <label
+                              key={`${q.id}-${choiceIndex}`}
+                              className="flex items-center gap-2 text-sm text-slate-700"
+                            >
+                              <input
+                                type="radio"
+                                {...tourFieldAttr(
+                                  'quiz-import.review-answer-radio',
+                                  'quiz',
+                                  `${q.id}-${choiceIndex}`
+                                )}
+                                name={`answer-${q.id}`}
+                                checked={q.correctAnswer === choice}
+                                onChange={() =>
+                                  updateQuestion(q.id, (prev) => {
+                                    const all =
+                                      choiceOrder.get(q.id) ?? choicesOf(prev);
+                                    const picked = all.indexOf(choice);
+                                    return {
+                                      ...prev,
+                                      correctAnswer: choice,
+                                      incorrectAnswers: all.filter(
+                                        (c) => c !== choice
+                                      ),
+                                      // The list keeps its printed order under the new answer.
+                                      ...(prev.type === 'MC'
+                                        ? {
+                                            optionOrder: questionFromRows(
+                                              all.map((text, i) => ({
+                                                text,
+                                                correct: i === picked,
+                                              })),
+                                              false
+                                            ).optionOrder,
+                                          }
+                                        : {}),
+                                      // Answering it here clears the flag, so the
+                                      // quiz can be assigned without a second pass.
+                                      needsKey: false,
+                                    };
+                                  })
+                                }
+                                className="shrink-0 accent-brand-blue-primary"
+                                aria-label={`Question ${shownNumber(q, index)}, answer: ${plainMathText(choice)}`}
+                              />
+                              <span
+                                className={`min-w-0 flex-1 ${choiceSpill(choiceIndex) ? 'wrap-break-word' : 'truncate'}`}
+                              >
+                                <AnswerPictureText
+                                  text={choice}
+                                  pictures={choicePictures}
+                                />
+                              </span>
+                              {choiceSpill(choiceIndex) && (
+                                <SpillNote warning={choiceSpill(choiceIndex)} />
+                              )}
+                            </label>
+                          ))}
+                        </fieldset>
+                      )}
 
                     {images.length > 0 && (
                       <div className="space-y-1">
@@ -620,7 +670,7 @@ const ReviewTable: React.FC<
                                 <div className="relative">
                                   <img
                                     src={previews.get(imageId)}
-                                    alt={`${pictureLabel(imageId)} on question ${index + 1}`}
+                                    alt={`${pictureLabel(imageId)} on question ${shownNumber(q, index)}`}
                                     className="h-16 w-24 rounded-lg border border-slate-200 object-contain"
                                   />
                                   <button
@@ -631,7 +681,7 @@ const ReviewTable: React.FC<
                                       `${q.id}-${imageId}`
                                     )}
                                     onClick={() => unlinkPicture(q.id, imageId)}
-                                    aria-label={`Remove ${pictureLabel(imageId)} from question ${index + 1}`}
+                                    aria-label={`Remove ${pictureLabel(imageId)} from question ${shownNumber(q, index)}`}
                                     className="absolute -right-1.5 -top-1.5 rounded-full border border-slate-300 bg-white p-0.5 text-slate-600 hover:bg-slate-100"
                                   >
                                     <X className="h-3 w-3" aria-hidden />
@@ -649,7 +699,8 @@ const ReviewTable: React.FC<
                           {unlinked.length > 0 && (
                             <label className="text-xs text-slate-600">
                               <span className="sr-only">
-                                Add a picture to question {index + 1}
+                                Add a picture to question{' '}
+                                {shownNumber(q, index)}
                               </span>
                               <Select
                                 anchor={tourFieldAttr(

@@ -257,7 +257,7 @@ describe('QuizEditorModal isDirty', () => {
       />
     );
     const context = within(screen.getByTestId('context-pane'));
-    expect(context.getByText('· printed 2·3')).toBeTruthy();
+    expect(context.getByText('2·3')).toBeTruthy();
 
     const field = within(screen.getByTestId('detail-pane')).getByLabelText(
       'Printed number'
@@ -266,7 +266,8 @@ describe('QuizEditorModal isDirty', () => {
 
     fireEvent.change(field, { target: { value: '' } });
     expect(dirtyAttr()).toBe('true');
-    expect(context.queryByText(/printed/)).toBeNull();
+    expect(context.queryByText('2·3')).toBeNull();
+    expect(context.getByText('1')).toBeTruthy();
 
     fireEvent.change(field, { target: { value: '2·3' } });
     expect(dirtyAttr()).toBe('false');
