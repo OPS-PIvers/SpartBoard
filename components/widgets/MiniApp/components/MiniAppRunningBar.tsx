@@ -15,10 +15,7 @@ import {
 } from '@/components/common/OverflowMenu';
 import { tourTypeAttr } from '@/config/tourAnchors';
 
-export type MiniAppRunningBarLayout = 'top' | 'bottom' | 'corner';
-
 interface MiniAppRunningBarProps {
-  layout: MiniAppRunningBarLayout;
   title: string;
   assignLabel: string;
   onLibrary?: () => void;
@@ -41,7 +38,6 @@ const BUTTON_STYLE: React.CSSProperties = {
 
 /** A running Mini App's Library, Assign and more, inside the widget like a library row. */
 export const MiniAppRunningBar: React.FC<MiniAppRunningBarProps> = ({
-  layout,
   title,
   assignLabel,
   onLibrary,
@@ -52,18 +48,7 @@ export const MiniAppRunningBar: React.FC<MiniAppRunningBarProps> = ({
   qrBusy,
   onSaveAsWidget,
 }) => {
-  const corner = layout === 'corner';
   const items: OverflowMenuItem[] = [
-    ...(corner && onLibrary
-      ? [
-          {
-            label: 'Back to library',
-            icon: ArrowLeft,
-            onClick: onLibrary,
-            anchor: tourTypeAttr('mini-app.toolbar-library', 'miniApp'),
-          },
-        ]
-      : []),
     ...(onAssignments
       ? [
           {
@@ -136,35 +121,16 @@ export const MiniAppRunningBar: React.FC<MiniAppRunningBarProps> = ({
           triggerIcon={MoreHorizontal}
           iconStyle={ICON}
           triggerAnchor={tourTypeAttr('mini-app.toolbar-more', 'miniApp')}
-          placement={layout === 'bottom' ? 'top-end' : 'bottom-end'}
+          placement="bottom-end"
         />
       )}
     </>
   );
 
-  if (corner) {
-    return (
-      <div
-        data-settings-exclude
-        className="absolute z-10 flex items-center bg-white/90 backdrop-blur-md border border-slate-200/70 shadow-md rounded-xl"
-        style={{
-          top: 'min(8px, 2cqmin)',
-          right: 'min(8px, 2cqmin)',
-          gap: 'min(4px, 1cqmin)',
-          padding: 'min(4px, 1cqmin)',
-        }}
-      >
-        {actions}
-      </div>
-    );
-  }
-
   return (
     <div
       data-settings-exclude
-      className={`shrink-0 w-full flex items-center bg-white border-slate-200 ${
-        layout === 'top' ? 'border-b' : 'border-t'
-      }`}
+      className="shrink-0 w-full flex items-center bg-white border-b border-slate-200"
       style={{
         gap: 'min(8px, 2cqmin)',
         padding: 'min(6px, 1.5cqmin) min(8px, 2cqmin)',

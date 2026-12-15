@@ -61,10 +61,7 @@ import { SaveAsWidgetModal } from './components/SaveAsWidgetModal';
 
 import { useMiniAppSync } from './hooks/useMiniAppSync';
 import { useMiniAppLibrary } from './hooks/useMiniAppLibrary';
-import {
-  MiniAppRunningBar,
-  type MiniAppRunningBarLayout,
-} from './components/MiniAppRunningBar';
+import { MiniAppRunningBar } from './components/MiniAppRunningBar';
 import { useMiniAppAssignFlow } from './useMiniAppAssignFlow';
 import { useDialog } from '@/context/useDialog';
 import { useSavedWidgets } from '@/context/useSavedWidgets';
@@ -91,16 +88,6 @@ import {
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 import { Spinner } from '@/components/common/Spinner';
-
-// Options build for Paul's pick; the two layouts he doesn't pick are removed before merge.
-const runningBarLayout: MiniAppRunningBarLayout = (() => {
-  try {
-    const v = localStorage.getItem('spart.miniAppBarLayout');
-    return v === 'bottom' || v === 'corner' ? v : 'top';
-  } catch {
-    return 'top';
-  }
-})();
 
 // --- MAIN WIDGET COMPONENT ---
 export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
@@ -684,7 +671,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     const runningBar =
       pasteSaveOn && !isStudentView ? (
         <MiniAppRunningBar
-          layout={runningBarLayout}
           title={activeApp.title}
           assignLabel="Assign"
           onLibrary={inShare ? undefined : handleCloseActive}
@@ -990,7 +976,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 })(),
                 document.body
               )}
-            {runningBar && runningBarLayout !== 'bottom' && runningBar}
+            {runningBar}
             <iframe
               ref={iframeRef}
               srcDoc={activeApp.html}
@@ -999,7 +985,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               sandbox="allow-scripts allow-forms allow-popups allow-modals"
               title={activeApp.title}
             />
-            {runningBar && runningBarLayout === 'bottom' && runningBar}
             {/* Save-to-library overlay (shown when user pastes HTML and hasn't saved yet) */}
             {showSaveForm && (
               <div
