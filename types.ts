@@ -12586,8 +12586,6 @@ export type GlobalFeature =
   | 'support-notes'
   /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
-  /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
-  | 'quiz-teacher-audio-upload'
   /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
   | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
