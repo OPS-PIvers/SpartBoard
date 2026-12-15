@@ -287,11 +287,20 @@ import {
   type WidgetHistoryStack,
 } from '@/utils/widgetHistory';
 import { suggestDuplicateTitle } from '@/components/common/library/libraryDuplicate';
+import type { TourAnchorId } from '@/config/tourAnchors';
+import {
+  CLASS_NOT_TAUGHT_MESSAGE,
+  openClassLinkImport,
+} from '@/utils/verifiedClassesRefresh';
+
 import {
   isLibrarySharePath,
   parseLibrarySharePath,
   type LibraryShareLink,
 } from '@/utils/shareRoutes';
+
+const classLinkImportTourId =
+  'board.classlink-import-toast' satisfies TourAnchorId;
 
 // Upper bound on the cloud dock read before the dock falls back to cache/defaults.
 const DOCK_HYDRATION_TIMEOUT_MS = 10000;
@@ -1382,6 +1391,13 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
     ) => {
       const id = crypto.randomUUID();
       const replaceKey = options?.replaceKey;
+      // Every surface that shows the not-your-class refusal gets the importer button.
+      if (!action && message.includes(CLASS_NOT_TAUGHT_MESSAGE))
+        action = {
+          label: 'Import from ClassLink',
+          onClick: openClassLinkImport,
+          tourId: classLinkImportTourId,
+        };
       setToasts((prev) => [
         ...(replaceKey
           ? prev.filter((t) => t.replaceKey !== replaceKey)

@@ -414,6 +414,10 @@ export const TOUR_ANCHORS = {
     label: 'Open in Help Center button on the recorded-tour notice',
     panel: true,
   },
+  'board.classlink-import-toast': {
+    label: 'Import from ClassLink button on the not-your-class notice',
+    panel: true,
+  },
   'board-actions.zoom': { label: 'Zoom level button' },
   'board-actions.zoom-reset': { label: 'Reset zoom button' },
   'board-actions.help': { label: 'Help button' },

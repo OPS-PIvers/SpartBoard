@@ -92,6 +92,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'class.switch-others': ['board'],
     'board.claude-editing-show': ['board'],
     'board.help-center-toast-open': ['board.tours'],
+    'board.classlink-import-toast': ['board'],
     'board-actions.zoom': ['board'],
     'board-actions.zoom-reset': ['board'],
     'board-actions.help': ['board'],

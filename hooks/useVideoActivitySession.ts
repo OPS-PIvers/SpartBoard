@@ -10,6 +10,7 @@
  */
 
 import { districtOf, sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   useState,
   useEffect,
@@ -326,9 +327,11 @@ export const useVideoActivitySessionTeacher =
         });
 
         const district = await sessionDistrictStamp();
-        const batch = writeBatch(db);
-        setVideoActivitySessionDocs(batch, db, docs, district);
-        await batch.commit();
+        await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () => {
+          const batch = writeBatch(db);
+          setVideoActivitySessionDocs(batch, db, docs, district);
+          return batch.commit();
+        });
 
         return sessionId;
       },

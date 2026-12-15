@@ -13,6 +13,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { AuthContext } from '@/context/AuthContextValue';
 import { speakAdminConfigFor } from '@/hooks/useFlashcardSets';
 import {
@@ -360,30 +361,32 @@ export const useFlashcardAssignments = (
       };
 
       const district = await sessionDistrictStamp();
-      const batch = writeBatch(db);
-      batch.set(doc(db, FLASHCARD_SESSIONS_COLLECTION, id), {
-        ...session,
-        ...district,
-      });
-      if (periodGate) {
-        // Same batch: the content rule checks the session's teacher via getAfter.
-        const content: FlashcardSessionContent = { cards };
+      await withVerifiedClassesRetry(userId, classIds.length > 0, () => {
+        const batch = writeBatch(db);
+        batch.set(doc(db, FLASHCARD_SESSIONS_COLLECTION, id), {
+          ...session,
+          ...district,
+        });
+        if (periodGate) {
+          // Same batch: the content rule checks the session's teacher via getAfter.
+          const content: FlashcardSessionContent = { cards };
+          batch.set(
+            doc(
+              db,
+              FLASHCARD_SESSIONS_COLLECTION,
+              id,
+              FC_CONTENT_COLLECTION,
+              FC_CONTENT_DOC
+            ),
+            content
+          );
+        }
         batch.set(
-          doc(
-            db,
-            FLASHCARD_SESSIONS_COLLECTION,
-            id,
-            FC_CONTENT_COLLECTION,
-            FC_CONTENT_DOC
-          ),
-          content
+          doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id),
+          assignment
         );
-      }
-      batch.set(
-        doc(db, 'users', userId, FLASHCARD_ASSIGNMENTS_COLLECTION, id),
-        assignment
-      );
-      await batch.commit();
+        return batch.commit();
+      });
       return id;
     },
     [canSpeak, userId]
@@ -551,67 +554,76 @@ export const useFlashcardAssignments = (
       const session = (await getDoc(sessionRef)).data() as
         FlashcardSession | undefined;
       if (!session) throw new Error('Assignment session not found');
-      const batch = writeBatch(db);
       const { classEdit } = patch;
-      if (classEdit) {
-        stageAssignmentClassEdit(batch, {
-          assignmentRef,
-          sessionRef,
-          keepClassIds: externalClassIds(session.classIds),
-          currentSession: session,
-          edit: classEdit,
-          now,
-          assignmentPeriodNames: true,
-          sessionFields: ['classId', 'periodNames'],
-        });
-      }
-      // A row the class edit removes must not come back as a partial row.
-      const removedRows = new Set(
-        Object.entries(classEdit?.periodAccessRows ?? {})
-          .filter(([, row]) => row === null)
-          .map(([key]) => key)
-      );
-      const edits = Object.fromEntries(
-        Object.entries(patch.periodAccessEdits ?? {}).filter(
-          ([key]) => !removedRows.has(key)
-        )
-      );
-      const rowWrites = periodAccessWrites(undefined, edits);
-      const shared: Record<string, unknown> = {};
-      for (const key of ['openAt', 'closeAt', 'dueAt'] as const) {
-        if (key in patch) shared[key] = patch[key] ?? null;
-      }
-      if (patch.rules) shared.rules = patch.rules;
-      const assignmentOnly: Record<string, unknown> = classEdit
-        ? { classIds: classEdit.classIds }
-        : {};
-      if ('dueAtByRosterId' in patch)
-        assignmentOnly.dueAtByRosterId = patch.dueAtByRosterId ?? deleteField();
-      if (patch.scoreVisibility) shared.scoreVisibility = patch.scoreVisibility;
-      const sessionPatch: Record<string, unknown> = { ...shared };
-      if ('dueAtByClassId' in patch)
-        sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
-      // Shuffle rides lockedSettings too, which is what the student page reads today.
-      if (patch.rules && session.lockedSettings) {
-        sessionPatch['lockedSettings.shuffle'] =
-          patch.rules.sessionOptions.shuffleQuestions === true;
-      }
-      if (
-        Object.keys(shared).length > 0 ||
-        Object.keys(assignmentOnly).length > 0 ||
-        rowWrites.length > 0
-      ) {
-        batchUpdateWithPaths(
-          batch,
-          assignmentRef,
-          { ...shared, ...assignmentOnly, updatedAt: now },
-          rowWrites
+      const commitEdit = () => {
+        const batch = writeBatch(db);
+        if (classEdit) {
+          stageAssignmentClassEdit(batch, {
+            assignmentRef,
+            sessionRef,
+            keepClassIds: externalClassIds(session.classIds),
+            currentSession: session,
+            edit: classEdit,
+            now,
+            assignmentPeriodNames: true,
+            sessionFields: ['classId', 'periodNames'],
+          });
+        }
+        // A row the class edit removes must not come back as a partial row.
+        const removedRows = new Set(
+          Object.entries(classEdit?.periodAccessRows ?? {})
+            .filter(([, row]) => row === null)
+            .map(([key]) => key)
         );
-      }
-      if (Object.keys(sessionPatch).length > 0 || rowWrites.length > 0) {
-        batchUpdateWithPaths(batch, sessionRef, sessionPatch, rowWrites);
-      }
-      await batch.commit();
+        const edits = Object.fromEntries(
+          Object.entries(patch.periodAccessEdits ?? {}).filter(
+            ([key]) => !removedRows.has(key)
+          )
+        );
+        const rowWrites = periodAccessWrites(undefined, edits);
+        const shared: Record<string, unknown> = {};
+        for (const key of ['openAt', 'closeAt', 'dueAt'] as const) {
+          if (key in patch) shared[key] = patch[key] ?? null;
+        }
+        if (patch.rules) shared.rules = patch.rules;
+        const assignmentOnly: Record<string, unknown> = classEdit
+          ? { classIds: classEdit.classIds }
+          : {};
+        if ('dueAtByRosterId' in patch)
+          assignmentOnly.dueAtByRosterId =
+            patch.dueAtByRosterId ?? deleteField();
+        if (patch.scoreVisibility)
+          shared.scoreVisibility = patch.scoreVisibility;
+        const sessionPatch: Record<string, unknown> = { ...shared };
+        if ('dueAtByClassId' in patch)
+          sessionPatch.dueAtByClassId = patch.dueAtByClassId ?? deleteField();
+        // Shuffle rides lockedSettings too, which is what the student page reads today.
+        if (patch.rules && session.lockedSettings) {
+          sessionPatch['lockedSettings.shuffle'] =
+            patch.rules.sessionOptions.shuffleQuestions === true;
+        }
+        if (
+          Object.keys(shared).length > 0 ||
+          Object.keys(assignmentOnly).length > 0 ||
+          rowWrites.length > 0
+        ) {
+          batchUpdateWithPaths(
+            batch,
+            assignmentRef,
+            { ...shared, ...assignmentOnly, updatedAt: now },
+            rowWrites
+          );
+        }
+        if (Object.keys(sessionPatch).length > 0 || rowWrites.length > 0) {
+          batchUpdateWithPaths(batch, sessionRef, sessionPatch, rowWrites);
+        }
+        return batch.commit();
+      };
+      await withVerifiedClassesRetry(
+        userId,
+        (classEdit?.classIds.length ?? 0) > 0,
+        commitEdit
+      );
     },
     [userId]
   );

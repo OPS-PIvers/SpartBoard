@@ -126,6 +126,9 @@ const CLASS_NAV_STYLE: 'rail' | 'menu' = 'rail';
 
 interface SidebarClassesProps {
   isVisible: boolean;
+  /** The not-your-class alert asked for the ClassLink importer. */
+  classLinkImportRequested?: boolean;
+  onClassLinkImportClosed?: () => void;
 }
 
 /** S11: only ClassLink Classes can have support staff; mock test classes stand in on dev and for admins. */
@@ -142,6 +145,8 @@ const supportStaffClass = (r: ClassRoster, mockOpen: boolean): boolean =>
  */
 export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   isVisible,
+  classLinkImportRequested = false,
+  onClassLinkImportClosed,
 }) => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
@@ -809,6 +814,14 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
               reloadEditor();
             setClassLinkMode(null);
           }}
+        />
+      )}
+
+      {classLinkImportRequested && !classLinkMode && (
+        <ClassLinkImportDialog
+          isOpen
+          mode={{ kind: 'new' }}
+          onClose={() => onClassLinkImportClosed?.()}
         />
       )}
 

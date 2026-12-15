@@ -1873,6 +1873,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "board.classlink-import-toast",
+    "label": "Import from ClassLink button on the not-your-class notice",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "board-actions.zoom",
     "label": "Zoom level button",
     "scope": "board",
