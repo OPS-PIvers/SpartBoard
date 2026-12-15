@@ -224,10 +224,10 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     setBusy(false);
   };
 
-  const field = countField(mode);
+  const stepperField = countField(mode);
   const changeCount = (next: number) => {
     const c = configRef.current;
-    const patch: Partial<DiceConfig> = { [field.key]: next };
+    const patch: Partial<DiceConfig> = { [stepperField.key]: next };
     if (mode === 'dice')
       patch.lastRoll = resize(c.lastRoll, next, () => randInt(1, setup.sides));
     if (mode === 'number')
@@ -523,8 +523,8 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           <CountStepper
             value={count}
             onChange={changeCount}
-            min={field.min}
-            max={field.max}
+            min={stepperField.min}
+            max={stepperField.max}
             disabled={busy}
             label={area.w >= 260 ? stepperLabel : undefined}
             compact
