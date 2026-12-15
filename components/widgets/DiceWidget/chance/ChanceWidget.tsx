@@ -515,8 +515,8 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             gap: 'clamp(6px, 2cqmin, 12px)',
             paddingTop: 'clamp(4px, 2.5cqmin, 14px)',
             paddingBottom: 'clamp(4px, 2.5cqmin, 14px)',
-            paddingLeft: 'clamp(6px, 3cqmin, 16px)',
-            // Keeps the Roll button clear of the resize grip in the corner.
+            // Equal sides keep the controls centered and clear of the resize grip.
+            paddingLeft: 26,
             paddingRight: 26,
           }}
         >
