@@ -36,7 +36,6 @@ export const TOUR_CONDITION_DONE_FACTS: readonly string[] = [
 ];
 
 export const TOUR_CONDITION_FEATURES: readonly string[] = [
-  'activity-wall-assign',
   'ai-file-context',
   'analysis',
   'anonymous-join',
@@ -45,7 +44,6 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'assignment-modes',
   'assignment-page',
   'assignments-hub',
-  'checklist-face-edit',
   'choose-all-extra-picks',
   'class-editor-page',
   'class-student-page',
@@ -92,7 +90,6 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'import-video-activity',
   'input-signals',
   'instructional-routine',
-  'library-folder-sharing',
   'library-page',
   'live-session',
   'live-tour-editing-v2',
@@ -160,7 +157,6 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'rubric-ai-import',
   'rubric-score-scaling',
   'schoology-quiz-import',
-  'scoreboard-custom-points',
   'screen-recording',
   'seating-chart-plans',
   'share-content-safeguards',
@@ -193,6 +189,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
 
 export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
   'absent-blocks-assignment',
+  'activity-wall-assign',
   'activity-wall-library-face',
   'annotation-click-through',
   'app-pickers',
@@ -203,6 +200,7 @@ export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
   'assignment-class-list',
   'blooms-ai',
   'board-context-menu',
+  'checklist-face-edit',
   'checklist-small-card',
   'choose-n-pick-counted',
   'class-groups-redesign',
@@ -233,6 +231,7 @@ export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
   'import-rubric',
   'levels-rubric-scale',
   'library-duplicate-more',
+  'library-folder-sharing',
   'lms-push-final-scores',
   'lunch-count-resend',
   'merge-assignments',
@@ -284,6 +283,7 @@ export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
   'rubric-grading-v2',
   'rubric-print',
   'schoology-push-due-date',
+  'scoreboard-custom-points',
   'server-turn-in',
   'share-import-confirm',
   'sparty',

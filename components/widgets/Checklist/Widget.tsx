@@ -8,7 +8,6 @@ import React, {
 } from 'react';
 import { useConnectionsEnabled } from '@/hooks/useConnectionsEnabled';
 import { useDashboard } from '@/context/useDashboard';
-import { useAuth } from '@/context/useAuth';
 import { hexToRgba } from '@/utils/styles';
 import { useRosterGroupsGate } from '@/hooks/useRosterGroupsGate';
 import { rosterGroupMemberIds } from '@/utils/rosterGroups';
@@ -36,7 +35,6 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
   const { updateWidget, rosters, activeDashboard } = useDashboard();
-  const { canAccessFeature } = useAuth();
   const isActiveBoardReadOnly = useIsActiveBoardReadOnly();
   const globalStyle = activeDashboard?.globalStyle ?? DEFAULT_GLOBAL_STYLE;
   const config = widget.config as ChecklistConfig;
@@ -201,10 +199,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
 
   // Face editing: the + row adds a task and each row's pencil edits it in place.
   const faceEdit =
-    mode === 'manual' &&
-    canAccessFeature('checklist-face-edit') &&
-    !widget.isLocked &&
-    !isActiveBoardReadOnly;
+    mode === 'manual' && !widget.isLocked && !isActiveBoardReadOnly;
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newRowId, setNewRowId] = useState<string | null>(null);
   const editingRef = useRef<string | null>(null);
@@ -336,8 +331,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   const rowMinHeight = 'max(44px, 8cqmin)';
   const lines = config.rowStyle === 'lines';
   // Wrapped rows grow to fit their text, so they size from the widget, not the row.
-  const wrap =
-    config.wrapRows === true && canAccessFeature('checklist-face-edit');
+  const wrap = config.wrapRows === true;
   const wrapTextSize = `clamp(12px, ${(6.5 * sm).toFixed(1)}cqmin, ${Math.round(48 * sm)}px)`;
   const wrapIconSize = `clamp(14px, ${(8 * sm).toFixed(1)}cqmin, ${Math.round(56 * sm)}px)`;
   const wrapPadding = `clamp(8px, ${(3 * sm).toFixed(1)}cqmin, ${Math.round(22 * sm)}px) clamp(8px, ${(3 * sm).toFixed(1)}cqmin, ${Math.round(20 * sm)}px)`;

@@ -10,7 +10,7 @@ import {
 } from './previewOptIn';
 
 const open = (extra: Record<string, unknown> = {}) => ({
-  featureId: 'scoreboard-custom-points',
+  featureId: 'support-staff',
   enabled: true,
   accessLevel: 'beta',
   userOptIn: true,

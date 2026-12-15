@@ -138,12 +138,11 @@ export const ScoreboardItem = React.memo(
     leader?: LeaderMark;
     /** Reserves the leader line on every card so scores stay level. */
     showLeader?: boolean;
-    /** Set when holding + or - opens the custom amount keypad. */
-    onOpenKeypad?: (teamId: string, sign: 1 | -1) => void;
+    /** Holding + or - opens the custom amount keypad. */
+    onOpenKeypad: (teamId: string, sign: 1 | -1) => void;
   }) => {
     const { t } = useTranslation();
-    const holdFor = (sign: 1 | -1) =>
-      onOpenKeypad ? () => onOpenKeypad(team.id, sign) : undefined;
+    const holdFor = (sign: 1 | -1) => () => onOpenKeypad(team.id, sign);
     const shownScore = useCountUp(team.score);
     const nameLength = Math.max(team.name.length, 8);
     const fieldKey = `team-${teamPosition}`;
@@ -174,7 +173,7 @@ export const ScoreboardItem = React.memo(
       padding: 'clamp(3px, 3cqmin, 16px) clamp(3px, 2.5cqw, 22px)',
       minWidth: 'clamp(20px, min(16cqmin, 18cqw), 80px)',
     };
-    const scoreNode = onOpenKeypad ? (
+    const scoreNode = (
       <ScoreTapTarget
         amounts={quickAmounts}
         score={shownScore}
@@ -186,8 +185,6 @@ export const ScoreboardItem = React.memo(
         bgClass={colorClass}
         textClass={buttonIconColor}
       />
-    ) : (
-      shownScore
     );
     const sideFontSize = `clamp(16px, min(calc((100cqw - 72cqh) / ${(
       0.62 * digitCount

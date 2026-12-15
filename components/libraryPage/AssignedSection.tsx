@@ -20,15 +20,14 @@ export const AssignedSection: React.FC<{
   onInitialOpened?: () => void;
 }> = ({ pageFixture, initialOpenId, onInitialOpened }) => {
   const { t } = useTranslation();
-  const { user, canAccessWidget, canAccessFeature } = useAuth();
+  const { user, canAccessWidget } = useAuth();
   const { rosters } = useDashboard();
   const writingEnabled = canAccessWidget('writing');
   const { rows, loading, quizPlcActions, sources } = useUnifiedAssignments(
     user?.uid,
     rosters,
     writingEnabled,
-    true,
-    canAccessFeature('activity-wall-assign')
+    true
   );
   const [openId, setOpenId] = useLibraryPageItem<string>();
   const close = useCallback(() => setOpenId(null), [setOpenId]);

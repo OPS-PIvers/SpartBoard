@@ -32,7 +32,6 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { useFolders, type UseFoldersResult } from '@/hooks/useFolders';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { WallThumbnail } from './WallThumbnail';
-import { useAuth } from '@/context/useAuth';
 import { useActivityWallAssignments } from '@/hooks/useActivityWallAssignments';
 import { useActivityWallAssignFlow } from './useActivityWallAssignFlow';
 import {
@@ -155,15 +154,13 @@ export const ActivityWallManager: React.FC<ActivityWallManagerProps> = ({
   const [selectionMode, setSelectionMode] = useState(false);
   const [bulkBusy, setBulkBusy] = useState(false);
   const selection = useLibrarySelection();
-  const { canAccessFeature } = useAuth();
-  const assignOn = canAccessFeature('activity-wall-assign') && !readOnly;
   const { assignments } = useActivityWallAssignments(
-    assignOn ? uid : undefined
+    readOnly ? undefined : uid
   );
   const assignFlow = useActivityWallAssignFlow({
     uid,
     assignments,
-    saveActivity: assignOn && onSave ? onSave : null,
+    saveActivity: !readOnly && onSave ? onSave : null,
     onEdit,
   });
   const { openAssign } = assignFlow;

@@ -12553,15 +12553,10 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
-  | 'activity-wall-assign'
-  /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
-  | 'scoreboard-custom-points'
   /** Before Assign: an "Already live" alert offers Edit per live class or a new copy. */
   | 'assign-live-choice'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
-  /** To-Dos widget: add and edit tasks right on the widget face. */
-  | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
@@ -12570,8 +12565,6 @@ export type GlobalFeature =
   | 'support-staff-run'
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
-  /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
-  | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
   /** Another district's admins get their own District settings and Substitute Portal. */
