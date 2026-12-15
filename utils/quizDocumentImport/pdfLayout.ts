@@ -410,13 +410,55 @@ function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
   return left;
 }
 
+/** How far a drawn blank may sit from the words it follows or leads into, as a share of the font size. */
+const BLANK_REACH = 2;
+
+/** A bare rule on a line's baseline, right after or before its words, is a fill-in blank written as `____`. */
+function drawnBlanks(parts: Part[], bars: readonly FractionBar[]): Part[] {
+  const added: Part[] = [];
+  for (const bar of bars) {
+    if (bar.x1 - bar.x0 < 10 || bar.x1 - bar.x0 > MAX_BAR) continue;
+    const onBaseline = parts.filter(
+      (p) =>
+        p.str.trim() &&
+        p.y - bar.y >= -0.15 * p.size &&
+        p.y - bar.y <= 0.5 * p.size
+    );
+    // Words printed over the rule are underlined, not a blank.
+    const covered = parts.some(
+      (p) =>
+        p.str.trim() &&
+        p.xEnd > bar.x0 + 1 &&
+        p.x < bar.x1 - 1 &&
+        p.y - bar.y >= -0.5 * p.size &&
+        p.y - bar.y <= 1.2 * p.size
+    );
+    if (covered) continue;
+    const beside = onBaseline.find(
+      (p) =>
+        (p.xEnd <= bar.x0 + 1 && bar.x0 - p.xEnd <= BLANK_REACH * p.size) ||
+        (p.x >= bar.x1 - 1 && p.x - bar.x1 <= BLANK_REACH * p.size)
+    );
+    if (!beside) continue;
+    added.push({
+      str: '____',
+      x: bar.x0,
+      xEnd: bar.x1,
+      glyph: beside.glyph,
+      y: beside.y,
+      size: beside.size,
+    });
+  }
+  return added.length > 0 ? [...parts, ...added] : parts;
+}
+
 function groupRows(
   items: readonly LayoutItem[],
   bars: readonly FractionBar[]
 ): Row[] {
   const rows: Row[] = [];
-  const parts = stackFractions(
-    items.filter((item) => item.str).map(toPart),
+  const parts = drawnBlanks(
+    stackFractions(items.filter((item) => item.str).map(toPart), bars),
     bars
   );
   for (const part of parts) {
