@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import type { CoinSide } from '@/types';
 import { prefersReducedMotion } from '@/hooks/usePrefersReducedMotion';
 import { COIN_FLIP_MS, SIDE_STYLE } from './chanceStyles';
@@ -58,9 +58,11 @@ export const CoinFace: React.FC<CoinFaceProps> = ({
 }) => {
   const tossRef = useRef<HTMLDivElement>(null);
   const spinRef = useRef<HTMLDivElement>(null);
+  // A coin added or remounted after a flip must not replay that flip.
+  const [mountedAt] = useState(flipId);
 
   useEffect(() => {
-    if (flipId === 0 || prefersReducedMotion()) return;
+    if (flipId === mountedAt || prefersReducedMotion()) return;
     const toss = tossRef.current;
     const spin = spinRef.current;
     if (!toss?.animate || !spin?.animate) return;

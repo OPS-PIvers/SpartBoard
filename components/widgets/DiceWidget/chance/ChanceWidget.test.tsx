@@ -112,4 +112,18 @@ describe('ChanceWidget', () => {
     });
     expect(lastConfig(updateWidget)).toMatchObject({ lastNumbers: [20] });
   });
+
+  it('locks the stepper while rolling and drops a roll whose setup changed', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const { rerender } = render(
+      <ChanceWidget widget={widget({ count: 2, showTally: true })} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }));
+    expect(screen.getByRole('button', { name: 'Add a die' })).toBeDisabled();
+    rerender(<ChanceWidget widget={widget({ count: 3, showTally: true })} />);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(updateWidget).not.toHaveBeenCalled();
+  });
 });

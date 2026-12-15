@@ -69,15 +69,22 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const [cycling, setCycling] = useState<number[] | null>(null);
   const [pendingFlip, setPendingFlip] = useState<CoinSide[] | null>(null);
   const [flip, setFlip] = useState<FlipState>({ id: 0, from: [], spins: [] });
+  const landedOn = Math.min(Math.max(1, config.lastSpin ?? 1), setup.sections);
   const [wheel, setWheel] = useState(() => ({
     sections: setup.sections,
-    rotation: restingRotation(config.lastSpin ?? 1, setup.sections),
+    seenSpin: config.lastSpin,
+    rotation: restingRotation(landedOn, setup.sections),
     spinning: false,
   }));
-  if (wheel.sections !== setup.sections && !wheel.spinning) {
+  // Follows saved spins (its own, undo, another device) and section changes.
+  if (
+    !wheel.spinning &&
+    (wheel.sections !== setup.sections || wheel.seenSpin !== config.lastSpin)
+  ) {
     setWheel({
       sections: setup.sections,
-      rotation: restingRotation(1, setup.sections),
+      seenSpin: config.lastSpin,
+      rotation: restingRotation(landedOn, setup.sections),
       spinning: false,
     });
   }
@@ -129,6 +136,12 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   ) => {
     const latest = configRef.current;
     const key = tallyKey(s);
+    // The setup changed mid-roll (settings or another device): drop this result.
+    if (
+      tallyKey(readSetup(latest)) !== key ||
+      readSetup(latest).mode !== s.mode
+    )
+      return;
     updateWidget(widgetIdRef.current, {
       config: {
         ...latest,
@@ -199,9 +212,9 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         n,
         s.sections,
         reduced ? 0 : randInt(4, 6),
-        Math.random() * 2 - 1
+        0
       );
-      setWheel({ sections: s.sections, rotation: next, spinning: !reduced });
+      setWheel((w) => ({ ...w, rotation: next, spinning: !reduced }));
       if (!reduced) await wait(SPIN_MS);
       if (!mountedRef.current) return;
       playRollSound();
@@ -243,7 +256,8 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const numberValues =
     cycling && mode === 'number'
       ? cycling
-      : config.lastNumbers?.length === count
+      : config.lastNumbers?.length === count &&
+          config.lastNumbers.every((v) => v >= setup.min && v <= setup.max)
         ? config.lastNumbers
         : fallbackValues(count, setup.min, setup.max);
   const coinSides =
@@ -511,6 +525,7 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             onChange={changeCount}
             min={field.min}
             max={field.max}
+            disabled={busy}
             label={area.w >= 200 ? stepperLabel : undefined}
             title={stepperLabel}
             decreaseLabel={t(`widgets.dice.${STEPPER[2]}`, {

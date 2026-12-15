@@ -25,6 +25,7 @@ interface CountStepperProps {
   decreaseProps?: AttrBag;
   increaseProps?: AttrBag;
   labelButtonProps?: AttrBag;
+  disabled?: boolean;
 }
 
 /** Scaled minus / value / plus pill for widget faces. */
@@ -43,11 +44,12 @@ export const CountStepper: React.FC<CountStepperProps> = ({
   decreaseProps,
   increaseProps,
   labelButtonProps,
+  disabled = false,
 }) => {
   const decrement = () => onChange(Math.max(min, value - 1));
   const increment = () => onChange(Math.min(max, value + 1));
-  const atMin = value <= min;
-  const atMax = value >= max;
+  const atMin = disabled || value <= min;
+  const atMax = disabled || value >= max;
 
   return (
     <div
