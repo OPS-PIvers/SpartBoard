@@ -177,7 +177,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'assignments-hub': 'expanded',
   'assigned-student-search': 'expanded',
   'activity-wall-assign': 'expanded',
-  'student-attempts-left': 'expanded',
   'assign-manual-close': 'expanded',
   'absent-blocks-assignment': 'expanded',
   'delete-attempt': 'expanded',

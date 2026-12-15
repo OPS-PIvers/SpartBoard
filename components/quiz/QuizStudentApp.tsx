@@ -125,7 +125,6 @@ import {
 } from '@/utils/viewAsTab';
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { quizAttemptsLeft } from '@/utils/studentAttempts';
-import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import {
   classPauses,
@@ -636,7 +635,6 @@ const QuizJoinFlow: React.FC<{
   const [staffLink, setStaffLink] = useState(false);
   const staffGate = useStaffAudienceGate(staffLink);
   const autoJoin = isStudentRole || staffGate.status === 'ok';
-  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
 
   const {
     session,
@@ -1764,7 +1762,7 @@ const QuizJoinFlow: React.FC<{
       case 'submitted': {
         const published = resolveResultsVisibility(session, screen.response);
         const left =
-          attemptsLeftOn && autoJoin && !pin && screen.completed
+          autoJoin && !pin && screen.completed
             ? quizAttemptsLeft(session, screen.response, getServerNow())
             : null;
         const attemptsNote =

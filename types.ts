@@ -12555,8 +12555,6 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
-  /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
-  | 'student-attempts-left'
   | 'activity-wall-assign'
   /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
   | 'scoreboard-custom-points'
