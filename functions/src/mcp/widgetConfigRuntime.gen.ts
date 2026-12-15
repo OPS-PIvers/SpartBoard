@@ -376,6 +376,11 @@ var WIDGET_DEFAULTS = {
       count: 1,
       diceColor: '#ffffff',
       dotColor: '#1e293b',
+      mode: 'dice',
+      sides: 6,
+      numberMin: 1,
+      numberMax: 100,
+      showTally: false,
     },
   },
   sound: {
