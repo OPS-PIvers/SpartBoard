@@ -13,6 +13,7 @@ export const DRIVE_UPLOAD_FOLDERS = [
   'Assets/QuizSupports',
   'Assets/Screenshots',
   'Assets/Stickers',
+  'Assets/StudentPhotos',
   'Backgrounds',
   'Drawings',
 ];

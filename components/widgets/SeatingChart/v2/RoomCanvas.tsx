@@ -1,0 +1,509 @@
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { FurnitureItem } from '@/types';
+import {
+  fitRoom,
+  resizePiece,
+  rotationToward,
+  snapMove,
+  type Guide,
+  type Handle,
+  type RoomSize,
+} from './roomModel';
+import { SeatPiece, type SeatOccupant } from './SeatPiece';
+
+export type CanvasMode = 'view' | 'seats' | 'room';
+
+export interface RoomCanvasProps {
+  room: RoomSize;
+  furniture: FurnitureItem[];
+  mode: CanvasMode;
+  occupantsBySeat: Map<string, SeatOccupant[]>;
+  showPhotos: boolean;
+  /** Room mode: the selected pieces. */
+  selectedIds: ReadonlySet<string>;
+  onSelect: (ids: Set<string>) => void;
+  /** Room mode: a finished move, resize or rotate. */
+  onFurnitureChange: (next: FurnitureItem[]) => void;
+  highlightSeatId?: string | null;
+  /** Seats mode: the student picked up, by tapping a name or a seat. */
+  activeStudentId?: string | null;
+  onPickStudent?: (studentId: string | null) => void;
+  /** Seats mode: put a student on a seat, or off every seat with `null`. */
+  onPlaceStudent?: (studentId: string, seatId: string | null) => void;
+  /** Seats mode: an image file dropped on a seated student. */
+  onPhotoDrop?: (studentId: string, file: File) => void;
+  /** Space around the room inside the canvas, in screen px. */
+  padding?: number;
+  /** Extra classes for the canvas frame. */
+  className?: string;
+  /** Rendered over the room, in screen space (for floating toolbars). */
+  overlay?: (frame: {
+    toScreen: (x: number, y: number) => { x: number; y: number };
+    scale: number;
+  }) => React.ReactNode;
+  ariaLabel?: string;
+}
+
+type Gesture =
+  | {
+      kind: 'move';
+      ids: Set<string>;
+      startX: number;
+      startY: number;
+      moved: boolean;
+      origin: FurnitureItem[];
+      box: { x: number; y: number; w: number; h: number };
+    }
+  | {
+      kind: 'resize';
+      id: string;
+      handle: Handle;
+      startX: number;
+      startY: number;
+      origin: FurnitureItem;
+    }
+  | { kind: 'rotate'; id: string; origin: FurnitureItem }
+  | {
+      kind: 'marquee';
+      startX: number;
+      startY: number;
+      additive: boolean;
+      moved: boolean;
+    };
+
+const HANDLES: { h: Handle; x: number; y: number; cursor: string }[] = [
+  { h: 'nw', x: 0, y: 0, cursor: 'nwse-resize' },
+  { h: 'n', x: 0.5, y: 0, cursor: 'ns-resize' },
+  { h: 'ne', x: 1, y: 0, cursor: 'nesw-resize' },
+  { h: 'e', x: 1, y: 0.5, cursor: 'ew-resize' },
+  { h: 'se', x: 1, y: 1, cursor: 'nwse-resize' },
+  { h: 's', x: 0.5, y: 1, cursor: 'ns-resize' },
+  { h: 'sw', x: 0, y: 1, cursor: 'nesw-resize' },
+  { h: 'w', x: 0, y: 0.5, cursor: 'ew-resize' },
+];
+
+const isImageDrag = (e: React.DragEvent) =>
+  Array.from(e.dataTransfer.items ?? []).some(
+    (i) => i.kind === 'file' && i.type.startsWith('image/')
+  );
+
+/** The room, scaled to fit its frame, with every gesture the editor needs. */
+export const RoomCanvas: React.FC<RoomCanvasProps> = ({
+  room,
+  furniture,
+  mode,
+  occupantsBySeat,
+  showPhotos,
+  selectedIds,
+  onSelect,
+  onFurnitureChange,
+  highlightSeatId,
+  activeStudentId,
+  onPickStudent,
+  onPlaceStudent,
+  onPhotoDrop,
+  padding = 16,
+  className = '',
+  overlay,
+  ariaLabel,
+}) => {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const roomRef = useRef<HTMLDivElement>(null);
+  const [frame, setFrame] = useState({ w: 0, h: 0 });
+  const [draft, setDraft] = useState<FurnitureItem[] | null>(null);
+  const [guides, setGuides] = useState<Guide[]>([]);
+  const [marquee, setMarquee] = useState<{
+    x1: number;
+    y1: number;
+    x2: number;
+    y2: number;
+  } | null>(null);
+  const [dropSeat, setDropSeat] = useState<string | null>(null);
+  const gesture = useRef<Gesture | null>(null);
+
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const measure = () => setFrame({ w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const fit = fitRoom(room, frame, padding);
+  const shown = draft ?? furniture;
+  const byId = useMemo(() => new Map(shown.map((f) => [f.id, f])), [shown]);
+
+  // Pointer position in room units, through any scaling of the widget itself.
+  const toRoom = (clientX: number, clientY: number) => {
+    const el = roomRef.current;
+    if (!el) return { x: 0, y: 0 };
+    const rect = el.getBoundingClientRect();
+    const s = rect.width / room.w || 1;
+    return { x: (clientX - rect.left) / s, y: (clientY - rect.top) / s };
+  };
+
+  const seatAt = (clientX: number, clientY: number): string | null => {
+    const hit = document
+      .elementsFromPoint(clientX, clientY)
+      .find((el) => el instanceof HTMLElement && el.dataset.seatId);
+    return hit instanceof HTMLElement ? (hit.dataset.seatId ?? null) : null;
+  };
+
+  const finish = (next: FurnitureItem[] | null) => {
+    gesture.current = null;
+    setGuides([]);
+    setMarquee(null);
+    if (next) onFurnitureChange(next);
+    setDraft(null);
+  };
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    const g = gesture.current;
+    if (!g) return;
+    const p = toRoom(e.clientX, e.clientY);
+    if (g.kind === 'move') {
+      const dx = p.x - g.startX;
+      const dy = p.y - g.startY;
+      if (!g.moved && Math.hypot(dx, dy) < 3) return;
+      g.moved = true;
+      const others = g.origin.filter((f) => !g.ids.has(f.id));
+      const snap = snapMove(g.box, dx, dy, others, room, e.altKey);
+      setGuides(snap.guides);
+      setDraft(
+        g.origin.map((f) =>
+          g.ids.has(f.id) ? { ...f, x: f.x + snap.dx, y: f.y + snap.dy } : f
+        )
+      );
+    } else if (g.kind === 'resize') {
+      const next = resizePiece(
+        g.origin,
+        g.handle,
+        p.x - g.startX,
+        p.y - g.startY,
+        { free: e.altKey, square: e.shiftKey }
+      );
+      setDraft(furniture.map((f) => (f.id === g.id ? next : f)));
+    } else if (g.kind === 'rotate') {
+      const rotation = rotationToward(g.origin, p.x, p.y, e.shiftKey);
+      setDraft(furniture.map((f) => (f.id === g.id ? { ...f, rotation } : f)));
+    } else if (g.kind === 'marquee') {
+      if (!g.moved && Math.hypot(p.x - g.startX, p.y - g.startY) < 4) return;
+      g.moved = true;
+      setMarquee({ x1: g.startX, y1: g.startY, x2: p.x, y2: p.y });
+    }
+  };
+
+  const onPointerUp = (e: React.PointerEvent) => {
+    const g = gesture.current;
+    if (!g) return;
+    if (g.kind === 'marquee') {
+      if (g.moved && marquee) {
+        const x1 = Math.min(marquee.x1, marquee.x2);
+        const x2 = Math.max(marquee.x1, marquee.x2);
+        const y1 = Math.min(marquee.y1, marquee.y2);
+        const y2 = Math.max(marquee.y1, marquee.y2);
+        const hit = furniture
+          .filter((f) => {
+            const cx = f.x + f.width / 2;
+            const cy = f.y + f.height / 2;
+            return cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2;
+          })
+          .map((f) => f.id);
+        onSelect(new Set(g.additive ? [...selectedIds, ...hit] : hit));
+      } else if (!g.additive) onSelect(new Set());
+      finish(null);
+      return;
+    }
+    if (g.kind === 'move' && !g.moved) {
+      finish(null);
+      return;
+    }
+    finish(draft);
+    void e;
+  };
+
+  const startPieceDrag = (e: React.PointerEvent, id: string) => {
+    if (mode !== 'room' || e.button !== 0) return;
+    e.stopPropagation();
+    frameRef.current?.focus({ preventScroll: true });
+    let ids: Set<string>;
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      ids = new Set(selectedIds);
+      if (ids.has(id)) ids.delete(id);
+      else ids.add(id);
+      onSelect(ids);
+      return;
+    }
+    ids = selectedIds.has(id) ? new Set(selectedIds) : new Set([id]);
+    if (!selectedIds.has(id)) onSelect(ids);
+    const sel = furniture.filter((f) => ids.has(f.id));
+    const minX = Math.min(...sel.map((f) => f.x));
+    const minY = Math.min(...sel.map((f) => f.y));
+    const p = toRoom(e.clientX, e.clientY);
+    gesture.current = {
+      kind: 'move',
+      ids,
+      startX: p.x,
+      startY: p.y,
+      moved: false,
+      origin: furniture,
+      box: {
+        x: minX,
+        y: minY,
+        w: Math.max(...sel.map((f) => f.x + f.width)) - minX,
+        h: Math.max(...sel.map((f) => f.y + f.height)) - minY,
+      },
+    };
+    frameRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  const startHandle = (e: React.PointerEvent, id: string, handle: Handle | 'rotate') => {
+    e.stopPropagation();
+    e.preventDefault();
+    const origin = furniture.find((f) => f.id === id);
+    if (!origin) return;
+    const p = toRoom(e.clientX, e.clientY);
+    gesture.current =
+      handle === 'rotate'
+        ? { kind: 'rotate', id, origin }
+        : { kind: 'resize', id, handle, startX: p.x, startY: p.y, origin };
+    frameRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  const onFramePointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    if (mode === 'room') {
+      frameRef.current?.focus({ preventScroll: true });
+      const p = toRoom(e.clientX, e.clientY);
+      gesture.current = {
+        kind: 'marquee',
+        startX: p.x,
+        startY: p.y,
+        additive: e.shiftKey || e.ctrlKey || e.metaKey,
+        moved: false,
+      };
+      frameRef.current?.setPointerCapture(e.pointerId);
+    } else if (mode === 'seats') {
+      // Tapping a seat while holding a student puts them there.
+      const seat = seatAt(e.clientX, e.clientY);
+      if (seat && activeStudentId) {
+        onPlaceStudent?.(activeStudentId, seat);
+        onPickStudent?.(null);
+      } else if (!seat) onPickStudent?.(null);
+    }
+  };
+
+  const onOccupantPointerDown = (e: React.PointerEvent, studentId: string) => {
+    if (mode !== 'seats') return;
+    // A held student tapped onto another student's seat swaps them.
+    if (activeStudentId && activeStudentId !== studentId) return;
+    e.stopPropagation();
+    onPickStudent?.(activeStudentId === studentId ? null : studentId);
+  };
+
+  const onDragOver = (e: React.DragEvent) => {
+    if (mode !== 'seats') return;
+    const student = e.dataTransfer.types.includes('application/x-seating-student');
+    if (!student && !isImageDrag(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = student ? 'move' : 'copy';
+    setDropSeat(seatAt(e.clientX, e.clientY));
+  };
+
+  const onDrop = (e: React.DragEvent) => {
+    if (mode !== 'seats') return;
+    e.preventDefault();
+    e.stopPropagation();
+    setDropSeat(null);
+    const studentId = e.dataTransfer.getData('application/x-seating-student');
+    const seat = seatAt(e.clientX, e.clientY);
+    if (studentId) {
+      onPlaceStudent?.(studentId, seat);
+      return;
+    }
+    const file = Array.from(e.dataTransfer.files).find((f) =>
+      f.type.startsWith('image/')
+    );
+    if (!file) return;
+    const hit = document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .find((el) => el instanceof HTMLElement && el.dataset.seatStudent);
+    const target =
+      (hit instanceof HTMLElement ? hit.dataset.seatStudent : undefined) ??
+      (seat ? occupantsBySeat.get(seat)?.[0]?.id : undefined);
+    if (target) onPhotoDrop?.(target, file);
+  };
+
+  const single =
+    mode === 'room' && selectedIds.size === 1
+      ? byId.get([...selectedIds][0])
+      : undefined;
+  const inv = 1 / fit.scale;
+
+  return (
+    <div
+      ref={frameRef}
+      data-no-drag="true"
+      tabIndex={mode === 'view' ? -1 : 0}
+      aria-label={ariaLabel}
+      className={`relative overflow-hidden outline-hidden select-none touch-none ${className}`}
+      onPointerDown={onFramePointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => finish(null)}
+      onDragOver={onDragOver}
+      onDragLeave={() => setDropSeat(null)}
+      onDrop={onDrop}
+    >
+      <div
+        ref={roomRef}
+        className="absolute origin-top-left"
+        style={{
+          left: fit.x,
+          top: fit.y,
+          width: room.w,
+          height: room.h,
+          transform: `scale(${fit.scale})`,
+        }}
+      >
+        <div
+          className="absolute inset-0 rounded-2xl bg-slate-50 border border-slate-300"
+          style={
+            mode === 'room'
+              ? {
+                  backgroundImage:
+                    'radial-gradient(circle, rgb(148 163 184 / 0.45) 1.2px, transparent 1.2px)',
+                  backgroundSize: '20px 20px',
+                }
+              : undefined
+          }
+        />
+        <div
+          aria-hidden="true"
+          className="absolute left-1/2 -translate-x-1/2 top-0 h-3 rounded-b-md bg-slate-300"
+          style={{ width: Math.min(room.w * 0.45, 420) }}
+        />
+        <div
+          aria-hidden="true"
+          className="absolute left-0 right-0 text-center font-bold uppercase text-slate-400"
+          style={{ top: 16, fontSize: 13, letterSpacing: '0.12em' }}
+        >
+          Front
+        </div>
+
+        {shown.map((item) => {
+          const tone =
+            highlightSeatId === item.id
+              ? 'highlight'
+              : mode === 'room' && selectedIds.has(item.id)
+                ? 'selected'
+                : mode === 'seats' && dropSeat === item.id
+                  ? 'target'
+                  : null;
+          return (
+              <SeatPiece
+                key={item.id}
+                onPiecePointerDown={(e) => startPieceDrag(e, item.id)}
+                className={mode === 'room' ? 'cursor-move' : ''}
+                item={item}
+                occupants={occupantsBySeat.get(item.id) ?? []}
+                showPhotos={showPhotos}
+                tone={tone}
+                activeStudentId={mode === 'seats' ? activeStudentId : null}
+                {...(mode === 'seats'
+                  ? {
+                      onOccupantPointerDown,
+                      onOccupantDragStart: (e: React.DragEvent, id: string) => {
+                        e.dataTransfer.setData('application/x-seating-student', id);
+                        e.dataTransfer.effectAllowed = 'move';
+                      },
+                    }
+                  : {})}
+              />
+          );
+        })}
+
+        {guides.map((g, i) => (
+          <div
+            key={i}
+            aria-hidden="true"
+            className="absolute bg-brand-red-primary pointer-events-none"
+            style={
+              g.axis === 'x'
+                ? { left: g.at - inv / 2, top: 0, width: inv, height: room.h }
+                : { top: g.at - inv / 2, left: 0, height: inv, width: room.w }
+            }
+          />
+        ))}
+
+        {marquee && (
+          <div
+            aria-hidden="true"
+            className="absolute border border-brand-blue-primary bg-brand-blue-primary/10 pointer-events-none"
+            style={{
+              left: Math.min(marquee.x1, marquee.x2),
+              top: Math.min(marquee.y1, marquee.y2),
+              width: Math.abs(marquee.x2 - marquee.x1),
+              height: Math.abs(marquee.y2 - marquee.y1),
+              borderWidth: inv,
+            }}
+          />
+        )}
+
+        {single && (
+          <div
+            className="absolute pointer-events-none"
+            style={{
+              left: single.x,
+              top: single.y,
+              width: single.width,
+              height: single.height,
+              transform: single.rotation ? `rotate(${single.rotation}deg)` : undefined,
+            }}
+          >
+            <div
+              aria-hidden="true"
+              className="absolute left-1/2 bg-brand-blue-primary"
+              style={{ top: -22 * inv, width: inv, height: 22 * inv }}
+            />
+            <div
+              role="presentation"
+              title="Drag to rotate"
+              onPointerDown={(e) => startHandle(e, single.id, 'rotate')}
+              className="absolute rounded-full bg-white border-brand-blue-primary pointer-events-auto cursor-grab"
+              style={{
+                width: 14 * inv,
+                height: 14 * inv,
+                left: single.width / 2 - 7 * inv,
+                top: -30 * inv,
+                borderWidth: 2 * inv,
+              }}
+            />
+            {HANDLES.map((h) => (
+              <div
+                key={h.h}
+                role="presentation"
+                onPointerDown={(e) => startHandle(e, single.id, h.h)}
+                className="absolute bg-white border-brand-blue-primary rounded-[2px] pointer-events-auto"
+                style={{
+                  width: 10 * inv,
+                  height: 10 * inv,
+                  left: single.width * h.x - 5 * inv,
+                  top: single.height * h.y - 5 * inv,
+                  borderWidth: 1.5 * inv,
+                  cursor: h.cursor,
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+      {overlay?.({
+        scale: fit.scale,
+        toScreen: (x, y) => ({ x: fit.x + x * fit.scale, y: fit.y + y * fit.scale }),
+      })}
+    </div>
+  );
+};
