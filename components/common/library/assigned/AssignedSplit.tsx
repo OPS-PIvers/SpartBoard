@@ -1,16 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, Inbox } from 'lucide-react';
+import { Inbox } from 'lucide-react';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SearchField } from '@/components/common/SearchField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
 import { rowSentence, type PageStatusWord } from './assignedPageWording';
+import { FilterSelect } from './AssignedFilterSelect';
 import {
   classTiming,
   defaultClass,
+  matchesShow,
   orderClasses,
-  splitRank,
+  SHOW_OPTIONS,
   type SplitClass,
+  type SplitShow,
   type SplitView,
 } from './assignedSplitModel';
 import { Spinner } from '@/components/common/Spinner';
@@ -19,7 +22,7 @@ export interface SplitItem {
   id: string;
   title: string;
   status: AssignedStatus;
-  /** Newest first within the same rank. */
+  /** Newest first (ADR 0018). */
   sortAt: number;
 }
 
@@ -103,14 +106,10 @@ export function AssignedSplit<T extends SplitItem>({
   const [query, setQuery] = useState('');
   const [pickedItem, setPickedItem] = useState<string | null>(null);
   const [pickedClass, setPickedClass] = useState<string | null>(null);
-  const [showDone, setShowDone] = useState(true);
+  const [show, setShow] = useState<SplitShow>('all');
 
   const ordered = useMemo(
-    () =>
-      [...items].sort(
-        (a, b) =>
-          splitRank(a.status) - splitRank(b.status) || b.sortAt - a.sortAt
-      ),
+    () => [...items].sort((a, b) => b.sortAt - a.sortAt),
     [items]
   );
   const q = query.trim().toLowerCase();
@@ -118,15 +117,19 @@ export function AssignedSplit<T extends SplitItem>({
     () => alsoMatches?.(query) ?? null,
     [alsoMatches, query]
   );
-  const matching = q
-    ? ordered.filter((i) => i.title.toLowerCase().includes(q) || !!also?.(i))
-    : ordered;
-  const active = matching.filter((i) => i.status.bucket !== 'done');
-  const done = matching.filter((i) => i.status.bucket === 'done');
+  const matching = ordered.filter(
+    (i) =>
+      matchesShow(i.status, show) &&
+      (!q || i.title.toLowerCase().includes(q) || !!also?.(i))
+  );
   const classList = useMemo(() => orderClasses(classes), [classes]);
 
+  // The first pick is the newest open assignment, else the newest one.
   const item =
-    matching.find((i) => i.id === pickedItem) ?? active[0] ?? done[0] ?? null;
+    matching.find((i) => i.id === pickedItem) ??
+    matching.find((i) => matchesShow(i.status, 'open')) ??
+    matching[0] ??
+    null;
   const cls =
     classList.find((c) => c.id === pickedClass) ??
     classList.find((c) => c.id === defaultClass(classList, nowMs)) ??
@@ -257,7 +260,7 @@ export function AssignedSplit<T extends SplitItem>({
   const rail =
     view === 'quiz' ? (
       <>
-        {q && matching.length === 0 && (
+        {(q || show !== 'all') && matching.length === 0 && (
           <p
             className="text-slate-500"
             style={{ ...SMALL, padding: 'min(8px, 1.8cqmin)' }}
@@ -266,46 +269,8 @@ export function AssignedSplit<T extends SplitItem>({
           </p>
         )}
         <div className="flex flex-col" style={{ gap: 'min(2px, 0.5cqmin)' }}>
-          {active.map((i, n) => itemButton(i, n))}
+          {matching.map((i, n) => itemButton(i, n))}
         </div>
-        {done.length > 0 && (
-          <>
-            <button
-              type="button"
-              aria-expanded={showDone || !!q}
-              onClick={() => setShowDone(!showDone)}
-              {...tourFieldAttr(
-                'library-shell.assigned-done-section',
-                tourWidgetType,
-                'done'
-              )}
-              className="flex items-center font-semibold text-slate-500 hover:text-slate-700"
-              style={{
-                ...SMALL,
-                gap: 'min(4px, 1cqmin)',
-                padding: 'min(8px, 1.8cqmin) min(10px, 2.2cqmin) 0',
-              }}
-            >
-              Finished ({done.length})
-              <ChevronDown
-                aria-hidden="true"
-                className={`transition-transform ${showDone || q ? 'rotate-180' : ''}`}
-                style={{
-                  width: 'min(13px, 3.6cqmin)',
-                  height: 'min(13px, 3.6cqmin)',
-                }}
-              />
-            </button>
-            {(showDone || !!q) && (
-              <div
-                className="flex flex-col"
-                style={{ gap: 'min(2px, 0.5cqmin)' }}
-              >
-                {done.map((i, n) => itemButton(i, active.length + n))}
-              </div>
-            )}
-          </>
-        )}
       </>
     ) : (
       <div className="flex flex-col" style={{ gap: 'min(2px, 0.5cqmin)' }}>
@@ -324,7 +289,7 @@ export function AssignedSplit<T extends SplitItem>({
         className="w-full rounded-lg border border-slate-200 bg-white text-slate-800"
         style={{ ...TEXT, padding: 'min(8px, 1.8cqmin)' }}
       >
-        {[...active, ...done].map((i) => (
+        {matching.map((i) => (
           <option key={i.id} value={i.id}>
             {i.title}
           </option>
@@ -378,6 +343,28 @@ export function AssignedSplit<T extends SplitItem>({
             )}
             size="scaled"
           />
+        )}
+        {view === 'quiz' && (
+          <FilterSelect
+            active={show !== 'all'}
+            value={show}
+            onChange={(e) =>
+              setShow(
+                SHOW_OPTIONS.find(([v]) => v === e.target.value)?.[0] ?? 'all'
+              )
+            }
+            aria-label="Show"
+            {...tourTypeAttr(
+              'library-shell.assigned-filter-status',
+              tourWidgetType
+            )}
+          >
+            {SHOW_OPTIONS.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </FilterSelect>
         )}
         <div className={NARROW_ONLY}>{narrowPick}</div>
         <div

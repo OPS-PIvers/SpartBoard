@@ -13,7 +13,8 @@ export type ButtonVariant =
   | 'dark'
   | 'outline'
   | 'quiet'
-  | 'danger-solid';
+  | 'danger-solid'
+  | 'warning';
 export type ButtonSize = 'xs' | 'sm' | 'md' | 'lg' | 'icon';
 export type ButtonShape = 'default' | 'pill' | 'square' | 'xl';
 export type ButtonTextCase = 'caps' | 'sentence';
@@ -63,6 +64,7 @@ export const Button: React.FC<ButtonProps> = ({
     quiet: 'text-slate-600 hover:bg-slate-100 hover:text-slate-800',
     'danger-solid':
       'bg-brand-red-primary text-white shadow-xs hover:bg-brand-red-dark',
+    warning: 'bg-amber-400 text-amber-950 shadow-xs hover:bg-amber-500',
   };
 
   const sizeStyles: Record<ButtonSize, string> = {

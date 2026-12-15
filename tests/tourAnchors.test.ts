@@ -94,6 +94,7 @@ describe('tour anchor registry', () => {
       'assign-live.new-copy',
       'assign-live.cancel',
       'library-shell.assigned-merge',
+      'library-shell.assigned-settings',
       'assigned-merge.pick',
       'assigned-merge.cancel',
       'analysis.filter-assignments',

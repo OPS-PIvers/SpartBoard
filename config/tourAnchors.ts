@@ -7547,6 +7547,9 @@ export const TOUR_ANCHORS = {
     perField: true,
     rows: true,
   },
+  'library-shell.assigned-settings': {
+    label: 'Settings card under an assignment title on the Assigned tab',
+  },
   'library-shell.assigned-rail-select': {
     label: 'Quiz or class picker on a narrow Assigned tab',
   },

@@ -3,10 +3,11 @@ import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import {
   classMain,
   classMenuKinds,
+  classProgress,
   classTiming,
   defaultClass,
+  matchesShow,
   orderClasses,
-  splitRank,
   type SplitClass,
 } from './assignedSplitModel';
 
@@ -24,8 +25,11 @@ const cls = (over: Partial<AssignedClass> = {}): AssignedClass => ({
   leftOpenSince: null,
   openPastBell: false,
   bellRangAt: null,
+  started: 7,
   submitted: 3,
   total: 28,
+  toGrade: null,
+  avgPct: null,
   ...over,
 });
 const status = (
@@ -61,9 +65,23 @@ describe('classMain', () => {
     ).toBe('grade');
   });
 
+  it('fills only what needs the teacher now', () => {
+    expect(classMain(cls(), status([])).tone).toBe('outline');
+    expect(classMain(cls({ status: 'paused' }), status([])).tone).toBe('warn');
+    expect(
+      classMain(
+        cls({ status: 'closed' }),
+        status([], { grading: 'needs-grading' })
+      ).tone
+    ).toBe('primary');
+  });
+
   it('makes Close the main button once the bell has rung', () => {
     const late = cls({ openPastBell: true });
-    expect(classMain(late, status([])).label).toBe('Close Period 2');
+    expect(classMain(late, status([]))).toMatchObject({
+      label: 'Close',
+      tone: 'warn',
+    });
     expect(classMenuKinds(late)).toEqual(['monitor', 'pause']);
     expect(classMenuKinds(cls())).toEqual(['close', 'pause']);
   });
@@ -96,16 +114,40 @@ describe('class list', () => {
     expect(classTiming(ordered[1], NOW).kind).toBe('now');
   });
 
-  it('ranks open work first and finished work last', () => {
-    expect(splitRank(status([cls()]))).toBe(0);
+  it('filters by Show without reordering', () => {
+    const open = status([cls()]);
+    const grade = status([cls({ status: 'closed' })], {
+      grading: 'needs-grading',
+    });
+    expect(matchesShow(open, 'open')).toBe(true);
+    expect(matchesShow(grade, 'open')).toBe(false);
+    expect(matchesShow(grade, 'grade')).toBe(true);
+    expect(matchesShow(open, 'all')).toBe(true);
+  });
+});
+
+describe('classProgress', () => {
+  it('splits submitted, working and not started', () => {
+    expect(classProgress(cls(), NOW)).toMatchObject({
+      kind: 'bar',
+      submitted: 3,
+      working: 4,
+      notStarted: 21,
+    });
+  });
+
+  it('shows timing before a class opens', () => {
     expect(
-      splitRank(
-        status([cls({ status: 'closed' })], {
-          grading: 'needs-grading',
-        })
-      )
-    ).toBe(1);
-    expect(splitRank(status([cls({ status: 'scheduled' })]))).toBe(2);
-    expect(splitRank(status([cls({ status: 'closed' })]))).toBe(3);
+      classProgress(cls({ status: 'scheduled', opensAt: NOW + HOUR }), NOW)
+    ).toMatchObject({ kind: 'text' });
+    expect(classProgress(cls({ status: 'ready' }), NOW)).toEqual({
+      kind: 'none',
+    });
+  });
+
+  it('carries grading for a closed class', () => {
+    expect(
+      classProgress(cls({ status: 'closed', toGrade: 2, avgPct: 81 }), NOW)
+    ).toMatchObject({ closed: true, toGrade: 2, avgPct: 81 });
   });
 });

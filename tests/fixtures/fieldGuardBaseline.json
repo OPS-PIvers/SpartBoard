@@ -228,7 +228,7 @@
     "components/classes/SupportStaffModal.tsx": 1,
     "components/claudeConnector/PictureUploadPage.tsx": 1,
     "components/common/DialogContainer.tsx": 1,
-    "components/common/library/assigned/AssignedList.tsx": 1,
+    "components/common/library/assigned/AssignedFilterSelect.tsx": 1,
     "components/common/library/lastLibraryLocation.ts": 1,
     "components/flashcards/WriteMode.tsx": 1,
     "components/gradebook/popovers/popoverParts.tsx": 1,

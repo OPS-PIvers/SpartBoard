@@ -1606,6 +1606,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'library-shell.assigned-results': ['library.shell'],
     'library-shell.assigned-view': ['library.shell'],
     'library-shell.assigned-rail-item': ['library.shell'],
+    'library-shell.assigned-settings': ['library.shell'],
     'library-shell.assigned-rail-select': ['library.shell'],
     'library-shell.assigned-class-main': ['library.shell'],
     'library-shell.assigned-quiz-menu': ['library.shell'],
