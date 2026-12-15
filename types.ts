@@ -6036,7 +6036,7 @@ export interface QuizSession
   allowStimulusHighlights?: boolean;
   /** Stamped only with the quiz-passage-tools flag; absent = no guide bar. */
   allowLineReader?: boolean;
-  /** Stamped only with the quiz-cross-out flag; absent = no cross-out buttons. */
+  /** Stamped on every assignment since cross-out shipped; absent = no cross-out buttons. */
   allowCrossOut?: boolean;
   /** Stamped at assign and publish; the published recap lists every choice. */
   recapAllOptions?: boolean;
@@ -12388,8 +12388,6 @@ export type GlobalFeature =
   | 'quiz-stimulus-quotes'
   /** Students highlight and annotate passages, and read with a guide bar. */
   | 'quiz-passage-tools'
-  /** Students cross out multiple-choice options while they work; display only, never graded. */
-  | 'quiz-cross-out'
   /** Desmos calculator stimulus on quiz questions. */
   | 'quiz-calculator-stimulus'
   | 'quiz-word-bank'
@@ -12494,8 +12492,6 @@ export type GlobalFeature =
   | 'lunch-count-redesign'
   /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
   | 'need-do-put-then-redesign'
-  /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
-  | 'class-editor-page'
   /** Students can show their answers from the last attempt during a retake. */
   | 'previous-attempt-answers'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
@@ -12590,8 +12586,6 @@ export type GlobalFeature =
   | 'support-notes'
   /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
-  /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
-  | 'quiz-teacher-audio-upload'
   /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
   | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */

@@ -353,7 +353,6 @@ export const useQuizAssignments = (
     authContext?.canAccessFeature?.(QUIZ_TIME_LIMIT_FEATURE) === true;
   const stimulusQuotesOn =
     authContext?.canAccessFeature?.('quiz-stimulus-quotes') === true;
-  const crossOutOn = authContext?.canAccessFeature?.('quiz-cross-out') === true;
   const passageToolsOn =
     authContext?.canAccessFeature?.('quiz-passage-tools') === true;
   const inputSignalsOn =
@@ -810,7 +809,7 @@ export const useQuizAssignments = (
         ...(stimulusQuotesOn
           ? { allowStimulusQuotes: opts.allowStimulusQuotes ?? true }
           : {}),
-        ...(crossOutOn ? { allowCrossOut: true } : {}),
+        allowCrossOut: true,
         ...(passageToolsOn
           ? { allowStimulusHighlights: true, allowLineReader: true }
           : {}),
@@ -1082,7 +1081,6 @@ export const useQuizAssignments = (
       extraPicksOn,
       timeLimitOn,
       stimulusQuotesOn,
-      crossOutOn,
       passageToolsOn,
       inputSignalsOn,
       pageProtectionsOn,

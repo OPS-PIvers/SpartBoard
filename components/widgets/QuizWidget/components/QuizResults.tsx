@@ -201,7 +201,6 @@ import {
 import {
   questionTakesTeacherAudio,
   responseTakesTeacherAudio,
-  TEACHER_AUDIO_UPLOAD_FEATURE,
 } from '@/utils/teacherAudioUpload';
 import {
   computeQuestionStats,
@@ -1006,7 +1005,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
 
   // Only the assigning teacher's Drive holds student audio, so only they upload for a student.
   const canUploadStudentAudio =
-    canAccessFeature(TEACHER_AUDIO_UPLOAD_FEATURE) &&
     showMediaGrading &&
     !plcView &&
     !isReview &&

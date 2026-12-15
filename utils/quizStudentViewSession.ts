@@ -117,7 +117,6 @@ export function buildStudentViewSession(
   tabAwayTimerOn: boolean,
   flags: {
     stimulusTabs?: boolean;
-    crossOut?: boolean;
     timeLimit?: boolean;
     /** Teacher has quiz-read-aloud, which every read aloud needs. */
     readAloud?: boolean;
@@ -183,7 +182,7 @@ export function buildStudentViewSession(
     ...(opts.handRaiseEnabled ? { handRaiseEnabled: true } : {}),
     orderingList: true,
     ...(flags.stimulusTabs ? { stimulusTabs: true } : {}),
-    ...(flags.crossOut ? { allowCrossOut: true } : {}),
+    allowCrossOut: true,
     ...(timeLimitMinutes != null ? { timeLimitMinutes } : {}),
     reviewStep: true,
     ...focusSessionFields(focusSettingsFrom(behavior), tabAwayTimerOn),

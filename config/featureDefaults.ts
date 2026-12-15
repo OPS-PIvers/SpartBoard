@@ -62,7 +62,6 @@ import {
   Wand2,
   Zap,
   Quote,
-  Strikethrough,
   Calculator,
   ListPlus,
   Utensils,
@@ -658,20 +657,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Highlighter,
     description:
       'Students can highlight stimulus text, add notes and use a guide bar on every quiz.',
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'keep',
-    category: 'students',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Cross out answer choices. Admin-only until Paul has tested it in prod.
-  'quiz-cross-out': {
-    label: 'Cross out answer choices',
-    icon: Strikethrough,
-    description:
-      'Students cross out multiple-choice options they have ruled out.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',
@@ -1501,17 +1486,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'class-editor-page': {
-    label: 'Edit Class page',
-    icon: Users,
-    description:
-      'Edit Class opens as a full page. Teachers switch between classes without closing it.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Paul (Dec 4 2026): students can show their last attempt's answers during a retake.
   'previous-attempt-answers': {
     label: 'Previous responses on retakes',
@@ -2204,18 +2178,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: GraduationCap,
     description:
       'Students get a Help button with live tours. Admins record them in View as student.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'quiz-teacher-audio-upload': {
-    label: 'Quiz: upload audio for a student',
-    icon: FileUp,
-    description:
-      "An Upload audio button on recording questions in quiz results. The file becomes the student's answer.",
-    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

@@ -33,28 +33,12 @@ const BEHAVIOR: QuizBehaviorSettings = {
 describe('QuizStudentView cross-out', () => {
   beforeEach(() => window.localStorage.clear());
 
-  it('shows no cross-out buttons without the teacher’s flag', async () => {
+  it('shows cross-out buttons and keeps them out of storage', async () => {
     render(
       <QuizStudentView
         quiz={QUIZ}
         behavior={BEHAVIOR}
         tabAwayTimerOn={false}
-        onExit={vi.fn()}
-      />
-    );
-    await screen.findByText('Which organelle makes energy?');
-    expect(
-      screen.queryByRole('button', { name: /cross out choice/i })
-    ).toBeNull();
-  });
-
-  it('shows cross-out buttons with the flag and keeps them out of storage', async () => {
-    render(
-      <QuizStudentView
-        quiz={QUIZ}
-        behavior={BEHAVIOR}
-        tabAwayTimerOn={false}
-        crossOutOn
         onExit={vi.fn()}
       />
     );

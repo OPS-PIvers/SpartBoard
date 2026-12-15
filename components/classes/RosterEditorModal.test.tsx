@@ -15,7 +15,7 @@ vi.mock('@/components/common/library/assignStepper/SupportsEditor', () => ({
 // An existing class saves on its own; closing flushes it. New Class still has Save.
 const saveClassButton = () =>
   screen.queryByRole('button', { name: /^save$/i }) ??
-  screen.getByRole('button', { name: /^close$/i });
+  screen.getByRole('button', { name: /^back to my classes$/i });
 
 /**
  * Tests for the row-based roster editor. Each student is a directly
@@ -1201,7 +1201,9 @@ describe('RosterEditorModal', () => {
       const nameInput = screen.getByDisplayValue('Period 2');
       await user.clear(nameInput);
       await user.type(nameInput, 'Period 4');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       await waitFor(() => expect(onClose).toHaveBeenCalled());
       expect(onSave).toHaveBeenCalledTimes(1);
       expect(onSave.mock.calls[0][0]).toBe('Period 4');
@@ -1246,7 +1248,9 @@ describe('RosterEditorModal', () => {
       expect(screen.getByRole('alert')).toHaveTextContent('Failed to load');
       const nameInput = screen.getByDisplayValue('Period 2');
       await user.type(nameInput, 'x');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       expect(onClose).toHaveBeenCalled();
       expect(onSave).not.toHaveBeenCalled();
     });
@@ -1278,7 +1282,9 @@ describe('RosterEditorModal', () => {
       );
       expect(screen.getByRole('alert')).toHaveTextContent('Failed to load');
       await user.type(screen.getByDisplayValue('Period 2'), 'x');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       expect(onClose).toHaveBeenCalled();
       expect(onSave).not.toHaveBeenCalled();
     });
@@ -1383,7 +1389,9 @@ describe('RosterEditorModal', () => {
         /class changed while it was open/i
       );
       await user.type(screen.getByDisplayValue('Period 2'), 'x');
-      await user.click(screen.getByRole('button', { name: /^close$/i }));
+      await user.click(
+        screen.getByRole('button', { name: /^back to my classes$/i })
+      );
       expect(onClose).toHaveBeenCalled();
       expect(onSave).not.toHaveBeenCalled();
     });
