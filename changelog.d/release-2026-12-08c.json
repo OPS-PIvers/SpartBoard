@@ -1,0 +1,61 @@
+{
+  "entries": [
+    {
+      "version": "2026.12.08.2",
+      "date": "2026-12-08",
+      "title": "Video notes and rubric import",
+      "overview": [
+        {
+          "type": "improvement",
+          "subtitle": "Video Activity",
+          "items": [
+            {
+              "text": "Add a note at any point in a video. Select Add, then Note. Notes sit in the list with your questions."
+            }
+          ]
+        },
+        {
+          "type": "improvement",
+          "subtitle": "Rubrics",
+          "items": [
+            {
+              "text": "Import a rubric from a CSV file or a share link. Select Import above the rubric."
+            },
+            {
+              "text": "Share and Settings menus sit beside Import. Print and Make a copy are in Settings."
+            }
+          ]
+        }
+      ],
+      "details": []
+    }
+  ],
+  "widgetNotes": [
+    {
+      "id": "video-activity-notes-2026-12-08",
+      "widget": "video-activity",
+      "date": "2026-12-08",
+      "text": "Add a note at any point in a video. Select Add, then Note."
+    },
+    {
+      "id": "quiz-rubric-import-2026-12-08",
+      "widget": "quiz",
+      "date": "2026-12-08",
+      "text": "Import a rubric from a CSV file or a share link. Select Import above the rubric."
+    },
+    {
+      "id": "checklist-face-edit-2026-12-08",
+      "widget": "checklist",
+      "date": "2026-12-08",
+      "feature": "checklist-face-edit",
+      "text": "Add and edit tasks right on the widget. Select Add task, or the pencil on a task."
+    },
+    {
+      "id": "scoreboard-quick-amounts-2026-12-08",
+      "widget": "scoreboard",
+      "date": "2026-12-08",
+      "feature": "scoreboard-custom-points",
+      "text": "Tap a team's score to add or remove 5, 10 or any amount. Change the amounts in Quick amounts in settings."
+    }
+  ]
+}
