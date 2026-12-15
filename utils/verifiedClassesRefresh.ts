@@ -53,6 +53,15 @@ export async function refreshVerifiedClassesIfStale(
 export const CLASS_NOT_TAUGHT_MESSAGE =
   "This class isn't one of your current ClassLink classes. Select Import from ClassLink under My Classes. Then assign to the imported class.";
 
+/** Opens My Classes with the ClassLink importer showing. */
+export function openClassLinkImport(): void {
+  window.dispatchEvent(
+    new CustomEvent('open-sidebar', {
+      detail: { section: 'classes', classLinkImport: true },
+    })
+  );
+}
+
 const isPermissionDenied = (err: unknown): boolean =>
   typeof err === 'object' &&
   err !== null &&

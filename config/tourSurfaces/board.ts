@@ -44,6 +44,7 @@ export const SURFACES: TourSurfaceMap = {
       'components/common/DriveDisconnectBanner.tsx',
       'components/layout/useClaudeBoardActivity.ts',
       'components/common/useWidgetRoster.ts',
+      'context/DashboardContext.tsx',
       'components/layout/ImportInboxNotice.tsx',
       'components/connections/ConnectModeBar.tsx',
     ],
