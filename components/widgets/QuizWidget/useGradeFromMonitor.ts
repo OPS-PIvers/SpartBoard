@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { isFreeResponseType, type QuizConfig, type QuizData } from '@/types';
 
-/** The monitor's Grade button (flag `grade-from-monitor`): results open straight into the grader, and closing it returns to the monitor. */
+/** The monitor's Grade button: results open straight into the grader, and closing it returns to the monitor. */
 export function useGradeFromMonitor(
   view: QuizConfig['view'],
   isReview: boolean,
@@ -22,7 +22,6 @@ export function useGradeFromMonitor(
     },
     monitor: (quiz: QuizData) => ({
       onGrade:
-        canAccessFeature('grade-from-monitor') &&
         !isReview &&
         (quiz.questions.some((q) => isFreeResponseType(q.type)) ||
           canAccessFeature('quiz-roster-grading'))

@@ -207,7 +207,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'paper-rubric-pages': 'full',
   'rubric-score-scaling': 'full',
   'levels-rubric-scale': 'full',
-  'grade-from-monitor': 'full',
   'grader-pop-out': 'full',
   'grader-paper-scan': 'full',
   'modification-levels': 'full',

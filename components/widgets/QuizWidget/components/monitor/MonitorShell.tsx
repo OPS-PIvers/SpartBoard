@@ -202,7 +202,7 @@ export interface QuizLiveMonitorProps {
   onPrintPaperCopy?: (seat: PrintSeat) => void;
   onRevealAnswer?: (questionId: string, correctAnswer: string) => Promise<void>;
   onHideAnswer?: (questionId: string) => Promise<void>;
-  /** Opens the shared grader while the assignment is still open (flag `grade-from-monitor`). */
+  /** Opens the shared grader while the assignment is still open. */
   onGrade?: () => void;
   /** Navigate back to the manager view without ending the quiz. */
   onBack?: () => void;

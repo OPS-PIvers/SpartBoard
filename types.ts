@@ -12572,8 +12572,6 @@ export type GlobalFeature =
   | 'assign-live-choice'
   /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
   | 'student-pause'
-  /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */
-  | 'grade-from-monitor'
   /** Assignment grader: Open in new window, for a second screen. */
   | 'grader-pop-out'
   /** Assignment grader: paper answers show the student's scanned sheet, cropped to each question. */

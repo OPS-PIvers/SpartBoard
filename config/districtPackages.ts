@@ -207,7 +207,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'paper-rubric-pages': 'full',
   'rubric-score-scaling': 'full',
   'levels-rubric-scale': 'full',
-  'grade-from-monitor': 'full',
   'grader-pop-out': 'full',
   'grader-paper-scan': 'full',
   'modification-levels': 'full',
