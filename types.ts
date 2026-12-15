@@ -6036,7 +6036,7 @@ export interface QuizSession
   allowStimulusHighlights?: boolean;
   /** Stamped only with the quiz-passage-tools flag; absent = no guide bar. */
   allowLineReader?: boolean;
-  /** Stamped only with the quiz-cross-out flag; absent = no cross-out buttons. */
+  /** Stamped on every assignment since cross-out shipped; absent = no cross-out buttons. */
   allowCrossOut?: boolean;
   /** Stamped at assign and publish; the published recap lists every choice. */
   recapAllOptions?: boolean;
@@ -12388,8 +12388,6 @@ export type GlobalFeature =
   | 'quiz-stimulus-quotes'
   /** Students highlight and annotate passages, and read with a guide bar. */
   | 'quiz-passage-tools'
-  /** Students cross out multiple-choice options while they work; display only, never graded. */
-  | 'quiz-cross-out'
   /** Desmos calculator stimulus on quiz questions. */
   | 'quiz-calculator-stimulus'
   | 'quiz-word-bank'

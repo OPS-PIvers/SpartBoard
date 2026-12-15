@@ -62,7 +62,6 @@ import {
   Wand2,
   Zap,
   Quote,
-  Strikethrough,
   Calculator,
   ListPlus,
   Utensils,
@@ -658,20 +657,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Highlighter,
     description:
       'Students can highlight stimulus text, add notes and use a guide bar on every quiz.',
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'keep',
-    category: 'students',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Cross out answer choices. Admin-only until Paul has tested it in prod.
-  'quiz-cross-out': {
-    label: 'Cross out answer choices',
-    icon: Strikethrough,
-    description:
-      'Students cross out multiple-choice options they have ruled out.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'keep',

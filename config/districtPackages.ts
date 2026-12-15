@@ -156,7 +156,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'quiz-keep-option-order': 'expanded',
   'quiz-stimulus-quotes': 'expanded',
   'quiz-passage-tools': 'expanded',
-  'quiz-cross-out': 'expanded',
   'quiz-calculator-stimulus': 'expanded',
   'quiz-word-bank': 'expanded',
   'quiz-document-import': 'expanded',
