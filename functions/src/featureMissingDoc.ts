@@ -64,7 +64,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'lunch-count-redesign',
   'lunch-count-server-send',
   'need-do-put-then-redesign',
-  'class-editor-page',
   'previous-attempt-answers',
   'weather-details',
   'seating-chart-plans',

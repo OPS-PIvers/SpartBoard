@@ -140,7 +140,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'district-library': 'expanded',
   'library-page': 'expanded',
   'library-folder-sharing': 'expanded',
-  'class-editor-page': 'expanded',
   'class-student-page': 'expanded',
   'speech-to-text': 'expanded',
   'tab-away-timer': 'expanded',

@@ -30,6 +30,20 @@ export const openBoard = async (page: Page): Promise<void> => {
   await expect(page.getByTitle('Open Menu')).toBeVisible();
 };
 
+// Toasts sit top right over the Edit Class page's Save; click each away first.
+const dismissToasts = async (page: Page): Promise<void> => {
+  const toasts = page.locator('[data-toast-stack] > *');
+  for (let i = await toasts.count(); i > 0; i--) {
+    await toasts
+      .first()
+      .click({ force: true, timeout: 2000 })
+      .catch(() => undefined);
+  }
+  await expect(toasts)
+    .toHaveCount(0, { timeout: 5000 })
+    .catch(() => undefined);
+};
+
 // Rosters live in memory under auth bypass, so each test makes its class through My Classes.
 export const createClass = async (page: Page, name: string): Promise<void> => {
   await page.getByTitle('Open Menu').click();
@@ -37,6 +51,7 @@ export const createClass = async (page: Page, name: string): Promise<void> => {
   await page.getByRole('button', { name: 'New Class', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'New Class' });
   await dialog.getByRole('textbox', { name: 'Class Name' }).fill(name);
+  await dismissToasts(page);
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
   await page.getByRole('button', { name: 'Close Menu' }).click();
