@@ -280,6 +280,28 @@ describe('choices in two columns', () => {
     ]);
   });
 
+  it('moves it when the left choice’s letter is a cell of its own', () => {
+    const { questions } = parseDocument([
+      pdf(1, 700, [['1. Which religion spread along the trade routes?', 72]]),
+      pdf(1, 686, [
+        ['A)', 90],
+        ['Islam spread to the C)', 105],
+        ['Neither of them', 300],
+      ]),
+      pdf(1, 672, [
+        ['B)', 90],
+        ['Buddhism spread east D)', 105],
+        ['Both of them', 300],
+      ]),
+    ]);
+    expect(questions[0].options.map((o) => o.text)).toEqual([
+      'Islam spread to the',
+      'Buddhism spread east',
+      'Neither of them',
+      'Both of them',
+    ]);
+  });
+
   it('leaves a letter that ends a table cell where it is: "Vitamin A."', () => {
     const { questions } = parseDocument([
       pdf(1, 700, [['1. Use the table to answer the question.', 72]]),
