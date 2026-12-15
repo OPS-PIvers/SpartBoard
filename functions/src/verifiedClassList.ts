@@ -172,7 +172,7 @@ export async function loadVerifiedClassIds(
 
 /** Shown when a class is not on the teacher's list. */
 export const CLASS_NOT_TAUGHT_MESSAGE =
-  'You can only assign to classes you teach in ClassLink.';
+  "This class isn't one of your current ClassLink classes. Select Import from ClassLink under My Classes. Then assign to the imported class.";
 
 /** The ids in `ids` that are not on `uid`'s verified list. */
 export async function unverifiedClassIds(

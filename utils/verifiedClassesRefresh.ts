@@ -51,7 +51,7 @@ export async function refreshVerifiedClassesIfStale(
 
 /** Mirrors CLASS_NOT_TAUGHT_MESSAGE in functions/src/verifiedClassList.ts. */
 export const CLASS_NOT_TAUGHT_MESSAGE =
-  'You can only assign to classes you teach in ClassLink.';
+  "This class isn't one of your current ClassLink classes. Select Import from ClassLink under My Classes. Then assign to the imported class.";
 
 const isPermissionDenied = (err: unknown): boolean =>
   typeof err === 'object' &&

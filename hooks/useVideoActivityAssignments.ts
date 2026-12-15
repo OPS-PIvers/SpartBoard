@@ -13,6 +13,7 @@
  */
 
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import {
   addDoc,
@@ -485,19 +486,21 @@ export const useVideoActivityAssignments = (
       });
 
       const district = await sessionDistrictStamp();
-      const batch = writeBatch(db);
-      batch.set(
-        doc(
-          db,
-          'users',
-          userId,
-          VIDEO_ACTIVITY_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        assignment
-      );
-      setVideoActivitySessionDocs(batch, db, sessionDocs, district);
-      await batch.commit();
+      await withVerifiedClassesRetry(userId, targetClassIds.length > 0, () => {
+        const batch = writeBatch(db);
+        batch.set(
+          doc(
+            db,
+            'users',
+            userId,
+            VIDEO_ACTIVITY_ASSIGNMENTS_COLLECTION,
+            assignmentId
+          ),
+          assignment
+        );
+        setVideoActivitySessionDocs(batch, db, sessionDocs, district);
+        return batch.commit();
+      });
 
       // PLC dashboard index: when this VA assignment opts into PLC mode,
       // record a snapshot under `plcs/{plcId}/assignment_index` so every
@@ -817,7 +820,6 @@ export const useVideoActivityAssignments = (
   >(
     async (assignmentId, classEdit) => {
       if (!userId) throw new Error('Not authenticated');
-      const batch = writeBatch(db);
       const assignmentRef = doc(
         db,
         'users',
@@ -831,18 +833,26 @@ export const useVideoActivityAssignments = (
         assignmentId
       );
       const session = await getDoc(sessionRef);
-      stageAssignmentClassEdit(batch, {
-        assignmentRef,
-        sessionRef,
-        keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
-        currentSession: session.data(),
-        edit: classEdit,
-        now: Date.now(),
-        assignmentPeriodNames: true,
-        sessionFields: ['classId', 'periodNames', 'classPeriodByClassId'],
-      });
+      const commitEdit = () => {
+        const batch = writeBatch(db);
+        stageAssignmentClassEdit(batch, {
+          assignmentRef,
+          sessionRef,
+          keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
+          currentSession: session.data(),
+          edit: classEdit,
+          now: Date.now(),
+          assignmentPeriodNames: true,
+          sessionFields: ['classId', 'periodNames', 'classPeriodByClassId'],
+        });
+        return batch.commit();
+      };
       await viewAsDirectSave(assignmentRef, ['rosterIds', 'periodNames'], () =>
-        batch.commit()
+        withVerifiedClassesRetry(
+          userId,
+          classEdit.classIds.length > 0,
+          commitEdit
+        )
       );
     },
     [userId]

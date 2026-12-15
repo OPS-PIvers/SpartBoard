@@ -34,6 +34,7 @@ import {
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { invalidateSessionViewCount } from './useSessionViewCount';
 import type {
   AssignmentMode,
@@ -415,23 +416,30 @@ export const useMiniAppAssignments = (
       if (!assignment) throw new Error('Assignment not found');
       const sessionRef = doc(db, SESSIONS_COLLECTION, assignment.sessionId);
       const session = await getDoc(sessionRef);
-      const batch = writeBatch(db);
-      stageAssignmentClassEdit(batch, {
-        assignmentRef: doc(
-          db,
-          'users',
-          userId,
-          ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        sessionRef,
-        keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
-        currentSession: session.data(),
-        edit: classEdit,
-        now: Date.now(),
-        sessionFields: [],
-      });
-      await batch.commit();
+      const commitEdit = () => {
+        const batch = writeBatch(db);
+        stageAssignmentClassEdit(batch, {
+          assignmentRef: doc(
+            db,
+            'users',
+            userId,
+            ASSIGNMENTS_COLLECTION,
+            assignmentId
+          ),
+          sessionRef,
+          keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
+          currentSession: session.data(),
+          edit: classEdit,
+          now: Date.now(),
+          sessionFields: [],
+        });
+        return batch.commit();
+      };
+      await withVerifiedClassesRetry(
+        userId,
+        classEdit.classIds.length > 0,
+        commitEdit
+      );
     },
     [userId, assignments]
   );

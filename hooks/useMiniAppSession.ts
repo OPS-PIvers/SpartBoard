@@ -8,6 +8,7 @@
  * Teachers create, list, rename, and end sessions here.
  */
 
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import {
@@ -188,7 +189,9 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
       const sessionRef = doc(db, SESSIONS_COLLECTION, sessionId);
       const stamped = { ...session, ...(await sessionDistrictStamp()) };
       const key = results?.key ?? null;
-      if (inContent || key) {
+      // A fresh batch per try: a refused class refreshes the verified list and retries once.
+      const write = (): Promise<void> => {
+        if (!inContent && !key) return setDoc(sessionRef, stamped);
         // One batch: the content and key rules check the session's teacher via getAfter.
         const batch = writeBatch(db).set(sessionRef, stamped);
         if (inContent)
@@ -210,10 +213,13 @@ export const useMiniAppSessionTeacher = (): UseMiniAppSessionTeacherResult => {
             doc(db, SESSIONS_COLLECTION, sessionId, 'private', 'key'),
             key
           );
-        await batch.commit();
-      } else {
-        await setDoc(sessionRef, stamped);
-      }
+        return batch.commit();
+      };
+      await withVerifiedClassesRetry(
+        teacherUid,
+        cleanedClassIds.length > 0,
+        write
+      );
       return sessionId;
     },
     []
