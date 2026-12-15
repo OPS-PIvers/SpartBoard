@@ -165,6 +165,11 @@ const FIGURE_ABOVE = new RegExp(
   `\\b(?:above|previous|preceding|same)\\s+(?:${PICTURE_WORDS})s?\\b|\\b(?:${PICTURE_WORDS})s?\\s+(?:shown\\s+)?above\\b`,
   'i'
 );
+/** "shown on the map", "in the graph": a picture the question takes as already given. */
+const THE_FIGURE = new RegExp(
+  `\\b(?:on|in|from|by)\\s+the\\s+(${PICTURE_WORDS})\\b(?!\\s+(?:below|that\\s+follows))`,
+  'i'
+);
 /** A stem that asks for a label on a picture: "which letter…", "represented by which number?". */
 const LABEL_ASKED =
   /\bwhich\s+(?:number|letter|label|arrow|structure)\b|\b(?:represented|indicated|shown|marked|labell?ed)\s+by\s+(?:which|what)\b/i;
@@ -2695,8 +2700,15 @@ export function parseDocument(
       before.imageIds.length > 0
     ) {
       const stem = draft.textParts.join(' ');
+      const named = THE_FIGURE.exec(stem)?.[1]?.toLowerCase();
       if (FIGURE_ABOVE.test(stem)) draft.imageIds = [...before.imageIds];
-      else if (LABEL_ASKED.test(stem)) {
+      else if (
+        named &&
+        new RegExp(`\\b${named}s?\\b`, 'i').test(before.textParts.join(' '))
+      ) {
+        // "…shown on the map" after "Use the map below…": the same map.
+        draft.imageIds = [...before.imageIds];
+      } else if (LABEL_ASKED.test(stem)) {
         // "…represented by which number?" needs the diagram the question before it used.
         draft.imageIds = [...before.imageIds];
         draft.pictureNotes = [

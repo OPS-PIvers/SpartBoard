@@ -652,13 +652,24 @@ function isWrapTail(
     return false;
   }
   const drop = l.top - previous.top;
+  const x = l.line.segments?.[0]?.x;
+  // In two-column choices the tail sits under its own column's choice.
+  const underColumn =
+    x !== undefined &&
+    /^\p{Ll}{2,}/u.test(l.line.text.trim()) &&
+    (previous.line.segments ?? []).some(
+      (s) => s.x !== undefined && Math.abs(s.x - x) <= COLUMN_TAIL_PT
+    );
   return (
     drop > 0 &&
     drop <= CAPTION_GAP &&
-    Math.abs(l.left - previous.left) <= 0.012 &&
+    (Math.abs(l.left - previous.left) <= 0.012 || underColumn) &&
     previous.line.text.trim().split(/\s+/).length > 3
   );
 }
+
+/** How far, in points, a wrapped tail may start from its column's choice. */
+const COLUMN_TAIL_PT = 3;
 
 const lineBox = (l: PositionedLine): PageBox | null =>
   l.left === undefined || l.right === undefined

@@ -10,6 +10,12 @@ import {
   stripRunningLines,
   type LayoutItem,
 } from '@/utils/quizDocumentImport/pdfLayout';
+import {
+  growPicturesToLabels,
+  placePictureLines,
+  type PageBox,
+  type PositionedLine,
+} from '@/utils/quizDocumentImport/pdfPictures';
 import type { DocLine } from '@/utils/quizDocumentImport/types';
 
 /** A PDF line: one segment per `[text, x]`, on `page` at baseline `y`. */
@@ -353,5 +359,95 @@ describe('page layout', () => {
       },
     ]);
     expect(kept.lines.map((l) => l.text)).toEqual(['1. What is 2 + 2?']);
+  });
+});
+
+describe('a picture under two-column choices', () => {
+  /** A line at `top` (a share of the page) with segments at `[text, x in points]`. */
+  const at = (top: number, parts: Array<[string, number]>): PositionedLine => ({
+    line: pdf(1, 792 * (1 - top), parts),
+    top,
+    left: parts[0][1] / 612,
+    right:
+      (parts[parts.length - 1][1] + parts[parts.length - 1][0].length * 5) /
+      612,
+  });
+  const map: PageBox = { x: 0.11, y: 0.3, width: 0.7, height: 0.27 };
+  const lines = [
+    at(0.2, [['1. Which statement best explains the change?', 72]]),
+    at(0.23, [
+      ['A) Trade moved to the sea', 90],
+      ['C) Monarchs used religion to keep their', 300],
+    ]),
+    at(0.25, [
+      ['B) Cities grew larger', 90],
+      ['D) Taxes fell for most merchants', 300],
+    ]),
+    at(0.266, [
+      ['thought on trade after the wars', 90],
+      ['religion to legitimize political', 300],
+    ]),
+    at(0.284, [['authority', 300]]),
+  ];
+
+  it('keeps the last word of a right-hand choice out of the picture', () => {
+    const [grown] = growPicturesToLabels(lines, [map]);
+    expect(grown.y).toBeCloseTo(map.y);
+    const placed = placePictureLines(1, lines, [grown]);
+    expect(placed.map((l) => l.text)).toContain('authority');
+  });
+
+  it('still takes a one-letter label over a picture as its label', () => {
+    const labelled = [...lines.slice(0, 4), at(0.284, [['A', 300]])];
+    const [grown] = growPicturesToLabels(labelled, [map]);
+    expect(grown.y).toBeLessThan(map.y);
+  });
+});
+
+describe('a question about "the map" after the one that printed it', () => {
+  it('shares the map', () => {
+    const placed = placePictureLines(
+      1,
+      [
+        {
+          line: { text: '7. Use the map below to answer the question.' },
+          top: 0.1,
+          left: 0.1,
+          right: 0.8,
+        },
+        {
+          line: { text: 'Which empire held the western stations?' },
+          top: 0.5,
+          left: 0.1,
+          right: 0.8,
+        },
+        { line: { text: 'A) Qing' }, top: 0.53, left: 0.1, right: 0.3 },
+        { line: { text: 'B) Ottomans' }, top: 0.55, left: 0.1, right: 0.3 },
+        {
+          line: { text: '8. Why did the stations shown on the map decline?' },
+          top: 0.6,
+          left: 0.1,
+          right: 0.8,
+        },
+        {
+          line: { text: 'A) Sea trade grew' },
+          top: 0.63,
+          left: 0.1,
+          right: 0.3,
+        },
+        { line: { text: 'B) Demand fell' }, top: 0.65, left: 0.1, right: 0.3 },
+        {
+          line: { text: '9. What is the capital of Peru?' },
+          top: 0.7,
+          left: 0.1,
+          right: 0.8,
+        },
+        { line: { text: 'A) Lima' }, top: 0.73, left: 0.1, right: 0.3 },
+        { line: { text: 'B) Quito' }, top: 0.75, left: 0.1, right: 0.3 },
+      ],
+      [{ x: 0.1, y: 0.15, width: 0.7, height: 0.3 }]
+    );
+    const { questions } = parseDocument(placed);
+    expect(questions.map((q) => q.imageIds.length)).toEqual([1, 1, 0]);
   });
 });
