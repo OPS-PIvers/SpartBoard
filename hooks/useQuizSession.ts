@@ -2296,10 +2296,7 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         QUIZ_CONTENT_COLLECTION,
         QUIZ_READ_ALOUD_DOC
       ),
-      (snap) =>
-        setReadAloudPaths(
-          snap.exists() ? (snap.data() as Partial<QuizReadAloudManifest>) : null
-        ),
+      (snap) => setReadAloudPaths(snap.exists() ? snap.data() : null),
       (err) => {
         if ((err as { code?: string }).code !== 'permission-denied') {
           console.error(

@@ -238,7 +238,7 @@ describe('widgetNeedsProportionalMigration', () => {
       aspectRatio: Number.NaN,
     });
     const out = migrateWidgetToProportional(widget, 1920, 1080);
-    expect(Number.isFinite(out.aspectRatio as number)).toBe(true);
+    expect(Number.isFinite(out.aspectRatio)).toBe(true);
     expect((out.aspectRatio as number) > 0).toBe(true);
     // The re-derived aspectRatio should match pixelW / pixelH = 280 / 140 = 2
     expect(out.aspectRatio).toBeCloseTo(280 / 140, 6);
@@ -287,18 +287,18 @@ describe('migrateWidgetToProportional', () => {
   it('handles zero-height widgets without producing NaN', () => {
     const w = baseWidget({ w: 200, h: 0 });
     const out = migrateWidgetToProportional(w, 1920, 1080);
-    expect(Number.isFinite(out.aspectRatio as number)).toBe(true);
-    expect(Number.isFinite(out.wProp as number)).toBe(true);
-    expect(Number.isFinite(out.hProp as number)).toBe(true);
+    expect(Number.isFinite(out.aspectRatio)).toBe(true);
+    expect(Number.isFinite(out.wProp)).toBe(true);
+    expect(Number.isFinite(out.hProp)).toBe(true);
   });
 
   it('handles NaN/Infinity inputs without producing NaN proportions', () => {
     const w = baseWidget({ x: NaN, y: NaN, w: NaN, h: NaN });
     const out = migrateWidgetToProportional(w, 1920, 1080);
-    expect(Number.isFinite(out.xProp as number)).toBe(true);
-    expect(Number.isFinite(out.yProp as number)).toBe(true);
-    expect(Number.isFinite(out.wProp as number)).toBe(true);
-    expect(Number.isFinite(out.hProp as number)).toBe(true);
+    expect(Number.isFinite(out.xProp)).toBe(true);
+    expect(Number.isFinite(out.yProp)).toBe(true);
+    expect(Number.isFinite(out.wProp)).toBe(true);
+    expect(Number.isFinite(out.hProp)).toBe(true);
   });
 
   it('preserves all non-positional widget fields', () => {

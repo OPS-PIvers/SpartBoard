@@ -155,7 +155,7 @@ describe('buildVideoActivityVersionContent', () => {
 
   it('keeps empty notes so restore can clear playback', () => {
     expect(
-      buildVideoActivityVersionContent(baseGroup({ notes: [] }) as never)
+      buildVideoActivityVersionContent(baseGroup({ notes: [] }))
     ).toMatchObject({ notes: [] });
   });
 });

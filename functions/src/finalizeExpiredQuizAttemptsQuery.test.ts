@@ -16,9 +16,9 @@ describe('scanQuery against the real Firestore SDK (offline)', () => {
   const db = new Firestore({ projectId: 'x' });
 
   it('builds a first page and a cursor page without throwing', () => {
-    expect(() => scanQuery(db as never, 1e12, 2e12)).not.toThrow();
+    expect(() => scanQuery(db, 1e12, 2e12)).not.toThrow();
     expect(() =>
-      scanQuery(db as never, 1e12, 2e12, {
+      scanQuery(db, 1e12, 2e12, {
         atMs: 1.5e12,
         path: 'quiz_sessions/s/responses/r',
       })

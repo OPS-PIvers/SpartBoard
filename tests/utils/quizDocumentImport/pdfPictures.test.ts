@@ -13,7 +13,6 @@ import {
   sharePicturesAcrossRanges,
   usedPictureBoxes,
   type PageBox,
-  type PdfOperatorListLike,
   type PositionedLine,
 } from '@/utils/quizDocumentImport/pdfPictures';
 import {
@@ -212,12 +211,7 @@ describe('picturesOnPage', () => {
 describe('dropRepeatedEdgePictures', () => {
   it('drops the logo repeated in the header of both recorded pages', () => {
     const byPage = recorded.pages.map((page) =>
-      picturesOnPage(
-        page.operatorList as PdfOperatorListLike,
-        ops,
-        page.viewport,
-        page.textItems
-      )
+      picturesOnPage(page.operatorList, ops, page.viewport, page.textItems)
     );
     expect(byPage[0]).toHaveLength(3);
     const kept = dropRepeatedEdgePictures(byPage);
@@ -268,12 +262,7 @@ function positionedLines(pageIndex: number): PositionedLine[] {
 function readRecorded(): { lines: DocLine[]; boxes: FigureBox[] } {
   const byPage = dropRepeatedEdgePictures(
     recorded.pages.map((page) =>
-      picturesOnPage(
-        page.operatorList as PdfOperatorListLike,
-        ops,
-        page.viewport,
-        page.textItems
-      )
+      picturesOnPage(page.operatorList, ops, page.viewport, page.textItems)
     )
   );
   const lines = byPage.flatMap((pictures, index) =>

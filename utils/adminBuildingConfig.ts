@@ -1,7 +1,6 @@
 import {
   FeaturePermission,
   GRAPHIC_ORGANIZER_LAYOUT_TYPES,
-  MaterialsGlobalConfig,
   NextUpConfig,
   NumberLineJump,
   NumberLineMarker,
@@ -521,9 +520,7 @@ export const getAdminBuildingConfig = (
     case 'materials':
       if (Array.isArray(raw.selectedItems) && raw.selectedItems.length > 0) {
         const validMaterialIds = new Set(
-          getMaterialDefinitions(
-            perm?.config as Partial<MaterialsGlobalConfig>
-          ).map((item) => item.id)
+          getMaterialDefinitions(perm?.config).map((item) => item.id)
         );
         out.selectedItems = raw.selectedItems.filter(
           (item): item is string =>

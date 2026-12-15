@@ -63,7 +63,7 @@ export async function handleSessionWrite(
 const sessionTrigger = (kind: GradeKind) =>
   onDocumentWritten(
     { ...TRIGGER_OPTS, document: `${SESSION_COLLECTION[kind]}/{sessionId}` },
-    (event) => handleSessionWrite(kind, event as unknown as WriteEvent)
+    (event) => handleSessionWrite(kind, event)
   );
 
 export const gradeIndexQuizSession = sessionTrigger('quiz');

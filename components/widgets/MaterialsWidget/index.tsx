@@ -1,9 +1,5 @@
 import React from 'react';
-import {
-  MaterialsConfig,
-  WidgetComponentProps,
-  MaterialsGlobalConfig,
-} from '@/types';
+import { MaterialsConfig, WidgetComponentProps } from '@/types';
 import {
   useDashboardActions,
   useGlobalStyle,
@@ -41,7 +37,7 @@ export const MaterialsWidget: React.FC<WidgetComponentProps> = ({ widget }) => {
   // stored on the widget, so shared and imported boards still render.
   const materialMap = React.useMemo(
     () =>
-      getMaterialMap(permission?.config as Partial<MaterialsGlobalConfig>, {
+      getMaterialMap(permission?.config, {
         teacherMaterials: customMaterials,
         snapshots: customMaterialSnapshots,
       }),
