@@ -93,6 +93,6 @@ export function formatQuizFeedbackValue(
     return 'Score, right and wrong, and the correct answers';
   if (score && rightWrong) return 'Their score and which answers were right';
   if (score) return 'Their score';
-  if (!rightWrong && !reveal) return 'Nothing until I release results';
+  if (!rightWrong && !reveal) return 'When published manually';
   return 'Custom';
 }

@@ -96,9 +96,6 @@ const SMALL: React.CSSProperties = {
 // Wide: one line with fixed bar and button columns. Narrow: the bar drops to its own line.
 const GRID =
   "grid items-center [grid-template-areas:'name_bar_btn'] [grid-template-columns:minmax(0,1fr)_min(220px,30%)_auto] [@container_arow_(max-width:460px)]:[grid-template-areas:'name_btn'_'bar_bar'] [@container_arow_(max-width:460px)]:[grid-template-columns:minmax(0,1fr)_auto]";
-// Each slot keeps its width when empty, so the same action sits in the same column on every row.
-const SLOT =
-  'flex w-[90px] [@container_arow_(max-width:760px)]:w-[min(28px,7.5cqmin)]';
 // Narrow rows show the icon alone; the words stay for screen readers and the tooltip.
 const WORDS =
   '[text-box:trim-both_cap_alphabetic] [@container_arow_(max-width:760px)]:sr-only';
@@ -306,7 +303,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
               </span>
             </Button>
           ) : (
-            actions.map((a, n) =>
+            actions.map((a) =>
               a ? (
                 <SlotButton
                   key={a.kind}
@@ -315,9 +312,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
                   busy={busy}
                   anchor={anchorFor(a.kind, tourWidgetType, rowKey)}
                 />
-              ) : (
-                <span key={`empty-${n}`} aria-hidden="true" className={SLOT} />
-              )
+              ) : null
             )
           )}
         </span>
@@ -334,28 +329,25 @@ const SlotButton: React.FC<{
 }> = ({ action, title, busy, anchor }) => {
   const { icon: Icon, variant } = LOOK[action.kind];
   return (
-    <span className={SLOT}>
-      <Button
-        type="button"
-        onClick={action.onClick}
-        disabled={busy}
-        aria-label={`${action.label} ${title}`}
-        title={action.label}
-        variant={variant}
-        {...anchor}
-        textCase="sentence"
-        size="sm"
-        fullWidth
-        icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
-        className="whitespace-nowrap [@container_arow_(max-width:760px)]:aspect-square [@container_arow_(max-width:760px)]:!px-0"
-        style={{
-          ...SMALL,
-          gap: 'min(5px, 1.2cqmin)',
-          padding: 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
-        }}
-      >
-        <span className={WORDS}>{action.label}</span>
-      </Button>
-    </span>
+    <Button
+      type="button"
+      onClick={action.onClick}
+      disabled={busy}
+      aria-label={`${action.label} ${title}`}
+      title={action.label}
+      variant={variant}
+      {...anchor}
+      textCase="sentence"
+      size="sm"
+      icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
+      className="whitespace-nowrap [@container_arow_(max-width:760px)]:aspect-square [@container_arow_(max-width:760px)]:w-[min(28px,7.5cqmin)] [@container_arow_(max-width:760px)]:!px-0"
+      style={{
+        ...SMALL,
+        gap: 'min(5px, 1.2cqmin)',
+        padding: 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
+      }}
+    >
+      <span className={WORDS}>{action.label}</span>
+    </Button>
   );
 };
