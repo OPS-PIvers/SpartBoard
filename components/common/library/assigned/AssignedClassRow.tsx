@@ -1,11 +1,19 @@
 import React from 'react';
-import { Pause } from 'lucide-react';
+import {
+  ClipboardCheck,
+  Eye,
+  Lock,
+  Pause,
+  Play,
+  PowerOff,
+  RotateCcw,
+  ChartColumn,
+  DoorClosed,
+  type LucideIcon,
+} from 'lucide-react';
 import { Button, type ButtonVariant } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
-import { OverflowMenu } from '@/components/common/OverflowMenu';
-import { libraryMenuProps } from '../libraryMenuProps';
-import type { LibraryMenuAction } from '../types';
-import type { ClassMainTone, ClassProgress } from './assignedSplitModel';
+import type { ClassProgress, ClassSlotKind } from './assignedSplitModel';
 
 /** The status pill beside a class or assignment name; not-yet-open classes have none. */
 export type RowPill = 'open' | 'paused' | 'closed' | null;
@@ -15,9 +23,10 @@ export interface AssignedClassRowProps {
   title: string;
   pill: RowPill;
   progress: ClassProgress;
-  /** The row's one button; tapping the row does the same. */
-  main: { label: string; onClick: () => void; tone: ClassMainTone } | null;
-  menuActions: LibraryMenuAction[];
+  /** The three fixed action slots; null leaves the slot empty so columns line up. */
+  actions: readonly (RowAction | null)[];
+  /** One text button in place of the slots, e.g. a share's Copy link. */
+  single?: { label: string; onClick: () => void } | null;
   busy?: boolean;
   /** Extra items beside the pill, such as the scheduled students count. */
   meta?: React.ReactNode;
@@ -39,11 +48,45 @@ const PILL: Record<Exclude<RowPill, null>, { label: string; cls: string }> = {
     cls: 'bg-slate-100 text-slate-600 ring-slate-200',
   },
 };
-const VARIANT: Record<ClassMainTone, ButtonVariant> = {
-  warn: 'warning',
-  primary: 'primary',
-  outline: 'outline',
+export interface RowAction {
+  kind: ClassSlotKind;
+  label: string;
+  onClick: () => void;
+}
+
+/** Close looks nothing like Pause: its own icon and color. */
+type CloseStyle = 'power' | 'lock' | 'door';
+const CLOSE_STYLE: Record<
+  CloseStyle,
+  { icon: LucideIcon; variant: ButtonVariant }
+> = {
+  power: { icon: PowerOff, variant: 'dark' },
+  lock: { icon: Lock, variant: 'danger' },
+  door: { icon: DoorClosed, variant: 'secondary' },
 };
+const CLOSE_OPTION: CloseStyle = 'lock';
+
+// Paul's Assigned colors (#6236) on shared Button variants: go green, look blue, grade red.
+const LOOK: Record<
+  ClassSlotKind,
+  { icon: LucideIcon; variant: ButtonVariant }
+> = {
+  open: { icon: Play, variant: 'success' },
+  resume: { icon: Play, variant: 'success' },
+  pause: { icon: Pause, variant: 'outline' },
+  reopen: { icon: RotateCcw, variant: 'outline' },
+  monitor: { icon: Eye, variant: 'primary' },
+  results: { icon: ChartColumn, variant: 'primary' },
+  grade: { icon: ClipboardCheck, variant: 'danger-solid' },
+  close: CLOSE_STYLE[CLOSE_OPTION],
+};
+// Literal anchor calls so the tour anchor scan finds each one.
+const anchorFor = (kind: ClassSlotKind, widgetType: string, rowKey: string) =>
+  kind === 'close'
+    ? tourFieldAttr('library-shell.assigned-class-close', widgetType, rowKey)
+    : kind === 'monitor' || kind === 'results' || kind === 'grade'
+      ? tourFieldAttr('library-shell.assigned-class-main', widgetType, rowKey)
+      : tourFieldAttr('library-shell.assigned-class-start', widgetType, rowKey);
 const TEXT: React.CSSProperties = {
   fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
 };
@@ -52,7 +95,15 @@ const SMALL: React.CSSProperties = {
 };
 // Wide: one line with fixed bar and button columns. Narrow: the bar drops to its own line.
 const GRID =
-  "grid items-center [grid-template-areas:'name_bar_btn_menu'] [grid-template-columns:minmax(0,1fr)_min(240px,30cqw)_minmax(min(112px,26cqmin),auto)_auto] [@container(max-width:560px)]:[grid-template-areas:'name_btn_menu'_'bar_bar_bar'] [@container(max-width:560px)]:[grid-template-columns:minmax(0,1fr)_minmax(min(112px,26cqmin),auto)_auto]";
+  "grid items-center [grid-template-areas:'name_bar_btn'] [grid-template-columns:minmax(0,1fr)_min(220px,30%)_auto] [@container_arow_(max-width:460px)]:[grid-template-areas:'name_btn'_'bar_bar'] [@container_arow_(max-width:460px)]:[grid-template-columns:minmax(0,1fr)_auto]";
+// Narrow rows show the icon alone; the words stay for screen readers and the tooltip.
+const WORDS =
+  '[text-box:trim-both_cap_alphabetic] [@container_arow_(max-width:760px)]:sr-only';
+const ICON: React.CSSProperties = {
+  width: 'min(13px, 3.5cqmin)',
+  height: 'min(13px, 3.5cqmin)',
+  flexShrink: 0,
+};
 
 const Pill: React.FC<{ pill: Exclude<RowPill, null> }> = ({ pill }) => (
   <span
@@ -147,32 +198,40 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
   );
 };
 
-/** One class of one assignment: name and pill, a fixed progress column, one button and a menu. */
+/** One class of one assignment: name and pill, a fixed progress column and its action slots. */
 export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   title,
   pill,
   progress,
-  main,
-  menuActions,
+  actions,
+  single,
   busy = false,
   meta,
   tourIndex,
   tourWidgetType,
 }) => {
   const rowKey = `row-${tourIndex + 1}`;
+  // Tapping the row opens the class's work; it never opens, pauses or reopens a class.
+  const tap =
+    single ??
+    actions.find(
+      (a) =>
+        a?.kind === 'monitor' || a?.kind === 'results' || a?.kind === 'grade'
+    ) ??
+    null;
   return (
     <div
-      className="group relative border-b border-slate-200/60 last:border-b-0"
+      className="group relative [container:arow/inline-size] border-b border-slate-200/60 last:border-b-0"
       style={{ padding: 'min(10px, 2.2cqmin) min(4px, 1cqmin)' }}
       aria-busy={busy || undefined}
     >
-      {main && (
-        // no-tour-anchor: a row-wide tap area that repeats the main button, which tours point at.
+      {tap && (
+        // no-tour-anchor: a row-wide tap area that repeats a slot button, which tours point at.
         <button
           type="button"
           aria-hidden="true"
           tabIndex={-1}
-          onClick={main.onClick}
+          onClick={tap.onClick}
           disabled={busy}
           className="absolute inset-0 cursor-pointer disabled:cursor-default"
         />
@@ -192,7 +251,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
           }}
         >
           <span
-            className={`font-bold text-slate-800 [overflow-wrap:anywhere] ${main ? 'group-hover:text-brand-blue-primary' : ''}`}
+            className={`font-bold text-slate-800 [overflow-wrap:anywhere] ${tap ? 'group-hover:text-brand-blue-primary' : ''}`}
             style={{
               fontSize:
                 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
@@ -215,14 +274,17 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
         <span className="min-w-0 [grid-area:bar]">
           <ProgressColumn progress={progress} />
         </span>
-        <span className="relative z-[1] flex justify-end [grid-area:btn]">
-          {main && (
+        <span
+          className="relative z-[1] flex justify-end [grid-area:btn]"
+          style={{ gap: 'min(6px, 1.4cqmin)' }}
+        >
+          {single ? (
             <Button
               type="button"
-              onClick={main.onClick}
+              onClick={single.onClick}
               disabled={busy}
-              aria-label={`${main.label} ${title}`}
-              variant={VARIANT[main.tone]}
+              aria-label={`${single.label} ${title}`}
+              variant="outline"
               {...tourFieldAttr(
                 'library-shell.assigned-class-main',
                 tourWidgetType,
@@ -236,29 +298,56 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
                 padding: 'min(8px, 1.8cqmin) min(14px, 3cqmin)',
               }}
             >
-              {main.label}
+              <span className="[text-box:trim-both_cap_alphabetic]">
+                {single.label}
+              </span>
             </Button>
+          ) : (
+            actions.map((a) =>
+              a ? (
+                <SlotButton
+                  key={a.kind}
+                  action={a}
+                  title={title}
+                  busy={busy}
+                  anchor={anchorFor(a.kind, tourWidgetType, rowKey)}
+                />
+              ) : null
+            )
           )}
         </span>
-        {menuActions.length > 0 ? (
-          <span className="relative z-[1] [grid-area:menu]">
-            <OverflowMenu
-              items={menuActions}
-              {...libraryMenuProps({
-                rowKey,
-                widgetType: tourWidgetType,
-                archive: true,
-              })}
-            />
-          </span>
-        ) : (
-          <span
-            aria-hidden="true"
-            className="[grid-area:menu]"
-            style={{ width: 'min(30px, 8cqmin)' }}
-          />
-        )}
       </div>
     </div>
+  );
+};
+
+const SlotButton: React.FC<{
+  action: RowAction;
+  title: string;
+  busy: boolean;
+  anchor: ReturnType<typeof tourFieldAttr>;
+}> = ({ action, title, busy, anchor }) => {
+  const { icon: Icon, variant } = LOOK[action.kind];
+  return (
+    <Button
+      type="button"
+      onClick={action.onClick}
+      disabled={busy}
+      aria-label={`${action.label} ${title}`}
+      title={action.label}
+      variant={variant}
+      {...anchor}
+      textCase="sentence"
+      size="sm"
+      icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
+      className="whitespace-nowrap [@container_arow_(max-width:760px)]:!px-[min(5px,1.2cqmin)]"
+      style={{
+        ...SMALL,
+        gap: 'min(5px, 1.2cqmin)',
+        padding: 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
+      }}
+    >
+      <span className={WORDS}>{action.label}</span>
+    </Button>
   );
 };

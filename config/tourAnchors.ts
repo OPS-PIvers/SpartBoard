@@ -7558,8 +7558,19 @@ export const TOUR_ANCHORS = {
     label: 'Quiz or class picker on a narrow Assigned tab',
   },
   'library-shell.assigned-class-main': {
-    label:
-      'Main button on one class of an assignment: Monitor, Open, Resume, Results or Grade',
+    label: 'Monitor, Results or Grade button on one class of an assignment',
+    persists: true,
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-class-start': {
+    label: 'Open, Pause, Resume or Reopen button on one class of an assignment',
+    persists: true,
+    perField: true,
+    rows: true,
+  },
+  'library-shell.assigned-class-close': {
+    label: 'Close button on one open class of an assignment',
     persists: true,
     perField: true,
     rows: true,

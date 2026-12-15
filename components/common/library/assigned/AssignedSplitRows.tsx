@@ -1,5 +1,5 @@
 import React from 'react';
-import { Eye, Pause, PowerOff, RotateCcw, Users2 } from 'lucide-react';
+import { Eye, Users2 } from 'lucide-react';
 import {
   tourFieldAttr,
   tourTypeAttr,
@@ -10,7 +10,11 @@ import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { LibraryMenuAction } from '../types';
 import { libraryMenuProps } from '../libraryMenuProps';
 import { EDIT_CLASSES_LABEL } from '../AssignmentClassesModal';
-import { AssignedClassRow, type RowPill } from './AssignedClassRow';
+import {
+  AssignedClassRow,
+  type RowAction,
+  type RowPill,
+} from './AssignedClassRow';
 import {
   AssignmentSettingsCard,
   type SettingItem,
@@ -18,13 +22,12 @@ import {
 import { useCountsWhenShown } from './assignedCounts';
 import type { ClassActionKind } from './assignedWording';
 import {
-  classMain,
-  classMenuKinds,
   classProgress,
-  type ClassMainTone,
+  classSlots,
+  type ClassSlot,
 } from './assignedSplitModel';
 
-type Main = { label: string; onClick: () => void; tone?: ClassMainTone };
+type Main = { label: string; onClick: () => void };
 
 const pillOf = (c: AssignedClass): RowPill =>
   c.status === 'open' || c.status === 'paused' || c.status === 'closed'
@@ -41,11 +44,11 @@ export interface AssignedSplitRowsProps {
   tourWidgetType: string;
   viewOnly: boolean;
   busy: boolean;
-  /** Replaces every class's main button, e.g. a share's Copy link. */
+  /** Replaces every class's action buttons, e.g. a share's Copy link. */
   override?: Main | null;
-  /** The main button where the kind has nothing better, e.g. Copy link without a monitor. */
+  /** The one button where a class has no actions, e.g. Copy link without a monitor. */
   fallback?: Main | null;
-  /** True where the class ⋯ menu stays empty, e.g. a paper quiz. */
+  /** True where a class can't open, pause or close, e.g. a paper quiz. */
   noClassControls?: boolean;
   canPause: boolean;
   /** False where a closed class can't open again, e.g. a teacher-paced video run. */
@@ -74,13 +77,6 @@ export interface AssignedSplitRowsProps {
     list: (anchor: TourAnchorAttrs) => React.ReactNode;
   } | null;
 }
-
-const CLASS_ICON = {
-  close: PowerOff,
-  pause: Pause,
-  reopen: RotateCcw,
-  monitor: Eye,
-} as const;
 
 /** One assignment in the Quiz | Class tab: a header with a row per class, or one class's row. */
 export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
@@ -119,74 +115,46 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   const keyOf = (c: AssignedClass) => (status.singleLine ? null : c.key);
   const monitor = onMonitor ?? onResults;
 
-  const mainFor = (c: AssignedClass): Main | null =>
-    override ?? ownMain(c) ?? fallback ?? null;
-  const ownMain = (c: AssignedClass): Main | null => {
-    // View-only shares have no monitor or results.
-    if (viewOnly) return null;
-    const m = classMain(c, status);
+  const actionFor = (
+    c: AssignedClass,
+    m: ClassSlot | null
+  ): RowAction | null => {
+    // View-only shares have no monitor, results or class controls.
+    if (!m || viewOnly) return null;
+    const act = (onClick: (() => void) | undefined): RowAction | null =>
+      onClick ? { kind: m.kind, label: m.label, onClick } : null;
     switch (m.kind) {
       case 'monitor':
-        return monitor
-          ? { label: m.label, onClick: monitor, tone: m.tone }
-          : null;
+        return act(monitor);
       case 'results':
-        return onResults
-          ? { label: m.label, onClick: onResults, tone: m.tone }
-          : null;
+        return act(onResults);
       case 'grade': {
-        const n = c.toGrade ?? gradeCount;
+        const n = c.toGrade ?? gradeCount ?? 0;
         return onResults
           ? {
+              kind: 'grade',
               label: n ? `Grade (${n})` : 'Grade',
               onClick: onResults,
-              tone: m.tone,
             }
           : null;
       }
+      case 'pause':
+        return canPause && !noClassControls
+          ? act(() => onClassAction('pause', keyOf(c)))
+          : null;
+      case 'reopen':
+        return canReopen && !noClassControls
+          ? act(() => onClassAction('reopen', keyOf(c)))
+          : null;
       default:
-        return {
-          label: m.label,
-          onClick: () => onClassAction(m.kind as ClassActionKind, keyOf(c)),
-          tone: m.tone,
-        };
+        return noClassControls
+          ? null
+          : act(() => onClassAction(m.kind as ClassActionKind, keyOf(c)));
     }
   };
-
-  // A host's own button (Copy link) is a quiet outline, never a due-now fill.
-  const withTone = (m: Main | null) =>
-    m ? { ...m, tone: m.tone ?? ('outline' as const) } : null;
+  const actionsFor = (c: AssignedClass) =>
+    classSlots(c, status).map((m) => actionFor(c, m));
   const named = !status.singleLine;
-  const classMenu = (c: AssignedClass): LibraryMenuAction[] =>
-    noClassControls
-      ? []
-      : classMenuKinds(c)
-          .filter((k) =>
-            k === 'pause'
-              ? canPause && !viewOnly
-              : k === 'monitor'
-                ? !viewOnly && !!monitor
-                : k === 'reopen'
-                  ? canReopen
-                  : true
-          )
-          .map((k) => ({
-            id: `class-${k}`,
-            label:
-              (k === 'close' || k === 'reopen') && c.label && named
-                ? `${k === 'close' ? 'Close' : 'Reopen'} ${c.label}`
-                : k === 'close'
-                  ? 'Close'
-                  : k === 'pause'
-                    ? 'Pause'
-                    : k === 'reopen'
-                      ? 'Reopen'
-                      : 'Monitor',
-            icon: CLASS_ICON[k as keyof typeof CLASS_ICON],
-            disabled: busy,
-            onClick: () =>
-              k === 'monitor' ? monitor?.() : onClassAction(k, keyOf(c)),
-          }));
 
   const heldCount = held?.count ?? 0;
   const heldToggle =
@@ -199,6 +167,9 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
       )
     );
 
+  const singleFor = (c: AssignedClass): Main | null =>
+    override ?? (actionsFor(c).some(Boolean) ? null : (fallback ?? null));
+
   const rowsFor = (offset: number) =>
     shown.map((c, n) => (
       <AssignedClassRow
@@ -210,8 +181,8 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
             ? { kind: 'text', text: detail }
             : classProgress(c, now, counts)
         }
-        main={withTone(mainFor(c))}
-        menuActions={classMenu(c)}
+        actions={actionsFor(c)}
+        single={singleFor(c)}
         busy={busy}
         meta={
           one && (meta != null || (c.status === 'closed' && heldToggle)) ? (
@@ -267,12 +238,6 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           >
             {title}
           </h3>
-          {settings && settings.length > 0 && (
-            <AssignmentSettingsCard
-              items={settings}
-              tourWidgetType={tourWidgetType}
-            />
-          )}
           {(meta != null || heldCount > 0 || !!summary) && (
             <div
               className="flex flex-wrap items-center text-slate-500"
@@ -303,6 +268,12 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
           />
         )}
       </div>
+      {settings && settings.length > 0 && (
+        <AssignmentSettingsCard
+          items={settings}
+          tourWidgetType={tourWidgetType}
+        />
+      )}
       <div
         className="border-t border-slate-200"
         style={{ marginTop: 'min(10px, 2.2cqmin)' }}

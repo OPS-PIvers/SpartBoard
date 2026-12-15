@@ -510,7 +510,7 @@ describe('FlashcardAssignStepper', () => {
         scoreVisibility: 'none',
       };
       const { onAssign } = renderStepper();
-      expect(screen.getByText('Nothing until I release results')).toBeTruthy();
+      expect(screen.getByText('When published manually')).toBeTruthy();
       assign();
       await waitFor(() => expect(onAssign).toHaveBeenCalled());
       expect(lastSubmission(onAssign).input.scoreVisibility).toBe('none');

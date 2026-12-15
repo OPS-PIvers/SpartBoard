@@ -123,7 +123,7 @@ export function formatVideoFeedbackValue(value: VideoAssignRules): string {
   const reveal = rightWrong && (o.showCorrectAnswerToStudent ?? true);
   if (rightWrong && reveal) return 'Right and wrong, and the correct answers';
   if (rightWrong) return 'Which answers were right';
-  return 'Nothing until I release results';
+  return 'When published manually';
 }
 
 /** Stepper value from saved behavior; saved shuffle/feedback values never took effect, so they deliberately reset to what the player does today. */
