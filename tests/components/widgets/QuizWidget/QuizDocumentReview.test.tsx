@@ -152,10 +152,30 @@ describe('QuizDocumentReview', () => {
     expect(screen.queryByText('Needs answer')).toBeNull();
   });
 
-  it('shows the number the test printed beside the position', () => {
-    setup(quiz([question(), question({ id: 'q2', sourceLabel: '2·3' })]));
-    expect(screen.getByText('printed 2·3')).toBeTruthy();
-    expect(screen.getAllByText(/^printed /)).toHaveLength(1);
+  it('numbers a question by what the test printed, not its place', () => {
+    setup(quiz([question(), question({ id: 'q2', sourceLabel: '21–23' })]));
+    expect(screen.getByText('21–23')).toBeTruthy();
+    expect(screen.getByLabelText('Create question 21–23')).toBeTruthy();
+    expect(screen.getByLabelText('Create question 1')).toBeTruthy();
+    expect(screen.queryByText(/printed/)).toBeNull();
+  });
+
+  it('lists a matching question as pairs, not one long answer', () => {
+    setup(
+      quiz([
+        question({
+          type: 'Matching',
+          correctAnswer: 'stores water:vacuole|makes energy:mitochondria',
+          incorrectAnswers: [],
+          matchingDistractors: ['cell wall'],
+        }),
+      ])
+    );
+    expect(screen.getByText('Pairs')).toBeTruthy();
+    expect(screen.getByText('vacuole')).toBeTruthy();
+    expect(screen.getByText('mitochondria')).toBeTruthy();
+    expect(screen.getByText('Extra definitions: cell wall')).toBeTruthy();
+    expect(screen.queryByRole('radio')).toBeNull();
   });
 
   it('keeps the quiz title the read produced', () => {
