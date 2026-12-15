@@ -131,6 +131,11 @@ export async function handleSetMiniAppStudentResults(
         skipped += 1;
         continue;
       }
+      // Students look for their own copy only once the session says one exists.
+      if (session.studentResultsShown !== true) {
+        await sessionRef.update({ studentResultsShown: true });
+        session.studentResultsShown = true;
+      }
       await overrideRef.set({ ...result, expiresAt: input.expiresAt });
       // A student shown after being hidden gets the class copy back for when this ends.
       if (classLevel && isHiddenOverride(sub.data()?.resultsOverride)) {

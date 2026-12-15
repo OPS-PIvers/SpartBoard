@@ -104,6 +104,16 @@ describe('short answer in teacher views', () => {
     };
     const [row] = vaGraderResponses([done], [sa]);
     expect(row.answers[0].answer).toBe('a &lt; b');
+    const [multi] = vaGraderResponses(
+      [
+        {
+          ...done,
+          answers: [{ ...done.answers[0], answer: 'one\r\ntwo\nthree' }],
+        },
+      ],
+      [sa]
+    );
+    expect(multi.answers[0].answer).toBe('one<br>two<br>three');
     expect(row.servedQuestionIds).toEqual([sa.id]);
     expect(vaGraderResponses([{ ...done, answers: [] }], [sa])).toEqual([]);
   });

@@ -198,16 +198,18 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({
 
   const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
   // Same box students write in; spoken and whiteboard answers keep the note.
-  const writtenBox = isFreeResponseType(question.type) && !question.recording;
-  const quoteReady = stimulusQuotesOn && writtenBox;
+  const writtenBox =
+    stimulusQuotesOn &&
+    isFreeResponseType(question.type) &&
+    !question.recording;
 
   return (
     <div className="flex flex-col h-full font-sans bg-brand-blue-lighter/10">
-      {(!!passageTools.annotations || quoteReady) &&
+      {(!!passageTools.annotations || writtenBox) &&
         hasSelectableStimulus(stimuli) && (
           <StimulusSelectionToolbar
             onQuote={
-              quoteReady
+              writtenBox
                 ? (quote) => writtenRef.current?.insertQuote(quote)
                 : undefined
             }
