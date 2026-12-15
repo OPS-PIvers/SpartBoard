@@ -152,6 +152,34 @@ export function injectMiniAppHelper(html: string): string {
   );
 }
 
+// The sandbox has no origin, so localStorage throws; apps get storage that lasts until the frame reloads.
+const STORAGE_SHIM_SOURCE = `(function () {
+  function memory() {
+    var d = new Map();
+    return {
+      get length() { return d.size; },
+      key: function (i) { var k = Array.from(d.keys())[i]; return k === undefined ? null : k; },
+      getItem: function (k) { k = String(k); return d.has(k) ? d.get(k) : null; },
+      setItem: function (k, v) { d.set(String(k), String(v)); },
+      removeItem: function (k) { d.delete(String(k)); },
+      clear: function () { d.clear(); }
+    };
+  }
+  ['localStorage', 'sessionStorage'].forEach(function (name) {
+    try { void window[name]; } catch (e) {
+      try { Object.defineProperty(window, name, { value: memory(), configurable: true }); } catch (_) {}
+    }
+  });
+})();`;
+
+/** Gives the app in-memory localStorage and sessionStorage, which the sandboxed frame otherwise refuses. */
+export function injectStorageShim(html: string): string {
+  return injectIntoHead(
+    html,
+    `<script data-spart-storage="1">${STORAGE_SHIM_SOURCE}</script>`
+  );
+}
+
 export const MSG_BLOCK_CONTEXT_MENU = 'SPART_MINIAPP_BLOCK_CONTEXT_MENU';
 
 const CONTEXT_MENU_GUARD_SOURCE = `(function () {

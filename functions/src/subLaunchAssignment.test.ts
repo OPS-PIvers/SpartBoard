@@ -1037,29 +1037,12 @@ describe('the content the session carries', () => {
     expect(written[0].data).not.toHaveProperty('allowStimulusQuotes');
   });
 
-  it('lets students cross out choices when the host has the flag', async () => {
-    const hostHasFeature = vi.fn(() => Promise.resolve(true));
-    const { run, written } = launch({}, SUB, input(), {
-      ...deps,
-      hostHasFeature,
-    });
-
-    await run();
-
-    expect(hostHasFeature).toHaveBeenCalledWith(
-      expect.anything(),
-      HOST,
-      'quiz-cross-out'
-    );
-    expect(written[0].data.allowCrossOut).toBe(true);
-  });
-
-  it('leaves cross-out unstamped without the host’s flag', async () => {
+  it('lets students cross out choices', async () => {
     const { run, written } = launch();
 
     await run();
 
-    expect(written[0].data).not.toHaveProperty('allowCrossOut');
+    expect(written[0].data.allowCrossOut).toBe(true);
   });
 
   it('turns on highlights and the guide bar when the host has the flag', async () => {

@@ -353,11 +353,21 @@ function clusterText(parts: readonly Part[]): string {
   return tidy(out).replace(SPACE_BEFORE_SCRIPT, '');
 }
 
+/** A rule that runs straight on into another at its height is a table's border, not a fraction bar or a blank. */
+const isTableRule = (bar: FractionBar, bars: readonly FractionBar[]): boolean =>
+  bars.some(
+    (other) =>
+      other !== bar &&
+      Math.abs(other.y - bar.y) <= 1 &&
+      (Math.abs(other.x0 - bar.x1) <= 2 || Math.abs(other.x1 - bar.x0) <= 2)
+  );
+
 /** Text set over and under a drawn bar is a fraction, written into the line beside it as `(x + 1)/2`. */
 function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
   let left = parts;
   const ordered = bars
     .filter((b) => b.x1 - b.x0 >= 3 && b.x1 - b.x0 <= MAX_BAR)
+    .filter((b) => !isTableRule(b, bars))
     .sort((a, b) => a.x1 - a.x0 - (b.x1 - b.x0));
   for (const bar of ordered) {
     const near = left.filter((p) => {
@@ -410,13 +420,56 @@ function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
   return left;
 }
 
+/** How far a drawn blank may sit from the words it follows or leads into, as a share of the font size. */
+const BLANK_REACH = 2;
+
+/** A bare rule on a line's baseline, right after or before its words, is a fill-in blank written as `____`. */
+function drawnBlanks(parts: Part[], bars: readonly FractionBar[]): Part[] {
+  const added: Part[] = [];
+  for (const bar of bars) {
+    if (bar.x1 - bar.x0 < 10 || bar.x1 - bar.x0 > MAX_BAR) continue;
+    if (isTableRule(bar, bars)) continue;
+    const onBaseline = parts.filter(
+      (p) =>
+        p.str.trim() &&
+        p.y - bar.y >= -0.15 * p.size &&
+        p.y - bar.y <= 0.5 * p.size
+    );
+    // Words printed over the rule are underlined, not a blank.
+    const covered = parts.some(
+      (p) =>
+        p.str.trim() &&
+        p.xEnd > bar.x0 + 1 &&
+        p.x < bar.x1 - 1 &&
+        p.y - bar.y >= -0.5 * p.size &&
+        p.y - bar.y <= 1.2 * p.size
+    );
+    if (covered) continue;
+    const beside = onBaseline.find(
+      (p) =>
+        (p.xEnd <= bar.x0 + 1 && bar.x0 - p.xEnd <= BLANK_REACH * p.size) ||
+        (p.x >= bar.x1 - 1 && p.x - bar.x1 <= BLANK_REACH * p.size)
+    );
+    if (!beside) continue;
+    added.push({
+      str: '____',
+      x: bar.x0,
+      xEnd: bar.x1,
+      glyph: beside.glyph,
+      y: beside.y,
+      size: beside.size,
+    });
+  }
+  return added.length > 0 ? [...parts, ...added] : parts;
+}
+
 function groupRows(
   items: readonly LayoutItem[],
   bars: readonly FractionBar[]
 ): Row[] {
   const rows: Row[] = [];
-  const parts = stackFractions(
-    items.filter((item) => item.str).map(toPart),
+  const parts = drawnBlanks(
+    stackFractions(items.filter((item) => item.str).map(toPart), bars),
     bars
   );
   for (const part of parts) {
@@ -619,13 +672,16 @@ function edgeTexts(page: PageLines): Set<string> {
   return texts;
 }
 
+/** A copyright notice: the sign, or the word or `(c)` before a year, never the word alone. */
+const COPYRIGHT = /©|(?:\(c\)|\bcopyright)\s*\d{4}/i;
+
 /**
  * Running headers and footers (R4): a line recurring at the top or bottom of
  * at least half the pages, three at minimum. A two-page document needs it on
- * both pages and a page number or copyright sign to be sure.
+ * both pages and a page number or copyright sign to be sure. A copyright
+ * notice at a page's edge goes on any page.
  */
 export function stripRunningLines(pages: PageLines[]): PageLines[] {
-  if (pages.length < 2) return pages;
   const edges = pages.map(edgeTexts);
   const counts = new Map<string, number>();
   for (const set of edges) {
@@ -633,7 +689,10 @@ export function stripRunningLines(pages: PageLines[]): PageLines[] {
   }
   const running = new Set<string>();
   for (const [text, count] of counts) {
-    if (pages.length === 2) {
+    // A copyright notice at a page's edge is the page's footer, even when each page words it differently.
+    if (COPYRIGHT.test(text)) running.add(text);
+    else if (pages.length === 1) continue;
+    else if (pages.length === 2) {
       if (count === 2 && /#|©|\(c\)/.test(text)) running.add(text);
     } else if (count >= Math.max(3, Math.ceil(pages.length / 2))) {
       running.add(text);

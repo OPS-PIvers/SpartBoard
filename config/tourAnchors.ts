@@ -414,6 +414,10 @@ export const TOUR_ANCHORS = {
     label: 'Open in Help Center button on the recorded-tour notice',
     panel: true,
   },
+  'board.classlink-import-toast': {
+    label: 'Import from ClassLink button on the not-your-class notice',
+    panel: true,
+  },
   'board-actions.zoom': { label: 'Zoom level button' },
   'board-actions.zoom-reset': { label: 'Reset zoom button' },
   'board-actions.help': { label: 'Help button' },
@@ -7547,6 +7551,9 @@ export const TOUR_ANCHORS = {
     perField: true,
     rows: true,
   },
+  'library-shell.assigned-settings': {
+    label: 'Settings card under an assignment title on the Assigned tab',
+  },
   'library-shell.assigned-rail-select': {
     label: 'Quiz or class picker on a narrow Assigned tab',
   },
@@ -14142,6 +14149,10 @@ export const TOUR_ANCHORS = {
   },
   'mini-app.toolbar-library': {
     label: 'Library button in the running Mini App toolbar',
+    perWidgetType: true,
+  },
+  'mini-app.toolbar-more': {
+    label: 'More actions menu in the running Mini App bar',
     perWidgetType: true,
   },
   'mini-app.save-cancel': {

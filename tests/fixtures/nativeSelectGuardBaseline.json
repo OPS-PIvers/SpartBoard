@@ -7,7 +7,7 @@
   "components/common/library/AssignAvailabilitySection.tsx": 3,
   "components/common/library/LibraryToolbar.tsx": 2,
   "components/common/library/assignStepper/AccommodationLanguageSelect.tsx": 1,
-  "components/common/library/assigned/AssignedList.tsx": 1,
+  "components/common/library/assigned/AssignedFilterSelect.tsx": 1,
   "components/common/library/assigned/AssignedSplit.tsx": 2,
   "components/flashcards/FlashcardPlayer.tsx": 1,
   "components/plc/redesignMockup/AdminTeamDefaultsMock.tsx": 2,

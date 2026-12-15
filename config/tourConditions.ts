@@ -29,6 +29,9 @@ const FEATURE_PREFIX = 'feature:';
 
 /** Retired flags are on for everyone; saved tours may still name them. Add each id you retire. */
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
+  'quiz-teacher-audio-upload',
+  'quiz-cross-out',
+  'class-editor-page',
   'subs-live-tours',
   'video-activity-share-sync',
   'annotation-click-through',
@@ -137,6 +140,21 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'widget-connections',
   'widget-settings-defaults',
   'youtube-paste-picker',
+  'assign-manual-close',
+  'absent-blocks-assignment',
+  'delete-attempt',
+  'student-pause',
+  'merge-assignments',
+  'assigned-student-search',
+  'grade-from-monitor',
+  'grader-pop-out',
+  'grader-paper-scan',
+  'student-attempts-left',
+  'levels-rubric-scale',
+  'activity-wall-assign',
+  'scoreboard-custom-points',
+  'checklist-face-edit',
+  'library-folder-sharing',
 ];
 
 /** A fact, or `feature:<id>` for a feature the teacher can use. */

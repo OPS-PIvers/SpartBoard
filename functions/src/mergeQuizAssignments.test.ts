@@ -172,7 +172,6 @@ function setup(data = seed()) {
       return Promise.resolve();
     },
     pointerUids: () => [],
-    allowed: () => Promise.resolve(true),
     now: () => T + 9999,
   };
   return { stub, deps, copied, removedMedia };
@@ -294,20 +293,11 @@ describe('previewMerge', () => {
     expect(p).toMatchObject({ ok: false, block: 'not-found' });
   });
 
-  it('refuses students and callers without the flag', async () => {
+  it('refuses students', async () => {
     await expect(
       previewMerge(
         env.deps,
         { ...teacher, studentRole: true },
-        {
-          assignmentIds: ['a1', 'a2'],
-        }
-      )
-    ).rejects.toMatchObject({ code: 'permission-denied' });
-    await expect(
-      previewMerge(
-        { ...env.deps, allowed: () => Promise.resolve(false) },
-        teacher,
         {
           assignmentIds: ['a1', 'a2'],
         }

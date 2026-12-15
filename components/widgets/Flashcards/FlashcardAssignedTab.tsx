@@ -5,6 +5,8 @@ import type { ClassRoster, FlashcardAssignment } from '@/types';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { useAuth } from '@/context/useAuth';
 import { RunAssignedTab } from '@/components/common/library/assigned/RunAssignedTab';
+import { flashcardSettings } from '@/components/common/library/assigned/assignmentSettings';
+import { useQuizRuleGates } from '@/components/common/library/assignStepper/QuizRuleStepGates';
 import {
   flashcardAssignedInput,
   flashcardAssignedResponse,
@@ -43,6 +45,8 @@ const toResponses = (_a: FlashcardAssignment, docs: DocumentData[]) =>
     flashcardAssignedResponse({
       classId: d.classId as string,
       submittedAt: d.submittedAt as number | undefined,
+      score: d.score as number | undefined,
+      total: d.total as number | undefined,
     })
   );
 
@@ -60,6 +64,7 @@ export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
   onBulkPublish,
 }) => {
   const { canAccessFeature } = useAuth();
+  const gates = useQuizRuleGates();
   return (
     <RunAssignedTab<FlashcardAssignment>
       split={
@@ -96,6 +101,7 @@ export const FlashcardAssignedTab: React.FC<FlashcardAssignedTabProps> = ({
       publishes={isCheck}
       submits={isCheck}
       footerLead={flashcardAssignmentSubtitle}
+      settingsOf={(a) => flashcardSettings(a, gates)}
       onBulkDelete={onBulkDelete}
       onBulkPublish={onBulkPublish}
     />

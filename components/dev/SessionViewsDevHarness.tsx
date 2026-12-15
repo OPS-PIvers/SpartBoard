@@ -32,7 +32,6 @@ import {
 } from '@/components/common/library/assigned';
 import type { LibraryMenuAction } from '@/components/common/library/types';
 import { AuthContext } from '@/context/AuthContextValue';
-import { TEACHER_AUDIO_UPLOAD_FEATURE } from '@/utils/teacherAudioUpload';
 import { DialogProvider } from '@/context/DialogContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogContainer } from '@/components/common/DialogContainer';
@@ -54,7 +53,6 @@ import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assign
 import { Results as VideoActivityResults } from '@/components/widgets/VideoActivityWidget/components/Results';
 import { toVideoActivityPublicQuestion } from '@/utils/videoActivityPublicQuestions';
 import type {
-  GlobalFeature,
   PeriodAccess,
   QuizResponse,
   VideoActivityPublicQuestion,
@@ -188,8 +186,6 @@ const RecordingUploadResultsDev: React.FC<{ uploaded: boolean }> = ({
         ? {
             ...auth,
             canAccessQuizMediaResponse: () => true,
-            canAccessFeature: (id: GlobalFeature) =>
-              id === TEACHER_AUDIO_UPLOAD_FEATURE || auth.canAccessFeature(id),
           }
         : auth,
     [auth]

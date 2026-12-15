@@ -8,10 +8,6 @@ const addToast = vi.fn();
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast }),
 }));
-const studentSearchOn = vi.hoisted(() => ({ value: false }));
-vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ canAccessFeature: () => studentSearchOn.value }),
-}));
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn(() => Promise.resolve(true)) }),
 }));
@@ -190,7 +186,6 @@ describe('AssignedList search by student name', () => {
     );
 
   it('finds every assignment a typed student has, and titles still match', async () => {
-    studentSearchOn.value = true;
     renderSearch();
     const box = screen.getByPlaceholderText('Search assignments or students');
     await userEvent.type(box, 'zhang, ben');
@@ -200,15 +195,5 @@ describe('AssignedList search by student name', () => {
     await userEvent.type(box, 'unit 5');
     expect(screen.getByText('Unit 5 Test')).toBeTruthy();
     expect(screen.queryByText('Unit 6 Test')).toBeNull();
-  });
-
-  it('searches titles only while the preview is off', async () => {
-    studentSearchOn.value = false;
-    renderSearch();
-    await userEvent.type(
-      screen.getByPlaceholderText('Search assignments'),
-      'adams'
-    );
-    expect(screen.queryByText(/Unit/)).toBeNull();
   });
 });

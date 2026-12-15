@@ -1,0 +1,1 @@
+| PT-457 | Mini App results per student (`mini-app-student-results`) | On an ended Mini App assignment with unpublished results, show one student their results, hide another, then return one to the class level. Check what each student sees on their ended page. | "Mini App results per student is Public: retire the `mini-app-student-results` gate and write the release note." |

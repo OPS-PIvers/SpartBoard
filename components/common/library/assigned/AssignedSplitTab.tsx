@@ -1,14 +1,17 @@
-import React, { useMemo, useState } from 'react';
-import { ChevronDown, Inbox } from 'lucide-react';
+import React, { useMemo } from 'react';
+import { Inbox } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import type { ClassRoster, PeriodAccess } from '@/types';
 import { todaysBell } from '@/hooks/usePeriodAccess';
-import { tourFieldAttr } from '@/config/tourAnchors';
 import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import type { EpochWindow } from '@/utils/periodPlan';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { AssignedSplit } from './AssignedSplit.tsx';
-import { stillOpen, type SplitClass } from './assignedSplitModel';
+import {
+  classHeaderLine,
+  stillOpen,
+  type SplitClass,
+} from './assignedSplitModel';
 import {
   studentMatcher,
   type AssignedTargets,
@@ -61,17 +64,13 @@ export function AssignedSplitTab<R extends SplitRow>({
   tourWidgetType,
   host,
 }: AssignedSplitTabProps<R>): React.ReactElement {
-  const { featurePermissions, canAccessFeature } = useAuth();
-  const studentSearch = canAccessFeature('assigned-student-search');
+  const { featurePermissions } = useAuth();
   const alsoMatches = useMemo(
-    () =>
-      studentSearch
-        ? (query: string) => {
-            const m = studentMatcher(rosters, query);
-            return m ? (it: { row: R }) => m(it.row.assignment) : null;
-          }
-        : undefined,
-    [studentSearch, rosters]
+    () => (query: string) => {
+      const m = studentMatcher(rosters, query);
+      return m ? (it: { row: R }) => m(it.row.assignment) : null;
+    },
+    [rosters]
   );
   const items = useMemo(
     () =>
@@ -106,11 +105,17 @@ export function AssignedSplitTab<R extends SplitRow>({
         if (stillOpen(c)) lateIds.add(id);
       }
     }
+    for (const roster of rosters) {
+      const known = byId.get(roster.id);
+      if (known && roster.students.length > 0)
+        known.students = roster.students.length;
+    }
     for (const roster of rosters)
       if (!byId.has(roster.id))
         byId.set(roster.id, {
           id: roster.id,
           label: roster.name,
+          students: roster.students.length || undefined,
           bell: todaysBell(
             { rosterId: roster.id },
             rosters,
@@ -129,9 +134,7 @@ export function AssignedSplitTab<R extends SplitRow>({
       nowMs={now}
       loading={loading}
       kindLabel={kindLabel}
-      searchPlaceholder={
-        studentSearch ? `${searchPlaceholder} or students` : searchPlaceholder
-      }
+      searchPlaceholder={`${searchPlaceholder} or students`}
       alsoMatches={alsoMatches}
       emptyTitle={emptyTitle}
       emptySub={emptySub}
@@ -141,7 +144,7 @@ export function AssignedSplitTab<R extends SplitRow>({
         <AssignedClassPane<R>
           key={cls.id}
           label={cls.label}
-          tourWidgetType={tourWidgetType}
+          line={classHeaderLine(cls)}
           entries={rows.flatMap((r) => {
             const a = r.assignment;
             if (r.status.singleLine && !a.periodAccess) {
@@ -165,27 +168,18 @@ export function AssignedSplitTab<R extends SplitRow>({
 const classIdOf = (a: SplitRow['assignment'], key: string) =>
   a.periodAccess?.[key]?.rosterId ?? key;
 
-const CLASS_ORDER: Record<AssignedClass['status'], number> = {
-  open: 0,
-  paused: 0,
-  ready: 1,
-  scheduled: 2,
-  closed: 3,
-};
-
-/** One class's assignments: open first, then waiting, then closed, then Finished. */
+/** One class's assignments, newest first (ADR 0018), under the class name, bell and roster size. */
 function AssignedClassPane<R extends SplitRow>({
   label,
+  line,
   entries,
   host,
-  tourWidgetType,
 }: {
   label: string;
+  line: string;
   entries: { r: R; c: AssignedClass }[];
   host: SplitHost<R>;
-  tourWidgetType: string;
 }): React.ReactElement {
-  const [showDone, setShowDone] = useState(true);
   if (entries.length === 0)
     return (
       <ScaledEmptyState
@@ -194,58 +188,33 @@ function AssignedClassPane<R extends SplitRow>({
         subtitle=""
       />
     );
-  const rank = (e: { r: R; c: AssignedClass }) =>
-    CLASS_ORDER[e.c.status] -
-    (e.c.status === 'closed' && e.r.status.grading === 'needs-grading'
-      ? 0.5
-      : 0);
   const sorted = [...entries].sort(
-    (x, y) =>
-      rank(x) - rank(y) || y.r.assignment.createdAt - x.r.assignment.createdAt
+    (x, y) => y.r.assignment.createdAt - x.r.assignment.createdAt
   );
-  const active = sorted.filter((e) => e.r.status.bucket !== 'done');
-  const done = sorted.filter((e) => e.r.status.bucket === 'done');
   return (
     <>
-      <h3
-        className="font-bold text-slate-800 [overflow-wrap:anywhere]"
-        style={{
-          fontSize: 'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
-          marginBottom: 'min(4px, 1cqmin)',
-        }}
-      >
-        {label}
-      </h3>
-      {active.map(({ r, c }, n) => host(r, n, c.key))}
-      {done.length > 0 && (
-        <button
-          type="button"
-          aria-expanded={showDone}
-          onClick={() => setShowDone(!showDone)}
-          {...tourFieldAttr(
-            'library-shell.assigned-done-section',
-            tourWidgetType,
-            'class-done'
-          )}
-          className="flex items-center font-semibold text-slate-500 hover:text-slate-700"
+      <div style={{ marginBottom: 'min(8px, 1.8cqmin)' }}>
+        <h3
+          className="font-bold text-slate-800 [overflow-wrap:anywhere]"
           style={{
-            fontSize: 'calc(min(12px, 3.4cqmin) * var(--widget-text-scale, 1))',
-            gap: 'min(4px, 1cqmin)',
-            paddingTop: 'min(10px, 2.2cqmin)',
+            fontSize: 'calc(min(18px, 5cqmin) * var(--widget-text-scale, 1))',
           }}
         >
-          Finished ({done.length})
-          <ChevronDown
-            aria-hidden="true"
-            className={`transition-transform ${showDone ? 'rotate-180' : ''}`}
+          {label}
+        </h3>
+        {line && (
+          <p
+            className="text-slate-500 tabular-nums"
             style={{
-              width: 'min(13px, 3.6cqmin)',
-              height: 'min(13px, 3.6cqmin)',
+              fontSize:
+                'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
             }}
-          />
-        </button>
-      )}
-      {showDone && done.map(({ r, c }, n) => host(r, active.length + n, c.key))}
+          >
+            {line}
+          </p>
+        )}
+      </div>
+      {sorted.map(({ r, c }, n) => host(r, n, c.key))}
     </>
   );
 }

@@ -9,6 +9,7 @@ import React, {
   useCallback,
   useLayoutEffect,
   useMemo,
+  useEffectEvent,
 } from 'react';
 import { miniAppResultsOn, publishMiniAppScores } from '@/utils/miniAppResults';
 import { createPortal } from 'react-dom';
@@ -60,6 +61,7 @@ import { SaveAsWidgetModal } from './components/SaveAsWidgetModal';
 
 import { useMiniAppSync } from './hooks/useMiniAppSync';
 import { useMiniAppLibrary } from './hooks/useMiniAppLibrary';
+import { MiniAppRunningBar } from './components/MiniAppRunningBar';
 import { useMiniAppAssignFlow } from './useMiniAppAssignFlow';
 import { useDialog } from '@/context/useDialog';
 import { useSavedWidgets } from '@/context/useSavedWidgets';
@@ -85,6 +87,10 @@ import {
 
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
+import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
+import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
+import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
+import { injectStorageShim } from '@/utils/miniAppHelper';
 import { Spinner } from '@/components/common/Spinner';
 
 // --- MAIN WIDGET COMPONENT ---
@@ -111,6 +117,10 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const { saveSavedWidget } = useSavedWidgets();
   const config = (widget.config ?? {}) as MiniAppConfig;
   const activeApp = config.activeApp ?? null;
+  const activeHtml = useMiniAppHtml(activeApp);
+  const activeRaw = activeHtml.status === 'ready' ? activeHtml.html : '';
+  const activeDoc = useMemo(() => injectStorageShim(activeRaw), [activeRaw]);
+  const storeHtml = useMiniAppHtmlStore();
 
   const sessionTeacher = useMiniAppSessionTeacher();
   const { createSession } = sessionTeacher;
@@ -118,10 +128,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   // A substitute's own library and assignment archive have no place on the
   // teacher's board, so neither listener opens in a share.
   const inShare = useInSubShare();
-  const { library: realLibrary, globalLibrary } = useMiniAppSync(
-    addToast,
-    !inShare
-  );
+  const {
+    library: realLibrary,
+    globalLibrary,
+    loaded: libraryLoaded,
+  } = useMiniAppSync(addToast, !inShare);
   // A tour's sandbox adds its own apps and keeps its writes in memory.
   const library = useSandboxedMiniApps(realLibrary);
   useMiniAppKeeper(async (app) => {
@@ -252,6 +263,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
               id: activeApp.id,
               title: activeApp.title,
               html: activeApp.html,
+              ...(activeApp.htmlFile ? { htmlFile: activeApp.htmlFile } : {}),
               createdAt: activeApp.createdAt,
             },
           },
@@ -446,41 +458,87 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     });
   };
 
-  const handleSavePasted = async () => {
+  const pasteSaveOn = canAccessFeature('mini-app-paste-save');
+
+  const savePastedApp = async (title: string, toast: string) => {
     if (!user || !activeApp) return;
-    const title =
-      pendingSaveTitle.trim() || (activeApp.title ?? 'Untitled App');
     try {
       const id = activeApp.id;
       const appsRef = collection(db, 'users', user.uid, 'miniapps');
-      const appData: MiniAppItem = stampSubmitCheck({
-        id,
-        title,
-        html: activeApp.html,
-        createdAt: activeApp.createdAt,
-        order:
-          library.length > 0
-            ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
-            : 0,
-      });
+      const appData: MiniAppItem = await storeHtml(
+        stampSubmitCheck({
+          id,
+          title,
+          html: activeApp.html,
+          createdAt: activeApp.createdAt,
+          order:
+            library.length > 0
+              ? library.reduce((min, a) => Math.min(min, a.order ?? 0), 0) - 1
+              : 0,
+        })
+      );
       if (!sandboxMiniAppWrite(appData, realLibrary))
         await setDoc(doc(appsRef, id), appData);
       // Clear unsaved flag and update title
       updateWidget(widget.id, {
         config: {
           ...config,
-          activeApp: { ...activeApp, title },
+          activeApp: appData.htmlFile
+            ? { ...activeApp, title, html: '', htmlFile: appData.htmlFile }
+            : { ...activeApp, title },
           activeAppUnsaved: false,
         },
       });
       setShowSaveForm(false);
       setPendingSaveTitle('');
-      addToast(`"${title}" saved to library!`, 'success');
+      addToast(toast, 'success');
     } catch (err) {
       console.error(err);
-      addToast('Failed to save app', 'error');
+      addToast(
+        pasteSaveOn
+          ? "Couldn't save this app to your library. Select Save to library to try again."
+          : 'Failed to save app',
+        'error'
+      );
     }
   };
+
+  const handleSavePasted = () => {
+    if (!activeApp) return;
+    const title =
+      pendingSaveTitle.trim() || (activeApp.title ?? 'Untitled App');
+    void savePastedApp(title, `"${title}" saved to library!`);
+  };
+
+  // A pasted app saves itself once the library has loaded, so it lands at the top.
+  const autoSaveId =
+    pasteSaveOn &&
+    config.activeAppUnsaved &&
+    activeApp &&
+    libraryLoaded &&
+    user &&
+    !isStudentView &&
+    !isActiveBoardReadOnly &&
+    !inShare
+      ? activeApp.id
+      : null;
+  const autoSavedIdRef = useRef<string | null>(null);
+  const autoSavePasted = useEffectEvent(() => {
+    if (!activeApp) return;
+    if (library.some((a) => a.id === activeApp.id)) {
+      updateWidget(widget.id, {
+        config: { ...config, activeAppUnsaved: false },
+      });
+      return;
+    }
+    const title = activeApp.title || 'Untitled App';
+    void savePastedApp(title, `"${title}" added to your library`);
+  });
+  useEffect(() => {
+    if (!autoSaveId || autoSavedIdRef.current === autoSaveId) return;
+    autoSavedIdRef.current = autoSaveId;
+    autoSavePasted();
+  }, [autoSaveId]);
 
   const handleCreate = () => {
     setEditingApp(miniApps.newApp());
@@ -622,6 +680,45 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
 
   // --- RENDER: RUNNING MODE ---
   if (activeApp) {
+    const canAuthor = !isActiveBoardReadOnly;
+    const runningBar =
+      pasteSaveOn && !isStudentView ? (
+        <MiniAppRunningBar
+          title={activeApp.title}
+          assignLabel="Assign"
+          onLibrary={inShare ? undefined : handleCloseActive}
+          onSave={
+            config.activeAppUnsaved && canAuthor
+              ? () => {
+                  setPendingSaveTitle(
+                    activeApp.title !== 'Untitled App' ? activeApp.title : ''
+                  );
+                  setShowSaveForm(true);
+                }
+              : undefined
+          }
+          onAssign={
+            canAuthor && assignmentMode !== 'view-only'
+              ? () => handleOpenAssign(activeApp)
+              : undefined
+          }
+          onAssignments={
+            canAuthor &&
+            (assignmentMode !== 'view-only' || activeAppHasSubmissions)
+              ? () => handleOpenAssignments(activeApp)
+              : undefined
+          }
+          onQrShare={
+            canAuthor && user ? () => void handleCreateQrShare() : undefined
+          }
+          qrBusy={isCreatingQrShare}
+          onSaveAsWidget={
+            canAuthor && user && !config.activeAppUnsaved
+              ? () => setShowSaveAsWidget(true)
+              : undefined
+          }
+        />
+      ) : null;
     return (
       <WidgetLayout
         padding="p-0"
@@ -631,6 +728,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             className="w-full h-full flex flex-col relative overflow-hidden"
           >
             {!isStudentView &&
+              !pasteSaveOn &&
               widgetRect &&
               !widget.minimized &&
               !widget.flipped &&
@@ -891,14 +989,21 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                 })(),
                 document.body
               )}
-            <iframe
-              ref={iframeRef}
-              srcDoc={activeApp.html}
-              className="flex-1 min-h-0 w-full border-none bg-white" // Keep bg-white for iframe content visibility
-              // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
-              sandbox="allow-scripts allow-forms allow-popups allow-modals"
-              title={activeApp.title}
-            />
+            {runningBar}
+            <div className="flex-1 min-h-0 w-full flex flex-col bg-white">
+              <MiniAppHtmlGate state={activeHtml}>
+                {() => (
+                  <iframe
+                    ref={iframeRef}
+                    srcDoc={activeDoc}
+                    className="flex-1 min-h-0 w-full border-none bg-white" // Keep bg-white for iframe content visibility
+                    // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
+                    sandbox="allow-scripts allow-forms allow-popups allow-modals"
+                    title={activeApp.title}
+                  />
+                )}
+              </MiniAppHtmlGate>
+            </div>
             {/* Save-to-library overlay (shown when user pastes HTML and hasn't saved yet) */}
             {showSaveForm && (
               <div
@@ -962,12 +1067,12 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                         'calc(min(14px, 5.5cqmin) * var(--widget-text-scale, 1))',
                     }}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter') void handleSavePasted();
+                      if (e.key === 'Enter') handleSavePasted();
                       if (e.key === 'Escape') setShowSaveForm(false);
                     }}
                   />
                   <button
-                    onClick={() => void handleSavePasted()}
+                    onClick={handleSavePasted}
                     {...tourTypeAttr('mini-app.save-app', 'miniApp')}
                     className="w-full bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-black uppercase tracking-widest shadow-md transition-all flex items-center justify-center active:scale-95"
                     style={{

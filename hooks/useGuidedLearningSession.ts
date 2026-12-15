@@ -21,6 +21,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import { audienceSessionFields } from '@/utils/staffAudience';
 import {
   AssignmentAudience,
@@ -294,25 +295,28 @@ export const useGuidedLearningSessionTeacher = (
           `${sessionPath}/${GL_CONTENT_COLLECTION}/${GL_CONTENT_DOC}`,
           content
         );
+        const stamped = { ...session, ...(await sessionDistrictStamp()) };
         // One batch: the content rule checks the session's teacher via getAfter.
-        await writeBatch(db)
-          .set(sessionRef, { ...session, ...(await sessionDistrictStamp()) })
-          .set(
-            doc(
-              db,
-              GL_SESSIONS_COLLECTION,
-              sessionId,
-              GL_CONTENT_COLLECTION,
-              GL_CONTENT_DOC
-            ),
-            content
-          )
-          .commit();
+        await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () =>
+          writeBatch(db)
+            .set(sessionRef, stamped)
+            .set(
+              doc(
+                db,
+                GL_SESSIONS_COLLECTION,
+                sessionId,
+                GL_CONTENT_COLLECTION,
+                GL_CONTENT_DOC
+              ),
+              content
+            )
+            .commit()
+        );
       } else {
-        await setDoc(sessionRef, {
-          ...session,
-          ...(await sessionDistrictStamp()),
-        });
+        const stamped = { ...session, ...(await sessionDistrictStamp()) };
+        await withVerifiedClassesRetry(teacherUid, classIds.length > 0, () =>
+          setDoc(sessionRef, stamped)
+        );
       }
 
       return `${window.location.origin}/guided-learning/${sessionId}`;

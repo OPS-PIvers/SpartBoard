@@ -201,7 +201,6 @@ import {
 import {
   questionTakesTeacherAudio,
   responseTakesTeacherAudio,
-  TEACHER_AUDIO_UPLOAD_FEATURE,
 } from '@/utils/teacherAudioUpload';
 import {
   computeQuestionStats,
@@ -920,8 +919,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // Scanned sheets in the grader also let a paper score be checked and changed.
   const overrideAutoScores =
     canAccessFeature('quiz-roster-grading') ||
-    (canAccessFeature('grader-paper-scan') &&
-      rawResponses.some((r) => !!r.paperPages?.length));
+    rawResponses.some((r) => !!r.paperPages?.length);
 
   // Hidden, not disabled, when the fail-closed gate is off or the session was
   // assigned by a client that never enabled media responses.
@@ -1006,7 +1004,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
 
   // Only the assigning teacher's Drive holds student audio, so only they upload for a student.
   const canUploadStudentAudio =
-    canAccessFeature(TEACHER_AUDIO_UPLOAD_FEATURE) &&
     showMediaGrading &&
     !plcView &&
     !isReview &&

@@ -3952,7 +3952,10 @@ export interface MiniAppItem {
   title: string;
   /** Set by the Claude connector until the teacher opens the editor (utils/claudeReview.ts). */
   claudeReviewPendingAt?: number | null;
+  /** Empty when the app is too big for Firestore and lives in `htmlFile`. */
   html: string;
+  /** A big app's HTML, kept as a link-shared file in the teacher's Drive. */
+  htmlFile?: MiniAppHtmlFile;
   createdAt: number;
   order?: number;
   /**
@@ -3968,6 +3971,12 @@ export interface MiniAppItem {
   submitCheck?: { len: number; submits: boolean };
   /** Learning targets in Quiz's tag shape; copied to the gradebook column when assigned. */
   targets?: QuestionTargetTag[];
+}
+
+/** A Mini App's HTML stored in Drive; each save makes a new file, so the id names one version. */
+export interface MiniAppHtmlFile {
+  driveFileId: string;
+  bytes: number;
 }
 
 export type MiniAppQuestionType =
@@ -4071,6 +4080,8 @@ export interface MiniAppSession
   appId: string;
   appTitle: string;
   appHtml: string;
+  /** Set instead of `appHtml` for a big app whose HTML lives in Drive. */
+  appHtmlFile?: MiniAppHtmlFile;
   /** Per-period sessions keep the app in `content/app`; `appHtml` here stays empty. */
   appInContent?: boolean;
   teacherUid: string;
@@ -6036,7 +6047,7 @@ export interface QuizSession
   allowStimulusHighlights?: boolean;
   /** Stamped only with the quiz-passage-tools flag; absent = no guide bar. */
   allowLineReader?: boolean;
-  /** Stamped only with the quiz-cross-out flag; absent = no cross-out buttons. */
+  /** Stamped on every assignment since cross-out shipped; absent = no cross-out buttons. */
   allowCrossOut?: boolean;
   /** Stamped at assign and publish; the published recap lists every choice. */
   recapAllOptions?: boolean;
@@ -12388,8 +12399,6 @@ export type GlobalFeature =
   | 'quiz-stimulus-quotes'
   /** Students highlight and annotate passages, and read with a guide bar. */
   | 'quiz-passage-tools'
-  /** Students cross out multiple-choice options while they work; display only, never graded. */
-  | 'quiz-cross-out'
   /** Desmos calculator stimulus on quiz questions. */
   | 'quiz-calculator-stimulus'
   | 'quiz-word-bank'
@@ -12414,8 +12423,6 @@ export type GlobalFeature =
   | 'lunch-count-server-send'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
-  /** A Scale on a Levels rubric, not only a scoring guide (ADR 0023). */
-  | 'levels-rubric-scale'
   /** Read a rubric from a PDF, Word file, picture or page with AI (Library page Rubrics, Import, rubric builder). */
   | 'rubric-ai-import'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
@@ -12488,14 +12495,15 @@ export type GlobalFeature =
   | 'mini-app-results'
   /** Mini App results: Show, Hide or Follow class for one student on the results page (AB-520). */
   | 'mini-app-student-results'
+  /** Mini Apps: pasted HTML saves to the library, and a running app shows its actions in a bar inside the widget. */
+  | 'mini-app-paste-save'
+  | 'mini-app-large-files'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
   | 'lunch-count-redesign'
   /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
   | 'need-do-put-then-redesign'
-  /** My Classes: Edit Class opens as a full page with a class list to switch between classes. */
-  | 'class-editor-page'
   /** Students can show their answers from the last attempt during a retake. */
   | 'previous-attempt-answers'
   /** Weather: a details panel (dew point, humidity, wind and more) in buildings the admin allows. */
@@ -12557,47 +12565,18 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
-  /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
-  | 'student-attempts-left'
-  | 'activity-wall-assign'
-  /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
-  | 'scoreboard-custom-points'
-  /** Scheduled assigning can close when the teacher ends it instead of at a set time. */
-  | 'assign-manual-close'
-  /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
-  | 'absent-blocks-assignment'
-  /** Assignment monitors: a teacher deletes one of a student's attempts. */
-  | 'delete-attempt'
-  /** Quiz Assigned tab: a teacher merges finished assignments of the same quiz into one. */
-  | 'merge-assignments'
   /** Before Assign: an "Already live" alert offers Edit per live class or a new copy. */
   | 'assign-live-choice'
-  /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
-  | 'student-pause'
-  /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */
-  | 'grade-from-monitor'
-  /** Assignment grader: Open in new window, for a second screen. */
-  | 'grader-pop-out'
-  /** Assignment grader: paper answers show the student's scanned sheet, cropped to each question. */
-  | 'grader-paper-scan'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
-  /** To-Dos widget: add and edit tasks right on the widget face. */
-  | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
   | 'support-notes'
   /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
-  /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
-  | 'quiz-teacher-audio-upload'
-  /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
-  | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
-  /** Assigned tab search also matches student names. */
-  | 'assigned-student-search'
   /** Another district's admins get their own District settings and Substitute Portal. */
   | 'district-admins'
   /** Writing results: show or hide one student's score and feedback apart from Return. */

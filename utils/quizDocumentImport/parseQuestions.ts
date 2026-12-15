@@ -30,6 +30,7 @@ import { keyedQuestionIndexes, mergeAnswerKey } from './mergeKey';
 import { newImageOnlyLabel } from '@/utils/quizAnswerImages';
 import { boxFromKey, figureKey } from './pdfFigures';
 import { captionLabels } from './pdfPictures';
+import { chooseCountOf } from './importSections';
 import {
   SELECT_ALL_WORDING,
   lineSegments,
@@ -91,9 +92,9 @@ const NAMED_SECTION =
 const UNGRADED_SECTION =
   /self[\s-]?(?:reflection|assessment)|\bsurvey\b|\breflection\b/i;
 
-/** `ELT 1.1-I can explain…`, `LT3: I can…`, or a bare `I can…` (R9). */
+/** `ELT 1.1-I can explain…`, `LT3: Cell Transport: I can…`, or a bare `I can…` (R9). */
 const TARGET =
-  /^\s*(?:([A-Z]{1,6}[\s-]?\d+(?:\.\d+)*[A-Za-z]?)\s*[-–—:]?\s*)?(I\s+can\b.*)$/;
+  /^\s*(?:([A-Z]{1,6}[\s-]?\d+(?:\.\d+)*[A-Za-z]?)\s*[-–—:]?\s*(?:[A-Z][^:.?!]{0,40}:\s*)?)?(I\s+can\b.*)$/;
 
 /** "Read the passage and answer questions 3–5", "Questions 6-8 refer to…" (R25). */
 const RANGE_INSTRUCTION =
@@ -164,6 +165,11 @@ const FIGURE_ABOVE = new RegExp(
   `\\b(?:above|previous|preceding|same)\\s+(?:${PICTURE_WORDS})s?\\b|\\b(?:${PICTURE_WORDS})s?\\s+(?:shown\\s+)?above\\b`,
   'i'
 );
+/** "shown on the map", "in the graph": a picture the question takes as already given. */
+const THE_FIGURE = new RegExp(
+  `\\b(?:on|in|from|by)\\s+the\\s+(${PICTURE_WORDS})\\b(?!\\s+(?:below|that\\s+follows))`,
+  'i'
+);
 /** A stem that asks for a label on a picture: "which letter…", "represented by which number?". */
 const LABEL_ASKED =
   /\bwhich\s+(?:number|letter|label|arrow|structure)\b|\b(?:represented|indicated|shown|marked|labell?ed)\s+by\s+(?:which|what)\b/i;
@@ -181,6 +187,9 @@ const reach = (
 const QUESTION_ASCENT = 0.02;
 /** A lead-in that points at a picture, "Use the diagram to answer questions 17-20". */
 const PICTURE_LEAD = new RegExp(`\\b(?:fig\\.|(?:${PICTURE_WORDS})s?)\\b`, 'i');
+/** "use this diagram for the entire test", "refer to the chart throughout": every question uses it. */
+const WHOLE_TEST =
+  /\b(?:(?:entire|whole|full|rest\s+of\s+the)\s+(?:test|quiz|exam|assessment)|(?:all|every|each)\s+(?:of\s+the\s+)?(?:questions?|items?|problems?)|throughout)\b/i;
 /** How many lines a Word caption may sit from its picture. */
 const CAPTION_REACH = 8;
 /** A stem that leans on what was printed before it. */
@@ -450,6 +459,19 @@ function splitSpacedOptions(line: DocLine): DocLine {
   return isOptionRun(letters) ? { ...line, segments: pieces } : line;
 }
 
+/** A long `______` out in the right margin, set apart from any words: where the answer goes. */
+function isMarginBlank(segment: DocSegment, before?: DocSegment): boolean {
+  if (!/^_{8,}$/.test(segment.text.trim()) || (segment.left ?? 0) < 0.55) {
+    return false;
+  }
+  return (
+    !before ||
+    (before.xEnd !== undefined &&
+      segment.x !== undefined &&
+      segment.x - before.xEnd >= 30)
+  );
+}
+
 /** `K ____/5`: a box for the marks a question earned, printed beside it. */
 const SCORE_BLANK = /^(?:[A-Z]{1,3}\s*)?_{2,}\s*\/\s*\d{1,3}$/;
 /** `A )`: a choice's letter set off from its bracket. */
@@ -465,7 +487,10 @@ function normalizeLines(lines: readonly DocLine[]): DocLine[] {
   let ticks = 0;
   return lines.map((original) => {
     let line = original;
-    const kept = line.segments?.filter((s) => !SCORE_BLANK.test(s.text.trim()));
+    const kept = line.segments?.filter(
+      (s, i, all) =>
+        !SCORE_BLANK.test(s.text.trim()) && !isMarginBlank(s, all[i - 1])
+    );
     if (kept && line.segments && kept.length < line.segments.length) {
       line = { ...line, segments: kept, text: joinSegmentText(kept) };
     }
@@ -501,6 +526,39 @@ function normalizeLines(lines: readonly DocLine[]): DocLine[] {
 const joinSegmentText = (segments: readonly DocSegment[]): string =>
   segments.map((s) => s.text).join(' ');
 
+/** `A) …Buddhism in C)` + `Neither…`: a choice letter the PDF set at the end of the choice cell before it. */
+function markersToNextSegment(segments: DocSegment[]): DocSegment[] {
+  return segments.map((segment, i) => {
+    const trailing = carriedMarker(segment, segments[i + 1], segments[i - 1]);
+    let text = trailing ? segment.text.slice(0, trailing.at) : segment.text;
+    const carried = carriedMarker(segments[i - 1], segment, segments[i - 2]);
+    if (carried) text = `${carried.marker} ${text.trimStart()}`;
+    return text === segment.text ? segment : { ...segment, text };
+  });
+}
+
+const TRAILING_MARKER = /\s([A-F])([).])$/;
+const LEADING_MARKER = /^\s*([A-F])[).]\s/;
+const BARE_MARKER = /^\s*([A-F])[).]\s*$/;
+
+/** A later letter at the end of a choice cell, as in `A) … C)`; never `Vitamin A.` or `B) Type A.`. */
+function carriedMarker(
+  cell: DocSegment | undefined,
+  next: DocSegment | undefined,
+  before: DocSegment | undefined
+): { at: number; marker: string } | null {
+  if (!cell || !next?.text.trim() || LEADING_MARKER.test(next.text)) {
+    return null;
+  }
+  // The cell's own letter, or the bare `A)` set just before it.
+  const own =
+    LEADING_MARKER.exec(cell.text)?.[1] ??
+    (before ? BARE_MARKER.exec(before.text)?.[1] : undefined);
+  const trailing = TRAILING_MARKER.exec(cell.text);
+  if (!own || !trailing || trailing[1] <= own) return null;
+  return { at: trailing.index, marker: `${trailing[1]}${trailing[2]}` };
+}
+
 /**
  * A column gap that opens an option or a question starts a line of its own
  * (R5), so a table row `A. Rome | B. Paris` reads as two options. A marker
@@ -520,11 +578,16 @@ export function splitAtColumnMarkers(lines: readonly DocLine[]): DocLine[] {
     // Only an ExamView row, led by a `____` blank, holds its number to the blank.
     const blankFirst = /^_{2,}$/.test(filled[0].text.trim());
     const groups: DocSegment[][] = [];
-    for (const segment of lineSegments(line)) {
+    for (const segment of markersToNextSegment(lineSegments(line))) {
       const text = segment.text.trim();
       if (!text) continue;
       const last = groups[groups.length - 1];
+      // `18.   Question 19 refers to…`: words after a bare number are its stem, not another question.
+      const afterBareNumber =
+        last !== undefined &&
+        matchQuestionOpening(last.map((s) => s.text).join(' '))?.text === '';
       const question =
+        !(afterBareNumber && matchQuestionOpening(text)?.labelled) &&
         matchQuestionOpening(text) !== null &&
         (positioned || !last || !blankFirst || isBlankGroup(last));
       const opens = isOptionText(text) || question;
@@ -887,6 +950,118 @@ function stemText(draft: Draft): string {
   return [before, ...list, after].filter(Boolean).join('\n');
 }
 
+/** `3. The next set of questions refer to the chart below.`: a numbered question that opens with its set's stimulus. */
+const SET_LEAD =
+  /^(?:(?:the\s+)?next\s+(?:set\s+of\s+|(?:two|three|four|five|\d)\s+)?(questions?|items?)\s+(?:refers?|are|is|use)\b|use\s+the\s+[\w\s]{1,30}?\s+below\s+to\s+answer\s+the\s+next\s+(?:set\s+of\s+)?(questions?|items?))[^.?!]*[.:]\s*/i;
+const NO_STIMULUS = /^non[-\s]?stimulus\b/i;
+
+/** Paragraphs of a PDF stem, split where the gap between baselines is well over a line's. */
+function stemParagraphs(lines: readonly DocLine[]): DocLine[][] | null {
+  if (
+    lines.length === 0 ||
+    lines.some((l) => l.y === undefined || l.page !== lines[0].page)
+  ) {
+    return null;
+  }
+  const gaps = lines.slice(1).map((l, i) => (lines[i].y ?? 0) - (l.y ?? 0));
+  const usual = [...gaps].sort((a, b) => a - b)[
+    Math.floor((gaps.length - 1) / 2)
+  ];
+  if (!usual || usual <= 0) return null;
+  const paragraphs: DocLine[][] = [[lines[0]]];
+  gaps.forEach((gap, i) => {
+    if (gap > usual * 1.5) paragraphs.push([]);
+    paragraphs[paragraphs.length - 1].push(lines[i + 1]);
+  });
+  return paragraphs;
+}
+
+/** A question's opening line and the lines read before its first choice. */
+function stemLinesOf(draft: Draft): DocLine[] | null {
+  if (!draft.openLine) return null;
+  const optionLines = new Set(draft.options.map((o) => o.line));
+  const stop = draft.rawLines.findIndex((l) => optionLines.has(l));
+  return [
+    draft.openLine,
+    ...draft.rawLines.slice(0, stop === -1 ? undefined : stop),
+  ];
+}
+
+/** The stimulus under a set's lead becomes a passage its questions share; the last paragraph is the question. */
+function splitSetStimuli(drafts: Draft[], texts: ExtractedText[]): void {
+  drafts.forEach((draft, at) => {
+    if (draft.sharedTextId || draft.leadIn || draft.table || draft.statements) {
+      return;
+    }
+    const lead = SET_LEAD.exec(tidy(draft.textParts.join(' ')));
+    if (!lead || draft.options.length === 0) return;
+    const stemLines = stemLinesOf(draft);
+    if (!stemLines || stemLines.length !== draft.textParts.length) return;
+    const paragraphs = stemParagraphs(stemLines);
+    if (!paragraphs || paragraphs.length < 2) return;
+    const indexOf = new Map(stemLines.map((l, i) => [l, i]));
+    const partsOf = (group: DocLine[]) =>
+      group.map((l) => draft.textParts[indexOf.get(l) ?? 0]);
+    const question = partsOf(paragraphs[paragraphs.length - 1]);
+    const passage = tidy(
+      paragraphs.slice(0, -1).flatMap(partsOf).join(' ')
+    ).slice(lead[0].length);
+    if (!passage.trim()) return;
+    const id = `text-${texts.length + 1}`;
+    texts.push({ id, text: tidy(passage), label: nextPassageLabel(texts) });
+    draft.sharedTextId = id;
+    draft.textParts = question;
+    if (!/s$/i.test(lead[1] ?? lead[2] ?? '')) return;
+    // A set runs on until a question brings its own stimulus.
+    for (const next of drafts.slice(at + 1)) {
+      const stem = tidy(next.textParts.join(' '));
+      if (
+        next.section !== draft.section ||
+        next.sharedTextId ||
+        next.leadIn ||
+        SET_LEAD.test(stem) ||
+        NO_STIMULUS.test(stem) ||
+        next.imageIds.length > 0 ||
+        (stemParagraphs(stemLinesOf(next) ?? [])?.length ?? 1) > 1
+      ) {
+        break;
+      }
+      next.sharedTextId = id;
+      if (draft.imageIds.length > 0) next.imageIds.push(...draft.imageIds);
+    }
+  });
+}
+
+/** A PDF picture big enough to be a graph or diagram, not an equation set as an image. */
+const isFigureSized = (id: string): boolean => {
+  const box = boxFromKey(id);
+  return box !== null && box.width >= 0.2 && box.height >= 0.08;
+};
+
+/** `FRQ - Free Response Question`, `Short Answer`: a heading over written questions, whose lettered lines are parts. */
+const WRITTEN_SECTION =
+  /\b(?:free[-\s]?response|frq|short[-\s]answer|constructed[-\s]response|extended[-\s]response|written[-\s]response|essay)\b/i;
+
+/** `a. Construct a motion map…`: a lettered part that asks for written work, not a choice. */
+const WRITTEN_TASK =
+  /^(?:use|create|construct|identify|describe|explain|calculate|compare|contrast|determine|draw|label|predict|write|sketch|list|justify|analyze|graph|plot|design|propose|discuss|summarize|interpret|show)\b/i;
+
+/** "Use the graph below": a question whose picture is printed after it. */
+const PICTURE_BELOW = new RegExp(
+  `\\b(?:${PICTURE_WORDS})s?\\s+(?:below|that\\s+follows)\\b|\\bbelow\\b`,
+  'i'
+);
+
+/** "Solve each equation for x.": what to do with the problems under it. */
+const PROBLEM_DIRECTIONS =
+  /^(?:[A-Z][a-z]+(?:\s[A-Z][a-z]+)?[.:]\s+)?(?:for\s+(?:each|all|the\s+following)\b[^,]{0,40},\s*)?(?:be\s+sure\s+to|factor|solve|simplify|find|graph|evaluate|convert|expand|rewrite|sketch|calculate|compute|determine|identify|describe|explain|classify|balance|label|write|state|multiply|divide|add|subtract|estimate|plot|show)\b[^?]*$/i;
+/** How to mark answers, which every question shares and none needs in front of it. */
+const ANSWER_FORMAT =
+  /\b(?:answer\s+sheet|scantron|bubble|circle\s+(?:the|your)|in\s+the\s+space|on\s+the\s+lines?)\b/i;
+/** The teacher's sign-off under the last problem. */
+const CLOSING_NOTE =
+  /\b(?:turn\s+(?:it|this|(?:your|the)\s+\w+)\s+in|good\s+luck|have\s+a\s+(?:great|good|nice|wonderful)\b|attestation|look\s+(?:your\s+)?(?:work|answers)\s+over|look\s+over\s+(?:your\s+)?(?:work|answers)|end\s+of\s+(?:the\s+)?(?:test|quiz|exam))\b/i;
+
 /** One paragraph of instructions or a passage waiting for the questions it covers. */
 interface Preamble {
   lines: string[];
@@ -894,6 +1069,10 @@ interface Preamble {
   section: Section;
   /** Printed under a question's choices, so it leads into the questions after it. */
   midTest?: boolean;
+  /** "Solve each equation." over the problems after it, copied in front of each. */
+  directions?: boolean;
+  /** A bold title printed over the passage. */
+  title?: string;
 }
 
 function typeFor(draft: Draft, stem: string, multi: boolean): QuizQuestionType {
@@ -1377,6 +1556,40 @@ export function parseDocument(
   let lastOption: OptionDraft | null = null;
   let target: SuggestedTarget | undefined;
   let preamble: Preamble | null = null;
+  /** Lines after a closing note ("Look your work over…") are the teacher's, up to the next question. */
+  let closingNote = false;
+  const pitches = new Map<number, number>();
+  /** The usual distance between baselines on a PDF page. */
+  const pitchOf = (page: number): number => {
+    const known = pitches.get(page);
+    if (known !== undefined) return known;
+    const ys = lines
+      .filter((l) => l.page === page && l.y !== undefined && l.text.trim())
+      .map((l) => l.y as number);
+    const gaps = ys
+      .slice(1)
+      .map((y, i) => ys[i] - y)
+      .filter((g) => g > 0)
+      .sort((a, b) => a - b);
+    const pitch = gaps[Math.floor((gaps.length - 1) / 2)] ?? 0;
+    pitches.set(page, pitch);
+    return pitch;
+  };
+  /** A PDF line well below the text before it, or first on a new page. */
+  const setApart = (at: number): boolean => {
+    const line = lines[at];
+    if (line.y === undefined || line.page === undefined) return false;
+    for (let i = at - 1; i >= 0; i -= 1) {
+      const prev = lines[i];
+      if (!prev.text.trim() || prev.y === undefined || keyLineIndexes.has(i)) {
+        continue;
+      }
+      if (prev.page !== line.page) return true;
+      const pitch = pitchOf(line.page);
+      return pitch > 0 && prev.y - line.y > pitch * 1.8;
+    }
+    return false;
+  };
   /** Choices printed once for the next few questions. */
   let choiceBank: {
     remaining: number;
@@ -1400,9 +1613,18 @@ export function parseDocument(
     used?: boolean;
     /** The lead-in points at a picture every question in its range uses. */
     sharesPictures?: boolean;
+    /** Directions over a run of problems, which end at a problem that gives its own. */
+    directions?: boolean;
   } | null = null;
   /** Pictures waiting for the question printed under them. */
   let pendingPictures: string[] = [];
+  /** Pictures printed under a question's choices, until the next question shows whose they are. */
+  let trailing: { draft: Draft; ids: string[] } | null = null;
+  // Read through a function: TypeScript can't see the loop's callback set it.
+  const leftover = (): typeof trailing => trailing;
+  /** Pictures printed above the first question, and whether the text there says every question uses them. */
+  const frontPictures: string[] = [];
+  let frontPicturesShared = false;
   /** Matching directions that may still wrap onto the next line. */
   let directionsOpen: MatchingGroup | null = null;
 
@@ -1550,6 +1772,14 @@ export function parseDocument(
     if (!waiting) return;
     const all = tidy(waiting.lines.join(' '));
     if (!all) return;
+    if (waiting.directions) {
+      covering = {
+        section: waiting.section,
+        instruction: all,
+        directions: true,
+      };
+      return;
+    }
     // Directions heading the test tell students how to take it; they are no passage.
     const heading =
       drafts.length === 0 &&
@@ -1580,7 +1810,7 @@ export function parseDocument(
       texts.push({
         id,
         text: found.text,
-        label: found.label ?? nextPassageLabel(texts),
+        label: waiting.title ?? found.label ?? nextPassageLabel(texts),
       });
       // Found by length alone, so the review asks the teacher to check the link.
       const guessed = !waiting.range && !PASSAGE_CUE.test(all);
@@ -1666,6 +1896,7 @@ export function parseDocument(
   let openedAt = -1;
 
   const openQuestion = (item: number, text: string, line: DocLine): Draft => {
+    closingNote = false;
     // Text between a heading and its first question is the section's directions (E16).
     const directions =
       preamble &&
@@ -1695,9 +1926,10 @@ export function parseDocument(
     const part = PART.exec(stem);
     const cover = covering;
     const lapsed =
-      cover?.whileReferring === true &&
-      cover.used === true &&
-      !REFERS_BACK.test(stem);
+      (cover?.whileReferring === true &&
+        cover.used === true &&
+        !REFERS_BACK.test(stem)) ||
+      (cover?.directions === true && PROBLEM_DIRECTIONS.test(stem));
     const covered =
       cover &&
       !lapsed &&
@@ -1707,6 +1939,15 @@ export function parseDocument(
       covering = null;
     }
     if (cover && covered) cover.used = true;
+    if (trailing) {
+      const below = PICTURE_BELOW.test(
+        tidy(trailing.draft.textParts.join(' '))
+      );
+      if (below && !PICTURE_LEAD.test(stem))
+        trailing.draft.imageIds.push(...trailing.ids);
+      else pendingPictures.unshift(...trailing.ids);
+      trailing = null;
+    }
     const waitingPictures = pendingPictures;
     pendingPictures = [];
     // The next question under a shared list of choices takes a copy of it.
@@ -1775,15 +2016,47 @@ export function parseDocument(
       // question it sits under.
       const open = current;
       if (!line.imageIds?.length) return;
+      if (drafts.length === 0) frontPictures.push(...line.imageIds);
       // A picture heading its page, or set in a lead-in, belongs to the question under it.
-      if (line.leads || (!open && drafts.length > 0)) {
+      // Under an opening paragraph that names it ("…the following data table"), it goes with question 1.
+      const named =
+        !open &&
+        drafts.length === 0 &&
+        preamble !== null &&
+        PICTURE_LEAD.test(preamble.lines.join(' '));
+      if (line.leads || (!open && drafts.length > 0) || named) {
         pendingPictures.push(...line.imageIds);
+      } else if (
+        open &&
+        open.options.length >= 2 &&
+        open.options.every((o) => o.text.trim()) &&
+        !line.mathPicture &&
+        !line.besideIds?.length &&
+        line.imageIds.every(isFigureSized)
+      ) {
+        // Under a question's choices it is usually the next question's; decided when that one opens.
+        trailing = {
+          draft: open,
+          ids: [...(trailing?.ids ?? []), ...line.imageIds],
+        };
       } else if (open) {
         open.imageIds.push(...line.imageIds);
       }
       return;
     }
     if (headers.has(tidy(text))) return;
+    // More choices after the picture: it was set among them.
+    if (trailing && current === trailing.draft && matchOption(line)) {
+      trailing.draft.imageIds.push(...trailing.ids);
+      trailing = null;
+    }
+    if (
+      drafts.length === 0 &&
+      PICTURE_LEAD.test(text) &&
+      WHOLE_TEST.test(text)
+    ) {
+      frontPicturesShared = true;
+    }
     // A stray full stop or dash on a line of its own says nothing.
     if (text.length <= 2 && !/[\p{L}\p{N}]/u.test(text)) {
       current?.imageIds.push(...(line.imageIds ?? []));
@@ -1816,8 +2089,8 @@ export function parseDocument(
     // A written item's parts, and a label like "20 A" naming its own number, stay in its prompt.
     if (
       open &&
-      examView &&
-      examViewKindOf(open.section.name) === 'written' &&
+      ((examView && examViewKindOf(open.section.name) === 'written') ||
+        WRITTEN_SECTION.test(open.section.name ?? '')) &&
       open.options.length === 0
     ) {
       const entries = entriesOnLine(text, multi);
@@ -2020,6 +2293,17 @@ export function parseDocument(
       !lastOption?.line.emphasized &&
       (drafts.length > 0 || Boolean(open) || LABELLED_TITLE.test(text))
     ) {
+      // An article's title, with no label, names its passage rather than heading the rest of the test.
+      if (
+        !LABELLED_TITLE.test(text) &&
+        options.passages &&
+        passageStartsAt(index + 1)
+      ) {
+        endQuestion();
+        settlePreamble();
+        preamble = { lines: [], section, title: tidy(text) };
+        return;
+      }
       startSection({ name: tidy(text), ungraded: false });
       return;
     }
@@ -2055,6 +2339,15 @@ export function parseDocument(
       opening !== null &&
       /^_{2,}\s/.test(text) &&
       (section.questionCount === 0 || opening.number === section.lastItem + 1);
+    // `5. ______` in the margin: the answer blank for a question already read.
+    if (
+      opening &&
+      !open?.options.length &&
+      opening.number <= section.lastItem &&
+      /^_{3,}$/.test(opening.text.trim())
+    ) {
+      return;
+    }
     if (
       opening &&
       (besideLast || blankLed || atNumberPosition(numberXs, numberX))
@@ -2114,6 +2407,41 @@ export function parseDocument(
         range: [Number(range[1]), Number(range[2])],
         section,
       };
+      return;
+    }
+
+    // Set apart under written problems: directions for the next ones, or the teacher's closing note.
+    const apart = (!open || open.options.length === 0) && setApart(index);
+    if (apart && drafts.length > 0 && CLOSING_NOTE.test(text)) {
+      endQuestion();
+      settlePreamble();
+      closingNote = true;
+      return;
+    }
+    if (closingNote && !open) return;
+    // "Pick 2 out of the 3 short answer questions": a choose-N part of the test starts here.
+    if (
+      (apart || (Boolean(open?.options.length) && setApart(index))) &&
+      drafts.length + (open ? 1 : 0) > 0 &&
+      text.length <= SHORT_LEAD_IN &&
+      chooseCountOf(text) !== undefined &&
+      /\b(?:questions|items|problems|prompts)\b/i.test(text)
+    ) {
+      startSection({ name: tidy(text), ungraded: false });
+      return;
+    }
+    if (
+      apart &&
+      text.length <= SHORT_LEAD_IN &&
+      PROBLEM_DIRECTIONS.test(text) &&
+      !ANSWER_FORMAT.test(text) &&
+      (drafts.length > 0 ||
+        !preamble ||
+        TEST_DIRECTIONS.test(tidy(preamble.lines.join(' '))))
+    ) {
+      endQuestion();
+      if (drafts.length > 0) settlePreamble();
+      preamble = { lines: [text], section, directions: true };
       return;
     }
 
@@ -2276,7 +2604,23 @@ export function parseDocument(
             )
           )
       );
-      if (
+      // One leftover line under a row of choices goes to the choice in its own column.
+      const columnOwner =
+        pieces.length === 1 && open.gridded
+          ? [...open.options]
+              .reverse()
+              .find((o) =>
+                lineSegments(o.line).some(
+                  (g) =>
+                    pieces[0].x !== undefined &&
+                    g.x !== undefined &&
+                    Math.abs(g.x - pieces[0].x) <= COLUMN_WRAP_TOLERANCE
+                )
+              )
+          : undefined;
+      if (columnOwner && columnOwner !== wrapping) {
+        columnOwner.text = tidy(`${columnOwner.text} ${pieces[0].text}`);
+      } else if (
         pieces.length > 1 &&
         owners.every(Boolean) &&
         new Set(owners).size === pieces.length
@@ -2308,6 +2652,8 @@ export function parseDocument(
     }
     open.imageIds.push(...(line.imageIds ?? []));
   });
+  const unplaced = leftover();
+  if (unplaced) unplaced.draft.imageIds.push(...unplaced.ids);
 
   // A picture a question names by its caption goes to that question, wherever it was printed.
   const namedIn = (draft: Draft): Set<string> =>
@@ -2372,8 +2718,15 @@ export function parseDocument(
       before.imageIds.length > 0
     ) {
       const stem = draft.textParts.join(' ');
+      const named = THE_FIGURE.exec(stem)?.[1]?.toLowerCase();
       if (FIGURE_ABOVE.test(stem)) draft.imageIds = [...before.imageIds];
-      else if (LABEL_ASKED.test(stem)) {
+      else if (
+        named &&
+        new RegExp(`\\b${named}s?\\b`, 'i').test(before.textParts.join(' '))
+      ) {
+        // "…shown on the map" after "Use the map below…": the same map.
+        draft.imageIds = [...before.imageIds];
+      } else if (LABEL_ASKED.test(stem)) {
         // "…represented by which number?" needs the diagram the question before it used.
         draft.imageIds = [...before.imageIds];
         draft.pictureNotes = [
@@ -2414,8 +2767,13 @@ export function parseDocument(
       draft.options.length >= 2 &&
       !draft.matching &&
       !draft.textParts.join(' ').includes('?') &&
-      draft.options.every((o) => o.text.length >= 60) &&
-      draft.options.filter((o) => o.text.includes('?')).length >= 2
+      ((draft.options.every((o) => o.text.length >= 60) &&
+        draft.options.filter((o) => o.text.includes('?')).length >= 2) ||
+        (draft.options.every(
+          (o) => WRITTEN_TASK.test(o.text) || o.text.trim().endsWith('?')
+        ) &&
+          draft.options.some((o) => o.text.split(/\s+/).length >= 5) &&
+          !draft.options.some((o) => o.marked)))
     ) {
       draft.partLines = [
         ...(draft.partLines ?? []),
@@ -2523,6 +2881,13 @@ export function parseDocument(
     ];
   }
 
+  // A picture above question 1 that the test says to use throughout goes with every question, after its own.
+  if (frontPicturesShared && frontPictures.length > 0) {
+    for (const draft of drafts) {
+      draft.imageIds = [...new Set([...draft.imageIds, ...frontPictures])];
+    }
+  }
+
   // Every item in a set answers from its whole term list, wherever that was printed.
   for (const draft of drafts) {
     const group = draft.matching;
@@ -2540,7 +2905,8 @@ export function parseDocument(
   // After the last question nothing is appended but a plain wrap (R8).
   const final = drafts[drafts.length - 1];
   const finalOption = final?.options[final.options.length - 1];
-  if (finalOption && finalOption.wraps.length > 0) {
+  // Choices in columns took each wrap by position, so there is nothing to give back.
+  if (finalOption && finalOption.wraps.length > 0 && !final?.gridded) {
     const kept: DocLine[] = [];
     let previous = finalOption.line;
     for (const wrap of finalOption.wraps) {
@@ -2581,6 +2947,8 @@ export function parseDocument(
     }
     draft.sharedTextId = id;
   }
+
+  splitSetStimuli(drafts, texts);
 
   // Printed labels carry the section only when numbering restarted (R23).
   const itemKeys = drafts.map((d) => `${d.item}${d.part ?? ''}`);

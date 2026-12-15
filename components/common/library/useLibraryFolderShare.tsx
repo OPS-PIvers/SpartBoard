@@ -25,7 +25,6 @@ import {
 import { publishFolderLink, type FolderLinkAdapter } from './folderLink';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 
-export const FOLDER_SHARING_FEATURE = 'library-folder-sharing';
 // Waits for a burst of moves or edits to settle before a Sync pass.
 const SYNC_DELAY_MS = 1500;
 
@@ -63,9 +62,7 @@ export function useLibraryFolderShare({
 }: Options): LibraryFolderShare {
   const auth = useContext(AuthContext);
   const uid = auth?.user?.uid;
-  const flagOn =
-    uid != null && auth?.canAccessFeature?.(FOLDER_SHARING_FEATURE) === true;
-  const enabled = adapter != null && flagOn;
+  const enabled = adapter != null && uid != null;
   // PLC pages render outside DashboardProvider, where there is nowhere to toast.
   const addToast =
     useContext(DashboardActionsContext)?.addToast ??
@@ -177,7 +174,7 @@ export function useLibraryFolderShare({
 
   const linkBusy = useRef(false);
   const onCopyFolderLink =
-    flagOn && link && uid
+    link && uid
       ? (folder: LibraryFolder) => {
           if (linkBusy.current) return;
           linkBusy.current = true;

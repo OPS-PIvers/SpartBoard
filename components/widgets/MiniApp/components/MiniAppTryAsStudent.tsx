@@ -18,6 +18,7 @@ import {
   MSG_SUBMIT,
   MSG_SUBMIT_RESULT,
   injectMiniAppHelper,
+  injectStorageShim,
 } from '@/utils/miniAppHelper';
 import {
   gradeMiniAppResult,
@@ -53,7 +54,10 @@ export const MiniAppTryAsStudent: React.FC<{
   const [run, setRun] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [attempts, setAttempts] = useState(0);
-  const srcDoc = useMemo(() => injectMiniAppHelper(html), [html]);
+  const srcDoc = useMemo(
+    () => injectMiniAppHelper(injectStorageShim(html)),
+    [html]
+  );
   const questions = useMemo(() => readManifest(manifest), [manifest]);
 
   const reply = (requestId: string, body: Record<string, unknown>) =>

@@ -1873,6 +1873,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "board.classlink-import-toast",
+    "label": "Import from ClassLink button on the not-your-class notice",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board",
+        "kind": "board",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "board-actions.zoom",
     "label": "Zoom level button",
     "scope": "board",
@@ -30267,6 +30280,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "A quiz or class in the list on the left of the Assigned tab",
     "scope": "field",
     "row_wildcard": true,
+    "routes": [
+      {
+        "surface": "library.shell",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "library-shell.assigned-settings",
+    "label": "Settings card under an assignment title on the Assigned tab",
+    "scope": "board",
     "routes": [
       {
         "surface": "library.shell",
@@ -59556,6 +59581,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "mini-app.toolbar-library",
     "label": "Library button in the running Mini App toolbar",
+    "scope": "widget type",
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app.running",
+        "kind": "panel",
+        "path": [
+          "mini-app.card-run:miniApp"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mini-app.toolbar-more",
+    "label": "More actions menu in the running Mini App bar",
     "scope": "widget type",
     "keys": [
       "miniApp"

@@ -14,7 +14,6 @@
 
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
-import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
 import { remainingAttempts } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
 import React, {
@@ -381,7 +380,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   const [staffLink, setStaffLink] = useState(false);
   const staffGate = useStaffAudienceGate(staffLink);
   const autoJoin = isStudentRole || staffGate.status === 'ok';
-  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
 
   // PIN joiners learn up front whether the teacher allows no-sign-in joins.
   const [anonGate, setAnonGate] = useState<'pending' | 'blocked' | 'open'>(
@@ -856,7 +854,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
   // A retake waiting on a shut period shows the locked card; otherwise finished work always shows here.
   const retakeWaiting = retakePending && gated && !canEnter;
   const attemptsLeftNow =
-    attemptsLeftOn &&
     isStudentRole &&
     !isViewOnly &&
     !isLive &&

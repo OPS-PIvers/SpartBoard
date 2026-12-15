@@ -198,14 +198,8 @@ describe('Scale upkeep', () => {
     );
   });
 
-  it('is removed on a switch to levels unless Levels may keep it', () => {
-    const switched = convertRubricTemplate(guide({ scale: DBQ_SCALE }), false);
-    expect(switched).not.toHaveProperty('scale');
-    const kept = convertRubricTemplate(
-      guide({ scale: DBQ_SCALE }),
-      false,
-      true
-    );
+  it('is kept on a switch to levels', () => {
+    const kept = convertRubricTemplate(guide({ scale: DBQ_SCALE }), false);
     expect(kept.scale).toEqual(DBQ_SCALE);
     expect(rubricScoreToScore(kept, 5)).toBe(5.7);
   });

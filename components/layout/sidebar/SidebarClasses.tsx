@@ -126,6 +126,9 @@ const CLASS_NAV_STYLE: 'rail' | 'menu' = 'rail';
 
 interface SidebarClassesProps {
   isVisible: boolean;
+  /** The not-your-class alert asked for the ClassLink importer. */
+  classLinkImportRequested?: boolean;
+  onClassLinkImportClosed?: () => void;
 }
 
 /** S11: only ClassLink Classes can have support staff; mock test classes stand in on dev and for admins. */
@@ -142,6 +145,8 @@ const supportStaffClass = (r: ClassRoster, mockOpen: boolean): boolean =>
  */
 export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   isVisible,
+  classLinkImportRequested = false,
+  onClassLinkImportClosed,
 }) => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
@@ -161,7 +166,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const studentPageOn = canAccessFeature('class-student-page');
   const coursesOn = canAccessFeature('course-agenda');
   const supportStaffOn = canAccessFeature('support-staff');
-  const classEditorPage = canAccessFeature('class-editor-page');
   const [supportStaffRoster, setSupportStaffRoster] =
     useState<ClassRoster | null>(null);
   const supportStaffNotes = useSupportStaffClassNotes(supportStaffOn);
@@ -487,32 +491,31 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   const editorAnimateIn = useOpenEntrance(
     editingRosterId === null ? null : editorKey
   );
-  const editorActions =
-    classEditorPage && editingRoster
-      ? classActionItems(t, {
-          roster: editingRoster,
-          classLinkEnabled,
-          onSyncClassLink: () =>
-            setClassLinkMode({
-              kind: 'merge',
-              rosterId: editingRoster.id,
-              rosterName: editingRoster.name,
-            }),
-          onLinkClassroom: () => setLinkingRoster(editingRoster),
-          onViewStudentPage:
-            studentPageOn && studentPageClassId(editingRoster)
-              ? () => setStudentPage({ roster: editingRoster })
-              : undefined,
-          onDelete: () => void handleDelete(editingRoster),
-          onSupportStaff:
-            supportStaffOn &&
-            supportStaffClass(editingRoster, isDevProject || isAdmin === true)
-              ? () => setSupportStaffRoster(editingRoster)
-              : undefined,
-        })
-      : undefined;
+  const editorActions = editingRoster
+    ? classActionItems(t, {
+        roster: editingRoster,
+        classLinkEnabled,
+        onSyncClassLink: () =>
+          setClassLinkMode({
+            kind: 'merge',
+            rosterId: editingRoster.id,
+            rosterName: editingRoster.name,
+          }),
+        onLinkClassroom: () => setLinkingRoster(editingRoster),
+        onViewStudentPage:
+          studentPageOn && studentPageClassId(editingRoster)
+            ? () => setStudentPage({ roster: editingRoster })
+            : undefined,
+        onDelete: () => void handleDelete(editingRoster),
+        onSupportStaff:
+          supportStaffOn &&
+          supportStaffClass(editingRoster, isDevProject || isAdmin === true)
+            ? () => setSupportStaffRoster(editingRoster)
+            : undefined,
+      })
+    : undefined;
   const editorGroup =
-    classEditorPage && coursesOn && editingRoster
+    coursesOn && editingRoster
       ? courseGroups(spartCourses, rosters).find((g) =>
           g.rosters.some((r) => r.id === editingRoster.id)
         )
@@ -767,16 +770,11 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
             settings: canAccessFeature('group-settings'),
           }}
           bellPeriodOptions={bellPeriodOptions}
-          variant={classEditorPage ? 'page' : 'modal'}
-          classNav={
-            classEditorPage
-              ? {
-                  rosters,
-                  onSwitch: setEditingRosterId,
-                  style: CLASS_NAV_STYLE,
-                }
-              : undefined
-          }
+          classNav={{
+            rosters,
+            onSwitch: setEditingRosterId,
+            style: CLASS_NAV_STYLE,
+          }}
           classActions={editorActions}
           classExtras={
             editorGroup ? (
@@ -816,6 +814,14 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
               reloadEditor();
             setClassLinkMode(null);
           }}
+        />
+      )}
+
+      {classLinkImportRequested && !classLinkMode && (
+        <ClassLinkImportDialog
+          isOpen
+          mode={{ kind: 'new' }}
+          onClose={() => onClassLinkImportClosed?.()}
         />
       )}
 

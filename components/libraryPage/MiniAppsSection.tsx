@@ -1,4 +1,5 @@
 // Library page > Mini Apps: the widget's own library list; apps open and edit as pages.
+import { MiniAppRunFrame } from '@/components/miniApp/MiniAppRunFrame';
 import React, { useState } from 'react';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import type { GlobalMiniAppItem, MiniAppItem } from '@/types';
@@ -137,13 +138,12 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
             ) : undefined
           }
         />
-        <iframe
-          srcDoc={app.html}
-          className="min-h-0 w-full flex-1 border-none bg-white"
-          // No allow-same-origin: untrusted app HTML would inherit the page's origin.
-          sandbox="allow-scripts allow-forms allow-popups allow-modals"
-          title={app.title}
-        />
+        <div className="flex min-h-0 w-full flex-1 flex-col bg-white">
+          <MiniAppRunFrame
+            app={app}
+            className="min-h-0 w-full flex-1 border-none bg-white"
+          />
+        </div>
       </div>
     );
   }

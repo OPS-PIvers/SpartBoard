@@ -30,6 +30,7 @@ import {
   type QuerySnapshot,
 } from 'firebase/firestore';
 import { db } from '@/config/firebase';
+import { withVerifiedClassesRetry } from '@/utils/verifiedClassesRefresh';
 import {
   externalClassIds,
   stageAssignmentClassEdit,
@@ -695,23 +696,30 @@ export const useGuidedLearningAssignments = (
       if (!userId) throw new Error('Not authenticated');
       const sessionRef = doc(db, GL_SESSIONS_COLLECTION, assignmentId);
       const session = await getDoc(sessionRef);
-      const batch = writeBatch(db);
-      stageAssignmentClassEdit(batch, {
-        assignmentRef: doc(
-          db,
-          'users',
-          userId,
-          GL_ASSIGNMENTS_COLLECTION,
-          assignmentId
-        ),
-        sessionRef,
-        keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
-        currentSession: session.data(),
-        edit: classEdit,
-        now: Date.now(),
-        sessionFields: ['classId', 'periodNames'],
-      });
-      await batch.commit();
+      const commitEdit = () => {
+        const batch = writeBatch(db);
+        stageAssignmentClassEdit(batch, {
+          assignmentRef: doc(
+            db,
+            'users',
+            userId,
+            GL_ASSIGNMENTS_COLLECTION,
+            assignmentId
+          ),
+          sessionRef,
+          keepClassIds: externalClassIds(session.data()?.classIds as unknown[]),
+          currentSession: session.data(),
+          edit: classEdit,
+          now: Date.now(),
+          sessionFields: ['classId', 'periodNames'],
+        });
+        return batch.commit();
+      };
+      await withVerifiedClassesRetry(
+        userId,
+        classEdit.classIds.length > 0,
+        commitEdit
+      );
     },
     [userId]
   );

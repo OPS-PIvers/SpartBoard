@@ -24,7 +24,7 @@ export const ToastContainer: React.FC = () => {
       // SettingsPanel and close it. Exclude the whole stack from that check.
       data-settings-exclude
       data-toast-stack=""
-      className="fixed z-toast space-y-3 pointer-events-none"
+      className="fixed z-toast flex w-[min(26rem,calc(100vw-3rem))] flex-col items-end gap-3 pointer-events-none"
       style={{
         top: 'calc(1.5rem + env(safe-area-inset-top, 0px))',
         right: 'calc(1.5rem + env(safe-area-inset-right, 0px))',
@@ -79,7 +79,7 @@ export const ToastContainer: React.FC = () => {
                 : 'pointer-events-auto opacity-100 translate-x-0'
             } ${getStyles()}`}
           >
-            {getIcon()}
+            <span className="shrink-0">{getIcon()}</span>
             <div className="flex flex-col gap-1">
               <span className="font-semibold text-sm">{toast.message}</span>
               {toast.action && (
@@ -122,7 +122,7 @@ export const ToastContainer: React.FC = () => {
                 removeToast(toast.id);
               }}
               aria-label="Dismiss"
-              className="ml-1 p-1 rounded-full hover:bg-black/10 transition-colors"
+              className="ml-1 shrink-0 p-1 rounded-full hover:bg-black/10 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>

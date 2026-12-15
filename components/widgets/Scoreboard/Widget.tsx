@@ -24,7 +24,6 @@ import { followLeaderId } from '@/utils/connectionEngine';
 import { hasConnectionTab } from '@/components/connections/connectionSummary';
 import { randomizerGroups, sameTeams, teamsFromGroups } from './groupTeams';
 import { defaultGroupLook } from '@/components/widgets/random/groupNames';
-import { useAuth } from '@/context/useAuth';
 import { History, Trophy, Undo2 } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -61,8 +60,6 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   const globalStyle = useGlobalStyle();
   const config = widget.config as ScoreboardConfig;
   const { t } = useTranslation();
-  const { canAccessFeature } = useAuth();
-  const customPointsOn = canAccessFeature('scoreboard-custom-points');
   const isLive = !!config.liveQuizWidgetId;
   const [showHistory, setShowHistory] = useState(false);
   const [keypad, setKeypad] = useState<{
@@ -277,11 +274,10 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     return () => window.removeEventListener('keydown', listener, true);
   }, []);
 
-  const openKeypad = useCallback(
+  const onOpenKeypad = useCallback(
     (teamId: string, sign: 1 | -1) => setKeypad({ teamId, sign }),
     []
   );
-  const onOpenKeypad = customPointsOn ? openKeypad : undefined;
   const keypadTeam = keypad
     ? teams.find((team) => team.id === keypad.teamId)
     : undefined;

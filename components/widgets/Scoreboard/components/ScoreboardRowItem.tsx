@@ -43,12 +43,11 @@ export const ScoreboardRowItem = React.memo(
     /** Amounts in the tap-the-score menu. */
     quickAmounts?: readonly number[];
     leader?: LeaderMark;
-    /** Set when holding + or - opens the custom amount keypad. */
-    onOpenKeypad?: (teamId: string, sign: 1 | -1) => void;
+    /** Holding + or - opens the custom amount keypad. */
+    onOpenKeypad: (teamId: string, sign: 1 | -1) => void;
   }) => {
     const { t } = useTranslation();
-    const holdFor = (sign: 1 | -1) =>
-      onOpenKeypad ? () => onOpenKeypad(team.id, sign) : undefined;
+    const holdFor = (sign: 1 | -1) => () => onOpenKeypad(team.id, sign);
     const shownScore = useCountUp(team.score);
     const fieldKey = `team-${position ?? rank}`;
     const multi = pointValues.length > 1;
@@ -125,21 +124,17 @@ export const ScoreboardRowItem = React.memo(
             textAlign: 'right',
           }}
         >
-          {onOpenKeypad ? (
-            <ScoreTapTarget
-              amounts={quickAmounts}
-              score={shownScore}
-              teamId={team.id}
-              onUpdateScore={onUpdateScore}
-              onOpenKeypad={onOpenKeypad}
-              fieldKey={fieldKey}
-              widgetId={widgetId}
-              bgClass={colorClass}
-              textClass={buttonIconColor}
-            />
-          ) : (
-            shownScore
-          )}
+          <ScoreTapTarget
+            amounts={quickAmounts}
+            score={shownScore}
+            teamId={team.id}
+            onUpdateScore={onUpdateScore}
+            onOpenKeypad={onOpenKeypad}
+            fieldKey={fieldKey}
+            widgetId={widgetId}
+            bgClass={colorClass}
+            textClass={buttonIconColor}
+          />
         </span>
 
         {/* Buttons */}

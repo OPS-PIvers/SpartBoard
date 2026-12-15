@@ -77,11 +77,8 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
   newFolderId,
   asPage,
 }) => {
-  const { user, featurePermissions, selectedBuildings, canAccessFeature } =
-    useAuth();
-  // Assign owns a teacher's own wall's classes once it is on.
-  const assignOwnsClasses = canAccessFeature('activity-wall-assign');
-  const { saveActivity } = useActivityWallLibrary(user?.uid, assignOwnsClasses);
+  const { user, featurePermissions, selectedBuildings } = useAuth();
+  const { saveActivity } = useActivityWallLibrary(user?.uid);
   const titleId = useId();
   const promptId = useId();
 
@@ -486,7 +483,7 @@ export const WallEditorModal: React.FC<WallEditorModalProps> = ({
               studentsCanSeePosts={draft.studentsCanSeePosts ?? true}
               classIds={draft.classIds ?? []}
               classLock={classLock}
-              classes={assignOwnsClasses && !classLock ? [] : classes}
+              classes={classLock ? classes : []}
               widgetId={widgetId}
               widgetType={widgetType}
               onChange={(next) => patch(next)}

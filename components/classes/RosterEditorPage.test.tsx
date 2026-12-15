@@ -72,7 +72,6 @@ describe('Edit Class page', () => {
         roster={P1}
         onClose={onClose}
         onSave={vi.fn()}
-        variant="page"
         classNav={{ rosters: [P1, P2], onSwitch: vi.fn(), style: 'rail' }}
       />
     );
@@ -94,7 +93,6 @@ describe('Edit Class page', () => {
         roster={P1}
         onClose={vi.fn()}
         onSave={onSave}
-        variant="page"
         classNav={{ rosters: [P1, P2], onSwitch, style: 'rail' }}
       />
     );
@@ -118,7 +116,6 @@ describe('Edit Class page', () => {
         roster={P1}
         onClose={vi.fn()}
         onSave={vi.fn()}
-        variant="page"
         supportStaffEnabled
         supportStaffFixture={fixture}
       />
@@ -136,24 +133,5 @@ describe('Edit Class page', () => {
     expect(
       screen.getByRole('button', { name: /copy email/i })
     ).toBeInTheDocument();
-  });
-
-  it('keeps the dialog and shows no support staff when the flag is off', () => {
-    render(
-      <RosterEditorModal
-        isOpen
-        roster={P1}
-        onClose={vi.fn()}
-        onSave={vi.fn()}
-        supportStaffEnabled
-        supportStaffFixture={fixture}
-      />
-    );
-    expect(
-      screen.getByRole('button', { name: /^close$/i })
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: /support staff for/i })
-    ).toBeNull();
   });
 });

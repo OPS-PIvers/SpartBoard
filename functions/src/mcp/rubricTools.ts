@@ -195,7 +195,6 @@ export async function restoreRubricRevision(
 }
 
 const TOTAL_POINTS_FEATURE = 'rubric-score-scaling';
-const LEVELS_SCALE_FEATURE = 'levels-rubric-scale';
 
 const totalPointsSchema = z
   .number()
@@ -255,29 +254,6 @@ async function assertTotalPointsAllowed(ctx: ToolContext): Promise<void> {
   )
     throw new ToolError(
       'Total points and scales are not turned on for this account yet. Leave out total_points and scale.'
-    );
-}
-
-const isGuide = (criteria: RubricCriterion[]): boolean =>
-  criteria.every((c) => c.guide);
-
-/** A Scale on a Levels rubric is its own preview feature. */
-async function levelsScaleAllowed(ctx: ToolContext): Promise<boolean> {
-  return isGlobalFeatureGranted(
-    ctx.db,
-    LEVELS_SCALE_FEATURE,
-    ctx.email,
-    ctx.uid
-  );
-}
-
-async function assertScaleAllowed(
-  ctx: ToolContext,
-  criteria: RubricCriterion[]
-): Promise<void> {
-  if (!isGuide(criteria) && !(await levelsScaleAllowed(ctx)))
-    throw new ToolError(
-      'A scale needs a scoring guide on this account: give every criterion examples.'
     );
 }
 
@@ -384,7 +360,6 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         if (input.scale) checkScale(input.scale, criteria);
         if (input.total_points !== undefined || input.scale)
           await assertTotalPointsAllowed(ctx);
-        if (input.scale) await assertScaleAllowed(ctx, criteria);
         await reserveWrite(ctx);
         const now = Date.now();
         const doc = rubricDoc({
@@ -452,22 +427,13 @@ export function registerRubricTools(server: McpServer, ctx: ToolContext): void {
         const criteria = input.criteria
           ? buildCriteria(input.criteria, existing.criteria, randomUUID)
           : existing.criteria;
-        let scale =
+        const scale =
           input.scale === undefined
             ? existing.scale
             : (input.scale ?? undefined);
         if (input.scale) checkScale(input.scale, criteria);
         if (input.total_points != null || input.scale)
           await assertTotalPointsAllowed(ctx);
-        if (input.scale) await assertScaleAllowed(ctx, criteria);
-        // A guide turned into Levels keeps its Scale only where Levels may have one, as in the editor.
-        else if (
-          scale &&
-          isGuide(existing.criteria) &&
-          !isGuide(criteria) &&
-          !(await levelsScaleAllowed(ctx))
-        )
-          scale = undefined;
         await reserveWrite(ctx);
         const next: Rubric = {
           ...existing,

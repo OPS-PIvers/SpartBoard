@@ -44,6 +44,8 @@ import { assignedMenu } from './assignedMenu';
 import { useAssignedBulkOps } from './assignedBulkContext';
 import { RunAssignedResponsesFixture } from './runAssignedFixture';
 import { AssignedCountsRequest, useAskedCounts } from './assignedCounts';
+import type { SettingItem } from './AssignmentSettingsCard';
+import { commonSettings } from './assignmentSettings';
 import {
   classBellText,
   closeText,
@@ -99,6 +101,8 @@ export interface RunAssignedTabProps<A extends RunAssignment> {
   submits?: (a: A) => boolean;
   /** A first footer line naming the row's kind, e.g. "Check · Test". */
   footerLead?: (a: A) => string | null;
+  /** The settings card rows; the assigned date and due date when absent. */
+  settingsOf?: (a: A) => SettingItem[];
   /** Deletes without asking; resolves to how many failed. Turns on bulk select. */
   onBulkDelete?: (assignments: A[]) => Promise<number>;
   /** Opens the publish dialog once for the picked closed rows. */
@@ -461,6 +465,7 @@ function RunAssignedRowHost<A extends RunAssignment>({
   replacedMenuIds,
   submits,
   footerLead,
+  settingsOf,
   split,
   makeUp: makeUpKind,
   classKey: splitKey,
@@ -708,6 +713,11 @@ function RunAssignedRowHost<A extends RunAssignment>({
           onClassAction={onClassAction}
           classCounts={counts}
           summary={detail}
+          settings={
+            splitKey == null
+              ? (settingsOf?.(a) ?? commonSettings(a))
+              : undefined
+          }
           menuActions={menuActions}
           held={
             status.line.kind === 'students-scheduled'

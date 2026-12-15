@@ -1,10 +1,9 @@
-import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pause } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { StepToggleRow } from './QuizStepRows';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { AuthContext } from '@/context/AuthContextValue';
 import {
   closesBeforeOpens,
   closesInPast,
@@ -140,10 +139,7 @@ export const AssignWhenStep: React.FC<{
   students,
 }) => {
   const { t } = useTranslation();
-  const auth = useContext(AuthContext);
   const [openedAt] = useState(() => Date.now());
-  const manualCloseOn =
-    auth?.canAccessFeature?.('assign-manual-close') === true;
   // A default end of class that already rang today for every picked class moves to 11:59 PM.
   const rosterKey = rosters.map((r) => r.id).join(',');
   const moveRungBell = useEffectEvent(() => {
@@ -207,9 +203,6 @@ export const AssignWhenStep: React.FC<{
     !eachStudent &&
     (available ? !!availability.opensNow : !!availability.opensOnAssign);
   const noEnd = available && !!availability.noEnd;
-  // Scheduled work can stay open until the teacher ends it.
-  const closesEndedOffered =
-    !available && (manualCloseOn || !!availability.closesManually);
   const closesEnded =
     !available &&
     !eachClass &&
@@ -430,20 +423,15 @@ export const AssignWhenStep: React.FC<{
               onOpenEnded={
                 available
                   ? (next) => setAvailability({ ...availability, ...next })
-                  : opensOnAssignOffered || closesEndedOffered
-                    ? (next) =>
-                        setAvailability({
-                          ...availability,
-                          ...(opensOnAssignOffered
-                            ? { opensOnAssign: next.opensNow }
-                            : {}),
-                          ...(closesEndedOffered
-                            ? { closesManually: next.noEnd }
-                            : {}),
-                        })
-                    : undefined
+                  : (next) =>
+                      setAvailability({
+                        ...availability,
+                        ...(opensOnAssignOffered
+                          ? { opensOnAssign: next.opensNow }
+                          : {}),
+                        closesManually: next.noEnd,
+                      })
               }
-              opensOnly={!available && !closesEndedOffered}
               closesOnly={!available && !opensOnAssignOffered}
               endedLabel={
                 available

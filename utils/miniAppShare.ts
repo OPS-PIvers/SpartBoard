@@ -9,7 +9,12 @@ import {
 import { db } from '@/config/firebase';
 import { librarySharePath } from '@/utils/shareRoutes';
 import { readAnswerKey, readManifest } from '@/utils/miniAppGrading';
-import type { MiniAppAnswerKey, MiniAppItem, MiniAppManifest } from '@/types';
+import type {
+  MiniAppAnswerKey,
+  MiniAppHtmlFile,
+  MiniAppItem,
+  MiniAppManifest,
+} from '@/types';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
 
 export const SHARED_MINI_APPS_COLLECTION = 'shared_mini_apps';
@@ -18,6 +23,9 @@ export const SHARED_MINI_APPS_COLLECTION = 'shared_mini_apps';
 export interface SharedMiniApp {
   title: string;
   html: string;
+  /** A big app shares its Drive file (link-shared) instead of inline HTML. */
+  htmlFile?: MiniAppHtmlFile;
+  submitCheck?: MiniAppItem['submitCheck'];
   collectsResults?: boolean;
   manifest?: MiniAppManifest;
   answerKey?: MiniAppAnswerKey;
@@ -40,6 +48,12 @@ export async function shareMiniApp(
   const shared: SharedMiniApp = {
     title: app.title,
     html: app.html,
+    ...(!app.html && app.htmlFile
+      ? {
+          htmlFile: app.htmlFile,
+          ...(app.submitCheck ? { submitCheck: app.submitCheck } : {}),
+        }
+      : {}),
     ...(app.collectsResults ? { collectsResults: true } : {}),
     ...(app.manifest ? { manifest: app.manifest } : {}),
     ...(answerKey ? { answerKey } : {}),
@@ -68,10 +82,19 @@ export async function importSharedMiniApp(
   const questions = readManifest(shared.manifest);
   const collectsResults = shared.collectsResults === true;
   const now = Date.now();
+  const htmlFile = readHtmlFile(shared.htmlFile);
   const app: MiniAppItem = stampSubmitCheck({
     id: crypto.randomUUID(),
     title: shared.title,
     html: shared.html,
+    ...(!shared.html && htmlFile
+      ? {
+          htmlFile,
+          ...(readSubmitCheck(shared.submitCheck)
+            ? { submitCheck: readSubmitCheck(shared.submitCheck) }
+            : {}),
+        }
+      : {}),
     createdAt: now,
     // Manual order sorts ascending, so a negative time lands it at the top.
     order: -now,
@@ -89,4 +112,22 @@ export async function importSharedMiniApp(
   batch.set(doc(db, 'users', uid, 'miniapps', app.id), app);
   await batch.commit();
   return app;
+}
+
+function readHtmlFile(value: unknown): MiniAppHtmlFile | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { driveFileId, bytes } = value as Record<string, unknown>;
+  return typeof driveFileId === 'string' &&
+    driveFileId.length > 0 &&
+    typeof bytes === 'number'
+    ? { driveFileId, bytes }
+    : null;
+}
+
+function readSubmitCheck(value: unknown): MiniAppItem['submitCheck'] {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { len, submits } = value as Record<string, unknown>;
+  return typeof len === 'number' && typeof submits === 'boolean'
+    ? { len, submits }
+    : undefined;
 }

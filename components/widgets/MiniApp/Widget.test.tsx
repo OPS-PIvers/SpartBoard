@@ -109,6 +109,7 @@ function mockHooks() {
   vi.mocked(useMiniAppSync).mockReturnValue({
     library: [],
     globalLibrary: [],
+    loaded: true,
   });
 }
 
@@ -320,7 +321,7 @@ describe('MiniAppWidget — QR Share with Connections', () => {
     vi.mocked(useAuth).mockReturnValue({
       user: { uid: 'teacher-1' },
       getAssignmentMode: () => 'submissions',
-      canAccessFeature: () => true,
+      canAccessFeature: (id: string) => id !== 'mini-app-paste-save',
     } as unknown as ReturnType<typeof useAuth>);
     vi.mocked(useMiniAppSessionTeacher).mockReturnValue({
       ...vi.mocked(useMiniAppSessionTeacher)(),

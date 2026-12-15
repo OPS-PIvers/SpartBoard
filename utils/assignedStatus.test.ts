@@ -708,3 +708,41 @@ describe('students scheduled for later', () => {
     expect(s.line.kind).toBe('open');
   });
 });
+
+describe('grading tally', () => {
+  type Scored = ReturnType<typeof resp> & { pct?: number; ng?: boolean };
+  const scored = (
+    status: QuizResponse['status'],
+    pct?: number,
+    ng?: boolean
+  ): Scored => ({ ...resp('c1', status), pct, ng });
+  const tallyOf = (rs: Scored[], graded: boolean) =>
+    quizAssignedInput(quiz(), {
+      responses: rs,
+      needsGrading: 0,
+      gradeOf: graded
+        ? (r) => ({ needsGrade: r.ng ?? false, scorePct: r.pct ?? null })
+        : undefined,
+    }).classes[0];
+
+  it('leaves toGrade and avgPct null when no response reports grading', () => {
+    const c = tallyOf([scored('completed', 80)], false);
+    expect(c.toGrade).toBeNull();
+    expect(c.avgPct).toBeNull();
+  });
+
+  it('counts submitted responses awaiting a grade and rounds the mean of submitted scores', () => {
+    const c = tallyOf(
+      [
+        scored('completed', 80),
+        scored('completed', 91, true),
+        scored('completed', 70),
+        scored('in-progress', 10, true),
+      ],
+      true
+    );
+    expect(c.toGrade).toBe(1);
+    expect(c.avgPct).toBe(80);
+    expect(c.started).toBe(4);
+  });
+});

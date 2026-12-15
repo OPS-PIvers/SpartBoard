@@ -112,6 +112,7 @@ function setup(mode: AssignmentMode, flags: string[]) {
   vi.mocked(useMiniAppSync).mockReturnValue({
     library: [activeApp],
     globalLibrary: [],
+    loaded: true,
   });
   const viewOnly = mode === 'view-only';
   // View-only hides the toolbar Assign, so the share starts from the library card.
