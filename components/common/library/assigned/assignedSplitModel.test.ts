@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { AssignedClass, AssignedStatus } from '@/utils/assignedStatus';
 import {
-  classMain,
-  classMenuKinds,
   classProgress,
+  classSlots,
   classTiming,
   defaultClass,
   matchesShow,
@@ -44,46 +43,38 @@ const status = (
     ...over,
   }) as unknown as AssignedStatus;
 
-describe('classMain', () => {
-  it('gives each class one main button by its status', () => {
-    expect(classMain(cls(), status([])).label).toBe('Monitor');
-    expect(classMain(cls({ status: 'paused' }), status([])).label).toBe(
-      'Resume'
-    );
-    expect(classMain(cls({ status: 'ready' }), status([])).label).toBe('Open');
-    expect(classMain(cls({ status: 'scheduled' }), status([])).label).toBe(
+describe('classSlots', () => {
+  const kinds = (c: AssignedClass, s = status([])) =>
+    classSlots(c, s).map((m) => m?.kind ?? null);
+
+  it('shows start or pause, monitor and close while a class is live', () => {
+    expect(kinds(cls())).toEqual(['pause', 'monitor', 'close']);
+    expect(kinds(cls({ status: 'paused' }))).toEqual([
+      'resume',
+      'monitor',
+      'close',
+    ]);
+    // Past its bell it keeps the same slots, so nothing moves.
+    expect(kinds(cls({ openPastBell: true }))).toEqual([
+      'pause',
+      'monitor',
+      'close',
+    ]);
+  });
+
+  it('keeps each action in its own slot before and after', () => {
+    expect(kinds(cls({ status: 'ready' }))).toEqual(['open', null, null]);
+    expect(classSlots(cls({ status: 'scheduled' }), status([]))[0]?.label).toBe(
       'Open now'
     );
-    expect(classMain(cls({ status: 'closed' }), status([])).label).toBe(
-      'Results'
-    );
+    expect(kinds(cls({ status: 'closed' }))).toEqual([
+      'reopen',
+      'results',
+      null,
+    ]);
     expect(
-      classMain(
-        cls({ status: 'closed' }),
-        status([], { grading: 'needs-grading' })
-      ).kind
-    ).toBe('grade');
-  });
-
-  it('fills only what needs the teacher now', () => {
-    expect(classMain(cls(), status([])).tone).toBe('outline');
-    expect(classMain(cls({ status: 'paused' }), status([])).tone).toBe('warn');
-    expect(
-      classMain(
-        cls({ status: 'closed' }),
-        status([], { grading: 'needs-grading' })
-      ).tone
-    ).toBe('primary');
-  });
-
-  it('makes Close the main button once the bell has rung', () => {
-    const late = cls({ openPastBell: true });
-    expect(classMain(late, status([]))).toMatchObject({
-      label: 'Close',
-      tone: 'warn',
-    });
-    expect(classMenuKinds(late)).toEqual(['monitor', 'pause']);
-    expect(classMenuKinds(cls())).toEqual(['close', 'pause']);
+      kinds(cls({ status: 'closed' }), status([], { grading: 'needs-grading' }))
+    ).toEqual(['reopen', 'grade', null]);
   });
 });
 

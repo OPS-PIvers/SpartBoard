@@ -110,9 +110,7 @@ export const GALLERY: GalleryCategory[] = [
                   ? 'Cancel'
                   : variant === 'danger-solid'
                     ? 'Delete'
-                    : variant === 'warning'
-                      ? 'Resume'
-                      : 'Save',
+                    : 'Save',
           },
         },
       })),

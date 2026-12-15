@@ -88,10 +88,6 @@ export function quizSettings(
     assigned,
     ...rest.filter((i) => i.label === 'Due'),
     {
-      label: 'Pace',
-      value: a.sessionMode === 'student' ? 'Self-paced' : 'Teacher-paced',
-    },
-    {
       label: title('attempts'),
       value: formatQuizAttemptsValue(behavior, gates),
     },

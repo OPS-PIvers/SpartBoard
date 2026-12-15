@@ -3,53 +3,56 @@ import type { EpochWindow } from '@/utils/periodPlan';
 import type { ClassActionKind } from './assignedWording';
 import { formatOpensAt } from './assignedWording';
 
-// The Assigned tab's Quiz | Class layout: one main button per class row, the rest in its menu.
+// The Assigned tab's Quiz | Class layout: every class row shows the same three action slots.
 
 export type SplitView = 'quiz' | 'class';
 
-export type ClassMainKind = ClassActionKind | 'results' | 'grade';
+export type ClassSlotKind = ClassActionKind | 'results' | 'grade';
 
-/** Filled amber or blue means "needs you now"; outline is always there. */
-export type ClassMainTone = 'warn' | 'primary' | 'outline';
-
-export interface ClassMain {
-  kind: ClassMainKind;
+export interface ClassSlot {
+  kind: ClassSlotKind;
   label: string;
-  tone: ClassMainTone;
 }
 
-/** One class row's main button. */
-export function classMain(c: AssignedClass, s: AssignedStatus): ClassMain {
+/** A class row's three fixed slots: start or pause, monitor or results, and close. */
+export type ClassSlots = readonly [
+  ClassSlot | null,
+  ClassSlot | null,
+  ClassSlot | null,
+];
+
+const slot = (kind: ClassSlotKind, label: string): ClassSlot => ({
+  kind,
+  label,
+});
+
+/** Every action a class can take now, in the same place on every row. */
+export function classSlots(c: AssignedClass, s: AssignedStatus): ClassSlots {
   switch (c.status) {
     case 'open':
-      // Still open after its bell: closing it is the next step.
-      return stillOpen(c)
-        ? { kind: 'close', label: 'Close', tone: 'warn' }
-        : { kind: 'monitor', label: 'Monitor', tone: 'outline' };
+      return [
+        slot('pause', 'Pause'),
+        slot('monitor', 'Monitor'),
+        slot('close', 'Close'),
+      ];
     case 'paused':
-      return { kind: 'resume', label: 'Resume', tone: 'warn' };
+      return [
+        slot('resume', 'Resume'),
+        slot('monitor', 'Monitor'),
+        slot('close', 'Close'),
+      ];
     case 'ready':
-      return { kind: 'open', label: 'Open', tone: 'primary' };
+      return [slot('open', 'Open'), null, null];
     case 'scheduled':
-      return { kind: 'open', label: 'Open now', tone: 'outline' };
+      return [slot('open', 'Open now'), null, null];
     case 'closed':
-      return s.grading === 'needs-grading'
-        ? { kind: 'grade', label: 'Grade', tone: 'primary' }
-        : { kind: 'results', label: 'Results', tone: 'outline' };
-  }
-}
-
-/** The class actions that go in a class row's menu. */
-export function classMenuKinds(c: AssignedClass): ClassActionKind[] {
-  switch (c.status) {
-    case 'open':
-      return stillOpen(c) ? ['monitor', 'pause'] : ['close', 'pause'];
-    case 'paused':
-      return ['close', 'monitor'];
-    case 'closed':
-      return ['reopen'];
-    default:
-      return [];
+      return [
+        slot('reopen', 'Reopen'),
+        s.grading === 'needs-grading'
+          ? slot('grade', 'Grade')
+          : slot('results', 'Results'),
+        null,
+      ];
   }
 }
 

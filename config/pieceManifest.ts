@@ -95,7 +95,6 @@ export const BUTTON_VARIANTS = [
   'outline',
   'quiet',
   'danger-solid',
-  'warning',
 ] as const;
 export const ICON_BUTTON_VARIANTS = [
   'primary',
