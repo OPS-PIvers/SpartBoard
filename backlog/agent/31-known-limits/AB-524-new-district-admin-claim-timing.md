@@ -1,0 +1,1 @@
+- **AB-524** `utils/sessionDistrict.ts` `sessionDistrictStamp` reads the cached ID token, so a brand-new district admin whose `orgId` claim isn't minted yet lists and writes building Guided Learning sets as Orono until the token refreshes, and the rules refuse those writes. A sign-out and sign-in fixes it. Second-district only, no Orono impact, no data reach (from AB-516).

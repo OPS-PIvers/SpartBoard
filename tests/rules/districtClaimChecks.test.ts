@@ -16,6 +16,7 @@ import {
   getDoc,
   getDocs,
   query,
+  runTransaction,
   setDoc,
   where,
 } from 'firebase/firestore';
@@ -456,6 +457,42 @@ describe('admins keep district-wide docs in their own district', () => {
       setDoc(doc(d2, 'building_guided_learning/d2-high'), {
         orgId: ORONO,
         sets: [],
+      })
+    );
+  });
+
+  it("a second district's admin reads a missing building guide in a save's transaction; its teacher can't", async () => {
+    const D2_SYNCED_ADMIN = 'da@district2.example.org';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${D2_SYNCED_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: D2,
+        roleId: 'domain_admin',
+      });
+      await setDoc(
+        doc(db, `organizations/${D2}/members/${D2_SYNCED_ADMIN}`),
+        member(D2, D2_SYNCED_ADMIN, 'domain_admin')
+      );
+    });
+    const d2 = as('d2-da', D2_SYNCED_ADMIN, claim(D2));
+    await assertSucceeds(
+      getDoc(doc(d2, 'building_guided_learning/d2-missing'))
+    );
+    await assertSucceeds(
+      runTransaction(d2, async (tx) => {
+        const ref = doc(d2, 'building_guided_learning/d2-missing');
+        await tx.get(ref);
+        tx.set(ref, { orgId: D2, sets: [] });
+      })
+    );
+    const teacher = as('d2-t', D2_TEACHER, claim(D2));
+    await assertFails(
+      getDoc(doc(teacher, 'building_guided_learning/d2-other-missing'))
+    );
+    await assertFails(
+      runTransaction(teacher, async (tx) => {
+        await tx.get(doc(teacher, 'building_guided_learning/d2-other-missing'));
       })
     );
   });
