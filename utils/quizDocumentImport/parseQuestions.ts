@@ -526,20 +526,33 @@ function normalizeLines(lines: readonly DocLine[]): DocLine[] {
 const joinSegmentText = (segments: readonly DocSegment[]): string =>
   segments.map((s) => s.text).join(' ');
 
-/** `…Buddhism in C)` + `Neither…`: a choice letter the PDF set at the end of the cell before it. */
+/** `A) …Buddhism in C)` + `Neither…`: a choice letter the PDF set at the end of the choice cell before it. */
 function markersToNextSegment(segments: DocSegment[]): DocSegment[] {
   return segments.map((segment, i) => {
-    const next = segments[i + 1];
-    const prev = segments[i - 1];
-    const trailing = next ? TRAILING_MARKER.exec(segment.text) : null;
-    let text = trailing ? segment.text.slice(0, trailing.index) : segment.text;
-    const carried = prev ? TRAILING_MARKER.exec(prev.text) : null;
-    if (carried) text = `${carried[1]} ${text.trimStart()}`;
+    const trailing = carriedMarker(segment, segments[i + 1]);
+    let text = trailing ? segment.text.slice(0, trailing.at) : segment.text;
+    const carried = carriedMarker(segments[i - 1], segment);
+    if (carried) text = `${carried.marker} ${text.trimStart()}`;
     return text === segment.text ? segment : { ...segment, text };
   });
 }
 
-const TRAILING_MARKER = /\s([A-F][).])$/;
+const TRAILING_MARKER = /\s([A-F])([).])$/;
+const LEADING_MARKER = /^\s*([A-F])[).]\s/;
+
+/** A later letter at the end of a choice cell, as in `A) … C)`; never `Vitamin A.` or `B) Type A.`. */
+function carriedMarker(
+  cell: DocSegment | undefined,
+  next: DocSegment | undefined
+): { at: number; marker: string } | null {
+  if (!cell || !next?.text.trim() || LEADING_MARKER.test(next.text)) {
+    return null;
+  }
+  const own = LEADING_MARKER.exec(cell.text)?.[1];
+  const trailing = TRAILING_MARKER.exec(cell.text);
+  if (!own || !trailing || trailing[1] <= own) return null;
+  return { at: trailing.index, marker: `${trailing[1]}${trailing[2]}` };
+}
 
 /**
  * A column gap that opens an option or a question starts a line of its own

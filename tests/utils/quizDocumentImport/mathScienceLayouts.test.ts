@@ -280,6 +280,29 @@ describe('choices in two columns', () => {
     ]);
   });
 
+  it('leaves a letter that ends a table cell where it is: "Vitamin A."', () => {
+    const { questions } = parseDocument([
+      pdf(1, 700, [['1. Use the table to answer the question.', 72]]),
+      pdf(1, 686, [
+        ['Vitamin A.', 90],
+        ['helps you see at night', 300],
+      ]),
+      pdf(1, 672, [
+        ['Vitamin C.', 90],
+        ['heals cuts', 300],
+      ]),
+      pdf(1, 658, [['Which vitamin helps you see at night?', 72]]),
+      pdf(1, 644, [['A) Vitamin A', 90]]),
+      pdf(1, 630, [['B) Vitamin C', 90]]),
+    ]);
+    expect(questions).toHaveLength(1);
+    expect(questions[0].options.map((o) => o.text)).toEqual([
+      'Vitamin A',
+      'Vitamin C',
+    ]);
+    expect(questions[0].text).toMatch(/Vitamin A\./);
+  });
+
   it('keeps a one-piece wrap with the choice in its own column', () => {
     const { questions } = parseDocument([
       pdf(1, 700, [['1. Which statement is true?', 72]]),
