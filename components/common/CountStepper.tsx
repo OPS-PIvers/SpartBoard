@@ -26,6 +26,8 @@ interface CountStepperProps {
   increaseProps?: AttrBag;
   labelButtonProps?: AttrBag;
   disabled?: boolean;
+  /** Shrinks further on small widget faces. */
+  compact?: boolean;
 }
 
 /** Scaled minus / value / plus pill for widget faces. */
@@ -45,7 +47,20 @@ export const CountStepper: React.FC<CountStepperProps> = ({
   increaseProps,
   labelButtonProps,
   disabled = false,
+  compact = false,
 }) => {
+  const height = compact
+    ? 'clamp(28px, 11cqmin, 64px)'
+    : 'clamp(40px, 10cqmin, 72px)';
+  const sideWidth = compact
+    ? 'clamp(20px, 6cqmin, 44px)'
+    : 'clamp(28px, 7cqmin, 48px)';
+  const iconSize = compact
+    ? 'clamp(10px, 3.5cqmin, 20px)'
+    : 'clamp(12px, 3.5cqmin, 22px)';
+  const valueSize = compact
+    ? 'clamp(12px, 4.5cqmin, 22px)'
+    : 'clamp(14px, 3.5cqmin, 22px)';
   const decrement = () => onChange(Math.max(min, value - 1));
   const increment = () => onChange(Math.min(max, value + 1));
   const atMin = disabled || value <= min;
@@ -58,7 +73,7 @@ export const CountStepper: React.FC<CountStepperProps> = ({
       title={title}
       {...tourProps}
       className="flex items-stretch bg-white/80 border border-slate-200 rounded-full overflow-hidden shadow-xs shrink-0"
-      style={{ height: 'clamp(40px, 10cqmin, 72px)' }}
+      style={{ height }}
     >
       <button
         type="button"
@@ -67,14 +82,14 @@ export const CountStepper: React.FC<CountStepperProps> = ({
         {...decreaseProps}
         className="flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         style={{
-          width: 'clamp(28px, 7cqmin, 48px)',
+          width: sideWidth,
         }}
         aria-label={decreaseLabel}
       >
         <Minus
           style={{
-            width: 'clamp(12px, 3.5cqmin, 22px)',
-            height: 'clamp(12px, 3.5cqmin, 22px)',
+            width: iconSize,
+            height: iconSize,
           }}
         />
       </button>
@@ -83,7 +98,9 @@ export const CountStepper: React.FC<CountStepperProps> = ({
         style={{
           paddingLeft: 'clamp(4px, 0.5cqmin, 8px)',
           paddingRight: 'clamp(4px, 0.5cqmin, 8px)',
-          minWidth: 'clamp(28px, 6cqmin, 44px)',
+          minWidth: compact
+            ? 'clamp(18px, 5cqmin, 40px)'
+            : 'clamp(28px, 6cqmin, 44px)',
         }}
       >
         {label &&
@@ -122,8 +139,7 @@ export const CountStepper: React.FC<CountStepperProps> = ({
         <span
           className="font-bold font-mono text-slate-700 tabular-nums leading-tight"
           style={{
-            fontSize:
-              'calc(clamp(14px, 3.5cqmin, 22px) * var(--widget-text-scale, 1))',
+            fontSize: `calc(${valueSize} * var(--widget-text-scale, 1))`,
           }}
         >
           {value}
@@ -136,14 +152,14 @@ export const CountStepper: React.FC<CountStepperProps> = ({
         {...increaseProps}
         className="flex items-center justify-center text-slate-600 hover:bg-slate-100 disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         style={{
-          width: 'clamp(28px, 7cqmin, 48px)',
+          width: sideWidth,
         }}
         aria-label={increaseLabel}
       >
         <Plus
           style={{
-            width: 'clamp(12px, 3.5cqmin, 22px)',
-            height: 'clamp(12px, 3.5cqmin, 22px)',
+            width: iconSize,
+            height: iconSize,
           }}
         />
       </button>

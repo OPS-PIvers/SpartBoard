@@ -513,8 +513,8 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           className="flex items-center justify-center"
           style={{
             gap: 'clamp(6px, 2cqmin, 12px)',
-            paddingTop: 'clamp(6px, 2.5cqmin, 14px)',
-            paddingBottom: 'clamp(6px, 2.5cqmin, 14px)',
+            paddingTop: 'clamp(4px, 2.5cqmin, 14px)',
+            paddingBottom: 'clamp(4px, 2.5cqmin, 14px)',
             paddingLeft: 'clamp(6px, 3cqmin, 16px)',
             // Keeps the Roll button clear of the resize grip in the corner.
             paddingRight: 26,
@@ -526,7 +526,8 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             min={field.min}
             max={field.max}
             disabled={busy}
-            label={area.w >= 200 ? stepperLabel : undefined}
+            label={area.w >= 260 ? stepperLabel : undefined}
+            compact
             title={stepperLabel}
             decreaseLabel={t(`widgets.dice.${STEPPER[2]}`, {
               defaultValue: STEPPER[3],
@@ -547,13 +548,13 @@ export const ChanceWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             aria-label={ACTION.label}
             className="flex-1"
             style={{
-              minWidth: 44,
-              height: 'clamp(40px, 10cqmin, 72px)',
+              minWidth: 32,
+              height: 'clamp(28px, 11cqmin, 64px)',
               maxWidth: 'clamp(160px, 60cqw, 420px)',
               paddingLeft: 'clamp(8px, 3cqmin, 24px)',
               paddingRight: 'clamp(8px, 3cqmin, 24px)',
               fontSize:
-                'calc(clamp(13px, 4.5cqmin, 24px) * var(--widget-text-scale, 1))',
+                'calc(clamp(12px, 4.5cqmin, 24px) * var(--widget-text-scale, 1))',
               gap: 'clamp(4px, 1.5cqmin, 10px)',
             }}
             icon={
