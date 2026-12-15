@@ -98,13 +98,13 @@ const GRID =
   "grid items-center [grid-template-areas:'name_bar_btn'] [grid-template-columns:minmax(0,1fr)_min(220px,30%)_auto] [@container_arow_(max-width:460px)]:[grid-template-areas:'name_btn'_'bar_bar'] [@container_arow_(max-width:460px)]:[grid-template-columns:minmax(0,1fr)_auto]";
 // Each slot keeps its width when empty, so the same action sits in the same column on every row.
 const SLOT =
-  'flex w-[104px] [@container_arow_(max-width:760px)]:w-[min(36px,9cqmin)]';
+  'flex w-[90px] [@container_arow_(max-width:760px)]:w-[min(28px,7.5cqmin)]';
 // Narrow rows show the icon alone; the words stay for screen readers and the tooltip.
 const WORDS =
   '[text-box:trim-both_cap_alphabetic] [@container_arow_(max-width:760px)]:sr-only';
 const ICON: React.CSSProperties = {
-  width: 'min(15px, 4cqmin)',
-  height: 'min(15px, 4cqmin)',
+  width: 'min(13px, 3.5cqmin)',
+  height: 'min(13px, 3.5cqmin)',
   flexShrink: 0,
 };
 
@@ -347,11 +347,11 @@ const SlotButton: React.FC<{
         size="sm"
         fullWidth
         icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
-        className="whitespace-nowrap [@container_arow_(max-width:760px)]:!px-0"
+        className="whitespace-nowrap [@container_arow_(max-width:760px)]:aspect-square [@container_arow_(max-width:760px)]:!px-0"
         style={{
-          ...TEXT,
-          gap: 'min(6px, 1.4cqmin)',
-          padding: 'min(8px, 1.8cqmin) min(10px, 2.2cqmin)',
+          ...SMALL,
+          gap: 'min(5px, 1.2cqmin)',
+          padding: 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
         }}
       >
         <span className={WORDS}>{action.label}</span>
