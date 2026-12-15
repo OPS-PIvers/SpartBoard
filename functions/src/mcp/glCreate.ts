@@ -25,6 +25,7 @@ import {
   PERSONAL,
   assertAccess,
   applyStepTargets,
+  buildingDistrict,
   mergeSteps,
   requiredSchemaVersion,
   stepInput,
@@ -316,6 +317,8 @@ export async function saveNewSet(
     await assertFolder(ctx, 'guided_learning', input.folder_id);
   }
   const token = source === 'mine' ? await driveTokenFor(ctx.uid) : null;
+  const district =
+    source === 'building' ? await buildingDistrict(ctx) : undefined;
   await reserveWrite(ctx);
   const slides = await uploadSlides(ctx, input.slide_urls ?? [], token);
   const setId = randomUUID();
@@ -328,6 +331,7 @@ export async function saveNewSet(
       planned,
       slides
     );
+    if (district) set.orgId = district;
     if (Buffer.byteLength(JSON.stringify(set)) > MAX_DOC_BYTES)
       throw new ToolError('The set is too large to save.');
     const batch = ctx.db.batch();
