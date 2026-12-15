@@ -114,8 +114,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'document-camera-pro': 'basic',
   'noise-meter-pro': 'basic',
   'whiteboard-pro': 'basic',
-  'checklist-face-edit': 'basic',
-  'scoreboard-custom-points': 'basic',
   'routine-guide': 'basic',
   'roster-groups': 'basic',
   'group-reminders': 'basic',

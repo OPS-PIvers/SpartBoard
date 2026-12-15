@@ -141,15 +141,6 @@ describe('ScoreboardItem hold to open the keypad', () => {
       vi.useRealTimers();
     }
   });
-
-  it('without the keypad, holding does nothing extra', () => {
-    const onUpdateScore = vi.fn();
-    render(<ScoreboardItem team={team} onUpdateScore={onUpdateScore} />);
-    const plus = screen.getByRole('button', { name: 'Increase score' });
-    expect(plus).not.toHaveAttribute('title');
-    fireEvent.click(plus);
-    expect(onUpdateScore).toHaveBeenCalledWith('t1', 1);
-  });
 });
 
 describe('Scoreboard tap-the-score amounts', () => {
@@ -208,10 +199,5 @@ describe('Scoreboard tap-the-score amounts', () => {
     expect(onUpdateScore).toHaveBeenLastCalledWith('t1', -3);
     fireEvent.click(screen.getByRole('button', { name: /More amounts/ }));
     expect(screen.queryByRole('button', { name: '+5' })).toBeNull();
-  });
-
-  it('keeps the score plain without the flag', () => {
-    render(<ScoreboardItem team={team} onUpdateScore={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: /More amounts/ })).toBeNull();
   });
 });

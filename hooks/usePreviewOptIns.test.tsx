@@ -24,7 +24,7 @@ const ME = 'me@x.org';
 const perm = (
   extra: Partial<GlobalFeaturePermission> = {}
 ): GlobalFeaturePermission => ({
-  featureId: 'scoreboard-custom-points',
+  featureId: 'support-staff',
   accessLevel: 'beta',
   enabled: true,
   betaUsers: [],
@@ -64,7 +64,7 @@ describe('usePreviewOptIns', () => {
   });
 
   it('lists only previews an admin opened to opt in at the Beta level', () => {
-    expect(ids([perm()])).toEqual(['scoreboard-custom-points']);
+    expect(ids([perm()])).toEqual(['support-staff']);
     expect(ids([perm({ userOptIn: false })])).toEqual([]);
     expect(ids([perm({ accessLevel: 'admin' })])).toEqual([]);
     expect(ids([perm({ accessLevel: 'public' })])).toEqual([]);
@@ -80,9 +80,7 @@ describe('usePreviewOptIns', () => {
     const p = perm({ buildings: ['orono-high-school'] });
     expect(ids([p])).toEqual([]);
     expect(ids([p], undefined, { isAdmin: true })).toEqual([]);
-    expect(ids([perm({ buildings: ['schumann'] })])).toEqual([
-      'scoreboard-custom-points',
-    ]);
+    expect(ids([perm({ buildings: ['schumann'] })])).toEqual(['support-staff']);
   });
 
   it('narrows to one widget', () => {
@@ -110,11 +108,9 @@ describe('usePreviewOptIns', () => {
       wrapper: wrap([perm()]),
     });
     expect(result.current.items[0].joined).toBe(false);
-    await act(() =>
-      result.current.setOptIn('scoreboard-custom-points', true, false)
-    );
+    await act(() => result.current.setOptIn('support-staff', true, false));
     expect(callMock).toHaveBeenCalledWith('setPreviewOptInV1', {
-      featureId: 'scoreboard-custom-points',
+      featureId: 'support-staff',
       optIn: true,
     });
     expect(result.current.items[0].joined).toBe(true);
@@ -125,9 +121,7 @@ describe('usePreviewOptIns', () => {
     const { result } = renderHook(() => usePreviewOptIns(), {
       wrapper: wrap([perm()]),
     });
-    await act(() =>
-      result.current.setOptIn('scoreboard-custom-points', true, false)
-    );
+    await act(() => result.current.setOptIn('support-staff', true, false));
     await waitFor(() => expect(result.current.items[0].failed).toBe(true));
     expect(result.current.items[0].joined).toBe(false);
   });

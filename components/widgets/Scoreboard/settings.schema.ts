@@ -83,8 +83,6 @@ export default defineSettings<ScoreboardConfig>({
           addLabel: 'addQuickAmount',
           maxRows: MAX_QUICK_AMOUNTS,
           sortable: true,
-          visibleWhen: (ctx) =>
-            ctx.canAccessFeature('scoreboard-custom-points'),
           readValue: (ctx) => ctx.config.quickAmounts ?? DEFAULT_QUICK_AMOUNTS,
           row: {
             createRow: () => ({ id: crypto.randomUUID(), amount: 1 }),

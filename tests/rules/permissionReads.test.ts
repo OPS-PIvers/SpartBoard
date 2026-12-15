@@ -171,33 +171,27 @@ describe('preview opt-in', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
-      await setDoc(doc(db, 'global_permissions/scoreboard-custom-points'), {
-        featureId: 'scoreboard-custom-points',
+      await setDoc(doc(db, 'global_permissions/support-staff'), {
+        featureId: 'support-staff',
         enabled: true,
         accessLevel: 'beta',
         userOptIn: true,
         betaUsers: [],
       });
-      await setDoc(
-        doc(db, 'global_permissions_public/scoreboard-custom-points'),
-        {
-          featureId: 'scoreboard-custom-points',
-          enabled: true,
-          accessLevel: 'beta',
-          userOptIn: true,
-          betaUsers: [],
-        }
-      );
+      await setDoc(doc(db, 'global_permissions_public/support-staff'), {
+        featureId: 'support-staff',
+        enabled: true,
+        accessLevel: 'beta',
+        userOptIn: true,
+        betaUsers: [],
+      });
     });
   });
 
   it('a teacher reads the opt-in switch on the mirror', async () => {
     const snap = await assertSucceeds(
       getDoc(
-        doc(
-          asTeacher().firestore(),
-          'global_permissions_public/scoreboard-custom-points'
-        )
+        doc(asTeacher().firestore(), 'global_permissions_public/support-staff')
       )
     );
     if (snap.get('userOptIn') !== true) throw new Error('userOptIn missing');
@@ -205,19 +199,17 @@ describe('preview opt-in', () => {
 
   it('a teacher cannot read the Beta list or add themselves to it directly', async () => {
     const db = asTeacher().firestore();
-    await assertFails(
-      getDoc(doc(db, 'global_permissions/scoreboard-custom-points'))
-    );
+    await assertFails(getDoc(doc(db, 'global_permissions/support-staff')));
     await assertFails(
       setDoc(
-        doc(db, 'global_permissions/scoreboard-custom-points'),
+        doc(db, 'global_permissions/support-staff'),
         { betaUsers: [TEACHER] },
         { merge: true }
       )
     );
     await assertFails(
       setDoc(
-        doc(db, 'global_permissions_public/scoreboard-custom-points'),
+        doc(db, 'global_permissions_public/support-staff'),
         { betaUsers: [TEACHER] },
         { merge: true }
       )
@@ -225,7 +217,7 @@ describe('preview opt-in', () => {
     await assertFails(
       setDoc(
         doc(db, `beta_grants/${TEACHER}`),
-        { global: ['scoreboard-custom-points'] },
+        { global: ['support-staff'] },
         { merge: true }
       )
     );
@@ -235,7 +227,7 @@ describe('preview opt-in', () => {
     const db = asAdmin().firestore();
     await assertSucceeds(
       setDoc(
-        doc(db, 'global_permissions/scoreboard-custom-points'),
+        doc(db, 'global_permissions/support-staff'),
         { userOptIn: false },
         { merge: true }
       )
