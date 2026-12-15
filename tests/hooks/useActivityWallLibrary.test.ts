@@ -624,19 +624,8 @@ describe('useActivityWallLibrary — assignment reads', () => {
     mockGetDocs.mockResolvedValue({ docs: [] });
   });
 
-  it('skips the class-wall mirror on save when assignment is off', async () => {
-    const { result } = renderHook(() =>
-      useActivityWallLibrary(USER_UID, false)
-    );
-    await act(async () => {
-      await result.current.saveActivity(baseEntry());
-    });
-    expect(mockSetDoc).toHaveBeenCalled();
-    expect(mockGetDocs).not.toHaveBeenCalled();
-  });
-
-  it('runs the class-wall mirror on save when assignment is on', async () => {
-    const { result } = renderHook(() => useActivityWallLibrary(USER_UID, true));
+  it('runs the class-wall mirror on save', async () => {
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
     await act(async () => {
       await result.current.saveActivity(baseEntry());
     });
@@ -649,9 +638,7 @@ describe('useActivityWallLibrary — assignment reads', () => {
       .spyOn(console, 'error')
       .mockImplementation(() => undefined);
     try {
-      const { result } = renderHook(() =>
-        useActivityWallLibrary(USER_UID, false)
-      );
+      const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
       await act(async () => {
         await result.current.clearActivityPosts('act-1');
       });
@@ -663,9 +650,7 @@ describe('useActivityWallLibrary — assignment reads', () => {
 
   it('aborts delete when the assignment lookup fails', async () => {
     mockGetDocs.mockRejectedValue(new Error('permission-denied'));
-    const { result } = renderHook(() =>
-      useActivityWallLibrary(USER_UID, false)
-    );
+    const { result } = renderHook(() => useActivityWallLibrary(USER_UID));
     await act(async () => {
       await expect(result.current.deleteActivity('act-1')).rejects.toThrow(
         'permission-denied'

@@ -2026,18 +2026,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  'activity-wall-assign': {
-    label: 'Assign Activity Walls',
-    icon: LayoutGrid,
-    description:
-      'Teachers assign a wall to classes from the library. Each class can get its own wall.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-    previewWidgets: ['activity-wall'],
-  },
   'student-attempts-left': {
     label: 'Attempts left for students',
     icon: GraduationCap,
@@ -2193,17 +2181,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       "An Upload audio button on recording questions in quiz results. The file becomes the student's answer.",
     previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'library-folder-sharing': {
-    label: 'Share whole folders',
-    icon: Share2,
-    description:
-      'A Share with PLC item in each library folder menu. Teachers share a folder once or keep it in sync.',
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

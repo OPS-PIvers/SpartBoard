@@ -139,6 +139,8 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'youtube-paste-picker',
   'checklist-face-edit',
   'scoreboard-custom-points',
+  'library-folder-sharing',
+  'activity-wall-assign',
 ];
 
 /** A fact, or `feature:<id>` for a feature the teacher can use. */

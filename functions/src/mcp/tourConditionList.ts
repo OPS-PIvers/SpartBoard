@@ -37,7 +37,6 @@ export const TOUR_CONDITION_DONE_FACTS: readonly string[] = [
 
 export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'absent-blocks-assignment',
-  'activity-wall-assign',
   'ai-file-context',
   'analysis',
   'anonymous-join',
@@ -99,7 +98,6 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'input-signals',
   'instructional-routine',
   'levels-rubric-scale',
-  'library-folder-sharing',
   'library-page',
   'live-session',
   'live-tour-editing-v2',
@@ -201,6 +199,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
 ];
 
 export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
+  'activity-wall-assign',
   'activity-wall-library-face',
   'annotation-click-through',
   'app-pickers',
@@ -235,6 +234,7 @@ export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [
   'group-maker-looks',
   'import-rubric',
   'library-duplicate-more',
+  'library-folder-sharing',
   'lms-push-final-scores',
   'lunch-count-resend',
   'mini-app-share-link',

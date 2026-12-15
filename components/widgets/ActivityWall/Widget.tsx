@@ -185,10 +185,7 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
     deleteActivity,
     clearActivityPosts,
     reorderActivities,
-  } = useActivityWallLibrary(
-    inSubShare ? undefined : user?.uid,
-    canAccessFeature('activity-wall-assign')
-  );
+  } = useActivityWallLibrary(inSubShare ? undefined : user?.uid);
 
   const ownEntry = useMemo(
     () => entries.find((entry) => entry.id === config.activeActivityId) ?? null,
@@ -311,9 +308,8 @@ export const ActivityWallWidget: React.FC<{ widget: WidgetData }> = ({
   });
 
   // Assigned walls: each class's own wall shows here one at a time.
-  const assignOn = canAccessFeature('activity-wall-assign') && !inShare;
   const { assignments: wallAssignments, loading: wallAssignmentsLoading } =
-    useActivityWallAssignments(assignOn ? user?.uid : undefined);
+    useActivityWallAssignments(inShare ? undefined : user?.uid);
   const classWalls = useMemo(
     () => (activeEntry ? classWallsOf(wallAssignments, activeEntry.id) : []),
     [activeEntry, wallAssignments]

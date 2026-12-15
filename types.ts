@@ -12557,7 +12557,6 @@ export type GlobalFeature =
   | 'student-live-tours'
   /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
   | 'student-attempts-left'
-  | 'activity-wall-assign'
   /** Scheduled assigning can close when the teacher ends it instead of at a set time. */
   | 'assign-manual-close'
   /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
@@ -12586,8 +12585,6 @@ export type GlobalFeature =
   | 'support-staff-run'
   /** Quiz results and grader: the teacher uploads an audio file as a student's recording answer. */
   | 'quiz-teacher-audio-upload'
-  /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
-  | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
   /** Assigned tab search also matches student names. */
