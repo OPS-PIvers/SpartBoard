@@ -11,6 +11,7 @@
  */
 
 import { BubbleLetterButton } from '@/components/quiz/paper/BubbleLetterButton';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
 import React, {
   useEffect,
@@ -25,13 +26,11 @@ import {
   CloudDownload,
   FileUp,
   History,
-  Loader2,
   ScanLine,
   Tag,
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
-import { Toggle } from '@/components/common/Toggle';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { TargetChips } from '@/components/quiz/targets/TargetChips';
 import { TargetPicker } from '@/components/quiz/targets/TargetPicker';
@@ -129,6 +128,9 @@ import {
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const IMPORT_CHUNK = 200;
 /** Debounce for parking the review on the batch doc (plan Q26). */
@@ -1733,11 +1735,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     </div>
   );
 
-  const fieldClass =
-    'mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm';
-  const labelClass =
-    'text-xs font-bold uppercase tracking-wider text-slate-500';
-
   const renderSetup = () => (
     <div className="space-y-4 px-5 pb-5 pt-4">
       {batches.length === 0 ? (
@@ -1749,12 +1746,19 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           {(!lockedAssignmentId || batches.length > 1) && (
             <>
               <label className="block">
-                <span className={labelClass}>Printed batch</span>
-                <select
-                  {...tourTypeAttr('quiz-import.paper-batch', 'quiz')}
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  block={false}
+                >
+                  Printed batch
+                </SectionLabel>
+                <Select
+                  anchor={tourTypeAttr('quiz-import.paper-batch', 'quiz')}
                   value={batchId}
-                  onChange={(e) => setBatchId(e.target.value)}
-                  className={fieldClass}
+                  onChange={(value) => setBatchId(value)}
+                  className="mt-1"
                 >
                   {batches.map((b) => (
                     <option key={b.id} value={b.id}>
@@ -1769,7 +1773,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                         : ''}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {batch?.printedByName && (
                   <span className="mt-1 block text-xs text-slate-500">
                     {batch.printedByName} printed this stack for you from your
@@ -1779,12 +1783,22 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               </label>
               {!lockedAssignmentId && (
                 <label className="block">
-                  <span className={labelClass}>Administration</span>
-                  <select
-                    {...tourTypeAttr('quiz-import.paper-assignment', 'quiz')}
+                  <SectionLabel
+                    as="span"
+                    size="xs"
+                    tracking="wider"
+                    block={false}
+                  >
+                    Administration
+                  </SectionLabel>
+                  <Select
+                    anchor={tourTypeAttr(
+                      'quiz-import.paper-assignment',
+                      'quiz'
+                    )}
                     value={assignmentId}
-                    onChange={(e) => setAssignmentId(e.target.value)}
-                    className={fieldClass}
+                    onChange={(value) => setAssignmentId(value)}
+                    className="mt-1"
                   >
                     {!assignmentId && (
                       <option value="" disabled>
@@ -1800,7 +1814,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                         {a.className?.trim() ? a.className : a.code}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <span className="mt-1 block text-xs text-slate-500">
                     Select the original administration to add make-ups.
                   </span>
@@ -1841,25 +1855,20 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             </section>
           )}
           {canKeep && (
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <p className="text-sm text-slate-700">
-                  Keep a copy of each student&apos;s pages
-                </p>
-                <p className="text-xs text-slate-500">
-                  {driveConnected
-                    ? 'Saved to your Google Drive.'
-                    : 'Kept for 60 days. Connect Google Drive to keep them longer.'}
-                </p>
-              </div>
-              <Toggle
-                checked={keepPages}
-                onChange={setKeepPages}
-                label="Keep a copy of each student's pages"
-                anchor={tourTypeAttr('quiz-import.paper-keep-pages', 'quiz')}
-                size="sm"
-              />
-            </div>
+            <SettingsRow
+              labelClassName="text-sm text-slate-700"
+              label="Keep a copy of each student's pages"
+              hint={
+                driveConnected
+                  ? 'Saved to your Google Drive.'
+                  : 'Kept for 60 days. Connect Google Drive to keep them longer.'
+              }
+              toggle={{
+                checked: keepPages,
+                onChange: setKeepPages,
+                anchor: tourTypeAttr('quiz-import.paper-keep-pages', 'quiz'),
+              }}
+            />
           )}
           {/* no-tour-anchor: hidden file input opened by its visible upload button */}
           <input
@@ -1893,7 +1902,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 transition-colors hover:border-brand-blue-primary hover:text-brand-blue-primary disabled:opacity-50"
             >
               {picking ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
+                <Spinner size="sm" />
               ) : (
                 <CloudDownload className="h-4 w-4" />
               )}
@@ -1933,16 +1942,21 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               <span className="w-6 text-right text-slate-500">
                 {metaOf(row).label}.
               </span>
-              <select
-                {...tourFieldAttr('quiz-import.paper-key-select', 'quiz', id)}
+              <Select
+                anchor={tourFieldAttr(
+                  'quiz-import.paper-key-select',
+                  'quiz',
+                  id
+                )}
                 aria-label={`Key for question ${metaOf(row).label}`}
-                value={key[id] ?? ''}
-                onChange={(e) => {
-                  const v = e.target.value;
+                value={String(key[id] ?? '')}
+                onChange={(value) => {
+                  const v = value;
                   setKey((k) => ({ ...k, [id]: v === '' ? null : Number(v) }));
                   setKeyConfirmed(false);
                 }}
-                className="rounded-sm border border-slate-200 px-1 py-0.5 text-sm"
+                size="xs"
+                className="w-auto"
               >
                 <option value="">—</option>
                 {CHOICE_LETTERS.slice(0, batch.choiceCount).map((letter, c) => (
@@ -1950,7 +1964,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     {letter}
                   </option>
                 ))}
-              </select>
+              </Select>
             </li>
           ))}
         </ol>
@@ -2064,9 +2078,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         </p>
         {sheet.kind === 'spare' && !sheet.isBlank && (
           <label className="mt-2 block">
-            <span className={labelClass}>Whose sheet is this?</span>
-            <select
-              {...tourFieldAttr(
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
+              Whose sheet is this?
+            </SectionLabel>
+            <Select
+              anchor={tourFieldAttr(
                 'quiz-import.paper-seat-student',
                 'quiz',
                 String(sheet.seat)
@@ -2077,8 +2093,8 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   ? `${spareAssignments[sheet.seat].rosterId}/${spareAssignments[sheet.seat].studentId}`
                   : ''
               }
-              onChange={(e) => {
-                const [rosterId, studentId] = e.target.value.split('/');
+              onChange={(value) => {
+                const [rosterId, studentId] = value.split('/');
                 setSpareAssignments((prev) => {
                   const next = { ...prev };
                   if (rosterId && studentId)
@@ -2087,7 +2103,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   return next;
                 });
               }}
-              className={fieldClass}
+              className="mt-1"
             >
               <option value="">Not assigned (skip this sheet)</option>
               {rosters.map((r) =>
@@ -2097,7 +2113,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   </option>
                 ))
               )}
-            </select>
+            </Select>
           </label>
         )}
         {sheet.missingPages.length > 0 && (
@@ -2507,14 +2523,14 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         </p>
         {pageCount > 1 && (
           <label className="block">
-            <span className={labelClass}>Pages to import</span>
-            <select
-              {...tourTypeAttr('quiz-import.paper-skip-page', 'quiz')}
-              value={skipPage ?? ''}
-              onChange={(e) =>
-                setSkipPage(e.target.value ? Number(e.target.value) : null)
-              }
-              className={fieldClass}
+            <SectionLabel as="span" size="xs" tracking="wider" block={false}>
+              Pages to import
+            </SectionLabel>
+            <Select
+              anchor={tourTypeAttr('quiz-import.paper-skip-page', 'quiz')}
+              value={String(skipPage ?? '')}
+              onChange={(value) => setSkipPage(value ? Number(value) : null)}
+              className="mt-1"
             >
               <option value="">All pages</option>
               {Array.from({ length: pageCount }, (_, i) => (
@@ -2522,7 +2538,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                   Skip page {i + 1}
                 </option>
               ))}
-            </select>
+            </Select>
             {skipPage !== null && (
               <span className="mt-1 block text-xs text-slate-600">
                 Answers on page {skipPage} are not imported.
@@ -2734,7 +2750,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       {step === 'setup' && renderSetup()}
       {(step === 'reading' || step === 'importing') && (
         <div className="flex items-center gap-3 px-5 py-8 text-sm text-slate-600">
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Spinner size="md" />
           {progress || (step === 'reading' ? 'Reading…' : 'Importing…')}
         </div>
       )}

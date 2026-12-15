@@ -31,15 +31,8 @@ import {
   plcOverviewData,
   type PlcOverviewData,
 } from './fixtures';
-import {
-  Figure,
-  MenuSelect,
-  META,
-  PAGE,
-  Section,
-  SectionHead,
-  TextLink,
-} from './ui';
+import { Figure, META, PAGE, Section, SectionHead, TextLink } from './ui';
+import { Select } from '@/components/common/Select';
 
 const fmt = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -165,14 +158,16 @@ const Hero: React.FC<{
 
       <div className="mt-6">
         <SectionHead title="Item analysis">
-          <MenuSelect
-            label="Sort questions"
+          <Select
+            aria-label="Sort questions"
             value={sort}
-            onChange={(v) => setSort(v as 'low' | 'order')}
+            onChange={(v) => setSort(v)}
             options={[
               { value: 'low', label: 'Lowest first' },
               { value: 'order', label: 'Question order' },
             ]}
+            look="quiet"
+            size="sm"
           />
           <ItemAnalysisLegend />
           <TableToggle

@@ -406,7 +406,7 @@ export const useActivityWallSession = (
           submissions: snap.docs.map((docSnap) =>
             normalizeActivityWallSubmission(
               docSnap.id,
-              docSnap.data() as Partial<ActivityWallSubmission>,
+              docSnap.data(),
               isPhotoWall
             )
           ),

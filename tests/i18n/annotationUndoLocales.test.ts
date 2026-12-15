@@ -63,10 +63,7 @@ describe('non-EN annotation strings are actually translated', () => {
     { code: 'fr', locale: fr },
   ])('$code: does not copy the EN clear-all confirm', ({ locale }) => {
     expect(at(locale, 'annotation.clearConfirmBody')).not.toBe(
-      at(
-        en as unknown as Record<string, unknown>,
-        'annotation.clearConfirmBody'
-      )
+      at(en, 'annotation.clearConfirmBody')
     );
   });
 });

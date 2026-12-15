@@ -27,6 +27,8 @@ export interface ResultItem {
   label: string;
   text: string;
   answered: number;
+  /** Replaces "N answered", e.g. "80% · 4 of 5 correct". */
+  detail?: string;
 }
 
 /** Tappable per-item rows with an answered count (Quiz questions, Flashcards cards). */
@@ -34,9 +36,12 @@ export const ItemResultsList: React.FC<{
   items: ResultItem[];
   onOpen: (index: number) => void;
   anchor?: (id: string) => TourAnchorAttrs;
+  /** Wraps long item text instead of cutting it off. */
+  wrapText?: boolean;
 }> = ({
   items,
   onOpen,
+  wrapText = false,
   anchor = (id) => tourFieldAttr('quiz-monitor.question-result', 'quiz', id),
 }) => (
   <div className="flex flex-col" style={{ gap: 'min(6px, 1.5cqmin)' }}>
@@ -68,7 +73,7 @@ export const ItemResultsList: React.FC<{
             {item.label}
           </SectionLabel>
           <p
-            className="font-sans text-brand-gray-dark truncate"
+            className={`font-sans text-brand-gray-dark ${wrapText ? 'wrap-break-word' : 'truncate'}`}
             style={{
               fontSize:
                 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
@@ -88,7 +93,7 @@ export const ItemResultsList: React.FC<{
                 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
             }}
           >
-            {item.answered} answered
+            {item.detail ?? `${item.answered} answered`}
           </span>
           <ChevronRight
             className="text-brand-gray-light"
@@ -139,6 +144,8 @@ export const ItemDetailView: React.FC<{
   /** Replaces the bars, e.g. for written responses. */
   noDistribution?: React.ReactNode;
   renderLabel?: (label: string) => React.ReactNode;
+  /** Words beside each correct answer's bar, e.g. "Correct". */
+  correctLabel?: string;
 }> = ({
   heading,
   text,
@@ -147,6 +154,7 @@ export const ItemDetailView: React.FC<{
   live,
   noDistribution,
   renderLabel,
+  correctLabel,
 }) => (
   <div className="flex flex-col" style={{ gap: 'min(10px, 2.5cqmin)' }}>
     <div>
@@ -182,6 +190,7 @@ export const ItemDetailView: React.FC<{
           total={totalAnswered}
           showCorrect={!live}
           renderLabel={renderLabel}
+          correctLabel={correctLabel}
         />
       ) : (
         <p

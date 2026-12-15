@@ -56,7 +56,6 @@ import {
   Calendar,
   Radio,
   Inbox,
-  Loader2,
   AlertCircle,
   Cloud,
   CloudOff,
@@ -204,10 +203,12 @@ import { useQuizFolderShare, type QuizFolderShare } from './quizFolderShare';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { todaysBell } from '@/hooks/usePeriodAccess';
 import { libraryLinkText } from '@/components/common/library/assigned';
+import { quizExportAction } from '../useQuizExport';
 import {
   deriveAssignedStatus,
   quizAssignedInput,
 } from '@/utils/assignedStatus';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface PlcOptions {
   plcMode: boolean;
@@ -348,6 +349,9 @@ interface QuizManagerProps {
   onImport: () => void;
   /** OCR the printed test paper into question text; `undefined` hides the entry. */
   onReadPaperQuestions?: (quiz: QuizMetadata) => void;
+  /** Export quiz dialog; `undefined` hides the entry. */ onExport?: (
+    quiz: QuizMetadata
+  ) => void;
   /** Fill missing answers from a key file; shown only on quizzes that need one (R31). */
   onAddAnswerKey?: (quiz: QuizMetadata) => void;
   /** Open the paper assign flow for a library quiz. Absent when the feature is off. */
@@ -864,6 +868,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   onNew,
   onImport,
   onReadPaperQuestions,
+  onExport,
   onAddAnswerKey,
   onAssignOnPaper,
   onImportPaperResponses,
@@ -1567,6 +1572,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             },
           ]
         : []),
+      ...(onExport ? [quizExportAction(() => onExport(quiz))] : []),
       onShareWithPlc
         ? {
             id: 'share',
@@ -3177,8 +3183,8 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           className="flex flex-col items-center justify-center h-full text-brand-blue-primary"
           style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
           />
           <span
@@ -3804,8 +3810,8 @@ const AssignmentsList: React.FC<{
         className="flex flex-col items-center justify-center flex-1 text-brand-blue-primary/60"
         style={{ gap: 'min(12px, 3cqmin)', padding: 'min(40px, 10cqmin) 0' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(28px, 7cqmin)', height: 'min(28px, 7cqmin)' }}
         />
         <span

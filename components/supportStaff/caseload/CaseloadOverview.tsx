@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronDown, Loader2, Pause, Plus } from 'lucide-react';
+import { ChevronDown, Pause, Plus } from 'lucide-react';
 import {
   tourAttr,
   tourFieldAttr,
@@ -34,6 +34,7 @@ import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
+import { Spinner } from '@/components/common/Spinner';
 
 type Tone = 'alert' | 'success' | 'warn' | 'muted' | 'plain';
 
@@ -548,10 +549,7 @@ export const CaseloadOverview: React.FC<{
   if (state.status === 'loading')
     return (
       <div className="flex justify-center py-16">
-        <Loader2
-          className="h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="ml" tone="brand" label="Loading" />
       </div>
     );
   if (state.status === 'error')

@@ -9,7 +9,7 @@ import { Button } from '@/components/common/Button';
 import { tourTypeAttr } from '@/config/tourAnchors';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlertCircle, Languages, Loader2 } from 'lucide-react';
+import { AlertCircle, Languages } from 'lucide-react';
 import type { QuizResponseBackTranslation } from '@/types';
 import {
   backTranslationCacheKey,
@@ -18,6 +18,7 @@ import {
 import { requestBackTranslation } from '@/utils/backTranslationService';
 import { logError } from '@/utils/logError';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface BackTranslationPanelProps {
   /** The student's answer, exactly as written. */
@@ -117,7 +118,7 @@ export const BackTranslationPanel: React.FC<BackTranslationPanelProps> = ({
           size="xs"
         >
           {busy ? (
-            <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+            <Spinner size="xs" />
           ) : (
             <Languages aria-hidden className="h-3.5 w-3.5" />
           )}

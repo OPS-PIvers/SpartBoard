@@ -7,7 +7,7 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { Eye, Loader2, NotebookPen } from 'lucide-react';
+import { Eye, NotebookPen } from 'lucide-react';
 import type {
   WritingAssignmentRecord,
   WritingAssignmentSession,
@@ -33,6 +33,7 @@ import { updateWritingSession } from '@/hooks/useWritingAssignmentSessions';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import {
   StatusBuckets,
   type BucketKey,
@@ -65,6 +66,7 @@ import { logError } from '@/utils/logError';
 import { peerStudentList, type PeerGroup } from '@/utils/writingPeerReview';
 import { PeerPairingModal } from '../peerReview/PeerPairingModal';
 import { markPreviewUsed } from '@/utils/previewUsage';
+import { Spinner } from '@/components/common/Spinner';
 
 // Lazy, as in the Quiz monitor: Live view's module carries the Quiz player.
 const WatchPanel = lazy(() =>
@@ -424,10 +426,11 @@ export const WritingMonitorView: React.FC<{
     if (loading)
       return (
         <div className="flex flex-1 items-center justify-center">
-          <Loader2
-            className="animate-spin text-brand-gray-light"
+          <Spinner
+            size="ml"
+            label="Loading"
             style={{ width: 'min(28px, 8cqmin)', height: 'min(28px, 8cqmin)' }}
-            aria-label="Loading"
+            className="text-brand-gray-light"
           />
         </div>
       );
@@ -497,6 +500,9 @@ export const WritingMonitorView: React.FC<{
                   : undefined
               }
             />
+          )}
+          {!openBucket && (
+            <StudentNamesList rows={rows} labels={BUCKET_LABELS} />
           )}
         </div>
       </div>

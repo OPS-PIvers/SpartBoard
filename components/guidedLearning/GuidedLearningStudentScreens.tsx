@@ -6,7 +6,6 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
-  Loader2,
   RefreshCw,
   Trophy,
 } from 'lucide-react';
@@ -22,6 +21,7 @@ import {
 import { StudentPeriodPicker } from '@/components/student/StudentPeriodScreens';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 // The student app's light full-page screens: loading, error, start and end.
 
 export const FullPageLoader: React.FC<{ message?: string }> = ({ message }) => {
@@ -30,10 +30,7 @@ export const FullPageLoader: React.FC<{ message?: string }> = ({ message }) => {
     <div
       className={`flex h-screen h-dvh flex-col items-center justify-center gap-3 ${AUTH_PAGE_BG}`}
     >
-      <Loader2
-        className="h-10 w-10 animate-spin text-brand-blue-primary"
-        aria-hidden="true"
-      />
+      <Spinner size="xl" tone="brand" />
       <p className="text-sm text-slate-600">
         {message ?? t('glStudent.loading')}
       </p>

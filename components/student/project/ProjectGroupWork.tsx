@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import React, { useRef, useState } from 'react';
-import { FileUp, Link2, Loader2, Paperclip, Trash2 } from 'lucide-react';
+import { FileUp, Link2, Paperclip, Trash2 } from 'lucide-react';
 import type { ProjectStep, ProjectUpload, ProjectWorkLink } from '@/types';
 import {
   PROJECT_UPLOAD_ACCEPT,
@@ -9,6 +9,9 @@ import {
   uploadArchiveLabel,
 } from '@/components/widgets/Projects/projectUploads';
 import { makeWorkLink } from '@/components/widgets/Projects/projectSteps';
+import { Select } from '@/components/common/Select';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const formatSize = (bytes: number): string =>
   bytes >= 1024 * 1024
@@ -36,11 +39,11 @@ const StepPicker: React.FC<StepPickerProps> = ({
     <label className="sr-only" htmlFor={id}>
       Which step this is for
     </label>
-    <select
+    <Select
       id={id}
       value={value}
-      onChange={(event) => onChange(event.target.value)}
-      className="rounded-xl border border-slate-200 px-2 py-2 text-sm text-slate-700 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+      onChange={(value) => onChange(value)}
+      className="w-auto"
     >
       <option value="">No step</option>
       {steps.map((step) => (
@@ -48,7 +51,7 @@ const StepPicker: React.FC<StepPickerProps> = ({
           {step.title}
         </option>
       ))}
-    </select>
+    </Select>
   </>
 );
 
@@ -167,14 +170,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     )}
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${linkText}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveLink(link)}
-                      aria-label={`Remove ${linkText}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );
@@ -238,7 +242,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
 
         {uploadsLoading ? (
           <p className="mt-2 flex items-center gap-2 text-sm text-slate-500">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            <Spinner size="sm" />
             Loading files…
           </p>
         ) : uploads.length === 0 ? (
@@ -276,14 +280,15 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
                     </span>
                   </div>
                   {canEdit && (
-                    <button
-                      type="button"
+                    <IconButton
+                      icon={<Trash2 className="h-4 w-4" strokeWidth={2.25} />}
+                      label={`Remove ${upload.fileName}`}
+                      variant="danger-hover"
+                      size="sm"
+                      shape="square"
+                      className="shrink-0"
                       onClick={() => void onRemoveUpload(upload)}
-                      aria-label={`Remove ${upload.fileName}`}
-                      className="shrink-0 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-50 hover:text-brand-red-primary"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={2.25} />
-                    </button>
+                    />
                   )}
                 </li>
               );
@@ -315,7 +320,7 @@ export const ProjectGroupWork: React.FC<ProjectGroupWorkProps> = ({
             />
             {uploading && (
               <p className="flex items-center gap-2 text-xs text-slate-500">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+                <Spinner size="xs" />
                 Uploading…
               </p>
             )}

@@ -51,7 +51,11 @@ vi.mock('firebase/firestore', () => ({
 
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ googleAccessToken: null, isAdmin: false }),
+  useAuth: () => ({
+    googleAccessToken: null,
+    isAdmin: false,
+    user: { uid: 'u1' },
+  }),
 }));
 vi.mock('@/utils/sessionDistrict', () => ({
   sessionDistrictStamp: () => Promise.resolve({}),

@@ -1,13 +1,6 @@
 import React, { useState } from 'react';
 import type { TourAnchorAttrs, TourAnchorId } from '@/config/tourAnchors';
-import {
-  Eye,
-  EyeOff,
-  Loader2,
-  LockOpen,
-  MoreVertical,
-  Users,
-} from 'lucide-react';
+import { Eye, EyeOff, LockOpen, MoreVertical, Users } from 'lucide-react';
 import { SessionBadge } from '@/components/common/sessionViews';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import type { OverflowMenuItem } from '@/components/common/OverflowMenu';
@@ -24,8 +17,10 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import {
   ShowResultsDialog,
   type ShowResultsDialogAnchors,
+  type ShowResultsLevel,
 } from './ShowResultsDialog';
 import type { StudentResultsActions } from './studentResultsSelection';
+import { Spinner } from '@/components/common/Spinner';
 
 const FOLLOW_CLASS_TIP =
   "Remove this student's override so they see what the class sees.";
@@ -49,7 +44,9 @@ const formatExpiry = (ms: number): string =>
 /** Row badge for a student whose results differ from the class; null when they follow it. */
 export const ResultsOverrideBadge: React.FC<{
   override: QuizResultsOverride | undefined;
-}> = ({ override }) => {
+  /** Another widget's short level words, such as Writing's "feedback". */
+  shortLevels?: Partial<Record<QuizScoreVisibility, string>>;
+}> = ({ override, shortLevels }) => {
   const state = resultsOverrideState(override);
   if (!override || state === 'follows') return null;
   if (state === 'expired') {
@@ -62,7 +59,7 @@ export const ResultsOverrideBadge: React.FC<{
     <SessionBadge
       tone="info"
       icon={Eye}
-      label={`Shown · ${SHORT_LEVEL[override.visibility]}`}
+      label={`Shown · ${shortLevels?.[override.visibility] ?? SHORT_LEVEL[override.visibility]}`}
     />
   );
 };
@@ -97,6 +94,11 @@ export interface StudentResultsControlProps {
   dialogAnchors?: ShowResultsDialogAnchors;
   /** 1-based position in the student list, so tour anchors are keyed by row. */
   tourRow?: number;
+  /** Another widget's Show results levels, and whether it offers protection. */
+  levels?: ShowResultsLevel[];
+  allowProtection?: boolean;
+  /** The widget's own per-student actions, listed first in the menu (Writing's Return). */
+  extraItems?: OverflowMenuItem[];
 }
 
 /** Show, hide, or return one student's results to the class setting. */
@@ -117,6 +119,9 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
   panelAnchors,
   dialogAnchors,
   tourRow,
+  levels,
+  allowProtection,
+  extraItems,
 }) => {
   const tourKey = tourRow ? `row-${tourRow}` : key;
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -161,7 +166,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
   };
 
   const showLabel =
-    state === 'shown' ? 'Change results shown…' : 'Show results to student…';
+    state === 'shown' ? 'Change results shown' : 'Show results to student';
   const canHide = state !== 'hidden';
   const canClear = state !== 'follows';
 
@@ -177,11 +182,13 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
       onClose={() => setDialogOpen(false)}
       onConfirm={handleShow}
       anchors={dialogAnchors}
+      levels={levels}
+      allowProtection={allowProtection}
     />
   );
 
   if (layout === 'menu') {
-    const items: OverflowMenuItem[] = [];
+    const items: OverflowMenuItem[] = [...(extraItems ?? [])];
     if (onUnlock)
       items.push({
         id: 'unlock',
@@ -306,7 +313,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
           style={buttonStyle}
         >
           {busy === 'hide' ? (
-            <Loader2 className="animate-spin" style={iconStyle} />
+            <Spinner size="ml" style={iconStyle} />
           ) : (
             <EyeOff style={iconStyle} />
           )}
@@ -329,7 +336,7 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
           style={buttonStyle}
         >
           {busy === 'clear' ? (
-            <Loader2 className="animate-spin" style={iconStyle} />
+            <Spinner size="ml" style={iconStyle} />
           ) : (
             <Users style={iconStyle} />
           )}

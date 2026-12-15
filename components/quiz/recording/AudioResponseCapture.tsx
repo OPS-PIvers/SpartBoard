@@ -13,7 +13,6 @@ import {
   AlertTriangle,
   Check,
   Hourglass,
-  Loader2,
   Mic,
   MicOff,
   RotateCcw,
@@ -44,6 +43,7 @@ import { registerActiveTake } from './activeTake';
 import { useRedoCount } from './useRedoCount';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 export type CommitState = 'idle' | 'committing' | 'retrying' | 'archive-failed';
 
@@ -442,10 +442,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
             <div
               className={`flex flex-col items-center gap-2 rounded-2xl py-8 ${panelCls}`}
             >
-              <Loader2
-                aria-hidden
-                className={`h-6 w-6 animate-spin ${labelCls}`}
-              />
+              <Spinner size="ml" className={labelCls} />
               <p className={`text-sm ${mutedCls}`}>
                 {t('quizMediaResponse.capture.requestingMic')}
               </p>
@@ -586,10 +583,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
                   className="mt-0.5 h-4 w-4 shrink-0"
                 />
               ) : (
-                <Loader2
-                  aria-hidden
-                  className="mt-0.5 h-4 w-4 shrink-0 animate-spin"
-                />
+                <Spinner size="sm" className="mt-0.5 shrink-0" />
               )}
               {archiveFailed
                 ? onRetryUpload
@@ -670,7 +664,7 @@ export const AudioResponseCapture: React.FC<AudioResponseCaptureProps> = ({
                 className="outline-brand-blue-primary"
               >
                 {commitState === 'committing' ? (
-                  <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+                  <Spinner size="sm" />
                 ) : (
                   <Check aria-hidden className="h-4 w-4" />
                 )}

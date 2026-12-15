@@ -8,7 +8,13 @@ import { QuestionAudioButton } from '@/components/quiz/QuestionAudioButton';
 import { MathText } from '@/components/common/MathText';
 import { PromptText } from '@/components/common/PromptText';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -19,7 +25,7 @@ import {
   BookOpen,
   Eye,
 } from 'lucide-react';
-import { QuizData, QuizQuestion } from '@/types';
+import { QuizData, QuizQuestion, isFreeResponseType } from '@/types';
 import { gradeAnswer } from '@/hooks/useQuizSession';
 import { inEditorOrder, keepsOptionOrder } from '@/utils/quizChoiceRows';
 import { sampleCalcQuestion } from '@/utils/quizCalcResponse';
@@ -45,6 +51,19 @@ import {
 import { AnswerPictureText } from '@/components/quiz/AnswerPictureText';
 import { StimulusRenderer } from '@/components/quiz/QuizStimulusView';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { StimulusSelectionToolbar } from '@/components/quiz/StimulusSelectionToolbar';
+import {
+  hasSelectableStimulus,
+  useQuizPassageTools,
+} from '@/components/quiz/useQuizPassageTools';
+import { STUDENT_VIEW_SESSION_ID } from '@/utils/quizStudentViewSession';
+import type { WrittenResponseEditorHandle } from '@/components/quiz/WrittenResponseEditor';
+
+const WrittenResponseEditor = React.lazy(() =>
+  import('@/components/quiz/WrittenResponseEditor').then((m) => ({
+    default: m.WrittenResponseEditor,
+  }))
+);
 
 /** Unbiased Fisher-Yates in-place shuffle (returns new array) */
 function fisherYatesShuffle<T>(arr: T[]): T[] {
@@ -60,14 +79,37 @@ interface QuizPreviewProps {
   quiz: QuizData;
   /** Absent inside a substitute share, where the preview is the whole widget. */
   onBack?: () => void;
+  /** Student highlights, notes and guide bar on stimuli, as assigned quizzes get them. */
+  passageToolsOn?: boolean;
+  /** Student "Add to response" from stimuli into a written answer. */
+  stimulusQuotesOn?: boolean;
 }
 
-export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
+export const QuizPreview: React.FC<QuizPreviewProps> = ({
+  quiz,
+  onBack,
+  passageToolsOn = false,
+  stimulusQuotesOn = false,
+}) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
   const [timeLeft, setTimeLeft] = useState<number | null>(null);
   const [prevIndex, setPrevIndex] = useState(currentIndex);
+  // Same tools the Student view session gets; highlights stay in memory for this preview.
+  const passageTools = useQuizPassageTools(
+    {
+      id: STUDENT_VIEW_SESSION_ID,
+      allowStimulusHighlights: passageToolsOn,
+      allowLineReader: passageToolsOn,
+      allowStimulusQuotes: stimulusQuotesOn,
+    },
+    null
+  );
+  // Written answers typed in this preview, by question; never saved.
+  const [written, setWritten] = useState<Record<string, string>>({});
+  const [writtenRev, setWrittenRev] = useState(0);
+  const writtenRef = useRef<WrittenResponseEditorHandle | null>(null);
 
   const rawQuestion = quiz.questions[currentIndex];
   // Random-number questions preview with one sample student's numbers.
@@ -154,8 +196,26 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
     );
   }
 
+  const stimuli = resolveStimuli(question.stimulusIds, quiz.stimuli);
+  // Same box students write in; spoken and whiteboard answers keep the note.
+  const writtenBox =
+    stimulusQuotesOn &&
+    isFreeResponseType(question.type) &&
+    !question.recording;
+
   return (
     <div className="flex flex-col h-full font-sans bg-brand-blue-lighter/10">
+      {(!!passageTools.annotations || writtenBox) &&
+        hasSelectableStimulus(stimuli) && (
+          <StimulusSelectionToolbar
+            onQuote={
+              writtenBox
+                ? (quote) => writtenRef.current?.insertQuote(quote)
+                : undefined
+            }
+            annotations={passageTools.annotations}
+          />
+        )}
       {/* Header */}
       <div
         className="flex items-center gap-3 border-b border-brand-blue-primary/10"
@@ -227,7 +287,11 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
             </div>
           )}
           <button
-            onClick={reset}
+            onClick={() => {
+              reset();
+              setWritten(({ [question.id]: _cleared, ...rest }) => rest);
+              setWrittenRev((n) => n + 1);
+            }}
             {...tourTypeAttr('quiz-library.preview-reset', 'quiz')}
             className="p-2 hover:bg-brand-blue-primary/10 rounded-xl transition-all active:rotate-180 duration-500 text-brand-blue-primary"
             title="Reset question"
@@ -291,15 +355,16 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
             )}
           </div>
 
-          {(question.stimulusIds?.length ?? 0) > 0 && (
+          {stimuli.length > 0 && (
             <div className="space-y-3">
-              {resolveStimuli(question.stimulusIds, quiz.stimuli).map((s) => (
+              {stimuli.map((s) => (
                 <StimulusRenderer
                   key={s.id}
                   stimulus={s}
                   light
                   enforcePlayLimit={false}
                   cqScaled
+                  {...passageTools.stimulusProps}
                 />
               ))}
             </div>
@@ -347,7 +412,27 @@ export const QuizPreview: React.FC<QuizPreviewProps> = ({ quiz, onBack }) => {
               />
             )}
 
-            {question.type === 'free-response' && (
+            {writtenBox && (
+              <React.Suspense fallback={null}>
+                <WrittenResponseEditor
+                  key={`${question.id}:${writtenRev}`}
+                  questionKey={`${question.id}:${writtenRev}`}
+                  value={written[question.id] ?? ''}
+                  onChange={(html) =>
+                    setWritten((all) => ({ ...all, [question.id]: html }))
+                  }
+                  placeholder={question.placeholder}
+                  minWords={question.minWords}
+                  maxWords={question.maxWords}
+                  enforceWordLimit={question.enforceWordLimit}
+                  spellCheck={question.noSpellCheck !== true}
+                  light
+                  ref={writtenRef}
+                />
+              </React.Suspense>
+            )}
+
+            {question.type === 'free-response' && !writtenBox && (
               <p
                 className="text-slate-600 italic"
                 style={{

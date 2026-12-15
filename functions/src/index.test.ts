@@ -3987,6 +3987,7 @@ describe('index barrel — deployed export set', () => {
     'returnWritingV1',
     'returnWritingForRevisionV1',
     'saveWritingFeedbackV1',
+    'setWritingResultsV1',
     'purgeWritingLogs',
     'purgeSupportStaffYear',
     'saveStudentVersionV1',
@@ -4009,6 +4010,7 @@ describe('index barrel — deployed export set', () => {
     'reopenFlashcardCheckV1',
     'submitMiniAppResultV1',
     'publishMiniAppScoresV1',
+    'setMiniAppStudentResultsV1',
     'resolveFlashcardFlagV1',
     'rescoreFlashcardCheckV1',
     // Shared board Activity Wall editing

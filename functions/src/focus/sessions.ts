@@ -767,10 +767,7 @@ async function finishFocusEnd(
   for (const part of chunks(open, BATCH_LIMIT)) {
     const batch = db.batch();
     for (const doc of part)
-      batch.set(
-        doc.ref,
-        summarizeFocusStudent(doc.data() as FocusStudentDoc, endedAt, expiresAt)
-      );
+      batch.set(doc.ref, summarizeFocusStudent(doc.data(), endedAt, expiresAt));
     await batch.commit();
   }
   await refreshFocusConflicts(db, studentUids, now);

@@ -796,7 +796,7 @@ describe('web tours', () => {
   const ctxWith = (docs: Record<string, Record<string, unknown>>) =>
     ({
       uid: 'u1',
-      email: 'admin@school.org',
+      email: 'admin@orono.k12.mn.us',
       grantId: 'g',
       db: {
         doc: (path: string) => ({

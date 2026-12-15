@@ -2,9 +2,9 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { tourAttr } from '@/config/tourAnchors';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { PageSelect } from '@/components/supportStaff/caseload/PageSelect';
 import { AccommodationsPanel } from '@/components/classes/AccommodationsPanel';
 import { AccommodationChanges } from '@/components/classes/AccommodationChanges';
@@ -19,6 +19,7 @@ import type {
 } from '@/utils/supportStaff/sharedAccommodations';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 export interface SharedAccommodationsEditorProps {
   studentSourcedId: string;
   /** "Last, First", resolved from ClassLink by the host. */
@@ -105,7 +106,7 @@ export const SharedAccommodationsEditor: React.FC<
   if (!sets) {
     return (
       <div className="flex justify-center py-10 text-slate-400">
-        <Loader2 size={20} className="animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }
@@ -202,40 +203,34 @@ export const SharedAccommodationsEditor: React.FC<
       }
     >
       {canHold && (
-        <div
-          className="mt-4 flex items-center justify-between gap-4 border-t border-slate-200 pt-4"
-          title={t('supportStaff.startHold.title', {
-            defaultValue:
-              'Start shows an adult was there when the quiz began. It does not show the adult stayed.',
-          })}
-        >
-          <div className="min-w-0">
-            <p
-              id="start-hold-label"
-              className="text-sm font-semibold text-slate-800"
+        <SettingsRow
+          className="mt-4 border-t border-slate-200 pt-4"
+          labelClassName="text-sm font-semibold text-slate-800"
+          label={
+            <span
+              title={t('supportStaff.startHold.title', {
+                defaultValue:
+                  'Start shows an adult was there when the quiz began. It does not show the adult stayed.',
+              })}
             >
               {t('supportStaff.startHold.label', {
                 defaultValue: 'Takes tests with Support staff',
               })}
-            </p>
-            <p id="start-hold-hint" className="text-sm text-slate-600">
-              {t('supportStaff.startHold.hint', {
-                defaultValue:
-                  "This student's quizzes in this class wait until an adult starts them.",
-              })}
-            </p>
-          </div>
-          <Toggle
-            checked={hold}
-            onChange={setHoldDraft}
-            size="sm"
-            label={t('supportStaff.startHold.label', {
-              defaultValue: 'Takes tests with Support staff',
-            })}
-            describedBy="start-hold-hint"
-            anchor={tourAttr('caseload.accommodations-start-hold')}
-          />
-        </div>
+            </span>
+          }
+          ariaLabel={t('supportStaff.startHold.label', {
+            defaultValue: 'Takes tests with Support staff',
+          })}
+          hint={t('supportStaff.startHold.hint', {
+            defaultValue:
+              "This student's quizzes in this class wait until an adult starts them.",
+          })}
+          toggle={{
+            checked: hold,
+            onChange: setHoldDraft,
+            anchor: tourAttr('caseload.accommodations-start-hold'),
+          }}
+        />
       )}
       <AccommodationChanges changes={changes} />
     </AccommodationsPanel>

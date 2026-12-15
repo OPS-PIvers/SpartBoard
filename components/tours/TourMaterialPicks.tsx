@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TourMaterial } from '@/types';
-import { inputLight } from '@/components/common/lightChrome';
 import { TourDialog } from './TourDialog';
 import { primaryBtn, secondaryBtn } from './tourButtons';
 import { listTeacherMaterials } from './tourMaterialSeed';
+import { Select } from '@/components/common/Select';
 
 interface Props {
   title: string;
@@ -71,13 +71,12 @@ export const TourMaterialPicks: React.FC<Props> = ({
             className="flex flex-col gap-1 text-xs font-semibold text-slate-600"
           >
             {m.label.trim() || t(`tours.materials.kind_${m.kind}`)}
-            <select
+            <Select
               value={picks[m.id] ?? ''}
               disabled={!list}
-              onChange={(e) =>
-                setPicks((prev) => ({ ...prev, [m.id]: e.target.value }))
+              onChange={(value) =>
+                setPicks((prev) => ({ ...prev, [m.id]: value }))
               }
-              className={`w-full rounded-lg px-2.5 py-1.5 text-sm font-normal ${inputLight}`}
             >
               <option value="" disabled>
                 {list
@@ -91,7 +90,7 @@ export const TourMaterialPicks: React.FC<Props> = ({
                   {item.title.trim() || t('tours.untitledItem')}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         );
       })}

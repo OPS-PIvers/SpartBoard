@@ -35,14 +35,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
-import {
-  Loader2,
-  AlertCircle,
-  CheckCircle2,
-  Box,
-  RefreshCw,
-  Flag,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Box, RefreshCw, Flag } from 'lucide-react';
 import { auth, db, functions } from '@/config/firebase';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { logError } from '@/utils/logError';
@@ -89,6 +82,7 @@ import {
 import { isStudentFacingPath } from '@/config/studentContextMenu';
 import {
   readOwnMiniAppSubmission,
+  readPublishedMiniAppOverride,
   readPublishedMiniAppResult,
   submitErrorCode,
   submitMiniAppResult,
@@ -100,6 +94,7 @@ import {
   type SubmissionStatus,
   type SubmitRequest,
 } from './miniAppViewState';
+import { Spinner } from '@/components/common/Spinner';
 
 const SESSIONS_COLLECTION = 'mini_app_sessions';
 
@@ -178,7 +173,7 @@ const SessionLoader: React.FC = () => {
   if (staffGate.screen) return staffGate.screen;
 
   if (session.status === 'ended') {
-    return isPublished(session) ? (
+    return isPublished(session) || mayHaveOwnResults(session) ? (
       <EndedWithResults session={session} />
     ) : (
       <EndedScreen appTitle={session.appTitle} />
@@ -197,6 +192,12 @@ const isPublished = (session: MiniAppSession): boolean =>
   session.scoreVisibility !== 'none' &&
   typeof session.scorePublishedAt === 'number';
 
+// A teacher can show one student their results while the class sees none.
+const mayHaveOwnResults = (session: MiniAppSession): boolean =>
+  session.resultsVersion === 2 &&
+  session.mode !== 'view-only' &&
+  session.studentResultsShown === true;
+
 /** An ended assignment whose results are published: the student's own copy, or the ended screen when they have none. */
 const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
   session,
@@ -206,7 +207,9 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     | { key: string; kind: 'none' }
     | { key: string; kind: 'ready'; result: PublishedMiniAppResult }
   >({ key: '', kind: 'loading' });
-  const loadKey = `${session.id}:${session.scoreVisibility}:${session.scorePublishedAt}`;
+  const loadKey = `${session.id}:${session.scoreVisibility}:${session.scorePublishedAt}:${session.studentResultsShown === true}`;
+  const classPublished = isPublished(session);
+  const ownPossible = mayHaveOwnResults(session);
 
   useEffect(() => {
     let cancelled = false;
@@ -218,7 +221,13 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
         token.claims?.studentRole === true
           ? await getCachedPseudonym(session.id, currentUser.uid)
           : currentUser.uid;
-      return readPublishedMiniAppResult(session.id, docId);
+      const own = ownPossible
+        ? await readPublishedMiniAppOverride(session.id, docId)
+        : null;
+      if (own) return own;
+      return classPublished
+        ? readPublishedMiniAppResult(session.id, docId)
+        : null;
     };
     load().then(
       (result) => {
@@ -239,7 +248,7 @@ const EndedWithResults: React.FC<{ session: MiniAppSession }> = ({
     return () => {
       cancelled = true;
     };
-  }, [session.id, loadKey]);
+  }, [session.id, loadKey, classPublished, ownPossible]);
 
   if (state.key !== loadKey || state.kind === 'loading')
     return <FullPageLoader message="Loading…" />;
@@ -1003,7 +1012,7 @@ export const AppViewer: React.FC<{
         >
           {status.kind === 'submitting' ? (
             <>
-              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              <Spinner size="xs" />
               Saving…
             </>
           ) : (
@@ -1032,7 +1041,7 @@ const SubmissionStatusOverlay: React.FC<{
   if (status.kind === 'submitting') {
     return (
       <div className={`${base} bg-slate-800 text-white`} role="status">
-        <Loader2 className="w-4 h-4 animate-spin" />
+        <Spinner size="sm" />
         Saving your answer…
       </div>
     );
@@ -1074,7 +1083,7 @@ const SubmissionStatusOverlay: React.FC<{
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
   <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
-    <Loader2 className="w-10 h-10 text-indigo-400 animate-spin" />
+    <Spinner size="xl" className="text-indigo-400" />
     <p className="text-white/70 font-medium">{message}</p>
   </div>
 );

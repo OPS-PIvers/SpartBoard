@@ -1,6 +1,6 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Check, Link2, Loader2 } from 'lucide-react';
+import { Check, Link2 } from 'lucide-react';
 import type { HelpResourceItem } from '@/types/helpCenter';
 import { useAuth } from '@/context/useAuth';
 import { useCopyShortLink } from '@/hooks/useCopyShortLink';
@@ -8,6 +8,7 @@ import { buildHelpItemUrl, helpShortLinkCode } from './helpCenterState';
 import { tourAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 interface HelpCopyLinkButtonProps {
   item: HelpResourceItem;
   variant: 'icon' | 'text';
@@ -34,7 +35,7 @@ export const HelpCopyLinkButton: React.FC<HelpCopyLinkButtonProps> = ({
 
   const icon =
     state === 'working' ? (
-      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+      <Spinner size="sm" />
     ) : state === 'done' ? (
       <Check className="w-4 h-4 text-emerald-600" aria-hidden="true" />
     ) : (

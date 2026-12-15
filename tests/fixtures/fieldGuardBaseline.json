@@ -211,15 +211,12 @@
     "components/widgets/Stations/components/StationEditor.tsx": 1,
     "components/widgets/TextWidget/FormattingToolbar.tsx": 1,
     "components/widgets/VideoActivityWidget/components/Creator.tsx": 4,
-    "components/widgets/VideoActivityWidget/components/results/VaShortAnswerMarking.tsx": 1,
     "components/widgets/VideoActivityWidget/components/VideoActivityClipFields.tsx": 1,
     "components/widgets/VideoActivityWidget/components/VideoActivityQuizLayout.tsx": 2
   },
   "classConstants": {
     "components/activityWall/submission/ContentFields.tsx": 1,
     "components/activityWall/submission/MapPinPicker.tsx": 1,
-    "components/admin/access/AiModelsPanel.tsx": 1,
-    "components/admin/FlashcardsSpeakConfigurationPanel.tsx": 1,
     "components/admin/Gradebook/DistrictConfigsCard.tsx": 1,
     "components/admin/Gradebook/GradingPeriodSetsCard.tsx": 1,
     "components/admin/ImportBlockList/ImportBlockListPanel.tsx": 1,
@@ -257,7 +254,6 @@
     "components/tours/web/FreshserviceSendDialog.tsx": 1,
     "components/tours/web/FreshserviceSettings.tsx": 1,
     "components/tours/web/WebTourList.tsx": 1,
-    "components/widgets/ActivityWall/adapters/ActivityWallImportReview.tsx": 1,
     "components/widgets/Flashcards/CardImageControls.tsx": 1,
     "components/widgets/Flashcards/FlashcardLanguageField.tsx": 1,
     "components/widgets/Flashcards/results/FlashcardCheckRoster.tsx": 1,
@@ -270,13 +266,11 @@
     "components/widgets/InstructionalRoutines/LibraryManager.tsx": 1,
     "components/widgets/MiniApp/components/MiniAppKeyPanel.tsx": 1,
     "components/widgets/Projects/components/ProjectEditorModal.tsx": 1,
-    "components/widgets/Projects/components/ProjectGroupsManager.tsx": 1,
     "components/widgets/Projects/components/ProjectSetupGroupsModal.tsx": 1,
-    "components/widgets/QuizWidget/components/PaperImportModal.tsx": 2,
+    "components/widgets/QuizWidget/components/PaperImportModal.tsx": 1,
     "components/widgets/QuizWidget/components/quizEditorFieldStyles.ts": 1,
     "components/widgets/QuizWidget/components/QuizVersionReview.tsx": 2,
     "components/widgets/QuizWidget/components/StimulusManagerPanel.tsx": 1,
-    "components/widgets/RevealGrid/settingsFields.tsx": 1,
     "components/widgets/SpecialistSchedule/settingsFields.tsx": 1,
     "components/widgets/Writing/components/WritingAssignedTab.tsx": 1
   }

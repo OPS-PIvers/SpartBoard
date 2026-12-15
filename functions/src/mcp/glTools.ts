@@ -520,6 +520,28 @@ export async function assertAccess(
   }
 }
 
+/** The caller's district for building sets; undefined is Orono, whose sets stay unstamped as the Studio leaves them. */
+export async function buildingDistrict(
+  ctx: ToolContext
+): Promise<string | undefined> {
+  const scope = await import('../districtScope');
+  const orgId = await scope.resolveCallerOrgId(
+    ctx.db,
+    scope.teacherCaller(ctx.email, ctx.uid),
+    { strict: true }
+  );
+  if (orgId === scope.LOOKUP_FAILED)
+    throw new ToolError("Your district couldn't be checked. Try again.");
+  return orgId && orgId !== 'orono' ? orgId : undefined;
+}
+
+/** A stored building set's district, read as the rules do: no orgId (or "orono") is Orono. */
+export function setDistrict(orgId: unknown): string | undefined {
+  return typeof orgId === 'string' && orgId !== '' && orgId !== 'orono'
+    ? orgId
+    : undefined;
+}
+
 export interface Loaded {
   set: GlSet;
   source: Source;
@@ -533,8 +555,12 @@ export async function loadSet(
   setId: string
 ): Promise<Loaded> {
   if (source === 'building') {
-    const snap = await ctx.db.doc(`${BUILDING}/${setId}`).get();
-    if (!snap.exists)
+    const [snap, district] = await Promise.all([
+      ctx.db.doc(`${BUILDING}/${setId}`).get(),
+      buildingDistrict(ctx),
+    ]);
+    // Another district's set reads as missing, as the Studio's library never lists it.
+    if (!snap.exists || setDistrict(snap.get('orgId')) !== district)
       throw new ToolError(
         'That set was not found. Use list_guided_learning with source "building" or "help_center".'
       );
@@ -937,7 +963,7 @@ export function registerGuidedLearningTools(
     'list_guided_learning',
     {
       title: 'List Guided Learning sets',
-      description: `Lists Guided Learning sets and live tours, newest first, ${PAGE_SIZE} per page. Every live tour, draft or published, is a "building" set (admins only); kind "live_tour" lists only those, and their set_id goes to get_live_tour. source "help_center" lists only sets filed in the Help Center, so a draft tour may be missing there.`,
+      description: `Lists Guided Learning sets and live tours, newest first, ${PAGE_SIZE} per page. Every live tour, draft or published, is a "building" set (admins only); kind "live_tour" lists only those, and their set_id goes to get_live_tour. source "help_center" lists only sets filed in the Help Center, so a draft tour may be missing there. "building" and "help_center" list only your own district's sets.`,
       inputSchema: {
         source: z.enum(['mine', 'building', 'help_center']).default('mine'),
         kind: z
@@ -956,22 +982,31 @@ export function registerGuidedLearningTools(
     ({ source, kind, search, cursor }) =>
       run('list_guided_learning', ctx, async () => {
         await assertAccess(ctx, source);
-        const path =
-          source === 'mine' ? `users/${ctx.uid}/${PERSONAL}` : BUILDING;
-        const snap = await ctx.db
-          .collection(path)
+        const mine = source === 'mine';
+        const district = mine ? undefined : await buildingDistrict(ctx);
+        const coll = ctx.db.collection(
+          mine ? `users/${ctx.uid}/${PERSONAL}` : BUILDING
+        );
+        const scoped: admin.firestore.Query = district
+          ? coll.where('orgId', '==', district)
+          : coll;
+        const snap = await scoped
           .select(
             'title',
             'updatedAt',
             'helpCenter',
             'stepCount',
             'mode',
-            'folderId'
+            'folderId',
+            'orgId'
           )
           .limit(MAX_SCAN)
           .get();
+        const docs = mine
+          ? snap.docs
+          : snap.docs.filter((d) => setDistrict(d.get('orgId')) === district);
         const all = filterSetRows(
-          snap.docs.map((d) => ({
+          docs.map((d) => ({
             id: d.id,
             title: String(d.get('title') ?? ''),
             helpCenter: d.get('helpCenter') === true,

@@ -6,6 +6,7 @@ import {
 } from './SharingStep.format';
 import { tourAttr } from '@/config/tourAnchors';
 import { StepSubRows, StepToggleRow } from './QuizStepRows';
+import { Select } from '@/components/common/Select';
 
 interface SharingStepProps extends SharingStepContext {
   value: SharingStepValue;
@@ -39,12 +40,12 @@ export const SharingStep: React.FC<SharingStepProps> = ({
           <label htmlFor={selectId} className="sr-only">
             PLC
           </label>
-          <select
+          <Select
             id={selectId}
             value={effectivePlcId}
-            onChange={(e) => onChange({ ...value, plcId: e.target.value })}
-            {...tourAttr('sharing.plc-select')}
-            className="h-8 w-56 px-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary"
+            onChange={(plcId) => onChange({ ...value, plcId })}
+            anchor={tourAttr('sharing.plc-select')}
+            className="w-56"
           >
             <option value="">Select a PLC…</option>
             {plcs.map((p) => (
@@ -52,7 +53,7 @@ export const SharingStep: React.FC<SharingStepProps> = ({
                 {p.name}
               </option>
             ))}
-          </select>
+          </Select>
         </StepSubRows>
       )}
     </div>

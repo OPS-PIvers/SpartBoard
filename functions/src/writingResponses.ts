@@ -752,6 +752,19 @@ function returnedGrade(
   return null;
 }
 
+/** The newest copy with a score, returned or not: what a shown override puts in front of the student. */
+function newestGrade(chain: Array<{ id: string; data: Data }>): Data | null {
+  for (const d of chain) if (d.data.grade != null) return d.data.grade as Data;
+  return null;
+}
+
+/** A shown override that hasn't run out; its grade tracks regrades. */
+const shownActive = (o: unknown, now: number): o is Data =>
+  typeof o === 'object' &&
+  o !== null &&
+  (o as Data).mode === 'shown' &&
+  !(isNum((o as Data).expiresAt) && ((o as Data).expiresAt as number) <= now);
+
 /** Return (keeps it locked) or Return for revision (unlocks it); either repeats, and D11 can change with it. */
 export async function handleReturnWriting(
   db: Firestore,
@@ -945,19 +958,107 @@ export async function handleSaveWritingFeedback(
       const counts =
         scored && chain.slice(0, at).every((c) => c.data.grade == null);
       // A copy the student already sees updates the score they see; otherwise it waits for Return.
-      if (isNum(draft.returnedAt)) {
-        const after = chain.map((c, i) =>
-          i === at ? { id: c.id, data: { ...c.data, grade } } : c
-        );
-        const visible = returnedGrade(after, null);
-        tx.update(ref, {
-          grade: visible ?? FieldValue.delete(),
-          updatedAt: now,
-        });
+      const after = chain.map((c, i) =>
+        i === at ? { id: c.id, data: { ...c.data, grade } } : c
+      );
+      const patch: Data = {};
+      if (isNum(draft.returnedAt))
+        patch.grade = returnedGrade(after, null) ?? FieldValue.delete();
+      // A student shown results early sees each regrade too.
+      if (shownActive(r.resultsOverride, now)) {
+        const { grade: _old, ...shown } = r.resultsOverride;
+        void _old;
+        const latest = newestGrade(after);
+        patch.resultsOverride = latest ? { ...shown, grade: latest } : shown;
       }
+      if (Object.keys(patch).length > 0)
+        tx.update(ref, { ...patch, updatedAt: now });
       return { draftId, counts };
     }
   );
+}
+
+// ── setWritingResultsV1 ──────────────────────────────────────────────────────
+
+const RESULTS_LEVELS = ['score-only', 'score-and-responses'];
+const RESULTS_STUDENTS_MAX = 200;
+
+/** Show, hide or clear chosen students' results, apart from Return (the class setting). */
+export async function handleSetWritingResults(
+  db: Firestore,
+  rawCaller: WritingCaller | null,
+  data: unknown,
+  now: number
+): Promise<{ responsesUpdated: number; skipped: number }> {
+  const caller = requireCaller(rawCaller);
+  const sid = sessionIdOf(data);
+  const d = (data ?? {}) as Data;
+  const uids = Array.isArray(d.studentUids)
+    ? Array.from(new Set(d.studentUids))
+    : [];
+  if (
+    uids.length === 0 ||
+    uids.length > RESULTS_STUDENTS_MAX ||
+    !uids.every(isDocumentId)
+  )
+    throw new HttpsError('invalid-argument', 'studentUids are invalid.');
+  const action = d.action;
+  if (action !== 'show' && action !== 'hide' && action !== 'clear')
+    throw new HttpsError('invalid-argument', 'action is invalid.');
+  if (
+    action === 'show' &&
+    (typeof d.visibility !== 'string' ||
+      !RESULTS_LEVELS.includes(d.visibility) ||
+      (d.expiresAt !== null &&
+        (!Number.isInteger(d.expiresAt) || (d.expiresAt as number) <= now)))
+  )
+    throw new HttpsError('invalid-argument', 'visibility is invalid.');
+  await sessionForTeacher(db, caller, sid);
+  const one = async (uid: string): Promise<boolean> => {
+    const ref = responseRef(db, sid, uid);
+    return db.runTransaction(async (tx): Promise<boolean> => {
+      const snap = await tx.get(ref);
+      if (!snap.exists) return false;
+      const r: Data = snap.data() ?? {};
+      if (action === 'clear') {
+        tx.update(ref, {
+          resultsOverride: FieldValue.delete(),
+          updatedAt: now,
+        });
+        return true;
+      }
+      if (action === 'hide') {
+        tx.update(ref, {
+          resultsOverride: { mode: 'hidden', publishedAt: now },
+          updatedAt: now,
+        });
+        return true;
+      }
+      // Only submitted work has a copy to show.
+      const chain = await draftChain(tx, ref, r.latestDraftId);
+      if (chain.length === 0) return false;
+      const grade = newestGrade(chain);
+      tx.update(ref, {
+        resultsOverride: {
+          mode: 'shown',
+          visibility: d.visibility,
+          publishedAt: now,
+          expiresAt: isNum(d.expiresAt) ? d.expiresAt : null,
+          ...(grade ? { grade } : {}),
+        },
+        updatedAt: now,
+      });
+      return true;
+    });
+  };
+  // Chunks of 20 keep a whole class inside the 30 s limit.
+  let responsesUpdated = 0;
+  for (let i = 0; i < uids.length; i += 20) {
+    const done = await Promise.all(uids.slice(i, i + 20).map(one));
+    responsesUpdated += done.filter(Boolean).length;
+  }
+  const skipped = uids.length - responsesUpdated;
+  return { responsesUpdated, skipped };
 }
 
 // ── callables ────────────────────────────────────────────────────────────────
@@ -1041,4 +1142,9 @@ export const returnWritingForRevisionV1 = onCall(OPTIONS, async (request) => {
 export const saveWritingFeedbackV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   return run(request, handleSaveWritingFeedback);
+});
+
+export const setWritingResultsV1 = onCall(OPTIONS, async (request) => {
+  await assertViewAsAllowed(request, { outward: true });
+  return run(request, handleSetWritingResults);
 });

@@ -5,6 +5,7 @@
  */
 
 import React from 'react';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { useTranslation } from 'react-i18next';
 import {
   MousePointerClick,
@@ -13,7 +14,6 @@ import {
   SlidersHorizontal,
   SpellCheck,
 } from 'lucide-react';
-import { Toggle } from '@/components/common/Toggle';
 import { Card } from '@/components/common/Card';
 import { useAuth } from '@/context/useAuth';
 import { SettingsSectionHeader } from '@/components/settingsModal/SettingsSectionHeader';
@@ -57,23 +57,20 @@ export const BehaviorSection: React.FC = () => {
             <ShieldX className="w-[18px] h-[18px] text-red-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-700">
-                {t('sidebar.settings.disableCloseWarning', {
-                  defaultValue: 'Disable Close Warning',
-                })}
-              </span>
-              <Toggle
-                size="sm"
-                anchor={tourAttr('behavior.close-warning-toggle')}
-                checked={disableCloseConfirmation}
-                onChange={(checked) =>
+            <SettingsRow
+              labelClassName="text-xs font-bold text-slate-700"
+              label={t('sidebar.settings.disableCloseWarning', {
+                defaultValue: 'Disable Close Warning',
+              })}
+              toggle={{
+                anchor: tourAttr('behavior.close-warning-toggle'),
+                checked: disableCloseConfirmation,
+                onChange: (checked) =>
                   void updateAccountPreferences({
                     disableCloseConfirmation: checked,
-                  })
-                }
-              />
-            </div>
+                  }),
+              }}
+            />
           </div>
         </Card>
 
@@ -82,22 +79,18 @@ export const BehaviorSection: React.FC = () => {
             <Ruler className="w-[18px] h-[18px] text-emerald-500" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-700">
-                {alignmentGuidesLabel}
-              </span>
-              <Toggle
-                size="sm"
-                label={alignmentGuidesLabel}
-                anchor={tourAttr('behavior.alignment-guides-toggle')}
-                checked={alignmentGuidesEnabled}
-                onChange={(checked) =>
+            <SettingsRow
+              labelClassName="text-xs font-bold text-slate-700"
+              label={alignmentGuidesLabel}
+              toggle={{
+                anchor: tourAttr('behavior.alignment-guides-toggle'),
+                checked: alignmentGuidesEnabled,
+                onChange: (checked) =>
                   void updateAccountPreferences({
                     alignmentGuidesEnabled: checked,
-                  })
-                }
-              />
-            </div>
+                  }),
+              }}
+            />
             <p className="mt-1 text-xs text-slate-500">
               {t('sidebar.settings.alignmentGuidesHint', {
                 defaultValue:
@@ -112,22 +105,18 @@ export const BehaviorSection: React.FC = () => {
             <SpellCheck className="w-[18px] h-[18px] text-amber-500" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-700">
-                {spellCheckLabel}
-              </span>
-              <Toggle
-                size="sm"
-                label={spellCheckLabel}
-                anchor={tourAttr('behavior.spell-check-toggle')}
-                checked={spellCheckEnabled}
-                onChange={(checked) =>
+            <SettingsRow
+              labelClassName="text-xs font-bold text-slate-700"
+              label={spellCheckLabel}
+              toggle={{
+                anchor: tourAttr('behavior.spell-check-toggle'),
+                checked: spellCheckEnabled,
+                onChange: (checked) =>
                   void updateAccountPreferences({
                     spellCheckEnabled: checked,
-                  })
-                }
-              />
-            </div>
+                  }),
+              }}
+            />
             <p className="mt-1 text-xs text-slate-500">
               {t('sidebar.settings.spellCheckHint', {
                 defaultValue: 'Underline misspelled words as you type.',
@@ -142,23 +131,20 @@ export const BehaviorSection: React.FC = () => {
             <MousePointerClick className="w-[18px] h-[18px] text-blue-400" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-700">
-                {t('sidebar.settings.remoteControl', {
-                  defaultValue: 'Remote Control',
-                })}
-              </span>
-              <Toggle
-                size="sm"
-                anchor={tourAttr('behavior.remote-control-toggle')}
-                checked={remoteControlEnabled}
-                onChange={(checked) =>
+            <SettingsRow
+              labelClassName="text-xs font-bold text-slate-700"
+              label={t('sidebar.settings.remoteControl', {
+                defaultValue: 'Remote Control',
+              })}
+              toggle={{
+                anchor: tourAttr('behavior.remote-control-toggle'),
+                checked: remoteControlEnabled,
+                onChange: (checked) =>
                   void updateAccountPreferences({
                     remoteControlEnabled: checked,
-                  })
-                }
-              />
-            </div>
+                  }),
+              }}
+            />
           </div>
         </Card>
 
@@ -170,20 +156,16 @@ export const BehaviorSection: React.FC = () => {
             className="shrink-0 mt-0.5"
           />
           <div className="flex-1 min-w-0">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-bold text-slate-700">
-                {spartyLabel}
-              </span>
-              <Toggle
-                size="sm"
-                label={spartyLabel}
-                anchor={tourAttr('behavior.sparty-toggle')}
-                checked={spartyEnabled}
-                onChange={(checked) =>
-                  void updateAccountPreferences({ spartyEnabled: checked })
-                }
-              />
-            </div>
+            <SettingsRow
+              labelClassName="text-xs font-bold text-slate-700"
+              label={spartyLabel}
+              toggle={{
+                anchor: tourAttr('behavior.sparty-toggle'),
+                checked: spartyEnabled,
+                onChange: (checked) =>
+                  void updateAccountPreferences({ spartyEnabled: checked }),
+              }}
+            />
           </div>
         </Card>
       </div>

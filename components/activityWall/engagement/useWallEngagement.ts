@@ -79,11 +79,7 @@ export const useWallEngagement = (
     const unsubscribe = onSnapshot(
       query(collection(db, 'activity_wall_sessions', sessionId, 'likes')),
       (snap) => {
-        setLikes(
-          snap.docs.map((d) =>
-            readLike(d.id, d.data() as Record<string, unknown>)
-          )
-        );
+        setLikes(snap.docs.map((d) => readLike(d.id, d.data())));
       },
       (err) => {
         console.error('[ActivityWallEngagement] Likes snapshot error:', err);
@@ -102,7 +98,7 @@ export const useWallEngagement = (
       (snap) => {
         setComments(
           snap.docs
-            .map((d) => readComment(d.id, d.data() as Record<string, unknown>))
+            .map((d) => readComment(d.id, d.data()))
             .sort((a, b) => a.createdAt - b.createdAt)
         );
       },

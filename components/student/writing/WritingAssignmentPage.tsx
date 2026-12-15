@@ -1,7 +1,7 @@
 // `/writing/{sessionId}`: the student's Writing assignment, read live from the session and their own response.
 import { writingSessionId } from '@/utils/publicPagePaths';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { useStudentAuth } from '@/context/useStudentAuth';
@@ -30,6 +30,7 @@ import {
 } from './peerReview/PeerReviewPanels';
 import { StudentWritingRecordButton } from './StudentWritingRecord';
 import { WritingReturnedFeedback } from './WritingReturnedFeedback';
+import { Spinner } from '@/components/common/Spinner';
 
 const SESSIONS = 'writing_assignment_sessions';
 
@@ -250,6 +251,7 @@ const WritingPiecePage: React.FC<{
               studentUid={studentUid}
               grading={session.grading}
               returnedAt={response?.returnedAt}
+              resultsOverride={response?.resultsOverride}
             />
           ),
         }}
@@ -310,10 +312,7 @@ export const WritingAssignmentPage: React.FC = () => {
   if (view.kind === 'loading' || !pseudonymUid)
     return (
       <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Loader2
-          aria-hidden="true"
-          className="mr-2 h-5 w-5 animate-spin text-yellow-800"
-        />
+        <Spinner size="md" className="mr-2 text-yellow-800" />
         Loading
       </div>
     );

@@ -117,7 +117,7 @@ const show = (
   );
 
 const bucket = (label: string) =>
-  screen
+  within(screen.getByRole('group', { name: 'Student status' }))
     .getByText(label, { selector: 'span' })
     .closest('button') as HTMLElement;
 

@@ -1,16 +1,16 @@
 {
   "$schema": "../scorecard.schema.json",
   "widgetType": "focus",
-  "rubricVersion": "1.1.0",
-  "gradedAt": "2026-10-29T05:04:24.970Z",
+  "rubricVersion": "1.2.0",
+  "gradedAt": "2026-12-14T05:04:50.950Z",
   "stale": false,
   "criteria": {
     "I5": {
       "score": null,
       "source": "script",
       "note": "N/A by rule",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "S1": {
@@ -22,35 +22,35 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/envelope-min__empty.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/envelope-min__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/envelope-min__stress.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/envelope-min__empty.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/envelope-min__stress.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "At 150×100 the face switches to a compact glance mode of big minutes left, an away/on-task count and a single End button, dropping the roster entirely.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
-      "stale": true
+      "note": "At 150×100 the face changes to its own compact view: a large '22 min', a short '2 away · 16 on task' summary and the End button, and a teacher could choose that view on purpose.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
+      "stale": false
     },
     "S2": {
-      "score": 3,
+      "score": 4,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 4
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/large-1400x900__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/large-1400x900__stress.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/large-1400x900__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/large-1400x900__stress.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "At 1400×900 the roster reflows into four columns and adds the allowed-sites row and Add a site, but text stays default size and a wide empty band sits above the footer.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "At 1400×900 the roster changes to a four-column grid and the allowed-sites list and 'Add a site' appear, so the extra space shows more students and detail instead of zooming, though some empty space is left above the buttons.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "S3": {
@@ -62,32 +62,32 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/widest-aspect__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/widest-aspect__stress.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/tallest-aspect__stress.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/widest-aspect__stress.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/tallest-aspect__stress.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "The widest shape moves the header and buttons into a left column beside a three-column roster, and the tallest stacks to one column, though there the End button wraps onto its own line.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
-      "stale": true
+      "note": "The widest shape changes to a summary sidebar with a three-column roster and the tallest is a single column, but at the tallest the End button wraps onto its own line, so not every shape looks designed.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
+      "stale": false
     },
     "S4": {
-      "score": 3,
+      "score": 2,
       "source": "script",
       "candidates": {
-        "script": 3
+        "script": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "S5": {
@@ -98,14 +98,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__empty.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__stress.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__empty.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__stress.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "S6": {
@@ -116,17 +116,17 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/widest-aspect__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/tallest-aspect__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__stress.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/large-1400x900__stress.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/widest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/tallest-aspect__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__stress.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/large-1400x900__stress.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/maximized-1920x1080__stress.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "S7": {
@@ -138,34 +138,34 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/envelope-min__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/envelope-min__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "A live class-monitoring roster still works at the 150×100 floor as a minutes-plus-counts readout with End, well below what a roster would need.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "A roster monitor still shows time left, a status summary and End at the 150×100 floor, smaller than one would expect this content to work.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "S8": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/maximized-1920x1080__empty.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/maximized-1920x1080__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/maximized-1920x1080__stress.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/maximized-1920x1080__empty.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/maximized-1920x1080__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/maximized-1920x1080__stress.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Maximized scales the type up (96 px minutes) and fills four columns, but it reads as the large card enlarged, with an empty band above the footer and no presenting-specific changes.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "Maximized, the countdown and type scale up and the roster spreads into four readable columns, but a band of empty space above the bottom buttons keeps it from being a separate presenting mode.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "I1": {
@@ -176,12 +176,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "I2": {
@@ -192,12 +192,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "I3": {
@@ -209,12 +209,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "I4": {
@@ -225,30 +225,30 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "I6": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Buttons share hover, active and disabled variants and show pending labels like Releasing…, but there is no visible success confirmation.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "The default screenshot shows only resting styles (text-link Release buttons and an outlined End), with no visible pressed, active or pending state.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "I7": {
@@ -259,16 +259,16 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/envelope-min__typical__selected.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical__selected.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/large-1400x900__typical__selected.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/widest-aspect__typical__selected.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/tallest-aspect__typical__selected.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/envelope-min__typical__selected.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical__selected.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/large-1400x900__typical__selected.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/widest-aspect__typical__selected.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/tallest-aspect__typical__selected.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "V1": {
@@ -280,14 +280,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Clean, flat face with a bold minutes number, divider rows rather than boxes, lucide icons and no ban-list hits.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
-      "stale": true
+      "note": "A clean glass card with restrained status colours, consistent radii and no ban-list hits.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
+      "stale": false
     },
     "V2": {
       "score": 2,
@@ -298,14 +298,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__stress.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__stress.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "The purpose and End action read at a glance, but 24 controls, 171 words and a Release link on every row push the proxies over threshold.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "Purpose and End read at a glance, but 24 controls, a Release link on every row and a dense status sentence put the proxies over threshold.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "V3": {
@@ -317,14 +317,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "The large 22 min left is clearly primary, with the class name, status summary and roster rows stepping down in size and weight.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
-      "stale": true
+      "note": "The large '22' countdown is clearly primary, student names and coloured statuses step down, and the bottom buttons stay small.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
+      "stale": false
     },
     "V4": {
       "score": 2,
@@ -335,13 +335,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Only ScaledEmptyState is shared; the face uses a widget-local Button set in ui.tsx and seven raw controls instead of shared components.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "ScaledEmptyState is the only shared import, and the face uses 7 raw controls for its buttons and links even though no one-off colours or radii appear.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "V5": {
@@ -352,12 +352,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "V6": {
@@ -369,14 +369,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Labels are short and plain (Release, +10 min, Release class, End) with one lucide icon style, though the summary line is a long run-on.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
-      "stale": true
+      "note": "Labels are short and plain (Release, Release class, +10 min, End, Add a site) with only lucide icons, though the mode label 'Redirect' is a little unclear.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
+      "stale": false
     },
     "C1": {
       "score": 3,
@@ -387,13 +387,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Class, mode, duration and allowed sites are chosen in the on-face setup, and the drawer adds the hide-names projector option without bloat.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "Session choices (allowed sites, time added, releases) are made on the face, and the drawer adds a projector-friendly 'Hide student names' setting without bloat.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "C2": {
@@ -405,31 +405,31 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical__settings.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "The drawer holds a single Hide student names toggle under a standard Behavior section with search, findable in one look.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
-      "stale": true
+      "note": "The drawer has one Behavior section with a single app-style toggle and a short hint, so a teacher finds the setting in one look.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
+      "stale": false
     },
     "C3": {
-      "score": 2,
+      "score": 3,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 2
+        "judge": 3
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__empty.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__empty.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "With no imported ClassLink classes the widget only shows an empty state and can't be used until classes are imported elsewhere.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "Without classes the widget shows a finished, good-looking empty state, and once a class exists the defaults produce a working session view.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "C5": {
@@ -441,13 +441,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__empty.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__empty.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "ScaledEmptyState gives a title, one sentence and an Open Classes button as the clear next action.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "The empty face uses ScaledEmptyState with a title, one sentence and an 'Open Classes' button as the next step.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "R1": {
@@ -459,14 +459,14 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__empty.png",
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__empty.png",
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "No-classes, no-class-picked and no-session states use ScaledEmptyState, and errors render as alert text with buttons disabled while busy.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "The harness forces loading, error, offline and no-roster states, and the no-roster view is designed with a recovery button, but I had no screenshot of the error state to confirm a retry.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "R3": {
@@ -477,12 +477,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "R4": {
@@ -494,31 +494,31 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Names and on-task status are the point of the monitoring roster, and a drawer toggle hides names so a projector shows counts only.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "Names are the point of a monitoring roster, and the drawer has an explicit 'Hide student names' switch for projecting, but the face gives no sign when names are showing.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "E1": {
-      "score": 3,
+      "score": 2,
       "source": "judge",
       "candidates": {
         "script": null,
-        "judge": 3
+        "judge": 2
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "It ties to the teacher's ClassLink class roster and shows the linked class name on the face; there is no obvious missing high-value link beyond perhaps a timer or schedule.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "The roster connects to Classes, but likely high-value links such as ending at the bell from Schedule or linking to a timer are missing. Proposals: add a Schedule or bell-time end; remove nothing.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "E3": {
@@ -530,13 +530,13 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "note": "Eleven files, the largest 455 lines, with Widget and state tests, no any, no useDashboard calls and no derived-state effects.",
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "note": "3 folder tests, 13 files with the largest at 491 lines, no any types and no architecture rule violations.",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "C4": {
@@ -547,12 +547,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical__settings.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     },
     "C6": {
@@ -563,12 +563,12 @@
       },
       "evidence": {
         "screenshots": [
-          "scripts/widget-grader/out/fs8/screenshots/focus/default__typical__settings.png"
+          "scripts/widget-grader/out/loop-focus-2026-12-14/screenshots/focus/default__typical__settings.png"
         ],
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "rubricVersion": "1.1.0",
-      "gradedAt": "2026-10-29T05:04:24.970Z",
+      "rubricVersion": "1.2.0",
+      "gradedAt": "2026-12-14T05:04:50.950Z",
       "stale": false
     }
   },
@@ -576,30 +576,30 @@
     "G1": {
       "pass": true,
       "evidence": {
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "gradedAt": "2026-10-29T05:04:24.970Z"
+      "gradedAt": "2026-12-14T05:04:50.950Z"
     },
     "G2": {
       "pass": true,
       "evidence": {
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "gradedAt": "2026-10-29T05:04:24.970Z"
+      "gradedAt": "2026-12-14T05:04:50.950Z"
     },
     "G3": {
       "pass": true,
       "evidence": {
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "gradedAt": "2026-10-29T05:04:24.970Z"
+      "gradedAt": "2026-12-14T05:04:50.950Z"
     },
     "G4": {
       "pass": true,
       "evidence": {
-        "runId": "fs8"
+        "runId": "loop-focus-2026-12-14"
       },
-      "gradedAt": "2026-10-29T05:04:24.970Z"
+      "gradedAt": "2026-12-14T05:04:50.950Z"
     }
   }
 }

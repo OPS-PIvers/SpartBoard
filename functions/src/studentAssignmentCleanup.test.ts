@@ -312,9 +312,12 @@ describe('cleanupMiniAppAssignmentPointers', () => {
     params: Record<string, string>;
     data?: { data: () => Record<string, unknown> };
   }) => Promise<void>;
-  const STUDENT_DATA = ['receipts', 'submissions', 'published'].map(
-    (name) => `mini_app_sessions/session-1/${name}/*`
-  );
+  const STUDENT_DATA = [
+    'receipts',
+    'submissions',
+    'published',
+    'publishedOverride',
+  ].map((name) => `mini_app_sessions/session-1/${name}/*`);
   const run = (userId: string, data: Record<string, unknown>) =>
     (cleanupMiniAppAssignmentPointers as unknown as Handler)({
       params: { userId, assignmentId: ASSIGNMENT_ID },

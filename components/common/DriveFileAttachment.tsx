@@ -1,10 +1,11 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
-import { FileText, X, Loader2, HardDrive, AlertCircle } from 'lucide-react';
+import { FileText, X, HardDrive, AlertCircle } from 'lucide-react';
 import { useGooglePicker, PickedFile } from '@/hooks/useGooglePicker';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
 import { clipText } from '@/utils/clipText';
+import { Spinner } from '@/components/common/Spinner';
 
 const FILE_TEXT_LIMIT = 30_000;
 
@@ -174,7 +175,7 @@ export const DriveFileAttachment: React.FC<DriveFileAttachmentProps> = ({
         </div>
       ) : isExtracting ? (
         <div className={extractingPillClasses}>
-          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+          <Spinner size="xs" className="shrink-0" />
           <span className="font-medium truncate">
             Reading {selectedFile?.name}...
           </span>

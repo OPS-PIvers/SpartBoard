@@ -15,7 +15,7 @@ import {
   hiddenFindings,
   readInputSignSettings,
 } from '@/utils/inputSignalSettings';
-import { BadgePopover } from './BadgePopover';
+import { Popover } from './Popover';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface InputSignalsBadgeProps {
@@ -101,65 +101,63 @@ export const InputSignalsBadge: React.FC<InputSignalsBadgeProps> = ({
   const unit = deviceOnly ? ['detail', 'details'] : ['sign', 'signs'];
 
   return (
-    <BadgePopover
+    <Popover
       triggerLabel={`Show ${deviceOnly ? 'device details' : 'unusual input'} for ${studentName}`}
-      dialogLabel={`${deviceOnly ? 'Device details' : 'Unusual input'} for ${studentName}`}
-      panel={
-        <>
-          <p className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Icon aria-hidden className="h-5 w-5 shrink-0" />
-            {deviceOnly ? 'Device details' : 'Unusual input'}
-          </p>
-          <p className="mt-1 text-xs text-slate-600">
-            {deviceOnly
-              ? 'Details about the device the student used. These are common and not a concern on their own.'
-              : 'How answers were entered looked different from usual. Each sign has everyday causes. Use them as a reason to talk, not as proof.'}
-          </p>
-          {attempts.map(({ attempt, findings, browsers, dictatedChars }) => (
-            <div key={attempt} className="mt-3">
-              <SectionLabel as="p" size="xs" tracking="wider" space="none">
-                {attempts.length > 1 ? `Attempt ${attempt + 1}: ` : ''}
-                {findings.length} {unit[findings.length === 1 ? 0 : 1]}
-              </SectionLabel>
-              <ul className="space-y-2">
-                {findings.map((f) => (
-                  <li
-                    key={f.id}
-                    className="border-t border-slate-100 pt-2 first:mt-1"
-                  >
-                    <p className="font-medium text-slate-800">
-                      {f.text}
-                      <span className="font-normal text-slate-600">
-                        {formatFindingQuestions(f.questions, questionOrder)}
-                      </span>
-                    </p>
-                    <p className="text-xs text-slate-600">
-                      Could also be: {f.otherCauses}
-                    </p>
-                    {f.hidden && (
-                      <p className="text-xs font-semibold text-slate-500">
-                        Hidden from teachers
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-              {!!dictatedChars && (
-                <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">
-                  Dictated characters: {dictatedChars.toLocaleString()}
-                </p>
-              )}
-              {browsers.length > 0 && (
-                <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">
-                  Browser: {browsers.join('; ')}
-                </p>
-              )}
-            </div>
-          ))}
-        </>
-      }
+      label={`${deviceOnly ? 'Device details' : 'Unusual input'} for ${studentName}`}
+      trigger={children(count, deviceOnly)}
     >
-      {children(count, deviceOnly)}
-    </BadgePopover>
+      <>
+        <p className="flex items-center gap-2 text-base font-bold text-slate-900">
+          <Icon aria-hidden className="h-5 w-5 shrink-0" />
+          {deviceOnly ? 'Device details' : 'Unusual input'}
+        </p>
+        <p className="mt-1 text-xs text-slate-600">
+          {deviceOnly
+            ? 'Details about the device the student used. These are common and not a concern on their own.'
+            : 'How answers were entered looked different from usual. Each sign has everyday causes. Use them as a reason to talk, not as proof.'}
+        </p>
+        {attempts.map(({ attempt, findings, browsers, dictatedChars }) => (
+          <div key={attempt} className="mt-3">
+            <SectionLabel as="p" size="xs" tracking="wider" space="none">
+              {attempts.length > 1 ? `Attempt ${attempt + 1}: ` : ''}
+              {findings.length} {unit[findings.length === 1 ? 0 : 1]}
+            </SectionLabel>
+            <ul className="space-y-2">
+              {findings.map((f) => (
+                <li
+                  key={f.id}
+                  className="border-t border-slate-100 pt-2 first:mt-1"
+                >
+                  <p className="font-medium text-slate-800">
+                    {f.text}
+                    <span className="font-normal text-slate-600">
+                      {formatFindingQuestions(f.questions, questionOrder)}
+                    </span>
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    Could also be: {f.otherCauses}
+                  </p>
+                  {f.hidden && (
+                    <p className="text-xs font-semibold text-slate-500">
+                      Hidden from teachers
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {!!dictatedChars && (
+              <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">
+                Dictated characters: {dictatedChars.toLocaleString()}
+              </p>
+            )}
+            {browsers.length > 0 && (
+              <p className="mt-2 border-t border-slate-100 pt-2 text-xs text-slate-600">
+                Browser: {browsers.join('; ')}
+              </p>
+            )}
+          </div>
+        ))}
+      </>
+    </Popover>
   );
 };

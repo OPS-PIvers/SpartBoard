@@ -76,9 +76,14 @@ export async function deletePointersForAssignment(
   return removed;
 }
 
-const MINI_APP_STUDENT_DATA = ['receipts', 'submissions', 'published'] as const;
+const MINI_APP_STUDENT_DATA = [
+  'receipts',
+  'submissions',
+  'published',
+  'publishedOverride',
+] as const;
 
-/** Deletes a Mini App session's receipts, submissions (with their attempts) and published results, only when the session belongs to the deleted assignment's owner. */
+/** Deletes a Mini App session's receipts, submissions (with their attempts) and published results (class and per-student), only when the session belongs to the deleted assignment's owner. */
 export async function deleteMiniAppStudentData(
   db: admin.firestore.Firestore,
   sessionId: unknown,

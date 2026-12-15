@@ -53,7 +53,6 @@ import { TourEditorHost } from '@/components/tours/editor/TourEditorHost';
 import { TOUR_EDIT_EVENT } from '@/components/tours/editor/tourEditStore';
 import { EDIT_WEB_TOUR_PARAM } from '@/components/tours/web/tourLinks';
 import { TOUR_START_EVENT } from '@/components/tours/tourState';
-import { TourOfferWatcher } from '@/components/tours/useTourOffers';
 import { useDockPosition } from '@/components/tours/tourFrame';
 import {
   getLastHelpTab,
@@ -116,6 +115,7 @@ import {
   type PendingSource,
 } from '@/components/import/importHandoff';
 import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hooks/useWallBoardAccessCleanup';
+import { Spinner } from '@/components/common/Spinner';
 
 // ── Code-split lazies ────────────────────────────────────────────────────────
 // Declared after all static imports. ESM hoists `import` statements regardless,
@@ -1678,7 +1678,7 @@ export const DashboardView: React.FC = () => {
     return (
       <div className="h-screen w-screen flex items-center justify-center bg-slate-900 text-white">
         <div className="animate-pulse flex flex-col items-center gap-4">
-          <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+          <Spinner size="xl" className="text-blue-500" />
           <span className="font-black uppercase tracking-[0.3em] text-xs">
             {t('common.loading')}
           </span>
@@ -1828,6 +1828,7 @@ export const DashboardView: React.FC = () => {
       />
 
       {marqueeRect &&
+        // allow-popover: selection marquee, not an anchored panel
         createPortal(
           <div
             aria-hidden="true"
@@ -1840,6 +1841,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Group-building mode floating action bar */}
       {groupBuildMode &&
+        // allow-popover: group-building action bar, not an anchored panel
         createPortal(
           <>
             {/* Instruction banner */}
@@ -1976,6 +1978,7 @@ export const DashboardView: React.FC = () => {
 
       {/* Spotlight Dimming Overlay */}
       {isSpotlightLive(activeDashboard.settings, activeDashboard.widgets) &&
+        // allow-popover: spotlight dimming layer, not an anchored panel
         createPortal(
           <div
             className="fixed inset-0 z-backdrop bg-slate-900/80 animate-in fade-in duration-200"
@@ -2033,7 +2036,6 @@ export const DashboardView: React.FC = () => {
 
       <LiveTourRunner />
       <TourStageTransition />
-      <TourOfferWatcher />
       {isAdmin && (
         <TourRecordingHost
           acceptStudentRecordings={

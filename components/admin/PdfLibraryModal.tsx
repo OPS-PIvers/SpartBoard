@@ -26,7 +26,6 @@ import {
   Settings,
   Library,
   Upload,
-  Loader2,
 } from 'lucide-react';
 import { db, isAuthBypass } from '@/config/firebase';
 import { GlobalPdfItem, PdfGlobalConfig, FeaturePermission } from '@/types';
@@ -41,6 +40,7 @@ import { Modal } from '@/components/common/Modal';
 import { moveUpPatches, nextLibraryOrder } from './libraryOrder';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PdfLibraryModalProps {
   onClose: () => void;
@@ -724,7 +724,7 @@ export const PdfLibraryModal: React.FC<PdfLibraryModalProps> = ({
             >
               {saving ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <Spinner size="sm" />
                   Saving…
                 </>
               ) : (

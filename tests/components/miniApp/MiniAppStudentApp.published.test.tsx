@@ -8,6 +8,7 @@ type Snap = { exists: () => boolean; data?: () => unknown };
 const h = vi.hoisted(() => ({
   session: null as Record<string, unknown> | null,
   published: null as Record<string, unknown> | null,
+  override: null as Record<string, unknown> | null,
   studentRole: true,
   paths: [] as string[],
 }));
@@ -42,6 +43,10 @@ vi.mock('firebase/firestore', () => ({
   doc: vi.fn((_db: unknown, ...segs: string[]) => segs.join('/')),
   getDoc: vi.fn((path: string): Promise<Snap> => {
     h.paths.push(path);
+    if (path.includes('/publishedOverride/') && h.override) {
+      const override = h.override;
+      return Promise.resolve({ exists: () => true, data: () => override });
+    }
     if (path.includes('/published/') && h.published) {
       const published = h.published;
       return Promise.resolve({ exists: () => true, data: () => published });
@@ -77,6 +82,7 @@ beforeEach(() => {
   window.history.pushState({}, '', '/miniapp/session-1');
   h.session = null;
   h.published = null;
+  h.override = null;
   h.studentRole = true;
   h.paths = [];
 });
@@ -145,6 +151,34 @@ describe('published Mini App results', () => {
     h.session = session({ scoreVisibility: 'none' });
     render(<MiniAppStudentApp />);
     expect(await screen.findByText('Session Ended')).toBeInTheDocument();
+    expect(h.paths.some((p) => p.includes('/published/'))).toBe(false);
+  });
+
+  it('never looks for an own copy until a teacher has shown one', async () => {
+    h.session = session({ scoreVisibility: 'none' });
+    render(<MiniAppStudentApp />);
+    expect(await screen.findByText('Session Ended')).toBeInTheDocument();
+    expect(h.paths.some((p) => p.includes('/publishedOverride/'))).toBe(false);
+  });
+
+  it('shows one student their own results while the class has none', async () => {
+    h.session = session({ scoreVisibility: 'none', studentResultsShown: true });
+    h.override = {
+      studentUid: 'uid-1',
+      visibility: 'score-only',
+      publishedAt: 5,
+      expiresAt: null,
+      score: 1,
+      maxScore: 2,
+      correctCount: 1,
+      gradedCount: 2,
+    };
+    render(<MiniAppStudentApp />);
+    expect(await screen.findByText('Your results')).toBeInTheDocument();
+    expect(screen.getByText('50%')).toBeInTheDocument();
+    expect(h.paths).toContain(
+      'mini_app_sessions/session-1/publishedOverride/ps-1'
+    );
     expect(h.paths.some((p) => p.includes('/published/'))).toBe(false);
   });
 });

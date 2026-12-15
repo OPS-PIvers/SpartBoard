@@ -17,7 +17,7 @@
 
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
-import { Compass, Loader2, Lock } from 'lucide-react';
+import { Compass, Lock } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -30,12 +30,14 @@ import type {
   SubShareGuidedLearningPayload,
   WidgetData,
 } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
 
 const LazySpinner: React.FC = () => (
   <div className="h-full flex items-center justify-center">
-    <Loader2
-      className="text-indigo-400 animate-spin"
+    <Spinner
+      size="ml"
       style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
+      className="text-indigo-400"
     />
   </div>
 );

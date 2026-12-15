@@ -2,7 +2,7 @@ import React from 'react';
 import type { ActivityWallAllowedTypes } from '@/types';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { wallTypeOn, type WallPostType } from '@/utils/activityWallTypes';
-import { ToggleRow } from './ToggleRow';
+import { ToggleRow } from '@/components/common/ToggleRow';
 
 interface PostTypesTogglesProps {
   value: ActivityWallAllowedTypes;
@@ -41,6 +41,8 @@ export const PostTypesToggles: React.FC<PostTypesTogglesProps> = ({
           const on = wallTypeOn(value, row.key);
           return (
             <ToggleRow
+              className="py-2.5"
+              labelClassName="text-sm font-semibold text-slate-700"
               key={row.key}
               label={row.label}
               hint={row.hint}

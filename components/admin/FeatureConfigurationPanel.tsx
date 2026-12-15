@@ -60,9 +60,10 @@ import { NeedDoPutThenConfigurationPanel } from './NeedDoPutThenConfigurationPan
 import { StationsConfigurationPanel } from './StationsConfigurationPanel';
 import { FlashcardsConfigurationPanel } from './FlashcardsConfigurationPanel';
 import { RoutineGuideConfigurationPanel } from './RoutineGuideConfigurationPanel';
-import { Toggle } from '@/components/common/Toggle';
+import { SettingsRow } from '@/components/common/SettingsRow';
 
 import { AddLink } from '@/components/common/AddLink';
+import { Select } from '@/components/common/Select';
 // Shared prop shape for all "building-defaults" config panels
 type BuildingConfigPanel = React.ComponentType<{
   uploadWeatherImage?: (rangeId: string, file: File) => Promise<string>;
@@ -403,30 +404,29 @@ export const FeatureConfigurationPanel: React.FC<
                   />
                 </div>
 
-                <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200">
-                  <span className="text-xxs font-bold text-slate-500 uppercase">
-                    Show &quot;Feels Like&quot; Temperature
-                  </span>
-                  <Toggle
-                    label="Show Feels Like Temperature"
-                    checked={config.showFeelsLike ?? false}
-                    onChange={(checked) =>
+                <SettingsRow
+                  className="p-2 bg-white rounded-lg border border-slate-200"
+                  labelClassName="text-xxs font-bold text-slate-500 uppercase"
+                  label='Show "Feels Like" Temperature'
+                  ariaLabel="Show Feels Like Temperature"
+                  toggle={{
+                    checked: config.showFeelsLike ?? false,
+                    onChange: (checked) =>
                       updatePermission(tool.type, {
                         config: {
                           ...config,
                           showFeelsLike: checked,
                         },
-                      })
-                    }
-                    size="xs"
-                    showLabels={false}
-                    anchor={tourFieldAttr(
+                      }),
+                    size: 'xs',
+                    showLabels: false,
+                    anchor: tourFieldAttr(
                       'admin.widget-config.field',
                       'weather',
                       'showFeelsLike'
-                    )}
-                  />
-                </div>
+                    ),
+                  }}
+                />
 
                 <WeatherDetailsBuildings
                   config={config}
@@ -463,25 +463,25 @@ export const FeatureConfigurationPanel: React.FC<
                         className="bg-white border border-slate-200 rounded-lg p-2 space-y-2"
                       >
                         <div className="flex items-center gap-2">
-                          <select
+                          <Select
                             value={range.type ?? 'range'}
-                            {...tourFieldAttr(
+                            anchor={tourFieldAttr(
                               'admin.widget-config.field',
                               'weather',
                               `rangeType-${range.id}`
                             )}
-                            onChange={(e) =>
+                            onChange={(next) =>
                               updateWeatherRange(tool.type, range.id, {
-                                type: e.target
-                                  .value as WeatherTemperatureRange['type'],
+                                type: next,
                               })
                             }
-                            className="text-xxs font-bold border border-slate-200 rounded-sm px-1 py-1"
+                            size="xs"
+                            className="w-auto"
                           >
                             <option value="range">Range</option>
                             <option value="above">Above</option>
                             <option value="below">Below</option>
-                          </select>
+                          </Select>
 
                           {(range.type === 'range' || !range.type) && (
                             <>

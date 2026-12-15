@@ -12,7 +12,6 @@ import {
   Eye,
   EyeOff,
   Highlighter,
-  Loader2,
   Minus,
   MousePointer2,
   MoveUpRight,
@@ -53,6 +52,8 @@ import { useClickOutside } from '@/hooks/useClickOutside';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
+import { Select } from '@/components/common/Select';
 
 interface PageEditorOverlayProps {
   title: string;
@@ -304,27 +305,26 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
           >
             <SaveIndicator status={saveStatus} />
             {sections && sections.length > 1 && (
-              <select
+              <Select
                 aria-label="Jump to lesson"
-                {...tourTypeAttr('smart-notebook.lesson-jump', 'smartNotebook')}
-                value={currentSectionIndex >= 0 ? currentSectionIndex : 0}
-                onChange={(e) =>
-                  onPageChange(sections[Number(e.target.value)].startIndex)
+                anchor={tourTypeAttr(
+                  'smart-notebook.lesson-jump',
+                  'smartNotebook'
+                )}
+                size="scaled"
+                scaledFontSize="calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))"
+                className="w-auto max-w-[44cqmin]"
+                value={String(
+                  currentSectionIndex >= 0 ? currentSectionIndex : 0
+                )}
+                onChange={(value) =>
+                  onPageChange(sections[Number(value)].startIndex)
                 }
-                className="rounded-xl bg-white text-slate-700 font-bold uppercase tracking-tight border border-slate-200 shadow-xs cursor-pointer hover:bg-slate-50 transition-all"
-                style={{
-                  fontSize:
-                    'calc(min(11px, 2.8cqmin) * var(--widget-text-scale, 1))',
-                  padding: 'min(8px, 2cqmin) min(10px, 2.5cqmin)',
-                  maxWidth: '44cqmin',
-                }}
-              >
-                {sections.map((s, i) => (
-                  <option key={`${s.title}-${s.startIndex}`} value={i}>
-                    {s.title}
-                  </option>
-                ))}
-              </select>
+                options={sections.map((s, i) => ({
+                  value: String(i),
+                  label: s.title,
+                }))}
+              />
             )}
             {onMovePage && (
               <ReorderPageControl
@@ -455,12 +455,13 @@ export const PageEditorOverlay: React.FC<PageEditorOverlayProps> = ({
             </div>
           ) : !svgToEdit ? (
             <div className="h-full w-full flex items-center justify-center">
-              <Loader2
-                className="text-indigo-500 animate-spin"
+              <Spinner
+                size="ml"
                 style={{
                   width: 'min(32px, 9cqmin)',
                   height: 'min(32px, 9cqmin)',
                 }}
+                className="text-indigo-500"
               />
             </div>
           ) : (
@@ -1607,12 +1608,13 @@ const SaveIndicator: React.FC<{ status: 'idle' | 'saving' | 'error' }> = ({
         }}
         title="Autosaving"
       >
-        <Loader2
-          className="animate-spin text-indigo-500"
+        <Spinner
+          size="ml"
           style={{
             width: 'min(14px, 3.5cqmin)',
             height: 'min(14px, 3.5cqmin)',
           }}
+          className="text-indigo-500"
         />
         Saving…
       </span>

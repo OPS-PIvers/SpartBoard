@@ -8,6 +8,7 @@ import type { OverrideEditorQuestion } from '../OverrideEditorRow';
 import { randomQuestionPick } from './modificationGroups';
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 
 const CountInput: React.FC<{
   value: number;
@@ -134,24 +135,28 @@ const QuestionsDialog: React.FC<{
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <CountInput value={count} total={total} onChange={pickCount} />
           <div className="flex items-center gap-4">
-            <button
-              type="button"
+            <TextLinkButton
               onClick={() => pickCount(count)}
               disabled={count >= total}
-              {...tourAttr('assign-mods.questions-random')}
-              className="touch-target-expand text-sm font-bold text-brand-blue-primary hover:underline disabled:cursor-not-allowed disabled:text-slate-300 disabled:no-underline"
+              anchor={tourAttr('assign-mods.questions-random')}
+              tone="brand"
+              size="sm"
+              underline
+              className="touch-target-expand"
             >
               Pick at random
-            </button>
-            <button
-              type="button"
+            </TextLinkButton>
+            <TextLinkButton
               onClick={() => setDraft(new Set(questions.map((x) => x.id)))}
               disabled={count >= total}
-              {...tourAttr('assign-mods.questions-all')}
-              className="touch-target-expand text-sm font-bold text-slate-600 hover:underline disabled:cursor-not-allowed disabled:text-slate-300 disabled:no-underline"
+              anchor={tourAttr('assign-mods.questions-all')}
+              tone="neutral"
+              size="sm"
+              underline
+              className="touch-target-expand"
             >
               Select all
-            </button>
+            </TextLinkButton>
           </div>
         </div>
         <SearchField

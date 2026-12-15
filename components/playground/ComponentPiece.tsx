@@ -34,6 +34,10 @@ import { FullscreenToggleButton } from '@/components/common/FullscreenToggleButt
 import { MathText } from '@/components/common/MathText';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { Spinner } from '@/components/common/Spinner';
+import { Tooltip } from '@/components/common/Tooltip';
+import { Select } from '@/components/common/Select';
+import { Popover } from '@/components/common/Popover';
+import { SettingsRow } from '@/components/common/SettingsRow';
 import { Checkbox } from '@/components/common/Checkbox';
 import {
   OverflowMenuPanel,
@@ -425,12 +429,116 @@ const RENDERERS: Record<
   ),
   MathText: (p) => <MathText text={str(p.text)} format={bool(p.format)} />,
   GoogleDriveIcon: () => <GoogleDriveIcon className="h-6 w-6" />,
+  Tooltip: (p) => (
+    <div className="flex h-full w-full items-center justify-center">
+      <Tooltip
+        text={str(p.text)}
+        side={oneOf(p.side, ['top', 'bottom'] as const, 'top')}
+        width={oneOf(p.width, ['auto', 'wide'] as const, 'auto')}
+        look={oneOf(p.look, ['plain', 'caps'] as const, 'plain')}
+      >
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 text-sm font-bold text-slate-600">
+          ?
+        </span>
+      </Tooltip>
+    </div>
+  ),
   Spinner: (p) => (
     <Spinner
-      size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
-      className="text-slate-400"
+      size={oneOf(
+        p.size,
+        ['xxs', 'xs', 'sm', 'md', 'ml', 'lg', 'xl'] as const,
+        'md'
+      )}
+      tone={oneOf(
+        p.tone,
+        ['muted', 'brand', 'onDark', 'current'] as const,
+        'muted'
+      )}
+      layout={oneOf(p.layout, ['inline', 'block'] as const, 'inline')}
+      text={str(p.text) || undefined}
     />
   ),
+  Select: (p, set) => {
+    const options = lines(p.options).map((label) => ({ value: label, label }));
+    return (
+      <Select
+        label={str(p.label) || undefined}
+        aria-label={str(p.label) ? undefined : 'Dropdown'}
+        value={str(p.value, options[0]?.value ?? '')}
+        onChange={(v) => set('value', v)}
+        options={options}
+        hint={str(p.hint) || undefined}
+        error={str(p.error) || undefined}
+        size={oneOf(p.size, ['xs', 'sm', 'md', 'lg'] as const, 'md')}
+        look={oneOf(
+          p.look,
+          ['boxed', 'quiet', 'dark', 'glass'] as const,
+          'boxed'
+        )}
+        disabled={bool(p.disabled)}
+      />
+    );
+  },
+  Popover: (p) => (
+    <Popover
+      label={str(p.trigger, 'Details')}
+      trigger={str(p.trigger, 'Details')}
+      align={oneOf(p.align, ['start', 'end'] as const, 'start')}
+      width={260}
+      triggerClassName="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+    >
+      <p className="text-sm text-slate-700">{str(p.text)}</p>
+    </Popover>
+  ),
+  SettingsRow: (p, set) => {
+    const control = oneOf(
+      p.control,
+      ['toggle', 'choice', 'select'] as const,
+      'toggle'
+    );
+    const options = lines(p.options).map((label) => ({ value: label, label }));
+    const value = str(p.value, options[0]?.value ?? '');
+    const common = {
+      label: str(p.label),
+      hint: str(p.hint) || undefined,
+      divided: bool(p.divided),
+      disabled: bool(p.disabled),
+      className: 'w-full',
+    };
+    if (control === 'choice')
+      return (
+        <SettingsRow
+          {...common}
+          choice={{ value, onChange: (v) => set('value', v), options }}
+        />
+      );
+    if (control === 'select')
+      return (
+        <SettingsRow {...common}>
+          {(id) => (
+            <Select
+              id={id}
+              size="sm"
+              className="w-40"
+              value={value}
+              onChange={(v) => set('value', v)}
+              options={options}
+              disabled={bool(p.disabled)}
+            />
+          )}
+        </SettingsRow>
+      );
+    return (
+      <SettingsRow
+        {...common}
+        toggle={{
+          checked: bool(p.checked),
+          onChange: (v) => set('checked', v),
+        }}
+      />
+    );
+  },
   Checkbox: (p, set) => (
     <Checkbox
       checked={bool(p.checked)}

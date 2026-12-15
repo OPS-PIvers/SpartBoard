@@ -180,9 +180,17 @@ const buildingIndexSource: SharedSource<BuildingIndexState> = {
   },
 };
 
+// Keyed by account, so signing in to another district in the same tab reopens the list with that district's filter.
+const buildingIndexKey = (uid: string | undefined): string | null =>
+  uid ?? null;
+
 /** Building sets with a live tour, read from the shared library index; empty until loaded. */
 export const useLiveTourSetIds = (): ReadonlySet<string> => {
-  const { buildingSets } = useSharedSubscription(buildingIndexSource, 'all');
+  const { user } = useAuth();
+  const { buildingSets } = useSharedSubscription(
+    buildingIndexSource,
+    buildingIndexKey(user?.uid)
+  );
   return useMemo(
     () => new Set(buildingSets.filter((e) => e.hasLiveTour).map((e) => e.id)),
     [buildingSets]
@@ -241,16 +249,17 @@ export interface UseGuidedLearningResult {
 export const useGuidedLearning = (
   userId: string | undefined
 ): UseGuidedLearningResult => {
-  const { googleAccessToken, refreshGoogleToken, isAdmin } = useAuth();
+  const { googleAccessToken, refreshGoogleToken, isAdmin, user } = useAuth();
   const { isConnected } = useGoogleDrive();
   // Shared across every GL widget on the board: one listener per collection.
   const personal = useSharedSubscription(personalSetsSource, userId ?? null);
-  const building = useSharedSubscription(buildingIndexSource, 'all');
+  const buildingKey = buildingIndexKey(user?.uid);
+  const building = useSharedSubscription(buildingIndexSource, buildingKey);
   const sets = personal.sets;
   const loading = userId ? personal.loading : false;
   const error = personal.error;
   const buildingSets = building.buildingSets;
-  const buildingLoading = building.loading;
+  const buildingLoading = buildingKey ? building.loading : false;
 
   // One service per token, so its folder cache survives across saves.
   const driveService = useMemo((): GuidedLearningDriveLike | null => {

@@ -37,7 +37,7 @@ export function untilNotAbsent(
     };
     unsubscribe = onSnapshot(
       doc(db, collection, sessionId),
-      (snap) => check((snap.data() ?? {}) as PeriodAccessSessionFields),
+      (snap) => check(snap.data() ?? {}),
       (err) => {
         stop();
         reject(err);

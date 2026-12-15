@@ -347,18 +347,19 @@ export const MiniAppLibraryModal: React.FC<MiniAppLibraryModalProps> = ({
 
                   {/* Actions */}
                   <div className="flex items-center gap-1 shrink-0">
-                    <button
+                    <IconButton
+                      icon={<Pencil className="w-4 h-4" />}
+                      label="Edit"
+                      variant="brand-hover"
+                      size="sm"
+                      shape="square"
                       {...tourFieldAttr(
                         'admin.mini-app-library.edit',
                         'admin',
                         app.id
                       )}
                       onClick={() => openEditor(app)}
-                      className="p-1.5 text-slate-400 hover:text-violet-600 hover:bg-violet-50 rounded-lg transition-colors"
-                      title="Edit"
-                    >
-                      <Pencil className="w-4 h-4" />
-                    </button>
+                    />
                     <IconButton
                       icon={<Trash2 className="w-4 h-4" />}
                       label="Delete"

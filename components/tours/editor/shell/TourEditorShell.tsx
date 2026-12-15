@@ -56,6 +56,8 @@ import type {
   TourShellStep,
   TourShellStepMenuItem,
 } from './types';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const MAIN_ICON: Record<TourMainState, typeof Play> = {
   write: PenLine,
@@ -593,9 +595,9 @@ const OutlineRow: React.FC<{
                   />
                 )}
                 {sub.tone === 'busy' && (
-                  <Loader2
-                    className="mt-0.5 h-3 w-3 shrink-0 animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
+                  <Spinner
+                    size="xxs"
+                    className="mt-0.5 shrink-0 motion-reduce:animate-none"
                   />
                 )}
                 {(sub.tone === 'error' || sub.tone === 'warn') && (
@@ -629,17 +631,16 @@ const OutlineRow: React.FC<{
           />
         )}
         {adapter.onMove && (
-          <button
-            type="button"
+          <IconButton
+            icon={<GripVertical className="h-4 w-4" aria-hidden="true" />}
+            label={t('tours.editor.reorder', { n: index + 1 })}
+            size="xs"
+            shape="rounded"
+            className="mr-1 mt-1.5 cursor-grab touch-none active:cursor-grabbing"
             ref={setActivatorNodeRef}
             {...attributes}
             {...listeners}
-            aria-label={t('tours.editor.reorder', { n: index + 1 })}
-            title={t('tours.editor.reorder', { n: index + 1 })}
-            className={`mr-1 mt-1.5 cursor-grab touch-none rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 active:cursor-grabbing ${focusRing}`}
-          >
-            <GripVertical className="h-4 w-4" aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
       {selected && adapter.renderCard(step.id, index)}

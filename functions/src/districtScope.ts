@@ -84,18 +84,26 @@ const isOperatorEmail = (email: string | null | undefined): boolean => {
 /** The caller's district: the operator's own domain first (no reads), then the orgId claim (token, then account), then a verified-domain lookup. */
 export async function resolveCallerOrgId(
   db: Firestore,
-  given: DistrictCaller
+  given: DistrictCaller,
+  /** strict: a failed Auth account lookup returns LOOKUP_FAILED instead of carrying on without the claim. */
+  opts: { strict?: boolean } = {}
 ): Promise<string | null> {
+  const fromUid = async (uid: string) => {
+    const found = await callerFromUid(uid);
+    return found ?? (opts.strict ? null : {});
+  };
   const caller =
     !given.email && !given.orgId && given.uid
-      ? await callerFromUid(given.uid)
+      ? await fromUid(given.uid)
       : given;
+  if (!caller) return LOOKUP_FAILED;
   if (isOperatorEmail(caller.email)) return OPERATOR_ORG_ID;
   if (caller.orgId) return caller.orgId;
   // A token minted before the claim existed: the account may carry it already.
   if (caller === given && given.uid) {
-    const claimed = (await callerFromUid(given.uid)).orgId;
-    if (claimed) return claimed;
+    const account = await fromUid(given.uid);
+    if (!account) return LOOKUP_FAILED;
+    if (account.orgId) return account.orgId;
   }
   const domain = caller.email ? normalizeEmailDomain(caller.email) : null;
   if (!domain) return null;
@@ -113,15 +121,15 @@ export async function resolveCallerOrgId(
   return orgId;
 }
 
-async function callerFromUid(uid: string): Promise<DistrictCaller> {
+async function callerFromUid(uid: string): Promise<DistrictCaller | null> {
   const now = Date.now();
   const cached = uidCache.get(uid);
   if (cached && now - cached.at < CACHE_MS) return cached.caller;
   const user = await import('./firebaseAdmin')
     .then((m) => m.auth().getUser(uid))
     .catch(() => null);
-  // A failed lookup isn't cached; it stays ungated so an Auth hiccup never blocks Orono.
-  if (!user) return {};
+  // A failed lookup isn't cached; non-strict callers stay ungated so an Auth hiccup never blocks Orono.
+  if (!user) return null;
   const claim: unknown = user.customClaims?.orgId;
   const caller: DistrictCaller = {
     email: user.emailVerified && user.email ? user.email.toLowerCase() : null,

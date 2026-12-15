@@ -928,30 +928,28 @@ const StudioSession: React.FC<
             <>
               {!playing && (
                 <div className="flex items-center gap-1">
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={<Undo2 className="h-4 w-4" aria-hidden="true" />}
+                    label={t('glStudio.undo')}
+                    variant="muted"
+                    shape="square"
+                    className="disabled:hover:bg-transparent"
                     {...tourAttr('studio.undo')}
                     onClick={undo}
                     disabled={!canUndo || readOnly}
-                    aria-label={t('glStudio.undo')}
-                    title={t('glStudio.undo')}
                     data-testid="gl-studio-undo"
-                    className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
-                  >
-                    <Undo2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    icon={<Redo2 className="h-4 w-4" aria-hidden="true" />}
+                    label={t('glStudio.redo')}
+                    variant="muted"
+                    shape="square"
+                    className="disabled:hover:bg-transparent"
                     {...tourAttr('studio.redo')}
                     onClick={redo}
                     disabled={!canRedo || readOnly}
-                    aria-label={t('glStudio.redo')}
-                    title={t('glStudio.redo')}
                     data-testid="gl-studio-redo"
-                    className="rounded-lg p-2 text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-800 disabled:opacity-40 disabled:hover:bg-transparent"
-                  >
-                    <Redo2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
+                  />
                 </div>
               )}
               {!playing && (
@@ -1114,16 +1112,15 @@ const StudioSession: React.FC<
               aria-hidden="true"
             />
             <p className="min-w-0 flex-1">{t('glStudio.smallScreenNote')}</p>
-            <button
-              type="button"
+            <IconButton
+              icon={<X className="h-4 w-4" aria-hidden="true" />}
+              label={t('glStudio.dismissSmallScreenNote')}
+              variant="muted"
+              size="xs"
+              shape="rounded"
               {...tourAttr('studio.dismiss-note')}
               onClick={dismissNote}
-              aria-label={t('glStudio.dismissSmallScreenNote')}
-              title={t('glStudio.dismissSmallScreenNote')}
-              className="rounded-md p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
+            />
           </div>
         )}
         <div

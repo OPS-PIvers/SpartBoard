@@ -12,9 +12,10 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import type { SpotifyCallbackMessage } from '@/utils/spotifyAuth';
 import { logError } from '@/utils/logError';
+import { Spinner } from '@/components/common/Spinner';
 
 interface InitialState {
   status: 'posting' | 'orphaned';
@@ -116,7 +117,7 @@ export const SpotifyCallback: React.FC = () => {
           </>
         ) : (
           <>
-            <Loader2 className="w-10 h-10 text-green-600 animate-spin mx-auto mb-4" />
+            <Spinner size="xl" className="text-green-600 mx-auto mb-4" />
             <h1 className="text-lg font-semibold text-slate-800">
               Connecting Spotify…
             </h1>

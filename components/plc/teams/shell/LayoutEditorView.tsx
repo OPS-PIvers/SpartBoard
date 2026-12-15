@@ -14,7 +14,7 @@ import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { OrderRow } from '@/components/plc/redesignMockup/LayoutEditorModal';
-import { EYEBROW, INPUT, META } from '@/components/plc/redesignMockup/ui';
+import { META } from '@/components/plc/redesignMockup/ui';
 import { TEAM_PAGE_REGISTRY } from '@/components/plc/teams/pageRegistry';
 import {
   teamCardRowLabel,
@@ -37,6 +37,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { teamTypeHubPage } from '@/config/teamTypePresets';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 export interface HeroPinGroup {
   label: string;
@@ -212,9 +213,9 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
       }
       footer={footer}
     >
-      <h4 className={`${EYEBROW} mt-2`}>
+      <SectionLabel as="h4" size="xs" space="none" className="mt-2">
         {t('teams.layout.pages', { defaultValue: 'Pages' })}
-      </h4>
+      </SectionLabel>
       <ul className="divide-y divide-slate-100">
         {draft.pages.map((p, i) => {
           const label = teamPageLabel(t, p.id, isLead);
@@ -282,24 +283,24 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
         <span className="w-28 shrink-0 font-semibold">
           {t('teams.layout.landingPage', { defaultValue: 'Landing page' })}
         </span>
-        <select
+        <Select
           value={draft.landing}
-          {...tourAttr('teams.layout.landing-select')}
-          onChange={(e) =>
-            update({ landing: e.target.value as LayoutDraft['landing'] })
-          }
-          className={`${INPUT} py-1.5`}
+          anchor={tourAttr('teams.layout.landing-select')}
+          onChange={(value) => update({ landing: value })}
+          className="w-auto"
         >
           {landings.map((id) => (
             <option key={id} value={id}>
               {landingLabel(id)}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       <div className="mt-6 border-t border-slate-200 pt-5">
-        <h4 className={`${EYEBROW} mb-3`}>{heroHeading}</h4>
+        <SectionLabel as="h4" size="xs" space="lg">
+          {heroHeading}
+        </SectionLabel>
         <SegmentedControl
           role="radiogroup"
           anchor={tourAttr('teams.layout.hero-mode')}
@@ -325,11 +326,11 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
               <span className="w-28 shrink-0 font-semibold">
                 {t('teams.layout.pinnedItem', { defaultValue: 'Pinned item' })}
               </span>
-              <select
+              <Select
                 value={selectedKey ?? ''}
-                {...tourAttr('teams.layout.pinned-item-select')}
-                onChange={(e) => update({ heroKey: e.target.value })}
-                className={`${INPUT} min-w-0 flex-1 py-1.5`}
+                anchor={tourAttr('teams.layout.pinned-item-select')}
+                onChange={(value) => update({ heroKey: value })}
+                className="min-w-0 flex-1"
               >
                 {pinGroups
                   .filter((g) => g.options.length > 0)
@@ -345,7 +346,7 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
                       ))}
                     </optgroup>
                   ))}
-              </select>
+              </Select>
             </label>
             {newer && (
               <HeroStaleNudgeView
@@ -362,12 +363,12 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
       </div>
 
       <div className="mt-6 border-t border-slate-200 pt-5">
-        <h4 className={EYEBROW}>
+        <SectionLabel as="h4" size="xs" space="none">
           {t('teams.layout.pageCards', {
             page: landingLabel(teamTypeHubPage(groupType)),
             defaultValue: '{{page}} cards',
           })}
-        </h4>
+        </SectionLabel>
         <ul className="divide-y divide-slate-100">
           {draft.cards.map((c, i) => {
             const blocked = cardBlocked(c.ids, draft.pages);

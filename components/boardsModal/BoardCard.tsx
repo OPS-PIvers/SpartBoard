@@ -1,5 +1,5 @@
 import React from 'react';
-import { Star, Pin, Folder, Copy, Share2, Loader2, Pencil } from 'lucide-react';
+import { Star, Pin, Folder, Copy, Share2, Pencil } from 'lucide-react';
 import { useDraggable, useDroppable } from '@dnd-kit/core';
 import { useTranslation } from 'react-i18next';
 import { tourAttr } from '@/config/tourAnchors';
@@ -11,6 +11,7 @@ import { BoardThumbnail } from './BoardThumbnail';
 import { DropInsertionBar } from './DropInsertionBar';
 import { useDropMode } from './dropIndicator';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface BoardCardProps {
   board: Dashboard;
@@ -220,19 +221,19 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           {...tourAttr('boards-modal.board-edit')}
         />
         {canShare && (
-          <button
-            type="button"
+          <IconButton
+            icon={<Share2 className="w-3.5 h-3.5" />}
+            label={t('boardsModal.share', { defaultValue: 'Share' })}
+            variant="brand-hover"
+            size="xs"
+            shape="tight"
             onClick={(e) => {
               e.stopPropagation();
               onShare();
             }}
             onPointerDown={(e) => e.stopPropagation()}
-            aria-label={t('boardsModal.share', { defaultValue: 'Share' })}
             {...tourAttr('boards.share-board')}
-            className="p-1 rounded-sm text-slate-300 hover:text-brand-blue-primary hover:bg-brand-blue-lighter transition"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-          </button>
+          />
         )}
         <button
           type="button"
@@ -249,7 +250,7 @@ export const BoardCard: React.FC<BoardCardProps> = ({
           className="p-1 rounded-sm text-slate-300 hover:text-slate-700 hover:bg-slate-100 transition disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-slate-300"
         >
           {isDuplicating ? (
-            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <Spinner size="xs" />
           ) : (
             <Copy className="w-3.5 h-3.5" />
           )}

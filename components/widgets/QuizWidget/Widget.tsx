@@ -275,6 +275,7 @@ import {
   paperRewordQuestions,
 } from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
+import { useQuizExport } from './useQuizExport';
 import { AnswerKeyFillModal } from './components/AnswerKeyFill';
 import { httpsCallable } from 'firebase/functions';
 import type {
@@ -314,7 +315,6 @@ import {
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { usePaperRosterIds } from './usePaperRosterIds';
 import {
-  Loader2,
   AlertTriangle,
   LogIn,
   Gamepad2,
@@ -363,6 +363,7 @@ import {
   resolveStudentTargetRef,
   studentTargetRefKey,
 } from '@/utils/studentTargetRef';
+import { Spinner } from '@/components/common/Spinner';
 
 const QuizStudentView = lazy(() =>
   import('@/components/quiz/QuizStudentView').then((m) => ({
@@ -1864,6 +1865,8 @@ const TeacherQuizWidget: React.FC<{
     [loadQuizData, loadBankContentsForQuiz, addToast]
   );
 
+  const quizExport = useQuizExport(loadQuiz);
+
   // Quiet fetch for the assign modal's lazy question load — must not touch
   // loadingQuizData (the full-pane spinner would unmount QuizManager and the
   // open assign modal with it) or loadedQuizData (which could swap the view).
@@ -2779,8 +2782,8 @@ const TeacherQuizWidget: React.FC<{
         className="flex flex-col items-center justify-center h-full text-slate-400"
         style={{ gap: 'min(12px, 3cqmin)' }}
       >
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
         />
         <span
@@ -3100,7 +3103,14 @@ const TeacherQuizWidget: React.FC<{
   };
 
   if (view === 'preview' && loadedQuizData) {
-    return <QuizPreview quiz={loadedQuizData} onBack={backToLibrary} />;
+    return (
+      <QuizPreview
+        quiz={loadedQuizData}
+        onBack={backToLibrary}
+        passageToolsOn={canAccessFeature('quiz-passage-tools')}
+        stimulusQuotesOn={canAccessFeature('quiz-stimulus-quotes')}
+      />
+    );
   }
 
   const publishInProgressDialog = publishInProgressFor ? (
@@ -3917,8 +3927,8 @@ const TeacherQuizWidget: React.FC<{
           className="flex flex-col items-center justify-center h-full text-slate-400"
           style={{ gap: 'min(12px, 3cqmin)' }}
         >
-          <Loader2
-            className="animate-spin"
+          <Spinner
+            size="ml"
             style={{ width: 'min(32px, 8cqmin)', height: 'min(32px, 8cqmin)' }}
           />
           <span
@@ -4336,6 +4346,7 @@ const TeacherQuizWidget: React.FC<{
               }
             : undefined
         }
+        onExport={quizExport.onExport}
         onReadPaperQuestions={
           paperSheets.enabled
             ? async (meta) => {
@@ -5343,6 +5354,7 @@ const TeacherQuizWidget: React.FC<{
           onError={(message) => addToast(message, 'error')}
         />
       )}
+      {quizExport.dialog}
       {paperOcr && (
         <PaperQuestionTextModal
           quiz={paperOcr.quiz}

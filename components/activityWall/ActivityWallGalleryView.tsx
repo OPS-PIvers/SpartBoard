@@ -12,7 +12,7 @@
 
 import { activityWallGalleryShareId } from '@/utils/publicPagePaths';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Loader2, Image as ImageIcon } from 'lucide-react';
+import { Image as ImageIcon } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import {
   collection,
@@ -50,6 +50,7 @@ import type {
   ActivityWallSubmission,
   SharedActivityWall,
 } from '@/types';
+import { Spinner } from '@/components/common/Spinner';
 
 const IMAGE_SIZE_STORAGE_KEY = 'activity_wall_gallery_image_size';
 
@@ -321,7 +322,7 @@ export const ActivityWallGalleryView: React.FC = () => {
   if (state.kind === 'loading' || !viewer) {
     return (
       <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6 text-center text-slate-600">
-        <Loader2 aria-hidden="true" className="mr-2 h-5 w-5 animate-spin" />
+        <Spinner size="md" className="mr-2" />
         Loading gallery…
       </div>
     );
@@ -478,7 +479,7 @@ export const GalleryReady: React.FC<GalleryReadyProps> = ({
       <main role="main" className="min-h-0 flex-1">
         {!submissionsReady ? (
           <div className="flex h-full items-center justify-center text-slate-300">
-            <Loader2 aria-hidden="true" className="mr-2 h-5 w-5 animate-spin" />
+            <Spinner size="md" className="mr-2" />
             Loading submissions…
           </div>
         ) : submissions.length === 0 ? (

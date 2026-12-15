@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { Info } from 'lucide-react';
 import type { TourAutopilotPolicy } from '@/types';
 import { resolveTourAutopilotPolicy } from '@/components/tours/tourSession';
+import { Select } from '@/components/common/Select';
 
 interface GuidedLearningConfigurationPanelProps {
   config: Record<string, unknown>;
@@ -45,28 +46,27 @@ export const GuidedLearningConfigurationPanel: React.FC<
         >
           Live tour Autopilot
         </label>
-        <select
+        <Select
           id={selectId}
-          {...tourFieldAttr(
+          anchor={tourFieldAttr(
             'admin.widget-config.field',
             'guided-learning',
             'tourAutopilotPolicy'
           )}
           value={policy}
-          onChange={(e) =>
+          onChange={(next) =>
             onChange({
               ...config,
-              tourAutopilotPolicy: e.target.value,
+              tourAutopilotPolicy: next,
             })
           }
-          className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
         >
           {POLICIES.map((p) => (
             <option key={p.value} value={p.value}>
               {p.label}
             </option>
           ))}
-        </select>
+        </Select>
         <p className="text-xs text-slate-500">{help}</p>
       </div>
       <div className="bg-blue-50/50 rounded-xl p-4 flex items-start space-x-3">

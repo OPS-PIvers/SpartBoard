@@ -138,7 +138,7 @@ function fakeDb(seed: Record<string, Data>) {
   return { db, docs, bump };
 }
 
-const EMAIL = 'admin@school.org';
+const EMAIL = 'admin@orono.k12.mn.us';
 const STEP_A = {
   id: 'a',
   xPct: 50,

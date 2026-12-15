@@ -3,6 +3,7 @@ import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import type { RecessGearConfig, WeatherConfig } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 
 export const RecessWeatherSourceField: React.FC<{
   ctx: CustomRenderCtx;
@@ -24,34 +25,30 @@ export const RecessWeatherSourceField: React.FC<{
       aria-describedby={ctx.describedBy}
       className="flex flex-col gap-2"
     >
-      <select
+      <Select
+        size="sm"
         value={config.linkedWeatherWidgetId ?? ''}
         disabled={weatherWidgets.length === 0}
-        onChange={(event) =>
-          ctx.updateConfig({
-            linkedWeatherWidgetId: event.target.value || null,
-          })
+        onChange={(id) =>
+          ctx.updateConfig({ linkedWeatherWidgetId: id || null })
         }
-        className="w-full rounded-lg border border-slate-200 bg-white p-2.5 text-xs text-slate-700 outline-hidden focus:ring-2 focus:ring-emerald-500"
-        {...tourAttr(
+        anchor={tourAttr(
           'widget-settings.recess-gear.linked-weather',
           ctx.widget.id,
           ctx.widget.type
         )}
-      >
-        <option value="">
-          {ctx.t('widgetSettings.recessGear.autoSelect')}
-        </option>
-        {weatherWidgets.map((weatherWidget) => (
-          <option key={weatherWidget.id} value={weatherWidget.id}>
-            {ctx.t('widgetSettings.recessGear.weatherAt', {
+        options={[
+          { value: '', label: ctx.t('widgetSettings.recessGear.autoSelect') },
+          ...weatherWidgets.map((weatherWidget) => ({
+            value: weatherWidget.id,
+            label: ctx.t('widgetSettings.recessGear.weatherAt', {
               location:
                 (weatherWidget.config as WeatherConfig).locationName ??
                 ctx.t('widgetSettings.recessGear.classroom'),
-            })}
-          </option>
-        ))}
-      </select>
+            }),
+          })),
+        ]}
+      />
     </div>
   );
 };

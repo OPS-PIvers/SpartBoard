@@ -28,6 +28,7 @@ import {
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 /** Matches `commitProjectGroupsV1`'s MAX_GROUPS. */
 const MAX_GROUPS = 32;
@@ -213,22 +214,23 @@ export const ProjectSetupGroupsModal: React.FC<
           >
             Class
           </SectionLabel>
-          <select
+          <Select
             id="project-setup-class"
-            {...tourAttr('projects.setup-class')}
+            anchor={tourAttr('projects.setup-class')}
             value={rosterId}
-            onChange={(e) => setRosterId(e.target.value)}
-            className={inputClass}
-          >
-            {rosters.length === 0 && <option value="">No classes yet</option>}
-            {rosters.map((r) => (
-              <option key={r.id} value={r.id}>
-                {rosterHasStudentSignIn(r)
+            onChange={setRosterId}
+            options={[
+              ...(rosters.length === 0
+                ? [{ value: '', label: 'No classes yet' }]
+                : []),
+              ...rosters.map((r) => ({
+                value: r.id,
+                label: rosterHasStudentSignIn(r)
                   ? r.name
-                  : `${r.name}, no student sign-in`}
-              </option>
-            ))}
-          </select>
+                  : `${r.name}, no student sign-in`,
+              })),
+            ]}
+          />
           {groupsInClass > 0 && (
             <p className="mt-1 text-xs text-slate-500">
               This class already has {groupsInClass} group

@@ -8,6 +8,7 @@ import { formatTimecode } from '@/utils/mediaGrading';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { RubricStrandChips } from './RubricStrandChips';
 import { toggleStrandTag } from '@/utils/rubricStrandTags';
+import { IconButton } from '@/components/common/IconButton';
 
 export interface TimedNotesListProps {
   annotations: WrittenAnswerAnnotation[];
@@ -73,8 +74,15 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
             >
               {formatTimecode(a.from)}
             </Button>
-            <button
-              type="button"
+            <IconButton
+              icon={<Trash2 aria-hidden className="h-3.5 w-3.5" />}
+              label={t('quizMediaResponse.grading.player.removeComment', {
+                time: formatTimecode(a.from),
+              })}
+              variant="danger-hover"
+              size="xs"
+              shape="tight"
+              className="ml-auto"
               disabled={disabled}
               onClick={() => {
                 onChange(annotations.filter((x) => x.id !== a.id));
@@ -85,13 +93,7 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
                 'quiz',
                 String(index)
               )}
-              className="ml-auto rounded-sm p-1 text-slate-500 transition hover:bg-slate-200 hover:text-brand-red-primary disabled:opacity-40 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2"
-              aria-label={t('quizMediaResponse.grading.player.removeComment', {
-                time: formatTimecode(a.from),
-              })}
-            >
-              <Trash2 aria-hidden className="h-3.5 w-3.5" />
-            </button>
+            />
           </div>
           {rubric && (
             <div className="mt-1.5">

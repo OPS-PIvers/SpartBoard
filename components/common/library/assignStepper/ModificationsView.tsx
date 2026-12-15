@@ -42,6 +42,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 const StudentVersionDialog = lazy(() =>
   import('../StudentVersionEditor').then((m) => ({
@@ -621,12 +622,12 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
             ))}
           </div>
           {addableRows.length > 0 && (
-            <select
+            <Select
               value=""
-              onChange={(e) => addStudent(e.target.value)}
-              {...tourAttr('assign-mods.add-student')}
+              onChange={(value) => addStudent(value)}
+              anchor={tourAttr('assign-mods.add-student')}
               aria-label={t('assignTargeting.addStudent', 'Add a student')}
-              className="h-9 w-48 rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+              className="w-48"
             >
               <option value="">
                 {t('assignTargeting.addStudent', 'Add a student')}
@@ -646,7 +647,7 @@ export const ModificationsList: React.FC<ModificationsListProps> = ({
                       {row.name}
                     </option>
                   ))}
-            </select>
+            </Select>
           )}
         </>
       ) : (

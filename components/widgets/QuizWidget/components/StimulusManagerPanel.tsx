@@ -22,7 +22,6 @@ import {
   ChevronRight,
   FileText,
   Link2,
-  Loader2,
   Paperclip,
   Shuffle,
   Trash2,
@@ -78,6 +77,8 @@ import {
 } from './stimulusTourType';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 /** What the panel needs to list and edit stimuli; a quiz also attaches them to questions. */
 export type StimulusListState = Pick<
@@ -111,8 +112,6 @@ const ADD_PASSAGE = {
   writing: tourTypeAttr('quiz-stimuli.add-passage', 'writing'),
 };
 
-const labelClass =
-  'block text-slate-600 font-bold uppercase tracking-wider mb-1 text-xs';
 const inputClass =
   'w-full bg-white border border-slate-300 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40 focus:border-brand-blue-primary px-3 py-2 text-sm';
 
@@ -472,7 +471,7 @@ export const StimulusManagerPanel: React.FC<{
           >
             <p className="flex items-center gap-1.5 text-sm font-semibold text-slate-600">
               {intake.busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Upload className="h-4 w-4" aria-hidden />
               )}
@@ -675,9 +674,7 @@ const ReadAloudTextRow: React.FC<{
               textCase="sentence"
               size="sm"
             >
-              {busy && (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-              )}
+              {busy && <Spinner size="xs" />}
               {busy
                 ? t('quizReadAloud.extracting', 'Extracting…')
                 : t('quizReadAloud.extract', 'Extract text')}
@@ -787,19 +784,19 @@ const StimulusCard: React.FC<{
                     .join(', ')}
           </span>
         )}
-        <button
-          type="button"
+        <IconButton
+          icon={<Trash2 className="w-3.5 h-3.5" />}
+          label="Delete stimulus"
+          variant="danger-hover"
+          size="xs"
+          shape="tight"
           onClick={() => deleteStimulus(s.id)}
-          aria-label="Delete stimulus"
           {...tourFieldAttr(
             'quiz-stimuli.card-delete',
             tourType,
             String(index)
           )}
-          className="text-slate-300 hover:text-red-500 hover:bg-red-50 rounded-sm p-1 transition-colors"
-        >
-          <Trash2 className="w-3.5 h-3.5" />
-        </button>
+        />
       </div>
       {open && (
         <div className="px-3 pb-3 pt-1 border-t border-slate-100 space-y-3">
@@ -857,7 +854,15 @@ const StimulusCard: React.FC<{
                 their answer.
               </p>
               <div className="mt-3 flex items-center gap-3">
-                <span className={`${labelClass} mb-0`}>Columns</span>
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="none"
+                >
+                  Columns
+                </SectionLabel>
                 <div
                   role="radiogroup"
                   aria-label="Columns"
@@ -948,9 +953,15 @@ const StimulusCard: React.FC<{
           {attach && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className={labelClass.replace('mb-1', 'mb-0')}>
+                <SectionLabel
+                  as="span"
+                  size="xs"
+                  tracking="wider"
+                  tone="secondary"
+                  space="none"
+                >
                   Shown on
-                </span>
+                </SectionLabel>
                 {targetCount > 0 && (
                   <label className="flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer select-none">
                     <Checkbox
@@ -1251,7 +1262,7 @@ const AttachStimulusSection: React.FC<{
       >
         <span className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
           {intake.busy ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
+            <Spinner size="xs" />
           ) : (
             <Upload className="h-3.5 w-3.5" aria-hidden />
           )}

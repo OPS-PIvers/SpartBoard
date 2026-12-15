@@ -135,6 +135,41 @@ export async function publishMiniAppScores(
   return res.data;
 }
 
+/** Shows, hides or returns some students to the class level on an ended assignment. */
+export async function setMiniAppStudentResults(
+  input: { sessionId: string; keys: string[] } & (
+    | {
+        action: 'show';
+        visibility: Exclude<QuizScoreVisibility, 'none'>;
+        expiresAt: number | null;
+      }
+    | { action: 'hide' | 'clear' }
+  )
+): Promise<{ responsesUpdated: number; skipped: number }> {
+  const callable = httpsCallable<
+    typeof input,
+    { responsesUpdated: number; skipped: number }
+  >(functions, 'setMiniAppStudentResultsV1');
+  const res = await callable(input);
+  return res.data;
+}
+
+/** Results a teacher showed this student alone, or null when there are none or their end date passed. */
+export async function readPublishedMiniAppOverride(
+  sessionId: string,
+  docId: string
+): Promise<PublishedMiniAppResult | null> {
+  try {
+    const snap = await getDoc(
+      doc(db, 'mini_app_sessions', sessionId, 'publishedOverride', docId)
+    );
+    return snap.exists() ? (snap.data() as PublishedMiniAppResult) : null;
+  } catch (err) {
+    if (isPermissionDenied(err)) return null;
+    throw err;
+  }
+}
+
 /** The student's own published results, or null when none were published for them. */
 export async function readPublishedMiniAppResult(
   sessionId: string,

@@ -9,7 +9,6 @@ import {
   Contrast,
   FileScan,
   HardDrive,
-  Loader2,
   Maximize2,
   Pencil,
   RotateCw,
@@ -45,6 +44,7 @@ import { EarlierScanNotice } from './markup/EarlierScanNotice';
 import { handleMarkupKey } from './markup/markupKeys';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 // Widths relative to the panel; 1 is fit to width.
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.5, 2, 3] as const;
@@ -303,7 +303,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
           role="status"
           className="flex h-32 items-center justify-center gap-2 text-xs font-semibold text-slate-500"
         >
-          <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+          <Spinner size="sm" />
           {tp('loading')}
         </div>
       )}
@@ -384,7 +384,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
         </SectionLabel>
         {status === 'pending' && (
           <span className={`${chip} bg-slate-100 text-slate-700`}>
-            <Loader2 aria-hidden className="h-3 w-3 animate-spin" />
+            <Spinner size="xxs" />
             {tp('state.pending')}
           </span>
         )}
@@ -561,7 +561,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               size="xs"
             >
               {busy === 'retry' ? (
-                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
+                <Spinner size="xs" />
               ) : (
                 <RotateCw aria-hidden className="h-3.5 w-3.5" />
               )}
@@ -580,9 +580,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               textCase="sentence"
               size="xs"
             >
-              {busy === 'transcribe' && (
-                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-              )}
+              {busy === 'transcribe' && <Spinner size="xs" />}
               {tp('transcribeBlank')}
             </Button>
           )}
@@ -596,9 +594,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               textCase="sentence"
               size="xs"
             >
-              {busy === 'newScan' && (
-                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-              )}
+              {busy === 'newScan' && <Spinner size="xs" />}
               {tp('useNewScan')}
             </Button>
           )}
@@ -640,9 +636,7 @@ export const PaperCropPanel: React.FC<PaperCropPanelProps> = ({
               textCase="sentence"
               size="xs"
             >
-              {busy === 'save' && (
-                <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" />
-              )}
+              {busy === 'save' && <Spinner size="xs" />}
               {tp('save')}
             </Button>
             <Button

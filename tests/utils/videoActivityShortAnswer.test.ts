@@ -9,7 +9,11 @@ import {
 } from '@/components/widgets/VideoActivityWidget/components/questionAccuracyStats';
 import { videoActivityLiveRaw } from '@/utils/gradebook/liveRawScores';
 import { videoItemRows } from '@/hooks/gradebook/useItemAnalysis';
-import { parseMarkPoints } from '@/utils/videoActivityShortAnswerMark';
+import {
+  vaGradeForAnswer,
+  vaGraderQuiz,
+  vaGraderResponses,
+} from '@/utils/videoActivityGraderShape';
 import { questionOptions } from '@/utils/videoActivityOptions';
 import { buildVideoActivityResultsSheetData } from '@/utils/videoActivityDriveService';
 
@@ -89,12 +93,43 @@ describe('short answer in teacher views', () => {
     expect(dataRows[0][6]).toBe('50%');
   });
 
-  it('clamps a typed mark to the question points', () => {
-    expect(parseMarkPoints('3', 2)).toBe(2);
-    expect(parseMarkPoints('-1', 2)).toBe(0);
-    expect(parseMarkPoints('1.5', 2)).toBe(1.5);
-    expect(parseMarkPoints('', 2)).toBeNull();
-    expect(parseMarkPoints('abc', 2)).toBeNull();
+  it('hands the grader only short answers students wrote, escaped', () => {
+    const quiz = vaGraderQuiz('s1', 'Video', [sa]);
+    expect(quiz.questions.map((q) => [q.id, q.type, q.points])).toEqual([
+      [sa.id, 'free-response', sa.points ?? 1],
+    ]);
+    const done = {
+      ...response(),
+      answers: [{ questionId: sa.id, answer: 'a < b', answeredAt: 5 }],
+    };
+    const [row] = vaGraderResponses([done], [sa]);
+    expect(row.answers[0].answer).toBe('a &lt; b');
+    const [multi] = vaGraderResponses(
+      [
+        {
+          ...done,
+          answers: [{ ...done.answers[0], answer: 'one\r\ntwo\nthree' }],
+        },
+      ],
+      [sa]
+    );
+    expect(multi.answers[0].answer).toBe('one<br>two<br>three');
+    expect(row.servedQuestionIds).toEqual([sa.id]);
+    expect(vaGraderResponses([{ ...done, answers: [] }], [sa])).toEqual([]);
+  });
+
+  it('ties a saved grade to the answer it marks', () => {
+    const done = {
+      ...response(),
+      answers: [{ questionId: sa.id, answer: 'x', answeredAt: 42 }],
+    };
+    expect(
+      vaGradeForAnswer(
+        { pointsAwarded: 1, gradedBy: 't', gradedAt: 1 },
+        done,
+        sa.id
+      ).answeredAt
+    ).toBe(42);
   });
 
   it('gives a short answer no options', () => {

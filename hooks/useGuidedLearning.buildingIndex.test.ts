@@ -17,6 +17,8 @@ const fs = vi.hoisted(() => {
     getDoc: vi.fn(),
     setDoc: vi.fn((..._args: unknown[]) => Promise.resolve()),
     stamp,
+    uid: undefined as string | undefined,
+    stopped: [] as string[],
   };
 });
 
@@ -35,7 +37,9 @@ vi.mock('firebase/firestore', () => ({
       fs.emit[path] = (docs) =>
         next({ docs: docs.map((d) => ({ id: d.id, data: () => d.data })) });
     }
-    return () => undefined;
+    return () => {
+      fs.stopped.push(path);
+    };
   },
   getDoc: fs.getDoc,
   setDoc: fs.setDoc,
@@ -46,7 +50,11 @@ vi.mock('firebase/firestore', () => ({
 
 vi.mock('@/config/firebase', () => ({ db: {}, isAuthBypass: false }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ googleAccessToken: null, isAdmin: true }),
+  useAuth: () => ({
+    googleAccessToken: null,
+    isAdmin: true,
+    user: fs.uid ? { uid: fs.uid } : null,
+  }),
 }));
 vi.mock('@/utils/sessionDistrict', () => ({
   sessionDistrictStamp: () => Promise.resolve(fs.stamp),
@@ -92,6 +100,8 @@ beforeEach(() => {
   fs.getDoc.mockReset();
   fs.setDoc.mockClear();
   fs.stamp = {};
+  fs.uid = 'u1';
+  fs.stopped = [];
 });
 
 const metaListened = () => waitFor(() => expect(fs.emitMeta).not.toBeNull());
@@ -203,6 +213,39 @@ describe('useGuidedLearning building-set index', () => {
       'b-2',
       'b-0',
     ]);
+  });
+
+  it("reopens the list with the new district's filter when another account signs in", async () => {
+    fs.uid = 'orono-admin';
+    const { rerender } = renderHook(() => useGuidedLearning(fs.uid));
+    await metaListened();
+    act(() => fs.emitMeta?.(true));
+    expect(fs.listened).toContain('building_guided_learning_index');
+
+    fs.emitMeta = null;
+    fs.uid = 'wayzata-admin';
+    fs.stamp = { orgId: 'wayzata' };
+    rerender();
+    expect(fs.stopped).toEqual(
+      expect.arrayContaining([
+        'building_guided_learning_index/_meta',
+        'building_guided_learning_index',
+      ])
+    );
+    await metaListened();
+    act(() => fs.emitMeta?.(true));
+    expect(fs.listened).toContain(
+      'building_guided_learning_index?orgId=wayzata'
+    );
+  });
+
+  it('opens no building listener while signed out', async () => {
+    fs.uid = undefined;
+    const { result } = renderHook(() => useGuidedLearning(undefined));
+    await act(() => Promise.resolve());
+    expect(fs.listened).toEqual([]);
+    expect(result.current.buildingSets).toEqual([]);
+    expect(result.current.buildingLoading).toBe(false);
   });
 
   it('falls back to the filtered full sets when the index marker is unreadable', async () => {

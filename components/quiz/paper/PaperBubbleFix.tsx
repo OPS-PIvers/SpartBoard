@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2 } from 'lucide-react';
+
 import { Button } from '@/components/common/Button';
 import { BubbleLetterButton } from './BubbleLetterButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -10,6 +10,7 @@ import {
   bubblesOfAnswer,
   type PaperBubbleEdit,
 } from '@/utils/paperBubbleEdit';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The import's letter buttons for one scanned answer: the teacher fixes a misread bubble in the grader. */
 export const PaperBubbleFix: React.FC<{
@@ -72,11 +73,11 @@ export const PaperBubbleFix: React.FC<{
           const blank = (bubbles[r] ?? []).length === 0;
           const keyBlank = (key[r] ?? []).length === 0;
           return (
-            <div key={r} className="flex flex-nowrap items-center gap-2">
-              <span className="min-w-8 text-sm font-semibold text-slate-700">
+            <div key={r} className="flex items-start gap-2">
+              <span className="min-w-8 text-sm font-semibold leading-7 text-slate-700">
                 {row.label}.
               </span>
-              <span className="flex shrink-0 flex-nowrap items-center gap-2">
+              <span className="flex min-w-0 flex-wrap items-center gap-2">
                 {row.letters.map((letter, c) => {
                   const on = (bubbles[r] ?? []).includes(c);
                   const right = isKey(r, c);
@@ -136,9 +137,11 @@ export const PaperBubbleFix: React.FC<{
                 </Button>
               </span>
               {saving && r === 0 && (
-                <Loader2
-                  aria-label={tb('saving')}
-                  className="h-4 w-4 animate-spin text-slate-400"
+                <Spinner
+                  size="sm"
+                  tone="muted"
+                  label={tb('saving')}
+                  className="mt-1.5 shrink-0"
                 />
               )}
             </div>

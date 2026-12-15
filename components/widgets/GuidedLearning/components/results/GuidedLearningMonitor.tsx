@@ -1,7 +1,9 @@
 import React, { useState, type ReactNode } from 'react';
-import { BarChart3, Loader2 } from 'lucide-react';
+import { Spinner } from '@/components/common/Spinner';
+import { BarChart3 } from 'lucide-react';
 import { ResultsSheetButton } from '@/components/widgets/QuizWidget/components/results/ResultsSheetButton';
 import type { ResultsSheetExport } from '@/hooks/useResultsSheetExport';
+import { StudentNamesList } from '@/components/widgets/QuizWidget/components/monitor/StudentNamesList';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { GuidedLearningPublicStep } from '@/types';
@@ -10,7 +12,16 @@ import {
   type BucketKey,
 } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import { RosterRow } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import {
+  ItemDetailView,
+  ItemResultsList,
+} from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
+import {
+  ResultsSummaryCard,
+  ScoreDistributionBars,
+} from '@/components/widgets/QuizWidget/components/results/ResultsHome';
+import type { DistributionBarRow } from '@/components/common/AnswerDistributionBars';
 
 export interface GlMonitorRow {
   key: string;
@@ -23,6 +34,14 @@ export interface GlQuestionStat {
   correct: number;
   total: number;
   pct: number | null;
+  /** Answer bars for the question's detail screen. */
+  rows: DistributionBarRow[];
+}
+
+/** Whole-number percents of finished students, for the Class average card. */
+export interface GlScoreSummary {
+  scores: number[];
+  total: number;
 }
 
 export type GlMonitorStatus = 'live' | 'paused' | 'waiting' | 'ended';
@@ -41,6 +60,7 @@ interface Props<R extends GlMonitorRow> {
   renderDetail: (row: R) => ReactNode;
   renderActions: (row: R, rowIndex: number) => ReactNode;
   questionStats: GlQuestionStat[];
+  summary: GlScoreSummary;
   /** Slide engagement, shown on the Question results screen. */
   engagement?: ReactNode;
   sheet: ResultsSheetExport;
@@ -68,11 +88,23 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
   renderDetail,
   renderActions,
   questionStats,
+  summary,
   engagement,
   sheet,
   exportDisabled,
 }: Props<R>): React.ReactElement => {
   const [screen, setScreen] = useState<'home' | 'questions'>('home');
+  const [openQuestion, setOpenQuestion] = useState<number | null>(null);
+  const detailStat =
+    screen === 'questions' && openQuestion !== null
+      ? (questionStats[openQuestion] ?? null)
+      : null;
+  const average =
+    summary.scores.length > 0
+      ? Math.round(
+          summary.scores.reduce((a, b) => a + b, 0) / summary.scores.length
+        )
+      : null;
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const onHome = screen === 'home';
   const counts = { notStarted: 0, inProgress: 0, done: 0 };
@@ -94,15 +126,21 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
         }
         label={status === 'waiting' ? 'Not started' : undefined}
         accent={LIBRARY_HEADER_ACCENTS['guided-learning']}
-        onBack={() => (onHome ? onBack() : setScreen('home'))}
+        onBack={() =>
+          onHome
+            ? onBack()
+            : detailStat
+              ? setOpenQuestion(null)
+              : setScreen('home')
+        }
         backAnchor={tourAttr('gl-results.back')}
       />
       {banner}
 
       {loading ? (
         <div className="flex-1 flex items-center justify-center">
-          <Loader2
-            className="text-brand-gray-primary animate-spin"
+          <Spinner
+            className="text-brand-gray-primary"
             style={{ width: 'min(24px, 6cqmin)', height: 'min(24px, 6cqmin)' }}
           />
         </div>
@@ -151,37 +189,26 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                     </p>
                   )}
                   {bucketRows.map((row, rowIndex) => (
-                    <div
+                    <RosterRow
                       key={row.key}
-                      className="flex items-center justify-between rounded-lg border border-brand-gray-lightest bg-white"
-                      style={{
-                        padding: 'min(7px, 1.8cqmin) min(10px, 2.5cqmin)',
-                        gap: 'min(8px, 2cqmin)',
-                      }}
+                      name={row.name}
+                      detail={renderDetail(row)}
                     >
-                      <div className="min-w-0">
-                        <p
-                          className="font-sans font-medium text-brand-gray-dark truncate"
-                          style={{
-                            fontSize:
-                              'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                          }}
-                        >
-                          {row.name}
-                        </p>
-                        {renderDetail(row)}
-                      </div>
-                      <div
-                        className="flex items-center shrink-0"
-                        style={{ gap: 'min(6px, 1.5cqmin)' }}
-                      >
-                        {renderActions(row, rowIndex)}
-                      </div>
-                    </div>
+                      {renderActions(row, rowIndex)}
+                    </RosterRow>
                   ))}
                 </div>
               )}
+              {!openBucket && <StudentNamesList rows={rows} />}
             </div>
+          ) : detailStat ? (
+            <ItemDetailView
+              heading={`Question ${(openQuestion ?? 0) + 1}`}
+              text={detailStat.step.question?.text ?? ''}
+              totalAnswered={detailStat.total}
+              rows={detailStat.rows}
+              live={false}
+            />
           ) : (
             <div className="flex flex-col" style={{ gap: 'min(12px, 3cqmin)' }}>
               {questionStats.length === 0 && (
@@ -197,76 +224,37 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
                 </p>
               )}
               {questionStats.length > 0 && (
-                <div
-                  className="flex flex-col"
-                  style={{ gap: 'min(6px, 1.5cqmin)' }}
-                >
-                  {questionStats.map(({ step, correct, total, pct }, i) => (
-                    <div
-                      key={step.id}
-                      className="bg-white border border-brand-gray-lighter rounded-lg"
-                      style={{
-                        padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
-                      }}
-                    >
-                      <div
-                        className="flex items-start justify-between"
-                        style={{ gap: 'min(8px, 2cqmin)' }}
-                      >
-                        <div className="min-w-0">
-                          <SectionLabel
-                            as="p"
-                            size="inherit"
-                            weight="semibold"
-                            tracking="wider"
-                            tone="brand"
-                            space="none"
-                            className="font-sans"
-                            style={{
-                              fontSize:
-                                'calc(min(10px, 3.5cqmin) * var(--widget-text-scale, 1))',
-                            }}
-                          >
-                            Q{i + 1}
-                          </SectionLabel>
-                          <p
-                            className="font-sans text-brand-gray-dark"
-                            style={{
-                              fontSize:
-                                'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
-                            }}
-                          >
-                            {step.question?.text}
-                          </p>
-                        </div>
-                        <span
-                          className="shrink-0 text-brand-gray-primary tabular-nums"
-                          style={{
-                            fontSize:
-                              'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-                          }}
-                        >
-                          {pct !== null ? `${pct}% · ` : ''}
-                          {correct} / {total} correct
-                        </span>
-                      </div>
-                      {pct !== null && (
-                        <div
-                          className="bg-brand-gray-lightest rounded-full overflow-hidden"
-                          style={{
-                            height: 'min(6px, 1.5cqmin)',
-                            marginTop: 'min(8px, 2cqmin)',
-                          }}
-                        >
-                          <div
-                            className="h-full rounded-full bg-brand-blue-primary"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                <>
+                  <ResultsSummaryCard
+                    label="Class average"
+                    value={average !== null ? `${average}%` : '—'}
+                    detail={`${summary.scores.length} of ${summary.total} students finished`}
+                  />
+                  <ScoreDistributionBars scores={summary.scores} />
+                  <ItemResultsList
+                    items={questionStats.map(
+                      ({ step, correct, total, pct }, i) => ({
+                        id: step.id,
+                        label: `Q${i + 1}`,
+                        text: step.question?.text ?? '',
+                        answered: total,
+                        detail:
+                          pct !== null
+                            ? `${pct}% · ${correct} of ${total} correct`
+                            : undefined,
+                      })
+                    )}
+                    onOpen={setOpenQuestion}
+                    wrapText
+                    anchor={(id) =>
+                      tourFieldAttr(
+                        'gl-results.question-result',
+                        'guided-learning',
+                        id
+                      )
+                    }
+                  />
+                </>
               )}
               {engagement}
             </div>
@@ -284,7 +272,10 @@ export const GuidedLearningMonitor = <R extends GlMonitorRow>({
         >
           <button
             type="button"
-            onClick={() => setScreen('questions')}
+            onClick={() => {
+              setOpenQuestion(null);
+              setScreen('questions');
+            }}
             {...tourAttr('gl-results.question-results')}
             className={footerButton}
             style={footerButtonStyle}

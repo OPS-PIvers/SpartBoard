@@ -21,7 +21,7 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, EyeOff, Gauge, Loader2, X } from 'lucide-react';
+import { AlertTriangle, EyeOff, Gauge, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
@@ -42,6 +42,7 @@ import {
 import { DEFAULT_WRITTEN_RETURN_MODE } from '@/utils/paperWritten';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 /** Quiz-only: how handwritten paper answers return to students (D37). */
 export interface PublishWrittenReturnConfig {
@@ -88,7 +89,7 @@ interface PublishScoresModalProps {
   writtenReturn?: PublishWrittenReturnConfig;
 }
 
-const SPINNER = <Loader2 className="w-4 h-4 animate-spin" aria-hidden />;
+const SPINNER = <Spinner size="sm" />;
 
 export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
   assignmentTitle,

@@ -9,7 +9,7 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
-import { ExternalLink, Loader2, Plus } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { GETTING_STARTED_SETTINGS_DOC } from '@/config/gettingStarted';
 import { useAuth } from '@/context/useAuth';
@@ -25,7 +25,6 @@ import { useOrganizations } from '@/hooks/useOrganizations';
 import {
   Btn,
   CellPopover,
-  Select,
 } from '@/components/admin/Organization/components/primitives';
 import { Modal } from '@/components/common/Modal';
 import { TourStepList } from '@/components/tours/TourStepList';
@@ -87,6 +86,8 @@ import {
   type HelpItemFieldPatch,
 } from './helpCenterAdmin';
 import { SearchField } from '@/components/common/SearchField';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 type ShowFilter = 'all' | 'hidden' | 'published' | 'attention' | 'unmapped';
 
@@ -593,9 +594,9 @@ export const HelpCenterManager: React.FC = () => {
             <Select
               aria-label="Show"
               value={show}
-              onChange={(e) => setShow(e.target.value as ShowFilter)}
-              {...tourAttr('admin.help-center.show')}
-              className="h-11! w-auto!"
+              onChange={(next) => setShow(next)}
+              anchor={tourAttr('admin.help-center.show')}
+              className="w-auto!"
             >
               <option value="all">All</option>
               <option value="hidden">Hidden</option>
@@ -648,7 +649,7 @@ export const HelpCenterManager: React.FC = () => {
         </div>
       ) : loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+          <Spinner size="sm" />
           Loading help items...
         </div>
       ) : (

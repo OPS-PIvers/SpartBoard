@@ -1,7 +1,11 @@
 // DEV-only: Mini Apps' monitor, student and Try as student screens on sample data, for the Playground.
 
 import React, { useState } from 'react';
-import type { MiniAppSession, PublishedMiniAppResult } from '@/types';
+import type {
+  MiniAppSession,
+  PublishedMiniAppResult,
+  QuizResultsOverride,
+} from '@/types';
 import { MiniAppSubmissionsMonitor } from '@/components/widgets/MiniApp/components/MiniAppSubmissionsMonitor';
 import { MiniAppTryAsStudent } from '@/components/widgets/MiniApp/components/MiniAppTryAsStudent';
 import {
@@ -163,6 +167,22 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
   initial,
 }) => {
   const [view, setView] = useState(initial);
+  const [overrides, setOverrides] = useState<
+    Record<string, QuizResultsOverride>
+  >(() =>
+    ROWS[1]
+      ? { [ROWS[1].id]: { mode: 'hidden', publishedAt: NOW - 5 * MIN } }
+      : {}
+  );
+  const setFor = (keys: string[], next: QuizResultsOverride | null) =>
+    setOverrides((prev) => {
+      const copy = { ...prev };
+      for (const key of keys) {
+        if (next) copy[key] = next;
+        else delete copy[key];
+      }
+      return copy;
+    });
   const pageViews = (
     <AssignmentPageViews
       view={view}
@@ -182,6 +202,33 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
           onBack={noop}
           onExport={() => Promise.resolve('https://docs.google.com')}
           pageViews={pageViews}
+          studentResults={{
+            classVisibility: 'none',
+            overrideFor: (id) => overrides[id],
+            addToast: noop,
+            actions: {
+              publish: (keys, visibility, expiresAt) => {
+                setFor(keys, {
+                  mode: 'shown',
+                  visibility,
+                  publishedAt: Date.now(),
+                  expiresAt,
+                });
+                return Promise.resolve({
+                  responsesUpdated: keys.length,
+                  skipped: 0,
+                });
+              },
+              hide: (keys) => {
+                setFor(keys, { mode: 'hidden', publishedAt: Date.now() });
+                return Promise.resolve();
+              },
+              clear: (keys) => {
+                setFor(keys, null);
+                return Promise.resolve();
+              },
+            },
+          }}
         />
       </div>
     );
@@ -189,7 +236,10 @@ const AssignmentPage: React.FC<{ initial: 'students' | 'results' }> = ({
     <MiniAppSubmissionsMonitor
       session={SESSION}
       assignmentName={SESSION.assignmentName}
-      submissions={SUBMISSIONS}
+      submissions={SUBMISSIONS.map((sub, i) => ({
+        ...sub,
+        best: ROWS[i].best,
+      }))}
       loading={false}
       error={null}
       names={NAME_MAP}

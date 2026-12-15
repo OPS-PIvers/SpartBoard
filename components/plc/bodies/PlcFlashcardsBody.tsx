@@ -9,7 +9,6 @@ import {
   ChevronRight,
   Download,
   Layers,
-  Loader2,
   Share2,
   Trash2,
   Users2,
@@ -39,6 +38,7 @@ import { PlcViewerReadOnlyBadge } from '@/components/plc/viewer/PlcViewerReadOnl
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcFlashcardsBodyProps {
   plc: Plc;
@@ -392,7 +392,7 @@ export const PlcFlashcardsBody: React.FC<PlcFlashcardsBodyProps> = ({
         role="status"
         className="flex items-center justify-center py-10 text-slate-400"
       >
-        <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" />
+        <Spinner size="md" />
       </div>
     );
   }

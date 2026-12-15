@@ -9,7 +9,6 @@ import {
   Check,
   Copy,
   Upload,
-  Loader2,
   StopCircle,
   Info,
 } from 'lucide-react';
@@ -26,6 +25,7 @@ import { EmbedConfig } from '@/types';
 import { Toggle } from '@/components/common/Toggle';
 import { ShortenUrlButton } from '@/components/admin/ShortenUrlButton';
 import { copyText } from '@/utils/copyText';
+import { Spinner } from '@/components/common/Spinner';
 
 export const EmbedConfigEditor: React.FC<{
   config: Partial<EmbedConfig>;
@@ -373,7 +373,7 @@ export const EmbedConfigEditor: React.FC<{
           </div>
           <label className="flex items-center justify-center w-full px-4 py-3 border-2 border-dashed border-slate-300 rounded-lg cursor-pointer hover:bg-slate-50 transition-colors gap-2 group">
             {uploadingVideo ? (
-              <Loader2 className="w-4 h-4 text-brand-blue-primary animate-spin" />
+              <Spinner size="sm" tone="brand" />
             ) : (
               <Upload className="w-4 h-4 text-slate-400 group-hover:text-brand-blue-primary" />
             )}
@@ -438,7 +438,7 @@ export const EmbedConfigEditor: React.FC<{
             )}
             {recordingUploadState === 'uploading' && (
               <div className="flex items-center gap-2 text-sm text-slate-600">
-                <Loader2 className="w-4 h-4 animate-spin text-brand-blue-primary" />
+                <Spinner size="sm" tone="brand" />
                 Uploading to Google Drive…
               </div>
             )}

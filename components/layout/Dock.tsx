@@ -1479,8 +1479,8 @@ export const Dock: React.FC = () => {
                       }
                     })}
                   </SortableContext>
-
                   {/* Drag Preview Overlay - Rendered in Portal to avoid offset bugs */}
+                  {/* allow-popover: drag preview overlay, not an anchored panel */}
                   {createPortal(
                     <DragOverlay
                       zIndex={Z_INDEX.modalContent}

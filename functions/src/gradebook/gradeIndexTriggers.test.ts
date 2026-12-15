@@ -75,9 +75,7 @@ describe('handleQuizResponseWrite', () => {
 
   it('still runs the index step, then fails the event when the attempt copy fails', async () => {
     mocks.applyAttemptWrite.mockRejectedValue(new Error('copy failed'));
-    await expect(handleQuizResponseWrite(event as never)).rejects.toThrow(
-      'copy failed'
-    );
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('copy failed');
     expect(mocks.applyDocWrite).toHaveBeenCalledTimes(1);
   });
 
@@ -94,9 +92,7 @@ describe('handleQuizResponseWrite', () => {
   it('retries a fresh stamp failure but drops a stale one', async () => {
     mocks.applyAttemptWrite.mockResolvedValue(undefined);
     mocks.stampTurnIn.mockRejectedValue(new Error('contention'));
-    await expect(handleQuizResponseWrite(event as never)).rejects.toThrow(
-      'contention'
-    );
+    await expect(handleQuizResponseWrite(event)).rejects.toThrow('contention');
     expect(mocks.applyAttemptWrite).not.toHaveBeenCalled();
     await expect(
       handleQuizResponseWrite({
@@ -109,9 +105,7 @@ describe('handleQuizResponseWrite', () => {
 
   it('resolves when both steps succeed', async () => {
     mocks.applyAttemptWrite.mockResolvedValue(undefined);
-    await expect(
-      handleQuizResponseWrite(event as never)
-    ).resolves.toBeUndefined();
+    await expect(handleQuizResponseWrite(event)).resolves.toBeUndefined();
   });
 });
 
@@ -123,9 +117,7 @@ describe('handleVideoResponseWrite', () => {
 
   it('fails the event, and skips the index step, when the stamp fails so the trigger retries', async () => {
     mocks.stampTurnIn.mockRejectedValue(new Error('contention'));
-    await expect(handleVideoResponseWrite(event as never)).rejects.toThrow(
-      'contention'
-    );
+    await expect(handleVideoResponseWrite(event)).rejects.toThrow('contention');
     expect(mocks.applyDocWrite).not.toHaveBeenCalled();
   });
 });

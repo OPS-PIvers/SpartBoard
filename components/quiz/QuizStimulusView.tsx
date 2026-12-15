@@ -1256,10 +1256,12 @@ export const StimulusRenderer: React.FC<StimulusRendererProps> = (props) => {
   return (
     <div
       ref={hostRef}
-      className={`flex flex-col h-full ${fill ? 'min-h-0' : ''} ${cqScaled ? '' : 'gap-2'}`}
+      className={`flex flex-col h-full ${fill ? 'min-h-0' : ''} ${cqScaled ? '' : 'gap-2'} ${selectable ? 'select-text' : ''}`}
       style={cqScaled ? { gap: mm(8, 2) } : undefined}
       data-stimulus-id={stimulus.id}
       data-stimulus-quotable={selectable ? 'true' : undefined}
+      // Inside a widget window, selecting text must not drag the window.
+      data-no-drag={selectable ? 'true' : undefined}
     >
       {readAloud && (
         <StimulusReadAloudHeader

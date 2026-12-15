@@ -1438,6 +1438,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Per-student Show, Hide and Follow class on Mini App results.
+  'mini-app-student-results': {
+    label: 'Mini App results per student',
+    icon: ListChecks,
+    description:
+      "Teachers show or hide one student's Mini App results apart from the class.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Dropdown and Drag blank types.
   'quiz-blank-types': {
     label: 'Fill in the blank: dropdown and drag',
@@ -2242,11 +2255,35 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'quiz-export': {
+    label: 'Export quiz',
+    icon: Download,
+    description:
+      'Teachers export a quiz as a PDF or CSV from its menu. The answer key can be included.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'district-admins': {
     label: 'District admins',
     icon: Building2,
     description:
       "Another district's admins get a District page in Admin Settings. They turn widgets and features on or off for their teachers. Their substitutes can use the Substitute Portal.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'writing-student-results': {
+    label: 'Writing results for one student',
+    icon: Eye,
+    description:
+      "Teachers show or hide one student's Writing score and feedback from the Results page. Return still shows them as before.",
+    previewWidgets: ['writing'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

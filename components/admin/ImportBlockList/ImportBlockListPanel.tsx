@@ -2,7 +2,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
-import { Loader2, Plus, RotateCcw, ShieldBan, X } from 'lucide-react';
+import { Plus, RotateCcw, ShieldBan, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -18,6 +18,7 @@ import { useImportBlockList, useReaderFailures } from './useImportBlockList';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 const inputClass =
   'rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
 
@@ -56,7 +57,7 @@ const ReaderProblems: React.FC = () => {
       </p>
       {loading ? (
         <div className="mt-3 flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : error ? (
@@ -163,7 +164,7 @@ export const ImportBlockListPanel: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           Loading…
         </div>
       ) : (

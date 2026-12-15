@@ -323,6 +323,7 @@ export const NextUpSessionField: React.FC<{ ctx: CustomRenderCtx }> = ({
           <label className="relative flex flex-col items-center justify-center rounded-xl border-2 border-blue-100 bg-blue-50 p-3 text-xs font-bold text-blue-700">
             <RefreshCcw className="mb-1 h-5 w-5" />
             {ctx.t('widgetSettings.nextUp.loadExisting')}
+            {/* allow-select: invisible overlay that opens the file list from the Load existing button */}
             <select
               {...tourAttr(
                 'widget-settings.next-up.load-existing',

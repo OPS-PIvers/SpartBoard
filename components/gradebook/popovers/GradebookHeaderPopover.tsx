@@ -1,9 +1,6 @@
 import React, { useId, useState } from 'react';
 import { ArrowUpDown, EyeOff, Pencil, Trash2 } from 'lucide-react';
-import {
-  isCompletionOnly,
-  type AttemptPolicy,
-} from '@/utils/gradebook/gradebookCore';
+import { isCompletionOnly } from '@/utils/gradebook/gradebookCore';
 import {
   isFillable,
   useGradebookMarkWrites,
@@ -12,7 +9,7 @@ import { useGradebookColumnWrites } from '@/hooks/gradebook/useGradebookColumnWr
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
 import { GradebookPopoverShell } from './GradebookPopoverShell';
-import { Btn, IconBtn, INPUT_CLASS, Select, Toggle } from './popoverParts';
+import { Btn, IconBtn, INPUT_CLASS, Toggle } from './popoverParts';
 import { KIND_LABELS, fmtDate, fmtPct, fmtPoints } from './popoverFormat';
 import type {
   GradebookCellData,
@@ -21,6 +18,7 @@ import type {
   GradebookPopoverContext,
 } from './types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 export interface GradebookHeaderPopoverProps {
   anchor: HTMLElement;
@@ -296,10 +294,10 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
                 </label>
                 <Select
                   id={`${ids}-cat`}
-                  {...tourAttr('gradebook.column.category')}
+                  anchor={tourAttr('gradebook.column.category')}
                   value={config?.category ?? ctx.settings.categories[0].id}
-                  onChange={(e) =>
-                    saveColumn(column, { category: e.target.value }).catch(fail)
+                  onChange={(value) =>
+                    saveColumn(column, { category: value }).catch(fail)
                   }
                 >
                   {ctx.settings.categories.map((c) => (
@@ -335,11 +333,11 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
               </label>
               <Select
                 id={`${ids}-policy`}
-                {...tourAttr('gradebook.column.retakes')}
+                anchor={tourAttr('gradebook.column.retakes')}
                 value={config?.attemptPolicy ?? 'latest'}
-                onChange={(e) =>
+                onChange={(value) =>
                   saveColumn(column, {
-                    attemptPolicy: e.target.value as AttemptPolicy,
+                    attemptPolicy: value,
                   }).catch(fail)
                 }
               >
@@ -389,10 +387,10 @@ export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
             </label>
             <Select
               id={`${ids}-mark`}
-              {...tourAttr('gradebook.column.mark-all')}
-              className="flex-1"
+              anchor={tourAttr('gradebook.column.mark-all')}
               value={markValue}
-              onChange={(e) => setMarkValue(e.target.value)}
+              onChange={(value) => setMarkValue(value)}
+              className="flex-1"
             >
               {markOptions.map((o) => (
                 <option key={o.value} value={o.value}>

@@ -2,6 +2,7 @@ import React from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import type { UserTier } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 /**
  * "Minimum tier" selector shared by the Global Permissions and Feature
@@ -34,22 +35,18 @@ export const MinTierSelect: React.FC<MinTierSelectProps> = ({
     <SectionLabel size="xs" space="md">
       Minimum tier
     </SectionLabel>
-    <select
+    <Select
       value={value ?? ''}
-      {...tourAttr('admin.access.min-tier')}
+      anchor={tourAttr('admin.access.min-tier')}
       title="Users below this tier are denied (free < org < internal). Admins always bypass."
-      onChange={(e) =>
-        onChange(
-          e.target.value === '' ? undefined : (e.target.value as UserTier)
-        )
-      }
-      className="w-full max-w-xs px-3 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary"
+      onChange={(next) => onChange(next === '' ? undefined : next)}
+      className="max-w-xs"
     >
       {TIER_OPTIONS.map((opt) => (
         <option key={opt.value} value={opt.value}>
           {opt.label}
         </option>
       ))}
-    </select>
+    </Select>
   </div>
 );

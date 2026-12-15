@@ -18,7 +18,6 @@ import { Button } from '@/components/common/Button';
 import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { initials } from '@/components/plc/home/avatarInitials';
 import {
-  EYEBROW,
   POPOVER_PANEL,
   META,
   RowList,
@@ -27,6 +26,7 @@ import {
 } from '@/components/plc/redesignMockup/ui';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 export const GearMenuView: React.FC<{
   isLead: boolean;
@@ -265,7 +265,9 @@ export const TeamDrawerView: React.FC<{
         {tab === 'whatsnew' ? (
           <>
             <div className="flex items-center px-3 pb-1 pt-4">
-              <h3 className={EYEBROW}>{sinceLabel}</h3>
+              <SectionLabel as="h3" size="xs" space="none">
+                {sinceLabel}
+              </SectionLabel>
               <span className="flex-1" />
               {since.length > 0 && onMarkAllSeen && (
                 <TextLink
@@ -298,11 +300,16 @@ export const TeamDrawerView: React.FC<{
             )}
             {older.length > 0 && (
               <>
-                <h3 className={`${EYEBROW} px-3 pb-1 pt-5`}>
+                <SectionLabel
+                  as="h3"
+                  size="xs"
+                  space="none"
+                  className="px-3 pb-1 pt-5"
+                >
                   {t('plcDashboard.activity.olderHeading', {
                     defaultValue: 'Earlier',
                   })}
-                </h3>
+                </SectionLabel>
                 <ul className="space-y-0.5 opacity-75">
                   {older.map((event) => (
                     <PlcActivityRow

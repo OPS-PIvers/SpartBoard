@@ -20,6 +20,7 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 import { DraftNumberField } from './DraftNumberField';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 // Both defaults surfaces share one buildingDefaults[buildingId] record.
 type ActivityWallBuildingRecord = ActivityWallBuildingConfig &
@@ -115,27 +116,26 @@ export const ActivityWallConfigurationPanel: React.FC<
           >
             Default Layout
           </label>
-          <select
+          <Select
             id="aw-default-layout"
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultLayout'
             )}
             value={currentBuildingConfig.defaultLayout ?? 'wall'}
-            onChange={(event) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                defaultLayout: event.target.value as ActivityWallLayout,
+                defaultLayout: next,
               })
             }
-            className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
           >
             {LAYOUT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <label className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5">
@@ -263,9 +263,9 @@ export const ActivityWallConfigurationPanel: React.FC<
           >
             Default Participant Identification
           </label>
-          <select
+          <Select
             id="aw-default-identification-mode"
-            {...tourFieldAttr(
+            anchor={tourFieldAttr(
               'admin.widget-config.field',
               'activity-wall',
               'defaultIdentificationMode'
@@ -273,13 +273,11 @@ export const ActivityWallConfigurationPanel: React.FC<
             value={
               currentBuildingConfig.defaultIdentificationMode ?? 'anonymous'
             }
-            onChange={(event) =>
+            onChange={(next) =>
               handleUpdateBuilding({
-                defaultIdentificationMode: event.target
-                  .value as ActivityWallIdentificationMode,
+                defaultIdentificationMode: next,
               })
             }
-            className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
           >
             {IDENTIFICATION_OPTIONS.map((option) => (
               <option key={option} value={option}>
@@ -288,7 +286,7 @@ export const ActivityWallConfigurationPanel: React.FC<
                   : option.charAt(0).toUpperCase() + option.slice(1)}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
@@ -308,21 +306,20 @@ export const ActivityWallConfigurationPanel: React.FC<
             >
               Default Font Family
             </label>
-            <select
+            <Select
               id={`aw-font-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'activity-wall',
                 'fontFamily'
               )}
               value={currentBuildingConfig.fontFamily ?? 'global'}
-              onChange={(event) => {
-                const selected = event.target.value;
+              onChange={(next) => {
+                const selected = next;
                 handleUpdateBuilding({
                   fontFamily: selected === 'global' ? undefined : selected,
                 });
               }}
-              className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             >
               {FONTS.map((f) => (
                 <option key={f.id} value={f.id}>
@@ -331,7 +328,7 @@ export const ActivityWallConfigurationPanel: React.FC<
                     : `${f.label} (${f.icon})`}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className="space-y-1">
@@ -403,28 +400,26 @@ export const ActivityWallConfigurationPanel: React.FC<
             >
               Default Photo Size
             </label>
-            <select
+            <Select
               id={`aw-image-size-${selectedBuildingId}`}
-              {...tourFieldAttr(
+              anchor={tourFieldAttr(
                 'admin.widget-config.field',
                 'activity-wall',
                 'imageSize'
               )}
               value={currentBuildingConfig.imageSize ?? 'medium'}
-              onChange={(event) =>
+              onChange={(next) =>
                 handleUpdateBuilding({
-                  imageSize: event.target
-                    .value as BuildingActivityWallDefaults['imageSize'],
+                  imageSize: next,
                 })
               }
-              className="w-full px-3 py-2 border border-slate-200 bg-white rounded-xl text-sm focus:ring-2 focus:ring-brand-blue-primary focus:outline-hidden"
             >
               {IMAGE_SIZE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
       </div>

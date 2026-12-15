@@ -3,7 +3,7 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
-import { ArrowLeft, Copy, Loader2 } from 'lucide-react';
+import { ArrowLeft, Copy } from 'lucide-react';
 import { useSharedBoardItem } from '@/hooks/useSharedBoardItem';
 import { logError } from '@/utils/logError';
 import { tourAttr } from '@/config/tourAnchors';
@@ -16,6 +16,7 @@ import {
   LocalWidgetConfigScope,
   type WidgetConfigRecord,
 } from './LocalWidgetConfigScope';
+import { Spinner } from '@/components/common/Spinner';
 
 const PAD = 'min(8px, 2cqmin) min(12px, 3cqmin)';
 const NOTE = 'min(12px, 3.5cqmin)';
@@ -88,11 +89,7 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
             }}
           >
             {copying ? (
-              <Loader2
-                className="animate-spin"
-                style={{ width: ICON, height: ICON }}
-                aria-hidden="true"
-              />
+              <Spinner size="ml" style={{ width: ICON, height: ICON }} />
             ) : (
               <Copy style={{ width: ICON, height: ICON }} aria-hidden="true" />
             )}

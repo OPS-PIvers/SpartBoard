@@ -1274,7 +1274,7 @@ export const useVideoActivitySessionStudent =
                   (err: unknown) =>
                     logError(
                       'useVideoActivitySessionStudent.update-resume-unlocked',
-                      err as Error,
+                      err,
                       {
                         sessionId: targetSessionId,
                         responseDocId: responseDocKey,

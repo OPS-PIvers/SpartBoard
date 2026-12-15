@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, Loader2, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import type { ClassRoster } from '@/types';
 import { Z_INDEX } from '@/config/zIndex';
 import { useAuth } from '@/context/useAuth';
@@ -38,6 +38,8 @@ import {
   type ClassPageView,
 } from '@/hooks/useClassPageAgendas';
 import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const NO_CHECKS: TurnInMap = {};
 
@@ -229,19 +231,21 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
           <Eye className="h-4 w-4 shrink-0" aria-hidden />
           <span className="shrink-0">Student page</span>
           {sectionPicker ? (
-            <select
+            <Select
               value={sectionPicker.value}
-              onChange={(e) => sectionPicker.onChange(e.target.value)}
+              onChange={(value) => sectionPicker.onChange(value)}
               aria-label="Section"
               // no-tour-anchor: inside a full-screen preview a tour never opens on its own
-              className="min-w-0 max-w-full rounded-md border border-slate-600 bg-slate-800 px-2 py-1 font-semibold text-white"
+              size="sm"
+              look="dark"
+              className="w-auto min-w-0"
             >
               {sectionPicker.sections.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.name}
                 </option>
               ))}
-            </select>
+            </Select>
           ) : (
             <span className="truncate font-normal text-slate-300">
               {roster.name}
@@ -249,9 +253,10 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
           )}
         </div>
         {opening && (
-          <Loader2
-            className="h-4 w-4 shrink-0 animate-spin text-slate-300"
-            aria-label="Opening"
+          <Spinner
+            size="sm"
+            label="Opening"
+            className="shrink-0 text-slate-300"
           />
         )}
         <button
@@ -271,7 +276,7 @@ export const ClassStudentPageView: React.FC<ClassStudentPageViewProps> = ({
       >
         {status === 'loading' ? (
           <div className="flex h-full flex-col items-center justify-center gap-3 bg-slate-50 text-slate-500">
-            <Loader2 className="h-8 w-8 animate-spin text-brand-blue-primary" />
+            <Spinner size="lg" tone="brand" />
           </div>
         ) : (
           <StudentLandingLayout

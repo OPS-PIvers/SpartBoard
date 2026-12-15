@@ -1,7 +1,7 @@
 // Changes the classes on an in-progress Video Activity, Mini App or Guided Learning assignment.
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+
 import type { AccessMode, ClassRoster, PeriodAccess } from '@/types';
 import { Modal } from '@/components/common/Modal';
 import { ClassChecklist } from '@/components/common/library/assignStepper/ClassChecklist';
@@ -11,6 +11,7 @@ import {
   type AssignmentClassEdit,
 } from '@/utils/assignmentClassEdit';
 import { tourAttr } from '@/config/tourAnchors';
+import { Spinner } from '@/components/common/Spinner';
 
 export const EDIT_CLASSES_LABEL = 'Edit classes';
 
@@ -85,9 +86,7 @@ export const AssignmentClassesModal: React.FC<AssignmentClassesModalProps> = ({
         shape="xl"
         {...tourAttr('assignment-classes.save')}
       >
-        {saving && (
-          <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        )}
+        {saving && <Spinner size="sm" />}
         Save
       </Button>
     </div>

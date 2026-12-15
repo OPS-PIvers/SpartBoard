@@ -1,6 +1,6 @@
 // The Writing record (D9): the summary, each paste, dictated passage and untyped addition with its text, and facts-only playback.
 import React, { useMemo, useState } from 'react';
-import { Loader2, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import type { WritingDraft, WritingResponseSummary } from '@/types';
 import {
   draftMarkAt,
@@ -11,6 +11,7 @@ import {
 import { useWritingRecordChunks } from '@/hooks/useWritingRecord';
 import { WritingPlayer } from './WritingPlayback';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 const WRITING_RECORD_STRINGS = {
   timeWriting: 'Time writing',
@@ -231,7 +232,7 @@ export const WritingRecord: React.FC<{
   if (load.kind === 'loading')
     return (
       <p className="flex items-center gap-2 text-sm text-slate-600">
-        <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
+        <Spinner size="sm" />
         {S.loading}
       </p>
     );

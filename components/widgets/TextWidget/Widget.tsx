@@ -310,6 +310,7 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           {/* Floating formatting toolbar — rendered via portal overlapping the widget top edge */}
           {isSelected &&
             toolbarPos &&
+            // allow-popover: floating formatting toolbar, not an anchored panel
             createPortal(
               <div
                 ref={toolbarPortalRef}

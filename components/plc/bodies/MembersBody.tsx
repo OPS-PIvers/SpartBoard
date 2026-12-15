@@ -22,6 +22,7 @@ import { StaffEmailInput } from '@/components/common/StaffEmailInput';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
 
 interface MembersBodyProps {
   plc: Plc;
@@ -495,8 +496,8 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                         email: m.email || m.uid,
                       })}
                     </label>
-                    <select
-                      {...tourFieldAttr(
+                    <Select
+                      anchor={tourFieldAttr(
                         'plc-members.role',
                         'plc',
                         `row-${rowIndex + 1}`
@@ -504,41 +505,37 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
                       id={`plc-role-${m.uid}`}
                       value={m.role === 'lead' ? 'member' : m.role}
                       disabled={rowBusy}
-                      onChange={(e) =>
-                        void handleChangeRole(m, e.target.value as PlcRole)
-                      }
-                      className="text-xxs font-semibold text-slate-600 bg-white border border-slate-200 rounded-lg px-2 py-1.5 focus:border-brand-blue-primary focus:ring-2 focus:ring-brand-blue-primary/20 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                      onChange={(value) => void handleChangeRole(m, value)}
+                      size="xs"
+                      className="w-auto"
                     >
                       {ASSIGNABLE_ROLES.map((r) => (
                         <option key={r} value={r}>
                           {roleLabel(r)}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                     {myRole === 'lead' && (
-                      <button
+                      <IconButton
+                        icon={<Crown aria-hidden="true" className="w-4 h-4" />}
+                        label={t('plcDashboard.members.makeLeadAriaLabel', {
+                          defaultValue: 'Make {{email}} the lead',
+                          email: m.email || m.uid,
+                        })}
+                        variant="danger-hover"
+                        size="sm"
+                        shape="square"
                         {...tourFieldAttr(
                           'plc-members.transfer-lead',
                           'plc',
                           m.uid
                         )}
-                        type="button"
                         onClick={() => void handleTransferLead(m)}
                         disabled={rowBusy}
-                        className="p-1.5 text-slate-400 hover:text-brand-red-primary hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                        aria-label={t(
-                          'plcDashboard.members.makeLeadAriaLabel',
-                          {
-                            defaultValue: 'Make {{email}} the lead',
-                            email: m.email || m.uid,
-                          }
-                        )}
                         title={t('plcDashboard.members.makeLead', {
                           defaultValue: 'Make lead',
                         })}
-                      >
-                        <Crown aria-hidden="true" className="w-4 h-4" />
-                      </button>
+                      />
                     )}
                     {myRole === 'lead' && (
                       <IconButton

@@ -33,6 +33,7 @@ import { useDialog } from '@/context/useDialog';
 import { extractYouTubeId } from '@/utils/youtube';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 // ---------------------------------------------------------------------------
 // Validation helpers
@@ -389,16 +390,15 @@ export const MusicManager: React.FC = () => {
                     >
                       Genre
                     </SectionLabel>
-                    <select
-                      {...tourAttr('admin.music.genre')}
+                    <Select
+                      anchor={tourAttr('admin.music.genre')}
                       value={editForm.genre ?? ''}
-                      onChange={(e) =>
+                      onChange={(next) =>
                         setEditForm({
                           ...editForm,
-                          genre: (e.target.value as MusicGenre) || undefined,
+                          genre: (next as MusicGenre) || undefined,
                         })
                       }
-                      className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-hidden focus:ring-2 focus:ring-indigo-300"
                     >
                       <option value="">— No genre —</option>
                       {MUSIC_GENRES.map((g) => (
@@ -406,7 +406,7 @@ export const MusicManager: React.FC = () => {
                           {g}
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
 
                   {/* Row 5: Building assignment */}

@@ -1,8 +1,8 @@
 // A student's accommodations on Student supports, a step at a time in the assign stepper.
 import React from 'react';
-import { Check, Loader2 } from 'lucide-react';
+import { SettingsRow } from '@/components/common/SettingsRow';
+import { Check } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { Toggle } from '@/components/common/Toggle';
 import { AssignStepper } from '@/components/common/library/assignStepper/AssignStepper';
 import type { AssignStepDef } from '@/components/common/library/assignStepper/assignSteps';
 import { StandingAccommodationRules } from '@/components/classes/StandingAccommodationRules';
@@ -16,6 +16,7 @@ import {
 import type { StudentSupportsSource } from '@/utils/supportStaff/studentSupports';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { Spinner } from '@/components/common/Spinner';
 export interface AccommodationsDialogProps {
   studentSourcedId: string;
   studentName: string;
@@ -127,21 +128,16 @@ export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
             only={section}
           />
           {section === 'Focus' && draft.canHold && (
-            <div className="mt-2 flex items-center justify-between gap-4 border-t border-slate-100 pt-3">
-              <p
-                id="start-hold-step-label"
-                className="text-sm font-semibold text-slate-800"
-              >
-                Takes tests with Support staff
-              </p>
-              <Toggle
-                checked={draft.hold}
-                onChange={draft.setHold}
-                size="sm"
-                label="Takes tests with Support staff"
-                anchor={tourAttr('caseload.accommodations-start-hold')}
-              />
-            </div>
+            <SettingsRow
+              className="mt-2 border-t border-slate-100 pt-3"
+              labelClassName="text-sm font-semibold text-slate-800"
+              label="Takes tests with Support staff"
+              toggle={{
+                checked: draft.hold,
+                onChange: draft.setHold,
+                anchor: tourAttr('caseload.accommodations-start-hold'),
+              }}
+            />
           )}
           {section === 'Focus' && (
             <AccommodationChanges changes={draft.changes} />
@@ -171,7 +167,7 @@ export const AccommodationsDialog: React.FC<AccommodationsDialogProps> = ({
   else if (!draft.sets)
     top = (
       <div className="flex justify-center py-10 text-slate-400">
-        <Loader2 size={20} className="animate-spin" aria-label="Loading" />
+        <Spinner size="md" label="Loading" />
       </div>
     );
   else if (draft.saveError)

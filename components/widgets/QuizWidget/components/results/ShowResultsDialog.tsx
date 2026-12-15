@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
-import { Eye, Loader2, X } from 'lucide-react';
+import { Eye, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import {
   tourAttr,
@@ -22,6 +22,7 @@ import {
 } from '@/utils/quizResultsVisibility';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 type ShownVisibility = Exclude<QuizScoreVisibility, 'none'>;
 
@@ -52,6 +53,16 @@ interface ShowResultsDialogProps {
     protection: ResultsProtection | undefined
   ) => Promise<void>;
   anchors?: ShowResultsDialogAnchors;
+  /** Another widget's levels; Quiz's three are the default. */
+  levels?: ShowResultsLevel[];
+  /** False for a widget whose student page has no results protection. */
+  allowProtection?: boolean;
+}
+
+/** One "What they see" choice in this dialog. */
+export interface ShowResultsLevel {
+  id: ShownVisibility;
+  title: string;
 }
 
 export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
@@ -61,16 +72,18 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
   onClose,
   onConfirm,
   anchors,
+  levels = PUBLISH_LEVEL_OPTIONS as ShowResultsLevel[],
+  allowProtection = true,
 }) => {
   const { canAccessFeature } = useAuth();
-  const showProtection = canAccessFeature('gradebook');
+  const showProtection = allowProtection && canAccessFeature('gradebook');
   const [protection, setProtection] = useState<ResultsProtection>(
     () => initialProtection ?? RESULTS_PROTECTION_DEFAULTS
   );
   const [visibility, setVisibility] = useState<ShownVisibility>(
-    initialVisibility && initialVisibility !== 'none'
-      ? initialVisibility
-      : 'score-only'
+    initialVisibility && levels.some((l) => l.id === initialVisibility)
+      ? (initialVisibility as ShownVisibility)
+      : (levels[0]?.id ?? 'score-only')
   );
   const [expiry, setExpiry] = useState<ResultsExpiryPreset>('none');
   const [submitting, setSubmitting] = useState(false);
@@ -130,8 +143,8 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
           <SectionLabel as="legend" size="xs" tracking="wide" space="xs">
             What they see
           </SectionLabel>
-          {PUBLISH_LEVEL_OPTIONS.map((opt) => {
-            const id = opt.id as ShownVisibility;
+          {levels.map((opt) => {
+            const id = opt.id;
             const active = visibility === id;
             return (
               <label
@@ -234,7 +247,7 @@ export const ShowResultsDialog: React.FC<ShowResultsDialogProps> = ({
               tourTypeAttr('quiz-results.show-results-confirm', 'quiz'))}
             textCase="sentence"
           >
-            {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+            {submitting && <Spinner size="sm" />}
             Show results
           </Button>
         </div>

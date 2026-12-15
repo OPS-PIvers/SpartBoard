@@ -26,7 +26,7 @@ import React, {
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { TabExitsPopover } from '@/components/common/TabExitsPopover';
-import { BadgePopover } from '@/components/common/BadgePopover';
+import { Popover } from '@/components/common/Popover';
 import { LiveLogList } from './monitor/LiveLogList';
 import { useQuizLiveLog } from '@/hooks/useQuizLiveLog';
 import { QUIZ_LIVE_VIEW_FEATURE } from '@/utils/quizLiveView';
@@ -41,7 +41,6 @@ import {
   CheckCircle2,
   XCircle,
   Trophy,
-  Loader2,
   ExternalLink,
   AlertTriangle,
   User,
@@ -310,6 +309,7 @@ import { modificationLevelForResponse } from '@/utils/quizCalcResponse';
 import { lastFirst } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 /**
  * Export-error banner state. Generic errors render as a plain message; a
@@ -1621,7 +1621,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   );
   const printTargets = useCallback(
     (response: QuizResponse) =>
-      studentReportTargets(targetStats, getResponseDocKey(response) as string),
+      studentReportTargets(targetStats, getResponseDocKey(response)),
     [targetStats]
   );
   const printRubric = useCallback(
@@ -3078,8 +3078,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               }}
             >
               {pushingGrades ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',
@@ -3121,8 +3121,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
               }}
             >
               {pushingSchoologyGrades || toolColumnPush.busy ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',
@@ -3171,11 +3171,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 style={footerIconButtonStyle}
               >
                 {sheetRefresh.busy ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <RefreshCw aria-hidden style={footerIcon} />
                 )}
@@ -3209,11 +3205,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
                 style={footerButtonStyle}
               >
                 {exporting ? (
-                  <Loader2
-                    aria-hidden
-                    className="animate-spin"
-                    style={footerIcon}
-                  />
+                  <Spinner size="ml" style={footerIcon} />
                 ) : (
                   <FileSpreadsheet aria-hidden style={footerIcon} />
                 )}
@@ -5473,26 +5465,26 @@ const StudentsScreen: React.FC<{
                     </TabExitsPopover>
                   )}
                   {liveLog && liveLog.length > 0 && (
-                    <BadgePopover
+                    <Popover
                       triggerLabel={`Show Live view log for ${displayName}`}
-                      dialogLabel={`Live view log for ${displayName}`}
-                      panel={
-                        <>
-                          <p className="mb-2 font-bold text-slate-800">
-                            Live view log
-                          </p>
-                          <LiveLogList entries={liveLog} />
-                        </>
+                      label={`Live view log for ${displayName}`}
+                      trigger={
+                        <span title="Live view log" className="shrink-0">
+                          <SessionBadge
+                            tone="neutral"
+                            icon={Eye}
+                            label={`${liveLog.length}`}
+                          />
+                        </span>
                       }
                     >
-                      <span title="Live view log" className="shrink-0">
-                        <SessionBadge
-                          tone="neutral"
-                          icon={Eye}
-                          label={`${liveLog.length}`}
-                        />
-                      </span>
-                    </BadgePopover>
+                      <>
+                        <p className="mb-2 font-bold text-slate-800">
+                          Live view log
+                        </p>
+                        <LiveLogList entries={liveLog} />
+                      </>
+                    </Popover>
                   )}
                   <InputSignalsBadge
                     signals={r.inputSignals}
@@ -5731,8 +5723,8 @@ const StudentsScreen: React.FC<{
                         }}
                       >
                         {isUnlocking ? (
-                          <Loader2
-                            className="animate-spin"
+                          <Spinner
+                            size="ml"
                             style={{
                               width: 'min(14px, 4cqmin)',
                               height: 'min(14px, 4cqmin)',
@@ -5791,8 +5783,8 @@ const StudentsScreen: React.FC<{
                         style={{ padding: 'min(6px, 1.5cqmin)' }}
                       >
                         {isDeleting ? (
-                          <Loader2
-                            className="animate-spin"
+                          <Spinner
+                            size="ml"
                             style={{
                               width: 'min(14px, 4cqmin)',
                               height: 'min(14px, 4cqmin)',

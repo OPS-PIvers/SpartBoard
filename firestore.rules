@@ -4783,6 +4783,17 @@ service cloud.firestore {
         }
       }
 
+      // One student's own results, written only by setMiniAppStudentResultsV1; readable until its end date.
+      match /publishedOverride/{key} {
+        allow read: if signedIn() && maPoReadOk(authUid());
+        function maPoReadOk(u) {
+          return maOwner(u) ||
+                 (existing().studentUid == u &&
+                  (existing().get('expiresAt', null) == null ||
+                   request.time.toMillis() < existing().expiresAt));
+        }
+      }
+
       // v2 answer key copied at assign; students never read it (MINI_APP_RESULTS.md D5).
       match /private/{docId} {
         allow create, update: if !isStudentRoleUser() && contentWriteOk('mini_app_sessions', sessionId);
@@ -5974,10 +5985,16 @@ service cloud.firestore {
             && isBool('closed') && isStr('log') && incoming().log.size() <= 200000;
         }
         // Frozen copies, with their feedback and score; the student sees one only after it is returned.
+        // A live per-student override (setWritingResultsV1) wins: hidden shows none, shown with feedback shows all.
         match /drafts/{d} {
           allow read: if wrDraftReadOk(authUid());
           function wrDraftReadOk(u) {
-            return wrTeacher(u) || (wrMine(u) && 'returnedAt' in existing());
+            return wrTeacher(u) || (wrMine(u) && wrDraftShown(wrR().get('resultsOverride', null)));
+          }
+          function wrDraftShown(o) {
+            return (o == null || (o.get('expiresAt', null) is int && nowMs() >= o.expiresAt))
+              ? 'returnedAt' in existing()
+              : o.mode == 'shown' && o.get('visibility', '') == 'score-and-responses';
           }
         }
         // Peer review notes on this piece, made only by writingPeerReviewV1; the writer only closes them.
@@ -6301,7 +6318,8 @@ service cloud.firestore {
         // shorthands: on
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
-      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || docAdmin(cur())));
+      // A missing set has no district yet, so any admin may read it (a guarded save's transaction reads before creating).
+      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || myDistrictDoc(cur()) || globalAdmin())));
       // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
       allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin()) || docStaff(cur()) || docAdmin(cur())));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());

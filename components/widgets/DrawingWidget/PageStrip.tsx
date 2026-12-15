@@ -11,6 +11,7 @@ import {
 import { DrawableObject, DrawingPage } from '@/types';
 import { getBoundingBox } from './hitTest';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PageStripProps {
   pages: DrawingPage[];
@@ -310,8 +311,13 @@ export const PageStrip: React.FC<PageStripProps> = ({
                           </span>
                         )}
                       </button>
-                      <button
-                        type="button"
+                      <IconButton
+                        icon={<Pencil className="w-3.5 h-3.5" />}
+                        label={`Rename page ${index + 1}`}
+                        variant="on-dark"
+                        size="xs"
+                        shape="tight"
+                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                         onClick={(e) => {
                           e.stopPropagation();
                           setEditingRowIndex(isEditing ? -1 : index);
@@ -321,12 +327,7 @@ export const PageStrip: React.FC<PageStripProps> = ({
                           'drawing',
                           String(index + 1)
                         )}
-                        title={`Rename page ${index + 1}`}
-                        aria-label={`Rename page ${index + 1}`}
-                        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity p-1 rounded-sm text-slate-300 hover:bg-white/10 hover:text-white"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
+                      />
                       <button
                         type="button"
                         {...tourFieldAttr(

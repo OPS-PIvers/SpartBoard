@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import type {
   MaterialsConfig,
-  MaterialsGlobalConfig,
   WidgetData,
   WorkSymbolsGlobalConfig,
 } from '@/types';
@@ -16,6 +15,7 @@ import { getMaterialMap } from '@/components/widgets/MaterialsWidget/constants';
 import { tourAttr } from '@/config/tourAnchors';
 import { Z_INDEX } from '@/config/zIndex';
 import { Checkbox } from '@/components/common/Checkbox';
+import { Select } from '@/components/common/Select';
 
 type Params = Record<string, unknown>;
 
@@ -49,12 +49,12 @@ const WorkSymbolPicker: React.FC<PickerProps> = ({
   }, [featurePermissions, buildingId]);
   const value = typeof params?.symbolId === 'string' ? params.symbolId : '';
   return (
-    <select
+    <Select
       value={value}
-      {...tourAttr('connections.editor.step-choice')}
+      anchor={tourAttr('connections.editor.step-choice')}
       aria-label={label}
-      onChange={(e) => onChange({ symbolId: e.target.value || null })}
-      className="h-9 min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 hover:border-slate-300"
+      onChange={(value) => onChange({ symbolId: value || null })}
+      className="w-auto min-w-0"
     >
       <option value="">
         {t('connections.editor.pickSymbol', { defaultValue: 'Pick a symbol' })}
@@ -64,7 +64,7 @@ const WorkSymbolPicker: React.FC<PickerProps> = ({
           {s.title}
         </option>
       ))}
-    </select>
+    </Select>
   );
 };
 
@@ -93,8 +93,7 @@ const MaterialsPicker: React.FC<PickerProps> = ({
   const materialMap = useMemo(
     () =>
       getMaterialMap(
-        featurePermissions.find((p) => p.widgetType === 'materials')?.config as
-          Partial<MaterialsGlobalConfig> | undefined,
+        featurePermissions.find((p) => p.widgetType === 'materials')?.config,
         {
           teacherMaterials: customMaterials,
           snapshots: config.customMaterialSnapshots,

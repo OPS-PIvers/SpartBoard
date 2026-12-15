@@ -13,8 +13,10 @@ import React, {
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, Trash2, User, Users } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { Toggle } from '@/components/common/Toggle';
+import {
+  SettingsRow,
+  type SettingsRowControl,
+} from '@/components/common/SettingsRow';
 import { useQuizTranslationSettings } from '@/hooks/useQuizTranslationSettings';
 import { QUIZ_TRANSLATION_LANGUAGES } from '@/config/quizTranslation';
 import { QUIZ_READ_ALOUD_FEATURE } from '@/config/quizReadAloud';
@@ -36,6 +38,7 @@ import type { QuizSupport } from '@/types';
 import type { ModificationsQuizContext } from './ModificationsView';
 import type { ModificationClassGroup } from './ModificationsView.helpers';
 import { usePickMenu } from './usePickMenu';
+import { AnchoredPanel } from '@/components/common/Popover';
 import { SupportsEditor } from './SupportsEditor';
 import { QuestionsMenu } from './QuestionsMenu';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -85,30 +88,36 @@ export interface ModificationGroupsStepProps {
   servedLocales?: readonly string[];
 }
 
-export const ModificationRow: React.FC<{
+export const ModificationRow = <T extends string = string>({
+  label,
+  emphasized = false,
+  ...control
+}: {
   label: string;
   /** Bold blue label for a setting that differs from the class. */
   emphasized?: boolean;
-  children: React.ReactNode;
-}> = ({ label, emphasized = false, children }) => (
-  <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 py-1.5">
-    <span
-      className={`flex items-center gap-2 text-sm ${
-        emphasized
-          ? 'font-semibold text-brand-blue-dark'
-          : 'font-medium text-slate-700'
-      }`}
-    >
-      {emphasized && (
-        <span
-          className="h-2 w-2 shrink-0 rounded-full bg-brand-blue-primary"
-          aria-hidden
-        />
-      )}
-      {label}
-    </span>
-    {children}
-  </div>
+} & SettingsRowControl<T>): React.ReactElement => (
+  <SettingsRow<T>
+    {...(control as SettingsRowControl<T>)}
+    label={
+      <span className="inline-flex items-center gap-2">
+        {emphasized && (
+          <span
+            className="h-2 w-2 shrink-0 rounded-full bg-brand-blue-primary"
+            aria-hidden
+          />
+        )}
+        {label}
+      </span>
+    }
+    ariaLabel={label}
+    className="flex min-h-11 flex-col justify-center py-1.5"
+    labelClassName={`text-sm ${
+      emphasized
+        ? 'font-semibold text-brand-blue-dark'
+        : 'font-medium text-slate-700'
+    }`}
+  />
 );
 
 const TIME_RULES: Record<string, TimeRule> = {
@@ -146,6 +155,7 @@ const StudentsMenu: React.FC<{
   const { t } = useTranslation();
   const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
   const menuId = useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState('');
   const pickedSet = new Set(picked);
   const q = search.trim().toLocaleLowerCase();
@@ -184,6 +194,7 @@ const StudentsMenu: React.FC<{
       onKeyDown={onKeyDown}
     >
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-haspopup="dialog"
@@ -214,11 +225,13 @@ const StudentsMenu: React.FC<{
         />
       </button>
       {open && (
-        <div
+        <AnchoredPanel
           id={menuId}
-          role="dialog"
-          aria-label="Students"
-          className="absolute left-0 top-full z-10 mt-1 w-[min(20rem,calc(100vw-7rem))] sm:left-auto sm:right-0 rounded-xl border border-slate-200 bg-white p-1 shadow-xl"
+          label="Students"
+          anchorRef={triggerRef}
+          onClose={() => setOpen(false)}
+          width={320}
+          padding="sm"
         >
           <SearchField
             value={search}
@@ -365,7 +378,7 @@ const StudentsMenu: React.FC<{
               Done
             </Button>
           </div>
-        </div>
+        </AnchoredPanel>
       )}
     </div>
   );
@@ -587,94 +600,86 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
               </ModificationRow>
             )}
             {answerChoicesUseful && (
-              <ModificationRow label="Answer choices">
-                <SegmentedControl<AnswerChoicesRule>
-                  role="radiogroup"
-                  ariaLabel="Answer choices"
-                  value={group.answerChoices}
-                  onChange={(answerChoices) => set(group.id, { answerChoices })}
-                  anchor={tourAttr('assign-mods.answer-choices')}
-                  options={[
+              <ModificationRow<AnswerChoicesRule>
+                label="Answer choices"
+                choice={{
+                  value: group.answerChoices,
+                  onChange: (answerChoices) => set(group.id, { answerChoices }),
+                  anchor: tourAttr('assign-mods.answer-choices'),
+                  options: [
                     { value: 'all', label: 'All' },
                     { value: 'drop-one', label: 'Remove 1 wrong' },
                     { value: 'two', label: '2 choices' },
-                  ]}
-                />
-              </ModificationRow>
+                  ],
+                }}
+              />
             )}
             {timeLimitLabel && (
-              <ModificationRow label="Time limit">
-                <SegmentedControl<string>
-                  role="radiogroup"
-                  ariaLabel="Time limit"
-                  value={String(group.time)}
-                  onChange={(v) =>
-                    set(group.id, { time: TIME_RULES[v] ?? 'standard' })
-                  }
-                  anchor={tourAttr('assign-mods.time')}
-                  options={[
+              <ModificationRow
+                label="Time limit"
+                choice={{
+                  value: String(group.time),
+                  onChange: (v) =>
+                    set(group.id, { time: TIME_RULES[v] ?? 'standard' }),
+                  anchor: tourAttr('assign-mods.time'),
+                  options: [
                     { value: 'standard', label: timeLimitLabel },
                     { value: '1.5', label: '1.5x' },
                     { value: '2', label: '2x' },
                     { value: 'unlimited', label: 'None' },
-                  ]}
-                />
-              </ModificationRow>
+                  ],
+                }}
+              />
             )}
-            {hasModifiedQuestions && (
-              <ModificationRow label="Modified questions">
-                {levelsOn &&
-                (hasLevel2Questions || group.modificationLevel === 2) ? (
-                  <SegmentedControl<ModificationLevelChoice>
-                    role="radiogroup"
-                    ariaLabel="Modified questions"
-                    value={levelChoiceOf(group)}
-                    onChange={(v) =>
+            {hasModifiedQuestions &&
+              (levelsOn &&
+              (hasLevel2Questions || group.modificationLevel === 2) ? (
+                <ModificationRow<ModificationLevelChoice>
+                  label="Modified questions"
+                  choice={{
+                    value: levelChoiceOf(group),
+                    onChange: (v) =>
                       set(group.id, {
                         modifiedQuestions: v !== 'off',
                         modificationLevel: v === '2' ? 2 : undefined,
-                      })
-                    }
-                    anchor={tourAttr('assign-mods.modification-level')}
-                    options={MODIFICATION_LEVEL_OPTIONS}
-                  />
-                ) : (
-                  <Toggle
-                    size="sm"
-                    checked={group.modifiedQuestions === true}
-                    onChange={(modifiedQuestions) =>
+                      }),
+                    anchor: tourAttr('assign-mods.modification-level'),
+                    options: MODIFICATION_LEVEL_OPTIONS,
+                  }}
+                />
+              ) : (
+                <ModificationRow
+                  label="Modified questions"
+                  toggle={{
+                    checked: group.modifiedQuestions === true,
+                    onChange: (modifiedQuestions) =>
                       set(group.id, {
                         modifiedQuestions,
                         modificationLevel: undefined,
-                      })
-                    }
-                    label="Modified questions"
-                    anchor={tourAttr('assign-mods.modified-questions')}
-                  />
-                )}
-              </ModificationRow>
-            )}
-            {readAloudOn && (
-              <ModificationRow label="Read aloud">
-                <Toggle
-                  size="sm"
-                  checked={group.readAloud}
-                  onChange={(readAloud) => set(group.id, { readAloud })}
-                  label="Read aloud"
-                  anchor={tourAttr('assign-mods.read-aloud')}
+                      }),
+                    anchor: tourAttr('assign-mods.modified-questions'),
+                  }}
                 />
-              </ModificationRow>
+              ))}
+            {readAloudOn && (
+              <ModificationRow
+                label="Read aloud"
+                toggle={{
+                  checked: group.readAloud,
+                  onChange: (readAloud) => set(group.id, { readAloud }),
+                  anchor: tourAttr('assign-mods.read-aloud'),
+                }}
+              />
             )}
             {speechToTextOn && (
-              <ModificationRow label="Speech to text">
-                <Toggle
-                  size="sm"
-                  checked={group.speechToText}
-                  onChange={(speechToText) => set(group.id, { speechToText })}
-                  label="Speech to text"
-                  anchor={tourAttr('assign-mods.speech-to-text')}
-                />
-              </ModificationRow>
+              <ModificationRow
+                label="Speech to text"
+                toggle={{
+                  checked: group.speechToText,
+                  onChange: (speechToText) => set(group.id, { speechToText }),
+                  anchor: tourAttr('assign-mods.speech-to-text'),
+                }}
+              />
             )}
             {speechToTextOn &&
               group.speechToText &&
@@ -697,15 +702,14 @@ export const ModificationGroupsStep: React.FC<ModificationGroupsStepProps> = ({
               </ModificationRow>
             )}
             {printedAvailable && (
-              <ModificationRow label="Printed version">
-                <Toggle
-                  size="sm"
-                  checked={group.printed === true}
-                  onChange={(printed) => set(group.id, { printed })}
-                  label="Printed version"
-                  anchor={tourAttr('assign-mods.printed')}
-                />
-              </ModificationRow>
+              <ModificationRow
+                label="Printed version"
+                toggle={{
+                  checked: group.printed === true,
+                  onChange: (printed) => set(group.id, { printed }),
+                  anchor: tourAttr('assign-mods.printed'),
+                }}
+              />
             )}
             <SupportsEditor
               supports={group.supports ?? []}

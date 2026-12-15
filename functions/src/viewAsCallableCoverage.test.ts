@@ -206,6 +206,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   resetOrganizationUserPassword: 'outward',
   retryPaperTranscriptionV1: 'outward',
   setAssignmentTargetsV1: 'outward',
+  setMiniAppStudentResultsV1: 'outward',
   saveSupportAccommodationsV1: 'outward',
   saveSupportNoteV1: 'outward',
   editSupportNoteV1: 'outward',
@@ -230,6 +231,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   returnWritingV1: 'outward',
   returnWritingForRevisionV1: 'outward',
   saveWritingFeedbackV1: 'outward',
+  setWritingResultsV1: 'outward',
   setWritingPeerReviewV1: 'outward',
   // One read guard for shareHost, one write guard for joins and leaves.
   shareMembershipV1: 'mixed',

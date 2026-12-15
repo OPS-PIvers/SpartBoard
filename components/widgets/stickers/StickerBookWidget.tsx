@@ -11,7 +11,6 @@ import { Z_INDEX } from '@/config/zIndex';
 import {
   Upload,
   Trash2,
-  Loader2,
   Eraser,
   MousePointer2,
   Heart,
@@ -56,6 +55,7 @@ const DEFAULT_STICKERS = [
 
 import { WidgetLayout } from '../WidgetLayout';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 // Stickers never had a size limit; this only stops runaway files.
 const STICKER_MAX_BYTES = 50 * 1024 * 1024;
@@ -492,8 +492,8 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
   const uploadButtonContent = (busy: boolean) => (
     <>
       {busy ? (
-        <Loader2
-          className="animate-spin"
+        <Spinner
+          size="ml"
           style={{
             width: 'min(12px, 3cqmin)',
             height: 'min(12px, 3cqmin)',
@@ -520,12 +520,13 @@ export const StickerBookWidget: React.FC<{ widget: WidgetData }> = ({
   const zoneContent = (busy: boolean) => (
     <>
       {busy ? (
-        <Loader2
-          className="text-blue-400 animate-spin"
+        <Spinner
+          size="ml"
           style={{
             width: 'min(32px, 8cqmin)',
             height: 'min(32px, 8cqmin)',
           }}
+          className="text-blue-400"
         />
       ) : (
         <span

@@ -19,17 +19,12 @@ import { StudioNarration, StudioNarrationBatch } from './StudioNarration';
 import { StudioStepFields, StudioStepPlayback } from './StudioStepFields';
 import { StudioWelcomePanel } from './StudioWelcomePanel';
 import { VideoTrimBar } from '../editorShared/VideoTrimBar';
-import {
-  ChoiceGroup,
-  Field,
-  groupHeadingClass,
-  hintClass,
-  inputClass,
-} from './panelControls';
+import { ChoiceGroup, Field, hintClass, inputClass } from './panelControls';
 import type { GuidedLearningEditorController } from '../useGuidedLearningEditorState';
 import { markReviewed } from './aiDraftReview';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { StatusBadge } from '@/components/common/StatusBadge';
+import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StudioPropertiesPanelProps {
   state: GuidedLearningEditorController;
@@ -89,7 +84,9 @@ const Group: React.FC<{
   children: React.ReactNode;
 }> = ({ title, children }) => (
   <div className="flex flex-col gap-4">
-    <h3 className={groupHeadingClass}>{title}</h3>
+    <SectionLabel as="h3" tracking="wider" block={false}>
+      {title}
+    </SectionLabel>
     {children}
   </div>
 );

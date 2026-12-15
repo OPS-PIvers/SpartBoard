@@ -190,10 +190,7 @@ export function useActivityWallStudentSession(
       (snap) => {
         setMyPosts(
           snap.docs.map((entry) =>
-            normalizeActivityWallSubmission(
-              entry.id,
-              entry.data() as Partial<ActivityWallSubmission>
-            )
+            normalizeActivityWallSubmission(entry.id, entry.data())
           )
         );
       },
@@ -215,10 +212,7 @@ export function useActivityWallStudentSession(
       (snap) => {
         setApprovedPosts(
           snap.docs.map((entry) =>
-            normalizeActivityWallSubmission(
-              entry.id,
-              entry.data() as Partial<ActivityWallSubmission>
-            )
+            normalizeActivityWallSubmission(entry.id, entry.data())
           )
         );
       },

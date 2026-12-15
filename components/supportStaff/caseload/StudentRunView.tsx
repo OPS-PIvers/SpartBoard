@@ -1,6 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
-import { Hand, Loader2 } from 'lucide-react';
+import { Hand } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
   RosterRow,
@@ -28,6 +28,7 @@ import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
+import { Spinner } from '@/components/common/Spinner';
 
 const small = {
   fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
@@ -106,10 +107,7 @@ export const StudentRunView: React.FC<{
   if (state.status === 'loading')
     return (
       <div className="flex justify-center py-16">
-        <Loader2
-          className="h-6 w-6 animate-spin text-brand-blue-primary"
-          aria-label="Loading"
-        />
+        <Spinner size="ml" tone="brand" label="Loading" />
       </div>
     );
   if (state.status === 'error')

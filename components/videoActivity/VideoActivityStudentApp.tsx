@@ -28,7 +28,6 @@ import React, {
 import { onAuthStateChanged } from 'firebase/auth';
 import {
   PlayCircle,
-  Loader2,
   AlertCircle,
   CheckCircle2,
   Trophy,
@@ -97,6 +96,7 @@ import {
 import { periodLockState } from '@/components/student/periodLockState';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { StudentPinJoinCard } from '@/components/student/StudentPinJoinCard';
+import { Spinner } from '@/components/common/Spinner';
 
 function errorCode(err: unknown): unknown {
   return err && typeof err === 'object' && 'code' in err
@@ -1040,7 +1040,10 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
                       role="status"
                       className="flex items-center justify-center gap-2 text-slate-600 text-sm font-bold"
                     >
-                      <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" />
+                      <Spinner
+                        size="sm"
+                        className="motion-reduce:animate-none"
+                      />
                       Submitting your results. Keep this tab open.
                     </div>
                   ) : (
@@ -1309,7 +1312,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
   <div className="min-h-screen bg-linear-to-b from-white to-slate-100 flex flex-col items-center justify-center gap-3">
-    <Loader2 className="w-8 h-8 text-brand-blue-primary animate-spin" />
+    <Spinner size="lg" tone="brand" />
     <p className="text-slate-500 text-sm font-medium">{message}</p>
   </div>
 );

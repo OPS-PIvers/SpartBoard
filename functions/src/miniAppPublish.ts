@@ -191,6 +191,38 @@ export function buildPublishedResult(
   };
 }
 
+export const isHiddenOverride = (raw: unknown): boolean =>
+  isRecord(raw) && raw.mode === 'hidden';
+
+/** One submission's published copy at a level, reading its best attempt. */
+export async function resultForSubmission(
+  sub: admin.firestore.DocumentSnapshot,
+  session: Record<string, unknown>,
+  keyRaw: unknown,
+  visibility: Exclude<MiniAppScoreVisibility, 'none'>,
+  nowMs: number
+): Promise<PublishedMiniAppResult | null> {
+  const summary = sub.data() ?? {};
+  const best = isRecord(summary.best) ? summary.best : null;
+  const attemptNo =
+    best && isFiniteNumber(best.attemptNo)
+      ? best.attemptNo
+      : isFiniteNumber(summary.attemptCount)
+        ? summary.attemptCount
+        : null;
+  const attemptSnap = attemptNo
+    ? await sub.ref.collection('attempts').doc(String(attemptNo)).get()
+    : null;
+  return buildPublishedResult(
+    summary,
+    attemptSnap?.exists ? (attemptSnap.data() ?? null) : null,
+    session,
+    keyRaw,
+    visibility,
+    nowMs
+  );
+}
+
 export async function handlePublishMiniAppScores(
   db: admin.firestore.Firestore,
   caller: PublishMiniAppCaller | null,
@@ -238,19 +270,10 @@ export async function handlePublishMiniAppScores(
     const kept = new Set<string>();
     for (const sub of submissions.docs) {
       const summary = sub.data();
-      const best = isRecord(summary.best) ? summary.best : null;
-      const attemptNo =
-        best && isFiniteNumber(best.attemptNo)
-          ? best.attemptNo
-          : isFiniteNumber(summary.attemptCount)
-            ? summary.attemptCount
-            : null;
-      const attemptSnap = attemptNo
-        ? await sub.ref.collection('attempts').doc(String(attemptNo)).get()
-        : null;
-      const result = buildPublishedResult(
-        summary,
-        attemptSnap?.exists ? (attemptSnap.data() ?? null) : null,
+      // A student hidden on their own gets no class copy.
+      if (isHiddenOverride(summary.resultsOverride)) continue;
+      const result = await resultForSubmission(
+        sub,
         session,
         keyRaw,
         visibility,

@@ -60,16 +60,12 @@ import { StudentPageView } from './views/StudentPageView';
 import { TestClassesView } from './views/TestClassesView';
 import { MediaReviewSection } from './views/MediaReviewView';
 import { AppSettingsView } from './views/AppSettingsView';
-import {
-  Btn,
-  Confirm,
-  LocalModal,
-  OrgLogoTile,
-  Select,
-} from './components/primitives';
+import { Btn, Confirm, LocalModal, OrgLogoTile } from './components/primitives';
 import { copyText } from '@/utils/copyText';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 type SectionId =
   | 'orgs'
@@ -865,10 +861,10 @@ export const OrganizationPanel: React.FC = () => {
         <div className="md:hidden w-full">
           <Select
             value={effectiveSection}
-            onChange={(e) => setSection(e.target.value as SectionId)}
-            {...tourAttr('admin.org.section-select')}
-            className="font-semibold mb-4"
+            onChange={(next) => setSection(next)}
+            anchor={tourAttr('admin.org.section-select')}
             aria-label="Organization section"
+            className="mb-4"
           >
             {visibleSections.map((s) => (
               <option key={s.id} value={s.id}>
@@ -1029,7 +1025,7 @@ const DeleteUserConfirmBody: React.FC<{
   if (!preflight) {
     return (
       <div className="flex items-center gap-2 text-slate-500">
-        <Loader2 size={14} className="animate-spin" aria-hidden />
+        <Spinner size="xs" />
         Checking what this account owns...
       </div>
     );

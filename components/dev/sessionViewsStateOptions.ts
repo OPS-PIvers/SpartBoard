@@ -30,6 +30,7 @@ export type ViewKey =
   | 'quiz-results'
   | 'va-monitor'
   | 'va-results'
+  | 'va-live'
   | 'audio-capture'
   | 'recording-controls'
   | 'quiz-editor'
@@ -72,6 +73,7 @@ export type StateKey =
   | 'frq-attempts'
   | 'recording-upload'
   | 'recording-uploaded'
+  | 'short-answer'
   | AudioCaptureStateKey
   | RecordingControlStateKey
   | QuizEditorStateKey
@@ -86,6 +88,7 @@ export const VIEWS: { key: ViewKey; label: string }[] = [
   { key: 'quiz-results', label: 'Quiz Results' },
   { key: 'va-monitor', label: 'VA Monitor' },
   { key: 'va-results', label: 'VA Results' },
+  { key: 'va-live', label: 'VA Live (teacher-paced)' },
   { key: 'audio-capture', label: 'Audio capture' },
   { key: 'recording-controls', label: 'Recording controls' },
   { key: 'quiz-editor', label: 'Quiz editor' },
@@ -148,6 +151,7 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'frq-attempts': 'Written answers over two attempts (results)',
   'recording-upload': 'Recording question, Upload audio (results)',
   'recording-uploaded': 'Recording question, audio uploaded (results)',
+  'short-answer': 'Short answers to grade (VA results)',
 };
 
 export const STATES: StateOption[] = [

@@ -5,7 +5,7 @@ import React, {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { Eye, Loader2 } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import {
   collection,
   doc,
@@ -27,6 +27,7 @@ import {
 } from '@/utils/viewAsBoards';
 import { UnlockDialog } from './UnlockDialog';
 import { PendingChangesPanel } from './PendingChangesPanel';
+import { Spinner } from '@/components/common/Spinner';
 
 const BANNER_HEIGHT = 32;
 const RENEW_WINDOW_MS = 5 * 60 * 1000;
@@ -195,11 +196,7 @@ export const ViewAsBanner: React.FC = () => {
                 onClick={() => run('renew', viewAs.renew)}
                 className="px-2 py-0.5 rounded-sm border border-white/30 hover:bg-white/10 disabled:opacity-50"
               >
-                {busy === 'renew' ? (
-                  <Loader2 size={12} className="animate-spin" />
-                ) : (
-                  'Renew'
-                )}
+                {busy === 'renew' ? <Spinner size="xxs" /> : 'Renew'}
               </button>
             </>
           )}

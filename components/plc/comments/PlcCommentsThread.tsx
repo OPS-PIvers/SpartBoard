@@ -40,6 +40,7 @@ import {
 } from './mentionUtils';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { IconButton } from '@/components/common/IconButton';
 
 interface PlcCommentsThreadProps {
   plcId: string;
@@ -83,17 +84,18 @@ const CommentRow: React.FC<{
           </span>
         )}
         {canDelete && (
-          <button
-            {...tourFieldAttr('plc-comments.delete', 'plc', comment.id)}
-            type="button"
-            onClick={() => onDelete(comment)}
-            aria-label={t('plcDashboard.comments.delete', {
+          <IconButton
+            icon={<Trash2 className="w-3.5 h-3.5" />}
+            label={t('plcDashboard.comments.delete', {
               defaultValue: 'Delete comment',
             })}
-            className="ml-auto p-1 rounded-md text-slate-400 hover:text-brand-red-primary hover:bg-brand-red-primary/10 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-red-primary"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-          </button>
+            variant="danger-hover"
+            size="xs"
+            shape="rounded"
+            className="ml-auto"
+            {...tourFieldAttr('plc-comments.delete', 'plc', comment.id)}
+            onClick={() => onDelete(comment)}
+          />
         )}
       </div>
       <p className="text-xs text-slate-700 whitespace-pre-wrap wrap-break-word">

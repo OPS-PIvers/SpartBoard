@@ -29,7 +29,6 @@ import {
   FileText,
   Film,
   LayoutDashboard,
-  Loader2,
   Search,
   StickyNote,
   X,
@@ -45,6 +44,8 @@ import type {
   PlcSearchSection,
 } from './plcSearchIndex';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 interface PlcSearchBoxProps {
   /** The active PLC's id — targets the on-demand boards subscription. */
@@ -203,21 +204,22 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
           className="w-full rounded-lg bg-white/15 hover:bg-white/20 focus:bg-white/25 border border-white/20 focus:border-white/40 pl-8 pr-8 py-1.5 text-sm text-white placeholder:text-white/60 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
         />
         {query && (
-          <button
+          <IconButton
+            icon={<X className="w-3.5 h-3.5" aria-hidden="true" />}
+            label={t('plcDashboard.search.clear', {
+              defaultValue: 'Clear search',
+            })}
+            variant="on-dark"
+            size="xs"
+            shape="rounded"
+            className="absolute right-1.5 top-1/2 -translate-y-1/2"
             {...tourAttr('plc-search.clear')}
-            type="button"
             onClick={() => {
               setQuery('');
               setOpen(true);
               inputRef.current?.focus();
             }}
-            aria-label={t('plcDashboard.search.clear', {
-              defaultValue: 'Clear search',
-            })}
-            className="absolute right-1.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-white/70 hover:text-white hover:bg-white/15 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white/70"
-          >
-            <X className="w-3.5 h-3.5" aria-hidden="true" />
-          </button>
+          />
         )}
       </div>
 
@@ -230,7 +232,7 @@ export const PlcSearchBox: React.FC<PlcSearchBoxProps> = ({
         <div className="absolute left-0 right-0 z-modal-content mt-1.5 max-h-[60vh] overflow-y-auto rounded-xl border border-slate-200 bg-white text-left shadow-xl">
           {loadingBoards && flat.length === 0 ? (
             <div className="flex items-center gap-2 px-3 py-4 text-xs text-slate-500">
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
               {t('plcDashboard.search.searching', {
                 defaultValue: 'Searching…',
               })}

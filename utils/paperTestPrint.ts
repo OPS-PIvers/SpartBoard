@@ -71,7 +71,8 @@ export interface PaperTestJob {
   language?: string;
 }
 
-const STYLES = `
+/** The test paper's print styles; a quiz export prints with the same look. */
+export const PAPER_TEST_STYLES = `
   @page { size: 215.9mm 279.4mm; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #000; font-size: 11pt; }
@@ -123,7 +124,10 @@ const STYLES = `
   .q-stim .stim-img { max-height: 110mm; }
 `;
 
-function choiceHtml(text: string, picture: ChoicePicture | null | undefined) {
+export function choiceHtml(
+  text: string,
+  picture: ChoicePicture | null | undefined
+) {
   if (!picture) return escapeHtml(plainMathText(text));
   const img = `<img class="cpic" src="${escapeHtml(picture.url)}" alt="${escapeHtml(picture.alt ?? '')}">`;
   return picture.only ? img : `${img}${escapeHtml(plainMathText(text))}`;
@@ -138,7 +142,7 @@ function pageWidthMm(pg: PaperTestPage): number {
   return (pg.widthMm * PAGE_MAX_H_MM) / pg.heightMm;
 }
 
-function stimulusItemHtml(item: PaperTestStimulus): string {
+export function stimulusItemHtml(item: PaperTestStimulus): string {
   const heading =
     item.kind !== 'link' && item.title
       ? `<h3>${escapeHtml(item.title)}</h3>`
@@ -169,7 +173,7 @@ function stimulusItemHtml(item: PaperTestStimulus): string {
   }
 }
 
-function resourcesHtml(
+export function resourcesHtml(
   resources: readonly PaperTestResource[] | undefined,
   words: PaperPrintWords
 ): string {
@@ -335,12 +339,12 @@ function scopedStyles(css: string): string {
     .join('\n');
 }
 
-const TEST_MARGINS = { vertical: 18, horizontal: 20 };
+export const TEST_MARGINS = { vertical: 18, horizontal: 20 };
 const testFooter = (): string =>
   `<div class="brand">${spartronLogoSvg(4.2)}<span class="brand-tag">${escapeHtml(SPARTRON_TAGLINE)}</span></div>`;
 
 /** Styles for test paper copies printed inside the response sheet document. */
-export const PAPER_TEST_PACKET_STYLES = `${scopedStyles(STYLES)}${scopedStyles(
+export const PAPER_TEST_PACKET_STYLES = `${scopedStyles(PAPER_TEST_STYLES)}${scopedStyles(
   marginStyles(TEST_MARGINS)
 )}
   .tp { break-after: page; }
@@ -376,7 +380,7 @@ export function printPaperTest(
   printHtmlDocument(
     {
       title: `${job.quizTitle} — test`,
-      styles: STYLES,
+      styles: PAPER_TEST_STYLES,
       body,
       // Stimulus pictures and pages are large; an undecoded one prints as a blank box.
       awaitImages: body.includes('<img'),

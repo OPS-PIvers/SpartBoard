@@ -190,6 +190,7 @@ export {
   returnWritingV1,
   returnWritingForRevisionV1,
   saveWritingFeedbackV1,
+  setWritingResultsV1,
 } from './writingResponses';
 export { purgeWritingLogs } from './writingLogPurge';
 export { purgeSupportStaffYear } from './supportStaff/purge';
@@ -256,6 +257,7 @@ export {
 } from './flashcardCheck';
 export { submitMiniAppResultV1 } from './miniAppResults';
 export { publishMiniAppScoresV1 } from './miniAppPublish';
+export { setMiniAppStudentResultsV1 } from './miniAppStudentResults';
 export { resolveFlashcardFlagV1 } from './flashcardFlags';
 export { rescoreFlashcardCheckV1 } from './flashcardRescore';
 

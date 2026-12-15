@@ -3,7 +3,7 @@ import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { doc, setDoc } from 'firebase/firestore';
-import { Loader2, Mic, Save } from 'lucide-react';
+import { Mic, Save } from 'lucide-react';
 import { db } from '@/config/firebase';
 import type { FlashcardsSpeakAdminConfig, SpeakLanguage } from '@/types';
 import {
@@ -21,9 +21,8 @@ import {
 import { useFlashcardsSpeakAdminConfig } from '@/hooks/useFlashcardsSpeakAdminConfig';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
-
-const fieldClass =
-  'w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-hidden focus:ring-2 focus:ring-brand-blue-primary/40';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 const ATTEMPT_OPTIONS = Array.from(
   { length: SPEAK_ATTEMPTS_MAX - SPEAK_ATTEMPTS_MIN + 1 },
@@ -149,7 +148,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
 
       {!seeded ? (
         <div className="flex items-center gap-2 text-sm text-slate-500">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          <Spinner size="sm" />
           {t('common.loading')}
         </div>
       ) : (
@@ -168,25 +167,22 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                   <span className="block text-sm font-bold text-slate-700">
                     {label}
                   </span>
-                  <select
+                  <Select
                     title={t(`flashcards.speak.editor.presets.${preset}Help`)}
-                    {...tourFieldAttr(
+                    anchor={tourFieldAttr(
                       'admin.widget-config.field',
                       'flashcards',
                       `speak-preset-${language}`
                     )}
-                    className={fieldClass}
                     value={preset}
-                    onChange={(e) =>
-                      setPreset(language, e.target.value as SpeakPresetId)
-                    }
+                    onChange={(next) => setPreset(language, next)}
                   >
                     {SPEAK_PRESET_IDS.map((id) => (
                       <option key={id} value={id}>
                         {t(`flashcards.speak.editor.presets.${id}`)}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 </label>
               );
             })}
@@ -195,18 +191,17 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
               <span className="block text-sm font-bold text-slate-700">
                 {t('flashcards.speak.admin.attempts')}
               </span>
-              <select
-                {...tourFieldAttr(
+              <Select
+                anchor={tourFieldAttr(
                   'admin.widget-config.field',
                   'flashcards',
                   'speak-attempts'
                 )}
-                className={fieldClass}
-                value={view.attempts}
-                onChange={(e) => {
+                value={String(view.attempts)}
+                onChange={(next) => {
                   markEdited('attempts');
                   const attempts = clampSpeakAttempts(
-                    Number.parseInt(e.target.value, 10)
+                    Number.parseInt(next, 10)
                   );
                   setDraft((d) => ({ ...d, attempts }));
                 }}
@@ -216,7 +211,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
                     {n}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
 
             <label className="grid gap-2 py-3 sm:grid-cols-[1fr_14rem] sm:items-center">
@@ -271,7 +266,7 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
               textCase="sentence"
             >
               {saving ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                <Spinner size="sm" />
               ) : (
                 <Save className="h-4 w-4" aria-hidden />
               )}

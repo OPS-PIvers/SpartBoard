@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { TextAreaField } from '@/components/common/TextField';
-import { ImagePlus, Loader2, TextQuote, Trash2 } from 'lucide-react';
+import { ImagePlus, TextQuote, Trash2 } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import { Button } from '@/components/common/Button';
 import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
@@ -19,6 +19,8 @@ import {
   type StudentVersionStimulus,
 } from '@/utils/supportStaff/contract';
 import type { ServedModificationLevel } from '@/utils/quizModificationLevels';
+import { Select } from '@/components/common/Select';
+import { Spinner } from '@/components/common/Spinner';
 
 export interface StudentVersionEditorProps {
   isOpen: boolean;
@@ -175,11 +177,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
         onClick={() => void save()}
         disabled={busy !== null || empty || !question}
         {...tourAttr('student-version.save')}
-        icon={
-          busy === 'save' ? (
-            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-          ) : undefined
-        }
+        icon={busy === 'save' ? <Spinner size="sm" /> : undefined}
       >
         Save
       </Button>
@@ -212,18 +210,17 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
 
       <label className="block space-y-1">
         <span className="text-sm font-semibold text-slate-700">Question</span>
-        <select
+        <Select
           value={questionId}
-          onChange={(e) => setQuestionId(e.target.value)}
-          className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800"
-          {...tourAttr('student-version.question')}
+          onChange={(value) => setQuestionId(value)}
+          anchor={tourAttr('student-version.question')}
         >
           {questions.map((q, i) => (
             <option key={q.id} value={q.id}>
               {`${i + 1}. ${wordingOf(q)}${withVersion.has(q.id) ? ' (has a version)' : ''}`}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
 
       {question && (
@@ -268,12 +265,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                     className="flex min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-60"
                     {...tourAttr('student-version.use')}
                   >
-                    {busy === `use:${v.id}` && (
-                      <Loader2
-                        className="w-4 h-4 animate-spin"
-                        aria-hidden="true"
-                      />
-                    )}
+                    {busy === `use:${v.id}` && <Spinner size="sm" />}
                     Use this
                   </button>
                 )}
@@ -286,10 +278,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
                     {...tourAttr('student-version.remove')}
                   >
                     {busy === v.id ? (
-                      <Loader2
-                        className="w-4 h-4 animate-spin"
-                        aria-hidden="true"
-                      />
+                      <Spinner size="sm" />
                     ) : (
                       <Trash2 className="w-4 h-4" aria-hidden="true" />
                     )}
@@ -404,10 +393,7 @@ export const StudentVersionEditor: React.FC<StudentVersionEditorProps> = ({
             buttonContent={(uploading) => (
               <>
                 {uploading ? (
-                  <Loader2
-                    className="w-4 h-4 animate-spin"
-                    aria-hidden="true"
-                  />
+                  <Spinner size="sm" />
                 ) : (
                   <ImagePlus className="w-4 h-4" aria-hidden="true" />
                 )}

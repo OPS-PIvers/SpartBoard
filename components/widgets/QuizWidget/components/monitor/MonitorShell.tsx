@@ -15,7 +15,6 @@ import {
   Eye,
   EyeOff,
   Hash,
-  Loader2,
   MonitorPlay,
   MoreHorizontal,
   Pause,
@@ -100,6 +99,7 @@ import { GameBoard } from '@/components/widgets/QuizWidget/components/game/GameB
 import { useServerNow } from '@/hooks/useServerNow';
 import { readGameClock, summarizeGameBoard } from '@/utils/quizGame';
 import { StatusBuckets, BucketKey } from './StatusBuckets';
+import { StudentNamesList } from './StudentNamesList';
 import { OpenPartControl } from './OpenPartControl';
 import { openQuizPart } from './openPart';
 import { RosterList } from './RosterList';
@@ -139,6 +139,7 @@ import {
 } from '@/utils/periodAccess';
 import { SetStudentTimeDialog } from './SetStudentTimeDialog';
 import { QuestionResults, QuestionDetail } from './QuestionResults';
+import { MonitorFooterButton } from './MonitorFooterButton';
 import { JoinCodeScreen } from './JoinCodeScreen';
 import {
   QuizSettingsScreen,
@@ -153,6 +154,7 @@ import {
   studentCanEnterAnyGate,
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
+import { Spinner } from '@/components/common/Spinner';
 
 /** The attempt to delete or the one to bring back is not saved. */
 const isMissingAttempt = (err: unknown): boolean => {
@@ -1831,6 +1833,27 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 printCopyKeys={printCopyKeys}
               />
             )}
+            {!openBucket && !(isGame && boardView) && (
+              <StudentNamesList
+                rows={[
+                  ...(['notStarted', 'inProgress', 'done'] as const).flatMap(
+                    (bucket) =>
+                      data.byBucket[bucket].map((s) => ({
+                        key: s.key,
+                        name: s.name,
+                        sortName: s.sortName,
+                        bucket,
+                      }))
+                  ),
+                  ...data.notJoined.map((s) => ({
+                    key: s.key,
+                    name: s.name,
+                    bucket: 'notStarted' as const,
+                    absent: s.absent,
+                  })),
+                ]}
+              />
+            )}
           </div>
         )}
         {screen.name === 'questions' && (
@@ -1929,8 +1952,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 }}
               >
                 {toggling ? (
-                  <Loader2
-                    className="animate-spin"
+                  <Spinner
+                    size="ml"
                     style={{
                       width: 'min(14px, 4.5cqmin)',
                       height: 'min(14px, 4.5cqmin)',
@@ -1990,8 +2013,8 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
               }}
             >
               {ending ? (
-                <Loader2
-                  className="animate-spin"
+                <Spinner
+                  size="ml"
                   style={{
                     width: 'min(14px, 4.5cqmin)',
                     height: 'min(14px, 4.5cqmin)',
@@ -2189,17 +2212,13 @@ const FooterNavButton: React.FC<{
   label: string;
   tour: ReturnType<typeof tourAttr>;
   onClick: () => void;
-}> = ({ icon: Icon, label, tour, onClick }) => (
-  <button
-    type="button"
+}> = ({ icon, label, tour, onClick }) => (
+  <MonitorFooterButton
+    icon={icon}
+    label={label}
+    anchor={tour}
     onClick={onClick}
-    {...tour}
-    className={`${footerButton} bg-white border border-brand-gray-lighter text-brand-gray-dark hover:border-brand-blue-light`}
-    style={footerButtonStyle}
-  >
-    <Icon className="text-brand-blue-primary" style={footerIcon} aria-hidden />
-    {label}
-  </button>
+  />
 );
 
 /** Review game footer (plan D26): Start or Pause, +1 min and the names toggle. */
@@ -2238,7 +2257,7 @@ const GameControls: React.FC<{
         style={footerButtonStyle}
       >
         {busy ? (
-          <Loader2 className="animate-spin" style={footerIcon} />
+          <Spinner size="ml" style={footerIcon} />
         ) : (
           <Play style={footerIcon} aria-hidden />
         )}

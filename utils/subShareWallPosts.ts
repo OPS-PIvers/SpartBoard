@@ -78,7 +78,7 @@ export function wallPostsReader(
       .map((docSnap) =>
         normalizeActivityWallSubmission(
           docSnap.id,
-          docSnap.data() as Partial<ActivityWallSubmission>,
+          docSnap.data(),
           entry.mode === 'photo'
         )
       )

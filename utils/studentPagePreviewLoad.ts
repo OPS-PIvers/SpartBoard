@@ -200,12 +200,7 @@ export async function loadStudentPagePreviewItem(
                 where('status', '==', 'approved')
               )
             )
-          ).docs.map((d) =>
-            normalizeActivityWallSubmission(
-              d.id,
-              d.data() as Partial<ActivityWallSubmission>
-            )
-          );
+          ).docs.map((d) => normalizeActivityWallSubmission(d.id, d.data()));
       return { kind, session, posts };
     }
     case 'flashcards': {

@@ -1,7 +1,7 @@
 // Library page > Guided Learning: the widget's own library list; a set opens as a page.
 import { Button } from '@/components/common/Button';
 import React, { Suspense, lazy } from 'react';
-import { ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import type {
   GuidedLearningBuildingSetIndex,
   GuidedLearningSet,
@@ -27,6 +27,7 @@ import { requestEditTour } from '@/components/tours/editor/tourEditStore';
 import { GuidedLearningManager } from '@/components/widgets/GuidedLearning/components/GuidedLearningManager';
 import { useGuidedLearningLibrary } from '@/components/widgets/GuidedLearning/useGuidedLearningLibrary';
 import { useLibraryPageItem } from './useLibraryPageItem';
+import { Spinner } from '@/components/common/Spinner';
 
 const GuidedLearningStudio = lazy(() =>
   import('@/components/widgets/GuidedLearning/components/studio/GuidedLearningStudio').then(
@@ -51,15 +52,6 @@ export interface GuidedLearningSectionSource {
 }
 
 type OpenSet = { kind: 'edit' } | { kind: 'play'; set: GuidedLearningSet };
-
-const Spinner: React.FC = () => (
-  <div className="grid h-full place-items-center">
-    <Loader2
-      className="h-8 w-8 animate-spin text-amber-600"
-      aria-label="Loading"
-    />
-  </div>
-);
 
 export const GuidedLearningSection: React.FC<{
   source?: GuidedLearningSectionSource;
@@ -147,7 +139,17 @@ const SectionBody: React.FC<
 
   if (open?.kind === 'edit' && gl.editingSet) {
     return (
-      <Suspense fallback={<Spinner />}>
+      <Suspense
+        fallback={
+          <Spinner
+            layout="block"
+            size="lg"
+            tone="current"
+            className="text-amber-600"
+            label="Loading"
+          />
+        }
+      >
         <GuidedLearningStudio
           key={gl.editingSet.id}
           set={gl.editingSet}
@@ -193,7 +195,17 @@ const SectionBody: React.FC<
           className="relative min-h-0 flex-1"
           style={{ containerType: 'size' }}
         >
-          <Suspense fallback={<Spinner />}>
+          <Suspense
+            fallback={
+              <Spinner
+                layout="block"
+                size="lg"
+                tone="current"
+                className="text-amber-600"
+                label="Loading"
+              />
+            }
+          >
             <GuidedLearningPlayer set={open.set} revealAnswers />
           </Suspense>
         </div>
@@ -271,7 +283,13 @@ const SectionBody: React.FC<
       {assign.dialogs}
       {gl.loadingSet && (
         <div className="absolute inset-0 bg-white/60">
-          <Spinner />
+          <Spinner
+            layout="block"
+            size="lg"
+            tone="current"
+            className="text-amber-600"
+            label="Loading"
+          />
         </div>
       )}
     </div>

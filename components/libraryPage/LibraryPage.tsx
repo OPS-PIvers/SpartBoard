@@ -21,7 +21,6 @@ import {
   Layers,
   Library,
   ListChecks,
-  Loader2,
   MessagesSquare,
   NotebookPen,
   PlayCircle,
@@ -59,6 +58,7 @@ import {
   ActivityWallsSection,
   type ActivityWallsSource,
 } from './ActivityWallsSection';
+import { Spinner } from '@/components/common/Spinner';
 
 const QuizzesSection = lazy(() =>
   import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
@@ -105,10 +105,7 @@ const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
 
 const sectionLoading = (
   <div className="grid flex-1 place-items-center">
-    <Loader2
-      className="h-8 w-8 animate-spin text-brand-blue-primary"
-      aria-label="Loading"
-    />
+    <Spinner size="lg" tone="brand" label="Loading" />
   </div>
 );
 

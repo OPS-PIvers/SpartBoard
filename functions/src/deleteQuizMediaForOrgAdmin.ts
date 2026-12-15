@@ -889,12 +889,7 @@ async function claimArtifactForDeletion(
             lastAttemptAt: admin.firestore.FieldValue.delete(),
           },
         },
-        hasStuckArchive: computeHasStuckArchive(
-          archive as Record<
-            string,
-            { archiveStatus?: unknown; storageCleanupPending?: unknown }
-          >
-        ),
+        hasStuckArchive: computeHasStuckArchive(archive),
       },
       { merge: true }
     );
@@ -931,12 +926,7 @@ async function finalizeDeletedEntry(
             orphanedDriveFileId: admin.firestore.FieldValue.delete(),
           },
         },
-        hasStuckArchive: computeHasStuckArchive(
-          archive as Record<
-            string,
-            { archiveStatus?: unknown; storageCleanupPending?: unknown }
-          >
-        ),
+        hasStuckArchive: computeHasStuckArchive(archive),
       },
       { merge: true }
     );
@@ -965,12 +955,7 @@ async function clearDeleteResidue(
             orphanedDriveFileId: admin.firestore.FieldValue.delete(),
           },
         },
-        hasStuckArchive: computeHasStuckArchive(
-          archive as Record<
-            string,
-            { archiveStatus?: unknown; storageCleanupPending?: unknown }
-          >
-        ),
+        hasStuckArchive: computeHasStuckArchive(archive),
       },
       { merge: true }
     );
@@ -1002,12 +987,7 @@ async function writeDeleteFailedEntry(
             deleteAttemptedAt: attemptedAt,
           },
         },
-        hasStuckArchive: computeHasStuckArchive(
-          archive as Record<
-            string,
-            { archiveStatus?: unknown; storageCleanupPending?: unknown }
-          >
-        ),
+        hasStuckArchive: computeHasStuckArchive(archive),
       },
       { merge: true }
     );

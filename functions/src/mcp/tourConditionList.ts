@@ -112,6 +112,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'merge-assignments',
   'mini-app-ai',
   'mini-app-results',
+  'mini-app-student-results',
   'modification-levels',
   'music-my-songs',
   'need-do-put-then-redesign',
@@ -140,6 +141,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'quiz-cross-out',
   'quiz-document-ai-reader',
   'quiz-document-import',
+  'quiz-export',
   'quiz-import-versions-plain',
   'quiz-keep-option-order',
   'quiz-live-view',
@@ -197,6 +199,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'webcam-ai',
   'whiteboard-pro',
   'writing-peer-review',
+  'writing-student-results',
 ];
 
 export const TOUR_CONDITION_RETIRED_FEATURES: readonly string[] = [

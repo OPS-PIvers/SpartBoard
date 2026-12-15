@@ -1,11 +1,12 @@
 // The one look of an open menu: panel and rows. OverflowMenu, SplitButton and the Help menus draw with these.
 import React from 'react';
-import { Check, ChevronRight, Loader2 } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
 import {
   menuPanelClass,
   menuRowClass,
   type MenuPanelLook,
 } from './menuPanelStyles';
+import { Spinner } from '@/components/common/Spinner';
 
 type MenuIcon = React.ComponentType<{
   size?: number;
@@ -80,7 +81,7 @@ export const MenuRowContent: React.FC<
 }) => (
   <>
     {loading ? (
-      <Loader2 size={14} className="shrink-0 animate-spin" />
+      <Spinner size="xs" className="shrink-0" />
     ) : (
       Icon && (
         <Icon

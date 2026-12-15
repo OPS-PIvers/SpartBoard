@@ -50,6 +50,7 @@ import { SortableScheduleItem } from './components/SortableScheduleItem';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
+import { IconButton } from '@/components/common/IconButton';
 const DAYS = [
   { id: 0, label: 'Su', name: 'sunday' },
   { id: 1, label: 'M', name: 'monday' },
@@ -547,36 +548,38 @@ export const ScheduleListField: React.FC<{
                       ctx.widget.type
                     )}
                   />
-                  <button
-                    type="button"
+                  <IconButton
+                    icon={
+                      <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
+                    }
+                    label={translate(ctx, 'newSchedule')}
+                    variant="brand-hover"
+                    size="xs"
+                    shape="tight"
+                    className="shrink-0"
                     onClick={handleAddSchedule}
-                    className="shrink-0 rounded-sm p-1 text-slate-400 transition-colors hover:bg-blue-50 hover:text-blue-600"
-                    aria-label={translate(ctx, 'newSchedule')}
-                    title={translate(ctx, 'newSchedule')}
                     {...tourAttr(
                       'widget-settings.schedule.new-schedule',
                       ctx.widget.id,
                       ctx.widget.type
                     )}
-                  >
-                    <FolderPlus className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
-                  <button
-                    type="button"
+                  />
+                  <IconButton
+                    icon={<Trash2 className="h-3.5 w-3.5" aria-hidden="true" />}
+                    label={translate(ctx, 'deleteSchedule')}
+                    variant="danger-hover"
+                    size="xs"
+                    shape="tight"
+                    className="shrink-0"
                     onClick={() =>
                       void handleDeleteSchedule(selectedSchedule.id)
                     }
-                    className="shrink-0 rounded-sm p-1 text-slate-300 transition-colors hover:bg-red-50 hover:text-red-500"
-                    aria-label={translate(ctx, 'deleteSchedule')}
-                    title={translate(ctx, 'deleteSchedule')}
                     {...tourAttr(
                       'widget-settings.schedule.delete-schedule',
                       ctx.widget.id,
                       ctx.widget.type
                     )}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  </button>
+                  />
                 </div>
                 {schedules.length > 1 && (
                   <div

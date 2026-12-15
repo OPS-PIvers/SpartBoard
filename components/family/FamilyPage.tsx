@@ -1,7 +1,7 @@
 // `/family/{shareId}`: a Course's public family page (docs/plans/COURSE_AND_AGENDA.md D13, D15), signed out, no app providers.
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, Link2, Loader2 } from 'lucide-react';
+import { ExternalLink, Link2 } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -20,6 +20,7 @@ import {
   readFamilyPage,
 } from './familyPageModel';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
 
 type Load =
   | { kind: 'loading' }
@@ -184,10 +185,11 @@ export const FamilyPage: React.FC = () => {
   if (load.kind === 'loading')
     return (
       <div className="flex h-screen h-dvh w-full items-center justify-center bg-slate-100">
-        <Loader2
-          role="status"
-          aria-label={t('course.family.page.loading')}
-          className="h-8 w-8 animate-spin text-slate-400 motion-reduce:animate-none"
+        <Spinner
+          size="lg"
+          tone="muted"
+          label={t('course.family.page.loading')}
+          className="motion-reduce:animate-none"
         />
       </div>
     );

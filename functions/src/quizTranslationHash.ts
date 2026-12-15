@@ -21,7 +21,7 @@ export function stableStringify(value: unknown): string {
   if (value === null || value === undefined) return 'null';
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
   if (typeof value === 'object') {
-    const entries = Object.keys(value as Record<string, unknown>)
+    const entries = Object.keys(value)
       .sort()
       .map(
         (k) =>

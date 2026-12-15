@@ -153,7 +153,7 @@ function priorVerdictsOnly(
 export function vaPublishedAnswers(
   data: Pick<
     VideoActivityResponse,
-    'answers' | 'completedAt' | 'resultsOverride'
+    'answers' | 'completedAt' | 'resultsOverride' | 'pin'
   >,
   graded: VideoActivityAnswer[],
   visibility: QuizScoreVisibility,
@@ -166,10 +166,12 @@ export function vaPublishedAnswers(
     return priorVerdictsOnly(graded, data.answers);
   }
   const override = activeResultsOverride(data.resultsOverride, now);
+  // A PIN seat, or a uid-keyed seat carrying a PIN (rules allow that only with a pinLoginV1 token).
   const free =
-    responseKey !== undefined &&
-    studentUid !== undefined &&
-    responseKey !== studentUid;
+    (typeof data.pin === 'string' && data.pin !== '') ||
+    (responseKey !== undefined &&
+      studentUid !== undefined &&
+      responseKey !== studentUid);
   if (override?.mode === 'hidden') return answersWithoutVerdicts(graded);
   const levelShows = visibilityShowsResponses(
     override?.mode === 'shown' ? override.visibility : visibility

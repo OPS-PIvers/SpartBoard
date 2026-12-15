@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   CheckCircle2,
-  Loader2,
   OctagonAlert,
   PanelTopOpen,
   Radar,
@@ -31,6 +30,7 @@ import {
 } from '@/components/tours/tourHealth';
 import { requestEditTour } from '@/components/tours/editor/tourEditStore';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
+import { Spinner } from '@/components/common/Spinner';
 
 interface LoadedTour {
   /** What teachers run: the published snapshot, or the saved set before its first publish. */
@@ -143,7 +143,7 @@ const TourHealthPanel: React.FC<TourHealthPanelProps> = ({
   if (loaded?.key !== loadKey) {
     return (
       <p className="flex items-center gap-2 text-sm text-slate-500">
-        <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+        <Spinner size="sm" />
         {t('tourHealth.loading')}
       </p>
     );

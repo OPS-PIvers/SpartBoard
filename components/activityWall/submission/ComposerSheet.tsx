@@ -7,7 +7,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Loader2, Send, X } from 'lucide-react';
+import { Send, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
 import type { ActivityWallSession, ActivityWallSubmission } from '@/types';
 import type { WallPlacement } from '@/components/activityWall/render';
@@ -33,6 +33,8 @@ import {
 } from './submitPost';
 import { tourAttr } from '@/config/tourAnchors';
 import { useStudentWallTour } from './studentWallTour';
+import { IconButton } from '@/components/common/IconButton';
+import { Spinner } from '@/components/common/Spinner';
 
 const MapPinPicker = lazy(() => import('./MapPinPicker'));
 
@@ -225,15 +227,14 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
       <h2 id="aw-composer-title" className="text-lg font-black text-slate-900">
         {heading}
       </h2>
-      <button
-        type="button"
+      <IconButton
+        icon={<X className="h-5 w-5" aria-hidden="true" />}
+        label="Close composer"
+        variant="muted"
+        size="sm"
         onClick={onClose}
-        aria-label="Close composer"
         {...tour(tourAttr('student.activity-wall.composer-close'))}
-        className="rounded-full p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
-      >
-        <X className="h-5 w-5" aria-hidden="true" />
-      </button>
+      />
     </div>
   );
 
@@ -367,7 +368,7 @@ export const ComposerSheet: React.FC<ComposerSheetProps> = ({
             fullWidth
           >
             {busy ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              <Spinner size="sm" />
             ) : (
               <Send className="h-4 w-4" aria-hidden="true" />
             )}

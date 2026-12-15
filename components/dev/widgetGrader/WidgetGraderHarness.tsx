@@ -120,6 +120,7 @@ const useSettledSignal = (expected: number): boolean => {
   useEffect(() => {
     let quietTimer: number | undefined;
     let cancelled = false;
+    let mutations = 0;
     const started = performance.now();
     const settled = (selector = PENDING_SELECTOR): boolean =>
       // Maximized and spotlighted windows portal to body, so look document-wide.
@@ -132,7 +133,19 @@ const useSettledSignal = (expected: number): boolean => {
       status.ready = true;
       setReady(true);
     };
+    const nextFrame = () =>
+      new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+    // Finish only after a rendered frame with no new mutations, so ResizeObserver state has landed.
+    const confirm = async () => {
+      const seen = mutations;
+      await document.fonts.ready;
+      await nextFrame();
+      await nextFrame();
+      if (cancelled || mutations !== seen) return;
+      finish();
+    };
     const check = () => {
+      mutations++;
       window.clearTimeout(quietTimer);
       if (performance.now() - started > SETTLE_TIMEOUT_MS) {
         if (!settled(STALLED_SELECTOR))
@@ -141,7 +154,7 @@ const useSettledSignal = (expected: number): boolean => {
         return;
       }
       quietTimer = window.setTimeout(() => {
-        if (settled()) void document.fonts.ready.then(finish);
+        if (settled()) void confirm();
         else check();
       }, QUIET_MS);
     };

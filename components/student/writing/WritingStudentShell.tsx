@@ -6,7 +6,6 @@ import {
   CalendarClock,
   CloudOff,
   Copy,
-  Loader2,
   MonitorSmartphone,
   Smartphone,
 } from 'lucide-react';
@@ -23,6 +22,7 @@ import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { PEER_STUDENT_STRINGS } from './peerReview/peerStrings';
 import { StudentPageShell } from '../StudentPageShell';
 import { StudentOfflineBanner } from '@/components/common/StudentOfflineBanner';
+import { Spinner } from '@/components/common/Spinner';
 
 export type WritingShellSession = Pick<
   WritingAssignmentSession,
@@ -455,7 +455,7 @@ export const WritingStudentShell: React.FC<{
 
         {view.mode === 'loading' && (
           <div className="flex justify-center py-10 text-slate-500">
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            <Spinner size="md" />
           </div>
         )}
 

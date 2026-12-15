@@ -7,7 +7,7 @@ import { PlcAssessmentsBody } from '@/components/plc/bodies/PlcAssessmentsBody';
 import { PlcSharedBoardsBody } from '@/components/plc/bodies/PlcSharedBoardsBody';
 import { PlcResourcesBody } from '@/components/plc/resources/PlcResourcesBody';
 import { PlcGroupLinks } from '@/components/plc/resources/PlcGroupLinks';
-import { MenuSelect } from '@/components/plc/redesignMockup/ui';
+import { Select } from '@/components/common/Select';
 import { useTeamNav } from '@/components/plc/teams/TeamNavContext';
 import type { TeamPageProps } from '@/components/plc/teams/types';
 import { teamShowsSharedBoards } from '@/utils/teamLayout';
@@ -101,12 +101,14 @@ export const TeamResourcesPage: React.FC<TeamPageProps> = ({ plc }) => {
           })}
         </h2>
         <span className="flex-1" />
-        <MenuSelect
-          label={t('teams.resources.filter', { defaultValue: 'Filter' })}
+        <Select
+          aria-label={t('teams.resources.filter', { defaultValue: 'Filter' })}
           value={filter}
           options={options}
           anchor={tourAttr('teams.resources.filter')}
-          onChange={(v) => setFilter(v as ResourceFilter)}
+          onChange={(v) => setFilter(v)}
+          look="quiet"
+          size="sm"
         />
       </div>
       {shows('links') && <PlcGroupLinks plc={plc} />}

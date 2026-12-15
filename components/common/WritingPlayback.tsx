@@ -17,9 +17,10 @@ import {
   type ParsedWritingLog,
   type WritingEdit,
 } from '@/utils/writingLog';
-import { BadgePopover } from './BadgePopover';
+import { Popover } from './Popover';
 import { Modal } from './Modal';
 import { SectionLabel } from '@/components/common/SectionLabel';
+import { Select } from '@/components/common/Select';
 
 const SPEEDS = [1, 2, 5, 10] as const;
 /** A pause this long gets a timeline marker and a Skip pause button. */
@@ -377,20 +378,21 @@ export const WritingPlayer: React.FC<{
           </div>
         </div>
         {/* no-tour-anchor: playback of one student's answer, nothing a tour walks to */}
-        <select
-          value={speed}
-          onChange={(e) =>
-            setSpeed(Number(e.target.value) as (typeof SPEEDS)[number])
+        <Select
+          value={String(speed)}
+          onChange={(value) =>
+            setSpeed(Number(value) as (typeof SPEEDS)[number])
           }
           aria-label="Playback speed"
-          className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm text-slate-800"
+          size="sm"
+          className="w-auto"
         >
           {SPEEDS.map((s) => (
             <option key={s} value={s}>
               {s}x
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {cutOff && !facts && (
         <p className="text-xs text-slate-600">
@@ -487,35 +489,33 @@ export const WritingPlaybackBadge: React.FC<WritingPlaybackBadgeProps> = ({
 
   return (
     <>
-      <BadgePopover
+      <Popover
         triggerLabel={`Show writing playback for ${studentName}`}
-        dialogLabel={`Writing playback for ${studentName}`}
-        panel={
-          <>
-            <p className="mb-2 flex items-center gap-1.5 font-bold text-slate-800">
-              <History aria-hidden className="h-4 w-4 shrink-0" />
-              Writing playback
-            </p>
-            {hidden && (
-              <p className="mb-2 text-xs font-semibold text-slate-500">
-                Hidden from teachers
-              </p>
-            )}
-            <ul className="space-y-1">
-              {answers.map((a) => (
-                <PlaybackAnswerRow
-                  key={`${a.attempt}-${a.questionId}`}
-                  answer={a}
-                  label={`${label(a)}${manyAttempts ? `, attempt ${a.attempt + 1}` : ''}`}
-                  onOpen={setOpen}
-                />
-              ))}
-            </ul>
-          </>
-        }
+        label={`Writing playback for ${studentName}`}
+        trigger={children(answers.length)}
       >
-        {children(answers.length)}
-      </BadgePopover>
+        <>
+          <p className="mb-2 flex items-center gap-1.5 font-bold text-slate-800">
+            <History aria-hidden className="h-4 w-4 shrink-0" />
+            Writing playback
+          </p>
+          {hidden && (
+            <p className="mb-2 text-xs font-semibold text-slate-500">
+              Hidden from teachers
+            </p>
+          )}
+          <ul className="space-y-1">
+            {answers.map((a) => (
+              <PlaybackAnswerRow
+                key={`${a.attempt}-${a.questionId}`}
+                answer={a}
+                label={`${label(a)}${manyAttempts ? `, attempt ${a.attempt + 1}` : ''}`}
+                onOpen={setOpen}
+              />
+            ))}
+          </ul>
+        </>
+      </Popover>
       {open && (
         <Modal
           isOpen
