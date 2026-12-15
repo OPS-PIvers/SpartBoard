@@ -214,11 +214,13 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   tourWidgetType,
 }) => {
   const rowKey = `row-${tourIndex + 1}`;
-  // Tapping the row opens the class's work, else does its first action.
+  // Tapping the row opens the class's work; it never opens, pauses or reopens a class.
   const tap =
     single ??
-    actions.find((a) => a && LOOK[a.kind].variant === 'primary') ??
-    actions.find((a) => a != null) ??
+    actions.find(
+      (a) =>
+        a?.kind === 'monitor' || a?.kind === 'results' || a?.kind === 'grade'
+    ) ??
     null;
   return (
     <div
