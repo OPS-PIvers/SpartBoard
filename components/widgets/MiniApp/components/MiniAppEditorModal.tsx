@@ -32,6 +32,7 @@ import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
 import {
   MINI_APP_INLINE_MAX_BYTES,
   isDriveHtml,
+  miniAppHtmlBytes,
 } from '@/utils/miniAppHtmlFile';
 import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import { MiniAppTryAsStudent } from './MiniAppTryAsStudent';
@@ -205,6 +206,13 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   }, [resultsOn, uid, appId]);
 
   const draft = useMemo(() => fromDrafts(rows), [rows]);
+  // Bytes, as the save measures; only drafts that could be over the limit get encoded.
+  const bigDraft = useMemo(
+    () =>
+      html.length * 3 > MINI_APP_INLINE_MAX_BYTES &&
+      miniAppHtmlBytes(html) > MINI_APP_INLINE_MAX_BYTES,
+    [html]
+  );
   const previewDoc = useMemo(() => injectMiniAppHelper(html), [html]);
   const originalDraft = useMemo(
     () => fromDrafts(toDrafts(app?.manifest, loadedKey)),
@@ -388,9 +396,7 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
         draftToken,
         resetKey: `${app?.id}:${htmlReady}`,
         // Changed big HTML uploads a new Drive file, so it saves only on Save.
-        enabled:
-          htmlReady &&
-          (html === originalHtml || html.length <= MINI_APP_INLINE_MAX_BYTES),
+        enabled: htmlReady && (html === originalHtml || !bigDraft),
       }}
       incompleteNotice={incompleteNotice}
       onClose={onClose}
