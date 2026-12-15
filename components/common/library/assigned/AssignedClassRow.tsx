@@ -12,7 +12,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button, type ButtonVariant } from '@/components/common/Button';
-import { tourFieldAttr, type TourAnchorId } from '@/config/tourAnchors';
+import { tourFieldAttr } from '@/config/tourAnchors';
 import type { ClassProgress, ClassSlotKind } from './assignedSplitModel';
 
 /** The status pill beside a class or assignment name; not-yet-open classes have none. */
@@ -80,16 +80,13 @@ const LOOK: Record<
   grade: { icon: ClipboardCheck, variant: 'danger-solid' },
   close: CLOSE_STYLE[CLOSE_OPTION],
 };
-const ANCHOR: Record<ClassSlotKind, TourAnchorId> = {
-  open: 'library-shell.assigned-class-start',
-  resume: 'library-shell.assigned-class-start',
-  pause: 'library-shell.assigned-class-start',
-  reopen: 'library-shell.assigned-class-start',
-  monitor: 'library-shell.assigned-class-main',
-  results: 'library-shell.assigned-class-main',
-  grade: 'library-shell.assigned-class-main',
-  close: 'library-shell.assigned-class-close',
-};
+// Literal anchor calls so the tour anchor scan finds each one.
+const anchorFor = (kind: ClassSlotKind, widgetType: string, rowKey: string) =>
+  kind === 'close'
+    ? tourFieldAttr('library-shell.assigned-class-close', widgetType, rowKey)
+    : kind === 'monitor' || kind === 'results' || kind === 'grade'
+      ? tourFieldAttr('library-shell.assigned-class-main', widgetType, rowKey)
+      : tourFieldAttr('library-shell.assigned-class-start', widgetType, rowKey);
 const TEXT: React.CSSProperties = {
   fontSize: 'calc(min(12.5px, 3.6cqmin) * var(--widget-text-scale, 1))',
 };
@@ -98,11 +95,13 @@ const SMALL: React.CSSProperties = {
 };
 // Wide: one line with fixed bar and button columns. Narrow: the bar drops to its own line.
 const GRID =
-  "grid items-center [grid-template-areas:'name_bar_btn'] [grid-template-columns:minmax(0,1fr)_min(220px,30%)_auto] @max-[460px]/arow:[grid-template-areas:'name_btn'_'bar_bar'] @max-[460px]/arow:[grid-template-columns:minmax(0,1fr)_auto]";
+  "grid items-center [grid-template-areas:'name_bar_btn'] [grid-template-columns:minmax(0,1fr)_min(220px,30%)_auto] [@container_arow_(max-width:460px)]:[grid-template-areas:'name_btn'_'bar_bar'] [@container_arow_(max-width:460px)]:[grid-template-columns:minmax(0,1fr)_auto]";
 // Each slot keeps its width when empty, so the same action sits in the same column on every row.
-const SLOT = 'flex w-[104px] @max-[760px]/arow:w-[min(36px,9cqmin)]';
+const SLOT =
+  'flex w-[104px] [@container_arow_(max-width:760px)]:w-[min(36px,9cqmin)]';
 // Narrow rows show the icon alone; the words stay for screen readers and the tooltip.
-const WORDS = '[text-box:trim-both_cap_alphabetic] @max-[760px]/arow:sr-only';
+const WORDS =
+  '[text-box:trim-both_cap_alphabetic] [@container_arow_(max-width:760px)]:sr-only';
 const ICON: React.CSSProperties = {
   width: 'min(15px, 4cqmin)',
   height: 'min(15px, 4cqmin)',
@@ -223,7 +222,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
     null;
   return (
     <div
-      className="group relative @container/arow border-b border-slate-200/60 last:border-b-0"
+      className="group relative [container:arow/inline-size] border-b border-slate-200/60 last:border-b-0"
       style={{ padding: 'min(10px, 2.2cqmin) min(4px, 1cqmin)' }}
       aria-busy={busy || undefined}
     >
@@ -312,7 +311,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
                   action={a}
                   title={title}
                   busy={busy}
-                  anchor={tourFieldAttr(ANCHOR[a.kind], tourWidgetType, rowKey)}
+                  anchor={anchorFor(a.kind, tourWidgetType, rowKey)}
                 />
               ) : (
                 <span key={`empty-${n}`} aria-hidden="true" className={SLOT} />
@@ -346,7 +345,7 @@ const SlotButton: React.FC<{
         size="sm"
         fullWidth
         icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
-        className="whitespace-nowrap @max-[760px]/arow:!px-0"
+        className="whitespace-nowrap [@container_arow_(max-width:760px)]:!px-0"
         style={{
           ...TEXT,
           gap: 'min(6px, 1.4cqmin)',
