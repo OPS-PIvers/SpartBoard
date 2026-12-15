@@ -56,6 +56,7 @@ import {
   withShareContent,
 } from './boardShare';
 import {
+  ROOM_LAYOUT_KEY,
   SeatingRoomProblem,
   expandRoomLayout,
   pruneSeats,
@@ -194,6 +195,26 @@ function expanded(type: string, settings: Doc | undefined): Doc | undefined {
     if (err instanceof SeatingRoomProblem) throw new OpProblem(err.message);
     throw err;
   }
+}
+
+/** room_layout builds new-editor room units, so it needs the teacher's seating-chart-v2 access. */
+async function assertRoomLayoutAllowed(
+  ctx: ToolContext,
+  settings: Doc | undefined
+): Promise<void> {
+  if (!settings || !(ROOM_LAYOUT_KEY in settings)) return;
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  if (
+    !(await isGlobalFeatureGranted(
+      ctx.db,
+      'seating-chart-v2',
+      ctx.email,
+      ctx.uid
+    ))
+  )
+    throw new OpProblem(
+      'room_layout needs the new Seating Chart editor, which this teacher does not have yet; send furniture instead'
+    );
 }
 
 /** Everything a call reads once and every op shares. */
@@ -583,6 +604,7 @@ async function buildNewWidget(
 ): Promise<Doc> {
   const access = await canUseWidget(session.access, spec.type);
   if (!access.ok) throw new OpProblem(access.message);
+  await assertRoomLayoutAllowed(session.ctx, spec.settings);
   const settings = expanded(spec.type, spec.settings);
   guardSettings(spec.type, settings);
   const built = buildWidgetConfig(
@@ -713,6 +735,7 @@ async function applyOps(
           const type = str(widget.type);
           const current = isObject(widget.config) ? widget.config : {};
           let config: Doc = current;
+          await assertRoomLayoutAllowed(session.ctx, op.settings);
           const settings = expanded(type, op.settings);
           if (settings) {
             guardSettings(type, settings);
