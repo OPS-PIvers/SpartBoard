@@ -33,7 +33,7 @@ describe('widgetHelpers', () => {
 
     it('returns false for React elements', () => {
       const element = React.createElement('div', null, 'hello');
-      expect(isWidgetLayout(element as unknown as WidgetOutput)).toBe(false);
+      expect(isWidgetLayout(element)).toBe(false);
     });
 
     it('returns false for null/undefined/string', () => {

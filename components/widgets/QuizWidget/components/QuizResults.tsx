@@ -1621,7 +1621,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   );
   const printTargets = useCallback(
     (response: QuizResponse) =>
-      studentReportTargets(targetStats, getResponseDocKey(response) as string),
+      studentReportTargets(targetStats, getResponseDocKey(response)),
     [targetStats]
   );
   const printRubric = useCallback(

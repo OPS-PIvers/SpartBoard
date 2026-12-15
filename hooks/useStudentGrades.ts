@@ -31,12 +31,7 @@ export function useStudentFeatureOpen(
       if (isAuthBypass) return undefined;
       return onSnapshot(
         doc(db, 'global_permissions_public', featureId),
-        (snap) =>
-          setEnabled(
-            isStudentFeatureOpen(
-              snap.data() as Partial<GlobalFeaturePermission> | undefined
-            )
-          ),
+        (snap) => setEnabled(isStudentFeatureOpen(snap.data())),
         () => setEnabled(false)
       );
     } catch {

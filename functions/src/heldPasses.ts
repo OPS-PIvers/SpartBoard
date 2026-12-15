@@ -32,10 +32,7 @@ export function allClassesClosed(periodAccess: unknown, now: number): boolean {
   return (
     rows.length > 0 &&
     rows.every((row) =>
-      classClosed(
-        typeof row === 'object' && row !== null ? (row as PeriodRow) : {},
-        now
-      )
+      classClosed(typeof row === 'object' && row !== null ? row : {}, now)
     )
   );
 }

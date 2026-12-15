@@ -117,7 +117,7 @@ const studentDocTrigger = (kind: GradeKind) =>
         : {}),
       document: `${SESSION_COLLECTION[kind]}/{sessionId}/${STUDENT_SUBCOLLECTION[kind]}/{docId}`,
     },
-    (event) => handleStudentDocWrite(kind, event as unknown as WriteEvent)
+    (event) => handleStudentDocWrite(kind, event)
   );
 
 /** Quiz responses also feed the attempt history, which runs whether or not the index is on. */
@@ -171,7 +171,7 @@ export const gradeIndexQuizResponse = onDocumentWritten(
     retry: true,
     document: `${SESSION_COLLECTION.quiz}/{sessionId}/${STUDENT_SUBCOLLECTION.quiz}/{docId}`,
   },
-  (event) => handleQuizResponseWrite(event as unknown as WriteEvent)
+  (event) => handleQuizResponseWrite(event)
 );
 // A teacher grade on an earlier quiz attempt's copy; runs whether or not the index is on.
 export const quizAttemptGradeWrite = onDocumentWritten(
@@ -222,7 +222,7 @@ export const gradeIndexVideoResponse = onDocumentWritten(
     retry: true,
     document: `${SESSION_COLLECTION['video-activity']}/{sessionId}/${STUDENT_SUBCOLLECTION['video-activity']}/{docId}`,
   },
-  (event) => handleVideoResponseWrite(event as unknown as WriteEvent)
+  (event) => handleVideoResponseWrite(event)
 );
 /** Guided Learning responses get the server's turn-in stamp before the index step, as video does. */
 export async function handleGuidedLearningResponseWrite(
@@ -250,7 +250,7 @@ export const gradeIndexGuidedLearningResponse = onDocumentWritten(
     retry: true,
     document: `${SESSION_COLLECTION['guided-learning']}/{sessionId}/${STUDENT_SUBCOLLECTION['guided-learning']}/{docId}`,
   },
-  (event) => handleGuidedLearningResponseWrite(event as unknown as WriteEvent)
+  (event) => handleGuidedLearningResponseWrite(event)
 );
 export const gradeIndexFlashcardProgress = studentDocTrigger('flashcards');
 export const gradeIndexProjectGrade = studentDocTrigger('projects');
@@ -299,7 +299,7 @@ export const gradeIndexQuizKey = onDocumentWritten(
     handleSideDocWrite(
       'quiz',
       event.params.assignmentId,
-      event as unknown as WriteEvent,
+      event,
       ['questions'],
       event.params.uid
     )
@@ -311,7 +311,7 @@ export const gradeIndexQuizAssignment = onDocumentWritten(
     handleSideDocWrite(
       'quiz',
       event.params.assignmentId,
-      event as unknown as WriteEvent,
+      event,
       [
         'questionSnapshot',
         'dueAtByRosterId',
@@ -331,12 +331,9 @@ export const gradeIndexVideoKey = onDocumentWritten(
     document: 'video_activity_sessions/{sessionId}/key/{keyDoc}',
   },
   (event) =>
-    handleSideDocWrite(
-      'video-activity',
-      event.params.sessionId,
-      event as unknown as WriteEvent,
-      ['questions']
-    )
+    handleSideDocWrite('video-activity', event.params.sessionId, event, [
+      'questions',
+    ])
 );
 
 export const gradeIndexGuidedLearningAssignment = onDocumentWritten(
@@ -348,7 +345,7 @@ export const gradeIndexGuidedLearningAssignment = onDocumentWritten(
     handleSideDocWrite(
       'guided-learning',
       event.params.sessionId,
-      event as unknown as WriteEvent,
+      event,
       ['stepTargets'],
       event.params.uid
     )
@@ -357,12 +354,10 @@ export const gradeIndexGuidedLearningAssignment = onDocumentWritten(
 export const gradeIndexProjectGroup = onDocumentWritten(
   { ...TRIGGER_OPTS, document: 'project_runs/{sessionId}/groups/{groupId}' },
   (event) =>
-    handleSideDocWrite(
-      'projects',
-      event.params.sessionId,
-      event as unknown as WriteEvent,
-      ['memberUids', 'classId']
-    )
+    handleSideDocWrite('projects', event.params.sessionId, event, [
+      'memberUids',
+      'classId',
+    ])
 );
 
 const POINTER_KINDS = new Set<string>([
@@ -401,7 +396,7 @@ export const gradeIndexStudentPointer = onDocumentWritten(
     ...TRIGGER_OPTS,
     document: 'student_assignments/{studentUid}/items/{assignmentId}',
   },
-  (event) => handlePointerWrite(event as unknown as WriteEvent)
+  (event) => handlePointerWrite(event)
 );
 
 /** A row write refreshes that student's Grades-tab projection. */
@@ -456,7 +451,7 @@ async function projectRowWrite(
 
 export const gradeIndexProjection = onDocumentWritten(
   { ...PROJECTION_OPTS, retry: true, document: `${GRADE_INDEX}/{rowId}` },
-  (event) => handleRowWrite(event as unknown as WriteEvent)
+  (event) => handleRowWrite(event)
 );
 
 export async function handleMarkWrite(event: WriteEvent): Promise<void> {
@@ -481,7 +476,7 @@ export async function handleMarkWrite(event: WriteEvent): Promise<void> {
 
 export const gradeIndexMark = onDocumentWritten(
   { ...PROJECTION_OPTS, document: `${GRADEBOOK_MARKS}/{markId}` },
-  (event) => handleMarkWrite(event as unknown as WriteEvent)
+  (event) => handleMarkWrite(event)
 );
 
 export async function handleColumnWrite(event: WriteEvent): Promise<void> {
@@ -494,7 +489,7 @@ export async function handleColumnWrite(event: WriteEvent): Promise<void> {
 
 export const gradeIndexColumn = onDocumentWritten(
   { ...FANOUT_OPTS, document: `${GRADEBOOK_COLUMNS}/{sessionId}` },
-  (event) => handleColumnWrite(event as unknown as WriteEvent)
+  (event) => handleColumnWrite(event)
 );
 
 /** A class switching configuration or Course proficiency (ANALYSIS.md D12) re-projects that class. */
@@ -523,7 +518,7 @@ export async function handleClassSettingsWrite(
 
 export const gradeIndexClassSettings = onDocumentWritten(
   { ...FANOUT_OPTS, document: 'users/{uid}/gradebook_classes/{rosterId}' },
-  (event) => handleClassSettingsWrite(event as unknown as WriteEvent)
+  (event) => handleClassSettingsWrite(event)
 );
 
 /** A personal configuration edit re-projects every class that uses it. */
@@ -546,7 +541,7 @@ export async function handleConfigWrite(event: WriteEvent): Promise<void> {
 
 export const gradeIndexConfig = onDocumentWritten(
   { ...FANOUT_OPTS, document: 'users/{uid}/gradebook_settings/{configId}' },
-  (event) => handleConfigWrite(event as unknown as WriteEvent)
+  (event) => handleConfigWrite(event)
 );
 
 /** A PLC or district configuration edit re-projects every class linked to it. */

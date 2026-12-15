@@ -88,9 +88,7 @@ describe('pickAppearanceKeys', () => {
   });
 
   it('returns an empty object for a config with no appearance keys', () => {
-    expect(pickAppearanceKeys({ items: [] } as Partial<WidgetConfig>)).toEqual(
-      {}
-    );
+    expect(pickAppearanceKeys({ items: [] })).toEqual({});
   });
 
   it('does not mutate the input config', () => {

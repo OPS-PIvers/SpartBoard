@@ -93,10 +93,7 @@ export const useActivityWallLibrary = (
       q,
       (snap) => {
         const list = snap.docs.map((d) =>
-          normalizeActivityWallLibraryEntry(
-            d.id,
-            d.data() as Partial<ActivityWallLibraryEntry>
-          )
+          normalizeActivityWallLibraryEntry(d.id, d.data())
         );
         setActivities(list);
         setLoading(false);

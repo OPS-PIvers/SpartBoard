@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown } from 'lucide-react';
 import type {
   MaterialsConfig,
-  MaterialsGlobalConfig,
   WidgetData,
   WorkSymbolsGlobalConfig,
 } from '@/types';
@@ -94,8 +93,7 @@ const MaterialsPicker: React.FC<PickerProps> = ({
   const materialMap = useMemo(
     () =>
       getMaterialMap(
-        featurePermissions.find((p) => p.widgetType === 'materials')?.config as
-          Partial<MaterialsGlobalConfig> | undefined,
+        featurePermissions.find((p) => p.widgetType === 'materials')?.config,
         {
           teacherMaterials: customMaterials,
           snapshots: config.customMaterialSnapshots,
