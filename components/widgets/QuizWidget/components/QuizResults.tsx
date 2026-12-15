@@ -919,8 +919,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
   // Scanned sheets in the grader also let a paper score be checked and changed.
   const overrideAutoScores =
     canAccessFeature('quiz-roster-grading') ||
-    (canAccessFeature('grader-paper-scan') &&
-      rawResponses.some((r) => !!r.paperPages?.length));
+    rawResponses.some((r) => !!r.paperPages?.length);
 
   // Hidden, not disabled, when the fail-closed gate is off or the session was
   // assigned by a client that never enabled media responses.

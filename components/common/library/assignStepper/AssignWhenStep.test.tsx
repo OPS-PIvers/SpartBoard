@@ -5,7 +5,6 @@ import i18n from '@/i18n';
 import type { ClassRoster } from '@/types';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { AssignWhenStep } from './AssignWhenStep';
-import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type { AvailabilityStudent } from '@/utils/assignAvailability';
 import {
   defaultWhenValue,
@@ -608,9 +607,6 @@ describe('Opens Now with a close already past', () => {
 });
 
 describe('Closes when ended', () => {
-  const FLAG_ON = {
-    canAccessFeature: (id: string) => id === 'assign-manual-close',
-  } as unknown as AuthContextType;
   const LATER: AssignWhenValue = {
     mode: 'scheduled',
     availability: {
@@ -624,20 +620,9 @@ describe('Closes when ended', () => {
     },
   };
 
-  it('is not offered without the preview', () => {
-    render(<Harness initial={LATER} noBells />);
-    expect(
-      screen.queryByRole('button', { name: 'When ended' })
-    ).not.toBeInTheDocument();
-  });
-
   it('switches Closes to When ended and back to a date', () => {
     const onValue = vi.fn();
-    render(
-      <AuthContext.Provider value={FLAG_ON}>
-        <Harness initial={LATER} noBells onValue={onValue} />
-      </AuthContext.Provider>
-    );
+    render(<Harness initial={LATER} noBells onValue={onValue} />);
     expect(screen.getByText('Allow submissions after close')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'When ended' }));
     const ended = onValue.mock.lastCall?.[0] as AssignWhenValue;

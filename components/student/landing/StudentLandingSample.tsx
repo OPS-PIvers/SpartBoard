@@ -546,9 +546,8 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
     return { assignments: list.map((f) => toSummary(f, nowMs)), checks: map };
   }, [inClass, nowMs, outsideClassesDemo, retakes]);
   const partition = useMemo(
-    () =>
-      partitionLanding(assignments, checks, nowMs, 'dev-student', { retakes }),
-    [assignments, checks, nowMs, retakes]
+    () => partitionLanding(assignments, checks, nowMs, 'dev-student'),
+    [assignments, checks, nowMs]
   );
   const grades = useMemo<StudentGradesState | undefined>(
     () =>

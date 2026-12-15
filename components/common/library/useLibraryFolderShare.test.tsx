@@ -65,15 +65,14 @@ const Harness: React.FC<{
 
 const renderShare = (
   props: React.ComponentProps<typeof Harness>,
-  flagOn = true
+  signedIn = true
 ) => {
   const addToast = vi.fn();
   render(
     <AuthContext.Provider
       value={
         {
-          user: { uid: 'u1' },
-          canAccessFeature: () => flagOn,
+          user: signedIn ? { uid: 'u1' } : null,
         } as unknown as AuthContextType
       }
     >
@@ -90,7 +89,7 @@ const renderShare = (
 afterEach(() => vi.useRealTimers());
 
 describe('useLibraryFolderShare', () => {
-  it('hides the menu item while the preview is off', () => {
+  it('hides the menu item while signed out', () => {
     renderShare(
       {
         folders: [folder('f1')],

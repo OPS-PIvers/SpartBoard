@@ -14,7 +14,6 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { useDialog } from '@/context/useDialog';
 import { useDashboard } from '@/context/useDashboard';
-import { useAuth } from '@/context/useAuth';
 import type { ClassRoster } from '@/types';
 import {
   studentMatcher,
@@ -140,7 +139,6 @@ export function AssignedList<T extends AssignedListItem>({
   renderLeftOpen,
   bulk,
 }: AssignedListProps<T>): React.ReactElement {
-  const { canAccessFeature } = useAuth();
   const [doneOpen, setDoneOpen] = useState(true);
   const [selectingOn, setSelecting] = useState(false);
   const selecting = !!bulk && selectingOn;
@@ -187,8 +185,7 @@ export function AssignedList<T extends AssignedListItem>({
   // A class that no longer exists stops filtering.
   const focusClass = classLabels.includes(classFilter) ? classFilter : '';
   const filtering = !!query.trim() || !!focusClass || !!statusFilter;
-  const studentSearch =
-    !!targetsOf && !!rosters && canAccessFeature('assigned-student-search');
+  const studentSearch = !!targetsOf && !!rosters;
   const byStudent = useMemo(
     () => (studentSearch && rosters ? studentMatcher(rosters, query) : null),
     [studentSearch, rosters, query]

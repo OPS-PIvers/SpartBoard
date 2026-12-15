@@ -423,15 +423,13 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
     loadQuizData,
     rosters
   );
-  const { canAccessFeature } = useAuth();
-  const mergeOn = canAccessFeature('merge-assignments');
   const [merging, setMerging] = useState<{
     rows: QuizAssignment[];
     done: (merged: boolean) => void;
   } | null>(null);
   // The row menu offers Merge where other finished assignments of the same quiz exist.
   const mergeItems = (a: QuizAssignment): LibraryMenuAction[] => {
-    if (!mergeOn || !isFinishedRun(a)) return [];
+    if (!isFinishedRun(a)) return [];
     const same = assignments
       .filter((o) => o.quizId === a.quizId && isFinishedRun(o))
       .sort((x, y) => y.createdAt - x.createdAt)
@@ -513,15 +511,13 @@ export const QuizAssignedTab: React.FC<QuizAssignedTabProps> = ({
                 publish: onBulkPublish
                   ? (rows) => onBulkPublish(rows.map((r) => r.assignment))
                   : undefined,
-                merge: mergeOn
-                  ? (rows) =>
-                      new Promise<boolean>((resolve) =>
-                        setMerging({
-                          rows: rows.map((r) => r.assignment),
-                          done: resolve,
-                        })
-                      )
-                  : undefined,
+                merge: (rows) =>
+                  new Promise<boolean>((resolve) =>
+                    setMerging({
+                      rows: rows.map((r) => r.assignment),
+                      done: resolve,
+                    })
+                  ),
               }
             : undefined
         }

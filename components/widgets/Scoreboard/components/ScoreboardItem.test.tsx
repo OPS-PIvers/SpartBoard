@@ -25,6 +25,7 @@ describe('ScoreboardItem', () => {
   };
 
   const mockOnUpdateScore = vi.fn();
+  const noKeypad = vi.fn();
 
   beforeEach(() => {
     mockOnUpdateScore.mockClear();
@@ -33,7 +34,11 @@ describe('ScoreboardItem', () => {
 
   it('renders team name and score', () => {
     render(
-      <ScoreboardItem team={mockTeam} onUpdateScore={mockOnUpdateScore} />
+      <ScoreboardItem
+        team={mockTeam}
+        onUpdateScore={mockOnUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
     );
 
     expect(screen.getByText('Alpha')).toBeInTheDocument();
@@ -42,7 +47,11 @@ describe('ScoreboardItem', () => {
 
   it('calls onUpdateScore with correct arguments when increment button is clicked', () => {
     render(
-      <ScoreboardItem team={mockTeam} onUpdateScore={mockOnUpdateScore} />
+      <ScoreboardItem
+        team={mockTeam}
+        onUpdateScore={mockOnUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
     );
 
     const plusBtn = screen.getByRole('button', { name: /increase score/i });
@@ -53,7 +62,11 @@ describe('ScoreboardItem', () => {
 
   it('calls onUpdateScore with correct arguments when decrement button is clicked', () => {
     render(
-      <ScoreboardItem team={mockTeam} onUpdateScore={mockOnUpdateScore} />
+      <ScoreboardItem
+        team={mockTeam}
+        onUpdateScore={mockOnUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
     );
 
     const minusBtn = screen.getByRole('button', { name: /decrease score/i });
@@ -72,6 +85,7 @@ describe('ScoreboardItem', () => {
       <ScoreboardItem
         team={unknownColorTeam}
         onUpdateScore={mockOnUpdateScore}
+        onOpenKeypad={noKeypad}
       />
     );
     const teamName = screen.getByText('Alpha');
@@ -88,7 +102,11 @@ describe('ScoreboardItem', () => {
     };
 
     render(
-      <ScoreboardItem team={noColorTeam} onUpdateScore={mockOnUpdateScore} />
+      <ScoreboardItem
+        team={noColorTeam}
+        onUpdateScore={mockOnUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
     );
     const teamName = screen.getByText('Delta');
     expect(teamName).toBeInTheDocument();
@@ -104,7 +122,11 @@ describe('ScoreboardItem', () => {
     };
 
     const { rerender } = render(
-      <ScoreboardItem team={team1} onUpdateScore={onUpdateScore} />
+      <ScoreboardItem
+        team={team1}
+        onUpdateScore={onUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
     );
 
     // First render
@@ -112,14 +134,26 @@ describe('ScoreboardItem', () => {
 
     // Rerender with the EXACT same props (cloned object)
     const team2 = { ...team1 };
-    rerender(<ScoreboardItem team={team2} onUpdateScore={onUpdateScore} />);
+    rerender(
+      <ScoreboardItem
+        team={team2}
+        onUpdateScore={onUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
+    );
 
     // Memoization works: render is skipped, call count remains 1
     expect(plusSpy).toHaveBeenCalledTimes(1);
 
     // Rerender with a change to linkedGroupId
     const team3 = { ...team1, linkedGroupId: 'new-group-id' };
-    rerender(<ScoreboardItem team={team3} onUpdateScore={onUpdateScore} />);
+    rerender(
+      <ScoreboardItem
+        team={team3}
+        onUpdateScore={onUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
+    );
 
     // Memoization busts: render occurs, call count becomes 2
     expect(plusSpy).toHaveBeenCalledTimes(2);
@@ -127,10 +161,16 @@ describe('ScoreboardItem', () => {
 
   it('stacks the score above the +/- buttons until the card is clearly wider than tall', () => {
     render(
-      <ScoreboardItem team={mockTeam} onUpdateScore={mockOnUpdateScore} />
+      <ScoreboardItem
+        team={mockTeam}
+        onUpdateScore={mockOnUpdateScore}
+        onOpenKeypad={noKeypad}
+      />
     );
 
-    const score = screen.getByText('10');
+    const score = screen
+      .getByText('10')
+      .closest('.tabular-nums') as HTMLElement;
     // Portrait default: score claims its own flex line, buttons wrap beneath it.
     expect(score).toHaveClass('order-first', 'basis-full');
     // Landscape override restores the minus / score / plus row.
@@ -148,9 +188,14 @@ describe('ScoreboardItem', () => {
         <ScoreboardItem
           team={{ ...mockTeam, score }}
           onUpdateScore={mockOnUpdateScore}
+          onOpenKeypad={noKeypad}
         />
       );
-      const style = screen.getByText(String(score)).getAttribute('style') ?? '';
+      const style =
+        screen
+          .getByText(String(score))
+          .closest('.tabular-nums')
+          ?.getAttribute('style') ?? '';
       unmount();
       return Number(/min\(([\d.]+)cqw/.exec(style)?.[1]);
     };

@@ -3,10 +3,7 @@ import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 import type { ClassDirectoryEntry } from '@/hooks/useStudentClassDirectory';
 import type { TurnInMap } from '@/hooks/useStudentTurnIns';
-import {
-  useStudentFeatureOpen,
-  useStudentGrades,
-} from '@/hooks/useStudentGrades';
+import { useStudentGrades } from '@/hooks/useStudentGrades';
 import { useServerNow } from '@/hooks/useServerNow';
 import { useClassPageAgendas } from '@/hooks/useClassPageAgendas';
 import { useDialog } from '@/context/useDialog';
@@ -93,13 +90,9 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
       })),
     [classes, scheduleFor]
   );
-  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
   const partition = useMemo(
-    () =>
-      partitionLanding(assignments, checks, nowMs, pseudonymUid, {
-        retakes: attemptsLeftOn,
-      }),
-    [assignments, checks, nowMs, pseudonymUid, attemptsLeftOn]
+    () => partitionLanding(assignments, checks, nowMs, pseudonymUid),
+    [assignments, checks, nowMs, pseudonymUid]
   );
   const profileCount = partition.work.filter((row) =>
     needsSchoolProfile(row.assignment)

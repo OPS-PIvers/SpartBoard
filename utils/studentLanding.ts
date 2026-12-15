@@ -40,11 +40,6 @@ export interface LandingRow {
   attemptsLeft?: number | 'unlimited';
 }
 
-export interface LandingOptions {
-  /** Submitted work with attempts left stays in Assignments; off leaves it in Completed. */
-  retakes?: boolean;
-}
-
 export interface LandingPartition {
   live: LandingRow[];
   /** Assignments tab: live, then open, then locked; within each, Missing-still-open, then by due date, then no due date (D15). */
@@ -81,8 +76,7 @@ export function withPassWindow(
 export function landingRowState(
   a: AssignmentSummary,
   checks: TurnInMap,
-  nowMs: number,
-  retakes = false
+  nowMs: number
 ): LandingRowState | null {
   if (a.workKind === 'resource') {
     return isResourceAvailable(a, nowMs) ? 'resource' : null;
@@ -93,10 +87,7 @@ export function landingRowState(
   if (isClosedUnsubmittableRun(a)) return 'turned-in';
   if (turnIn === 'turned-in') {
     const canRetake =
-      retakes &&
-      !a.live &&
-      !isClosed(a, nowMs) &&
-      attemptsLeft(a, check) !== null;
+      !a.live && !isClosed(a, nowMs) && attemptsLeft(a, check) !== null;
     return canRetake ? 'retake' : 'turned-in';
   }
   // A printed copy waits for its scan, so it is never Missing; a closed untouched one stays off the page until then.
@@ -167,10 +158,8 @@ export function partitionLanding(
   assignments: readonly AssignmentSummary[],
   checks: TurnInMap,
   nowMs: number,
-  uid: string | null = null,
-  options: LandingOptions = {}
+  uid: string | null = null
 ): LandingPartition {
-  const retakes = options.retakes ?? false;
   const out: LandingPartition = {
     live: [],
     work: [],
@@ -180,7 +169,7 @@ export function partitionLanding(
   };
   for (const listed of assignments) {
     const assignment = withPassWindow(listed, uid, nowMs);
-    const state = landingRowState(assignment, checks, nowMs, retakes);
+    const state = landingRowState(assignment, checks, nowMs);
     if (!state) continue;
     const left: AttemptsLeft =
       state === 'retake'

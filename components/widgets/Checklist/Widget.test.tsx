@@ -27,13 +27,6 @@ vi.mock('lucide-react', () => ({
   ChevronDown: () => <div />,
   Pencil: () => <div data-testid="pencil" />,
 }));
-const auth = vi.hoisted(() => ({ faceEdit: false }));
-vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({
-    canAccessFeature: (id: string) =>
-      id === 'checklist-face-edit' ? auth.faceEdit : false,
-  }),
-}));
 // Class groups default OFF here, so these suites keep asserting the
 // pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
 // Flip `gate.enabled` inside a test to exercise the feature.
@@ -142,16 +135,28 @@ describe('ChecklistWidget', () => {
     (useDashboard as unknown as Mock).mockReturnValue(defaultContext);
   });
 
-  it('renders empty state message when no items', () => {
-    render(<ChecklistWidget widget={mockWidget} />);
+  it('renders the empty state on a locked widget with no items', () => {
+    render(<ChecklistWidget widget={{ ...mockWidget, isLocked: true }} />);
     expect(screen.getByText('No tasks yet')).toBeInTheDocument();
     expect(screen.getByText('Open settings to add tasks.')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Add task' })
+    ).not.toBeInTheDocument();
   });
 
   it('opens settings from the empty state button', () => {
-    render(<ChecklistWidget widget={mockWidget} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Add tasks' }));
-    expect(mockUpdateWidget).toHaveBeenCalledWith(mockWidget.id, {
+    const namesWidget = {
+      ...mockWidget,
+      config: {
+        ...(mockWidget.config as ChecklistConfig),
+        mode: 'roster',
+        rosterMode: 'custom',
+      },
+    } as WidgetData;
+    render(<ChecklistWidget widget={namesWidget} />);
+    expect(screen.getByText('No students yet')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Add students' }));
+    expect(mockUpdateWidget).toHaveBeenCalledWith(namesWidget.id, {
       flipped: true,
     });
   });
@@ -159,8 +164,9 @@ describe('ChecklistWidget', () => {
   it('hides the empty state button on a read-only board', () => {
     board.readOnly = true;
     render(<ChecklistWidget widget={mockWidget} />);
+    expect(screen.getByText('No tasks yet')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Add tasks' })
+      screen.queryByRole('button', { name: 'Add task' })
     ).not.toBeInTheDocument();
     board.readOnly = false;
   });
@@ -652,19 +658,8 @@ describe('ChecklistWidget face editing', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    auth.faceEdit = true;
     board.readOnly = false;
     (useDashboard as unknown as Mock).mockReturnValue(defaultContext);
-  });
-
-  it('keeps the old empty state while the preview is off', () => {
-    auth.faceEdit = false;
-    render(<ChecklistWidget widget={mockWidget} />);
-    expect(screen.getByText('No tasks yet')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Add task' })
-    ).not.toBeInTheDocument();
-    expect(screen.queryByTestId('pencil')).not.toBeInTheDocument();
   });
 
   it('starts an empty list with the Add task button', () => {

@@ -73,7 +73,6 @@ import {
   type FlashcardCheckSubmission,
 } from './FlashcardPlayer';
 import { useSpeakWordFixes } from '@/hooks/useSpeakWordFixes';
-import { useStudentFeatureOpen } from '@/hooks/useStudentGrades';
 import { remainingAttempts } from '@/utils/studentAttempts';
 import {
   deriveFlashcardStudentView,
@@ -621,7 +620,6 @@ export const FlashcardAssignmentPage: React.FC<{
 }> = ({ staff }) => {
   const { t } = useTranslation();
   const { pseudonymUid, classIds } = useStudentAuth();
-  const attemptsLeftOn = useStudentFeatureOpen('student-attempts-left');
   const [assignmentId] = useState(() =>
     flashcardAssignmentId(window.location.pathname)
   );
@@ -840,7 +838,7 @@ export const FlashcardAssignmentPage: React.FC<{
           progress={view.progress}
           progressDocPath={`flashcard_sessions/${session.id}/${PROGRESS_SUBCOLLECTION}/${pseudonymUid}`}
           attemptsLeft={
-            attemptsLeftOn && view.open && canTryAgain(session, view.progress)
+            view.open && canTryAgain(session, view.progress)
               ? remainingAttempts(
                   session.rules?.attemptLimit ?? null,
                   view.progress.completedAttempts ?? 1

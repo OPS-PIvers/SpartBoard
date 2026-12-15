@@ -12412,8 +12412,6 @@ export type GlobalFeature =
   | 'lunch-count-server-send'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
-  /** A Scale on a Levels rubric, not only a scoring guide (ADR 0023). */
-  | 'levels-rubric-scale'
   /** Read a rubric from a PDF, Word file, picture or page with AI (Library page Rubrics, Import, rubric builder). */
   | 'rubric-ai-import'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
@@ -12553,45 +12551,18 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
-  /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
-  | 'student-attempts-left'
-  | 'activity-wall-assign'
-  /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
-  | 'scoreboard-custom-points'
-  /** Scheduled assigning can close when the teacher ends it instead of at a set time. */
-  | 'assign-manual-close'
-  /** A student marked Absent in an assignment monitor can't open that assignment until cleared or let in. */
-  | 'absent-blocks-assignment'
-  /** Assignment monitors: a teacher deletes one of a student's attempts. */
-  | 'delete-attempt'
-  /** Quiz Assigned tab: a teacher merges finished assignments of the same quiz into one. */
-  | 'merge-assignments'
   /** Before Assign: an "Already live" alert offers Edit per live class or a new copy. */
   | 'assign-live-choice'
-  /** Assignment monitors: a teacher pauses and resumes one student's attempt. */
-  | 'student-pause'
-  /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */
-  | 'grade-from-monitor'
-  /** Assignment grader: Open in new window, for a second screen. */
-  | 'grader-pop-out'
-  /** Assignment grader: paper answers show the student's scanned sheet, cropped to each question. */
-  | 'grader-paper-scan'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
-  /** To-Dos widget: add and edit tasks right on the widget face. */
-  | 'checklist-face-edit'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
   | 'support-staff'
   /** Support notes between Support staff and a student's teachers; also needs `support-staff` (docs/plans/CASELOAD_REDESIGN.md C24). */
   | 'support-notes'
   /** Support staff run an assignment for one of their students (docs/plans/CASELOAD_REDESIGN.md C7). */
   | 'support-staff-run'
-  /** Library folder menu: share a whole folder with a PLC, once or kept in sync. */
-  | 'library-folder-sharing'
   /** Sidebar Library page; Rubrics first, then Assigned and every library. */
   | 'library-page'
-  /** Assigned tab search also matches student names. */
-  | 'assigned-student-search'
   /** Another district's admins get their own District settings and Substitute Portal. */
   | 'district-admins'
   /** Writing results: show or hide one student's score and feedback apart from Return. */

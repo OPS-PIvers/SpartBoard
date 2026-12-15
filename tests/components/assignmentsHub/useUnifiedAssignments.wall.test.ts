@@ -33,14 +33,8 @@ vi.mock('@/hooks/useMiniAppAssignments', () => ({
 describe('useUnifiedAssignments wall listener', () => {
   beforeEach(() => wallSpy.mockClear());
 
-  it('opens no wall listener when activity-wall-assign is off', () => {
-    renderHook(() => useUnifiedAssignments('t1', [], true, false, false));
-    expect(wallSpy).toHaveBeenCalledWith(undefined);
-    expect(wallSpy).not.toHaveBeenCalledWith('t1');
-  });
-
-  it('opens the wall listener when activity-wall-assign is on', () => {
-    renderHook(() => useUnifiedAssignments('t1', [], true, false, true));
+  it('opens the wall listener for the teacher', () => {
+    renderHook(() => useUnifiedAssignments('t1', [], true, false));
     expect(wallSpy).toHaveBeenCalledWith('t1');
   });
 });

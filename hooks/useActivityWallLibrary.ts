@@ -63,8 +63,7 @@ export interface UseActivityWallLibraryResult {
 }
 
 export const useActivityWallLibrary = (
-  userId: string | undefined,
-  assignEnabled = true
+  userId: string | undefined
 ): UseActivityWallLibraryResult => {
   const [activities, setActivities] = useState<ActivityWallLibraryEntry[]>([]);
   const [loading, setLoading] = useState(!!userId);
@@ -121,7 +120,7 @@ export const useActivityWallLibrary = (
       };
       await setDoc(doc(db, 'users', userId, COLLECTION, entry.id), payload);
       // Per-class walls copy the wall's settings; a failed copy leaves the wall itself saved.
-      if (isSandboxed(entry.id) || !assignEnabled) return;
+      if (isSandboxed(entry.id)) return;
       await mirrorClassWalls(userId, payload).catch((err: unknown) => {
         console.error(
           '[useActivityWallLibrary] Class wall mirror failed:',
@@ -129,7 +128,7 @@ export const useActivityWallLibrary = (
         );
       });
     },
-    [userId, assignEnabled]
+    [userId]
   );
 
   const clearThenRun = useCallback(

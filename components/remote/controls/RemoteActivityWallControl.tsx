@@ -44,10 +44,7 @@ export const RemoteActivityWallControl: React.FC<
     activities,
     loading: libraryLoading,
     saveActivity,
-  } = useActivityWallLibrary(
-    user?.uid,
-    canAccessFeature('activity-wall-assign')
-  );
+  } = useActivityWallLibrary(user?.uid);
 
   const activeActivity = useMemo(
     () =>
