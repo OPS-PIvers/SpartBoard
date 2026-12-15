@@ -59587,6 +59587,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "mini-app.toolbar-more",
+    "label": "More actions menu in the running Mini App bar",
+    "scope": "widget type",
+    "keys": [
+      "miniApp"
+    ],
+    "routes": [
+      {
+        "surface": "library.mini-app.running",
+        "kind": "panel",
+        "path": [
+          "mini-app.card-run:miniApp"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "mini-app.save-cancel",
     "label": "Cancel button in the Mini App save to library form",
     "scope": "widget type",
