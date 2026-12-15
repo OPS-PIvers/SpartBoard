@@ -205,7 +205,6 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'paper-score-bubbles': 'full',
   'paper-rubric-pages': 'full',
   'rubric-score-scaling': 'full',
-  'levels-rubric-scale': 'full',
   'modification-levels': 'full',
   'writing-peer-review': 'full',
   'writing-student-results': 'full',

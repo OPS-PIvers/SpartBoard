@@ -2,7 +2,6 @@
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
-  GlobalFeature,
   Rubric,
   RubricLevelOrder,
   WritingGrading,
@@ -473,13 +472,6 @@ export const WritingGraderDevHarness: React.FC<{
   const auth = useMemo<AuthContextType>(
     () => ({
       ...mockAuth,
-      // `flags=off` shows the editor as an account without the new preview flags sees it.
-      ...(flagsOff
-        ? {
-            canAccessFeature: (id: GlobalFeature) =>
-              id !== 'levels-rubric-scale' && mockAuth.canAccessFeature(id),
-          }
-        : {}),
       rubricLevelOrder,
       rubricAutoAdvance,
       rubricOpenNext,
@@ -491,7 +483,7 @@ export const WritingGraderDevHarness: React.FC<{
         return Promise.resolve();
       },
     }),
-    [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext, flagsOff]
+    [rubricLevelOrder, rubricAutoAdvance, rubricOpenNext]
   );
   // Per-student results on the Students list: Liam hidden, Ava shown with feedback until changed.
   const [overrides, setOverrides] = useState<
