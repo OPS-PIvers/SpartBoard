@@ -11,7 +11,12 @@ import {
   snapshotRevision,
   type ToolContext,
 } from './activity';
-import { assertAccess, MAX_SLIDE_BYTES } from './glTools';
+import {
+  assertAccess,
+  buildingDistrict,
+  MAX_SLIDE_BYTES,
+  setDistrict,
+} from './glTools';
 import { LOG_TTL_MS } from './config';
 import { CREATES, OVERWRITES, READ_ONLY, iso, run } from './toolKit';
 import { isWebTour, isWebTourSnapshot } from './webTours';
@@ -290,9 +295,14 @@ export async function loadWebTour(ctx: ToolContext, setId: string) {
     throw new ToolError(`No web tour has that set_id. ${FIND}`);
   const snap = await ctx.db.collection(WEB_TOURS).doc(setId).get();
   if (!snap.exists) {
-    const other = await ctx.db.doc(`building_guided_learning/${setId}`).get();
+    const [other, district] = await Promise.all([
+      ctx.db.doc(`building_guided_learning/${setId}`).get(),
+      buildingDistrict(ctx),
+    ]);
+    // Another district's set reads as missing, as loadSet does.
+    const mine = other.exists && setDistrict(other.get('orgId')) === district;
     throw new ToolError(
-      other.exists ? NOT_WEB : `No web tour has that set_id. ${FIND}`
+      mine ? NOT_WEB : `No web tour has that set_id. ${FIND}`
     );
   }
   const data = snap.data() as Omit<WebTourDoc, 'id'>;

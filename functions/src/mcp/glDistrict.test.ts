@@ -4,22 +4,29 @@ import type * as admin from '../firebaseAdmin';
 const h = vi.hoisted(() => ({
   store: new Map<string, Record<string, unknown>>(),
   updates: [] as { path: string; data: Record<string, unknown> }[],
-  districts: new Map<string, string>(),
+  users: new Map<string, { email: string; orgId?: string }>(),
+  reads: 0,
 }));
 
 vi.mock('../authz', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../authz')>()),
   isLiveAdmin: () => Promise.resolve(true),
 }));
-vi.mock('../districtScope', () => ({
-  LOOKUP_FAILED: '_lookup_failed',
-  teacherCaller: (email: string) => ({ email }),
-  resolveCallerOrgId: (_db: unknown, caller: { email: string }) =>
-    Promise.resolve(h.districts.get(caller.email) ?? null),
-}));
 vi.mock('../firebaseAdmin', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../firebaseAdmin')>()),
   storage: () => ({ bucket: () => ({ name: 'bucket' }) }),
+  auth: () => ({
+    getUser: (uid: string) => {
+      const user = h.users.get(uid);
+      return user
+        ? Promise.resolve({
+            email: user.email,
+            emailVerified: true,
+            customClaims: user.orgId ? { orgId: user.orgId } : {},
+          })
+        : Promise.reject(new Error('auth unavailable'));
+    },
+  }),
 }));
 vi.mock('./activity', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./activity')>()),
@@ -32,10 +39,12 @@ vi.mock('./targets', async (importOriginal) => ({
   prepareTargets: () => Promise.resolve(() => undefined),
 }));
 
+import { clearDistrictScopeCache } from '../districtScope';
 import { saveNewSet, type CreateInput } from './glCreate';
 import {
   BUILDING,
   applyEdit,
+  buildingDistrict,
   loadSet,
   registerGuidedLearningTools,
   saveSet,
@@ -72,8 +81,18 @@ const query = (
 });
 
 const db = {
-  doc: (path: string) => ({ path, get: () => Promise.resolve(snapOf(path)) }),
+  doc: (path: string) => ({
+    path,
+    get: () => {
+      h.reads++;
+      return Promise.resolve(snapOf(path));
+    },
+  }),
   collection: (path: string) => query(path),
+  collectionGroup: () => {
+    h.reads++;
+    return { where: () => ({ where: () => ({ get: () => ({ docs: [] }) }) }) };
+  },
   batch: () => {
     const ops: (() => void)[] = [];
     return {
@@ -92,9 +111,14 @@ const db = {
   },
 } as unknown as admin.firestore.Firestore;
 
-const ctxFor = (email: string) => ({ db, uid: 'u1', email, grantId: 'g1' });
-const district2 = ctxFor('admin@district2.org');
-const orono = ctxFor('admin@orono.k12.mn.us');
+const ctxFor = (email: string, uid: string) => ({
+  db,
+  uid,
+  email,
+  grantId: 'g1',
+});
+const district2 = ctxFor('admin@district2.org', 'd2u');
+const orono = ctxFor('admin@orono.k12.mn.us', 'ou');
 
 const glSet = (id: string, extra: Record<string, unknown> = {}) => ({
   id,
@@ -120,7 +144,10 @@ const tourInput: CreateInput = {
   ],
 };
 
-async function listBuilding(ctx: ReturnType<typeof ctxFor>) {
+async function listBuilding(
+  ctx: ReturnType<typeof ctxFor>,
+  source = 'building'
+) {
   const tools = new Map<string, (input: unknown) => Promise<unknown>>();
   registerGuidedLearningTools(
     {
@@ -130,8 +157,9 @@ async function listBuilding(ctx: ReturnType<typeof ctxFor>) {
     ctx
   );
   const out = (await tools.get('list_guided_learning')?.({
-    source: 'building',
-  })) as { content: { text: string }[] };
+    source,
+  })) as { isError?: boolean; content: { text: string }[] };
+  if (out.isError) throw new Error(out.content[0].text);
   return (
     JSON.parse(out.content[0].text) as { sets: { set_id: string }[] }
   ).sets.map((s) => s.set_id);
@@ -140,9 +168,10 @@ async function listBuilding(ctx: ReturnType<typeof ctxFor>) {
 beforeEach(() => {
   h.store.clear();
   h.updates = [];
-  h.districts = new Map([
-    ['admin@district2.org', 'district2'],
-    ['admin@orono.k12.mn.us', 'orono'],
+  h.reads = 0;
+  clearDistrictScopeCache();
+  h.users = new Map([
+    ['d2u', { email: 'admin@district2.org', orgId: 'district2' }],
   ]);
   h.store.set(`${BUILDING}/orono-plain`, glSet('orono-plain'));
   h.store.set(
@@ -202,10 +231,34 @@ describe('building Guided Learning sets by district', () => {
     ).rejects.toThrow(/not found/);
   });
 
-  it('refuses when the district lookup fails', async () => {
-    h.districts.set('admin@district2.org', '_lookup_failed');
-    await expect(loadSet(district2, 'building', 'd2')).rejects.toThrow(
+  it('resolves an Orono address with no reads', async () => {
+    await expect(buildingDistrict(orono)).resolves.toBeUndefined();
+    expect(h.reads).toBe(0);
+  });
+
+  it('refuses when the Auth account lookup fails, never falling back to Orono', async () => {
+    const lost = ctxFor('admin@district3.org', 'missing');
+    await expect(loadSet(lost, 'building', 'orono-plain')).rejects.toThrow(
       /district couldn't be checked/
     );
+    await expect(listBuilding(lost)).rejects.toThrow(
+      /district couldn't be checked/
+    );
+    await expect(saveNewSet(lost, tourInput)).rejects.toThrow(
+      /district couldn't be checked/
+    );
+  });
+
+  it("lists only the caller district's Help Center sets", async () => {
+    h.store.set(
+      `${BUILDING}/d2-help`,
+      glSet('d2-help', { orgId: 'district2', helpCenter: true })
+    );
+    h.store.set(
+      `${BUILDING}/orono-help`,
+      glSet('orono-help', { helpCenter: true })
+    );
+    expect(await listBuilding(district2, 'help_center')).toEqual(['d2-help']);
+    expect(await listBuilding(orono, 'help_center')).toEqual(['orono-help']);
   });
 });

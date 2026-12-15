@@ -527,7 +527,8 @@ export async function buildingDistrict(
   const scope = await import('../districtScope');
   const orgId = await scope.resolveCallerOrgId(
     ctx.db,
-    scope.teacherCaller(ctx.email, ctx.uid)
+    scope.teacherCaller(ctx.email, ctx.uid),
+    { strict: true }
   );
   if (orgId === scope.LOOKUP_FAILED)
     throw new ToolError("Your district couldn't be checked. Try again.");
@@ -962,7 +963,7 @@ export function registerGuidedLearningTools(
     'list_guided_learning',
     {
       title: 'List Guided Learning sets',
-      description: `Lists Guided Learning sets and live tours, newest first, ${PAGE_SIZE} per page. Every live tour, draft or published, is a "building" set (admins only); kind "live_tour" lists only those, and their set_id goes to get_live_tour. source "help_center" lists only sets filed in the Help Center, so a draft tour may be missing there.`,
+      description: `Lists Guided Learning sets and live tours, newest first, ${PAGE_SIZE} per page. Every live tour, draft or published, is a "building" set (admins only); kind "live_tour" lists only those, and their set_id goes to get_live_tour. source "help_center" lists only sets filed in the Help Center, so a draft tour may be missing there. "building" and "help_center" list only your own district's sets.`,
       inputSchema: {
         source: z.enum(['mine', 'building', 'help_center']).default('mine'),
         kind: z
