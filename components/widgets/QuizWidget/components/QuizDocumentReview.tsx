@@ -92,11 +92,11 @@ const choicePicturesOf = (
     })
   );
 
-/** Every choice the document listed, answer first so the order is stable. */
 /** The number the test printed, once the import kept one; otherwise the row's place. */
 const shownNumber = (q: QuizQuestion, index: number): string =>
   q.sourceLabel?.trim() ? q.sourceLabel : String(index + 1);
 
+/** Every choice the document listed, answer first so the order is stable. */
 const choicesOf = (q: QuizQuestion): string[] => {
   if (q.type === 'MA') return multiAnswerOptions(q);
   if (q.type === 'MC') return rowsFromQuestion(q).map((row) => row.text);
