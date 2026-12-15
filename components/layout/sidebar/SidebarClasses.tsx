@@ -126,8 +126,9 @@ const CLASS_NAV_STYLE: 'rail' | 'menu' = 'rail';
 
 interface SidebarClassesProps {
   isVisible: boolean;
-  /** Goes up each time something asks for the ClassLink importer. */
-  classLinkImportRequest?: number;
+  /** The not-your-class alert asked for the ClassLink importer. */
+  classLinkImportRequested?: boolean;
+  onClassLinkImportClosed?: () => void;
 }
 
 /** S11: only ClassLink Classes can have support staff; mock test classes stand in on dev and for admins. */
@@ -144,7 +145,8 @@ const supportStaffClass = (r: ClassRoster, mockOpen: boolean): boolean =>
  */
 export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   isVisible,
-  classLinkImportRequest = 0,
+  classLinkImportRequested = false,
+  onClassLinkImportClosed,
 }) => {
   const { t } = useTranslation();
   const { showConfirm } = useDialog();
@@ -174,12 +176,6 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
   } | null>(null);
   const [classLinkMode, setClassLinkMode] =
     useState<ClassLinkDialogMode | null>(null);
-  // A new request (the not-your-class toast) opens the importer, also on mount.
-  const [seenImportRequest, setSeenImportRequest] = useState(0);
-  if (classLinkImportRequest !== seenImportRequest) {
-    setSeenImportRequest(classLinkImportRequest);
-    setClassLinkMode({ kind: 'new' });
-  }
 
   // ── "Link to Schoology" review screen ────────────────────────────────────
   // Schoology sections SpartBoard has SEEN via a launch (passive inventory —
@@ -818,6 +814,14 @@ export const SidebarClasses: React.FC<SidebarClassesProps> = ({
               reloadEditor();
             setClassLinkMode(null);
           }}
+        />
+      )}
+
+      {classLinkImportRequested && !classLinkMode && (
+        <ClassLinkImportDialog
+          isOpen
+          mode={{ kind: 'new' }}
+          onClose={() => onClassLinkImportClosed?.()}
         />
       )}
 

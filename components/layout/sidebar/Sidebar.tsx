@@ -232,7 +232,8 @@ export const Sidebar: React.FC = () => {
     };
   }, []);
 
-  const [classLinkImportRequest, setClassLinkImportRequest] = useState(0);
+  const [classLinkImportRequested, setClassLinkImportRequested] =
+    useState(false);
   useEffect(() => {
     const handleOpenSidebar = (e: Event) => {
       setIsOpen(true);
@@ -240,7 +241,7 @@ export const Sidebar: React.FC = () => {
         e as CustomEvent<{ section?: MenuSection; classLinkImport?: boolean }>
       ).detail;
       if (detail?.section) setActiveSection(detail.section);
-      if (detail?.classLinkImport) setClassLinkImportRequest((n) => n + 1);
+      if (detail?.classLinkImport) setClassLinkImportRequested(true);
     };
     window.addEventListener('open-sidebar', handleOpenSidebar);
 
@@ -890,7 +891,10 @@ export const Sidebar: React.FC = () => {
                   {/* CLASSES SECTION */}
                   <SidebarClasses
                     isVisible={activeSection === 'classes'}
-                    classLinkImportRequest={classLinkImportRequest}
+                    classLinkImportRequested={classLinkImportRequested}
+                    onClassLinkImportClosed={() =>
+                      setClassLinkImportRequested(false)
+                    }
                   />
 
                   {/* PLCS SECTION */}
