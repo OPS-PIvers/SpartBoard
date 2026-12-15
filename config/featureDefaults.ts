@@ -8,7 +8,6 @@ import {
   MonitorPlay,
   Camera,
   PenLine,
-  SquareArrowOutUpRight,
   BarChart,
   BellRing,
   Bot,
@@ -647,14 +646,14 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Stimulus highlights, notes and guide bar. Admin-only until Paul has tested it in prod.
+  // Stimulus highlights, notes and guide bar.
   'quiz-passage-tools': {
     label: 'Stimulus highlights and guide bar',
     icon: Highlighter,
     description:
       'Students can highlight stimulus text, add notes and use a guide bar on every quiz.',
     previewWidgets: ['quiz'],
-    stage: 'preview',
+    stage: 'permanent',
     afterLaunch: 'keep',
     category: 'students',
     defaultAccessLevel: 'admin',
@@ -903,21 +902,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     afterLaunch: 'keep',
     widget: 'quiz',
     modalLabel: 'Rubric total points and scale',
-    group: 'questions',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // The rubric editor's Add scale on a Levels rubric (ADR 0023); needs rubric-score-scaling too.
-  'levels-rubric-scale': {
-    label: 'Scale on Levels rubrics',
-    icon: ClipboardCheck,
-    description:
-      'A Levels rubric can use a scale, like a scoring guide. Teachers also need Rubric total points and scale.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'quiz',
-    modalLabel: 'Scale on Levels rubrics',
     group: 'questions',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
@@ -2033,17 +2017,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
     previewWidgets: ['activity-wall'],
   },
-  'student-attempts-left': {
-    label: 'Attempts left for students',
-    icon: GraduationCap,
-    description:
-      'Students see how many attempts they have left after they submit. Work with attempts left stays in Assignments.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   'scoreboard-custom-points': {
     label: 'Scoreboard custom points',
     icon: Calculator,
@@ -2081,42 +2054,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
       'activity-wall',
       'writing',
     ],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'grade-from-monitor': {
-    label: 'Grade from the Quiz monitor',
-    icon: PenLine,
-    description:
-      'A Grade button in the Quiz monitor opens the grader while the quiz is still open.',
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'grader-pop-out': {
-    label: 'Grader in a new window',
-    icon: SquareArrowOutUpRight,
-    description:
-      'The grader can open in its own window. Teachers can move it to a second screen.',
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'grader-paper-scan': {
-    label: 'Scanned sheets in the grader',
-    icon: ScanLine,
-    description:
-      "The grader shows each paper student's scanned sheet, cut to the question being graded.",
-    previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

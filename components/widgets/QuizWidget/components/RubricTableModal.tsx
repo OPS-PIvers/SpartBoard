@@ -294,10 +294,7 @@ export const RubricTableModal: React.FC<RubricTableModalProps> = ({
   const editing = draft !== null;
   const shown = draft ?? rubric;
   const guideEditing = editing && isScoringGuide(shown);
-  const scaleEditing =
-    editing &&
-    canSetTotal &&
-    (isScoringGuide(shown) || !!auth?.canAccessFeature('levels-rubric-scale'));
+  const scaleEditing = editing && canSetTotal;
   // Converting rebuilds every row's levels, so shared columns are re-checked.
   const switchTemplate = useRubricTemplateSwitch(draft, (next) => {
     setDraft(next);

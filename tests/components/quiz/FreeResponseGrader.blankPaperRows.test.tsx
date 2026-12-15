@@ -48,15 +48,14 @@ const blankPaper: QuizResponse = {
   paperSeat: 3,
 };
 
-const authWith = (paperScan: boolean) =>
-  ({
-    canAccessFeature: (id: string) => id !== 'grader-paper-scan' || paperScan,
-    canAccessQuizMediaResponse: () => false,
-  }) as unknown as AuthContextType;
+const auth = {
+  canAccessFeature: () => true,
+  canAccessQuizMediaResponse: () => false,
+} as unknown as AuthContextType;
 
-const renderGrader = (paperScan: boolean) =>
+const renderGrader = () =>
   render(
-    <AuthContext.Provider value={authWith(paperScan)}>
+    <AuthContext.Provider value={auth}>
       <FreeResponseGrader
         quiz={quiz}
         responses={[blankPaper]}
@@ -71,13 +70,8 @@ const renderGrader = (paperScan: boolean) =>
   );
 
 describe('blank paper rows in the grader', () => {
-  it('lists the student when the paper scan flag is on', () => {
-    renderGrader(true);
+  it('lists the student so the scan can be checked', () => {
+    renderGrader();
     expect(screen.getAllByText('Ada Lovelace').length).toBeGreaterThan(0);
-  });
-
-  it('lists no one when the paper scan flag is off', () => {
-    renderGrader(false);
-    expect(screen.queryByText('Ada Lovelace')).toBeNull();
   });
 });

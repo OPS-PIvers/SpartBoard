@@ -41,16 +41,13 @@ export const newGuideRow = (): RubricCriterion => ({
   guide: { examples: [] },
 });
 
-/** Converts a rubric between templates; level wording is dropped when becoming a guide, and the Scale unless Levels may keep it. */
+/** Converts a rubric between templates; level wording is dropped when becoming a guide. */
 export function convertRubricTemplate(
   rubric: Rubric,
-  toGuide: boolean,
-  levelsKeepScale = false
+  toGuide: boolean
 ): Rubric {
-  const { scale, ...rest } = rubric;
   return {
-    ...rest,
-    ...(scale && (toGuide || levelsKeepScale) ? { scale } : {}),
+    ...rubric,
     criteria: rubric.criteria.map((c) => {
       if (toGuide) {
         if (c.guide) return c;

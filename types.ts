@@ -12412,8 +12412,6 @@ export type GlobalFeature =
   | 'lunch-count-server-send'
   /** Total points on a rubric and a Scale on a scoring guide (docs/plans/shipped/QUIZ_RUBRIC_SCORE_SCALING.md). */
   | 'rubric-score-scaling'
-  /** A Scale on a Levels rubric, not only a scoring guide (ADR 0023). */
-  | 'levels-rubric-scale'
   /** Read a rubric from a PDF, Word file, picture or page with AI (Library page Rubrics, Import, rubric builder). */
   | 'rubric-ai-import'
   /** Claude connector: teachers connect Claude to their library (docs/plans/shipped/CLAUDE_CONNECTOR.md). */
@@ -12555,19 +12553,11 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
-  /** Students see attempts left on multi-attempt work, on the submitted screen and My Assignments. */
-  | 'student-attempts-left'
   | 'activity-wall-assign'
   /** Long press on a Scoreboard + or - opens a number keypad for a custom amount. */
   | 'scoreboard-custom-points'
   /** Before Assign: an "Already live" alert offers Edit per live class or a new copy. */
   | 'assign-live-choice'
-  /** Quiz monitor: a Grade button opens the grader while the quiz is still open. */
-  | 'grade-from-monitor'
-  /** Assignment grader: Open in new window, for a second screen. */
-  | 'grader-pop-out'
-  /** Assignment grader: paper answers show the student's scanned sheet, cropped to each question. */
-  | 'grader-paper-scan'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** To-Dos widget: add and edit tasks right on the widget face. */

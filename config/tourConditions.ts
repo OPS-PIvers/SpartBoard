@@ -143,6 +143,11 @@ export const RETIRED_TOUR_FEATURES: readonly string[] = [
   'student-pause',
   'merge-assignments',
   'assigned-student-search',
+  'grade-from-monitor',
+  'grader-pop-out',
+  'grader-paper-scan',
+  'student-attempts-left',
+  'levels-rubric-scale',
 ];
 
 /** A fact, or `feature:<id>` for a feature the teacher can use. */

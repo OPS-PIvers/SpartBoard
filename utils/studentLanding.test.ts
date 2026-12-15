@@ -551,18 +551,9 @@ describe('attempts left (retake rows)', () => {
     },
   });
 
-  it('stays in Completed while the option is off', () => {
-    const row = a({ attemptLimit: 3 });
-    const p = partitionLanding([row], retakeCheck(row, 1), NOW);
-    expect(p.done.map((r) => r.state)).toEqual(['turned-in']);
-    expect(p.work).toEqual([]);
-  });
-
   it('keeps a submitted row with attempts left in Assignments', () => {
     const row = a({ attemptLimit: 3 });
-    const p = partitionLanding([row], retakeCheck(row, 1), NOW, null, {
-      retakes: true,
-    });
+    const p = partitionLanding([row], retakeCheck(row, 1), NOW, null);
     expect(p.work).toEqual([
       { assignment: row, state: 'retake', attemptsLeft: 2 },
     ]);
@@ -582,9 +573,7 @@ describe('attempts left (retake rows)', () => {
       ...retakeCheck(closed, 1),
       ...retakeCheck(ended, 1),
     };
-    const p = partitionLanding([capped, closed, ended], checks, NOW, null, {
-      retakes: true,
-    });
+    const p = partitionLanding([capped, closed, ended], checks, NOW, null);
     expect(p.work).toEqual([]);
     expect(p.done.map((r) => r.state)).toEqual([
       'turned-in',
@@ -608,15 +597,7 @@ describe('attempts left (retake rows)', () => {
         retakeBlocked: true,
       },
     };
-    const p = partitionLanding(
-      [unlimited, single, blocked],
-      checks,
-      NOW,
-      null,
-      {
-        retakes: true,
-      }
-    );
+    const p = partitionLanding([unlimited, single, blocked], checks, NOW, null);
     expect(p.work.map((r) => [r.assignment.sessionId, r.attemptsLeft])).toEqual(
       [['u', 'unlimited']]
     );
@@ -629,8 +610,7 @@ describe('attempts left (retake rows)', () => {
       [retake, open],
       retakeCheck(retake, 1),
       NOW,
-      null,
-      { retakes: true }
+      null
     );
     expect(p.work.map((r) => r.assignment.sessionId)).toEqual(['o', 'r']);
     const grade = {
