@@ -340,7 +340,7 @@ const SlotButton: React.FC<{
       textCase="sentence"
       size="sm"
       icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
-      className="whitespace-nowrap [@container_arow_(max-width:760px)]:aspect-square [@container_arow_(max-width:760px)]:w-[min(28px,7.5cqmin)] [@container_arow_(max-width:760px)]:!px-0"
+      className="whitespace-nowrap [@container_arow_(max-width:760px)]:!px-[min(5px,1.2cqmin)]"
       style={{
         ...SMALL,
         gap: 'min(5px, 1.2cqmin)',
