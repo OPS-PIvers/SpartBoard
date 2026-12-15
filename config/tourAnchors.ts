@@ -17821,7 +17821,8 @@ export const TOUR_ANCHORS = {
     destructive: true,
   },
   'seating.mode': {
-    label: 'Mode button in Seating Chart (Interact, Assign, Setup)',
+    label:
+      'Mode button in Seating Chart (Interact, Assign, Setup; or View, Seats, Room)',
     perField: true,
   },
   'seating.pick-random': {
@@ -17943,6 +17944,67 @@ export const TOUR_ANCHORS = {
   'seating.rules-front-seat': {
     label: 'Front row checkbox for a student in Seating Chart rules',
     perWidget: true,
+  },
+  'seating.undo': {
+    label: 'Undo button in the Seating Chart room editor',
+    perWidget: true,
+  },
+  'seating.redo': {
+    label: 'Redo button in the Seating Chart room editor',
+    perWidget: true,
+  },
+  'seating.layout': {
+    label: 'Layout menu in the Seating Chart room editor',
+    perWidget: true,
+  },
+  'seating.layout-seats': {
+    label: 'Seats count for a layout in the Seating Chart room editor',
+    perWidget: true,
+  },
+  'seating.save-room': {
+    label: 'Save room button in the Seating Chart room editor',
+    perWidget: true,
+  },
+  'seating.use-saved-room': {
+    label:
+      'A saved room in the Seating Chart room editor (replaces the furniture)',
+    perWidget: true,
+    destructive: true,
+  },
+  'seating.delete-saved-room': {
+    label: 'Delete button on a saved room in the Seating Chart room editor',
+    perWidget: true,
+    destructive: true,
+  },
+  'seating.piece-label': {
+    label: 'Label box for the selected Seating Chart furniture',
+    perWidget: true,
+  },
+  'seating.piece-size': {
+    label: 'Width or height box for the selected Seating Chart furniture',
+    perField: true,
+  },
+  'seating.align': {
+    label: 'Align button for selected Seating Chart furniture, by side',
+    perField: true,
+  },
+  'seating.add-photo': {
+    label: 'Add photo button on a student in Seating Chart Seats mode',
+    perWidget: true,
+  },
+  'seating.clear-seats': {
+    label: 'Clear seats button in Seating Chart Seats mode',
+    perWidget: true,
+    destructive: true,
+  },
+  'seating.show-photos': {
+    label: 'Photos switch in Seating Chart Seats mode',
+    perWidget: true,
+  },
+  'seating.print-option': {
+    label:
+      'Print this class or Print every class in the Seating Chart print menu',
+    perField: true,
   },
   'music.play-pause': {
     label: 'Play or pause button on the Music widget',

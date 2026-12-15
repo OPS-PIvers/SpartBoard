@@ -67,6 +67,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'previous-attempt-answers',
   'weather-details',
   'seating-chart-plans',
+  'seating-chart-v2',
   'noise-meter-pro',
   'document-camera-pro',
   'whiteboard-pro',
