@@ -55,6 +55,12 @@ import {
   shareStateOf,
   withShareContent,
 } from './boardShare';
+import {
+  ROOM_LAYOUT_KEY,
+  SeatingRoomProblem,
+  expandRoomLayout,
+  pruneSeats,
+} from './seatingRoom';
 import { WIDGET_CONFIG_RUNTIME } from './widgetConfigRuntime.gen';
 import {
   checkWidgetSettings,
@@ -180,6 +186,36 @@ export type BoardOp =
 
 /** One problem with one requested change; collected so Claude sees every fix at once. */
 class OpProblem extends Error {}
+
+/** Settings with a seating chart's room_layout built into furniture. */
+function expanded(type: string, settings: Doc | undefined): Doc | undefined {
+  try {
+    return expandRoomLayout(type, settings);
+  } catch (err) {
+    if (err instanceof SeatingRoomProblem) throw new OpProblem(err.message);
+    throw err;
+  }
+}
+
+/** room_layout builds new-editor room units, so it needs the teacher's seating-chart-v2 access. */
+async function assertRoomLayoutAllowed(
+  ctx: ToolContext,
+  settings: Doc | undefined
+): Promise<void> {
+  if (!settings || !(ROOM_LAYOUT_KEY in settings)) return;
+  const { isGlobalFeatureGranted } = await import('../featureGrant');
+  if (
+    !(await isGlobalFeatureGranted(
+      ctx.db,
+      'seating-chart-v2',
+      ctx.email,
+      ctx.uid
+    ))
+  )
+    throw new OpProblem(
+      'room_layout needs the new Seating Chart editor, which this teacher does not have yet; send furniture instead'
+    );
+}
 
 /** Everything a call reads once and every op shares. */
 interface WriteSession {
@@ -568,18 +604,18 @@ async function buildNewWidget(
 ): Promise<Doc> {
   const access = await canUseWidget(session.access, spec.type);
   if (!access.ok) throw new OpProblem(access.message);
-  guardSettings(spec.type, spec.settings);
+  await assertRoomLayoutAllowed(session.ctx, spec.settings);
+  const settings = expanded(spec.type, spec.settings);
+  guardSettings(spec.type, settings);
   const built = buildWidgetConfig(
     spec.type,
-    withHidden(spec.type, spec.settings, {}, session.notes),
+    withHidden(spec.type, settings, {}, session.notes),
     widgetConfigSources(session.access, spec.type)
   );
   if (!built.ok) throw new OpProblem(built.errors.join('; '));
   const config: Doc = {
     ...built.config,
-    ...(spec.type === 'embed' && spec.settings
-      ? embedPatch(spec.settings)
-      : {}),
+    ...(spec.type === 'embed' && settings ? embedPatch(settings) : {}),
     ...(spec.library_item_id
       ? await libraryPatch(session, spec.type, spec.library_item_id)
       : {}),
@@ -699,20 +735,34 @@ async function applyOps(
           const type = str(widget.type);
           const current = isObject(widget.config) ? widget.config : {};
           let config: Doc = current;
-          if (op.settings) {
-            guardSettings(type, op.settings);
+          await assertRoomLayoutAllowed(session.ctx, op.settings);
+          const settings = expanded(type, op.settings);
+          if (settings) {
+            guardSettings(type, settings);
             if (
               type === 'scoreboard' &&
-              'teams' in op.settings &&
+              'teams' in settings &&
               hasClassTeams(current)
             )
               throw new OpProblem(
                 'these scoreboard teams come from a class; change them in SpartBoard'
               );
-            assertShown(type, op.settings, current);
+            // A built room replaces all furniture, so only those two keys skip the check.
+            const built = !!op.settings && 'room_layout' in op.settings;
+            assertShown(
+              type,
+              built
+                ? Object.fromEntries(
+                    Object.entries(settings).filter(
+                      ([k]) => k !== 'furniture' && k !== 'room'
+                    )
+                  )
+                : settings,
+              current
+            );
             const checked = checkWidgetSettings(
               type,
-              withHidden(type, op.settings, current, session.notes)
+              withHidden(type, settings, current, session.notes)
             );
             if (!checked.ok) throw new OpProblem(checked.errors.join('; '));
             config = reconcile(type, checked.settings, {
@@ -722,6 +772,8 @@ async function applyOps(
                 ? embedPatch(checked.settings, current)
                 : {}),
             });
+            if (type === 'seating-chart' && 'furniture' in checked.settings)
+              config = pruneSeats(config);
           }
           // The item the widget already shows: keep its live assignment or session.
           if (
@@ -734,8 +786,8 @@ async function applyOps(
             };
           if (
             type === 'embed' &&
-            op.settings &&
-            'url' in op.settings &&
+            settings &&
+            'url' in settings &&
             str(config.url)
           )
             noteEmbed(session, config);

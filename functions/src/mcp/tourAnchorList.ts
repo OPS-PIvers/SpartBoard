@@ -606,6 +606,10 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "dice#count",
       "dice#diceColor",
       "dice#dotColor",
+      "dice#mode",
+      "dice#numberMax",
+      "dice#numberMin",
+      "dice#sides",
       "drawing#background",
       "drawing#width",
       "embed#mode",
@@ -816,6 +820,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
       "clock#showTime",
       "countdown#countToday",
       "countdown#includeWeekends",
+      "dice#showTally",
       "drawing#shapeFill",
       "embed#blockNewTabs",
       "flashcards#presentShuffle",
@@ -4652,6 +4657,55 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "dice.roll",
     "label": "Roll Dice button",
     "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.dice.face",
+        "kind": "widget",
+        "widget_type": "dice",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dice.count-down",
+    "label": "Minus button that removes a die, coin, number or spinner section",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.dice.face",
+        "kind": "widget",
+        "widget_type": "dice",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dice.count-up",
+    "label": "Plus button that adds a die, coin, number or spinner section",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.dice.face",
+        "kind": "widget",
+        "widget_type": "dice",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dice.tally-clear",
+    "label": "Clear button on the Dice tally",
+    "scope": "widget",
+    "destructive": true,
     "routes": [
       {
         "surface": "widgets.dice.face",
@@ -75799,13 +75853,8 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "seating.mode",
-    "label": "Mode button in Seating Chart (Interact, Assign, Setup)",
+    "label": "Mode button in Seating Chart (Interact, Assign, Setup; or View, Seats, Room)",
     "scope": "field",
-    "keys": [
-      "seating-chart#assign",
-      "seating-chart#interact",
-      "seating-chart#setup"
-    ],
     "routes": [
       {
         "surface": "widgets.seating-chart.face",
@@ -76260,6 +76309,233 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "seating.rules-front-seat",
     "label": "Front row checkbox for a student in Seating Chart rules",
     "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.undo",
+    "label": "Undo button in the Seating Chart room editor",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.redo",
+    "label": "Redo button in the Seating Chart room editor",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.layout",
+    "label": "Layout menu in the Seating Chart room editor",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.layout-seats",
+    "label": "Seats count for a layout in the Seating Chart room editor",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.save-room",
+    "label": "Save room button in the Seating Chart room editor",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.use-saved-room",
+    "label": "A saved room in the Seating Chart room editor (replaces the furniture)",
+    "scope": "widget",
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.delete-saved-room",
+    "label": "Delete button on a saved room in the Seating Chart room editor",
+    "scope": "widget",
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.piece-label",
+    "label": "Label box for the selected Seating Chart furniture",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.piece-size",
+    "label": "Width or height box for the selected Seating Chart furniture",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.align",
+    "label": "Align button for selected Seating Chart furniture, by side",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.add-photo",
+    "label": "Add photo button on a student in Seating Chart Seats mode",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.clear-seats",
+    "label": "Clear seats button in Seating Chart Seats mode",
+    "scope": "widget",
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.show-photos",
+    "label": "Photos switch in Seating Chart Seats mode",
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "seating.print-option",
+    "label": "Print this class or Print every class in the Seating Chart print menu",
+    "scope": "field",
     "routes": [
       {
         "surface": "widgets.seating-chart.face",

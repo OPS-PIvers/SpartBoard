@@ -2328,12 +2328,35 @@ export interface RandomConfig {
   recentGroupings?: { scope: string; groups: { names: string[] }[] }[];
 }
 
+export type DiceMode = 'dice' | 'coin' | 'spinner' | 'number';
+export type CoinSide = 'heads' | 'tails';
+
+/** Outcome counts for one setup; `key` changes when the setup changes. */
+export interface DiceTally {
+  key: string;
+  counts: Record<string, number>;
+}
+
 export interface DiceConfig {
   count: number;
   diceColor?: string;
   dotColor?: string;
   /** Last roll result persisted so remote rolls are reflected on the board. */
   lastRoll?: number[];
+  mode?: DiceMode;
+  /** Sides per die: 4, 6, 8, 10, 12 or 20. */
+  sides?: number;
+  coinCount?: number;
+  lastFlip?: CoinSide[];
+  spinnerSections?: number;
+  /** 1-based section the spinner last landed on. */
+  lastSpin?: number;
+  numberCount?: number;
+  numberMin?: number;
+  numberMax?: number;
+  lastNumbers?: number[];
+  showTally?: boolean;
+  tally?: DiceTally;
 }
 
 export interface SoundboardSound {
@@ -4465,6 +4488,22 @@ export interface SeatingChartConfig {
   activePlanId?: string | null;
   /** Shuffle rules for this board; student ids, class rosters only. */
   seatingRules?: SeatingChartRules;
+  /** Room size in room units; furniture sits inside it and the room scales to fit the widget. */
+  room?: { w: number; h: number };
+  /** Seats of the board's other classes, keyed by roster id; `assignments` holds the class on screen. */
+  assignmentsByClass?: Record<string, Record<string, string>>;
+  /** Show student photos on seats (photos live in the teacher's Drive). */
+  showPhotos?: boolean;
+  /** Saved rooms; lives only in the profile's `savedWidgetPresets['seating-chart']`, never on a widget. */
+  savedRooms?: SavedSeatingRoom[];
+}
+
+export interface SavedSeatingRoom {
+  id: string;
+  name: string;
+  room: { w: number; h: number };
+  furniture: FurnitureItem[];
+  savedAt: number;
 }
 
 export interface SeatingChartRules {
@@ -4478,6 +4517,8 @@ export interface SeatingPlan {
   id: string;
   name: string;
   assignments: Record<string, string>;
+  /** The class the plan seats; unset on plans saved before seats were kept per class. */
+  rosterId?: string;
 }
 
 /**
@@ -12510,6 +12551,8 @@ export type GlobalFeature =
   | 'weather-details'
   /** Seating Chart saved seating plans, shuffle rules and print (poll-pro/SEATING_CHART_PLAN.md). */
   | 'seating-chart-plans'
+  /** Seating Chart rebuild: room editor, student photos, seats per class, one-page print. */
+  | 'seating-chart-v2'
   /** Sound widget target level, Too loud alert, calibration, quiet time goal and summary (pro-grade-2/NOISE_METER_PLAN.md). */
   | 'noise-meter-pro'
   /** Camera as a document camera: zoom, pan, rotate, freeze, draw, compare, resolution. */
@@ -12582,7 +12625,9 @@ export type GlobalFeature =
   /** Writing results: show or hide one student's score and feedback apart from Return. */
   | 'writing-student-results'
   /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
-  | 'quiz-export';
+  | 'quiz-export'
+  /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
+  | 'dice-modes';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

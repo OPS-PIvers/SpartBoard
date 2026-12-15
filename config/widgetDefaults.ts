@@ -160,7 +160,16 @@ export const WIDGET_DEFAULTS: Record<WidgetType, Partial<WidgetData>> = {
   dice: {
     w: 240,
     h: 240,
-    config: { count: 1, diceColor: '#ffffff', dotColor: '#1e293b' },
+    config: {
+      count: 1,
+      diceColor: '#ffffff',
+      dotColor: '#1e293b',
+      mode: 'dice',
+      sides: 6,
+      numberMin: 1,
+      numberMax: 100,
+      showTally: false,
+    },
   },
   sound: {
     w: 300,

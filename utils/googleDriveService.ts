@@ -978,6 +978,42 @@ export class GoogleDriveService {
     return response.blob();
   }
 
+  /** Files in one of the app's folders, with their app properties (newest first, up to 1000). */
+  async listAppFolderFiles(folderPath: string): Promise<
+    (DriveFile & {
+      appProperties?: Record<string, string>;
+      modifiedTime?: string;
+    })[]
+  > {
+    const folderId = await this.getFolderPath(folderPath);
+    const url = new URL(`${DRIVE_API_URL}/files`);
+    url.searchParams.append(
+      'q',
+      `'${driveQueryEscape(folderId)}' in parents and trashed = false`
+    );
+    url.searchParams.append(
+      'fields',
+      'files(id, name, mimeType, appProperties, modifiedTime)'
+    );
+    url.searchParams.append('orderBy', 'modifiedTime desc');
+    url.searchParams.append('pageSize', '1000');
+    const response = await this.fetchWithRetry(url.toString(), {
+      headers: this.headers,
+    });
+    if (!response.ok) {
+      if (response.status === 401 || response.status === 403)
+        throw authError('Google Drive access expired. Please sign in again.');
+      throw new Error(`Failed to list Drive files (${response.status})`);
+    }
+    const data = (await response.json()) as {
+      files?: (DriveFile & {
+        appProperties?: Record<string, string>;
+        modifiedTime?: string;
+      })[];
+    };
+    return data.files ?? [];
+  }
+
   /**
    * Get image files from Drive for backgrounds.
    */
