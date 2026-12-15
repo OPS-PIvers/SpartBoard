@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import type { FurnitureItem } from '@/types';
+import { alignPieces, removePieces, roomFor, snapMove } from './roomModel';
+import { buildRoomLayout, ROOM_LAYOUT_IDS } from './roomLayouts';
+import { liveSeats, placeStudent, seatsForClass, seatsPatch } from './seats';
+
+const desk = (id: string, x: number, y: number): FurnitureItem => ({
+  id,
+  type: 'desk',
+  x,
+  y,
+  width: 100,
+  height: 80,
+  rotation: 0,
+});
+
+describe('room', () => {
+  it('keeps a saved room size, and sizes an old chart around its furniture', () => {
+    expect(roomFor({ room: { w: 1200, h: 800 } })).toEqual({ w: 1200, h: 800 });
+    const old = roomFor({
+      furniture: [desk('a', 60, 60), desk('b', 900, 500)],
+    });
+    expect(old.w).toBeGreaterThanOrEqual(1000);
+    expect(old.h).toBeGreaterThanOrEqual(580);
+  });
+
+  it('snaps a moved desk to line up with another', () => {
+    const others = [desk('b', 300, 100)];
+    const out = snapMove({ x: 0, y: 0, w: 100, h: 80 }, 40, 103, others, {
+      w: 1000,
+      h: 700,
+    });
+    expect(out.dy).toBe(100);
+    expect(out.guides.length).toBeGreaterThan(0);
+  });
+
+  it('aligns the selected pieces to the leftmost one', () => {
+    const next = alignPieces(
+      [desk('a', 50, 0), desk('b', 200, 100), desk('c', 400, 0)],
+      new Set(['a', 'b']),
+      'left'
+    );
+    expect(next.map((f) => f.x)).toEqual([50, 50, 400]);
+  });
+
+  it('clears the seats of removed furniture in every class', () => {
+    const out = removePieces(
+      {
+        furniture: [desk('a', 0, 0), desk('b', 200, 0)],
+        assignments: { s1: 'a', s2: 'b' },
+        assignmentsByClass: { p1: { s1: 'a', s2: 'b' }, p2: { s3: 'a' } },
+      },
+      new Set(['a'])
+    );
+    expect(out.assignments).toEqual({ s2: 'b' });
+    expect(out.assignmentsByClass).toEqual({ p1: { s2: 'b' }, p2: {} });
+  });
+});
+
+describe('layouts', () => {
+  it.each(ROOM_LAYOUT_IDS)('%s seats everyone inside the room', (layout) => {
+    const { furniture, room } = buildRoomLayout({ layout, seats: 27 });
+    const seats = furniture.reduce(
+      (n, f) => n + (f.type === 'desk' ? 1 : f.type === 'table-rect' ? 4 : 0),
+      0
+    );
+    expect(seats).toBeGreaterThanOrEqual(27);
+    for (const f of furniture) {
+      expect(f.x).toBeGreaterThanOrEqual(0);
+      expect(f.y).toBeGreaterThanOrEqual(0);
+      expect(f.x + f.width).toBeLessThanOrEqual(room.w);
+      expect(f.y + f.height).toBeLessThanOrEqual(room.h);
+    }
+  });
+});
+
+describe('seats per class', () => {
+  it('keeps each class on its own seats in the same room', () => {
+    let config = { assignments: {}, assignmentsByClass: {} };
+    config = { ...config, ...seatsPatch(config, 'p1', { s1: 'a' }) };
+    config = { ...config, ...seatsPatch(config, 'p2', { s9: 'b' }) };
+    expect(seatsForClass(config, 'p1')).toEqual({ s1: 'a' });
+    expect(seatsForClass(config, 'p2')).toEqual({ s9: 'b' });
+  });
+
+  it('reads old charts without per-class seats from the shared seats', () => {
+    expect(seatsForClass({ assignments: { s1: 'a' } }, 'p1')).toEqual({
+      s1: 'a',
+    });
+  });
+
+  it('swaps two students who trade desks', () => {
+    const furniture = [desk('a', 0, 0), desk('b', 200, 0)];
+    expect(placeStudent({ s1: 'a', s2: 'b' }, 's1', 'b', furniture)).toEqual({
+      s1: 'b',
+      s2: 'a',
+    });
+  });
+
+  it('ignores seats on furniture that is gone', () => {
+    expect(liveSeats({ s1: 'a', s2: 'x' }, [desk('a', 0, 0)])).toEqual({
+      s1: 'a',
+    });
+  });
+});

@@ -2,6 +2,8 @@ import React from 'react';
 import { Dices, LayoutGrid, Printer, Redo2, Undo2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { ActiveClassChip } from '@/components/common/ActiveClassChip';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
@@ -10,9 +12,11 @@ import { RoomToolsPanel, SeatsPanel, SelectionPanel } from './EditorPanels';
 import type { SeatingEditor } from './useSeatingEditor';
 import { usePhotoPaste, useRoomKeys } from './editorKeys';
 
+const SC = 'seating-chart';
+
 export type ShellProps = {
   editor: SeatingEditor;
-  onPrint: () => void;
+  onPrint: (everyClass: boolean) => void;
   onOpenRules?: () => void;
 };
 
@@ -29,6 +33,8 @@ const ClassChip: React.FC<{ editor: SeatingEditor }> = ({ editor }) =>
       className="min-w-0"
       rosterId={editor.widgetRoster.rosterId}
       onSelectRoster={(id) => editor.widgetRoster.selectRoster(id)}
+      anchor={tourAttr('seating.class-chip', editor.widget.id, SC)}
+      selectAnchor={tourAttr('seating.select-class', editor.widget.id, SC)}
     />
   ) : null;
 
@@ -42,6 +48,7 @@ const UndoRedo: React.FC<{ editor: SeatingEditor }> = ({ editor }) => (
       shape="rounded"
       disabled={!editor.canUndo}
       onClick={editor.undo}
+      {...tourAttr('seating.undo', editor.widget.id, SC)}
     />
     <IconButton
       icon={<Redo2 className="w-4 h-4" />}
@@ -51,6 +58,7 @@ const UndoRedo: React.FC<{ editor: SeatingEditor }> = ({ editor }) => (
       shape="rounded"
       disabled={!editor.canRedo}
       onClick={editor.redo}
+      {...tourAttr('seating.redo', editor.widget.id, SC)}
     />
   </div>
 );
@@ -115,7 +123,10 @@ export const ShellDocked: React.FC<ShellProps> = ({
         ariaLabel="Seating chart mode"
         value={editor.mode}
         onChange={editor.setMode}
-        options={MODE_OPTIONS}
+        options={MODE_OPTIONS.map((o) => ({
+          ...o,
+          anchor: tourFieldAttr('seating.mode', SC, o.value),
+        }))}
       />
       {editor.mode === 'room' && <UndoRedo editor={editor} />}
       <div className="ml-auto flex items-center gap-1.5 min-w-0">
@@ -127,18 +138,41 @@ export const ShellDocked: React.FC<ShellProps> = ({
             textCase="sentence"
             icon={<Dices className="w-4 h-4" />}
             onClick={editor.pickRandom}
+            {...tourAttr('seating.pick-random', editor.widget.id, SC)}
           >
             Pick random
           </Button>
         )}
-        <IconButton
-          icon={<Printer className="w-4 h-4" />}
-          label="Print"
-          variant="muted"
-          size="md"
-          shape="rounded"
-          onClick={onPrint}
-        />
+        {editor.otherSeatedClasses.length > 0 ? (
+          <OverflowMenu
+            ariaLabel="Print"
+            triggerIcon={Printer}
+            triggerTitle="Print"
+            triggerAnchor={tourAttr('seating.print', editor.widget.id, SC)}
+            items={[
+              {
+                label: 'Print this class',
+                onClick: () => onPrint(false),
+                anchor: tourFieldAttr('seating.print-option', SC, 'class'),
+              },
+              {
+                label: 'Print every class',
+                onClick: () => onPrint(true),
+                anchor: tourFieldAttr('seating.print-option', SC, 'every'),
+              },
+            ]}
+          />
+        ) : (
+          <IconButton
+            icon={<Printer className="w-4 h-4" />}
+            label="Print"
+            variant="muted"
+            size="md"
+            shape="rounded"
+            onClick={() => onPrint(false)}
+            {...tourAttr('seating.print', editor.widget.id, SC)}
+          />
+        )}
       </div>
     </div>
     <div className="flex-1 min-h-0 flex">

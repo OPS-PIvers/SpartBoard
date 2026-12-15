@@ -1535,6 +1535,7 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Easier room editing, student photos on seats, seats for each class and a one-page print.',
     stage: 'preview',
+    previewWidgets: ['seating-chart'],
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,

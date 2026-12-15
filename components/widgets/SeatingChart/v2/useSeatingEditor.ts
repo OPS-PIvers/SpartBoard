@@ -64,7 +64,7 @@ const splitName = (full: string): { first: string; last: string } => {
 
 /** Everything an editor layout needs: the board's room, its students and every action. */
 export function useSeatingEditor(widget: WidgetData) {
-  const { updateWidget, addToast } = useDashboard();
+  const { updateWidget, addToast, rosters } = useDashboard();
   const { showConfirm } = useDialog();
   const config = widget.config as SeatingChartConfig;
   const rosterMode = config.rosterMode ?? 'class';
@@ -261,53 +261,61 @@ export function useSeatingEditor(widget: WidgetData) {
       next
     );
 
+  /** Asks before a new room replaces the furniture; seats in every class are cleared. */
+  const confirmReplace = async (title: string, confirmLabel: string) => {
+    if (furniture.length === 0) return true;
+    const anySeats =
+      Object.keys(seats).length > 0 ||
+      Object.values(config.assignmentsByClass ?? {}).some(
+        (s) => Object.keys(s).length > 0
+      );
+    return showConfirm(
+      anySeats
+        ? 'This replaces the furniture. Students in every class lose their seats.'
+        : 'This replaces the furniture in the room.',
+      { title, confirmLabel, variant: 'danger' }
+    );
+  };
+
+  const replaceRoom = (next: FurnitureItem[], nextRoom: RoomSize) => {
+    commitRoom(next, nextRoom, {
+      ...detachPlan(latest.current),
+      assignments: {},
+      assignmentsByClass: {},
+    });
+    setSelectedIds(new Set());
+  };
+
   const applyLayout = async (
     req: Omit<RoomLayoutRequest, 'seats'> & { seats?: number }
   ) => {
-    const hasSeats = Object.keys(seats).length > 0;
-    if (furniture.length > 0) {
-      const ok = await showConfirm(
-        hasSeats
-          ? 'This replaces the furniture and clears every seat.'
-          : 'This replaces the furniture in the room.',
-        { title: 'Use this layout', confirmLabel: 'Replace', variant: 'danger' }
-      );
-      if (!ok) return;
-    }
+    if (!(await confirmReplace('Use this layout', 'Replace'))) return;
     const built = buildRoomLayout({
       ...req,
       seats: req.seats ?? (students.length || 24),
     });
-    commitRoom(built.furniture, built.room, {
-      ...detachPlan(latest.current),
-      assignments: {},
-      assignmentsByClass: {},
-    });
-    setSelectedIds(new Set());
+    replaceRoom(built.furniture, built.room);
   };
 
   const clearRoom = async () => {
-    const ok = await showConfirm('Remove all furniture and clear every seat?', {
-      title: 'Clear room',
-      confirmLabel: 'Clear',
-      variant: 'danger',
-    });
+    const ok = await showConfirm(
+      'This removes all furniture. Students in every class lose their seats.',
+      { title: 'Clear room', confirmLabel: 'Clear', variant: 'danger' }
+    );
     if (!ok) return;
-    commitRoom([], room, {
-      ...detachPlan(latest.current),
-      assignments: {},
-      assignmentsByClass: {},
-    });
-    setSelectedIds(new Set());
+    replaceRoom([], room);
   };
 
-  const loadRoom = (saved: { furniture: FurnitureItem[]; room: RoomSize }) => {
-    commitRoom(
+  const loadRoom = async (saved: {
+    name: string;
+    furniture: FurnitureItem[];
+    room: RoomSize;
+  }) => {
+    if (!(await confirmReplace(`Use ${saved.name}`, 'Use room'))) return;
+    replaceRoom(
       saved.furniture.map((f) => ({ ...f, id: crypto.randomUUID() })),
-      saved.room,
-      { ...detachPlan(latest.current), assignments: {}, assignmentsByClass: {} }
+      saved.room
     );
-    setSelectedIds(new Set());
   };
 
   // --- seat actions ---
@@ -463,9 +471,48 @@ export function useSeatingEditor(widget: WidgetData) {
     setHighlightSeatId(null);
   };
 
+  /** Other classes with seats on this chart, for printing every class. */
+  const otherSeatedClasses = useMemo(() => {
+    if (rosterMode !== 'class') return [];
+    return Object.entries(config.assignmentsByClass ?? {})
+      .filter(([id, s]) => id !== rosterId && Object.keys(s).length > 0)
+      .map(([id]) => rosters.find((r) => r.id === id))
+      .filter((r): r is NonNullable<typeof r> => !!r)
+      .sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true })
+      );
+  }, [rosterMode, config.assignmentsByClass, rosterId, rosters]);
+
+  /** Who sits where in another class, for its printed page. */
+  const occupantsForClass = (id: string): Map<string, SeatOccupant[]> => {
+    const r = rosters.find((x) => x.id === id);
+    const map = new Map<string, SeatOccupant[]>();
+    if (!r) return map;
+    const byId = new Map(r.students.map((s) => [s.id, s]));
+    const classSeats = liveSeats(seatsForClass(config, id), furniture);
+    for (const [studentId, seatId] of Object.entries(classSeats)) {
+      const s = byId.get(studentId);
+      if (!s) continue;
+      const key = photoKeyFor(s);
+      const o: SeatOccupant = {
+        id: s.id,
+        first: s.firstName.trim(),
+        last: s.lastName.trim(),
+        photoKey: key,
+        photoUrl: photos.urlFor(key),
+      };
+      const list = map.get(seatId);
+      if (list) list.push(o);
+      else map.set(seatId, [o]);
+    }
+    return map;
+  };
+
   return {
     widget,
     config,
+    otherSeatedClasses,
+    occupantsForClass,
     patch,
     mode,
     setMode: changeMode,

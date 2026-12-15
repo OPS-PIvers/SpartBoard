@@ -1,6 +1,11 @@
 import React from 'react';
 import type { FurnitureItem } from '@/types';
-import { PIECE_LABEL, fitLine, type SeatOccupant } from './seatText';
+import {
+  PIECE_LABEL,
+  fitLine,
+  occupantLayout,
+  type SeatOccupant,
+} from './seatText';
 
 const initials = (o: SeatOccupant) =>
   `${o.first.charAt(0)}${o.last.charAt(0)}`.toUpperCase() || '?';
@@ -170,12 +175,13 @@ const OccupantBlock: React.FC<{
   onPointerDown,
   onDragStart,
 }) => {
-  const nameLines = compact ? 1 : 2;
-  const avatar = showPhotos
-    ? Math.max(12, Math.min(w * 0.62, h - nameLines * 15 - 4))
-    : 0;
-  const firstPx = fitLine(occupant.first, w, compact ? 12 : 16);
-  const lastPx = fitLine(occupant.last, w, 12);
+  const { firstPx, lastPx, avatar } = occupantLayout(
+    occupant,
+    w,
+    h,
+    !!compact,
+    showPhotos
+  );
   return (
     <div
       data-seat-student={occupant.id}
@@ -187,16 +193,16 @@ const OccupantBlock: React.FC<{
       className={`flex flex-col items-center justify-center min-w-0 rounded-md ${
         active ? 'bg-brand-blue-lighter ring-2 ring-brand-blue-primary' : ''
       } ${onPointerDown ? 'cursor-pointer' : ''}`}
-      style={{ width: w, maxHeight: h, gap: 2, padding: 1 }}
+      style={{ width: w, maxHeight: h, gap: 2, padding: 1, overflow: 'hidden' }}
     >
-      {showPhotos && <Avatar occupant={occupant} size={avatar} />}
+      {avatar > 0 && <Avatar occupant={occupant} size={avatar} />}
       <span
         className="font-bold text-slate-800 leading-none text-center max-w-full [overflow-wrap:anywhere]"
         style={{ fontSize: firstPx }}
       >
         {occupant.first}
       </span>
-      {!compact && occupant.last && (
+      {lastPx > 0 && (
         <span
           className="font-medium text-slate-500 leading-none text-center max-w-full [overflow-wrap:anywhere]"
           style={{ fontSize: lastPx }}

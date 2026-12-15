@@ -13,7 +13,10 @@ import { DashboardContextValue } from '@/context/DashboardContextValue';
 vi.mock('@/context/useDashboard');
 const flags = vi.hoisted(() => ({ plans: false }));
 vi.mock('@/context/useAuth', () => ({
-  useAuth: () => ({ canAccessFeature: () => flags.plans }),
+  useAuth: () => ({
+    canAccessFeature: (id: string) =>
+      id === 'seating-chart-plans' ? flags.plans : false,
+  }),
 }));
 // Class groups default OFF here, so these suites keep asserting the
 // pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).

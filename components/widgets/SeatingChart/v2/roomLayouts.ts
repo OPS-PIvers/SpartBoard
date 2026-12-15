@@ -189,14 +189,14 @@ export function buildRoomLayout(req: RoomLayoutRequest): {
   }
   const w = Math.min(
     MAX_ROOM.w,
-    Math.max(1000, snapTo(block.w + MARGIN * 2, 50))
+    Math.max(800, snapTo(block.w + MARGIN * 2, 50))
   );
   const h = Math.min(
     MAX_ROOM.h,
-    Math.max(700, snapTo(block.h + MARGIN + FRONT + 40, 50))
+    Math.max(450, snapTo(block.h + MARGIN + FRONT, 50))
   );
   const ox = (w - block.w) / 2;
-  const oy = FRONT + Math.max(0, (h - FRONT - MARGIN - block.h) / 2);
+  const oy = FRONT;
   const furniture = block.items.map((f) => ({
     ...f,
     x: Math.round(f.x + ox),

@@ -1,7 +1,12 @@
 import type { FurnitureItem } from '@/types';
 import { escapeHtml, type PrintableDocument } from '@/utils/printHtmlDocument';
 import type { RoomSize } from './roomModel';
-import { fitLine, PIECE_LABEL, type SeatOccupant } from './seatText';
+import {
+  fitLine,
+  occupantLayout,
+  PIECE_LABEL,
+  type SeatOccupant,
+} from './seatText';
 
 const PX_PER_MM = 96 / 25.4;
 const MARGIN_MM = { vertical: 9, horizontal: 10 };
@@ -45,22 +50,24 @@ const occupantHtml = (
   showPhotos: boolean,
   compact: boolean
 ): string => {
-  const lines = compact ? 1 : 2;
-  const avatar = showPhotos
-    ? Math.max(12, Math.min(w * 0.62, h - lines * 15 - 4))
-    : 0;
+  const { firstPx, lastPx, avatar } = occupantLayout(
+    o,
+    w,
+    h,
+    compact,
+    showPhotos
+  );
   const initials = `${o.first.charAt(0)}${o.last.charAt(0)}`.toUpperCase();
-  const photo = !showPhotos
+  const photo = !avatar
     ? ''
     : o.photoUrl
       ? `<img src="${escapeHtml(o.photoUrl)}" alt="" style="width:${avatar}px;height:${avatar}px;border-radius:50%;object-fit:cover;border:1px solid #cbd5e1" />`
       : `<div style="width:${avatar}px;height:${avatar}px;border-radius:50%;background:#f1f5f9;border:1px solid #cbd5e1;color:#64748b;font-weight:700;font-size:${(avatar * 0.38).toFixed(1)}px;display:flex;align-items:center;justify-content:center">${escapeHtml(initials)}</div>`;
-  const first = `<div style="font-weight:700;color:#0f172a;line-height:1;text-align:center;max-width:100%;overflow-wrap:anywhere;font-size:${fitLine(o.first, w, compact ? 12 : 16).toFixed(1)}px">${escapeHtml(o.first)}</div>`;
-  const last =
-    compact || !o.last
-      ? ''
-      : `<div style="font-weight:500;color:#475569;line-height:1;text-align:center;max-width:100%;overflow-wrap:anywhere;font-size:${fitLine(o.last, w, 12).toFixed(1)}px">${escapeHtml(o.last)}</div>`;
-  return `<div style="width:${w}px;max-height:${h}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">${photo}${first}${last}</div>`;
+  const first = `<div style="font-weight:700;color:#0f172a;line-height:1;text-align:center;max-width:100%;overflow-wrap:anywhere;font-size:${firstPx.toFixed(1)}px">${escapeHtml(o.first)}</div>`;
+  const last = !lastPx
+    ? ''
+    : `<div style="font-weight:500;color:#475569;line-height:1;text-align:center;max-width:100%;overflow-wrap:anywhere;font-size:${lastPx.toFixed(1)}px">${escapeHtml(o.last)}</div>`;
+  return `<div style="width:${w}px;max-height:${h}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow:hidden">${photo}${first}${last}</div>`;
 };
 
 const pieceHtml = (

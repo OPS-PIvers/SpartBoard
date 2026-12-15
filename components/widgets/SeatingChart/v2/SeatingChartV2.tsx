@@ -24,7 +24,7 @@ const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const [rulesOpen, setRulesOpen] = useState(false);
   const classRoster = editor.rosterMode === 'class';
 
-  const print = () => {
+  const print = (everyClass: boolean) => {
     const active = getActivePlan(editor.config);
     const planName =
       active &&
@@ -33,6 +33,19 @@ const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       )
         ? active.name
         : undefined;
+    const pages = [
+      {
+        className: editor.roster?.name,
+        planName,
+        occupantsBySeat: editor.occupantsBySeat,
+      },
+      ...(everyClass
+        ? editor.otherSeatedClasses.map((r) => ({
+            className: r.name,
+            occupantsBySeat: editor.occupantsForClass(r.id),
+          }))
+        : []),
+    ];
     try {
       printHtmlDocument(
         buildRoomPrint({
@@ -43,13 +56,7 @@ const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
           room: editor.room,
           furniture: editor.furniture,
           showPhotos: editor.showPhotos,
-          pages: [
-            {
-              className: editor.roster?.name,
-              planName,
-              occupantsBySeat: editor.occupantsBySeat,
-            },
-          ],
+          pages,
         })
       );
     } catch (err) {

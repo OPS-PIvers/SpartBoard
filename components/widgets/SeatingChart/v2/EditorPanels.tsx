@@ -9,6 +9,7 @@ import {
   Armchair,
   Circle,
   Copy,
+  Save,
   ImagePlus,
   ListChecks,
   RectangleHorizontal,
@@ -26,7 +27,15 @@ import { Select } from '@/components/common/Select';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { NumberField, TextField } from '@/components/common/TextField';
 import { ToggleRow } from '@/components/common/ToggleRow';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import {
+  ImagePicker,
+  type ImagePickerHandle,
+} from '@/components/common/imagePicker/ImagePicker';
 import { Avatar } from './SeatPiece';
+
+const SC = 'seating-chart';
+import { useSavedRooms } from './useSavedRooms';
 import type { SeatingEditor } from './useSeatingEditor';
 import type { FurnitureType } from './roomModel';
 import { ROOM_LAYOUT_IDS, type RoomLayoutId } from './roomLayouts';
@@ -65,6 +74,55 @@ const Section: React.FC<{
 );
 
 /** Room mode: layouts, furniture to add, and the room itself. */
+const SavedRoomsSection: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
+  const saved = useSavedRooms(editor);
+  return (
+    <Section title="Saved rooms">
+      {saved.rooms.length === 0 ? (
+        <p className="text-xs text-slate-500 mb-2">No saved rooms yet.</p>
+      ) : (
+        <ul className="-mx-1 mb-2 divide-y divide-slate-100">
+          {saved.rooms.map((r) => (
+            <li key={r.id} className="flex items-center gap-1">
+              <Button
+                variant="quiet"
+                size="sm"
+                textCase="sentence"
+                className="flex-1 min-w-0 justify-start"
+                title={`Use ${r.name}`}
+                onClick={() => void saved.use(r)}
+                {...tourAttr('seating.use-saved-room', editor.widget.id, SC)}
+              >
+                <span className="truncate">{r.name}</span>
+              </Button>
+              <IconButton
+                icon={<Trash2 className="w-3.5 h-3.5" />}
+                label={`Delete ${r.name}`}
+                variant="muted"
+                size="sm"
+                shape="rounded"
+                onClick={() => void saved.remove(r)}
+                {...tourAttr('seating.delete-saved-room', editor.widget.id, SC)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+      <Button
+        variant="outline"
+        size="sm"
+        textCase="sentence"
+        fullWidth
+        icon={<Save className="w-4 h-4" />}
+        onClick={() => void saved.save()}
+        {...tourAttr('seating.save-room', editor.widget.id, SC)}
+      >
+        Save room
+      </Button>
+    </Section>
+  );
+};
+
 export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
   editor,
 }) => {
@@ -80,6 +138,7 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
             className="col-span-2"
             size="sm"
             aria-label="Layout"
+            anchor={tourAttr('seating.layout', editor.widget.id, SC)}
             value={layout}
             onChange={(v) => setLayout(v)}
             options={ROOM_LAYOUT_IDS.map((id) => ({
@@ -90,6 +149,7 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
           <NumberField
             size="sm"
             label="Seats"
+            anchor={tourAttr('seating.layout-seats', editor.widget.id, SC)}
             min={1}
             max={60}
             value={seatCount}
@@ -99,6 +159,11 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
             <NumberField
               size="sm"
               label="Columns"
+              anchor={tourAttr(
+                'seating.template-columns',
+                editor.widget.id,
+                SC
+              )}
               min={1}
               max={12}
               value={columns}
@@ -115,22 +180,40 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
           onClick={() =>
             void editor.applyLayout({ layout, seats: seatCount, columns })
           }
+          {...tourAttr('seating.apply-layout', editor.widget.id, SC)}
         >
           Use layout
         </Button>
+        {editor.furniture.length > 0 && (
+          <Button
+            className="mt-1"
+            variant="ghost-danger"
+            size="sm"
+            textCase="sentence"
+            fullWidth
+            onClick={() => void editor.clearRoom()}
+            {...tourAttr('seating.reset-canvas', editor.widget.id, SC)}
+          >
+            Clear room
+          </Button>
+        )}
       </Section>
+      <SavedRoomsSection editor={editor} />
       <Section title="Add">
         <div className="grid grid-cols-1 gap-0.5">
           {FURNITURE_BUTTONS.map((b) => (
-            <button
+            <Button
               key={b.type}
-              type="button"
+              variant="quiet"
+              size="sm"
+              textCase="sentence"
+              className="justify-start"
+              icon={<b.icon className="w-4 h-4 text-slate-500" />}
               onClick={() => editor.addPiece(b.type)}
-              className="flex items-center gap-2.5 px-2 py-1.5 rounded-md text-sm font-medium text-slate-700 hover:bg-slate-100 text-left"
+              {...tourFieldAttr('seating.add-furniture', SC, b.type)}
             >
-              <b.icon className="w-4 h-4 text-slate-500" aria-hidden="true" />
               {b.label}
-            </button>
+            </Button>
           ))}
         </div>
       </Section>
@@ -139,10 +222,9 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
 };
 
 /** Room mode: what you can do to the selected pieces. */
-export const SelectionPanel: React.FC<{
-  editor: SeatingEditor;
-  compact?: boolean;
-}> = ({ editor, compact = false }) => {
+export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({
+  editor,
+}) => {
   const ids = editor.selectedIds;
   const one =
     ids.size === 1 ? editor.furniture.find((f) => ids.has(f.id)) : undefined;
@@ -156,6 +238,7 @@ export const SelectionPanel: React.FC<{
         size="sm"
         shape="rounded"
         onClick={() => editor.rotateSelected(-90)}
+        {...tourAttr('seating.rotate-selected-left', editor.widget.id, SC)}
       />
       <IconButton
         icon={<RotateCw className="w-4 h-4" />}
@@ -164,6 +247,7 @@ export const SelectionPanel: React.FC<{
         size="sm"
         shape="rounded"
         onClick={() => editor.rotateSelected(90)}
+        {...tourAttr('seating.rotate-selected-right', editor.widget.id, SC)}
       />
       <IconButton
         icon={<Copy className="w-4 h-4" />}
@@ -172,6 +256,7 @@ export const SelectionPanel: React.FC<{
         size="sm"
         shape="rounded"
         onClick={editor.duplicateSelected}
+        {...tourAttr('seating.duplicate-item', editor.widget.id, SC)}
       />
       <IconButton
         icon={<Trash2 className="w-4 h-4" />}
@@ -180,10 +265,10 @@ export const SelectionPanel: React.FC<{
         size="sm"
         shape="rounded"
         onClick={editor.deleteSelected}
+        {...tourAttr('seating.remove-selected', editor.widget.id, SC)}
       />
     </div>
   );
-  if (compact) return actions;
   return (
     <Section title={one ? 'Selected' : `${ids.size} selected`}>
       {actions}
@@ -193,6 +278,7 @@ export const SelectionPanel: React.FC<{
             className="col-span-2"
             size="sm"
             label="Label"
+            anchor={tourAttr('seating.piece-label', editor.widget.id, SC)}
             value={one.label ?? ''}
             maxLength={40}
             onChange={(v) =>
@@ -202,6 +288,7 @@ export const SelectionPanel: React.FC<{
           <NumberField
             size="sm"
             label="Width"
+            anchor={tourFieldAttr('seating.piece-size', SC, 'width')}
             min={30}
             max={600}
             value={Math.round(one.width)}
@@ -214,6 +301,7 @@ export const SelectionPanel: React.FC<{
           <NumberField
             size="sm"
             label="Height"
+            anchor={tourFieldAttr('seating.piece-size', SC, 'height')}
             min={30}
             max={600}
             value={Math.round(one.height)}
@@ -245,6 +333,7 @@ export const SelectionPanel: React.FC<{
               size="sm"
               shape="rounded"
               onClick={() => editor.align(m)}
+              {...tourFieldAttr('seating.align', SC, m)}
             />
           ))}
         </div>
@@ -257,8 +346,8 @@ const StudentRow: React.FC<{
   editor: SeatingEditor;
   student: SeatingEditor['students'][number];
   seated: boolean;
-}> = ({ editor, student, seated }) => {
-  const fileRef = useRef<HTMLInputElement>(null);
+  onAddPhoto: (studentId: string, at: HTMLElement) => void;
+}> = ({ editor, student, seated, onAddPhoto }) => {
   const active = editor.activeStudentId === student.id;
   const url = editor.photos.urlFor(student.photoKey);
   return (
@@ -269,6 +358,7 @@ const StudentRow: React.FC<{
         e.dataTransfer.effectAllowed = 'move';
       }}
       onClick={() => editor.setActiveStudentId(active ? null : student.id)}
+      {...tourAttr('seating.unseated-student', editor.widget.id, SC)}
       className={`group flex items-center gap-2 px-2 py-1 rounded-md cursor-pointer ${
         active
           ? 'bg-brand-blue-lighter ring-1 ring-brand-blue-primary'
@@ -284,31 +374,19 @@ const StudentRow: React.FC<{
         {student.listName}
       </span>
       {editor.photos.status !== 'off' && (
-        <>
-          <IconButton
-            icon={<ImagePlus className="w-4 h-4" />}
-            label={url ? 'Replace photo' : 'Add photo'}
-            variant="muted"
-            size="xs"
-            shape="rounded"
-            className="opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100"
-            onClick={(e) => {
-              e.stopPropagation();
-              fileRef.current?.click();
-            }}
-          />
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f) void editor.savePhoto(student.id, f);
-            }}
-          />
-        </>
+        <IconButton
+          icon={<ImagePlus className="w-4 h-4" />}
+          label={url ? 'Replace photo' : 'Add photo'}
+          variant="muted"
+          size="xs"
+          shape="rounded"
+          className="opacity-0 group-hover:opacity-100 touch:opacity-100 focus-visible:opacity-100"
+          onClick={(e) => {
+            e.stopPropagation();
+            onAddPhoto(student.id, e.currentTarget);
+          }}
+          {...tourAttr('seating.add-photo', editor.widget.id, SC)}
+        />
       )}
     </li>
   );
@@ -320,8 +398,27 @@ export const SeatsPanel: React.FC<{
   onOpenRules?: () => void;
 }> = ({ editor, onOpenRules }) => {
   const seated = editor.students.filter((s) => editor.seats[s.id]);
+  const pickerRef = useRef<ImagePickerHandle>(null);
+  const photoFor = useRef<string | null>(null);
+  const addPhoto = (studentId: string, at: HTMLElement) => {
+    photoFor.current = studentId;
+    pickerRef.current?.openAt(at);
+  };
+  const takePhoto = async (files: File[]) => {
+    const id = photoFor.current;
+    if (!id || !files[0]) return false;
+    await editor.savePhoto(id, files[0]);
+    return true;
+  };
   return (
     <>
+      <ImagePicker
+        layout="detached"
+        handleRef={pickerRef}
+        label="Student photo"
+        takeFiles={takePhoto}
+        tourScope={{ type: 'seating-chart', field: 'student-photo' }}
+      />
       <Section title="Seat students">
         <div className="grid grid-cols-2 gap-1.5">
           <Button
@@ -330,6 +427,7 @@ export const SeatsPanel: React.FC<{
             textCase="sentence"
             icon={<UserPlus className="w-3.5 h-3.5" />}
             onClick={editor.fillEmptySeats}
+            {...tourAttr('seating.add-all-random', editor.widget.id, SC)}
           >
             Fill seats
           </Button>
@@ -339,6 +437,7 @@ export const SeatsPanel: React.FC<{
             textCase="sentence"
             icon={<Shuffle className="w-3.5 h-3.5" />}
             onClick={() => void editor.shuffleAll()}
+            {...tourAttr('seating.reshuffle', editor.widget.id, SC)}
           >
             Shuffle
           </Button>
@@ -349,6 +448,7 @@ export const SeatsPanel: React.FC<{
               textCase="sentence"
               icon={<ListChecks className="w-3.5 h-3.5" />}
               onClick={onOpenRules}
+              {...tourAttr('seating.rules', editor.widget.id, SC)}
             >
               Rules
             </Button>
@@ -358,6 +458,7 @@ export const SeatsPanel: React.FC<{
             size="sm"
             textCase="sentence"
             onClick={() => void editor.clearSeats()}
+            {...tourAttr('seating.clear-seats', editor.widget.id, SC)}
           >
             Clear seats
           </Button>
@@ -368,6 +469,7 @@ export const SeatsPanel: React.FC<{
           label="Photos"
           checked={editor.showPhotos}
           onChange={(v) => editor.patch({ showPhotos: v })}
+          anchor={tourAttr('seating.show-photos', editor.widget.id, SC)}
         />
       </Section>
       <div className="flex-1 overflow-y-auto px-1.5 py-2 pb-4">
@@ -383,6 +485,7 @@ export const SeatsPanel: React.FC<{
             <ul className="mb-3">
               {editor.unseated.map((s) => (
                 <StudentRow
+                  onAddPhoto={addPhoto}
                   key={s.id}
                   editor={editor}
                   student={s}
@@ -397,7 +500,13 @@ export const SeatsPanel: React.FC<{
                 </SectionLabel>
                 <ul>
                   {seated.map((s) => (
-                    <StudentRow key={s.id} editor={editor} student={s} seated />
+                    <StudentRow
+                      key={s.id}
+                      editor={editor}
+                      student={s}
+                      seated
+                      onAddPhoto={addPhoto}
+                    />
                   ))}
                 </ul>
               </>
