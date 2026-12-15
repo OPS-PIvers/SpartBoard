@@ -221,6 +221,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
               type="button"
               onClick={main.onClick}
               disabled={busy}
+              aria-label={`${main.label} ${title}`}
               variant={VARIANT[main.tone]}
               {...tourFieldAttr(
                 'library-shell.assigned-class-main',
