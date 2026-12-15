@@ -176,6 +176,7 @@ describe('setMiniAppStudentResultsV1', () => {
       expiresAt: 5_000,
     });
     expect(docs[`${S}/published/p1`]).toBeUndefined();
+    expect(docs[S].studentResultsShown).toBe(true);
   });
 
   it('hides a student from the class copy, and a class publish keeps them hidden', async () => {

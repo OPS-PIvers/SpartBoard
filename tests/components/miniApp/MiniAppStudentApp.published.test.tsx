@@ -154,8 +154,15 @@ describe('published Mini App results', () => {
     expect(h.paths.some((p) => p.includes('/published/'))).toBe(false);
   });
 
-  it('shows one student their own results while the class has none', async () => {
+  it('never looks for an own copy until a teacher has shown one', async () => {
     h.session = session({ scoreVisibility: 'none' });
+    render(<MiniAppStudentApp />);
+    expect(await screen.findByText('Session Ended')).toBeInTheDocument();
+    expect(h.paths.some((p) => p.includes('/publishedOverride/'))).toBe(false);
+  });
+
+  it('shows one student their own results while the class has none', async () => {
+    h.session = session({ scoreVisibility: 'none', studentResultsShown: true });
     h.override = {
       studentUid: 'uid-1',
       visibility: 'score-only',

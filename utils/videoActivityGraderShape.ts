@@ -72,7 +72,7 @@ export function vaGraderResponses(
         servedQuestionIds: answers.map((a) => a.questionId),
         answers: answers.map((a) => ({
           questionId: a.questionId,
-          answer: escapeHtml(a.answer),
+          answer: escapeHtml(a.answer).replace(/\r?\n/g, '<br>'),
           answeredAt: a.answeredAt,
         })),
         grading,
