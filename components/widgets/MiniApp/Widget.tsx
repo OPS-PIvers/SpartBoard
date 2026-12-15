@@ -483,7 +483,9 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       updateWidget(widget.id, {
         config: {
           ...config,
-          activeApp: { ...activeApp, title },
+          activeApp: appData.htmlFile
+            ? { ...activeApp, title, html: '', htmlFile: appData.htmlFile }
+            : { ...activeApp, title },
           activeAppUnsaved: false,
         },
       });
