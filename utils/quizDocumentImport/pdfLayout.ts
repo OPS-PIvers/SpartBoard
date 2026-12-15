@@ -353,7 +353,6 @@ function clusterText(parts: readonly Part[]): string {
   return tidy(out).replace(SPACE_BEFORE_SCRIPT, '');
 }
 
-/** Text set over and under a drawn bar is a fraction, written into the line beside it as `(x + 1)/2`. */
 /** A rule that runs straight on into another at its height is a table's border, not a fraction bar or a blank. */
 const isTableRule = (bar: FractionBar, bars: readonly FractionBar[]): boolean =>
   bars.some(
@@ -363,6 +362,7 @@ const isTableRule = (bar: FractionBar, bars: readonly FractionBar[]): boolean =>
       (Math.abs(other.x0 - bar.x1) <= 2 || Math.abs(other.x1 - bar.x0) <= 2)
   );
 
+/** Text set over and under a drawn bar is a fraction, written into the line beside it as `(x + 1)/2`. */
 function stackFractions(parts: Part[], bars: readonly FractionBar[]): Part[] {
   let left = parts;
   const ordered = bars
