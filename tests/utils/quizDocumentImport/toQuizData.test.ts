@@ -185,6 +185,33 @@ describe('extractedToQuizData — reliability fields (R9, R23, R25)', () => {
     expect(data.questions[0].points).toBe(2);
   });
 
+  it('numbers every question as printed once a matching set takes three numbers', () => {
+    const data = extractedToQuizData(
+      quiz({
+        questions: [
+          question({ number: 20 }),
+          question({ number: 21, sourceLabel: '21–23' }),
+          question({ number: 22, sourceLabel: '24' }),
+        ],
+      })
+    );
+    expect(data.questions.map((q) => q.sourceLabel)).toEqual([
+      '20',
+      '21–23',
+      '24',
+    ]);
+  });
+
+  it('adds no printed numbers when none was needed', () => {
+    const data = extractedToQuizData(
+      quiz({ questions: [question(), question({ number: 2 })] })
+    );
+    expect(data.questions.map((q) => q.sourceLabel)).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('keeps a keyed ordering item as Ordering', () => {
     const data = extractedToQuizData(
       quiz({

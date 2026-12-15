@@ -36,7 +36,7 @@ export interface SuggestedTargetsSlots {
   ) => React.ReactNode;
   row: (
     question: QuizQuestion,
-    number: number,
+    number: string,
     apply: (tag: QuestionTargetTag) => void
   ) => React.ReactNode;
 }

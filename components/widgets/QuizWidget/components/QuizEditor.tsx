@@ -639,6 +639,9 @@ const QuestionRow = React.memo(function QuestionRow({
   const mutedTargets = (inheritedTargets ?? []).filter(
     (t) => !ownIds.has(t.id)
   );
+  const shownNumber = question.sourceLabel?.trim()
+    ? question.sourceLabel
+    : String(index + 1);
   return (
     <div
       onClick={() => onSelect(question.id)}
@@ -676,7 +679,7 @@ const QuestionRow = React.memo(function QuestionRow({
             (e.nativeEvent as MouseEvent).shiftKey === true
           )
         }
-        ariaLabel={`Select question ${index + 1}`}
+        ariaLabel={`Select question ${shownNumber}`}
         anchor={tourFieldAttr(
           'quiz-editor.question-select',
           'quiz',
@@ -686,14 +689,10 @@ const QuestionRow = React.memo(function QuestionRow({
           isChecked ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
         }`}
       />
-      <span className="text-slate-400 font-mono font-bold text-xs w-5 shrink-0 text-center">
-        {index + 1}
+      {/* An imported question shows the number the test printed, so the list matches the paper. */}
+      <span className="text-slate-400 font-mono font-bold text-xs min-w-5 shrink-0 text-center whitespace-nowrap">
+        {shownNumber}
       </span>
-      {question.sourceLabel && (
-        <span className="shrink-0 text-slate-400 font-mono text-xxs">
-          · printed {question.sourceLabel}
-        </span>
-      )}
       <span
         className={`shrink-0 flex items-center gap-0.5 px-1.5 py-0.5 rounded-sm text-xxs font-bold uppercase tracking-wider ${TYPE_BADGE[question.type]}`}
       >

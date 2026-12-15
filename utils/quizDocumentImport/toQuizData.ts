@@ -267,6 +267,8 @@ export function extractedToQuizData(
         )
       )
     : null;
+  // Once one question carries the test's own number ("21–23"), every question does, so the numbers line up with the paper.
+  const printedNumbers = extracted.questions.some((q) => q.sourceLabel);
   const allQuestions = extracted.questions.map((read, index) => {
     // The section shows its directions, so the first stem gives them back.
     const leadIn = opens.get(index)?.directions ? read.directionsLeadIn : '';
@@ -294,7 +296,11 @@ export function extractedToQuizData(
           }
         : trimmed;
     const plain = toQuizQuestion(markMath ? markChoices(q, markMath) : q);
-    const built = markMath ? { ...plain, text: markMath(plain.text) } : plain;
+    const marked = markMath ? { ...plain, text: markMath(plain.text) } : plain;
+    const built =
+      printedNumbers && !marked.sourceLabel
+        ? { ...marked, sourceLabel: String(read.number) }
+        : marked;
     const shared = q.sharedTextId
       ? stimulusIdByText.get(q.sharedTextId)
       : undefined;
