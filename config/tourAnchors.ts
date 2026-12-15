@@ -14147,6 +14147,10 @@ export const TOUR_ANCHORS = {
     label: 'Library button in the running Mini App toolbar',
     perWidgetType: true,
   },
+  'mini-app.toolbar-more': {
+    label: 'More actions menu in the running Mini App bar',
+    perWidgetType: true,
+  },
   'mini-app.save-cancel': {
     label: 'Cancel button in the Mini App save to library form',
     perWidgetType: true,

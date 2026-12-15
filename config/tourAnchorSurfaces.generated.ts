@@ -3171,6 +3171,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'mini-app.toolbar-qr': ['library.mini-app.running'],
     'mini-app.toolbar-save-as-widget': ['library.mini-app.running'],
     'mini-app.toolbar-library': ['library.mini-app.running'],
+    'mini-app.toolbar-more': ['library.mini-app.running'],
     'mini-app.save-cancel': ['library.mini-app.running'],
     'mini-app.save-title': ['library.mini-app.running'],
     'mini-app.save-app': ['library.mini-app.running'],

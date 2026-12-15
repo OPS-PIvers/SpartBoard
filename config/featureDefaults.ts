@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CopyPlus,
+  Save,
   CircleDot,
   Clock,
   ClipboardList,
@@ -1409,6 +1410,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: ListChecks,
     description:
       "Teachers show or hide one student's Mini App results apart from the class.",
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'mini-app-paste-save': {
+    label: 'Mini App paste saves and action bar',
+    icon: Save,
+    description:
+      'Pasted HTML is saved to the Mini Apps library. A running app shows Library, Assign and more in a bar inside the widget.',
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'miniApp',

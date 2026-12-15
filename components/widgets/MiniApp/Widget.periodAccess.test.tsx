@@ -102,6 +102,7 @@ function setup(rosterIds: string[]) {
   vi.mocked(useMiniAppSync).mockReturnValue({
     library: [],
     globalLibrary: [],
+    loaded: true,
   });
   const widget = {
     id: 'widget-1',

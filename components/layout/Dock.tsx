@@ -610,7 +610,9 @@ export const Dock: React.FC = () => {
             addWidget('miniApp', {
               config: { activeApp: previewItem, activeAppUnsaved: true },
             });
-            addToast('HTML opened — click the save icon to keep it!', 'info');
+            // With paste saving on, the widget saves the app and says so itself.
+            if (!canAccessFeature('mini-app-paste-save'))
+              addToast('HTML opened — click the save icon to keep it!', 'info');
           } else if (result.action === 'import-library-share') {
             // Soft import: the share importer confirms, imports and opens the right widget.
             setPendingLibraryShare(result.link);

@@ -23,6 +23,7 @@ export const useMiniAppSync = (
   const { user, selectedBuildings } = useAuth();
   const [library, setLibrary] = useState<MiniAppItem[]>([]);
   const [globalLibrary, setGlobalLibrary] = useState<GlobalMiniAppItem[]>([]);
+  const [loadedUid, setLoadedUid] = useState<string | null>(null);
 
   // Firestore Sync & Migration for Personal Apps
   useEffect(() => {
@@ -41,6 +42,7 @@ export const useMiniAppSync = (
         withSubmitCheck({ ...d.data(), id: d.id } as MiniAppItem)
       );
       setLibrary(apps);
+      setLoadedUid(user.uid);
 
       // Migration check: if Firestore is empty but localStorage has data
       if (apps.length === 0) {
@@ -112,5 +114,6 @@ export const useMiniAppSync = (
   return {
     library,
     globalLibrary,
+    loaded: !!user && loadedUid === user.uid,
   };
 };
