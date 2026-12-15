@@ -877,8 +877,9 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Teachers import a rubric in any layout from a PDF, Word file, picture or page with AI.',
     previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
+    stage: 'permanent',
+    afterLaunch: 'keep',
+    category: 'ai',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
