@@ -4127,6 +4127,8 @@ export interface MiniAppSession
   assignmentId?: string;
   /** 2: every submission goes through `submitMiniAppResultV1` (MINI_APP_RESULTS.md D6). */
   resultsVersion?: 2;
+  /** Set by `setMiniAppStudentResultsV1` once any student is shown their own results. */
+  studentResultsShown?: true;
   /** v2 only: graded attempts allowed per student; null = unlimited (D8). */
   attemptLimit?: number | null;
   /** v2 only: students see per-question correctness after submitting (D9). */

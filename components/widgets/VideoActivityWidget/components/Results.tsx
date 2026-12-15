@@ -83,6 +83,7 @@ import {
 import { useLtiSessionNames } from '@/hooks/useLtiSessionNames';
 import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { logError } from '@/utils/logError';
+import { lastFirst } from '@/utils/studentName';
 import {
   SessionBadge,
   ScorePill,
@@ -346,10 +347,11 @@ export const Results: React.FC<ResultsProps> = ({
       ),
     [scoredQuestions, responses]
   );
-  const responseName = (r: VideoActivityResponse): string =>
+  // The grader rail sorts by this, so it is "Last, First" like Quiz.
+  const graderName = (r: VideoActivityResponse): string =>
     [
       staffResultsLabel(r),
-      formatStudentName(byStudentUid.get(r.studentUid)),
+      lastFirst(byStudentUid.get(r.studentUid)),
       r.name,
       r.pin,
     ].find((s) => typeof s === 'string' && s.length > 0) ?? 'Student';
@@ -1354,7 +1356,7 @@ export const Results: React.FC<ResultsProps> = ({
           session={session}
           questions={questions}
           responses={responses}
-          nameFor={responseName}
+          nameFor={graderName}
           teacherUid={user.uid}
           initialQuestionId={grading.questionId}
           onClose={() => setGrading(null)}
