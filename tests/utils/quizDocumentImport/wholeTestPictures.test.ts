@@ -116,4 +116,28 @@ describe('a blank drawn as a line', () => {
     );
     expect(line.text).toBe('2. Refer to the table: as a cell gets bigger, the');
   });
+
+  it('leaves a fraction bar beside words alone', () => {
+    const text = layoutPage(
+      [
+        item('Area =', 36, 500, 12, 36),
+        item('3', 80, 506, 12, 6),
+        item('4', 80, 492, 12, 6),
+      ],
+      [{ x0: 78, x1: 90, y: 501 }]
+    )
+      .map((l) => l.text)
+      .join('\n');
+    expect(text).not.toContain('____');
+  });
+
+  it('leaves an unstacked bar with a number over it alone', () => {
+    const text = layoutPage(
+      [item('Area =', 36, 500, 12, 36), item('3', 80, 504, 12, 6)],
+      [{ x0: 78, x1: 90, y: 499.5 }]
+    )
+      .map((l) => l.text)
+      .join('\n');
+    expect(text).not.toContain('____');
+  });
 });
