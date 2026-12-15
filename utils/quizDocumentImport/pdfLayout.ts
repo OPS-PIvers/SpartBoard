@@ -672,13 +672,15 @@ function edgeTexts(page: PageLines): Set<string> {
   return texts;
 }
 
+/** A copyright notice: the sign, or the word or `(c)` before a year, never the word alone. */
+const COPYRIGHT = /©|(?:\(c\)|\bcopyright)\s*\d{4}/i;
+
 /**
  * Running headers and footers (R4): a line recurring at the top or bottom of
  * at least half the pages, three at minimum. A two-page document needs it on
- * both pages and a page number or copyright sign to be sure.
+ * both pages and a page number or copyright sign to be sure. A copyright
+ * notice at a page's edge goes on any page.
  */
-const COPYRIGHT = /©|\(c\)\s*\d{4}|\bcopyright\b/i;
-
 export function stripRunningLines(pages: PageLines[]): PageLines[] {
   const edges = pages.map(edgeTexts);
   const counts = new Map<string, number>();

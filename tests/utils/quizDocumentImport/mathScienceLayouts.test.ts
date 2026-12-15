@@ -360,6 +360,21 @@ describe('page layout', () => {
     ]);
     expect(kept.lines.map((l) => l.text)).toEqual(['1. What is 2 + 2?']);
   });
+
+  it('keeps a question line that only mentions copyright', () => {
+    const text = 'Why does copyright law protect the authors of books?';
+    const [kept] = stripRunningLines([
+      {
+        page: 1,
+        height: 792,
+        lines: [
+          { text: '1. Read the passage.', segments: [], y: 700 },
+          { text, segments: [], y: 30 },
+        ],
+      },
+    ]);
+    expect(kept.lines.map((l) => l.text)).toContain(text);
+  });
 });
 
 describe('a picture under two-column choices', () => {
