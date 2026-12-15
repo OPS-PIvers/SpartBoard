@@ -2604,7 +2604,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
   return (
     <EditorModalShell
       isOpen
-      allowPopOut={!!auth?.canAccessFeature('grader-pop-out')}
+      allowPopOut
       title={title ?? tg('title')}
       headerExtras={headerExtras}
       isDirty={false}

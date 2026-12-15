@@ -9,7 +9,6 @@ import {
   MonitorPlay,
   Camera,
   PenLine,
-  SquareArrowOutUpRight,
   BarChart,
   BellRing,
   Bot,
@@ -2144,18 +2143,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: PauseCircle,
     description:
       "Teachers pause and resume one student from the Quiz monitor. The student's answers stay saved.",
-    previewWidgets: ['quiz'],
-    stage: 'preview',
-    afterLaunch: 'retire',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'grader-pop-out': {
-    label: 'Grader in a new window',
-    icon: SquareArrowOutUpRight,
-    description:
-      'The grader can open in its own window. Teachers can move it to a second screen.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
