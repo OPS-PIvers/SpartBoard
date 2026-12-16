@@ -475,7 +475,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         tabIndex={mode === 'view' ? -1 : 0}
         aria-label={ariaLabel}
         data-no-drag={zoom > 1 ? 'true' : undefined}
-        className={`absolute inset-0 overflow-auto [scrollbar-width:thin] outline-hidden select-none ${zoom > 1 ? 'touch-pan-x touch-pan-y' : 'touch-none'}`}
+        className={`absolute inset-0 overflow-auto outline-hidden select-none ${zoom > 1 ? 'touch-pan-x touch-pan-y' : 'touch-none'}`}
         onPointerDown={onFramePointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
