@@ -23,6 +23,7 @@ import type {
   CaseloadSource,
   CaseloadStudentClass,
   CaseloadStudentWork,
+  CaseloadWorkItem,
   CaseloadWorkResult,
 } from '@/utils/supportStaff/caseload';
 import type { StudentVersionCalls } from '@/hooks/useStudentVersions';
@@ -694,6 +695,35 @@ const PROGRESS: Record<string, Partial<CaseloadStudentWork>> = {
   's3:quiz-2': { status: 'done', percent: 100, submittedAt: NOW - DAY },
 };
 
+const CLOSED = [
+  'quiz-2',
+  'wr-1',
+  'aw-1',
+  'pj-1',
+  'wr-2',
+  'quiz-3',
+  'gl-2',
+  'va-2',
+];
+
+/** The session fields getCaseloadStudentV1 sends; fc-1 is a study set, so it lists under Resources. */
+const harnessSession = (
+  w: Omit<CaseloadWorkItem, 'studentIds'>,
+  classlinkClassId: string
+): Record<string, unknown> => {
+  const closed = CLOSED.includes(w.sessionId);
+  const study = w.sessionId === 'fc-1';
+  return {
+    status: closed ? 'ended' : 'active',
+    classIds: [classlinkClassId],
+    createdAt: w.createdAt,
+    ...(closed ? { endedAt: (w.createdAt ?? NOW) + DAY } : {}),
+    ...(w.dueAt !== null ? { dueAt: w.dueAt } : {}),
+    ...(w.kind === 'flashcards' ? { kind: study ? 'study' : 'check' } : {}),
+    workKind: study ? 'resource' : 'work',
+  };
+};
+
 const studentClasses = (sid: string): CaseloadStudentClass[] =>
   CLASSES.filter((c) => c.students.some((s) => s.sourcedId === sid)).map(
     (c) => ({
@@ -719,16 +749,8 @@ const studentClasses = (sid: string): CaseloadStudentClass[] =>
         .filter((w) => w.studentIds.includes(sid))
         .map(({ studentIds: _ids, ...w }) => ({
           ...w,
-          closed: [
-            'quiz-2',
-            'wr-1',
-            'aw-1',
-            'pj-1',
-            'wr-2',
-            'quiz-3',
-            'gl-2',
-            'va-2',
-          ].includes(w.sessionId),
+          closed: CLOSED.includes(w.sessionId),
+          session: harnessSession(w, c.classlinkClassId),
           status: 'notStarted' as const,
           percent: null,
           awaitingGrade: false,

@@ -1,5 +1,12 @@
 // Turns one Caseload student's work into the inputs of the student's own My Assignments page.
-import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
+import {
+  KIND_CONFIG,
+  buildAssignmentSummary,
+  channelForHydratedData,
+  withPointer,
+  type AssignmentSummary,
+} from '@/hooks/useStudentAssignments';
+import type { StudentAssignmentPointer } from '@/types';
 import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import type { LandingClass } from '@/components/student/landing/types';
 import { getClassColor } from '@/utils/studentClassColors';
@@ -47,29 +54,16 @@ export function caseloadLanding(
     for (const w of cls.work) {
       const compositeId = caseloadCompositeId(w);
       byId.set(compositeId, { classKey, work: w });
+      const base = studentRow(w, cls.classlinkClassId);
       assignments.push({
+        ...base,
         compositeId,
-        kind: w.kind,
-        sessionId: w.sessionId,
         title: w.title,
         // Never followed: the Courses tab opens the staff view instead.
         openHref: `#caseload/${compositeId}`,
-        channel: w.closed ? 'ended' : 'active',
         classIds: [classKey],
-        createdAt: w.createdAt ?? undefined,
-        openAt: w.openAt ?? undefined,
-        dueAt: w.dueAt ?? undefined,
-        closeAt: w.closeAt ?? undefined,
         gradingState:
           w.percent !== null && !w.awaitingGrade ? 'graded' : 'not-graded',
-        workKind: w.workKind ?? 'work',
-        // A Resource ended by the teacher leaves the list, as on the student's page.
-        ...(w.closed && w.workKind === 'resource'
-          ? { endedAt: w.closeAt ?? w.createdAt ?? 0 }
-          : {}),
-        ...(w.attemptLimit !== undefined
-          ? { attemptLimit: w.attemptLimit }
-          : {}),
       });
       checks[compositeId] = {
         turnIn: TURN_IN[w.status],
@@ -83,4 +77,47 @@ export function caseloadLanding(
     }
   }
   return { classes, assignments, checks, byId };
+}
+
+/** The row the student's own page builds for this work, from the same session fields and pointer. */
+function studentRow(
+  w: CaseloadStudentWork,
+  classlinkClassId: string
+): AssignmentSummary {
+  const classIds = new Set([classlinkClassId]);
+  if (!w.session) return legacyRow(w);
+  const config = KIND_CONFIG[w.kind];
+  const row = buildAssignmentSummary(
+    w.kind,
+    channelForHydratedData(config, w.session),
+    config,
+    w.sessionId,
+    w.session,
+    classIds
+  );
+  const pointer = w.pointer as Pick<
+    StudentAssignmentPointer,
+    'classId' | 'openAt' | 'closeAt' | 'dueAt' | 'override'
+  > | null;
+  return pointer ? withPointer(row, pointer, classIds) : row;
+}
+
+/** Rows from a server without `session`; drop once getCaseloadStudentV1 has shipped. */
+function legacyRow(w: CaseloadStudentWork): AssignmentSummary {
+  return {
+    compositeId: caseloadCompositeId(w),
+    kind: w.kind,
+    sessionId: w.sessionId,
+    title: w.title,
+    openHref: '',
+    channel: w.closed ? 'ended' : 'active',
+    classIds: [],
+    createdAt: w.createdAt ?? undefined,
+    openAt: w.openAt ?? undefined,
+    dueAt: w.dueAt ?? undefined,
+    closeAt: w.closeAt ?? undefined,
+    gradingState: 'not-graded',
+    workKind: 'work',
+    ...(w.attemptLimit !== undefined ? { attemptLimit: w.attemptLimit } : {}),
+  };
 }

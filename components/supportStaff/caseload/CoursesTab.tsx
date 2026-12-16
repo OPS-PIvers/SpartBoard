@@ -11,6 +11,7 @@ import { useCaseloadStudent } from '@/hooks/supportStaff/useCaseload';
 import { partitionLanding } from '@/utils/studentLanding';
 import { caseloadLanding } from '@/utils/supportStaff/caseloadLanding';
 import {
+  CASELOAD_STUDENT_KEY,
   caseloadClassKey,
   caseloadWorkWhen,
   type CaseloadSource,
@@ -74,7 +75,13 @@ export const CoursesTab: React.FC<{
   const data = state.status === 'ready' ? state.data : null;
   const landing = useMemo(() => caseloadLanding(data ?? []), [data]);
   const partition = useMemo(
-    () => partitionLanding(landing.assignments, landing.checks, now, null),
+    () =>
+      partitionLanding(
+        landing.assignments,
+        landing.checks,
+        now,
+        CASELOAD_STUDENT_KEY
+      ),
     [landing, now]
   );
   const selected = data?.find((c) => caseloadClassKey(c) === classId);
