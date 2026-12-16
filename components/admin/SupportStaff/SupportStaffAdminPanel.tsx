@@ -2,7 +2,7 @@ import { Button } from '@/components/common/Button';
 import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { Pencil, Trash2, X } from 'lucide-react';
+import { ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import { db } from '@/config/firebase';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { AuthContext } from '@/context/AuthContextValue';
@@ -84,6 +84,64 @@ const gradeLabel = (grade: string | null): string | null => {
   return Number.isFinite(n) ? `Grade ${n}` : `Grade ${grade}`;
 };
 
+/** One class per line, with its teacher; classes still waiting on or declined by the teacher say so. */
+const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
+  const extra = gradeLabel(row.grade);
+  if (!row.classList) {
+    const counts = [
+      row.classes === 1 ? '1 class' : `${row.classes} classes`,
+      row.waiting > 0 ? `${row.waiting} waiting for a teacher` : '',
+      row.declined > 0 ? `${row.declined} declined` : '',
+    ].filter(Boolean);
+    return (
+      <span className="col-span-2 sm:col-span-1 text-sm text-slate-600">
+        <span className="sm:hidden">{extra ? `${extra} · ` : ''}</span>
+        {counts.join(' · ')}
+      </span>
+    );
+  }
+  return (
+    <span className="col-span-2 sm:col-span-1 min-w-0">
+      {extra && (
+        <span className="sm:hidden block text-xs text-slate-500">{extra}</span>
+      )}
+      {row.classList.length === 0 ? (
+        <span className="text-sm text-slate-500">No classes yet</span>
+      ) : (
+        <ul>
+          {row.classList.map((c, i) => (
+            <li
+              key={`${c.className}-${c.teacherName}-${i}`}
+              className="flex flex-wrap items-baseline gap-x-2 text-sm leading-6"
+            >
+              <span
+                className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+              >
+                {c.className}
+              </span>
+              {c.teacherName && (
+                <span className="text-xs text-slate-500 wrap-anywhere">
+                  {c.teacherName}
+                </span>
+              )}
+              {c.approval === 'pending' && (
+                <span className="text-xs font-semibold text-amber-700">
+                  Waiting for the teacher
+                </span>
+              )}
+              {c.approval === 'declined' && (
+                <span className="text-xs font-semibold text-brand-red-primary">
+                  Declined
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </span>
+  );
+};
+
 /** Admin Settings > Support staff: pick the staff member, then their students (S7-S10, S13). */
 export const SupportStaffAdminPanel: React.FC = () => {
   const auth = useContext(AuthContext);
@@ -110,6 +168,8 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [filter, setFilter] = useState('');
+  // Staff rows opened to show their students; a student or class search opens its matches.
+  const [openStaff, setOpenStaff] = useState<ReadonlySet<string>>(NONE);
 
   // The org setting is a plain admin_settings doc; admins read it live.
   useEffect(
@@ -368,42 +428,54 @@ export const SupportStaffAdminPanel: React.FC = () => {
   const groups = useMemo(() => {
     const q = filter.trim().toLowerCase();
     const byStaff = new Map<string, SupportStaffCaseloadRow[]>();
-    for (const e of entries ?? []) {
-      const staffHit =
-        e.staffEmail.includes(q) ||
-        staffName(e.staffEmail).toLowerCase().includes(q);
-      if (q && !staffHit && !(e.studentName ?? '').toLowerCase().includes(q))
-        continue;
+    for (const e of entries ?? [])
       byStaff.set(e.staffEmail, [...(byStaff.get(e.staffEmail) ?? []), e]);
-    }
+    const sortRows = (rows: SupportStaffCaseloadRow[]) =>
+      [...rows].sort(
+        (a, b) =>
+          Number(a.studentName === null) - Number(b.studentName === null) ||
+          compareNameText(a.studentName ?? '', b.studentName ?? '')
+      );
+    const rowHit = (row: SupportStaffCaseloadRow) =>
+      (row.studentName ?? '').toLowerCase().includes(q) ||
+      (row.classList ?? []).some(
+        (c) =>
+          c.className.toLowerCase().includes(q) ||
+          c.teacherName.toLowerCase().includes(q)
+      );
     return [...byStaff.entries()]
-      .map(([staff, rows]) => ({
-        staff,
-        rows: rows.sort(
-          (a, b) =>
-            Number(a.studentName === null) - Number(b.studentName === null) ||
-            compareNameText(a.studentName ?? '', b.studentName ?? '')
-        ),
-      }))
+      .flatMap(([staff, rows]) => {
+        if (!q) return [{ staff, rows: sortRows(rows), matched: false }];
+        if (staff.includes(q) || staffName(staff).toLowerCase().includes(q))
+          return [{ staff, rows: sortRows(rows), matched: false }];
+        const hits = rows.filter(rowHit);
+        return hits.length > 0
+          ? [{ staff, rows: sortRows(hits), matched: true }]
+          : [];
+      })
       .sort((a, b) => compareNameText(staffName(a.staff), staffName(b.staff)));
     // staffName only reads the directory.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [entries, filter, directory]);
 
+  const toggleOpen = (staff: string) =>
+    setOpenStaff((prev) => {
+      const next = new Set(prev);
+      if (next.has(staff)) next.delete(staff);
+      else next.add(staff);
+      return next;
+    });
+
   const hint = NOTICE_OPTIONS.find((o) => o.value === notice)?.hint;
   const results = trimmed.length < 2 ? null : hits;
   const pendingEmails = new Set(pending.map((p) => p.email));
   // Remove buttons are numbered down the whole list for tour row keys.
-  const offsets = groups.reduce<number[]>(
-    (acc, g, i) => [
-      ...acc,
-      i === 0 ? 0 : acc[i - 1] + groups[i - 1].rows.length,
-    ],
-    []
+  const rowNumbers = new Map(
+    groups.flatMap((g) => g.rows).map((row, i) => [row.id, i + 1])
   );
 
   return (
-    <div className="p-6 pb-24 max-w-3xl">
+    <div className="p-6 pb-24 max-w-5xl">
       <h2 className="text-lg font-bold text-slate-900 mb-5">Support staff</h2>
 
       {district && (
@@ -691,9 +763,9 @@ export const SupportStaffAdminPanel: React.FC = () => {
             <SearchField
               value={filter}
               onChange={setFilter}
-              placeholder="Filter"
+              placeholder="Search staff, students or classes"
               size="sm"
-              className="w-48"
+              className="w-72 max-w-full"
               anchor={tourAttr('admin.support-staff.filter')}
             />
           )}
@@ -708,75 +780,105 @@ export const SupportStaffAdminPanel: React.FC = () => {
           <p className="text-sm text-slate-500">
             {entries.length === 0
               ? 'No support staff added by an admin yet.'
-              : 'No support staff or students match.'}
+              : 'No support staff, students or classes match.'}
           </p>
         ) : (
           <ul className="border-t border-slate-200">
-            {groups.map((g, gi) => (
-              <li key={g.staff} className="border-b border-slate-200 py-3">
-                <div className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="text-sm font-bold text-slate-900 wrap-anywhere">
-                    {staffName(g.staff)}
-                  </span>
-                  {staffName(g.staff) !== g.staff && (
-                    <span className="text-xs text-slate-500 wrap-anywhere">
-                      {g.staff}
+            {groups.map((g, gi) => {
+              const isOpen = g.matched || openStaff.has(g.staff);
+              const name = staffName(g.staff);
+              return (
+                <li key={g.staff} className="border-b border-slate-200">
+                  <button
+                    type="button"
+                    onClick={() => toggleOpen(g.staff)}
+                    aria-expanded={isOpen}
+                    {...tourFieldAttr(
+                      'admin.support-staff.staff-row',
+                      'admin',
+                      `row-${gi + 1}`
+                    )}
+                    className="w-full flex items-center gap-2 py-2.5 pr-2 text-left hover:bg-slate-50 transition-colors [-webkit-tap-highlight-color:transparent]"
+                  >
+                    <ChevronRight
+                      className={`w-4 h-4 shrink-0 text-slate-500 transition-transform ${isOpen ? 'rotate-90' : ''}`}
+                      aria-hidden="true"
+                    />
+                    <span className="flex-1 min-w-0 flex flex-wrap items-baseline gap-x-2">
+                      <span className="text-sm font-bold text-slate-900 wrap-anywhere">
+                        {name}
+                      </span>
+                      {name !== g.staff && (
+                        <span className="text-xs text-slate-500 wrap-anywhere">
+                          {g.staff}
+                        </span>
+                      )}
                     </span>
-                  )}
-                  <span className="text-xs text-slate-500">
-                    {g.rows.length === 1
-                      ? '1 student'
-                      : `${g.rows.length} students`}
-                  </span>
-                </div>
-                <ul className="mt-1.5 divide-y divide-slate-100">
-                  {g.rows.map((row, ri) => {
-                    const counts = [
-                      row.classes === 1 ? '1 class' : `${row.classes} classes`,
-                      row.waiting > 0
-                        ? `${row.waiting} waiting for a teacher`
-                        : '',
-                      row.declined > 0 ? `${row.declined} declined` : '',
-                    ].filter(Boolean);
-                    return (
-                      <li
-                        key={row.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 pl-3"
-                      >
-                        <div className="flex-1 min-w-48">
-                          <span className="text-sm font-semibold text-slate-800 wrap-anywhere">
-                            {row.studentName ??
-                              'Student not found in ClassLink'}
-                          </span>
-                          {gradeLabel(row.grade) && (
-                            <span className="ml-2 text-xs text-slate-500">
+                    <span className="shrink-0 text-xs font-semibold text-slate-600">
+                      {g.matched
+                        ? `${g.rows.length} of ${
+                            entries.filter((e) => e.staffEmail === g.staff)
+                              .length
+                          } students`
+                        : g.rows.length === 1
+                          ? '1 student'
+                          : `${g.rows.length} students`}
+                    </span>
+                  </button>
+
+                  {isOpen && (
+                    <div className="pl-6 pb-3">
+                      <div className="hidden sm:grid grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_auto] gap-x-4 px-2 pb-1 text-xxs font-bold uppercase tracking-wide text-slate-500">
+                        <span>Student</span>
+                        <span>Grade</span>
+                        <span>Classes</span>
+                        <span className="sr-only">Remove</span>
+                      </div>
+                      <ul className="border-t border-slate-100">
+                        {g.rows.map((row) => (
+                          <li
+                            key={row.id}
+                            className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-start px-2 py-2 border-b border-slate-100"
+                          >
+                            <span className="text-sm font-semibold text-slate-800 wrap-anywhere">
+                              {row.studentName ??
+                                'Student not found in ClassLink'}
+                            </span>
+                            <span className="hidden sm:block text-sm text-slate-600">
                               {gradeLabel(row.grade)}
                             </span>
-                          )}
-                          <span className="ml-2 text-xs text-slate-500">
-                            {counts.join(' · ')}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          onClick={() => void remove(row)}
-                          disabled={busy}
-                          {...tourFieldAttr(
-                            'admin.support-staff.remove',
-                            'admin',
-                            `row-${offsets[gi] + ri + 1}`
-                          )}
-                          className="shrink-0 flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-brand-red-primary hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                          Remove
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </li>
-            ))}
+                            <ClassCell row={row} />
+                            <Button
+                              type="button"
+                              variant="ghost-danger"
+                              size="xs"
+                              textCase="sentence"
+                              icon={
+                                <Trash2
+                                  className="w-3.5 h-3.5"
+                                  aria-hidden="true"
+                                />
+                              }
+                              onClick={() => void remove(row)}
+                              disabled={busy}
+                              aria-label={`Remove ${row.studentName ?? 'student'} from ${name}`}
+                              className="row-start-1 col-start-2 sm:row-start-auto sm:col-start-auto"
+                              {...tourFieldAttr(
+                                'admin.support-staff.remove',
+                                'admin',
+                                `row-${rowNumbers.get(row.id) ?? 0}`
+                              )}
+                            >
+                              Remove
+                            </Button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

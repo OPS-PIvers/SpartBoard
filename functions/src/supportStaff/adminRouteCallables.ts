@@ -53,6 +53,7 @@ import {
   type SupportStaffGrant,
   type SupportStaffRequestRow,
   type SupportStaffCaseloadRow,
+  type SupportStaffCaseloadClass,
 } from './shared.gen';
 
 const SECRETS = [
@@ -281,18 +282,21 @@ export async function readCaseloadPage(
   return { items, nextCursor: cursor };
 }
 
-/** Admin grant counts for the listed entries only, so a page never reads every grant. */
-async function grantCounts(
+type CaseloadClassInfo = {
+  classes: number;
+  waiting: number;
+  declined: number;
+  classList: SupportStaffCaseloadClass[];
+};
+
+/** Admin grant counts and class names for the listed entries only, so a page never reads every grant. */
+export async function caseloadClassInfo(
   db: Firestore,
   ids: string[],
-  year: string
-): Promise<
-  Map<string, { classes: number; waiting: number; declined: number }>
-> {
-  const counts = new Map<
-    string,
-    { classes: number; waiting: number; declined: number }
-  >();
+  year: string,
+  teacherName: (uid: string) => Promise<string>
+): Promise<Map<string, CaseloadClassInfo>> {
+  const grants = new Map<string, Partial<SupportStaffGrant>[]>();
   const chunks: string[][] = [];
   for (let i = 0; i < ids.length; i += IN_CHUNK)
     chunks.push(ids.slice(i, i + IN_CHUNK));
@@ -305,18 +309,73 @@ async function grantCounts(
       const data = g.data() as Partial<SupportStaffGrant>;
       if (data.route !== 'admin' || data.schoolYear !== year) continue;
       if (!data.caseloadId) continue;
-      const c = counts.get(data.caseloadId) ?? {
-        classes: 0,
-        waiting: 0,
-        declined: 0,
-      };
-      if (data.approval === 'approved') c.classes += 1;
-      else if (data.approval === 'pending') c.waiting += 1;
-      else if (data.approval === 'declined') c.declined += 1;
-      counts.set(data.caseloadId, c);
+      grants.set(data.caseloadId, [
+        ...(grants.get(data.caseloadId) ?? []),
+        data,
+      ]);
     }
   });
-  return counts;
+  const all = [...grants.values()].flat();
+  const rosterPaths = [
+    ...new Set(
+      all
+        .filter((g) => g.teacherUid && g.rosterId)
+        .map((g) => `users/${g.teacherUid}/rosters/${g.rosterId}`)
+    ),
+  ];
+  const uids = [
+    ...new Set(all.map((g) => g.teacherUid).filter((u): u is string => !!u)),
+  ];
+  const classNames = new Map<string, string>();
+  const teachers = new Map<string, string>();
+  await Promise.all([
+    mapWithConcurrency(rosterPaths, 8, async (path) => {
+      const snap = await db.doc(path).get();
+      const name: unknown = snap.get('name');
+      classNames.set(path, typeof name === 'string' && name ? name : 'Class');
+    }),
+    mapWithConcurrency(uids, 8, async (uid) => {
+      teachers.set(uid, await teacherName(uid).catch(() => ''));
+    }),
+  ]);
+  const out = new Map<string, CaseloadClassInfo>();
+  for (const [id, list] of grants) {
+    const info: CaseloadClassInfo = {
+      classes: 0,
+      waiting: 0,
+      declined: 0,
+      classList: [],
+    };
+    for (const g of list) {
+      if (g.approval === 'approved') info.classes += 1;
+      else if (g.approval === 'pending') info.waiting += 1;
+      else if (g.approval === 'declined') info.declined += 1;
+      else continue;
+      info.classList.push({
+        className:
+          classNames.get(`users/${g.teacherUid}/rosters/${g.rosterId}`) ??
+          'Class',
+        teacherName: teachers.get(g.teacherUid ?? '') ?? '',
+        approval: g.approval,
+      });
+    }
+    info.classList.sort(
+      (a, b) =>
+        a.className.localeCompare(b.className, undefined, { numeric: true }) ||
+        a.teacherName.localeCompare(b.teacherName)
+    );
+    out.set(id, info);
+  }
+  return out;
+}
+
+async function authTeacherName(uid: string): Promise<string> {
+  try {
+    const user = await admin.auth().getUser(uid);
+    return user.displayName || user.email?.split('@')[0] || '';
+  } catch {
+    return '';
+  }
 }
 
 /** The AES-256-GCM key for list cursors, derived from a secret the callables already hold. */
@@ -432,10 +491,11 @@ export const listSupportStaffCaseloadV1 = onCall(
       ),
       readNoticeSetting(db),
     ]);
-    const counts = await grantCounts(
+    const counts = await caseloadClassInfo(
       db,
       page.items.map((i) => i.id),
-      year
+      year,
+      authTeacherName
     );
     const rows: SupportStaffCaseloadRow[] = page.items.map(
       ({ id, entry: e, student }) => ({
@@ -446,7 +506,12 @@ export const listSupportStaffCaseloadV1 = onCall(
         grade: student ? gradeOf(student) : null,
         addedByEmail: e.addedByEmail,
         addedAt: e.addedAt,
-        ...(counts.get(id) ?? { classes: 0, waiting: 0, declined: 0 }),
+        ...(counts.get(id) ?? {
+          classes: 0,
+          waiting: 0,
+          declined: 0,
+          classList: [],
+        }),
       })
     );
     return {

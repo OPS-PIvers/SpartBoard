@@ -149,6 +149,14 @@ export interface SupportStaffCaseloadRow {
   classes: number;
   waiting: number;
   declined: number;
+  /** Each class the student is shared in, sorted by class name; absent from older servers. */
+  classList?: SupportStaffCaseloadClass[];
+}
+
+export interface SupportStaffCaseloadClass {
+  className: string;
+  teacherName: string;
+  approval: SupportStaffApproval;
 }
 
 export interface SupportStaffCaseloadEntry {
