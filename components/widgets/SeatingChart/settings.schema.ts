@@ -26,6 +26,8 @@ export default defineSettings<SeatingChartConfig>({
           type: 'rosterPicker',
           label: 'rosterMode',
           classOnlyWhen: classOnly,
+          // The new chart picks its class in its own header.
+          visibleWhen: (ctx) => !classOnly(ctx),
           // Seats change meaning with the roster, so the plan on screen is saved and let go.
           toPatch: (value, ctx) => ({
             ...detachPlan(ctx.config as unknown as SeatingChartConfig),
@@ -48,6 +50,8 @@ export default defineSettings<SeatingChartConfig>({
           label: 'actions',
           searchTerms: ['clearAssignments', 'clearFurniture'],
           render: renderActions,
+          // The new chart has Clear seats and Clear room in its own panels.
+          visibleWhen: (ctx) => !classOnly(ctx),
         },
       ],
     },
