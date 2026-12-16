@@ -102,10 +102,14 @@ const Section: React.FC<{
   children: React.ReactNode;
   className?: string;
 }> = ({ title, children, className = '' }) => (
-  <section className={`px-3 py-3 border-b border-slate-200 ${className}`}>
-    <SectionLabel as="h3" weight="bold" space="sm">
-      {title}
-    </SectionLabel>
+  <section
+    className={`px-3 py-3 border-b border-brand-blue-primary/15 ${className}`}
+  >
+    <div className="text-brand-blue-primary">
+      <SectionLabel as="h3" weight="bold" space="sm" tone="inherit">
+        {title}
+      </SectionLabel>
+    </div>
     {children}
   </section>
 );
@@ -244,6 +248,7 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
       </Section>
       <Section title="Room shape">
         <SegmentedControl
+          size="sm"
           ariaLabel="Room shape"
           fullWidth
           value={editor.roomShape}
@@ -254,11 +259,12 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
           }))}
         />
         <p className="mt-1.5 text-xs text-slate-500">
-          {"Drag the room's edges for any other shape."}
+          Drag the edges to adjust the classroom size.
         </p>
       </Section>
       <Section title="Front of room">
         <SegmentedControl
+          size="sm"
           ariaLabel="Front of room"
           fullWidth
           value={editor.frontSide}
@@ -310,6 +316,50 @@ const FurnitureButtons: React.FC<{
   </div>
 );
 
+/** Rotate, duplicate and delete, floating beside the selected piece or pieces. */
+export const PieceActions: React.FC<{ editor: SeatingEditor }> = ({
+  editor,
+}) => (
+  <div className="flex items-center gap-0.5 rounded-lg bg-white border border-slate-200 shadow-md p-0.5">
+    <IconButton
+      icon={<RotateCcw className="w-4 h-4" />}
+      label="Rotate left"
+      variant="muted"
+      size="sm"
+      shape="rounded"
+      onClick={() => editor.rotateSelected(-90)}
+      {...tourAttr('seating.rotate-selected-left', editor.widget.id, SC)}
+    />
+    <IconButton
+      icon={<RotateCw className="w-4 h-4" />}
+      label="Rotate right"
+      variant="muted"
+      size="sm"
+      shape="rounded"
+      onClick={() => editor.rotateSelected(90)}
+      {...tourAttr('seating.rotate-selected-right', editor.widget.id, SC)}
+    />
+    <IconButton
+      icon={<Copy className="w-4 h-4" />}
+      label="Duplicate"
+      variant="muted"
+      size="sm"
+      shape="rounded"
+      onClick={editor.duplicateSelected}
+      {...tourAttr('seating.duplicate-item', editor.widget.id, SC)}
+    />
+    <IconButton
+      icon={<Trash2 className="w-4 h-4" />}
+      label="Delete"
+      variant="danger-hover"
+      size="sm"
+      shape="rounded"
+      onClick={editor.deleteSelected}
+      {...tourAttr('seating.remove-selected', editor.widget.id, SC)}
+    />
+  </div>
+);
+
 /** Room mode: what you can do to the selected pieces. */
 export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({
   editor,
@@ -318,51 +368,10 @@ export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({
   const one =
     ids.size === 1 ? editor.furniture.find((f) => ids.has(f.id)) : undefined;
   if (ids.size === 0) return null;
-  const actions = (
-    <div className="flex items-center gap-0.5 flex-wrap">
-      <IconButton
-        icon={<RotateCcw className="w-4 h-4" />}
-        label="Rotate left"
-        variant="muted"
-        size="sm"
-        shape="rounded"
-        onClick={() => editor.rotateSelected(-90)}
-        {...tourAttr('seating.rotate-selected-left', editor.widget.id, SC)}
-      />
-      <IconButton
-        icon={<RotateCw className="w-4 h-4" />}
-        label="Rotate right"
-        variant="muted"
-        size="sm"
-        shape="rounded"
-        onClick={() => editor.rotateSelected(90)}
-        {...tourAttr('seating.rotate-selected-right', editor.widget.id, SC)}
-      />
-      <IconButton
-        icon={<Copy className="w-4 h-4" />}
-        label="Duplicate"
-        variant="muted"
-        size="sm"
-        shape="rounded"
-        onClick={editor.duplicateSelected}
-        {...tourAttr('seating.duplicate-item', editor.widget.id, SC)}
-      />
-      <IconButton
-        icon={<Trash2 className="w-4 h-4" />}
-        label="Delete"
-        variant="danger-hover"
-        size="sm"
-        shape="rounded"
-        onClick={editor.deleteSelected}
-        {...tourAttr('seating.remove-selected', editor.widget.id, SC)}
-      />
-    </div>
-  );
   return (
     <Section title={one ? 'Selected' : `${ids.size} selected`}>
-      {actions}
       {one && (
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <TextField
             className="col-span-2"
             size="sm"
@@ -403,7 +412,7 @@ export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({
         </div>
       )}
       {ids.size > 1 && (
-        <div className="mt-2 flex items-center gap-0.5 flex-wrap">
+        <div className="flex items-center gap-0.5 flex-wrap">
           {(
             [
               ['left', AlignStartVertical, 'Align left'],

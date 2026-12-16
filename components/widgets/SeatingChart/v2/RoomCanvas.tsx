@@ -1,6 +1,13 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FurnitureItem, RoomFrontSide } from '@/types';
+import { Minus, Plus } from 'lucide-react';
+import { IconButton } from '@/components/common/IconButton';
 import { tourAttr } from '@/config/tourAnchors';
+import {
+  MAX_ZOOM,
+  MIN_ZOOM,
+  useStimulusZoom,
+} from '@/components/quiz/useStimulusZoom';
 import {
   MAX_ROOM,
   chartBox,
@@ -35,6 +42,8 @@ export interface RoomCanvasProps {
   onSelect: (ids: Set<string>) => void;
   /** Room mode: a finished move, resize or rotate. */
   onFurnitureChange: (next: FurnitureItem[]) => void;
+  /** Room mode: buttons that float beside the selected pieces. */
+  selectionToolbar?: React.ReactNode;
   /** Room mode: the room's walls dragged to a new size. */
   onRoomResize?: (next: RoomSize) => void;
   /** Widget id, for the live tour anchors on the room's resize handles. */
@@ -127,6 +136,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   onSelect,
   onFurnitureChange,
   onRoomResize,
+  selectionToolbar,
   widgetId,
   highlightSeatId,
   pickedStudentId,
@@ -139,7 +149,11 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   overlay,
   ariaLabel,
 }) => {
-  const frameRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  // Ctrl + scroll, a trackpad pinch or a two-finger pinch zoom the chart, not the page; in View a zoomed chart pans by dragging.
+  const { zoom, scrollerRef, zoomIn, zoomOut, resetZoom } = useStimulusZoom({
+    dragPan: mode === 'view',
+  });
   const roomRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState({ w: 0, h: 0 });
   const [draft, setDraft] = useState<FurnitureItem[] | null>(null);
@@ -158,7 +172,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   useLayoutEffect(() => {
     const el = frameRef.current;
     if (!el) return;
-    const measure = () => setFrame({ w: el.offsetWidth, h: el.offsetHeight });
+    const measure = () => setFrame({ w: el.clientWidth, h: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -182,7 +196,18 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   }, [mode, draft, furniture, room, frontSide, frame, padding]);
   const shown = chart.furniture;
   const box = chart.box;
-  const fit = fitRoom(box, frame, padding);
+  // Zoomed in, the chart grows past the frame and the frame scrolls; zoomed out, it sits centred.
+  const zoomed = { w: frame.w * zoom, h: frame.h * zoom };
+  const content = {
+    w: Math.max(frame.w, zoomed.w),
+    h: Math.max(frame.h, zoomed.h),
+  };
+  const base = fitRoom(box, zoomed, padding);
+  const fit = {
+    scale: base.scale,
+    x: base.x + (content.w - zoomed.w) / 2,
+    y: base.y + (content.h - zoomed.h) / 2,
+  };
   const byId = useMemo(() => new Map(shown.map((f) => [f.id, f])), [shown]);
 
   // Pointer position in room units, through any scaling of the widget itself.
@@ -441,178 +466,210 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const inv = 1 / fit.scale;
 
   return (
-    <div
-      ref={frameRef}
-      tabIndex={mode === 'view' ? -1 : 0}
-      aria-label={ariaLabel}
-      className={`relative overflow-hidden outline-hidden select-none touch-none ${className}`}
-      onPointerDown={onFramePointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => finish(null)}
-      onDragOver={onDragOver}
-      onDragLeave={() => setDropSeat(null)}
-      onDrop={onDrop}
-    >
+    <div className={`relative overflow-hidden ${className}`}>
       <div
-        ref={roomRef}
-        data-no-drag={mode === 'view' ? undefined : 'true'}
-        className="absolute origin-top-left"
-        style={{
-          left: fit.x,
-          top: fit.y,
-          width: room.w,
-          height: room.h,
-          transform: `scale(${fit.scale})`,
+        ref={(el) => {
+          frameRef.current = el;
+          scrollerRef(el);
         }}
+        tabIndex={mode === 'view' ? -1 : 0}
+        aria-label={ariaLabel}
+        data-no-drag={zoom > 1 ? 'true' : undefined}
+        className={`absolute inset-0 overflow-auto outline-hidden select-none ${zoom > 1 ? 'touch-pan-x touch-pan-y' : 'touch-none'}`}
+        onPointerDown={onFramePointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
+        onPointerCancel={() => finish(null)}
+        onDragOver={onDragOver}
+        onDragLeave={() => setDropSeat(null)}
+        onDrop={onDrop}
       >
         <div
-          className="absolute rounded-2xl bg-slate-50 border border-slate-300"
-          style={{
-            left: box.x,
-            top: box.y,
-            width: box.w,
-            height: box.h,
-            ...(mode === 'room'
-              ? {
-                  backgroundImage:
-                    'radial-gradient(circle, rgb(148 163 184 / 0.45) 1.2px, transparent 1.2px)',
-                  backgroundSize: '20px 20px',
-                }
-              : {}),
-          }}
+          aria-hidden="true"
+          className="pointer-events-none"
+          style={{ width: content.w, height: content.h }}
         />
-        <FrontMarker box={box} side={frontSide} />
-
-        {shown.map((item) => {
-          const shared = (occupantsBySeat.get(item.id)?.length ?? 0) > 1;
-          const tone =
-            highlightSeatId === item.id && !shared
-              ? 'highlight'
-              : mode === 'room' && selectedIds.has(item.id)
-                ? 'selected'
-                : mode === 'seats' && dropSeat === item.id
-                  ? 'target'
-                  : null;
-          return (
-            <SeatPiece
-              key={item.id}
-              onPiecePointerDown={(e) => startPieceDrag(e, item.id)}
-              className={mode === 'room' ? 'cursor-move' : ''}
-              item={item}
-              occupants={occupantsBySeat.get(item.id) ?? []}
-              showPhotos={showPhotos}
-              tone={tone}
-              pickedStudentId={
-                highlightSeatId === item.id && shared ? pickedStudentId : null
-              }
-              activeStudentId={mode === 'seats' ? activeStudentId : null}
-              {...(mode === 'seats'
+        <div
+          ref={roomRef}
+          data-no-drag={mode === 'view' ? undefined : 'true'}
+          className="absolute origin-top-left"
+          style={{
+            left: fit.x,
+            top: fit.y,
+            width: room.w,
+            height: room.h,
+            transform: `scale(${fit.scale})`,
+          }}
+        >
+          <div
+            className="absolute rounded-2xl bg-slate-50 border border-slate-300"
+            style={{
+              left: box.x,
+              top: box.y,
+              width: box.w,
+              height: box.h,
+              ...(mode === 'room'
                 ? {
-                    onOccupantPointerDown,
-                    onOccupantDragStart: (e: React.DragEvent, id: string) => {
-                      e.dataTransfer.setData(
-                        'application/x-seating-student',
-                        id
-                      );
-                      e.dataTransfer.effectAllowed = 'move';
-                    },
+                    backgroundImage:
+                      'radial-gradient(circle, rgb(148 163 184 / 0.45) 1.2px, transparent 1.2px)',
+                    backgroundSize: '20px 20px',
                   }
-                : {})}
+                : {}),
+            }}
+          />
+          <FrontMarker box={box} side={frontSide} />
+
+          {shown.map((item) => {
+            const shared = (occupantsBySeat.get(item.id)?.length ?? 0) > 1;
+            const tone =
+              highlightSeatId === item.id && !shared
+                ? 'highlight'
+                : mode === 'room' && selectedIds.has(item.id)
+                  ? 'selected'
+                  : mode === 'seats' && dropSeat === item.id
+                    ? 'target'
+                    : null;
+            return (
+              <SeatPiece
+                key={item.id}
+                onPiecePointerDown={(e) => startPieceDrag(e, item.id)}
+                className={mode === 'room' ? 'cursor-move' : ''}
+                item={item}
+                occupants={occupantsBySeat.get(item.id) ?? []}
+                showPhotos={showPhotos}
+                tone={tone}
+                pickedStudentId={
+                  highlightSeatId === item.id && shared ? pickedStudentId : null
+                }
+                activeStudentId={mode === 'seats' ? activeStudentId : null}
+                {...(mode === 'seats'
+                  ? {
+                      onOccupantPointerDown,
+                      onOccupantDragStart: (e: React.DragEvent, id: string) => {
+                        e.dataTransfer.setData(
+                          'application/x-seating-student',
+                          id
+                        );
+                        e.dataTransfer.effectAllowed = 'move';
+                      },
+                    }
+                  : {})}
+              />
+            );
+          })}
+
+          {guides.map((g, i) => (
+            <div
+              key={i}
+              aria-hidden="true"
+              className="absolute bg-brand-red-primary pointer-events-none"
+              style={
+                g.axis === 'x'
+                  ? { left: g.at - inv / 2, top: 0, width: inv, height: room.h }
+                  : { top: g.at - inv / 2, left: 0, height: inv, width: room.w }
+              }
             />
-          );
-        })}
+          ))}
 
-        {guides.map((g, i) => (
-          <div
-            key={i}
-            aria-hidden="true"
-            className="absolute bg-brand-red-primary pointer-events-none"
-            style={
-              g.axis === 'x'
-                ? { left: g.at - inv / 2, top: 0, width: inv, height: room.h }
-                : { top: g.at - inv / 2, left: 0, height: inv, width: room.w }
-            }
-          />
-        ))}
-
-        {marquee && (
-          <div
-            aria-hidden="true"
-            className="absolute border border-brand-blue-primary bg-brand-blue-primary/10 pointer-events-none"
-            style={{
-              left: Math.min(marquee.x1, marquee.x2),
-              top: Math.min(marquee.y1, marquee.y2),
-              width: Math.abs(marquee.x2 - marquee.x1),
-              height: Math.abs(marquee.y2 - marquee.y1),
-              borderWidth: inv,
-            }}
-          />
-        )}
-
-        {mode === 'room' && onRoomResize && (
-          <RoomHandles
-            room={room}
-            inv={inv}
-            onStart={startRoomResize}
-            anchor={
-              widgetId
-                ? tourAttr('seating.room-resize', widgetId, 'seating-chart')
-                : {}
-            }
-          />
-        )}
-
-        {single && (
-          <div
-            className="absolute pointer-events-none"
-            style={{
-              left: single.x,
-              top: single.y,
-              width: single.width,
-              height: single.height,
-              transform: single.rotation
-                ? `rotate(${single.rotation}deg)`
-                : undefined,
-            }}
-          >
+          {marquee && (
             <div
               aria-hidden="true"
-              className="absolute left-1/2 bg-brand-blue-primary"
-              style={{ top: -22 * inv, width: inv, height: 22 * inv }}
-            />
-            <div
-              role="presentation"
-              title="Drag to rotate"
-              onPointerDown={(e) => startHandle(e, single.id, 'rotate')}
-              className="absolute rounded-full bg-white border-brand-blue-primary pointer-events-auto cursor-grab"
+              className="absolute border border-brand-blue-primary bg-brand-blue-primary/10 pointer-events-none"
               style={{
-                width: 14 * inv,
-                height: 14 * inv,
-                left: single.width / 2 - 7 * inv,
-                top: -30 * inv,
-                borderWidth: 2 * inv,
+                left: Math.min(marquee.x1, marquee.x2),
+                top: Math.min(marquee.y1, marquee.y2),
+                width: Math.abs(marquee.x2 - marquee.x1),
+                height: Math.abs(marquee.y2 - marquee.y1),
+                borderWidth: inv,
               }}
             />
-            {HANDLES.map((h) => (
+          )}
+
+          {mode === 'room' &&
+            selectionToolbar &&
+            selectedIds.size > 0 &&
+            !draft &&
+            !draftRoom && (
+              <SelectionToolbar
+                pieces={shown.filter((f) => selectedIds.has(f.id))}
+                inv={inv}
+                above={selectedIds.size === 1 ? 44 : 12}
+              >
+                {selectionToolbar}
+              </SelectionToolbar>
+            )}
+
+          {mode === 'room' && onRoomResize && (
+            <RoomHandles
+              room={room}
+              inv={inv}
+              onStart={startRoomResize}
+              anchor={
+                widgetId
+                  ? tourAttr('seating.room-resize', widgetId, 'seating-chart')
+                  : {}
+              }
+            />
+          )}
+
+          {single && (
+            <div
+              className="absolute pointer-events-none"
+              style={{
+                left: single.x,
+                top: single.y,
+                width: single.width,
+                height: single.height,
+                transform: single.rotation
+                  ? `rotate(${single.rotation}deg)`
+                  : undefined,
+              }}
+            >
               <div
-                key={h.h}
+                aria-hidden="true"
+                className="absolute left-1/2 bg-brand-blue-primary"
+                style={{ top: -22 * inv, width: inv, height: 22 * inv }}
+              />
+              <div
                 role="presentation"
-                onPointerDown={(e) => startHandle(e, single.id, h.h)}
-                className="absolute bg-white border-brand-blue-primary rounded-[2px] pointer-events-auto"
+                title="Drag to rotate"
+                onPointerDown={(e) => startHandle(e, single.id, 'rotate')}
+                className="absolute rounded-full bg-white border-brand-blue-primary pointer-events-auto cursor-grab"
                 style={{
-                  width: 10 * inv,
-                  height: 10 * inv,
-                  left: single.width * h.x - 5 * inv,
-                  top: single.height * h.y - 5 * inv,
-                  borderWidth: 1.5 * inv,
-                  cursor: h.cursor,
+                  width: 14 * inv,
+                  height: 14 * inv,
+                  left: single.width / 2 - 7 * inv,
+                  top: -30 * inv,
+                  borderWidth: 2 * inv,
                 }}
               />
-            ))}
-          </div>
-        )}
+              {HANDLES.map((h) => (
+                <div
+                  key={h.h}
+                  role="presentation"
+                  onPointerDown={(e) => startHandle(e, single.id, h.h)}
+                  className="absolute bg-white border-brand-blue-primary rounded-[2px] pointer-events-auto"
+                  style={{
+                    width: 10 * inv,
+                    height: 10 * inv,
+                    left: single.width * h.x - 5 * inv,
+                    top: single.height * h.y - 5 * inv,
+                    borderWidth: 1.5 * inv,
+                    cursor: h.cursor,
+                  }}
+                />
+              ))}
+            </div>
+          )}
+        </div>
       </div>
+      <ZoomControls
+        zoom={zoom}
+        onZoomIn={zoomIn}
+        onZoomOut={zoomOut}
+        onReset={resetZoom}
+        widgetId={widgetId}
+      />
       {overlay?.({
         scale: fit.scale,
         toScreen: (x, y) => ({
@@ -623,6 +680,88 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     </div>
   );
 };
+
+/** Sits centred above the selection, or below it when that would leave the room. */
+const SelectionToolbar: React.FC<{
+  pieces: FurnitureItem[];
+  inv: number;
+  above: number;
+  children: React.ReactNode;
+}> = ({ pieces, inv, above, children }) => {
+  if (pieces.length === 0) return null;
+  const b = pieces.map(pieceBounds);
+  const minX = Math.min(...b.map((e) => e.minX));
+  const maxX = Math.max(...b.map((e) => e.maxX));
+  const minY = Math.min(...b.map((e) => e.minY));
+  const maxY = Math.max(...b.map((e) => e.maxY));
+  const top = minY - above * inv;
+  const below = top - 40 * inv < 0;
+  return (
+    <div
+      data-no-drag="true"
+      onPointerDown={(e) => e.stopPropagation()}
+      className="absolute z-20"
+      style={{
+        left: (minX + maxX) / 2,
+        top: below ? maxY + 12 * inv : top,
+        transformOrigin: '0 0',
+        transform: `scale(${inv}) translate(-50%, ${below ? '0' : '-100%'})`,
+      }}
+    >
+      {children}
+    </div>
+  );
+};
+
+/** − / % / + in the chart's corner; the % puts the whole chart back in view. */
+const ZoomControls: React.FC<{
+  zoom: number;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onReset: () => void;
+  widgetId?: string;
+}> = ({ zoom, onZoomIn, onZoomOut, onReset, widgetId }) => (
+  <div
+    data-no-drag="true"
+    className="absolute left-2 bottom-2 flex items-center gap-0.5 rounded-lg bg-white/95 border border-slate-200 shadow-sm p-0.5"
+  >
+    <IconButton
+      icon={<Minus className="w-4 h-4" />}
+      label="Zoom out"
+      variant="muted"
+      size="sm"
+      shape="rounded"
+      disabled={zoom <= MIN_ZOOM + 0.001}
+      onClick={onZoomOut}
+      {...(widgetId
+        ? tourAttr('seating.zoom-out', widgetId, 'seating-chart')
+        : {})}
+    />
+    <button
+      type="button"
+      title="Fit the chart"
+      onClick={onReset}
+      className="h-7 w-12 rounded-md text-xs font-bold tabular-nums text-slate-600 hover:bg-slate-100"
+      {...(widgetId
+        ? tourAttr('seating.zoom-reset', widgetId, 'seating-chart')
+        : {})}
+    >
+      {Math.round(zoom * 100)}%
+    </button>
+    <IconButton
+      icon={<Plus className="w-4 h-4" />}
+      label="Zoom in"
+      variant="muted"
+      size="sm"
+      shape="rounded"
+      disabled={zoom >= MAX_ZOOM - 0.001}
+      onClick={onZoomIn}
+      {...(widgetId
+        ? tourAttr('seating.zoom-in', widgetId, 'seating-chart')
+        : {})}
+    />
+  </div>
+);
 
 const FrontMarker: React.FC<{
   box: { x: number; y: number; w: number; h: number };
