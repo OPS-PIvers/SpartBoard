@@ -172,7 +172,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   useLayoutEffect(() => {
     const el = frameRef.current;
     if (!el) return;
-    const measure = () => setFrame({ w: el.offsetWidth, h: el.offsetHeight });
+    const measure = () => setFrame({ w: el.clientWidth, h: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
