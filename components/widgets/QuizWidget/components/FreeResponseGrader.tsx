@@ -3554,38 +3554,37 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   ? tg('substituteNote')
                   : tg('comment')}
               </SectionLabel>
-              <TextAreaField
-                id="grade-comment"
-                inputRef={commentRef}
-                value={comment}
-                onChange={(v) => {
-                  editSourceRef.current = 'comment';
-                  setComment(v);
-                }}
-                rows={5}
-                aria-required={adjudication === 'substitute'}
-                anchor={tourTypeAttr('quiz-grading.comment', 'quiz')}
-                placeholder={tg('commentPlaceholder')}
-                resize="none"
-              />
-              {(commentBank?.bank.items.length ?? 0) > 0 && (
-                <div className="mt-1.5 flex justify-end">
-                  <div className="w-44">
-                    <CommentBankInsert
-                      onInsert={(text) => {
-                        const el = commentRef.current;
-                        const at = el?.selectionStart ?? comment.length;
-                        const end = el?.selectionEnd ?? at;
-                        const before = comment.slice(0, at);
-                        const pad = before && !/\s$/.test(before) ? ' ' : '';
-                        editSourceRef.current = 'comment';
-                        setComment(before + pad + text + comment.slice(end));
-                        el?.focus();
-                      }}
-                    />
-                  </div>
+              <div className="relative">
+                <TextAreaField
+                  id="grade-comment"
+                  inputRef={commentRef}
+                  value={comment}
+                  onChange={(v) => {
+                    editSourceRef.current = 'comment';
+                    setComment(v);
+                  }}
+                  rows={5}
+                  aria-required={adjudication === 'substitute'}
+                  anchor={tourTypeAttr('quiz-grading.comment', 'quiz')}
+                  placeholder={tg('commentPlaceholder')}
+                  resize="none"
+                  className="pr-11"
+                />
+                <div className="absolute right-2 bottom-2">
+                  <CommentBankInsert
+                    onInsert={(text) => {
+                      const el = commentRef.current;
+                      const at = el?.selectionStart ?? comment.length;
+                      const end = el?.selectionEnd ?? at;
+                      const before = comment.slice(0, at);
+                      const pad = before && !/\s$/.test(before) ? ' ' : '';
+                      editSourceRef.current = 'comment';
+                      setComment(before + pad + text + comment.slice(end));
+                      el?.focus();
+                    }}
+                  />
                 </div>
-              )}
+              </div>
             </div>
           )}
 

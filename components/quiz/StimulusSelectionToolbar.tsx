@@ -1,6 +1,7 @@
 import { PopoverLayer } from '@/components/common/Popover';
 import { Button } from '@/components/common/Button';
 import { AnnotationPopover } from '@/components/common/annotations/AnnotationPopover';
+import { annotationPopoverStyle } from '@/components/common/annotations/annotationPopoverPlacement';
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Quote } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +20,6 @@ import type { StimulusAnnotations } from './useStimulusAnnotations';
 import { rangeForAnnotation } from './useStimulusHighlightPainter';
 
 const QUOTABLE_SELECTOR = '[data-stimulus-quotable="true"]';
-const POPOVER_GAP_PX = 4;
 
 type Rect = { top: number; bottom: number; left: number; width: number };
 
@@ -225,34 +225,13 @@ export const StimulusSelectionToolbar: React.FC<{
     window.matchMedia('(pointer: coarse)').matches;
   // The real height once measured; a guess only decides the side on first paint.
   const panelHeight = panelH || (mode.kind === 'view' ? 120 : 160);
-  const fitsAbove = rect.top - panelHeight - POPOVER_GAP_PX >= 8;
-  const fitsBelow =
-    rect.bottom + POPOVER_GAP_PX + panelHeight <= window.innerHeight - 8;
   // Touch browsers draw their own copy menu above a selection, so go below there.
-  const below = coarse
-    ? fitsBelow || !fitsAbove
-    : !fitsAbove && (fitsBelow || window.innerHeight - rect.bottom > rect.top);
-  const half = 144;
-  const left = Math.min(
-    Math.max(rect.left + rect.width / 2, half + 8),
-    window.innerWidth - half - 8
+  const position = annotationPopoverStyle(
+    rect,
+    panelHeight,
+    coarse ? 'below' : 'above',
+    { width: window.innerWidth, height: window.innerHeight }
   );
-  // Above pins the panel's bottom edge to the text, so its height never opens a gap.
-  const position: React.CSSProperties = below
-    ? {
-        left,
-        top: Math.max(
-          8,
-          Math.min(
-            rect.bottom + POPOVER_GAP_PX,
-            window.innerHeight - panelHeight - 8
-          )
-        ),
-      }
-    : {
-        left,
-        bottom: Math.max(8, window.innerHeight - rect.top + POPOVER_GAP_PX),
-      };
 
   // Keep the passage selection alive through a press on the tools.
   const holdSelection = {
