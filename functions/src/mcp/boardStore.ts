@@ -15,6 +15,7 @@ import {
   type SnapZoneLayout,
 } from './boardEngine.gen';
 import { renderBoardWireframe, type WireframeImage } from './boardWireframe';
+import { renderRoomPicture, type RoomPiece } from './seatingRoomPicture';
 import { WIDGET_CATALOGUE } from './widgetCatalogue.gen';
 import { partialWidgetSchema } from './widgetConfigValidator';
 import { safeErr } from '../safeLog';
@@ -349,7 +350,11 @@ export interface BoardPicture {
   layout_check: string[];
   wireframe: WireframeImage;
   widgets_not_listed: number;
+  /** Floor plans of new-editor Seating Charts on the board, so Claude can check a room it drew. */
+  rooms: Buffer[];
 }
+
+const MAX_ROOM_PICTURES = 2;
 
 /** Widgets with their place on the screen, a plain layout check, and the wireframe image (D6). */
 export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
@@ -437,11 +442,35 @@ export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
     })),
   });
 
+  const rooms: Buffer[] = [];
+  for (const widget of raw) {
+    if (rooms.length >= MAX_ROOM_PICTURES) break;
+    const config = isObject(widget.config) ? widget.config : {};
+    const room = config.room;
+    if (
+      str(widget.type) !== 'seating-chart' ||
+      !isObject(room) ||
+      !Array.isArray(config.furniture) ||
+      config.furniture.length === 0
+    )
+      continue;
+    const picture = renderRoomPicture({
+      name: widgetLabel(widget),
+      room: { w: Number(room.w), h: Number(room.h) },
+      front: str(config.frontSide) || 'top',
+      furniture: config.furniture.filter(isObject) as unknown as RoomPiece[],
+    });
+    rooms.push(picture.png);
+    for (const line of picture.check)
+      check.push(`${widgetLabel(widget)}: ${line}`);
+  }
+
   return {
     widgets,
     layout_check: check,
     wireframe,
     widgets_not_listed: Math.max(0, raw.length - MAX_WIDGETS_LISTED),
+    rooms,
   };
 }
 

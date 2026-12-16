@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FurnitureItem } from '@/types';
+import { seatCapacity } from './roomModel';
 import {
   bleedLayout,
   bleedPhoto,
@@ -27,7 +28,8 @@ const surface = (type: FurnitureItem['type']): string => {
     case 'beanbag':
       return 'bg-white border border-slate-300 rounded-full shadow-sm';
     case 'table-kidney':
-      return 'rounded-[50%]';
+    case 'table-trapezoid':
+      return '';
     case 'couch':
       return 'bg-white border border-slate-300 border-t-[12px] border-t-slate-300 rounded-xl shadow-sm';
     case 'computer':
@@ -57,6 +59,9 @@ const surface = (type: FurnitureItem['type']): string => {
 /** A kidney table: a bean with the hollow on its front edge, where the teacher sits. */
 export const KIDNEY_PATH =
   'M30 8C62 0 76 30 100 30S138 0 170 8C202 18 202 100 160 105C120 110 80 110 40 105C-2 100-2 18 30 8Z';
+
+/** A trapezoid table: the long edge at the bottom, the short edge at the top. */
+export const TRAPEZOID_PATH = 'M3 87L197 87L148 3L52 3Z';
 
 export const Avatar: React.FC<{
   occupant: SeatOccupant;
@@ -165,6 +170,22 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
             />
           </svg>
         )}
+        {item.type === 'table-trapezoid' && (
+          <svg
+            className="absolute inset-0 w-full h-full overflow-visible drop-shadow-sm"
+            viewBox="0 0 200 90"
+            preserveAspectRatio="none"
+          >
+            <path
+              d={TRAPEZOID_PATH}
+              fill="white"
+              stroke="rgb(203 213 225)"
+              strokeWidth={1}
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        )}
       </div>
       <div
         className="absolute flex items-center justify-center overflow-hidden"
@@ -196,7 +217,13 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
             >
               {label}
             </span>
-          ) : null
+          ) : (
+            <ChairMarks
+              count={seatCapacity(item)}
+              w={innerW - pad * 2}
+              h={innerH - pad * 2}
+            />
+          )
         ) : single ? (
           <OccupantBlock
             occupant={occupants[0]}
@@ -230,6 +257,36 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
           </div>
         )}
       </div>
+    </div>
+  );
+};
+
+/** Faint chair marks on an empty shared seat, so the room shows how many sit there. */
+const ChairMarks: React.FC<{ count: number; w: number; h: number }> = ({
+  count,
+  w,
+  h,
+}) => {
+  if (count < 2) return null;
+  const cols = Math.min(count, Math.max(1, Math.ceil(count / 2)));
+  const rows = Math.ceil(count / cols);
+  const size = Math.max(
+    6,
+    Math.min(22, (w - (cols - 1) * 6) / cols, (h - (rows - 1) * 6) / rows)
+  );
+  return (
+    <div
+      aria-hidden="true"
+      className="flex flex-wrap items-center justify-center content-center"
+      style={{ gap: 6, maxWidth: cols * (size + 6) }}
+    >
+      {Array.from({ length: count }, (_, i) => (
+        <span
+          key={i}
+          className="rounded-[30%] border-2 border-slate-300 bg-slate-50"
+          style={{ width: size, height: size }}
+        />
+      ))}
     </div>
   );
 };

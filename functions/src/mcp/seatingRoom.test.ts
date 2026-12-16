@@ -143,3 +143,48 @@ describe('seating chart room_plan', () => {
     ).toThrow(SeatingRoomProblem);
   });
 });
+
+describe('room_plan tables pushed together', () => {
+  const plan = (pieces: unknown[]) =>
+    expandRoomLayout('seating-chart', {
+      room_plan: { width_ft: 30, length_ft: 20, pieces },
+    })?.furniture as {
+      x: number;
+      y: number;
+      width: number;
+      seats?: number;
+    }[];
+
+  it('closes a gap under a foot between tables side by side', () => {
+    const [a, b] = plan([
+      { type: 'table-rect', x_ft: 5, y_ft: 10 },
+      { type: 'table-rect', x_ft: 10, y_ft: 10 },
+    ]);
+    expect(b.x).toBe(a.x + a.width);
+  });
+
+  it('nests flipped trapezoid tables', () => {
+    const [a, b] = plan([
+      { type: 'table-trapezoid', x_ft: 5, y_ft: 10 },
+      { type: 'table-trapezoid', x_ft: 10.2, y_ft: 10, rotation: 180 },
+    ]);
+    expect(b.x).toBe(a.x + a.width - 52);
+  });
+
+  it('leaves an aisle alone', () => {
+    const [a, b] = plan([
+      { type: 'table-rect', x_ft: 5, y_ft: 10 },
+      { type: 'table-rect', x_ft: 12, y_ft: 10 },
+    ]);
+    expect(b.x - (a.x + a.width)).toBeGreaterThan(40);
+  });
+
+  it('keeps the chairs counted at each table', () => {
+    expect(
+      plan([{ type: 'table-rect', x_ft: 5, y_ft: 5, seats: 2 }])[0].seats
+    ).toBe(2);
+    expect(() =>
+      plan([{ type: 'bookshelf', x_ft: 5, y_ft: 5, seats: 2 }])
+    ).toThrow(/seats must be/);
+  });
+});

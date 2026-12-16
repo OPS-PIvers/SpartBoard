@@ -11,6 +11,7 @@ import {
   roomShapeOf,
   snapMove,
   stretchChart,
+  handleCursor,
   stretchFor,
 } from './roomModel';
 import { buildRoomLayout, ROOM_LAYOUT_IDS } from './roomLayouts';
@@ -140,8 +141,7 @@ describe('chart fit', () => {
       MAX_STRETCH
     );
     const out = stretchChart(two, { x: 0, y: 0, w: 1000, h: 500 }, 2, 1);
-    expect(out.furniture[1].x - out.furniture[0].x).toBe(800);
-    expect(out.furniture[0].width).toBe(200);
+    expect(out.furniture[0].width).toBe(two[0].width);
   });
 
   it('turns a layout so the front is on the chosen side', () => {
@@ -179,5 +179,50 @@ describe('room shape', () => {
   it('never lets the walls be dragged through a piece', () => {
     const min = minRoomFor([desk('a', 900, 600)]);
     expect(min).toEqual({ w: 1000, h: 680 });
+  });
+});
+
+describe('stretching keeps sizes and pushed-together tables', () => {
+  const mk = (type: FurnitureItem['type'], x: number, w = 200, h = 90) => ({
+    id: `${type}${x}`,
+    type,
+    x,
+    y: 100,
+    width: w,
+    height: h,
+    rotation: 0,
+  });
+
+  it('moves a kidney table without squashing it', () => {
+    const out = stretchChart(
+      [mk('table-kidney', 0, 200, 110), mk('desk', 600, 100, 80)],
+      { x: 0, y: 0, w: 800, h: 400 },
+      2,
+      1
+    );
+    expect(out.furniture[0]).toMatchObject({ width: 200, height: 110 });
+    expect(out.furniture[1]).toMatchObject({ width: 100, height: 80 });
+    expect(out.furniture[1].x - out.furniture[0].x).toBeGreaterThan(600);
+  });
+
+  it('keeps joined tables joined', () => {
+    const out = stretchChart(
+      [mk('table-trapezoid', 0), mk('table-trapezoid', 200)],
+      { x: 0, y: 0, w: 800, h: 400 },
+      2,
+      1
+    );
+    const [a, b] = out.furniture;
+    expect(b.x).toBe(a.x + a.width);
+  });
+});
+
+describe('resize cursors', () => {
+  it('turn with the piece', () => {
+    const square = { width: 100, height: 100 };
+    expect(handleCursor(1, 0.5, square)).toBe('ew-resize');
+    expect(handleCursor(1, 0.5, { ...square, rotation: 90 })).toBe('ns-resize');
+    expect(handleCursor(0, 0, square)).toBe('nwse-resize');
+    expect(handleCursor(0, 0, { ...square, rotation: 90 })).toBe('nesw-resize');
   });
 });

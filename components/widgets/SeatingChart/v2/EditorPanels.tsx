@@ -51,8 +51,21 @@ const SC = 'seating-chart';
 import { useSavedRooms } from './useSavedRooms';
 import type { SeatingEditor } from './useSeatingEditor';
 import type { RoomFrontSide } from '@/types';
-import type { FurnitureType, RoomShape } from './roomModel';
-import { ROOM_LAYOUT_IDS, type RoomLayoutId } from './roomLayouts';
+import { seatCapacity, type FurnitureType, type RoomShape } from './roomModel';
+import { FURNITURE, ROOM_LAYOUT_IDS, type RoomLayoutId } from './roomLayouts';
+
+const TrapezoidIcon: React.FC<React.SVGProps<SVGSVGElement>> = (props) => (
+  <svg
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinejoin="round"
+    {...props}
+  >
+    <path d="M2 18h20L17 6H7z" />
+  </svg>
+);
 
 interface FurnitureButton {
   type: FurnitureType;
@@ -65,6 +78,7 @@ const SEAT_BUTTONS: FurnitureButton[] = [
   { type: 'table-rect', label: 'Table', icon: RectangleHorizontal },
   { type: 'table-round', label: 'Round table', icon: Circle },
   { type: 'table-kidney', label: 'Kidney table', icon: Bean },
+  { type: 'table-trapezoid', label: 'Trapezoid table', icon: TrapezoidIcon },
   { type: 'couch', label: 'Couch', icon: Sofa },
   { type: 'beanbag', label: 'Beanbag', icon: CircleDot },
   { type: 'computer', label: 'Computer', icon: Monitor },
@@ -409,6 +423,21 @@ export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({
               })
             }
           />
+          {FURNITURE[one.type].seats > 1 && (
+            <NumberField
+              size="sm"
+              label="Seats"
+              anchor={tourAttr('seating.piece-seats', editor.widget.id, SC)}
+              min={1}
+              max={12}
+              value={seatCapacity(one)}
+              onChange={(n) =>
+                editor.updatePiece(one.id, {
+                  seats: Math.max(1, Math.min(12, Math.round(n))),
+                })
+              }
+            />
+          )}
         </div>
       )}
       {ids.size > 1 && (

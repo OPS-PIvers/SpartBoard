@@ -4136,6 +4136,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'seating.use-saved-room': ['widgets.seating-chart.face'],
     'seating.delete-saved-room': ['widgets.seating-chart.face'],
     'seating.piece-label': ['widgets.seating-chart.face'],
+    'seating.piece-seats': ['widgets.seating-chart.face'],
     'seating.piece-size': ['widgets.seating-chart.face'],
     'seating.align': ['widgets.seating-chart.face'],
     'seating.add-photo': ['widgets.seating-chart.face'],

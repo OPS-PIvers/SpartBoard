@@ -31,13 +31,13 @@ const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
 /** What get_board_guide tells Claude about drawing a room piece by piece. */
 export const SEATING_ROOM_PLAN_GUIDE = {
   setting: ROOM_PLAN_KEY,
-  use: "Draw the teacher's real room: from a description, a sketch or a photo they share. Use room_layout instead for a standard layout.",
+  use: "Draw the teacher's real room: from a description, a sketch or a photo they share. Send it to save_seating_room, which keeps it in the teacher's Saved rooms for every Seating Chart; don't make a board just to show a room. It also works as a Seating widget setting on a board. Use room_layout instead for a standard layout.",
   shape: {
     width_ft: `Room width as drawn, left to right, ${MIN_ROOM_FT.w} to ${MAX_ROOM_FT.w} feet.`,
     length_ft: `Room length as drawn, top to bottom, ${MIN_ROOM_FT.h} to ${MAX_ROOM_FT.h} feet.`,
     front:
       'Optional. The wall with the main board: top (default), right, bottom or left.',
-    pieces: `Up to ${MAX_PLAN_PIECES} pieces, each { type, x_ft, y_ft, width_ft?, length_ft?, rotation?, label? }. x_ft and y_ft are the piece's centre, in feet from the room's top-left corner. width_ft and length_ft default to the type's usual size. rotation is degrees clockwise (default 0). label is an optional short name, 40 characters at most.`,
+    pieces: `Up to ${MAX_PLAN_PIECES} pieces, each { type, x_ft, y_ft, width_ft?, length_ft?, rotation?, label?, seats? }. x_ft and y_ft are the piece's centre, in feet from the room's top-left corner. width_ft and length_ft default to the type's usual size. rotation is degrees clockwise (default 0). label is an optional short name, 40 characters at most. seats is how many students sit at that table, 1 to 12, when it differs from the type's usual number (count the chairs in the photo).`,
   },
   types: Object.fromEntries(
     FURNITURE_TYPES.map((t) => [
@@ -52,7 +52,11 @@ export const SEATING_ROOM_PLAN_GUIDE = {
     ])
   ),
   notes: [
-    'From a photo: work out where the board is, count the desks and tables, and place every seat where it really is. Add shelves, counters, sinks, doors and windows the teacher would use to find their way around. Keep pieces from overlapping.',
+    'From a photo: work out where the board is, count the desks, tables and chairs, and place every seat where it really is. Match each table to the closest type: a table with one long and one short side is table-trapezoid, a plain rectangle is table-rect; table-kidney is only the bean-shaped small-group table. Set seats on each table to the chairs at it. Add shelves, counters, sinks, doors and windows the teacher would use to find their way around.',
+    "Tables pushed together in the photo must touch: put each next to its neighbour edge to edge (for two side by side with rotation 0, the second's x_ft is the first's x_ft plus half of each width). Pieces less than 1 ft apart are pushed together for you; anything farther stays apart as an aisle. Keep pieces from overlapping.",
+    'Trapezoid tables in a row usually alternate: rotation 0, then 180, then 0, so the slanted ends fit together. Flipped neighbours sit 0.74 of a table width apart, centre to centre (3.7 ft for the usual 5 ft table).',
+    "Use the room's real proportions from the photo, never the widget's shape: the widget fits whatever room you draw.",
+    'Every result shows a floor plan picture of the room with each piece numbered in list order and its chairs. Compare it with the photo, then fix what is off before you tell the teacher it is done.',
     'Doors, windows and boards sit against a wall: rotate them 90 on the left and right walls.',
     'Tell the teacher what you placed and how many seats there are, and ask them to check it in the room editor.',
     'room_plan replaces every piece of furniture, like room_layout. It never places students.',
@@ -115,6 +119,71 @@ const feet = (value: unknown, lo: number, hi: number, name: string): number => {
   return value;
 };
 
+/** Gaps narrower than this between two tables side by side are closed; wider ones are aisles. */
+const PUSH_GAP = UNITS_PER_FT;
+
+/** How far each slanted end of a trapezoid table tucks under its flipped neighbour, as a share of its width. */
+export const TRAPEZOID_NEST = 0.26;
+
+interface Placed {
+  type: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+}
+
+/** Slides seat pieces that sit square and almost touch so they meet edge to edge, as pushed-together tables do. */
+export function pushTogether<T extends Placed>(furniture: T[]): T[] {
+  const out = furniture.map((f) => ({ ...f }));
+  const square = (f: Placed) => f.rotation % 90 === 0;
+  const seated = (f: Placed) =>
+    (FURNITURE[f.type as (typeof FURNITURE_TYPES)[number]]?.seats ?? 0) > 0;
+  const box = (f: Placed) => {
+    const turned = f.rotation % 180 === 90;
+    const w = turned ? f.height : f.width;
+    const h = turned ? f.width : f.height;
+    const cx = f.x + f.width / 2;
+    const cy = f.y + f.height / 2;
+    return { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
+  };
+  for (let pass = 0; pass < 3; pass++)
+    for (let i = 0; i < out.length; i++)
+      for (let j = 0; j < out.length; j++) {
+        if (i === j) continue;
+        const a = out[i];
+        const b = out[j];
+        if (!seated(a) || !seated(b) || !square(a) || !square(b)) continue;
+        const p = box(a);
+        const q = box(b);
+        const oy = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
+        const ox = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0);
+        // Two trapezoids flipped against each other nest: their slanted ends overlap.
+        const nests =
+          a.type === 'table-trapezoid' &&
+          b.type === 'table-trapezoid' &&
+          Math.abs(a.rotation - b.rotation) % 360 === 180;
+        const nest = nests ? TRAPEZOID_NEST * Math.min(a.width, b.width) : 0;
+        const turned = a.rotation % 180 === 90;
+        const gapRight = q.x0 - p.x1 + (turned ? 0 : nest);
+        const gapDown = q.y0 - p.y1 + (turned ? nest : 0);
+        if (
+          gapRight > 0 &&
+          gapRight < PUSH_GAP + nest &&
+          oy > 0.4 * Math.min(p.y1 - p.y0, q.y1 - q.y0)
+        )
+          b.x = Math.round(b.x - gapRight);
+        else if (
+          gapDown > 0 &&
+          gapDown < PUSH_GAP + nest &&
+          ox > 0.4 * Math.min(p.x1 - p.x0, q.x1 - q.x0)
+        )
+          b.y = Math.round(b.y - gapDown);
+      }
+  return out;
+}
+
 /** Seating chart settings with room_plan turned into furniture, a room size and a front side. */
 function expandRoomPlan(rest: Doc, spec: unknown): Doc {
   if (!isObject(spec))
@@ -156,6 +225,7 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
           'length_ft',
           'rotation',
           'label',
+          'seats',
         ].includes(k)
     );
     if (bad.length > 0)
@@ -197,6 +267,17 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
       throw new SeatingRoomProblem(
         `room_plan.${at}.label must be text of 40 characters at most`
       );
+    if (
+      raw.seats !== undefined &&
+      (typeof raw.seats !== 'number' ||
+        !Number.isInteger(raw.seats) ||
+        raw.seats < 1 ||
+        raw.seats > 12 ||
+        FURNITURE[type as (typeof FURNITURE_TYPES)[number]].seats === 0)
+    )
+      throw new SeatingRoomProblem(
+        `room_plan.${at}.seats must be a whole number from 1 to 12, on a piece students sit at`
+      );
     // Keep the piece inside the walls as it looks once turned.
     const rad = (rotation * Math.PI) / 180;
     const hw =
@@ -214,9 +295,15 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
       height: ph,
       rotation,
       ...(raw.label ? { label: raw.label } : {}),
+      ...(typeof raw.seats === 'number' ? { seats: raw.seats } : {}),
     };
   });
-  return { ...rest, furniture, room: { w, h }, frontSide: front };
+  return {
+    ...rest,
+    furniture: pushTogether(furniture),
+    room: { w, h },
+    frontSide: front,
+  };
 }
 
 /** Seating chart settings with room_layout or room_plan turned into furniture and a room size. */
