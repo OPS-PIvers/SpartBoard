@@ -100,6 +100,9 @@ export function isTabLockedOut(
   );
 }
 
+/** unlockedAt is the teacher's clock; this much slack covers a device running behind the server. */
+const UNLOCK_CLOCK_SLACK_MS = 30_000;
+
 /** A teacher unlocked this attempt after its close time passed, so the close no longer ends it. */
 export function unlockedAfterClose(
   response: Pick<QuizResponse, 'unlocked' | 'unlockedAt'> | null | undefined,
@@ -109,6 +112,6 @@ export function unlockedAfterClose(
     response?.unlocked === true &&
     typeof response.unlockedAt === 'number' &&
     typeof closeAt === 'number' &&
-    response.unlockedAt >= closeAt
+    response.unlockedAt >= closeAt - UNLOCK_CLOCK_SLACK_MS
   );
 }
