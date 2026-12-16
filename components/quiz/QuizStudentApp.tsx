@@ -7980,7 +7980,10 @@ const PaperAnswerReview: React.FC<{
 }> = ({ paper, annotations, light }) => {
   const { t } = useTranslation();
   const comments = annotations.filter(
-    (a) => Boolean(a.comment?.trim()) || (a.rubricCriteria?.length ?? 0) > 0
+    (a) =>
+      Boolean(a.comment?.trim()) ||
+      (a.rubricCriteria?.length ?? 0) > 0 ||
+      (a.bankComments?.length ?? 0) > 0
   );
   const labelCls = `text-[10px] font-bold uppercase tracking-wider ${
     light ? 'text-slate-500' : 'text-slate-300'
@@ -8031,6 +8034,11 @@ const PaperAnswerReview: React.FC<{
                 {(a.rubricCriteria?.length ?? 0) > 0 && (
                   <p className={labelCls}>
                     {a.rubricCriteria?.map((c) => c.name).join(', ')}
+                  </p>
+                )}
+                {(a.bankComments?.length ?? 0) > 0 && (
+                  <p className={labelCls}>
+                    {a.bankComments?.map((c) => c.name).join(', ')}
                   </p>
                 )}
               </li>

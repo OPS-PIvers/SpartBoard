@@ -21,6 +21,8 @@ export interface ChecklistOption {
   note?: string;
   /** Live-tour anchor for the row. */
   anchor?: TourAnchorAttrs;
+  /** A heading shown above the first row of each run of rows with the same group. */
+  group?: string;
 }
 
 export const CHECKLIST_FIELD =
@@ -301,34 +303,47 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
                     {noMatchesText}
                   </p>
                 )}
-                {shown.map((o) => {
+                {shown.map((o, i) => {
                   const on = picked.has(o.id);
+                  const heading =
+                    o.group && o.group !== shown[i - 1]?.group ? o.group : null;
                   return (
-                    <button
-                      key={o.id}
-                      type="button"
-                      role="menuitemcheckbox"
-                      aria-checked={on}
-                      {...o.anchor}
-                      title={o.label}
-                      onClick={() => onToggle(o.id, !on)}
-                      className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus-visible:bg-slate-50 focus:outline-hidden ${on ? 'font-semibold text-slate-900' : 'text-slate-700'}`}
-                    >
-                      <span className="w-4 shrink-0 text-brand-blue-primary">
-                        {on && <Check size={16} aria-hidden />}
-                      </span>
-                      {o.code && (
-                        <b className="min-w-10 shrink-0 font-bold text-slate-800">
-                          {o.code}
-                        </b>
+                    <React.Fragment key={o.id}>
+                      {heading && (
+                        <p
+                          role="presentation"
+                          className="truncate px-2.5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500"
+                        >
+                          {heading}
+                        </p>
                       )}
-                      <span className="min-w-0 flex-1 truncate">{o.label}</span>
-                      {!on && o.note && (
-                        <span className="shrink-0 text-[11px] font-normal text-slate-400">
-                          {o.note}
+                      <button
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={on}
+                        {...o.anchor}
+                        title={o.label}
+                        onClick={() => onToggle(o.id, !on)}
+                        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-slate-50 focus-visible:bg-slate-50 focus:outline-hidden ${on ? 'font-semibold text-slate-900' : 'text-slate-700'}`}
+                      >
+                        <span className="w-4 shrink-0 text-brand-blue-primary">
+                          {on && <Check size={16} aria-hidden />}
                         </span>
-                      )}
-                    </button>
+                        {o.code && (
+                          <b className="min-w-10 shrink-0 font-bold text-slate-800">
+                            {o.code}
+                          </b>
+                        )}
+                        <span className="min-w-0 flex-1 truncate">
+                          {o.label}
+                        </span>
+                        {!on && o.note && (
+                          <span className="shrink-0 text-[11px] font-normal text-slate-400">
+                            {o.note}
+                          </span>
+                        )}
+                      </button>
+                    </React.Fragment>
                   );
                 })}
               </div>

@@ -7541,8 +7541,41 @@ export interface WrittenAnswerAnnotation {
   comment?: string;
   /** Rubric strands this passage is evidence for; name snapshotted for the student view. */
   rubricCriteria?: { criterionId: string; name: string }[];
+  /** Comment bank items on this passage; name snapshotted for the student view. */
+  bankComments?: CommentBankTag[];
   authorUid: string;
   createdAt: number;
+}
+
+/** A Comment bank item on a highlight, its name snapshotted (docs/plans/COMMENT_BANK.md D1). */
+export interface CommentBankTag {
+  itemId: string;
+  name: string;
+}
+
+export const COMMENT_BANK_MAX_ITEMS = 200;
+export const COMMENT_BANK_MAX_GROUPS = 20;
+export const COMMENT_BANK_NAME_MAX = 40;
+export const COMMENT_BANK_TEXT_MAX = 500;
+
+/** One reusable comment: a short name, optional text and highlight color. */
+export interface CommentBankItem {
+  id: string;
+  name: string;
+  text?: string;
+  color?: 'yellow' | 'green' | 'pink' | 'blue';
+  groupId?: string;
+}
+
+export interface CommentBankGroup {
+  id: string;
+  name: string;
+}
+
+/** A teacher's Comment bank, at `users/{uid}/comment_bank/bank`; array order is display order. */
+export interface CommentBank {
+  groups: CommentBankGroup[];
+  items: CommentBankItem[];
 }
 
 /** Rubric levels bubbled on one scanned rubric page; categories left blank are absent. */
@@ -12649,7 +12682,9 @@ export type GlobalFeature =
   /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
   | 'quiz-export'
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
-  | 'dice-modes';
+  | 'dice-modes'
+  /** Grading: a teacher's reusable Comment bank on written-answer highlights (docs/plans/COMMENT_BANK.md). */
+  | 'comment-bank';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

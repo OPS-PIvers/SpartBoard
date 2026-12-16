@@ -416,6 +416,7 @@ export const SURFACES: TourSurfaceMap = {
       `${C}AudioAnnotatedResponseView.tsx`,
       `${C}BackTranslationPanel.tsx`,
       `${C}RubricStrandChips.tsx`,
+      `${C}CommentBankControls.tsx`,
       `${C}TimedNotesList.tsx`,
       `${C}WhiteboardAnnotatedResponseView.tsx`,
       `${C}ResponseQuotesFrame.tsx`,

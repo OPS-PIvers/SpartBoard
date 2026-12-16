@@ -199,6 +199,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'modification-levels': 'full',
   'writing-peer-review': 'full',
   'writing-student-results': 'full',
+  'comment-bank': 'full',
   'focus-sessions': 'full',
   'input-signals': 'full',
   'managed-profile-check': 'full',
