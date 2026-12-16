@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CirclePlay, Hand, Pause, UsersRound } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { useAuth } from '@/context/useAuth';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { useCaseload, useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
 import { SharedAccommodationsEditor } from '@/components/supportStaff/SharedAccommodationsEditor';
 import { SPEECH_TO_TEXT_FEATURE } from '@/utils/speechToText/types';
@@ -95,6 +96,8 @@ export const CaseloadPage: React.FC<{
   const live = useCaseloadNow(source, enabled && state.status === 'ready');
   const [openedAt] = useState(() => Date.now());
   const now = fixedNow ?? openedAt;
+  // Status words follow the clock: Working turns Idle once activity stops.
+  const statusNow = useMinuteClock();
   // No student picked shows All students.
   const [picked, setPicked] = useState<string | null>(null);
   const [openWork, setOpenWork] = useState<string | null>(null);
@@ -201,8 +204,9 @@ export const CaseloadPage: React.FC<{
       students={students.map((s): SupportRailStudent => {
         const kind = caseloadRailStatus(
           live.state.status === 'ready'
-            ? caseloadTopRow(live.state.data.rows, s.sourcedId)
-            : undefined
+            ? caseloadTopRow(live.state.data.rows, s.sourcedId, statusNow)
+            : undefined,
+          statusNow
         );
         return {
           id: s.sourcedId,
@@ -247,6 +251,7 @@ export const CaseloadPage: React.FC<{
               setTab('assignments');
             }}
             now={live}
+            clock={statusNow}
           />
         ),
       }}

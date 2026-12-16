@@ -19583,6 +19583,15 @@ export const TOUR_ANCHORS = {
       "An assignment in a student's Assignment menu on Caseload All students",
     perField: true,
   },
+  'caseload.now-filter': {
+    label:
+      'Class, assignment type and status filters above Caseload All students',
+    perField: true,
+  },
+  'caseload.now-filter-item': {
+    label: 'A choice in a filter menu above Caseload All students',
+    perField: true,
+  },
   'caseload.now-time': {
     label: 'Time left and Add time in the Caseload All students table',
     perField: true,

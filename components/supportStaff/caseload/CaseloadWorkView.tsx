@@ -27,6 +27,13 @@ import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
 import { StudentRunView } from './StudentRunView';
 import { Spinner } from '@/components/common/Spinner';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { BucketBar } from '@/components/widgets/Flashcards/results/resultsShared';
+import {
+  caseloadProgressText,
+  caseloadStatusKind,
+  caseloadStatusLabel,
+} from '@/utils/supportStaff/caseloadStatus';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
@@ -91,10 +98,41 @@ const StudentAnswers: React.FC<{
   );
 };
 
-const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
-  const small = {
-    fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-  };
+const small = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+};
+
+/** The progress line under a name, counted the way the kind's own monitor counts it. */
+const ProgressDetail: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
+  const text = caseloadProgressText(row.progress);
+  const buckets = row.progress?.buckets;
+  if (!text) return null;
+  return (
+    <div
+      className="flex flex-col"
+      style={{
+        gap: 'min(3px, 0.8cqmin)',
+        ...(buckets ? { width: 'min(260px, 55cqw)' } : {}),
+      }}
+    >
+      {buckets && row.status !== 'notStarted' && (
+        <BucketBar buckets={buckets} />
+      )}
+      <p className="text-brand-gray-primary tabular-nums" style={small}>
+        {text}
+      </p>
+    </div>
+  );
+};
+
+const RowBadges: React.FC<{ row: CaseloadWorkRow; clock: number }> = ({
+  row,
+  clock,
+}) => {
+  const mastery =
+    row.progress?.unit === 'mastered' && row.progress.total
+      ? Math.round((row.progress.done / row.progress.total) * 100)
+      : null;
   if (row.status === 'done')
     return (
       <>
@@ -110,12 +148,20 @@ const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
         />
       </>
     );
-  if (row.status === 'inProgress')
+  if (row.status === 'inProgress') {
+    const working = caseloadStatusKind(row, clock) === 'working';
     return (
-      <span className="text-brand-gray-primary tabular-nums" style={small}>
-        {row.answered !== null ? `${row.answered} answered` : 'Started'}
-      </span>
+      <>
+        <span
+          className={`tabular-nums ${working ? 'text-emerald-700' : 'text-brand-gray-primary'}`}
+          style={small}
+        >
+          {caseloadStatusLabel(row, clock)}
+        </span>
+        {mastery !== null && <RosterScorePill score={mastery} suffix="%" />}
+      </>
     );
+  }
   return null;
 };
 
@@ -155,6 +201,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
   only,
 }) => {
   const { state, reload } = useCaseloadWork(source, input);
+  const clock = useMinuteClock();
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -229,6 +276,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
               key={row.sourcedId}
               name={caseloadStudentName(byId.get(row.sourcedId))}
               muted={row.status === 'notStarted'}
+              detail={<ProgressDetail row={row} />}
               wrapName
               rowAttrs={tourFieldAttr(
                 'caseload.result-row',
@@ -262,7 +310,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
                   index={i}
                 />
               )}
-              <RowBadges row={row} />
+              <RowBadges row={row} clock={clock} />
               {canExpand && row.status === 'done' && (
                 <button
                   type="button"

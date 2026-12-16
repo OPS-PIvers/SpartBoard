@@ -1,29 +1,54 @@
 // One student's status on Caseload, shared by the All students table and the student rail.
-import type { CaseloadNowRow } from '@/utils/supportStaff/caseload';
+import type {
+  CaseloadNowRow,
+  CaseloadProgress,
+} from '@/utils/supportStaff/caseload';
 
-/** Lower comes first: the work a student most likely needs an adult for. */
-export const caseloadNeedRank = (r: CaseloadNowRow): number => {
-  if (r.handRaised) return 0;
-  if (r.waitingForStart) return 1;
-  if (r.paused) return 2;
-  if (r.status === 'inProgress') return 3;
-  if (r.status === 'notStarted') return 4;
-  return 5;
-};
+/** A student counts as working only with activity this recent, on every kind of work. */
+export const CASELOAD_WORKING_MS = 5 * 60_000;
+
+/** What the status reads from a row; work view rows carry no clock or hand. */
+export type CaseloadStatusInput = Pick<CaseloadNowRow, 'status' | 'activeAt'> &
+  Partial<Pick<CaseloadNowRow, 'handRaised' | 'waitingForStart' | 'paused'>>;
+
+/** In progress with recent activity; rows from older servers carry no activity time. */
+const activeNow = (r: CaseloadStatusInput, now: number): boolean =>
+  r.activeAt === undefined ||
+  (r.activeAt !== null && now - r.activeAt <= CASELOAD_WORKING_MS);
 
 export type CaseloadStatusKind =
-  'hand' | 'waiting' | 'paused' | 'working' | 'done' | 'notStarted';
+  'hand' | 'waiting' | 'paused' | 'working' | 'idle' | 'done' | 'notStarted';
 
-export const caseloadStatusKind = (r: CaseloadNowRow): CaseloadStatusKind => {
+export const caseloadStatusKind = (
+  r: CaseloadStatusInput,
+  now: number
+): CaseloadStatusKind => {
   if (r.handRaised) return 'hand';
   if (r.waitingForStart) return 'waiting';
   if (r.status === 'inProgress' && r.paused) return 'paused';
-  if (r.status === 'inProgress') return 'working';
+  if (r.status === 'inProgress') return activeNow(r, now) ? 'working' : 'idle';
   if (r.status === 'done') return 'done';
   return 'notStarted';
 };
 
-export const CASELOAD_STATUS_LABEL: Record<CaseloadStatusKind, string> = {
+const NEED_RANK: Record<CaseloadStatusKind, number> = {
+  hand: 0,
+  waiting: 1,
+  paused: 2,
+  working: 3,
+  idle: 4,
+  notStarted: 5,
+  done: 6,
+};
+
+/** Lower comes first: the work a student most likely needs an adult for. */
+export const caseloadNeedRank = (r: CaseloadNowRow, now: number): number =>
+  NEED_RANK[caseloadStatusKind(r, now)];
+
+export const CASELOAD_STATUS_LABEL: Record<
+  Exclude<CaseloadStatusKind, 'idle'>,
+  string
+> = {
   hand: 'Hand raised',
   waiting: 'Waiting to start',
   paused: 'Paused',
@@ -32,20 +57,62 @@ export const CASELOAD_STATUS_LABEL: Record<CaseloadStatusKind, string> = {
   notStarted: 'Not started',
 };
 
+/** "6 min", "2 hr", "3 days": how long ago, in the monitor's short words. */
+export const caseloadAgo = (at: number, now: number): string => {
+  const minutes = Math.max(1, Math.floor((now - at) / 60_000));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hr`;
+  const days = Math.floor(hours / 24);
+  return days === 1 ? '1 day' : `${days} days`;
+};
+
+/** The status words for one row: "Working", "Idle 2 hr", "Submitted". */
+export const caseloadStatusLabel = (
+  r: CaseloadStatusInput,
+  now: number
+): string => {
+  const kind = caseloadStatusKind(r, now);
+  if (kind !== 'idle') return CASELOAD_STATUS_LABEL[kind];
+  return r.activeAt ? `Idle ${caseloadAgo(r.activeAt, now)}` : 'Idle';
+};
+
+/** "6 of 10 answered", "12 of 30 mastered", "Slide 7 of 12", "212 words"; null with nothing to count. */
+export const caseloadProgressText = (
+  p: CaseloadProgress | null | undefined
+): string | null => {
+  if (!p) return null;
+  switch (p.unit) {
+    case 'words':
+      return p.done === 1 ? '1 word' : `${p.done} words`;
+    case 'slides':
+      return p.total !== null
+        ? `Slide ${p.done} of ${p.total}`
+        : `Slide ${p.done}`;
+    default:
+      return p.total !== null
+        ? `${p.done} of ${p.total} ${p.unit}`
+        : `${p.done} ${p.unit}`;
+  }
+};
+
 /** One student's open work, the work that needs an adult most first. */
 export const caseloadStudentRows = (
   rows: readonly CaseloadNowRow[],
-  studentSourcedId: string
+  studentSourcedId: string,
+  now: number
 ): CaseloadNowRow[] =>
   rows
     .filter((r) => r.studentSourcedId === studentSourcedId)
-    .sort((a, b) => caseloadNeedRank(a) - caseloadNeedRank(b));
+    .sort((a, b) => caseloadNeedRank(a, now) - caseloadNeedRank(b, now));
 
 /** The row that needs an adult most, for one student. */
 export const caseloadTopRow = (
   rows: readonly CaseloadNowRow[],
-  studentSourcedId: string
-): CaseloadNowRow | undefined => caseloadStudentRows(rows, studentSourcedId)[0];
+  studentSourcedId: string,
+  now: number
+): CaseloadNowRow | undefined =>
+  caseloadStudentRows(rows, studentSourcedId, now)[0];
 
 /** Which class a row belongs to; two teachers' classes can share a name. */
 export const caseloadClassKey = (
@@ -83,9 +150,12 @@ export type CaseloadRailStatus = Extract<
 >;
 
 export const caseloadRailStatus = (
-  row: CaseloadNowRow | undefined
+  row: CaseloadNowRow | undefined,
+  now: number
 ): CaseloadRailStatus | null => {
   if (!row) return null;
-  const kind = caseloadStatusKind(row);
-  return kind === 'done' || kind === 'notStarted' ? null : kind;
+  const kind = caseloadStatusKind(row, now);
+  return kind === 'done' || kind === 'notStarted' || kind === 'idle'
+    ? null
+    : kind;
 };

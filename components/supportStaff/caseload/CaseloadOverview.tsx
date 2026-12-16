@@ -12,15 +12,23 @@ import type { LibraryMenuAction } from '@/components/common/library/types';
 import { RosterTimeLeft } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import type { useCaseloadNow } from '@/hooks/supportStaff/useCaseload';
 import {
-  CASELOAD_STATUS_LABEL,
   caseloadClassChoices,
   caseloadClassKey,
+  caseloadProgressText,
   caseloadRowKey,
   caseloadStatusKind,
+  caseloadStatusLabel,
   caseloadStudentRows,
   type CaseloadClassChoice,
   type CaseloadStatusKind,
 } from '@/utils/supportStaff/caseloadStatus';
+import { CaseloadFilters } from './CaseloadFilters';
+import {
+  NO_FILTERS,
+  caseloadFiltered,
+  filterCaseloadRows,
+  type CaseloadFilterState,
+} from '@/utils/supportStaff/caseloadFilters';
 import { caseloadCompositeId } from '@/utils/supportStaff/caseloadLanding';
 import {
   caseloadStudentName,
@@ -43,13 +51,17 @@ const KIND_TONE: Record<CaseloadStatusKind, Tone> = {
   waiting: 'alert',
   paused: 'warn',
   working: 'success',
+  idle: 'warn',
   done: 'plain',
   notStarted: 'plain',
 };
 
-const statusOf = (r: CaseloadNowRow): { label: string; tone: Tone } => {
-  const kind = caseloadStatusKind(r);
-  return { label: CASELOAD_STATUS_LABEL[kind], tone: KIND_TONE[kind] };
+const statusOf = (
+  r: CaseloadNowRow,
+  clock: number
+): { label: string; tone: Tone; kind: CaseloadStatusKind } => {
+  const kind = caseloadStatusKind(r, clock);
+  return { label: caseloadStatusLabel(r, clock), tone: KIND_TONE[kind], kind };
 };
 
 const TONE: Record<Tone, string> = {
@@ -79,23 +91,37 @@ interface RowProps {
   refresh: () => void;
   onOpenStudent: () => void;
   onOpenWork: (compositeId: string) => void;
+  /** The minute clock that turns Working into Idle. */
+  clock: number;
+  /** A filter left this student with nothing to show. */
+  emptyLabel: string;
 }
 
-const StatusLabel: React.FC<{ row: CaseloadNowRow | undefined }> = ({
-  row,
-}) => {
-  if (!row) return <span className={TONE.muted}>Nothing open</span>;
-  const s = statusOf(row);
+const StatusLabel: React.FC<{
+  row: CaseloadNowRow | undefined;
+  clock: number;
+  emptyLabel: string;
+}> = ({ row, clock, emptyLabel }) => {
+  if (!row) return <span className={TONE.muted}>{emptyLabel}</span>;
+  const s = statusOf(row, clock);
   return (
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap ${TONE[s.tone]}`}
     >
-      {s.tone === 'warn' && (
+      {s.kind === 'paused' && (
         <Pause aria-hidden="true" strokeWidth={2.5} className="h-3.5 w-3.5" />
       )}
       {s.label}
     </span>
   );
+};
+
+/** "6 of 10 answered", counted the way the kind's own monitor counts it. */
+const ProgressText: React.FC<{ row: CaseloadNowRow | undefined }> = ({
+  row,
+}) => {
+  const text = row ? caseloadProgressText(row.progress) : null;
+  return text ? <span className="whitespace-nowrap">{text}</span> : null;
 };
 
 /** The status, as a menu of what can change it when there is anything. */
@@ -104,16 +130,18 @@ const StatusCell: React.FC<{
   items: LibraryMenuAction[];
   name: string;
   rowKey: string;
-}> = ({ row, items, name, rowKey }) =>
+  clock: number;
+  emptyLabel: string;
+}> = ({ row, items, name, rowKey, clock, emptyLabel }) =>
   items.length === 0 ? (
-    <StatusLabel row={row} />
+    <StatusLabel row={row} clock={clock} emptyLabel={emptyLabel} />
   ) : (
     <OverflowMenu
       items={items}
       ariaLabel={`Change status for ${name}`}
       triggerContent={
         <span className="inline-flex items-center gap-1">
-          <StatusLabel row={row} />
+          <StatusLabel row={row} clock={clock} emptyLabel={emptyLabel} />
           <ChevronDown aria-hidden="true" className="h-4 w-4 text-slate-400" />
         </span>
       }
@@ -198,10 +226,9 @@ const PickCell: React.FC<{
 
 /** The Class and Assignment menus for one student's row. */
 const usePickers = (p: RowProps) => {
-  const { row, choices, teacherOf, onPick, name, index } = p;
+  const { row, choices, teacherOf, onPick, name, index, clock } = p;
   const rowKey = `row-${index + 1}`;
   const current = row ? caseloadClassKey(row) : undefined;
-  const cls = choices.find((c) => c.key === current);
   const classItems: LibraryMenuAction[] = choices.map((c, i) => ({
     id: String(i + 1),
     label: c.className,
@@ -209,13 +236,23 @@ const usePickers = (p: RowProps) => {
     checked: c.key === current,
     onClick: () => onPick(caseloadRowKey(c.rows[0])),
   }));
-  const workItems: LibraryMenuAction[] = (cls?.rows ?? []).map((r, i) => ({
-    id: String(i + 1),
-    label: workLabel(r),
-    description: `${GRADEBOOK_KIND_META[r.kind].label} · ${statusOf(r).label}`,
-    checked: row !== undefined && caseloadRowKey(r) === caseloadRowKey(row),
-    onClick: () => onPick(caseloadRowKey(r)),
-  }));
+  // Every open assignment, whatever its class, so the menu is there whenever there's a choice.
+  const workItems: LibraryMenuAction[] = choices
+    .flatMap((c) => c.rows)
+    .map((r, i) => ({
+      id: String(i + 1),
+      label: workLabel(r),
+      description: [
+        ...(choices.length > 1 ? [r.className] : []),
+        GRADEBOOK_KIND_META[r.kind].label,
+        statusOf(r, clock).label,
+        ...(caseloadProgressText(r.progress)
+          ? [caseloadProgressText(r.progress)]
+          : []),
+      ].join(' · '),
+      checked: row !== undefined && caseloadRowKey(r) === caseloadRowKey(row),
+      onClick: () => onPick(caseloadRowKey(r)),
+    }));
   // The narrow layout repeats a cell under the name; only the wide one carries the tour anchors.
   const classCell = (tagged: boolean) => (
     <PickCell
@@ -355,7 +392,15 @@ const Row: React.FC<
             items={statusItems}
             name={name}
             rowKey={rowKey}
+            clock={rest.clock}
+            emptyLabel={rest.emptyLabel}
           />
+          <span className="block text-sm text-slate-500 [@container(min-width:60rem)]:hidden">
+            <ProgressText row={row} />
+          </span>
+        </td>
+        <td className={`${CELL} ${WIDEST} text-slate-700`}>
+          <ProgressText row={row} />
         </td>
         <td className={`${CELL} ${WIDE}`} onClick={stop}>
           <TimeCell deadline={deadline} onAdd={onAddTime} rowKey={rowKey} />
@@ -376,7 +421,7 @@ const Row: React.FC<
       </tr>
       {below && (
         <tr onPointerDownCapture={pin}>
-          <td colSpan={6} className="px-3 pb-3">
+          <td colSpan={7} className="px-3 pb-3">
             {below}
           </td>
         </tr>
@@ -480,7 +525,7 @@ const RunRow: React.FC<
       />
       {paper && (
         <tr>
-          <td colSpan={6} className="p-0">
+          <td colSpan={7} className="p-0">
             <CaseloadPaperPrint {...paper} />
           </td>
         </tr>
@@ -531,20 +576,45 @@ export const CaseloadOverview: React.FC<{
   onOpenWork: (sourcedId: string, compositeId: string) => void;
   /** The page's open-work poll, shared with the student rail. */
   now: ReturnType<typeof useCaseloadNow>;
-}> = ({ source, students, onOpenStudent, onOpenWork, now }) => {
+  /** The minute clock that turns Working into Idle. */
+  clock: number;
+}> = ({ source, students, onOpenStudent, onOpenWork, now, clock }) => {
   const { state, reload, refresh } = now;
+  const [filters, setFilters] = useState<CaseloadFilterState>(NO_FILTERS);
+  const filtered = caseloadFiltered(filters);
+  const classes = useMemo(() => {
+    const byKey = new Map<string, CaseloadClass>();
+    for (const s of students)
+      for (const c of s.classes) byKey.set(caseloadClassKey(c), c);
+    return [...byKey.values()].sort((a, b) =>
+      a.className.localeCompare(b.className, undefined, { numeric: true })
+    );
+  }, [students]);
+  const allRows = useMemo(
+    () => (state.status === 'ready' ? state.data.rows : []),
+    [state]
+  );
   const list = useMemo(() => {
-    if (state.status !== 'ready') return [];
-    const { rows } = state.data;
+    const rows = filterCaseloadRows(allRows, filters, clock);
     return students
+      .filter(
+        (s) =>
+          filters.classKey === null ||
+          s.classes.some((c) => caseloadClassKey(c) === filters.classKey)
+      )
       .map((s) => ({
         s,
         name: caseloadStudentName(s),
-        rows: caseloadStudentRows(rows, s.sourcedId),
+        rows: caseloadStudentRows(rows, s.sourcedId, clock),
         teachers: teacherNames(s.classes),
       }))
+      .filter(
+        (x) =>
+          x.rows.length > 0 ||
+          (filters.kind === null && filters.status === null)
+      )
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [state, students]);
+  }, [allRows, clock, filters, students]);
 
   if (state.status === 'loading')
     return (
@@ -566,6 +636,17 @@ export const CaseloadOverview: React.FC<{
 
   return (
     <div style={{ containerType: 'inline-size' }}>
+      <CaseloadFilters
+        value={filters}
+        onChange={setFilters}
+        classes={classes}
+        rows={allRows}
+      />
+      {filtered && list.length === 0 && (
+        <p className="py-8 text-center text-slate-500">
+          No students match these filters.
+        </p>
+      )}
       <table className="w-full border-collapse text-[15px]">
         <thead>
           <tr>
@@ -573,6 +654,7 @@ export const CaseloadOverview: React.FC<{
             <th className={`${HEAD} ${WIDEST}`}>Class</th>
             <th className={`${HEAD} ${WIDE}`}>Assignment</th>
             <th className={HEAD}>Status</th>
+            <th className={`${HEAD} ${WIDEST}`}>Progress</th>
             <th className={`${HEAD} ${WIDE}`}>Time left</th>
             <th className={HEAD}>
               <span className="sr-only">More</span>
@@ -589,6 +671,8 @@ export const CaseloadOverview: React.FC<{
               index={i}
               run={source.run}
               refresh={refresh}
+              clock={clock}
+              emptyLabel="Nothing open"
               onOpenStudent={() => onOpenStudent(s.sourcedId)}
               onOpenWork={(id) => onOpenWork(s.sourcedId, id)}
             />

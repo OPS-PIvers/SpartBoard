@@ -138,6 +138,21 @@ export interface CaseloadWorkInput {
 
 export type CaseloadRowStatus = 'notStarted' | 'inProgress' | 'done';
 
+/** How far one student is, counted the way the kind's monitor counts it (mirrors functions/src/supportStaff/progress.ts). */
+export interface CaseloadProgress {
+  unit: 'answered' | 'mastered' | 'slides' | 'words';
+  done: number;
+  /** Null when the work has no fixed count, such as words written. */
+  total: number | null;
+  /** Flashcards study: cards by streak. */
+  buckets?: {
+    new: number;
+    learning: number;
+    familiar: number;
+    mastered: number;
+  };
+}
+
 export interface CaseloadWorkRow {
   sourcedId: string;
   status: CaseloadRowStatus;
@@ -145,6 +160,10 @@ export interface CaseloadWorkRow {
   awaitingGrade: boolean;
   submittedAt: number | null;
   answered: number | null;
+  /** Absent from older servers. */
+  progress?: CaseloadProgress | null;
+  /** When the student last did something on this work; absent from older servers. */
+  activeAt?: number | null;
   response: QuizResponse | null;
 }
 
@@ -308,6 +327,8 @@ export interface CaseloadNowRow {
   status: CaseloadRowStatus;
   answered: number | null;
   submittedAt: number | null;
+  progress?: CaseloadProgress | null;
+  activeAt?: number | null;
   locked: boolean;
   paused: boolean;
   waitingForStart: boolean;
