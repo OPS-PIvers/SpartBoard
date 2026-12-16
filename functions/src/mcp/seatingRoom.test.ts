@@ -188,3 +188,61 @@ describe('room_plan tables pushed together', () => {
     ).toThrow(/seats must be/);
   });
 });
+
+describe('room_plan sketch', () => {
+  const sketch = (rows: string[], key?: Record<string, unknown>) =>
+    expandRoomLayout('seating-chart', {
+      room_plan: { width_ft: 25, length_ft: 20, sketch: { rows, key } },
+    }) as { furniture: Record<string, number | string>[] };
+
+  it('turns each letter into a piece, with touching letters touching', () => {
+    const { furniture } = sketch(['.AB.', '.ACC', '.D..'], {
+      A: { seats: 2 },
+      D: { type: 'bookshelf' },
+    });
+    const [a, b, c, d] = furniture;
+    expect(a).toMatchObject({
+      type: 'table-rect',
+      rotation: 90,
+      seats: 2,
+      width: 200,
+      height: 100,
+    });
+    expect(b).toMatchObject({
+      type: 'desk',
+      rotation: 0,
+      width: 100,
+      height: 100,
+    });
+    expect(c).toMatchObject({
+      type: 'table-rect',
+      rotation: 0,
+      x: 200,
+      y: 100,
+      width: 200,
+      height: 100,
+    });
+    expect(d).toMatchObject({ type: 'bookshelf' });
+    // A turned 90 covers x 100-200, so C starts at its right edge.
+    expect(Number(a.x) + Number(a.width) / 2 + Number(a.height) / 2).toBe(c.x);
+  });
+
+  it('refuses a letter that is not one rectangle, and a sketch bigger than the room', () => {
+    expect(() => sketch(['AA', 'A.'])).toThrow(/isn't one filled rectangle/);
+    expect(() => sketch(['.'.repeat(11)])).toThrow(/bigger than/);
+    expect(() => sketch(['A-'])).toThrow(/uses "-"/);
+    expect(() => sketch(['A'], { Z: {} })).toThrow(/isn't in the sketch/);
+  });
+
+  it('keeps listed pieces alongside the sketch', () => {
+    const out = expandRoomLayout('seating-chart', {
+      room_plan: {
+        width_ft: 25,
+        length_ft: 20,
+        sketch: { rows: ['AA'] },
+        pieces: [{ type: 'board', x_ft: 12, y_ft: 0.3 }],
+      },
+    }) as { furniture: { type: string }[] };
+    expect(out.furniture.map((f) => f.type)).toEqual(['table-rect', 'board']);
+  });
+});

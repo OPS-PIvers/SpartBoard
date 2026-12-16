@@ -26,18 +26,22 @@ const MAX_ROOM_FT = {
   h: MAX_ROOM.h / UNITS_PER_FT,
 };
 
+const DEFAULT_CELL_FT = 2.5;
+const SKETCH_KEYS = ['type', 'seats', 'label'];
+
 const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
 
 /** What get_board_guide tells Claude about drawing a room piece by piece. */
 export const SEATING_ROOM_PLAN_GUIDE = {
   setting: ROOM_PLAN_KEY,
-  use: "Draw the teacher's real room: from a description, a sketch or a photo they share. Send it to save_seating_room, which keeps it in the teacher's Saved rooms for every Seating Chart; don't make a board just to show a room. It also works as a Seating widget setting on a board. Use room_layout instead for a standard layout.",
+  use: "Draw the teacher's real room: from a description, a sketch or a photo they share. Draw every table and desk with sketch, never with x_ft and y_ft, so tables pushed together really touch; pieces is for the board, doors, windows and anything else against a wall. Send it to save_seating_room, which keeps it in the teacher's Saved rooms for every Seating Chart; don't make a board just to show a room. It also works as a Seating widget setting on a board. Use room_layout instead for a standard layout.",
   shape: {
     width_ft: `Room width as drawn, left to right, ${MIN_ROOM_FT.w} to ${MAX_ROOM_FT.w} feet.`,
     length_ft: `Room length as drawn, top to bottom, ${MIN_ROOM_FT.h} to ${MAX_ROOM_FT.h} feet.`,
     front:
       'Optional. The wall with the main board: top (default), right, bottom or left.',
-    pieces: `Up to ${MAX_PLAN_PIECES} pieces, each { type, x_ft, y_ft, width_ft?, length_ft?, rotation?, label?, seats? }. x_ft and y_ft are the piece's centre, in feet from the room's top-left corner. width_ft and length_ft default to the type's usual size. rotation is degrees clockwise (default 0). label is an optional short name, 40 characters at most. seats is how many students sit at that table, 1 to 12, when it differs from the type's usual number (count the chairs in the photo).`,
+    sketch: `The easiest way to draw tables, desks and anything else square on the floor: { cell_ft?, rows, key? }. rows is a top-down drawing of the room as text, one string per row of floor cells, each cell_ft feet square (default ${DEFAULT_CELL_FT}). "." is empty floor. Every other letter is one piece: all the cells with that letter are its footprint, so they must form one filled rectangle. Different letters next to each other are pieces that touch. A letter with no key entry is a table-rect if it covers 2 or more cells and a desk if it covers 1. key maps a letter to { type?, seats?, label? }: set seats to the chairs at each table, and give any other type there. A taller-than-wide piece is turned 90 for you. Row 0 is the top wall. Put boards, doors and windows in pieces: they sit against a wall.`,
+    pieces: `Optional with a sketch. Up to ${MAX_PLAN_PIECES} pieces, each { type, x_ft, y_ft, width_ft?, length_ft?, rotation?, label?, seats? }. x_ft and y_ft are the piece's centre, in feet from the room's top-left corner. width_ft and length_ft default to the type's usual size. rotation is degrees clockwise (default 0). label is an optional short name, 40 characters at most. seats is how many students sit at that table, 1 to 12, when it differs from the type's usual number (count the chairs in the photo).`,
   },
   types: Object.fromEntries(
     FURNITURE_TYPES.map((t) => [
@@ -52,9 +56,13 @@ export const SEATING_ROOM_PLAN_GUIDE = {
     ])
   ),
   notes: [
-    'From a photo: work out where the board is, count the desks, tables and chairs, and place every seat where it really is. Match each table to the closest type: a table with one long and one short side is table-trapezoid, a plain rectangle is table-rect; table-kidney is only the bean-shaped small-group table. Set seats on each table to the chairs at it. Add shelves, counters, sinks, doors and windows the teacher would use to find their way around.',
-    "Tables pushed together in the photo must touch: put each next to its neighbour edge to edge (for two side by side with rotation 0, the second's x_ft is the first's x_ft plus half of each width). Pieces less than 1 ft apart are pushed together for you; anything farther stays apart as an aisle. Keep pieces from overlapping.",
-    'Trapezoid tables in a row usually alternate: rotation 0, then 180, then 0, so the slanted ends fit together. Flipped neighbours sit 0.74 of a table width apart, centre to centre (3.7 ft for the usual 5 ft table).',
+    'From a photo, work in this order. 1: Find the camera: which wall it faces and which wall has the main board (that is front). 2: Undo the perspective in your head. Tables farther away look smaller and narrower, and the edges of rectangle tables seen at an angle look slanted or curved. Assume every table is the same plain rectangle unless the photo clearly shows round, bean or trapezoid tops from above. 3: Find the groups of tables pushed together. For each group, count its tables, say which way each long side runs, and say which edge of which table touches which. Use the chairs: each chair sits at one table edge, and chairs facing each other share a table. 4: Write that top-down description out in a short list before you build anything. 5: Draw it with sketch, one letter per table, so touching tables share an edge. 6: Compare the floor plan picture in the result with your list and the photo, and fix what is off.',
+    'Rooms are rarely random. Groups usually repeat or mirror each other across an aisle, and tables line up in straight runs. If your groups come out different sizes or at odd angles, look again.',
+    'A group at the edge of the photo or far from the camera is often cut off, squashed or hidden behind chairs. Read it from the clearest group: if it has about as many chairs and the same table ends showing, draw it as the same shape, mirrored when it sits on the other side of the room, and tell the teacher you did.',
+    'After saving, show the teacher the floor plan picture, say the groups you saw in one line each, and ask what to change. Save again with the same room_id to fix it.',
+    'Set seats on each table to the chairs at it. Add the board, the teacher desk, shelves, counters, sinks and doors.',
+    'In pieces, tables pushed together must touch edge to edge. Pieces less than 1 ft apart are pushed together for you; anything farther stays apart as an aisle.',
+    'Trapezoid tables in a row usually alternate: rotation 0, then 180, then 0, so the slanted ends fit together. Flipped neighbours sit 0.74 of a table width apart, centre to centre (3.7 ft for the usual 5 ft table). Draw them with pieces, not sketch.',
     "Use the room's real proportions from the photo, never the widget's shape: the widget fits whatever room you draw.",
     'Every result shows a floor plan picture of the room with each piece numbered in list order and its chairs. Compare it with the photo, then fix what is off before you tell the teacher it is done.',
     'Doors, windows and boards sit against a wall: rotate them 90 on the left and right walls.',
@@ -184,12 +192,112 @@ export function pushTogether<T extends Placed>(furniture: T[]): T[] {
   return out;
 }
 
+interface SketchPiece extends Doc {
+  letter: string;
+}
+
+/** Turns a top-down text drawing into room_plan pieces: each letter's cells are one piece's footprint. */
+export function sketchPieces(
+  sketch: unknown,
+  roomW: number,
+  roomH: number
+): SketchPiece[] {
+  if (!isObject(sketch))
+    throw new SeatingRoomProblem('room_plan.sketch must be an object');
+  const extra = Object.keys(sketch).filter(
+    (k) => !['cell_ft', 'rows', 'key'].includes(k)
+  );
+  if (extra.length > 0)
+    throw new SeatingRoomProblem(
+      `room_plan.sketch has no ${extra.map((k) => `\`${k}\``).join(', ')}`
+    );
+  const cell =
+    sketch.cell_ft === undefined
+      ? DEFAULT_CELL_FT
+      : feet(sketch.cell_ft, 0.5, 10, 'sketch.cell_ft');
+  const rows = sketch.rows;
+  if (
+    !Array.isArray(rows) ||
+    rows.length === 0 ||
+    !rows.every((r) => typeof r === 'string')
+  )
+    throw new SeatingRoomProblem(
+      'room_plan.sketch.rows must be a list of text rows'
+    );
+  const lines: string[] = rows;
+  const cols = Math.max(...lines.map((r) => r.length));
+  if (cols * cell > roomW + 0.01 || lines.length * cell > roomH + 0.01)
+    throw new SeatingRoomProblem(
+      `room_plan.sketch is ${cols} by ${lines.length} cells of ${cell} ft, bigger than the ${roomW} by ${roomH} ft room. Make the room bigger, the cells smaller or the sketch shorter.`
+    );
+  const key = sketch.key ?? {};
+  if (!isObject(key))
+    throw new SeatingRoomProblem('room_plan.sketch.key must be an object');
+  const boxes = new Map<
+    string,
+    { c0: number; c1: number; r0: number; r1: number; n: number }
+  >();
+  lines.forEach((line, r) =>
+    [...line].forEach((ch, c) => {
+      if (ch === '.' || ch === ' ') return;
+      if (!/^[A-Za-z0-9]$/.test(ch))
+        throw new SeatingRoomProblem(
+          `room_plan.sketch row ${r} uses "${ch}". Use "." for floor and a letter or digit for each piece.`
+        );
+      const b = boxes.get(ch);
+      if (b) {
+        b.c0 = Math.min(b.c0, c);
+        b.c1 = Math.max(b.c1, c);
+        b.r0 = Math.min(b.r0, r);
+        b.r1 = Math.max(b.r1, r);
+        b.n += 1;
+      } else boxes.set(ch, { c0: c, c1: c, r0: r, r1: r, n: 1 });
+    })
+  );
+  for (const k of Object.keys(key))
+    if (!boxes.has(k))
+      throw new SeatingRoomProblem(
+        `room_plan.sketch.key has "${k}", which isn't in the sketch`
+      );
+  return [...boxes.entries()].map(([letter, b]) => {
+    const across = b.c1 - b.c0 + 1;
+    const down = b.r1 - b.r0 + 1;
+    if (across * down !== b.n)
+      throw new SeatingRoomProblem(
+        `room_plan.sketch letter ${letter} isn't one filled rectangle. Give each piece its own letter.`
+      );
+    const extra0 = key[letter];
+    if (extra0 !== undefined && !isObject(extra0))
+      throw new SeatingRoomProblem(
+        `room_plan.sketch.key.${letter} must be an object`
+      );
+    const extraKeys = Object.keys(extra0 ?? {}).filter(
+      (k) => !SKETCH_KEYS.includes(k)
+    );
+    if (extraKeys.length > 0)
+      throw new SeatingRoomProblem(
+        `room_plan.sketch.key.${letter} has no ${extraKeys.map((k) => `\`${k}\``).join(', ')}`
+      );
+    const tall = down > across;
+    return {
+      letter,
+      type: b.n > 1 ? 'table-rect' : 'desk',
+      ...(extra0 ?? {}),
+      x_ft: ((b.c0 + b.c1 + 1) / 2) * cell,
+      y_ft: ((b.r0 + b.r1 + 1) / 2) * cell,
+      width_ft: (tall ? down : across) * cell,
+      length_ft: (tall ? across : down) * cell,
+      rotation: tall ? 90 : 0,
+    };
+  });
+}
+
 /** Seating chart settings with room_plan turned into furniture, a room size and a front side. */
 function expandRoomPlan(rest: Doc, spec: unknown): Doc {
   if (!isObject(spec))
     throw new SeatingRoomProblem('room_plan must be an object');
   const extra = Object.keys(spec).filter(
-    (k) => !['width_ft', 'length_ft', 'front', 'pieces'].includes(k)
+    (k) => !['width_ft', 'length_ft', 'front', 'pieces', 'sketch'].includes(k)
   );
   if (extra.length > 0)
     throw new SeatingRoomProblem(
@@ -207,12 +315,31 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
     throw new SeatingRoomProblem(
       `room_plan.front must be one of ${FRONT_SIDES.join(', ')}`
     );
-  if (!Array.isArray(spec.pieces) || spec.pieces.length > MAX_PLAN_PIECES)
+  const listed = spec.pieces ?? (spec.sketch === undefined ? null : []);
+  if (!Array.isArray(listed))
     throw new SeatingRoomProblem(
-      `room_plan.pieces must be a list of at most ${MAX_PLAN_PIECES} pieces`
+      'room_plan needs a sketch, a list of pieces, or both'
     );
-  const furniture = spec.pieces.map((raw, i) => {
-    const at = `pieces[${i}]`;
+  const sketched =
+    spec.sketch === undefined
+      ? []
+      : sketchPieces(spec.sketch, w / UNITS_PER_FT, h / UNITS_PER_FT);
+  const all: unknown[] = [...sketched, ...(listed as unknown[])];
+  if (all.length > MAX_PLAN_PIECES)
+    throw new SeatingRoomProblem(
+      `room_plan can hold at most ${MAX_PLAN_PIECES} pieces`
+    );
+  const furniture = all.map((input, i) => {
+    const raw =
+      i < sketched.length
+        ? Object.fromEntries(
+            Object.entries(sketched[i]).filter(([k]) => k !== 'letter')
+          )
+        : input;
+    const at =
+      i < sketched.length
+        ? `sketch letter ${sketched[i].letter}`
+        : `pieces[${i - sketched.length}]`;
     if (!isObject(raw))
       throw new SeatingRoomProblem(`room_plan.${at} must be an object`);
     const bad = Object.keys(raw).filter(
