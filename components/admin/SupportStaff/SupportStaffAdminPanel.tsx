@@ -108,11 +108,11 @@ const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
       {row.classList.length === 0 ? (
         <span className="text-sm text-slate-500">No classes yet</span>
       ) : (
-        <ul>
+        <ul className="divide-y divide-slate-200">
           {row.classList.map((c, i) => (
             <li
               key={`${c.className}-${c.teacherName}-${i}`}
-              className="text-sm leading-6"
+              className="text-sm leading-6 py-1 first:pt-0 last:pb-0"
             >
               <span
                 className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
@@ -142,8 +142,51 @@ const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
   );
 };
 
+/** Grid layout: one row per class with Class | Teacher | Status cells on the parent's columns. */
+const ClassGridRows: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
+  if (!row.classList) return <ClassCell row={row} />;
+  if (row.classList.length === 0)
+    return (
+      <span className="col-span-3 text-sm text-slate-500">No classes yet</span>
+    );
+  return (
+    <ul className="col-span-3 grid grid-cols-subgrid divide-y divide-slate-200">
+      {row.classList.map((c, i) => (
+        <li
+          key={`${c.className}-${c.teacherName}-${i}`}
+          className="col-span-3 grid grid-cols-subgrid items-baseline py-1 first:pt-0 last:pb-0 text-sm leading-6"
+        >
+          <span
+            className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
+          >
+            {c.className}
+          </span>
+          <span className="text-slate-600 wrap-anywhere">{c.teacherName}</span>
+          <span
+            className={`text-xs font-semibold ${c.approval === 'pending' ? 'text-amber-700' : 'text-brand-red-primary'}`}
+          >
+            {c.approval === 'pending'
+              ? 'Waiting for the teacher'
+              : c.approval === 'declined'
+                ? 'Declined'
+                : ''}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+const LINES_COLS = 'sm:grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_6.5rem]';
+// The grid needs room for five columns; narrower windows use the lines layout.
+const GRID_COLS = `${LINES_COLS} lg:grid-cols-[minmax(0,12rem)_6.5rem_minmax(0,1fr)_minmax(0,10rem)_10rem_6.5rem]`;
+
 /** Admin Settings > Support staff: pick the staff member, then their students (S7-S10, S13). */
-export const SupportStaffAdminPanel: React.FC = () => {
+export const SupportStaffAdminPanel: React.FC<{
+  /** Dev harness only, while Paul compares the two class layouts. */
+  classLayout?: 'lines' | 'grid';
+}> = ({ classLayout = 'grid' }) => {
+  const grid = classLayout === 'grid';
   const auth = useContext(AuthContext);
   const orgId = auth?.orgId ?? null;
   const { staff: directory, load: loadDirectory } = useStaffDirectory(orgId);
@@ -475,7 +518,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
   );
 
   return (
-    <div className="p-6 pb-24 max-w-5xl">
+    <div className="p-6 pb-24">
       <h2 className="text-lg font-bold text-slate-900 mb-5">Support staff</h2>
 
       {district && (
@@ -828,17 +871,28 @@ export const SupportStaffAdminPanel: React.FC = () => {
 
                   {isOpen && (
                     <div className="pl-6 pb-3">
-                      <div className="hidden sm:grid grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_auto] gap-x-4 px-2 pb-1 text-xxs font-bold uppercase tracking-wide text-slate-500">
+                      <div
+                        className={`hidden sm:grid ${grid ? GRID_COLS : LINES_COLS} gap-x-4 px-2 pb-1 text-xxs font-bold uppercase tracking-wide text-slate-500`}
+                      >
                         <span>Student</span>
                         <span>Grade</span>
-                        <span>Classes</span>
+                        {grid ? (
+                          <>
+                            <span className="lg:hidden">Classes</span>
+                            <span className="hidden lg:block">Class</span>
+                            <span className="hidden lg:block">Teacher</span>
+                            <span className="hidden lg:block">Status</span>
+                          </>
+                        ) : (
+                          <span>Classes</span>
+                        )}
                         <span className="sr-only">Remove</span>
                       </div>
                       <ul className="border-t border-slate-100">
                         {g.rows.map((row) => (
                           <li
                             key={row.id}
-                            className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-start px-2 py-2 border-b border-slate-100 even:bg-slate-50 hover:bg-brand-blue-lighter transition-colors"
+                            className={`grid grid-cols-[minmax(0,1fr)_auto] ${grid ? GRID_COLS : LINES_COLS} gap-x-4 gap-y-1 items-start px-2 py-2 border-b border-slate-100 even:bg-slate-50 hover:bg-brand-blue-lighter transition-colors`}
                           >
                             <span className="text-sm font-semibold text-slate-800 wrap-anywhere">
                               {row.studentName ??
@@ -847,7 +901,18 @@ export const SupportStaffAdminPanel: React.FC = () => {
                             <span className="hidden sm:block text-sm text-slate-600">
                               {gradeLabel(row.grade)}
                             </span>
-                            <ClassCell row={row} />
+                            {grid ? (
+                              <>
+                                <span className="contents lg:hidden">
+                                  <ClassCell row={row} />
+                                </span>
+                                <span className="hidden lg:contents">
+                                  <ClassGridRows row={row} />
+                                </span>
+                              </>
+                            ) : (
+                              <ClassCell row={row} />
+                            )}
                             <Button
                               type="button"
                               variant="ghost-danger"
@@ -862,7 +927,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
                               onClick={() => void remove(row)}
                               disabled={busy}
                               aria-label={`Remove ${row.studentName ?? 'student'} from ${name}`}
-                              className="row-start-1 col-start-2 sm:row-start-auto sm:col-start-auto"
+                              className="row-start-1 col-start-2 sm:row-start-auto sm:col-start-auto justify-self-end"
                               {...tourFieldAttr(
                                 'admin.support-staff.remove',
                                 'admin',
