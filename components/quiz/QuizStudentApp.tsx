@@ -7979,11 +7979,12 @@ const PaperAnswerReview: React.FC<{
   light: boolean;
 }> = ({ paper, annotations, light }) => {
   const { t } = useTranslation();
+  const tagNames = (a: (typeof annotations)[number]) =>
+    [...(a.rubricCriteria ?? []), ...(a.bankComments ?? [])]
+      .map((c) => c.name)
+      .join(', ');
   const comments = annotations.filter(
-    (a) =>
-      Boolean(a.comment?.trim()) ||
-      (a.rubricCriteria?.length ?? 0) > 0 ||
-      (a.bankComments?.length ?? 0) > 0
+    (a) => !!a.comment?.trim() || !!tagNames(a)
   );
   const labelCls = `text-[10px] font-bold uppercase tracking-wider ${
     light ? 'text-slate-500' : 'text-slate-300'
@@ -8031,16 +8032,7 @@ const PaperAnswerReview: React.FC<{
                 {a.comment?.trim() && (
                   <p className="whitespace-pre-wrap">{a.comment}</p>
                 )}
-                {(a.rubricCriteria?.length ?? 0) > 0 && (
-                  <p className={labelCls}>
-                    {a.rubricCriteria?.map((c) => c.name).join(', ')}
-                  </p>
-                )}
-                {(a.bankComments?.length ?? 0) > 0 && (
-                  <p className={labelCls}>
-                    {a.bankComments?.map((c) => c.name).join(', ')}
-                  </p>
-                )}
+                {tagNames(a) && <p className={labelCls}>{tagNames(a)}</p>}
               </li>
             ))}
           </ul>
