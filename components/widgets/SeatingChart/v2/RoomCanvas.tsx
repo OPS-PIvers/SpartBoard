@@ -192,6 +192,13 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const { zoom, scrollerRef, zoomIn, zoomOut, resetZoom } = useStimulusZoom({
     dragPan: mode === 'view',
   });
+  // At 100% or less nothing scrolls; a scrollbar there would refit the chart and shake it.
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el || zoom > 1) return;
+    el.scrollLeft = 0;
+    el.scrollTop = 0;
+  }, [zoom]);
   const frameCallbackRef = useCallback(
     (el: HTMLDivElement | null) => {
       frameRef.current = el;
@@ -580,7 +587,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         tabIndex={mode === 'view' ? -1 : 0}
         aria-label={ariaLabel}
         data-no-drag={zoom > 1 || mode === 'room' ? 'true' : undefined}
-        className={`absolute inset-0 overflow-auto outline-hidden select-none ${zoom > 1 ? 'touch-pan-x touch-pan-y' : 'touch-none'}`}
+        className={`absolute inset-0 outline-hidden select-none ${zoom > 1 ? 'overflow-auto touch-pan-x touch-pan-y' : 'overflow-hidden touch-none'}`}
         onPointerDown={onFramePointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
