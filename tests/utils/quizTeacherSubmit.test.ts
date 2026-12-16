@@ -3,6 +3,7 @@ import {
   buildTeacherSubmitUpdate,
   canTeacherSubmit,
   isTabLockedOut,
+  unlockedAfterClose,
 } from '@/utils/quizTeacherSubmit';
 import type { QuizResponse } from '@/types';
 
@@ -115,5 +116,37 @@ describe('isTabLockedOut', () => {
     expect(
       isTabLockedOut({ status: 'completed', tabSwitchWarnings: 9 }, 'off')
     ).toBe(false);
+  });
+});
+
+describe('unlockedAfterClose', () => {
+  const close = NOW;
+  it('is true for an unlock at or after the close', () => {
+    expect(
+      unlockedAfterClose({ unlocked: true, unlockedAt: close }, close)
+    ).toBe(true);
+    expect(
+      unlockedAfterClose({ unlocked: true, unlockedAt: close + 1 }, close)
+    ).toBe(true);
+  });
+  it('allows a teacher clock running a few seconds behind', () => {
+    expect(
+      unlockedAfterClose({ unlocked: true, unlockedAt: close - 10_000 }, close)
+    ).toBe(true);
+  });
+  it('is false for an unlock well before the close', () => {
+    expect(
+      unlockedAfterClose({ unlocked: true, unlockedAt: close - 60_000 }, close)
+    ).toBe(false);
+  });
+  it('is false once the unlock is cleared or with no close', () => {
+    expect(
+      unlockedAfterClose({ unlocked: false, unlockedAt: close + 1 }, close)
+    ).toBe(false);
+    expect(unlockedAfterClose({ unlocked: true }, close)).toBe(false);
+    expect(
+      unlockedAfterClose({ unlocked: true, unlockedAt: close }, undefined)
+    ).toBe(false);
+    expect(unlockedAfterClose(null, close)).toBe(false);
   });
 });
