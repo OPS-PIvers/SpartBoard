@@ -108,6 +108,7 @@ const Canvas: React.FC<{
         onRoomResize={editor.setRoomSize}
         widgetId={editor.widget.id}
         highlightSeatId={editor.highlightSeatId}
+        pickedStudentId={editor.pickedStudentId}
         activeStudentId={editor.activeStudentId}
         onPickStudent={editor.setActiveStudentId}
         onPlaceStudent={editor.place}

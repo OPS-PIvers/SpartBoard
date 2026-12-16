@@ -92,6 +92,8 @@ interface SeatPieceProps {
   /** Ring for a selected piece or the picked student's seat. */
   tone?: 'selected' | 'target' | 'highlight' | null;
   activeStudentId?: string | null;
+  /** At a shared seat: the one student Pick random landed on. */
+  pickedStudentId?: string | null;
   onOccupantPointerDown?: (e: React.PointerEvent, studentId: string) => void;
   onOccupantDragStart?: (e: React.DragEvent, studentId: string) => void;
   onPiecePointerDown?: (e: React.PointerEvent) => void;
@@ -105,6 +107,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
   showPhotos,
   tone,
   activeStudentId,
+  pickedStudentId,
   onOccupantPointerDown,
   onOccupantDragStart,
   onPiecePointerDown,
@@ -218,6 +221,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
                   showPhotos={showPhotos}
                   compact
                   active={activeStudentId === o.id}
+                  picked={pickedStudentId === o.id}
                   onPointerDown={onOccupantPointerDown}
                   onDragStart={onOccupantDragStart}
                 />
@@ -306,6 +310,7 @@ const OccupantBlock: React.FC<{
   showPhotos: boolean;
   compact?: boolean;
   active: boolean;
+  picked?: boolean;
   onPointerDown?: (e: React.PointerEvent, studentId: string) => void;
   onDragStart?: (e: React.DragEvent, studentId: string) => void;
 }> = ({
@@ -315,6 +320,7 @@ const OccupantBlock: React.FC<{
   showPhotos,
   compact,
   active,
+  picked,
   onPointerDown,
   onDragStart,
 }) => {
@@ -334,7 +340,11 @@ const OccupantBlock: React.FC<{
         onPointerDown ? (e) => onPointerDown(e, occupant.id) : undefined
       }
       className={`flex ${row ? 'flex-row' : 'flex-col'} items-center justify-center min-w-0 rounded-md ${
-        active ? 'bg-brand-blue-lighter ring-2 ring-brand-blue-primary' : ''
+        picked
+          ? 'relative z-10 bg-amber-100 ring-4 ring-amber-400'
+          : active
+            ? 'bg-brand-blue-lighter ring-2 ring-brand-blue-primary'
+            : ''
       } ${onPointerDown ? 'cursor-pointer' : ''}`}
       style={{ width: w, maxHeight: h, gap: 3, overflow: 'hidden' }}
     >

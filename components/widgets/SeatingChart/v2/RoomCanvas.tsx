@@ -40,6 +40,8 @@ export interface RoomCanvasProps {
   /** Widget id, for the live tour anchors on the room's resize handles. */
   widgetId?: string;
   highlightSeatId?: string | null;
+  /** The student Pick random landed on; at a shared seat only they light up. */
+  pickedStudentId?: string | null;
   /** Seats mode: the student picked up, by tapping a name or a seat. */
   activeStudentId?: string | null;
   onPickStudent?: (studentId: string | null) => void;
@@ -127,6 +129,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   onRoomResize,
   widgetId,
   highlightSeatId,
+  pickedStudentId,
   activeStudentId,
   onPickStudent,
   onPlaceStudent,
@@ -482,8 +485,9 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         <FrontMarker box={box} side={frontSide} />
 
         {shown.map((item) => {
+          const shared = (occupantsBySeat.get(item.id)?.length ?? 0) > 1;
           const tone =
-            highlightSeatId === item.id
+            highlightSeatId === item.id && !shared
               ? 'highlight'
               : mode === 'room' && selectedIds.has(item.id)
                 ? 'selected'
@@ -499,6 +503,9 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
               occupants={occupantsBySeat.get(item.id) ?? []}
               showPhotos={showPhotos}
               tone={tone}
+              pickedStudentId={
+                highlightSeatId === item.id && shared ? pickedStudentId : null
+              }
               activeStudentId={mode === 'seats' ? activeStudentId : null}
               {...(mode === 'seats'
                 ? {

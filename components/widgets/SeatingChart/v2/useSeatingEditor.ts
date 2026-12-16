@@ -107,7 +107,7 @@ export function useSeatingEditor(widget: WidgetData) {
   const [mode, setMode] = useState<CanvasMode>('view');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [activeStudentId, setActiveStudentId] = useState<string | null>(null);
-  const [highlightSeatId, setHighlightSeatId] = useState<string | null>(null);
+  const [pickedStudentId, setPickedStudentId] = useState<string | null>(null);
 
   // Latest config for handlers that run after an await or a pointer gesture.
   const latest = useRef(config);
@@ -503,7 +503,8 @@ export function useSeatingEditor(widget: WidgetData) {
     []
   );
   const pickRandom = () => {
-    const taken = [...new Set(Object.values(seats))];
+    // One student, not one seat: at a shared table only that student lights up.
+    const taken = Object.keys(seats);
     if (taken.length === 0) {
       addToast('Seat some students first.', 'info');
       return;
@@ -511,7 +512,7 @@ export function useSeatingEditor(widget: WidgetData) {
     if (randomTimer.current) clearInterval(randomTimer.current);
     let n = 0;
     randomTimer.current = setInterval(() => {
-      setHighlightSeatId(taken[getRandomInt(taken.length)]);
+      setPickedStudentId(taken[getRandomInt(taken.length)]);
       if (++n > 14 && randomTimer.current) {
         clearInterval(randomTimer.current);
         randomTimer.current = null;
@@ -523,7 +524,7 @@ export function useSeatingEditor(widget: WidgetData) {
     setMode(m);
     setSelectedIds(new Set());
     setActiveStudentId(null);
-    setHighlightSeatId(null);
+    setPickedStudentId(null);
   };
 
   /** Other classes with seats on this chart, for printing every class. */
@@ -591,7 +592,8 @@ export function useSeatingEditor(widget: WidgetData) {
     setSelectedIds,
     activeStudentId,
     setActiveStudentId,
-    highlightSeatId,
+    pickedStudentId,
+    highlightSeatId: pickedStudentId ? (seats[pickedStudentId] ?? null) : null,
     photos,
     canUndo: hist.undo > 0,
     canRedo: hist.redo > 0,
