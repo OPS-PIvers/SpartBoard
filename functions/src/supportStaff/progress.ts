@@ -26,6 +26,8 @@ export interface CaseloadProgress {
 export interface SessionProgressInfo {
   total: number | null;
   cardIds: string[];
+  /** Each item's id and short label, for one student's drilldown. */
+  items: { id: string; label: string }[];
   threshold: number;
   /** Flashcards: a study set or a Check. */
   flashcardKind: 'study' | 'check' | null;
@@ -69,6 +71,8 @@ const ITEMS_FIELD: Partial<Record<CaseloadKind, string[]>> = {
   flashcards: ['cards'],
 };
 
+const LABEL_MAX = 160;
+
 /** A live session's item count doesn't change, so polls reuse it for a while. */
 const INFO_TTL_MS = 10 * 60_000;
 const infoCache = new Map<string, { at: number; info: SessionProgressInfo }>();
@@ -108,6 +112,24 @@ async function readProgressInfo(
     kind === 'quiz' ? num(session.totalQuestions) : (items?.length ?? null);
   return {
     total,
+    items: (items ?? []).flatMap((it, i) => {
+      const r = asRecord(it);
+      const id = typeof r.id === 'string' ? r.id : String(i);
+      const raw = [r.term, r.label, r.text].find(
+        (v): v is string => typeof v === 'string' && v.trim() !== ''
+      );
+      return kind === 'quiz'
+        ? []
+        : [
+            {
+              id,
+              label: (raw ?? '')
+                .replace(/<[^>]*>/g, '')
+                .trim()
+                .slice(0, LABEL_MAX),
+            },
+          ];
+    }),
     cardIds:
       kind === 'flashcards'
         ? (items ?? [])
@@ -270,6 +292,98 @@ export function activeAtOf(
       return d
         ? latest(d.updatedAt, asRecord(d.summary).savedAt, d.turnedInAt)
         : null;
+    default:
+      return null;
+  }
+}
+
+export type CaseloadDetailState =
+  'done' | 'open' | 'new' | 'learning' | 'familiar' | 'mastered';
+
+/** One item of one student's work: a card, a slide or a video question. */
+export interface CaseloadDetailItem {
+  label: string;
+  state: CaseloadDetailState;
+  /** Video Activity: the student's answer. */
+  answer?: string | null;
+  /** Video Activity: the verdict the student was already shown, when there was one. */
+  correct?: boolean | null;
+}
+
+const ANSWER_MAX = 500;
+
+/** Item by item, for one student's drilldown; null for kinds with their own answer view. */
+export function detailOf(
+  kind: CaseloadKind,
+  d: Doc | null,
+  info: SessionProgressInfo | null,
+  gl: Doc | null = null
+): CaseloadDetailItem[] | null {
+  if (!info || info.items.length === 0) return null;
+  switch (kind) {
+    case 'flashcards': {
+      const check = info.flashcardKind === 'check';
+      const subset = check
+        ? list(d?.cardSubset).filter(
+            (id): id is string => typeof id === 'string'
+          )
+        : [];
+      const items =
+        subset.length > 0
+          ? info.items.filter((it) => subset.includes(it.id))
+          : info.items;
+      if (check) {
+        const answered = new Set<string>([
+          ...Object.entries(asRecord(d?.checkLog))
+            .filter(([, e]) => answeredLive(e))
+            .map(([id]) => id),
+          ...list(d?.answerLog)
+            .map((e) => asRecord(e).cardId)
+            .filter((id): id is string => typeof id === 'string'),
+        ]);
+        return items.map((it) => ({
+          label: it.label,
+          state: answered.has(it.id) ? 'done' : 'open',
+        }));
+      }
+      const cards = asRecord(d?.cards);
+      return items.map((it) => {
+        const streak = num(asRecord(cards[it.id]).s) ?? 0;
+        const state: CaseloadDetailState =
+          streak >= info.threshold
+            ? 'mastered'
+            : streak === 0
+              ? 'new'
+              : streak === 1
+                ? 'learning'
+                : 'familiar';
+        return { label: it.label, state };
+      });
+    }
+    case 'guided-learning': {
+      const all = d !== null && ms(d.completedAt) !== null;
+      const furthest = gl ? (num(gl.furthestStepIdx) ?? -1) : -1;
+      return info.items.map((it, i) => ({
+        label: it.label,
+        state: all || i <= furthest ? 'done' : 'open',
+      }));
+    }
+    case 'video-activity': {
+      const byId = new Map(
+        list(d?.answers).map((a) => [asRecord(a).questionId, asRecord(a)])
+      );
+      return info.items.map((it) => {
+        const a = byId.get(it.id);
+        const answer =
+          typeof a?.answer === 'string' ? a.answer.slice(0, ANSWER_MAX) : null;
+        return {
+          label: it.label,
+          state: a ? 'done' : 'open',
+          answer,
+          correct: typeof a?.isCorrect === 'boolean' ? a.isCorrect : null,
+        };
+      });
+    }
     default:
       return null;
   }

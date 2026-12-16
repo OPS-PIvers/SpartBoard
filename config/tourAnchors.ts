@@ -19320,7 +19320,7 @@ export const TOUR_ANCHORS = {
   },
   'caseload.tab': {
     label:
-      'Courses, Accommodations, Notes or Activity log tab for a Caseload student',
+      'Assignments, Courses, Accommodations, Notes or Activity log tab for a Caseload student',
     perField: true,
   },
   'student-supports.close': {

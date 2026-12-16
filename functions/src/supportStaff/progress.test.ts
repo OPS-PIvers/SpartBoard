@@ -1,11 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { activeAtOf, progressOf, type SessionProgressInfo } from './progress';
+import {
+  activeAtOf,
+  detailOf,
+  progressOf,
+  type SessionProgressInfo,
+} from './progress';
 
 const info = (
   over: Partial<SessionProgressInfo> = {}
 ): SessionProgressInfo => ({
   total: 10,
   cardIds: [],
+  items: [],
   threshold: 3,
   flashcardKind: null,
   ...over,
@@ -114,5 +120,48 @@ describe('Caseload progress', () => {
       activeAtOf('guided-learning', null, { updatedAt: { toMillis: () => 7 } })
     ).toBe(7);
     expect(activeAtOf('flashcards', null)).toBeNull();
+  });
+
+  it('lists one student item by item', () => {
+    const items = [
+      { id: 'a', label: 'Cell' },
+      { id: 'b', label: 'Nucleus' },
+      { id: 'c', label: 'Membrane' },
+    ];
+    expect(
+      detailOf(
+        'flashcards',
+        { cards: { a: { s: 3 }, b: { s: 1 } } },
+        info({ items, flashcardKind: 'study' })
+      )?.map((i) => i.state)
+    ).toEqual(['mastered', 'learning', 'new']);
+    expect(
+      detailOf(
+        'flashcards',
+        { cardSubset: ['b', 'c'], checkLog: { c: { done: true } } },
+        info({ items, flashcardKind: 'check' })
+      )
+    ).toEqual([
+      { label: 'Nucleus', state: 'open' },
+      { label: 'Membrane', state: 'done' },
+    ]);
+    expect(
+      detailOf('guided-learning', null, info({ items }), {
+        furthestStepIdx: 1,
+      })?.map((i) => i.state)
+    ).toEqual(['done', 'done', 'open']);
+    expect(
+      detailOf(
+        'video-activity',
+        { answers: [{ questionId: 'b', answer: 'Yes', isCorrect: true }] },
+        info({ items })
+      )?.[1]
+    ).toEqual({
+      label: 'Nucleus',
+      state: 'done',
+      answer: 'Yes',
+      correct: true,
+    });
+    expect(detailOf('quiz', {}, info({ items }))).toBeNull();
   });
 });

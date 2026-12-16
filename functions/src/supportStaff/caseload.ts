@@ -18,9 +18,11 @@ import {
 import { isForeignPointer } from '../pointerOwnership';
 import {
   activeAtOf,
+  detailOf,
   progressOf,
   readGlProgress,
   sessionProgressInfo,
+  type CaseloadDetailItem,
   type CaseloadProgress,
   type SessionProgressInfo,
 } from './progress';
@@ -493,6 +495,8 @@ export interface CaseloadWorkInput {
   sessionId: string;
   /** A poll that already holds the questions skips re-reading them. */
   skipQuestions?: boolean;
+  /** One student's drilldown: that row also carries its item-by-item detail. */
+  studentSourcedId?: string;
 }
 
 const MAX_ID = 200;
@@ -516,6 +520,9 @@ export function parseWorkInput(raw: unknown): CaseloadWorkInput {
     kind,
     sessionId,
     ...(r.skipQuestions === true ? { skipQuestions: true } : {}),
+    ...(cleanId(r.studentSourcedId)
+      ? { studentSourcedId: cleanId(r.studentSourcedId) }
+      : {}),
   };
 }
 
@@ -537,6 +544,8 @@ export interface CaseloadWorkRow {
   activeAt: number | null;
   /** Quiz: the student's response, timestamps as ms, for the shared answer view. */
   response: Doc | null;
+  /** Sent only for the student a drilldown names: cards, slides or video answers one by one. */
+  detail?: CaseloadDetailItem[] | null;
 }
 
 export interface CaseloadWorkResult {
@@ -823,7 +832,17 @@ export async function buildCaseloadWork(
           : null,
       ]);
       if (found) docs.set(sid, found.data);
-      return workRow(sid, uid, found, score, { kind: input.kind, info, gl });
+      const row = workRow(sid, uid, found, score, {
+        kind: input.kind,
+        info,
+        gl,
+      });
+      return sid === input.studentSourcedId
+        ? {
+            ...row,
+            detail: detailOf(input.kind, found?.data ?? null, info, gl),
+          }
+        : row;
     })
   );
   // The key and answers show only once every one of the caller's students has submitted (S6).

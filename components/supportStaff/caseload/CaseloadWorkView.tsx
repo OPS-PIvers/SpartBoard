@@ -31,6 +31,10 @@ import { Spinner } from '@/components/common/Spinner';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
 import { CaseloadProgressMeter } from './CaseloadProgressMeter';
 import {
+  CaseloadStudentItems,
+  CaseloadStudentSummary,
+} from './CaseloadStudentDetail';
+import {
   caseloadProgressText,
   caseloadStatusKind,
   caseloadStatusLabel,
@@ -196,7 +200,10 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
   classlinkClassId,
   only,
 }) => {
-  const { state, reload } = useCaseloadWork(source, input);
+  const { state, reload } = useCaseloadWork(
+    source,
+    only ? { ...input, studentSourcedId: only } : input
+  );
   const clock = useMinuteClock();
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -244,6 +251,45 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
   };
   const shown = openBucket ? rows.filter((r) => r.status === openBucket) : rows;
   const canExpand = result.kind === 'quiz';
+  const single = only !== undefined ? rows[0] : undefined;
+  if (single) {
+    const student = byId.get(single.sourcedId) ?? {
+      sourcedId: single.sourcedId,
+      givenName: '',
+      familyName: '',
+    };
+    return (
+      <div
+        className="flex flex-col"
+        style={{ containerType: 'inline-size', gap: 'min(16px, 4cqmin)' }}
+      >
+        <CaseloadStudentSummary row={single} kind={result.kind} clock={clock} />
+        {canExpand && single.status === 'notStarted' && (
+          <div>
+            <ModifyQuestionsButton
+              student={student}
+              teacherUid={input.teacherUid}
+              classlinkClassId={classlinkClassId}
+              sessionId={input.sessionId}
+              source={source}
+              index={0}
+            />
+          </div>
+        )}
+        {canExpand && single.status === 'done' && (
+          <section className="flex flex-col gap-2">
+            <h4 className="text-sm font-bold text-slate-700">Answers</h4>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <StudentAnswers result={result} row={single} />
+            </div>
+          </section>
+        )}
+        {single.detail && single.detail.length > 0 && (
+          <CaseloadStudentItems items={single.detail} kind={result.kind} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div

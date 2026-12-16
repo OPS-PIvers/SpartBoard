@@ -134,6 +134,8 @@ export interface CaseloadWorkInput {
   sessionId: string;
   /** A poll that already holds the questions skips re-reading them. */
   skipQuestions?: boolean;
+  /** One student's drilldown: that row also carries its item-by-item detail. */
+  studentSourcedId?: string;
 }
 
 export type CaseloadRowStatus = 'notStarted' | 'inProgress' | 'done';
@@ -153,6 +155,14 @@ export interface CaseloadProgress {
   };
 }
 
+/** One card, slide or video question of one student's work (mirrors functions/src/supportStaff/progress.ts). */
+export interface CaseloadDetailItem {
+  label: string;
+  state: 'done' | 'open' | 'new' | 'learning' | 'familiar' | 'mastered';
+  answer?: string | null;
+  correct?: boolean | null;
+}
+
 export interface CaseloadWorkRow {
   sourcedId: string;
   status: CaseloadRowStatus;
@@ -165,6 +175,8 @@ export interface CaseloadWorkRow {
   /** When the student last did something on this work; absent from older servers. */
   activeAt?: number | null;
   response: QuizResponse | null;
+  /** Sent only for the student a drilldown names; absent from older servers. */
+  detail?: CaseloadDetailItem[] | null;
 }
 
 export interface CaseloadWorkResult {

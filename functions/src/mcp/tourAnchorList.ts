@@ -81994,7 +81994,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "caseload.tab",
-    "label": "Courses, Accommodations, Notes or Activity log tab for a Caseload student",
+    "label": "Assignments, Courses, Accommodations, Notes or Activity log tab for a Caseload student",
     "scope": "field",
     "routes": [
       {

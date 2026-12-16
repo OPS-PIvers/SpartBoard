@@ -97,6 +97,8 @@ interface RowProps {
   clock: number;
   /** What the status cell says when the student has nothing open. */
   emptyLabel: string;
+  /** One student's page: a row per assignment, led by its title. */
+  single?: boolean;
 }
 
 const StatusLabel: React.FC<{
@@ -344,7 +346,7 @@ const Row: React.FC<
     onOpenWork,
     ...rest,
   });
-  const { pin } = rest;
+  const { pin, single } = rest;
   const open = () =>
     row ? onOpenWork(caseloadCompositeId(row)) : onOpenStudent();
   const deadline =
@@ -369,33 +371,45 @@ const Row: React.FC<
             {...tourFieldAttr('caseload.now-row', 'caseload', rowKey)}
             className="text-left font-bold text-slate-800 [overflow-wrap:break-word] group-hover:text-brand-blue-primary"
           >
-            {name}
+            {single && row ? workLabel(row) : name}
           </button>
-          <span
-            onClick={workMenu ? stop : undefined}
-            className="block text-slate-500 [@container(min-width:36rem)]:hidden"
-          >
-            {workCell(false)}
-          </span>
-          <span
-            onClick={classMenu ? stop : undefined}
-            className="hidden text-slate-500 [@container(min-width:36rem)]:block [@container(min-width:60rem)]:hidden"
-          >
-            {classCell(false)}
-          </span>
+          {single && row ? (
+            <span className="block text-slate-500">
+              {row.className} · {GRADEBOOK_KIND_META[row.kind].label}
+            </span>
+          ) : (
+            <>
+              <span
+                onClick={workMenu ? stop : undefined}
+                className="block text-slate-500 [@container(min-width:36rem)]:hidden"
+              >
+                {workCell(false)}
+              </span>
+              <span
+                onClick={classMenu ? stop : undefined}
+                className="hidden text-slate-500 [@container(min-width:36rem)]:block [@container(min-width:60rem)]:hidden"
+              >
+                {classCell(false)}
+              </span>
+            </>
+          )}
         </td>
-        <td
-          className={`${CELL} ${WIDEST} whitespace-nowrap text-slate-700`}
-          onClick={classMenu ? stop : undefined}
-        >
-          {classCell(true)}
-        </td>
-        <td
-          className={`${CELL} ${WIDE} text-slate-700`}
-          onClick={workMenu ? stop : undefined}
-        >
-          {workCell(true)}
-        </td>
+        {!single && (
+          <>
+            <td
+              className={`${CELL} ${WIDEST} whitespace-nowrap text-slate-700`}
+              onClick={classMenu ? stop : undefined}
+            >
+              {classCell(true)}
+            </td>
+            <td
+              className={`${CELL} ${WIDE} text-slate-700`}
+              onClick={workMenu ? stop : undefined}
+            >
+              {workCell(true)}
+            </td>
+          </>
+        )}
         <td className={CELL} onClick={stop}>
           <StatusCell
             row={row}
@@ -431,7 +445,7 @@ const Row: React.FC<
       </tr>
       {below && (
         <tr onPointerDownCapture={pin}>
-          <td colSpan={7} className="px-3 pb-3">
+          <td colSpan={single ? 5 : 7} className="px-3 pb-3">
             {below}
           </td>
         </tr>
@@ -453,7 +467,15 @@ const baseMenu = (p: RowProps): LibraryMenuAction[] => {
           },
         ]
       : []),
-    { id: 'open-student', label: 'Open student', onClick: p.onOpenStudent },
+    ...(p.single
+      ? []
+      : [
+          {
+            id: 'open-student',
+            label: 'Open student',
+            onClick: p.onOpenStudent,
+          },
+        ]),
   ];
 };
 
@@ -535,7 +557,7 @@ const RunRow: React.FC<
       />
       {paper && (
         <tr>
-          <td colSpan={7} className="p-0">
+          <td colSpan={p.single ? 5 : 7} className="p-0">
             <CaseloadPaperPrint {...paper} />
           </td>
         </tr>
@@ -588,7 +610,17 @@ export const CaseloadOverview: React.FC<{
   now: ReturnType<typeof useCaseloadNow>;
   /** The minute clock that turns Working into Idle. */
   clock: number;
-}> = ({ source, students, onOpenStudent, onOpenWork, now, clock }) => {
+  /** One student's page: their open assignments, a row each. */
+  studentId?: string;
+}> = ({
+  source,
+  students,
+  onOpenStudent,
+  onOpenWork,
+  now,
+  clock,
+  studentId,
+}) => {
   const { state, reload, refresh } = now;
   const [filters, setFilters] = useState<CaseloadFilterState>(NO_FILTERS);
   const filtered = caseloadFiltered(filters);
@@ -625,6 +657,14 @@ export const CaseloadOverview: React.FC<{
       )
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [allRows, clock, filters, students]);
+  const single = studentId !== undefined;
+  const entries = single
+    ? list
+        .filter((x) => x.s.sourcedId === studentId)
+        .flatMap((x) =>
+          x.rows.map((r) => ({ ...x, rows: [r], key: caseloadRowKey(r) }))
+        )
+    : list.map((x) => ({ ...x, key: x.s.sourcedId }));
 
   if (state.status === 'loading')
     return (
@@ -652,17 +692,25 @@ export const CaseloadOverview: React.FC<{
         classes={classes}
         rows={allRows}
       />
-      {filtered && list.length === 0 && (
+      {entries.length === 0 && (filtered || single) && (
         <p className="py-8 text-center text-slate-500">
-          No students match these filters.
+          {filtered
+            ? single
+              ? 'No assignments match these filters.'
+              : 'No students match these filters.'
+            : 'Nothing open right now.'}
         </p>
       )}
       <table className="w-full border-collapse text-[15px]">
         <thead>
           <tr>
-            <th className={HEAD}>Student</th>
-            <th className={`${HEAD} ${WIDEST}`}>Class</th>
-            <th className={`${HEAD} ${WIDE}`}>Assignment</th>
+            <th className={HEAD}>{single ? 'Assignment' : 'Student'}</th>
+            {!single && (
+              <>
+                <th className={`${HEAD} ${WIDEST}`}>Class</th>
+                <th className={`${HEAD} ${WIDE}`}>Assignment</th>
+              </>
+            )}
             <th className={HEAD}>Status</th>
             <th className={`${HEAD} ${WIDEST}`}>Progress</th>
             <th className={`${HEAD} ${WIDE}`}>Time left</th>
@@ -672,9 +720,10 @@ export const CaseloadOverview: React.FC<{
           </tr>
         </thead>
         <tbody>
-          {list.map(({ s, name, rows, teachers }, i) => (
+          {entries.map(({ s, name, rows, teachers, key }, i) => (
             <StudentRow
-              key={s.sourcedId}
+              key={key}
+              single={single}
               name={name}
               rows={rows}
               teacherOf={(key) => teachers.get(key)}

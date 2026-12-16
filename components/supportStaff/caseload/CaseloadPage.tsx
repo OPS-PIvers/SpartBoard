@@ -28,6 +28,7 @@ import {
 } from '@/components/supportStaff/notes/NotesTab';
 import { ActivityLog } from './ActivityLog';
 import { CoursesTab } from './CoursesTab';
+import { StudentWorkTab } from './StudentWorkTab';
 import { CaseloadOverview } from './CaseloadOverview';
 import {
   SupportPageShell,
@@ -36,9 +37,10 @@ import {
   type SupportTab,
 } from './SupportPageShell';
 
-type Tab = 'assignments' | 'accommodations' | 'notes' | 'log';
+type Tab = 'work' | 'assignments' | 'accommodations' | 'notes' | 'log';
 
 const TABS: SupportTab<Tab>[] = [
+  { id: 'work', label: 'Assignments' },
   { id: 'assignments', label: 'Courses' },
   { id: 'accommodations', label: 'Accommodations' },
   { id: 'notes', label: 'Notes' },
@@ -101,14 +103,14 @@ export const CaseloadPage: React.FC<{
   // No student picked shows All students.
   const [picked, setPicked] = useState<string | null>(null);
   const [openWork, setOpenWork] = useState<string | null>(null);
-  const [pickedTab, setTab] = useState<Tab>('assignments');
+  const [pickedTab, setTab] = useState<Tab>('work');
   // Support notes ride their own flag (C24); without it the tab is not offered.
   const notesOn = useSupportNotesEnabled() && enabled;
   const tabs = useMemo(
     () => (notesOn ? TABS : TABS.filter((t) => t.id !== 'notes')),
     [notesOn]
   );
-  const tab = pickedTab === 'notes' && !notesOn ? 'assignments' : pickedTab;
+  const tab = pickedTab === 'notes' && !notesOn ? 'work' : pickedTab;
   const unread = useSupportNotesUnread(notesOn, source.notesUnread).caseload;
 
   const students = useMemo(
@@ -125,14 +127,25 @@ export const CaseloadPage: React.FC<{
   );
 
   let panel: React.ReactNode = null;
-  if (student && tab === 'assignments') {
+  if (student && tab === 'work') {
+    panel = (
+      <StudentWorkTab
+        key={student.sourcedId}
+        source={source}
+        student={student}
+        now={live}
+        clock={statusNow}
+        opened={openWork}
+        onOpen={setOpenWork}
+      />
+    );
+  } else if (student && tab === 'assignments') {
     panel = (
       <CoursesTab
-        key={`${student.sourcedId}|${openWork ?? ''}`}
+        key={student.sourcedId}
         source={source}
         student={student}
         now={now}
-        initialOpen={openWork}
       />
     );
   } else if (student && tab === 'accommodations') {
@@ -224,6 +237,7 @@ export const CaseloadPage: React.FC<{
       onSelect={(id) => {
         setPicked(id);
         setOpenWork(null);
+        setTab('work');
       }}
       tabs={tabs}
       tab={tab}
@@ -243,12 +257,12 @@ export const CaseloadPage: React.FC<{
             onOpenStudent={(sid) => {
               setPicked(sid);
               setOpenWork(null);
-              setTab('assignments');
+              setTab('work');
             }}
             onOpenWork={(sid, id) => {
               setPicked(sid);
               setOpenWork(id);
-              setTab('assignments');
+              setTab('work');
             }}
             now={live}
             clock={statusNow}

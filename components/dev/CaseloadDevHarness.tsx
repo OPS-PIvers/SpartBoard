@@ -23,6 +23,7 @@ import type {
   CaseloadSource,
   CaseloadStudentClass,
   CaseloadStudentWork,
+  CaseloadDetailItem,
   CaseloadWorkItem,
   CaseloadWorkResult,
 } from '@/utils/supportStaff/caseload';
@@ -624,7 +625,62 @@ WORK['quiz-2'] = {
 };
 
 /** Any other work: the class's students, standing as All students shows them. */
-const workFromNow = (sessionId: string): CaseloadWorkResult => {
+const CARD_TERMS = [
+  'Cell wall',
+  'Nucleus',
+  'Mitochondria',
+  'Ribosome',
+  'Chloroplast',
+  'Vacuole',
+  'Cytoplasm',
+  'Cell membrane',
+];
+const CARD_LEVELS = [
+  'mastered',
+  'mastered',
+  'familiar',
+  'learning',
+  'familiar',
+  'new',
+  'learning',
+  'mastered',
+] as const;
+const DETAIL: Record<string, CaseloadDetailItem[]> = {
+  'fc-1': CARD_TERMS.map((label, i) => ({ label, state: CARD_LEVELS[i] })),
+  'gl-1': Array.from({ length: 12 }, (_, i) => ({
+    label: [
+      'Find zero on the line',
+      'Mark one half',
+      'Count quarters',
+      'Compare 2/4 and 1/2',
+    ][i % 4],
+    state: i < 7 ? ('done' as const) : ('open' as const),
+  })),
+  'va-1': [
+    {
+      label: 'What does the top number of a fraction tell you?',
+      state: 'done',
+      answer: 'How many parts you have',
+      correct: true,
+    },
+    {
+      label: 'Which fraction is the same as 1/2?',
+      state: 'done',
+      answer: '3/4',
+      correct: false,
+    },
+    { label: 'Why are 2/4 and 1/2 equal?', state: 'open', answer: null },
+    {
+      label: 'Draw 3/6 on a number line. What else equals it?',
+      state: 'open',
+      answer: null,
+    },
+    { label: 'Name two fractions equal to 2/3.', state: 'open', answer: null },
+    { label: 'Which is bigger, 3/8 or 1/2?', state: 'open', answer: null },
+  ],
+};
+
+const workFromNow = (sessionId: string, only?: string): CaseloadWorkResult => {
   const cls = CLASSES.find((c) =>
     c.work.some((w) => w.sessionId === sessionId)
   );
@@ -651,6 +707,7 @@ const workFromNow = (sessionId: string): CaseloadWorkResult => {
         progress: r?.progress ?? null,
         activeAt: r?.activeAt ?? null,
         response: null,
+        ...(st.sourcedId === only ? { detail: DETAIL[sessionId] ?? null } : {}),
       };
     }),
   };
@@ -1323,7 +1380,10 @@ const Harness: React.FC = () => {
       run,
       loadNow,
       loadWork: (input) =>
-        Promise.resolve(WORK[input.sessionId] ?? workFromNow(input.sessionId)),
+        Promise.resolve(
+          WORK[input.sessionId] ??
+            workFromNow(input.sessionId, input.studentSourcedId)
+        ),
       accommodations: {
         load: () => Promise.resolve(ACCOMMODATIONS),
         save: () => Promise.resolve(),
