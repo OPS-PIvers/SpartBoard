@@ -202,6 +202,8 @@ const MODIFIED_NEXT =
   'Students marked Modified print on their own copies next.';
 /** Blank copies can cover a whole class. */
 const MAX_BLANK_COPIES = 40;
+const NO_PICKS: ReadonlySet<string> = new Set();
+const PAPER_COPIES_CHOICE_FEATURE = 'paper-copies-choice';
 /** Upload cap for a sheet image; a page of toner cannot use more than this. */
 const MAX_SHEET_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -386,7 +388,13 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
   );
   // Print paper copies: the students the teacher ticks.
   const pickable = group?.pickable;
-  const [copyPicks, setCopyPicks] = useState<ReadonlySet<string>>(new Set());
+  const copiesChoiceOn =
+    !!pickable && canAccessFeature(PAPER_COPIES_CHOICE_FEATURE);
+  const [copiesFor, setCopiesFor] = useState<'blank' | 'students'>('blank');
+  const [studentPicks, setCopyPicks] = useState<ReadonlySet<string>>(new Set());
+  // Blank copies print for no one, so the student list's ticks wait unused.
+  const copyPicks =
+    copiesChoiceOn && copiesFor === 'blank' ? NO_PICKS : studentPicks;
   const modifiedSentRef = useRef(false);
   const modifiedPicks = useMemo(
     () =>
@@ -450,7 +458,15 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     [assign, classes, rosters, pickedStudentIds]
   );
   // A group's stack is for named students, so it starts with no spares.
-  const [spareCount, setSpareCount] = useState(group ? 0 : 2);
+  const [spareInput, setSpareCount] = useState(() =>
+    copiesChoiceOn
+      ? Math.min(MAX_BLANK_COPIES, pickable?.length ?? 0)
+      : group
+        ? 0
+        : 2
+  );
+  const spareCount =
+    copiesChoiceOn && copiesFor === 'students' ? 0 : spareInput;
   const copiesMode = !!pickable || !!group?.blank;
   const maxSpares = copiesMode ? MAX_BLANK_COPIES : MAX_SPARES;
   const selectionsForPrint = useMemo(
@@ -1810,9 +1826,13 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
     ? selectionsForPrint.flatMap(({ students }) => students.map(lastFirst))
     : [];
 
-  const nothingPicked = copiesMode
-    ? 'Select students or add blank copies.'
-    : 'Pick at least one student or spare sheet.';
+  const nothingPicked = copiesChoiceOn
+    ? copiesFor === 'blank'
+      ? 'Enter how many blank copies to print.'
+      : 'Select at least one student.'
+    : copiesMode
+      ? 'Select students or add blank copies.'
+      : 'Pick at least one student or spare sheet.';
   const footerMessage = tooManyPages
     ? tooManyPagesMessage(pagesPerSheet)
     : sheetCount === 0
@@ -1827,6 +1847,25 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
 
   const setupBody = (
     <div className={assign ? 'space-y-4' : 'space-y-4 px-5 pb-5 pt-4'}>
+      {copiesChoiceOn && (
+        <div className="flex flex-col gap-1">
+          <SectionLabel as="span" size="xs" tracking="wider" block={false}>
+            Print for
+          </SectionLabel>
+          <SegmentedControl
+            role="radiogroup"
+            ariaLabel="Print for"
+            fullWidth
+            value={copiesFor}
+            onChange={setCopiesFor}
+            anchor={tourTypeAttr('quiz-print.copies-for', 'quiz')}
+            options={[
+              { value: 'blank', label: 'Blank copies' },
+              { value: 'students', label: 'Specific students' },
+            ]}
+          />
+        </div>
+      )}
       {analysis.exclusions.length > 0 && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
           <div className="flex items-start gap-2">
@@ -1994,19 +2033,21 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </p>
       )}
 
-      {pickable && pickable.length > 0 && (
-        <div>
-          <PrintStudentTree
-            nodes={copyTree}
-            students={copyTreeStudents}
-            selected={copyPicks}
-            onChange={setCopyPicks}
-          />
-          {modifiedPicks.length > 0 && (
-            <p className="mt-1 text-xs text-slate-600">{MODIFIED_NEXT}</p>
-          )}
-        </div>
-      )}
+      {pickable &&
+        pickable.length > 0 &&
+        (!copiesChoiceOn || copiesFor === 'students') && (
+          <div>
+            <PrintStudentTree
+              nodes={copyTree}
+              students={copyTreeStudents}
+              selected={studentPicks}
+              onChange={setCopyPicks}
+            />
+            {modifiedPicks.length > 0 && (
+              <p className="mt-1 text-xs text-slate-600">{MODIFIED_NEXT}</p>
+            )}
+          </div>
+        )}
 
       {group && !group.blank && !pickable && (
         <div>
@@ -2021,34 +2062,38 @@ export const PaperPrintModal: React.FC<PaperPrintModalProps> = ({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-3">
-        <label htmlFor="paper-spares" className="text-sm text-slate-700">
-          {copiesMode ? (
-            'Blank copies'
-          ) : (
-            <>
-              Blank spare sheets
-              <span className="ml-1 text-xs text-slate-500">
-                for walk-ins and make-ups
-              </span>
-            </>
-          )}
-        </label>
-        <input
-          id="paper-spares"
-          type="number"
-          min={0}
-          max={maxSpares}
-          {...tourTypeAttr('quiz-print.spare-count', 'quiz')}
-          value={spareCount}
-          onChange={(e) =>
-            setSpareCount(
-              Math.max(0, Math.min(maxSpares, Number(e.target.value) || 0))
-            )
-          }
-          className="w-20 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
-        />
-      </div>
+      {!(copiesChoiceOn && copiesFor === 'students') && (
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor="paper-spares" className="text-sm text-slate-700">
+            {copiesChoiceOn ? (
+              'Number of copies'
+            ) : copiesMode ? (
+              'Blank copies'
+            ) : (
+              <>
+                Blank spare sheets
+                <span className="ml-1 text-xs text-slate-500">
+                  for walk-ins and make-ups
+                </span>
+              </>
+            )}
+          </label>
+          <input
+            id="paper-spares"
+            type="number"
+            min={0}
+            max={maxSpares}
+            {...tourTypeAttr('quiz-print.spare-count', 'quiz')}
+            value={spareCount}
+            onChange={(e) =>
+              setSpareCount(
+                Math.max(0, Math.min(maxSpares, Number(e.target.value) || 0))
+              )
+            }
+            className="w-20 rounded-lg border border-slate-200 px-3 py-1.5 text-sm"
+          />
+        </div>
+      )}
 
       <PaperSheetStimuliSection
         stimuli={sheetStimuli}

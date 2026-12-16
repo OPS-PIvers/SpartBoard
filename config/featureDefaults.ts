@@ -2119,6 +2119,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'paper-copies-choice': {
+    label: 'Print paper copies choice',
+    icon: Printer,
+    description:
+      'Print paper copies starts with a choice. Blank copies asks how many. Specific students opens the student list.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assignments-hub': {
     label: 'Assignments hub',
     icon: ClipboardList,

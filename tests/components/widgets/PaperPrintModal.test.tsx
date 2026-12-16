@@ -260,6 +260,54 @@ describe('PaperPrintModal', () => {
     ).toBeGreaterThan(0);
   });
 
+  describe('Print paper copies choice', () => {
+    const copies = {
+      label: '',
+      students: {},
+      blank: true as const,
+      pickable: [
+        { rosterId: 'r1', studentId: 's1' },
+        { rosterId: 'r1', studentId: 's2' },
+      ],
+    };
+
+    it('keeps the student list and blank count together when the flag is off', () => {
+      setup({ group: copies });
+      expect(
+        screen.queryByRole('radiogroup', { name: 'Print for' })
+      ).toBeNull();
+      expect(screen.getByLabelText('Alvarez, Sam')).toBeInTheDocument();
+      expect(screen.getByLabelText('Blank copies')).toBeInTheDocument();
+    });
+
+    it('starts on Blank copies, one per student, with no student list', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print } = setup({ group: copies });
+      expect(screen.queryByLabelText('Alvarez, Sam')).toBeNull();
+      expect(screen.getByLabelText('Number of copies')).toHaveValue(2);
+      fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+      await waitFor(() => expect(print).toHaveBeenCalled());
+      const batch = onSaveBatch.mock.calls[0][0];
+      expect(Object.keys(batch.seats)).toHaveLength(0);
+      expect(print.mock.calls[0][0].sheets).toHaveLength(2);
+    });
+
+    it('prints only the picked students under Specific students', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print } = setup({ group: copies });
+      fireEvent.click(screen.getByRole('radio', { name: 'Specific students' }));
+      expect(screen.queryByLabelText('Number of copies')).toBeNull();
+      expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
+      fireEvent.click(screen.getByLabelText('Alvarez, Sam'));
+      fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+      await waitFor(() => expect(print).toHaveBeenCalled());
+      expect(Object.values(onSaveBatch.mock.calls[0][0].seats)).toEqual([
+        { rosterId: 'r1', studentId: 's1' },
+      ]);
+      expect(print.mock.calls[0][0].sheets).toHaveLength(1);
+    });
+  });
+
   it('counts sheets and pages for the chosen students plus spares', () => {
     setup();
     fireEvent.change(screen.getByLabelText(/Blank spare sheets/i), {
