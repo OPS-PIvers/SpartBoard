@@ -631,24 +631,22 @@ describe('applyMerge', () => {
 
   it('matches a PIN student across class names in the same class and keeps one row', async () => {
     const data = seed();
-    data['quiz_sessions/a1/responses/pin-p1-42'] = pinRow(
-      'anon7',
-      'c1',
-      '42',
-      T + 100
-    );
+    data['quiz_sessions/a1/responses/pin-p1-42'] = {
+      ...pinRow('anon7', 'c1', '42', T + 100),
+      classPeriod: 'P1',
+    };
     data['quiz_sessions/a1/seats/anon7'] = { responseKey: 'pin-p1-42' };
     data['quiz_attempt_ledger/a1__anon7'] = { completedAttempts: 1 };
     data['gradebook_marks/a1__anon7'] = { sessionId: 'a1' };
     data['users/t1/quiz_assignments/a1/live_log/e1'] = {
       responseKey: 'pin-p1-42',
     };
-    data['quiz_sessions/a2/responses/pin-period_1-42'] = pinRow(
-      'anon8',
-      'c1',
-      '42',
-      T + 700
-    );
+    data['quiz_sessions/a2/responses/pin-period_1-42'] = {
+      ...pinRow('anon8', 'c1', '42', T + 700),
+      classPeriod: 'Period 1',
+    };
+    data['quiz_sessions/a2/seats/anon8'] = { responseKey: 'pin-period_1-42' };
+    data['quiz_sessions/a2/attemptScores/pin-period_1-42'] = { attempts: [] };
     data['quiz_attempt_ledger/a2__anon8'] = {
       completedAttempts: 1,
       lastSessionId: 'a2',
@@ -668,7 +666,6 @@ describe('applyMerge', () => {
       keep: { u2: 'a1', 'pin-p1-42': 'a2' },
     });
     for (const path of [
-      'quiz_sessions/a1/responses/pin-p1-42',
       'quiz_sessions/a1/seats/anon7',
       'users/t1/quiz_assignments/a1/live_log/e1',
       'quiz_attempt_ledger/a1__anon7',
@@ -676,9 +673,20 @@ describe('applyMerge', () => {
     ])
       expect(env.stub.has(path)).toBe(false);
     expect(env.removedMedia).toEqual(['quiz_response_media/a1/pin-p1-42/']);
-    expect(
-      env.stub.get('quiz_sessions/a1/responses/pin-period_1-42')?.submittedAt
-    ).toBe(T + 700);
+    // The source's result sits under the kept assignment's key, so the student rejoins onto it.
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-42')).toBe(
+      false
+    );
+    expect(env.stub.get('quiz_sessions/a1/responses/pin-p1-42')).toMatchObject({
+      studentUid: 'anon8',
+      submittedAt: T + 700,
+      classPeriod: 'P1',
+    });
+    expect(env.stub.get('quiz_sessions/a1/seats/anon8')).toEqual({
+      responseKey: 'pin-p1-42',
+    });
+    expect(env.stub.has('quiz_sessions/a1/attemptScores/pin-p1-42')).toBe(true);
+    expect(env.stub.has('quiz_attempt_ledger/a1__anon8')).toBe(true);
   });
 
   it('keeps one PIN in two classes on one device as two students', async () => {
@@ -738,7 +746,9 @@ describe('applyMerge', () => {
       targetId: 'a1',
       keep: { u2: 'a1', 'pin-p1-42': 'a2' },
     });
-    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(false);
+    expect(
+      env.stub.get('quiz_sessions/a1/responses/pin-p1-42')?.studentUid
+    ).toBe('anon8');
     expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-43')).toBe(true);
     expect(env.stub.has('quiz_attempt_ledger/a1__ipad')).toBe(true);
     expect(env.stub.has('gradebook_marks/a1__ipad')).toBe(true);
@@ -809,7 +819,12 @@ describe('applyMerge', () => {
       env.stub.has(`quiz_sessions/a1/responses/${k}`)
     );
     expect(kept).toHaveLength(2);
-    expect(kept).toContain('pin-period_1-42');
+    expect(kept).not.toContain('pin-period_1-42');
+    expect(
+      kept.map(
+        (k) => env.stub.get(`quiz_sessions/a1/responses/${k}`)?.studentUid
+      )
+    ).toContain('anon8');
   });
 
   it('finishes removing a source whose session outlived an earlier stopped merge', async () => {
@@ -832,5 +847,68 @@ describe('applyMerge', () => {
       'quiz_join_codes/CODEold/sessions/old',
     ])
       expect(stub.has(path)).toBe(false);
+  });
+
+  it('removes a source session before its assignment', async () => {
+    const { stub, deps } = setup();
+    const order: string[] = [];
+    const deleteTree = deps.deleteTree;
+    deps.deleteTree = (ref) => {
+      order.push(ref.path);
+      return deleteTree(ref);
+    };
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(order.indexOf('quiz_sessions/a2')).toBeGreaterThan(-1);
+    expect(order.indexOf('quiz_sessions/a2')).toBeLessThan(
+      order.indexOf('users/t1/quiz_assignments/a2')
+    );
+    expect(stub.has('users/t1/quiz_assignments/a2')).toBe(false);
+  });
+
+  it('finishes a source left marked when a merge stopped, on a retry', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a2'].mergedInto = 'a1';
+    const { stub, deps } = setup(data);
+    await expect(
+      previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2'] })
+    ).resolves.toMatchObject({ ok: false, block: 'not-found' });
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ message: 'not-found' });
+    for (const path of [
+      'users/t1/quiz_assignments/a2',
+      'quiz_sessions/a2',
+      'quiz_sessions/a2/responses/u3',
+      'quiz_join_codes/CODEa2/sessions/a2',
+    ])
+      expect(stub.has(path)).toBe(false);
+    expect(stub.has('quiz_sessions/a1/responses/u1')).toBe(true);
+    expect(stub.get('users/t1/quiz_assignments/a1')).not.toHaveProperty(
+      'mergeLock'
+    );
+  });
+
+  it('sweeps a session whose assignment a stopped merge already removed, on a retry', async () => {
+    const data = seed();
+    delete data['users/t1/quiz_assignments/a2'];
+    const { stub, deps } = setup(data);
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ message: 'not-found' });
+    expect(stub.has('quiz_sessions/a2')).toBe(false);
+    expect(stub.has('quiz_join_codes/CODEa2/sessions/a2')).toBe(false);
+    expect(stub.has('quiz_sessions/a1')).toBe(true);
   });
 });
