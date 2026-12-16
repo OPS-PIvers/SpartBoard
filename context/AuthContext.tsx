@@ -95,6 +95,7 @@ import {
   refreshAccessTokenViaBackend,
   requestAndExchangeAuthCode,
   revokeBackendRefreshToken,
+  type BackendRefreshOutcome,
 } from '@/utils/googleOAuthRefresh';
 import { logError } from '@/utils/logError';
 import { usePageSpellCheck } from '@/hooks/usePageSpellCheck';
@@ -780,6 +781,32 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const email = user?.email;
 
       const runRefreshChain = async (): Promise<string | null> => {
+        let backendOutcome: BackendRefreshOutcome | null = null;
+        const uid = user?.uid;
+        // A stored grant renews with no popup; GIS stays first when on-demand scopes need keeping.
+        if (
+          uid &&
+          !backendConsentLatchRef.current.latched &&
+          onDemandScopesRef.current.size === 0 &&
+          readOfflineGrantProbe(uid) === 'present'
+        ) {
+          backendOutcome = await refreshAccessTokenViaBackend();
+          if (backendOutcome.status === 'ok') {
+            backendConsentLatchRef.current.latched = false;
+            const expiryMs = computeExpiryMs(backendOutcome.expiresIn);
+            localStorage.setItem(GOOGLE_ACCESS_TOKEN_KEY, backendOutcome.token);
+            localStorage.setItem(GOOGLE_TOKEN_EXPIRY_KEY, expiryMs.toString());
+            setGoogleAccessToken(backendOutcome.token);
+            return backendOutcome.token;
+          }
+          if (backendOutcome.status === 'needs-consent') {
+            writeOfflineGrantProbe(uid, 'missing');
+            setOfflineGrantPresent(false);
+            setOfflineGrantMissing(true);
+            setOfflineGrantAbsent(true);
+          }
+        }
+
         // Try the GIS token client first — it silently re-mints the
         // Drive/Sheets access token from the user's live Google session, which
         // is the ONLY zero-touch renewal path for the majority of teachers (a
@@ -908,19 +935,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
         // at all. Safe to attempt in silent mode because the callable runs
         // without any UI surface.
         const latch = backendConsentLatchRef.current;
-        if (silent && latch.latched) {
-          // Latched: only a focus-armed attempt past the throttle may hit the backend.
-          if (
-            !latch.focusArmed ||
-            Date.now() - latch.lastBackendAttemptAt <
-              GOOGLE_BACKEND_LATCHED_RETRY_MS
-          ) {
-            return null;
+        if (!backendOutcome) {
+          if (silent && latch.latched) {
+            // Latched: only a focus-armed attempt past the throttle may hit the backend.
+            if (
+              !latch.focusArmed ||
+              Date.now() - latch.lastBackendAttemptAt <
+                GOOGLE_BACKEND_LATCHED_RETRY_MS
+            ) {
+              return null;
+            }
+            latch.focusArmed = false;
+            latch.lastBackendAttemptAt = Date.now();
           }
-          latch.focusArmed = false;
-          latch.lastBackendAttemptAt = Date.now();
+          backendOutcome = await refreshAccessTokenViaBackend();
         }
-        const backendOutcome = await refreshAccessTokenViaBackend();
         if (backendOutcome.status === 'needs-consent') {
           latch.latched = true;
           latch.lastBackendAttemptAt = Date.now();
