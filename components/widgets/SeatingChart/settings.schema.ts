@@ -8,7 +8,10 @@ import type { SeatingChartConfig } from '@/types';
 import { SeatingChartActionsField } from './settingsFields';
 import { detachPlan } from './seatingPlans';
 
-const isCustomRoster = (ctx: FieldCtx) => ctx.config.rosterMode === 'custom';
+// The new seating chart takes class rosters only, so student names stay in Drive.
+const classOnly = (ctx: FieldCtx) => ctx.canAccessFeature('seating-chart-v2');
+const isCustomRoster = (ctx: FieldCtx) =>
+  ctx.config.rosterMode === 'custom' && !classOnly(ctx);
 
 const renderActions = (ctx: CustomRenderCtx) =>
   React.createElement(SeatingChartActionsField, { ctx });
@@ -22,6 +25,7 @@ export default defineSettings<SeatingChartConfig>({
           key: 'rosterMode',
           type: 'rosterPicker',
           label: 'rosterMode',
+          classOnlyWhen: classOnly,
           // Seats change meaning with the roster, so the plan on screen is saved and let go.
           toPatch: (value, ctx) => ({
             ...detachPlan(ctx.config as unknown as SeatingChartConfig),

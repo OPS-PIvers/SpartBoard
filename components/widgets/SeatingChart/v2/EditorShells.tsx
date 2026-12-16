@@ -38,7 +38,6 @@ const MODE_OPTIONS: { value: CanvasMode; label: string }[] = [
 
 const ClassChip: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
   const { rosters } = useDashboard();
-  if (editor.rosterMode !== 'class') return null;
   const rosterId = editor.widgetRoster.rosterId;
   const known = rosters.some((r) => r.id === rosterId);
   return (
@@ -50,7 +49,13 @@ const ClassChip: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
       value={known && rosterId ? rosterId : ''}
       placeholder={known ? undefined : 'Select class'}
       onChange={(id) => {
-        if (id) editor.widgetRoster.selectRoster(id);
+        if (!id) return;
+        // An older typed list of names is dropped once a class is picked.
+        const typed = editor.config.rosterMode === 'custom';
+        editor.widgetRoster.selectRoster(
+          id,
+          typed ? { rosterMode: 'class', names: '' } : {}
+        );
       }}
       options={rosters.map((r) => ({ value: r.id, label: r.name }))}
       anchor={tourAttr(

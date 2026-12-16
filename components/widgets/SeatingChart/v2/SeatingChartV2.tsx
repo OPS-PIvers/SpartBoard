@@ -12,7 +12,6 @@ import { plansForClass } from './seats';
 const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const editor = useSeatingEditor(widget);
   const [rulesOpen, setRulesOpen] = useState(false);
-  const classRoster = editor.rosterMode === 'class';
 
   const print = (everyClass: boolean) => {
     const active = getActivePlan(editor.config);
@@ -63,21 +62,19 @@ const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       <ShellDocked
         editor={editor}
         onPrint={print}
-        {...(classRoster ? { onOpenRules: () => setRulesOpen(true) } : {})}
+        onOpenRules={() => setRulesOpen(true)}
       />
-      {classRoster && (
-        <SeatingRulesModal
-          widgetId={widget.id}
-          isOpen={rulesOpen}
-          onClose={() => setRulesOpen(false)}
-          students={editor.allStudents.map((s) => ({
-            id: s.id,
-            label: s.listName,
-          }))}
-          rules={editor.config.seatingRules ?? {}}
-          onChange={(next) => editor.patch({ seatingRules: next })}
-        />
-      )}
+      <SeatingRulesModal
+        widgetId={widget.id}
+        isOpen={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        students={editor.allStudents.map((s) => ({
+          id: s.id,
+          label: s.listName,
+        }))}
+        rules={editor.config.seatingRules ?? {}}
+        onChange={(next) => editor.patch({ seatingRules: next })}
+      />
     </>
   );
 };
