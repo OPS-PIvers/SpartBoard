@@ -77,10 +77,10 @@ export async function handleRegister(
   db: admin.firestore.Firestore,
   body: Record<string, unknown>
 ): Promise<{ status: number; json: Record<string, unknown> }> {
-  const redirectUris = Array.isArray(body.redirect_uris)
+  const offered = Array.isArray(body.redirect_uris)
     ? body.redirect_uris.filter((u): u is string => typeof u === 'string')
     : [];
-  if (redirectUris.length === 0 || redirectUris.length > 5) {
+  if (offered.length === 0 || offered.length > 10) {
     return {
       status: 400,
       json: {
@@ -89,26 +89,19 @@ export async function handleRegister(
       },
     };
   }
-  if (!redirectUris.every(isAllowedRedirectUri)) {
+  // Gemini offers several relay URIs; keep the allowed ones, as CIMD does.
+  const redirectUris = [...new Set(offered.filter(isAllowedRedirectUri))];
+  if (redirectUris.length === 0) {
     return {
       status: 400,
       json: {
         error: 'invalid_redirect_uri',
-        error_description: 'Only Claude clients can connect to SpartBoard',
-      },
-    };
-  }
-  const authMethod = str(body.token_endpoint_auth_method) || 'none';
-  if (authMethod !== 'none') {
-    return {
-      status: 400,
-      json: {
-        error: 'invalid_client_metadata',
         error_description:
-          'Only public clients (token_endpoint_auth_method=none) are supported',
+          'Only Claude and Gemini clients can connect to SpartBoard',
       },
     };
   }
+  // Public clients only: a requested secret method is replaced with none (RFC 7591 section 2).
   const clientName = (str(body.client_name) || 'Claude').slice(0, 80);
   const clientId = await signClientId(db, { redirectUris, clientName });
   return {

@@ -39,7 +39,15 @@ export const PAGE_SIZE = 25;
 
 export const SCOPE = 'spartboard';
 
-/** Redirect URIs Claude uses (web/desktop/mobile), plus loopback for Claude Code and MCP Inspector. */
+const GEMINI_REDIRECT_HOSTS = new Set([
+  'oauth-redirect.googleusercontent.com',
+  'oauth-redirect-sandbox.googleusercontent.com',
+]);
+// Gemini custom MCP relay; underscores keep it apart from /r/<project-id> account linking (project ids can't hold them).
+const GEMINI_REDIRECT_PATH =
+  /^\/r\/user_bound_custom-mcp-[A-Za-z0-9_-]{1,200}$/;
+
+/** Redirect URIs Claude uses (web/desktop/mobile), Gemini's per-user relay, plus loopback for Claude Code and MCP Inspector. */
 export function isAllowedRedirectUri(raw: string): boolean {
   let url: URL;
   try {
@@ -49,6 +57,9 @@ export function isAllowedRedirectUri(raw: string): boolean {
   }
   if (url.hash || url.username || url.password) return false;
   if (url.protocol === 'https:') {
+    if (GEMINI_REDIRECT_HOSTS.has(url.host)) {
+      return !url.search && GEMINI_REDIRECT_PATH.test(url.pathname);
+    }
     return (
       (url.host === 'claude.ai' || url.host === 'claude.com') &&
       url.pathname === '/api/mcp/auth_callback'
