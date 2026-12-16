@@ -18025,6 +18025,10 @@ export const TOUR_ANCHORS = {
     label: 'Label box for the selected Seating Chart furniture',
     perWidget: true,
   },
+  'seating.piece-seats': {
+    label: 'Seats box for the selected Seating Chart table',
+    perWidget: true,
+  },
   'seating.piece-size': {
     label: 'Width or height box for the selected Seating Chart furniture',
     perField: true,

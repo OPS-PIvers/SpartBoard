@@ -4455,6 +4455,7 @@ export interface FurnitureItem {
     | 'table-rect'
     | 'table-round'
     | 'table-kidney'
+    | 'table-trapezoid'
     | 'couch'
     | 'beanbag'
     | 'computer'
@@ -4474,6 +4475,8 @@ export interface FurnitureItem {
   height: number;
   rotation: number;
   label?: string;
+  /** Students it holds, when not the type's usual number. */
+  seats?: number;
 }
 
 export type SeatingChartTemplate = 'freeform' | 'rows' | 'horseshoe' | 'pods';

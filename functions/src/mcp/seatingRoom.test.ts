@@ -143,3 +143,106 @@ describe('seating chart room_plan', () => {
     ).toThrow(SeatingRoomProblem);
   });
 });
+
+describe('room_plan tables pushed together', () => {
+  const plan = (pieces: unknown[]) =>
+    expandRoomLayout('seating-chart', {
+      room_plan: { width_ft: 30, length_ft: 20, pieces },
+    })?.furniture as {
+      x: number;
+      y: number;
+      width: number;
+      seats?: number;
+    }[];
+
+  it('closes a gap under a foot between tables side by side', () => {
+    const [a, b] = plan([
+      { type: 'table-rect', x_ft: 5, y_ft: 10 },
+      { type: 'table-rect', x_ft: 10, y_ft: 10 },
+    ]);
+    expect(b.x).toBe(a.x + a.width);
+  });
+
+  it('nests flipped trapezoid tables', () => {
+    const [a, b] = plan([
+      { type: 'table-trapezoid', x_ft: 5, y_ft: 10 },
+      { type: 'table-trapezoid', x_ft: 10.2, y_ft: 10, rotation: 180 },
+    ]);
+    expect(b.x).toBe(a.x + a.width - 52);
+  });
+
+  it('leaves an aisle alone', () => {
+    const [a, b] = plan([
+      { type: 'table-rect', x_ft: 5, y_ft: 10 },
+      { type: 'table-rect', x_ft: 12, y_ft: 10 },
+    ]);
+    expect(b.x - (a.x + a.width)).toBeGreaterThan(40);
+  });
+
+  it('keeps the chairs counted at each table', () => {
+    expect(
+      plan([{ type: 'table-rect', x_ft: 5, y_ft: 5, seats: 2 }])[0].seats
+    ).toBe(2);
+    expect(() =>
+      plan([{ type: 'bookshelf', x_ft: 5, y_ft: 5, seats: 2 }])
+    ).toThrow(/seats must be/);
+  });
+});
+
+describe('room_plan sketch', () => {
+  const sketch = (rows: string[], key?: Record<string, unknown>) =>
+    expandRoomLayout('seating-chart', {
+      room_plan: { width_ft: 25, length_ft: 20, sketch: { rows, key } },
+    }) as { furniture: Record<string, number | string>[] };
+
+  it('turns each letter into a piece, with touching letters touching', () => {
+    const { furniture } = sketch(['.AB.', '.ACC', '.D..'], {
+      A: { seats: 2 },
+      D: { type: 'bookshelf' },
+    });
+    const [a, b, c, d] = furniture;
+    expect(a).toMatchObject({
+      type: 'table-rect',
+      rotation: 90,
+      seats: 2,
+      width: 200,
+      height: 100,
+    });
+    expect(b).toMatchObject({
+      type: 'desk',
+      rotation: 0,
+      width: 100,
+      height: 100,
+    });
+    expect(c).toMatchObject({
+      type: 'table-rect',
+      rotation: 0,
+      x: 200,
+      y: 100,
+      width: 200,
+      height: 100,
+    });
+    expect(d).toMatchObject({ type: 'bookshelf' });
+    // A turned 90 covers x 100-200, so C starts at its right edge.
+    expect(Number(a.x) + Number(a.width) / 2 + Number(a.height) / 2).toBe(c.x);
+  });
+
+  it('refuses a letter that is not one rectangle, and a sketch bigger than the room', () => {
+    expect(() => sketch(['AA', 'A.'])).toThrow(/isn't one filled rectangle/);
+    expect(() => sketch(['.'.repeat(11)])).toThrow(/bigger than/);
+    expect(() => sketch(['A-'])).toThrow(/uses "-"/);
+    expect(() => sketch(['A'], { Z: {} })).toThrow(/isn't in the sketch/);
+  });
+
+  it('keeps listed pieces alongside the sketch', () => {
+    const out = expandRoomLayout('seating-chart', {
+      room_plan: {
+        width_ft: 25,
+        length_ft: 20,
+        sketch: { rows: ['AA'] },
+        pieces: [{ type: 'board', x_ft: 12, y_ft: 0.3 }],
+      },
+    }) as { furniture: { type: string }[] };
+    expect(out.furniture.map((f) => f.type)).toEqual(['table-rect', 'board']);
+  });
+});

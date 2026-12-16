@@ -185,9 +185,11 @@ export const textSpace = (f: FurnitureItem) => {
   const quarter = Math.round(((f.rotation % 180) + 180) % 180) === 90;
   const upright = isSeatType(f.type) || !quarter;
   const swap = upright && quarter;
+  // A trapezoid's slanted ends are tucked under its neighbours, so names stay in its middle.
+  const across = f.type === 'table-trapezoid' ? f.width * 0.62 : f.width;
   return {
-    w: swap ? f.height : f.width,
-    h: swap ? f.width : f.height,
+    w: swap ? f.height : across,
+    h: swap ? across : f.height,
     turn: upright ? -f.rotation : 0,
   };
 };

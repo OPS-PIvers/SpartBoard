@@ -14,7 +14,7 @@ import {
   textSpace,
   type SeatOccupant,
 } from './seatText';
-import { KIDNEY_PATH } from './SeatPiece';
+import { KIDNEY_PATH, TRAPEZOID_PATH } from './SeatPiece';
 
 const PX_PER_MM = 96 / 25.4;
 const MARGIN_MM = { vertical: 9, horizontal: 10 };
@@ -50,6 +50,7 @@ const surface: Partial<Record<FurnitureItem['type'], string>> = {
   'table-round': `${PLAIN}border-radius:50%;`,
   beanbag: `${PLAIN}border-radius:50%;`,
   'table-kidney': '',
+  'table-trapezoid': '',
   couch: `${PLAIN}border-top:10px solid #94a3b8;border-radius:12px;`,
   computer: `background:#f8fafc;border:1.5px solid #475569;border-radius:6px;`,
   rug: 'background:#f8fafc;border:2px dashed #94a3b8;border-radius:16px;',
@@ -66,6 +67,8 @@ const surface: Partial<Record<FurnitureItem['type'], string>> = {
 };
 
 const KIDNEY_SVG = `<svg viewBox="0 0 200 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><path d="${KIDNEY_PATH}" fill="#fff" stroke="#475569" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+
+const TRAPEZOID_SVG = `<svg viewBox="0 0 200 90" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><path d="${TRAPEZOID_PATH}" fill="#fff" stroke="#475569" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
 
 const occupantHtml = (
   o: SeatOccupant,
@@ -144,7 +147,7 @@ const pieceHtml = (
   }
   const rot = f.rotation ? `transform:rotate(${f.rotation}deg);` : '';
   const unrot = turn ? `transform:rotate(${turn}deg);` : '';
-  return `<div style="position:absolute;left:${f.x}px;top:${f.y}px;width:${f.width}px;height:${f.height}px;${rot}"><div style="position:absolute;inset:${GUTTER}px;${surface[f.type] ?? surface.desk}box-sizing:border-box">${f.type === 'table-kidney' ? KIDNEY_SVG : ''}</div><div style="position:absolute;left:${(f.width - iw) / 2}px;top:${(f.height - ih) / 2}px;width:${iw}px;height:${ih}px;${unrot}display:flex;align-items:center;justify-content:center;padding:${bleed ? GUTTER : edge}px;box-sizing:border-box;overflow:hidden">${inner}</div></div>`;
+  return `<div style="position:absolute;left:${f.x}px;top:${f.y}px;width:${f.width}px;height:${f.height}px;${rot}"><div style="position:absolute;inset:${GUTTER}px;${surface[f.type] ?? surface.desk}box-sizing:border-box">${f.type === 'table-kidney' ? KIDNEY_SVG : f.type === 'table-trapezoid' ? TRAPEZOID_SVG : ''}</div><div style="position:absolute;left:${(f.width - iw) / 2}px;top:${(f.height - ih) / 2}px;width:${iw}px;height:${ih}px;${unrot}display:flex;align-items:center;justify-content:center;padding:${bleed ? GUTTER : edge}px;box-sizing:border-box;overflow:hidden">${inner}</div></div>`;
 };
 
 /** One letter page per class: the room scaled to fit, with photos, names and labels. */

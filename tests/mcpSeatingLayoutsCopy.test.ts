@@ -16,6 +16,7 @@ const LOCAL = `interface FurnitureItem {
     | 'table-rect'
     | 'table-round'
     | 'table-kidney'
+    | 'table-trapezoid'
     | 'couch'
     | 'beanbag'
     | 'computer'
@@ -35,6 +36,7 @@ const LOCAL = `interface FurnitureItem {
   height: number;
   rotation: number;
   label?: string;
+  seats?: number;
 }`;
 
 const generated = () => {

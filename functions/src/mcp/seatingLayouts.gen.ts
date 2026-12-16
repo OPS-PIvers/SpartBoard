@@ -6,6 +6,7 @@ interface FurnitureItem {
     | 'table-rect'
     | 'table-round'
     | 'table-kidney'
+    | 'table-trapezoid'
     | 'couch'
     | 'beanbag'
     | 'computer'
@@ -25,6 +26,7 @@ interface FurnitureItem {
   height: number;
   rotation: number;
   label?: string;
+  seats?: number;
 }
 
 export interface RoomSize {
@@ -51,6 +53,7 @@ export const FURNITURE: Record<FurnitureType, FurnitureSpec> = {
   'table-rect': { w: 180, h: 90, seats: 4, label: '' },
   'table-round': { w: 130, h: 130, seats: 4, label: '' },
   'table-kidney': { w: 200, h: 110, seats: 5, label: '' },
+  'table-trapezoid': { w: 200, h: 90, seats: 3, label: '' },
   couch: { w: 200, h: 80, seats: 3, label: 'Couch' },
   beanbag: { w: 80, h: 80, seats: 1, label: '' },
   computer: { w: 100, h: 80, seats: 1, label: 'Computer' },

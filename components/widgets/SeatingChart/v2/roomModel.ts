@@ -117,7 +117,30 @@ export const stretchFor = (
     : { ax: 1, ay: Math.min(1 / k, MAX_STRETCH) };
 };
 
-/** Spreads pieces and grows them along each axis from the box's corner; text stays upright, so seats just get roomier. */
+/** Pieces that touch each other, as groups of indexes. */
+export const touchingGroups = (furniture: FurnitureItem[], gap = 4) => {
+  const b = furniture.map(pieceBounds);
+  const parent = furniture.map((_, i) => i);
+  const root = (i: number): number =>
+    parent[i] === i ? i : (parent[i] = root(parent[i]));
+  for (let i = 0; i < b.length; i++)
+    for (let j = i + 1; j < b.length; j++)
+      if (
+        b[i].minX <= b[j].maxX + gap &&
+        b[j].minX <= b[i].maxX + gap &&
+        b[i].minY <= b[j].maxY + gap &&
+        b[j].minY <= b[i].maxY + gap
+      )
+        parent[root(i)] = root(j);
+  const groups = new Map<number, number[]>();
+  furniture.forEach((_, i) => {
+    const r = root(i);
+    groups.set(r, [...(groups.get(r) ?? []), i]);
+  });
+  return [...groups.values()];
+};
+
+/** Spreads the chart along each axis from the box's corner; pieces keep their size and shape, and pieces pushed together move as one. */
 export const stretchChart = (
   furniture: FurnitureItem[],
   box: RoomBox,
@@ -125,20 +148,20 @@ export const stretchChart = (
   ay: number
 ): { furniture: FurnitureItem[]; box: RoomBox } => {
   if (ax === 1 && ay === 1) return { furniture, box };
-  const out = furniture.map((f) => {
-    const turn = ((Math.round(num(f.rotation)) % 180) + 180) % 180;
-    const [sw, sh] =
-      turn === 0
-        ? [ax, ay]
-        : turn === 90
-          ? [ay, ax]
-          : [Math.sqrt(ax * ay), Math.sqrt(ax * ay)];
-    const w = f.width * sw;
-    const h = f.height * sh;
-    const cx = box.x + (f.x + f.width / 2 - box.x) * ax;
-    const cy = box.y + (f.y + f.height / 2 - box.y) * ay;
-    return { ...f, x: cx - w / 2, y: cy - h / 2, width: w, height: h };
-  });
+  const out = [...furniture];
+  for (const group of touchingGroups(furniture)) {
+    const pieces = group.map((i) => furniture[i]);
+    const ext = furnitureExtents(pieces);
+    if (!ext) continue;
+    const gx = (ext.minX + ext.maxX) / 2;
+    const gy = (ext.minY + ext.maxY) / 2;
+    const nx = box.x + (gx - box.x) * ax;
+    const ny = box.y + (gy - box.y) * ay;
+    for (const i of group) {
+      const f = furniture[i];
+      out[i] = { ...f, x: num(f.x) + nx - gx, y: num(f.y) + ny - gy };
+    }
+  }
   return {
     furniture: out,
     box: { x: box.x, y: box.y, w: box.w * ax, h: box.h * ay },
@@ -474,8 +497,19 @@ export const roomAround = (
 };
 
 /** How many students a piece holds; 0 for pieces nobody sits at. */
-export const seatCapacity = (f: FurnitureItem): number =>
-  (FURNITURE as Partial<Record<string, { seats: number }>>)[f.type]?.seats ?? 0;
+export const seatCapacity = (f: FurnitureItem): number => {
+  const usual =
+    (FURNITURE as Partial<Record<string, { seats: number }>>)[f.type]?.seats ??
+    0;
+  if (usual === 0) return 0;
+  const own = f.seats;
+  return typeof own === 'number' &&
+    Number.isInteger(own) &&
+    own >= 1 &&
+    own <= 12
+    ? own
+    : usual;
+};
 
 export const isSeatPiece = (f: FurnitureItem): boolean => seatCapacity(f) > 0;
 
@@ -546,4 +580,20 @@ export const minRoomFor = (furniture: FurnitureItem[]): RoomSize => {
     w: Math.max(MIN_ROOM.w, ext ? Math.ceil(ext.maxX) : 0),
     h: Math.max(MIN_ROOM.h, ext ? Math.ceil(ext.maxY) : 0),
   };
+};
+
+const RESIZE_CURSORS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'];
+
+/** The resize cursor that points the way a handle pulls once the piece is turned. */
+export const handleCursor = (
+  hx: number,
+  hy: number,
+  piece: { width: number; height: number; rotation?: number }
+): string => {
+  const deg =
+    (Math.atan2((hy - 0.5) * piece.height, (hx - 0.5) * piece.width) * 180) /
+      Math.PI +
+    (piece.rotation ?? 0);
+  const step = Math.round((((deg % 180) + 180) % 180) / 45) % 4;
+  return RESIZE_CURSORS[step];
 };
