@@ -24,6 +24,7 @@ import {
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { Select } from '@/components/common/Select';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { NumberField, TextField } from '@/components/common/TextField';
 import { ToggleRow } from '@/components/common/ToggleRow';
@@ -37,6 +38,7 @@ import { Avatar } from './SeatPiece';
 const SC = 'seating-chart';
 import { useSavedRooms } from './useSavedRooms';
 import type { SeatingEditor } from './useSeatingEditor';
+import type { RoomFrontSide } from '@/types';
 import type { FurnitureType } from './roomModel';
 import { ROOM_LAYOUT_IDS, type RoomLayoutId } from './roomLayouts';
 
@@ -123,6 +125,13 @@ const SavedRoomsSection: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
   );
 };
 
+const FRONT_OPTIONS: { value: RoomFrontSide; label: string }[] = [
+  { value: 'top', label: 'Top' },
+  { value: 'bottom', label: 'Bottom' },
+  { value: 'left', label: 'Left' },
+  { value: 'right', label: 'Right' },
+];
+
 export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
   editor,
 }) => {
@@ -197,6 +206,18 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
             Clear room
           </Button>
         )}
+      </Section>
+      <Section title="Front of room">
+        <SegmentedControl
+          ariaLabel="Front of room"
+          fullWidth
+          value={editor.frontSide}
+          onChange={editor.setFrontSide}
+          options={FRONT_OPTIONS.map((o) => ({
+            ...o,
+            anchor: tourFieldAttr('seating.front-side', SC, o.value),
+          }))}
+        />
       </Section>
       <SavedRoomsSection editor={editor} />
       <Section title="Add">

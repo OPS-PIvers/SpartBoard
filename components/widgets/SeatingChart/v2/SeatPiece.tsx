@@ -1,11 +1,15 @@
 import React from 'react';
 import type { FurnitureItem } from '@/types';
 import {
+  GUTTER,
   PIECE_LABEL,
+  SEAT_PAD,
   fitLine,
   occupantLayout,
   type SeatOccupant,
 } from './seatText';
+
+const PAD = SEAT_PAD * 2;
 
 const initials = (o: SeatOccupant) =>
   `${o.first.charAt(0)}${o.last.charAt(0)}`.toUpperCase() || '?';
@@ -34,14 +38,19 @@ export const Avatar: React.FC<{
       src={occupant.photoUrl}
       alt=""
       draggable={false}
-      className="rounded-full object-cover shrink-0 bg-slate-100 ring-1 ring-slate-200"
-      style={{ width: size, height: size }}
+      className="object-cover object-top shrink-0 bg-slate-100 ring-1 ring-slate-200"
+      style={{ width: size, height: size, borderRadius: size * 0.16 }}
     />
   ) : (
     <span
       aria-hidden="true"
-      className="rounded-full shrink-0 bg-slate-100 text-slate-500 font-bold flex items-center justify-center ring-1 ring-slate-200"
-      style={{ width: size, height: size, fontSize: size * 0.38 }}
+      className="shrink-0 bg-slate-100 text-slate-500 font-bold flex items-center justify-center ring-1 ring-slate-200"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.38,
+        borderRadius: size * 0.16,
+      }}
     >
       {initials(occupant)}
     </span>
@@ -91,7 +100,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
     <div
       data-seat-id={item.id}
       onPointerDown={onPiecePointerDown}
-      className={`absolute ${surface(item.type)} ${ring} transition-shadow duration-150 ${className}`}
+      className={`absolute ${tone ? 'z-10' : ''} ${className}`}
       style={{
         left: item.x,
         top: item.y,
@@ -101,6 +110,11 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
       }}
     >
       <div
+        aria-hidden="true"
+        className={`absolute ${surface(item.type)} ${ring} transition-shadow duration-150`}
+        style={{ inset: GUTTER }}
+      />
+      <div
         className="absolute flex items-center justify-center overflow-hidden"
         style={{
           width: innerW,
@@ -108,14 +122,14 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
           left: (item.width - innerW) / 2,
           top: (item.height - innerH) / 2,
           transform: item.rotation ? `rotate(${-item.rotation}deg)` : undefined,
-          padding: 4,
+          padding: SEAT_PAD,
         }}
       >
         {occupants.length === 0 ? (
           label ? (
             <span
               className="font-bold text-slate-500 text-center leading-tight"
-              style={{ fontSize: fitLine(label, innerW - 8, 15) }}
+              style={{ fontSize: fitLine(label, innerW - PAD, 15) }}
             >
               {label}
             </span>
@@ -123,8 +137,8 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
         ) : single ? (
           <OccupantBlock
             occupant={occupants[0]}
-            w={innerW - 8}
-            h={innerH - 8}
+            w={innerW - PAD}
+            h={innerH - PAD}
             showPhotos={showPhotos}
             active={activeStudentId === occupants[0].id}
             onPointerDown={onOccupantPointerDown}
@@ -139,8 +153,8 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
                 <OccupantBlock
                   key={o.id}
                   occupant={o}
-                  w={(innerW - 8) / cols - 4}
-                  h={(innerH - 8) / rows - 4}
+                  w={(innerW - PAD) / cols - 4}
+                  h={(innerH - PAD) / rows - 4}
                   showPhotos={showPhotos}
                   compact
                   active={activeStudentId === o.id}
@@ -175,7 +189,7 @@ const OccupantBlock: React.FC<{
   onPointerDown,
   onDragStart,
 }) => {
-  const { firstPx, lastPx, avatar } = occupantLayout(
+  const { firstPx, lastPx, avatar, row } = occupantLayout(
     occupant,
     w,
     h,
@@ -190,26 +204,31 @@ const OccupantBlock: React.FC<{
       onPointerDown={
         onPointerDown ? (e) => onPointerDown(e, occupant.id) : undefined
       }
-      className={`flex flex-col items-center justify-center min-w-0 rounded-md ${
+      className={`flex ${row ? 'flex-row' : 'flex-col'} items-center justify-center min-w-0 rounded-md ${
         active ? 'bg-brand-blue-lighter ring-2 ring-brand-blue-primary' : ''
       } ${onPointerDown ? 'cursor-pointer' : ''}`}
-      style={{ width: w, maxHeight: h, gap: 2, padding: 1, overflow: 'hidden' }}
+      style={{ width: w, maxHeight: h, gap: 3, overflow: 'hidden' }}
     >
       {avatar > 0 && <Avatar occupant={occupant} size={avatar} />}
-      <span
-        className="font-bold text-slate-800 leading-none text-center max-w-full [overflow-wrap:anywhere]"
-        style={{ fontSize: firstPx }}
+      <div
+        className={`flex flex-col min-w-0 ${row ? 'flex-1 items-start text-left' : 'items-center text-center max-w-full'}`}
+        style={{ gap: 2 }}
       >
-        {occupant.first}
-      </span>
-      {lastPx > 0 && (
         <span
-          className="font-medium text-slate-500 leading-none text-center max-w-full [overflow-wrap:anywhere]"
-          style={{ fontSize: lastPx }}
+          className="font-bold text-slate-900 leading-[1.15] max-w-full [overflow-wrap:anywhere]"
+          style={{ fontSize: firstPx }}
         >
-          {occupant.last}
+          {occupant.first}
         </span>
-      )}
+        {lastPx > 0 && (
+          <span
+            className="font-semibold text-slate-600 leading-[1.15] max-w-full [overflow-wrap:anywhere]"
+            style={{ fontSize: lastPx }}
+          >
+            {occupant.last}
+          </span>
+        )}
+      </div>
     </div>
   );
 };

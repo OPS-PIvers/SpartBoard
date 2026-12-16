@@ -8,7 +8,13 @@ export interface SeatOccupant {
   photoUrl?: string;
 }
 
-const CHAR_W = 0.6;
+// Average glyph width of the bold app font, as a share of its size, with a little to spare.
+const CHAR_W = 0.72;
+
+/** Half the gap kept between touching pieces, in room units. */
+export const GUTTER = 2;
+/** Space between a piece's edge and its students. */
+export const SEAT_PAD = GUTTER + 3;
 
 /** Font size in room units that keeps one line of text inside `width`. */
 export const fitLine = (text: string, width: number, max: number, min = 9) => {
@@ -42,30 +48,71 @@ export const linesAt = (text: string, px: number, width: number) => {
   return lines;
 };
 
-/** Name sizes and photo size for one student on a seat; names shrink first, then the photo goes for very long names. */
+export interface OccupantLayout {
+  firstPx: number;
+  lastPx: number;
+  /** Photo side in room units, 0 for none. */
+  avatar: number;
+  /** Photo beside the names instead of above them. */
+  row: boolean;
+}
+
+const GAP = 3;
+const LINE = 1.15;
+/** Smallest photo worth showing; a smaller one is left out rather than squeezed. */
+const MIN_PHOTO = 24;
+/** Below this the names need the whole seat, so the photo is left out. */
+const MIN_NAME = 8;
+
+/** Photo beside the names on a wide seat, above them otherwise; every seat of one shape gets the same photo size. */
 export const occupantLayout = (
   o: Pick<SeatOccupant, 'first' | 'last'>,
   w: number,
   h: number,
   compact: boolean,
   showPhotos: boolean
-) => {
-  const first = fitLine(o.first, w, compact ? 12 : 16);
-  const last = compact || !o.last ? 0 : fitLine(o.last, w, 12);
-  const textAt = (f: number, l: number) =>
-    f * linesAt(o.first, f, w) + (l ? l * linesAt(o.last, l, w) + 2 : 0);
-  const photo = showPhotos ? Math.min(w * 0.6, h * 0.5) : 0;
-  const budget = h - photo - 8;
-  const natural = textAt(first, last);
-  if (photo >= 16 && natural > budget) {
-    const k = budget / natural;
-    if (first * k >= 7)
-      return { firstPx: first * k, lastPx: last * k, avatar: photo };
+): OccupantLayout => {
+  const names = (width: number) => {
+    const first = fitLine(o.first, width, compact ? 15 : 18);
+    const last = compact || !o.last ? 0 : fitLine(o.last, width, 13);
+    // Lines are drawn a little taller than the font so descenders aren't clipped.
+    const height =
+      LINE * first * linesAt(o.first, first, width) +
+      (last ? LINE * last * linesAt(o.last, last, width) + 2 : 0);
+    return { first, last, height };
+  };
+  const plain = names(w);
+  const none = {
+    firstPx: plain.first,
+    lastPx: plain.last,
+    avatar: 0,
+    row: false,
+  };
+  if (!showPhotos) return none;
+  const row = !compact && w >= h * 1.25;
+  if (row) {
+    const photo = Math.min(h, w * 0.45);
+    const side = names(w - photo - GAP);
+    const k = Math.min(1, h / side.height);
+    if (photo >= MIN_PHOTO && side.first * k >= MIN_NAME)
+      return {
+        firstPx: side.first * k,
+        lastPx: side.last * k,
+        avatar: photo,
+        row: true,
+      };
+    return none;
   }
-  if (photo >= 16 && natural <= budget)
-    return { firstPx: first, lastPx: last, avatar: photo };
-  // A photo too small to recognise is left out rather than squeezed.
-  return { firstPx: first, lastPx: last, avatar: 0 };
+  const photo = Math.min(w, h * 0.6);
+  const k = Math.min(1, (h - photo - GAP) / plain.height);
+  if (photo >= MIN_PHOTO && k > 0 && plain.first * k >= MIN_NAME)
+    return {
+      firstPx: plain.first * k,
+      lastPx: plain.last * k,
+      avatar: photo,
+      row: false,
+    };
+  return none;
 };
 
 export const PIECE_LABEL: Record<FurnitureItem['type'], string> = {

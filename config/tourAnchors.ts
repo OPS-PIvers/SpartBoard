@@ -17961,6 +17961,11 @@ export const TOUR_ANCHORS = {
     label: 'Seats count for a layout in the Seating Chart room editor',
     perWidget: true,
   },
+  'seating.front-side': {
+    label:
+      'Front of room side (Top, Bottom, Left, Right) in the Seating Chart room editor',
+    perField: true,
+  },
   'seating.save-room': {
     label: 'Save room button in the Seating Chart room editor',
     perWidget: true,

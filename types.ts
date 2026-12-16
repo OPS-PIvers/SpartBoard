@@ -4490,6 +4490,8 @@ export interface SeatingChartConfig {
   seatingRules?: SeatingChartRules;
   /** Room size in room units; furniture sits inside it and the room scales to fit the widget. */
   room?: { w: number; h: number };
+  /** Side of the room the board is on; top when unset. */
+  frontSide?: RoomFrontSide;
   /** Seats of the board's other classes, keyed by roster id; `assignments` holds the class on screen. */
   assignmentsByClass?: Record<string, Record<string, string>>;
   /** Show student photos on seats (photos live in the teacher's Drive). */
@@ -4498,10 +4500,13 @@ export interface SeatingChartConfig {
   savedRooms?: SavedSeatingRoom[];
 }
 
+export type RoomFrontSide = 'top' | 'right' | 'bottom' | 'left';
+
 export interface SavedSeatingRoom {
   id: string;
   name: string;
   room: { w: number; h: number };
+  frontSide?: RoomFrontSide;
   furniture: FurnitureItem[];
   savedAt: number;
 }

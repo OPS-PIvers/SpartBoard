@@ -6,7 +6,12 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { FurnitureItem, SeatingChartConfig, WidgetData } from '@/types';
+import type {
+  FurnitureItem,
+  RoomFrontSide,
+  SeatingChartConfig,
+  WidgetData,
+} from '@/types';
 import { useDashboard } from '@/context/useDashboard';
 import { useDialog } from '@/context/useDialog';
 import { useWidgetRoster } from '@/components/common/useWidgetRoster';
@@ -27,6 +32,7 @@ import {
   duplicatePieces,
   isSeatPiece,
   newPiece,
+  orientLayout,
   nudgePieces,
   roomAround,
   roomFor,
@@ -65,6 +71,8 @@ interface Snapshot {
 
 const HISTORY_LIMIT = 50;
 
+export const FRONT_SIDES: RoomFrontSide[] = ['top', 'right', 'bottom', 'left'];
+
 const splitName = (full: string): { first: string; last: string } => {
   const parts = full.trim().split(/\s+/);
   return { first: parts[0] ?? '', last: parts.slice(1).join(' ') };
@@ -78,6 +86,11 @@ export function useSeatingEditor(widget: WidgetData) {
   const rosterMode = config.rosterMode ?? 'class';
   const furniture = useMemo(() => config.furniture ?? [], [config.furniture]);
   const room = useMemo(() => roomFor(config), [config]);
+  const frontSide: RoomFrontSide = FRONT_SIDES.includes(
+    config.frontSide as RoomFrontSide
+  )
+    ? (config.frontSide as RoomFrontSide)
+    : 'top';
   const showPhotos = config.showPhotos !== false;
 
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
@@ -301,8 +314,12 @@ export function useSeatingEditor(widget: WidgetData) {
   };
 
   // Old seats point at the old pieces, so they stop showing; Undo brings both back.
-  const replaceRoom = (next: FurnitureItem[], nextRoom: RoomSize) => {
-    commitRoom(next, nextRoom);
+  const replaceRoom = (
+    next: FurnitureItem[],
+    nextRoom: RoomSize,
+    extra?: Partial<SeatingChartConfig>
+  ) => {
+    commitRoom(next, nextRoom, extra);
     setSelectedIds(new Set());
   };
 
@@ -314,8 +331,11 @@ export function useSeatingEditor(widget: WidgetData) {
       ...req,
       seats: req.seats ?? (students.length || 24),
     });
-    replaceRoom(built.furniture, built.room);
+    const turned = orientLayout(built.furniture, built.room, frontSide);
+    replaceRoom(turned.furniture, turned.room);
   };
+
+  const setFrontSide = (side: RoomFrontSide) => patch({ frontSide: side });
 
   const clearRoom = async () => {
     const ok = await showConfirm(
@@ -330,11 +350,13 @@ export function useSeatingEditor(widget: WidgetData) {
     name: string;
     furniture: FurnitureItem[];
     room: RoomSize;
+    frontSide?: RoomFrontSide;
   }) => {
     if (!(await confirmReplace(`Use ${saved.name}`, 'Use room'))) return;
     replaceRoom(
       saved.furniture.map((f) => ({ ...f, id: crypto.randomUUID() })),
-      saved.room
+      saved.room,
+      { frontSide: saved.frontSide ?? 'top' }
     );
   };
 
@@ -537,6 +559,8 @@ export function useSeatingEditor(widget: WidgetData) {
     mode,
     setMode: changeMode,
     room,
+    frontSide,
+    setFrontSide,
     furniture,
     showPhotos,
     rosterMode,

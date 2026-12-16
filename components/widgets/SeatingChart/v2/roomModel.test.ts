@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { FurnitureItem } from '@/types';
-import { alignPieces, roomFor, snapMove } from './roomModel';
+import {
+  alignPieces,
+  chartBox,
+  MAX_STRETCH,
+  orientLayout,
+  roomFor,
+  snapMove,
+  stretchChart,
+  stretchFor,
+} from './roomModel';
 import { buildRoomLayout, ROOM_LAYOUT_IDS } from './roomLayouts';
 import { liveSeats, placeStudent, seatsForClass, seatsPatch } from './seats';
 
@@ -105,5 +114,37 @@ describe('seats per class', () => {
     expect(liveSeats({ s1: 'a', s2: 'x' }, [desk('a', 0, 0)])).toEqual({
       s1: 'a',
     });
+  });
+});
+
+describe('chart fit', () => {
+  const two = [desk('a', 200, 300), desk('b', 600, 300)];
+  const room = { w: 1200, h: 900 };
+
+  it('crops to the furniture with room for the front marker', () => {
+    const box = chartBox(two, room, 'top');
+    expect(box.y).toBe(300 - 44);
+    expect(box.x).toBe(200 - 24);
+    expect(chartBox(two, room, 'left').x).toBe(200 - 44);
+  });
+
+  it('stretches along one axis to fill the frame, within the cap', () => {
+    expect(stretchFor({ w: 100, h: 100 }, { w: 200, h: 100 })).toEqual({
+      ax: 2,
+      ay: 1,
+    });
+    expect(stretchFor({ w: 100, h: 100 }, { w: 100, h: 1000 }).ay).toBe(
+      MAX_STRETCH
+    );
+    const out = stretchChart(two, { x: 0, y: 0, w: 1000, h: 500 }, 2, 1);
+    expect(out.furniture[1].x - out.furniture[0].x).toBe(800);
+    expect(out.furniture[0].width).toBe(200);
+  });
+
+  it('turns a layout so the front is on the chosen side', () => {
+    const turned = orientLayout(two, room, 'left');
+    expect(turned.room).toEqual({ w: 900, h: 1200 });
+    expect(turned.furniture[0].rotation).toBe(270);
+    expect(orientLayout(two, room, 'top').furniture).toBe(two);
   });
 });

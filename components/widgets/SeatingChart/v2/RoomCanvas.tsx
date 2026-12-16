@@ -1,7 +1,10 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { FurnitureItem } from '@/types';
+import type { FurnitureItem, RoomFrontSide } from '@/types';
 import {
+  chartBox,
   fitRoom,
+  stretchChart,
+  stretchFor,
   resizePiece,
   rotationToward,
   snapMove,
@@ -18,6 +21,8 @@ export interface RoomCanvasProps {
   room: RoomSize;
   furniture: FurnitureItem[];
   mode: CanvasMode;
+  /** Side of the room the board is on. */
+  frontSide?: RoomFrontSide;
   occupantsBySeat: Map<string, SeatOccupant[]>;
   showPhotos: boolean;
   /** Room mode: the selected pieces. */
@@ -93,6 +98,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   room,
   furniture,
   mode,
+  frontSide = 'top',
   occupantsBySeat,
   showPhotos,
   selectedIds,
@@ -132,8 +138,24 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  const fit = fitRoom(room, frame, padding);
-  const shown = draft ?? furniture;
+  // Outside the room editor the chart is cropped to the furniture and stretched to fill the frame.
+  const chart = useMemo(() => {
+    if (mode === 'room')
+      return {
+        furniture: draft ?? furniture,
+        box: { x: 0, y: 0, w: room.w, h: room.h },
+      };
+    const box = chartBox(furniture, room, frontSide);
+    const avail = {
+      w: Math.max(1, frame.w - padding * 2),
+      h: Math.max(1, frame.h - padding * 2),
+    };
+    const { ax, ay } = stretchFor(box, avail);
+    return stretchChart(furniture, box, ax, ay);
+  }, [mode, draft, furniture, room, frontSide, frame, padding]);
+  const shown = chart.furniture;
+  const box = chart.box;
+  const fit = fitRoom(box, frame, padding);
   const byId = useMemo(() => new Map(shown.map((f) => [f.id, f])), [shown]);
 
   // Pointer position in room units, through any scaling of the widget itself.
@@ -352,7 +374,6 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   return (
     <div
       ref={frameRef}
-      data-no-drag="true"
       tabIndex={mode === 'view' ? -1 : 0}
       aria-label={ariaLabel}
       className={`relative overflow-hidden outline-hidden select-none touch-none ${className}`}
@@ -366,6 +387,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     >
       <div
         ref={roomRef}
+        data-no-drag={mode === 'view' ? undefined : 'true'}
         className="absolute origin-top-left"
         style={{
           left: fit.x,
@@ -376,29 +398,22 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         }}
       >
         <div
-          className="absolute inset-0 rounded-2xl bg-slate-50 border border-slate-300"
-          style={
-            mode === 'room'
+          className="absolute rounded-2xl bg-slate-50 border border-slate-300"
+          style={{
+            left: box.x,
+            top: box.y,
+            width: box.w,
+            height: box.h,
+            ...(mode === 'room'
               ? {
                   backgroundImage:
                     'radial-gradient(circle, rgb(148 163 184 / 0.45) 1.2px, transparent 1.2px)',
                   backgroundSize: '20px 20px',
                 }
-              : undefined
-          }
+              : {}),
+          }}
         />
-        <div
-          aria-hidden="true"
-          className="absolute left-1/2 -translate-x-1/2 top-0 h-3 rounded-b-md bg-slate-300"
-          style={{ width: Math.min(room.w * 0.45, 420) }}
-        />
-        <div
-          aria-hidden="true"
-          className="absolute left-0 right-0 text-center font-bold uppercase text-slate-400"
-          style={{ top: 16, fontSize: 13, letterSpacing: '0.12em' }}
-        >
-          Front
-        </div>
+        <FrontMarker box={box} side={frontSide} />
 
         {shown.map((item) => {
           const tone =
@@ -520,5 +535,64 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         }),
       })}
     </div>
+  );
+};
+
+const FrontMarker: React.FC<{
+  box: { x: number; y: number; w: number; h: number };
+  side: RoomFrontSide;
+}> = ({ box, side }) => {
+  const across = side === 'top' || side === 'bottom';
+  const len = Math.min((across ? box.w : box.h) * 0.45, 420);
+  const bar: React.CSSProperties = across
+    ? {
+        left: box.x + (box.w - len) / 2,
+        width: len,
+        height: 12,
+        top: side === 'top' ? box.y : box.y + box.h - 12,
+      }
+    : {
+        top: box.y + (box.h - len) / 2,
+        height: len,
+        width: 12,
+        left: side === 'left' ? box.x : box.x + box.w - 12,
+      };
+  const round =
+    side === 'top'
+      ? 'rounded-b-md'
+      : side === 'bottom'
+        ? 'rounded-t-md'
+        : side === 'left'
+          ? 'rounded-r-md'
+          : 'rounded-l-md';
+  const label: React.CSSProperties = across
+    ? {
+        left: box.x,
+        width: box.w,
+        top: side === 'top' ? box.y + 16 : box.y + box.h - 32,
+      }
+    : {
+        // Turned to read along the wall.
+        left: side === 'left' ? box.x + 16 : box.x + box.w - 32,
+        top: box.y,
+        height: box.h,
+        writingMode: 'vertical-rl',
+        transform: side === 'left' ? 'rotate(180deg)' : undefined,
+      };
+  return (
+    <>
+      <div
+        aria-hidden="true"
+        className={`absolute ${round} bg-slate-300`}
+        style={bar}
+      />
+      <div
+        aria-hidden="true"
+        className="absolute flex items-center justify-center font-bold uppercase text-slate-400"
+        style={{ ...label, fontSize: 13, letterSpacing: '0.12em' }}
+      >
+        Front
+      </div>
+    </>
   );
 };

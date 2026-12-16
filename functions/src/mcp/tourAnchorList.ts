@@ -76386,6 +76386,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "seating.front-side",
+    "label": "Front of room side (Top, Bottom, Left, Right) in the Seating Chart room editor",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
     "id": "seating.save-room",
     "label": "Save room button in the Seating Chart room editor",
     "scope": "widget",

@@ -1,4 +1,4 @@
-import type { FurnitureItem, SeatingChartConfig } from '@/types';
+import type { FurnitureItem, RoomFrontSide, SeatingChartConfig } from '@/types';
 import {
   FURNITURE_SIZES,
   MAX_ROOM,
@@ -74,19 +74,120 @@ export const roomFor = (config: Partial<SeatingChartConfig>): RoomSize => {
   };
 };
 
+export interface RoomBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Margin kept around the furniture when the chart is shown without editing; the front side keeps room for its marker. */
+const CROP = { side: 24, front: 44 };
+
+/** The part of the room worth showing outside the room editor: the furniture and a small margin, so seats come out as big as they can. */
+export const chartBox = (
+  furniture: FurnitureItem[],
+  room: RoomSize,
+  front: RoomFrontSide = 'top'
+): RoomBox => {
+  const ext = furnitureExtents(furniture);
+  if (!ext) return { x: 0, y: 0, w: room.w, h: room.h };
+  const m = (s: RoomFrontSide) => (s === front ? CROP.front : CROP.side);
+  const x = clamp(ext.minX - m('left'), 0, room.w);
+  const y = clamp(ext.minY - m('top'), 0, room.h);
+  const right = clamp(ext.maxX + m('right'), x + 1, room.w);
+  const bottom = clamp(ext.maxY + m('bottom'), y + 1, room.h);
+  return { x, y, w: right - x, h: bottom - y };
+};
+
+/** Most a chart is stretched along one axis to fill a frame of another shape. */
+export const MAX_STRETCH = 3;
+
+/** How much to stretch a box along x or y so it fills a frame's shape, within MAX_STRETCH. */
+export const stretchFor = (
+  box: { w: number; h: number },
+  frame: { w: number; h: number }
+) => {
+  if (box.w <= 0 || box.h <= 0 || frame.w <= 0 || frame.h <= 0)
+    return { ax: 1, ay: 1 };
+  const k = frame.w / frame.h / (box.w / box.h);
+  return k >= 1
+    ? { ax: Math.min(k, MAX_STRETCH), ay: 1 }
+    : { ax: 1, ay: Math.min(1 / k, MAX_STRETCH) };
+};
+
+/** Spreads pieces and grows them along each axis from the box's corner; text stays upright, so seats just get roomier. */
+export const stretchChart = (
+  furniture: FurnitureItem[],
+  box: RoomBox,
+  ax: number,
+  ay: number
+): { furniture: FurnitureItem[]; box: RoomBox } => {
+  if (ax === 1 && ay === 1) return { furniture, box };
+  const out = furniture.map((f) => {
+    const turn = ((Math.round(num(f.rotation)) % 180) + 180) % 180;
+    const [sw, sh] =
+      turn === 0
+        ? [ax, ay]
+        : turn === 90
+          ? [ay, ax]
+          : [Math.sqrt(ax * ay), Math.sqrt(ax * ay)];
+    const w = f.width * sw;
+    const h = f.height * sh;
+    const cx = box.x + (f.x + f.width / 2 - box.x) * ax;
+    const cy = box.y + (f.y + f.height / 2 - box.y) * ay;
+    return { ...f, x: cx - w / 2, y: cy - h / 2, width: w, height: h };
+  });
+  return {
+    furniture: out,
+    box: { x: box.x, y: box.y, w: box.w * ax, h: box.h * ay },
+  };
+};
+
+/** Turns a layout built with the front at the top so the front is on `side`. */
+export const orientLayout = (
+  furniture: FurnitureItem[],
+  room: RoomSize,
+  side: RoomFrontSide
+): { furniture: FurnitureItem[]; room: RoomSize } => {
+  if (side === 'top') return { furniture, room };
+  const { w: W, h: H } = room;
+  const turn = side === 'bottom' ? 180 : side === 'right' ? 90 : 270;
+  const map = (x: number, y: number) =>
+    side === 'bottom'
+      ? { x: W - x, y: H - y }
+      : side === 'right'
+        ? { x: H - y, y: x }
+        : { x: y, y: W - x };
+  return {
+    room: side === 'bottom' ? room : { w: H, h: W },
+    furniture: furniture.map((f) => {
+      const c = map(f.x + f.width / 2, f.y + f.height / 2);
+      return {
+        ...f,
+        x: Math.round(c.x - f.width / 2),
+        y: Math.round(c.y - f.height / 2),
+        rotation: (num(f.rotation) + turn) % 360,
+      };
+    }),
+  };
+};
+
 /** Scale and offset that fit the room inside a viewport, centred. */
 export const fitRoom = (
-  room: RoomSize,
+  room: RoomSize | RoomBox,
   viewport: { w: number; h: number },
   pad = 16
 ) => {
+  const box = 'x' in room ? room : { x: 0, y: 0, ...room };
   const availW = Math.max(1, viewport.w - pad * 2);
   const availH = Math.max(1, viewport.h - pad * 2);
-  const scale = Math.max(0.05, Math.min(availW / room.w, availH / room.h));
+  const scale = Math.max(0.05, Math.min(availW / box.w, availH / box.h));
+  // x and y place the room's own origin, so a cropped box still lines up.
   return {
     scale,
-    x: (viewport.w - room.w * scale) / 2,
-    y: (viewport.h - room.h * scale) / 2,
+    x: (viewport.w - box.w * scale) / 2 - box.x * scale,
+    y: (viewport.h - box.h * scale) / 2 - box.y * scale,
   };
 };
 
