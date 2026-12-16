@@ -3,7 +3,6 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -51,32 +50,21 @@ export function useCommentBankDoc(
     setLoading(on);
   }
   const latest = useRef<CommentBank>(EMPTY_COMMENT_BANK);
-  const legacy = useRef(legacySnippets);
-  useLayoutEffect(() => {
-    legacy.current = legacySnippets;
-  });
+  // Which uid's bank doc was seen missing, so the copy waits for snippets that load late.
+  const [missingFor, setMissingFor] = useState<string | null>(null);
+  const migratedFor = useRef<string | null>(null);
 
   useEffect(() => {
     if (!key) return undefined;
-    let migrated = false;
     return onSnapshot(
       bankRef(key),
       (snap) => {
         if (!snap.exists()) {
-          const old = legacy.current ?? [];
-          if (!migrated && old.length > 0) {
-            migrated = true;
-            const seeded = bankFromSnippets(old);
-            latest.current = seeded;
-            setBank(seeded);
-            void setDoc(bankRef(key), seeded).catch((err: unknown) =>
-              console.error('[useCommentBank] copy saved comments', err)
-            );
-          } else {
-            latest.current = EMPTY_COMMENT_BANK;
-            setBank(EMPTY_COMMENT_BANK);
-          }
+          setMissingFor(key);
+          latest.current = EMPTY_COMMENT_BANK;
+          setBank(EMPTY_COMMENT_BANK);
         } else {
+          setMissingFor(null);
           const next = tidyBank(snap.data());
           latest.current = next;
           setBank(next);
@@ -89,6 +77,17 @@ export function useCommentBankDoc(
       }
     );
   }, [key]);
+
+  useEffect(() => {
+    if (!key || missingFor !== key || migratedFor.current === key) return;
+    if (!legacySnippets?.length) return;
+    migratedFor.current = key;
+    const seeded = bankFromSnippets(legacySnippets);
+    latest.current = seeded;
+    void setDoc(bankRef(key), seeded).catch((err: unknown) =>
+      console.error('[useCommentBank] copy saved comments', err)
+    );
+  }, [key, missingFor, legacySnippets]);
 
   const update = useCallback(
     (edit: (bank: CommentBank) => CommentBank) => {

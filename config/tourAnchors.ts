@@ -19220,8 +19220,6 @@ export const TOUR_ANCHORS = {
   'library-page.bank-group-delete': {
     label: 'Delete group button in the Library Comment bank, by group',
     perField: true,
-    rows: true,
-    rowList: 'library-page-bank-groups',
     persists: true,
     destructive: true,
   },
@@ -19248,8 +19246,6 @@ export const TOUR_ANCHORS = {
   'library-page.bank-item-delete': {
     label: 'Delete button on a comment in the Library Comment bank',
     perField: true,
-    rows: true,
-    rowList: 'library-page-bank-items',
     persists: true,
     destructive: true,
   },
