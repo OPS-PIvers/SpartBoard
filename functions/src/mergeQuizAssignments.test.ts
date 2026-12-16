@@ -740,6 +740,7 @@ describe('applyMerge', () => {
     );
     data['quiz_attempt_ledger/a1__ipad'] = { completedAttempts: 1 };
     data['gradebook_marks/a1__ipad'] = { sessionId: 'a1' };
+    data['quiz_sessions/a1'].periodNames = ['P1'];
     const env = setup(data);
     await applyMerge(env.deps, teacher, {
       assignmentIds: ['a1', 'a2'],
@@ -803,6 +804,7 @@ describe('applyMerge', () => {
       '42',
       T + 700
     );
+    data['quiz_sessions/a1'].periodNames = ['P1', 'First'];
     const env = setup(data);
     const p = await previewMerge(env.deps, teacher, {
       assignmentIds: ['a1', 'a2'],
@@ -869,30 +871,120 @@ describe('applyMerge', () => {
     expect(stub.has('users/t1/quiz_assignments/a2')).toBe(false);
   });
 
-  it('finishes a source left marked when a merge stopped, on a retry', async () => {
+  const withA3 = () => {
     const data = seed();
+    for (const [p, v] of Object.entries(seed()))
+      if (p.includes('/a2')) data[p.replace(/a2/g, 'a3')] = { ...v };
+    data['quiz_sessions/a3'].code = 'CODEa3';
+    return data;
+  };
+
+  it('finishes a source left marked when a merge stopped, from the preview', async () => {
+    const data = withA3();
     data['users/t1/quiz_assignments/a2'].mergedInto = 'a1';
+    data['users/t1/quiz_assignments/a2'].plc = { id: 'plc1' };
+    data['plcs/plc1/assignment_index/a2'] = { sessionId: 'a2' };
+    data['gradebook_columns/a2'] = { sessionId: 'a2' };
     const { stub, deps } = setup(data);
     await expect(
-      previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2'] })
+      previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2', 'a3'] })
     ).resolves.toMatchObject({ ok: false, block: 'not-found' });
-    await expect(
-      applyMerge(deps, teacher, {
-        assignmentIds: ['a1', 'a2'],
-        targetId: 'a1',
-        keep: { u2: 'a1' },
-      })
-    ).rejects.toMatchObject({ message: 'not-found' });
     for (const path of [
       'users/t1/quiz_assignments/a2',
       'quiz_sessions/a2',
       'quiz_sessions/a2/responses/u3',
       'quiz_join_codes/CODEa2/sessions/a2',
+      'plcs/plc1/assignment_index/a2',
+      'gradebook_columns/a2',
+      'gradebook_marks/a2__u3',
+      'quiz_attempt_ledger/a2__u3',
     ])
       expect(stub.has(path)).toBe(false);
-    expect(stub.has('quiz_sessions/a1/responses/u1')).toBe(true);
-    expect(stub.get('users/t1/quiz_assignments/a1')).not.toHaveProperty(
-      'mergeLock'
+
+    const p = await previewMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a3'],
+    });
+    if (!p.ok) throw new Error(p.block);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a3'],
+      targetId: p.targetId,
+      keep: { u2: 'a1' },
+    });
+    expect(stub.has('quiz_sessions/a3')).toBe(false);
+    expect(stub.has('quiz_sessions/a1/responses/u3')).toBe(true);
+  });
+
+  it('leaves a marked source alone in a view-as preview', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a2'].mergedInto = 'a1';
+    const { stub, deps } = setup(data);
+    await expect(
+      previewMerge(
+        deps,
+        teacher,
+        { assignmentIds: ['a1', 'a2'] },
+        { sweep: false }
+      )
+    ).resolves.toMatchObject({ ok: false, block: 'not-found' });
+    expect(stub.has('users/t1/quiz_assignments/a2')).toBe(true);
+    expect(stub.has('quiz_sessions/a2')).toBe(true);
+  });
+
+  it('moves the recordings of a PIN row that takes the kept key', async () => {
+    const data = seed();
+    data['quiz_sessions/a1/responses/pin-p1-42'] = {
+      ...pinRow('anon7', 'c1', '42', T + 100),
+      classPeriod: 'P1',
+    };
+    const path = 'quiz_response_media/a2/pin-period_1-42/x.webm';
+    data['quiz_sessions/a2/responses/pin-period_1-42'] = {
+      ...pinRow('anon8', 'c1', '42', T + 700),
+      classPeriod: 'Period 1',
+      answers: [
+        { questionId: 'q1', answer: 'A', artifacts: [{ storagePath: path }] },
+      ],
+      artifactArchive: { x: { sourcePath: path } },
+    };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1', 'pin-p1-42': 'a2' },
+    });
+    const moved = 'quiz_response_media/a1/pin-p1-42/x.webm';
+    expect(env.copied).toContainEqual([
+      'quiz_response_media/a2/pin-period_1-42/',
+      'quiz_response_media/a1/pin-p1-42/',
+    ]);
+    expect(env.stub.get('quiz_sessions/a1/responses/pin-p1-42')).toMatchObject({
+      answers: [{ artifacts: [{ storagePath: moved }] }],
+      artifactArchive: { x: { sourcePath: moved } },
+    });
+  });
+
+  it('keeps the source key when no class name fits the kept key', async () => {
+    const data = seed();
+    data['quiz_sessions/a1/responses/pin-p1-42'] = pinRow(
+      'anon7',
+      'c1',
+      '42',
+      T + 100
+    );
+    data['quiz_sessions/a2/responses/pin-period_1-42'] = pinRow(
+      'anon8',
+      'c1',
+      '42',
+      T + 700
+    );
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1', 'pin-p1-42': 'a2' },
+    });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(false);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-42')).toBe(
+      true
     );
   });
 
