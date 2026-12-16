@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CaseloadStudentClass, CaseloadStudentWork } from './caseload';
 import { caseloadLanding } from './caseloadLanding';
+import { partitionLanding } from '@/utils/studentLanding';
 
 const work = (over: Partial<CaseloadStudentWork>): CaseloadStudentWork => ({
   kind: 'quiz',
@@ -71,5 +72,28 @@ describe('caseloadLanding attempts', () => {
     expect(out.assignments[0].attemptLimit).toBe(3);
     expect(out.checks['quiz:s1'].attemptsUsed).toBe(1);
     expect('attemptLimit' in out.assignments[1]).toBe(false);
+  });
+});
+
+describe('caseloadLanding resources', () => {
+  it('lists study flashcards under Resources, as the student page does', () => {
+    const out = caseloadLanding([
+      cls([
+        work({ kind: 'flashcards', sessionId: 'f1', workKind: 'resource' }),
+        work({ kind: 'flashcards', sessionId: 'f2', workKind: 'work' }),
+        work({ sessionId: 'q1' }),
+        work({
+          kind: 'flashcards',
+          sessionId: 'f3',
+          workKind: 'resource',
+          closed: true,
+        }),
+      ]),
+    ]);
+    const p = partitionLanding(out.assignments, out.checks, 50);
+    const ids = (rows: { assignment: { compositeId: string } }[]) =>
+      rows.map((r) => r.assignment.compositeId);
+    expect(ids(p.resources)).toEqual(['flashcards:f1']);
+    expect(ids(p.work).sort()).toEqual(['flashcards:f2', 'quiz:q1']);
   });
 });

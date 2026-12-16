@@ -295,6 +295,7 @@ describe('buildCaseloadStudent', () => {
     expect(work.get('q-class')).toMatchObject({
       status: 'done',
       closed: false,
+      workKind: 'work',
       submittedAt: NOW - 500,
     });
     expect(work.get('q-ended')).toMatchObject({

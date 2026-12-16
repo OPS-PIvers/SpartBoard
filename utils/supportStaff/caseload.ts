@@ -69,6 +69,8 @@ export interface CaseloadStudentWork extends Omit<
 > {
   /** The teacher ended it, or its close time has passed. */
   closed: boolean;
+  /** Which tab the student's own page lists it under; absent from older servers. */
+  workKind?: 'work' | 'resource';
   status: CaseloadRowStatus;
   percent: number | null;
   awaitingGrade: boolean;

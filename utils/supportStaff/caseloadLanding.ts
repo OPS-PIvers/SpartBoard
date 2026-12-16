@@ -62,7 +62,11 @@ export function caseloadLanding(
         closeAt: w.closeAt ?? undefined,
         gradingState:
           w.percent !== null && !w.awaitingGrade ? 'graded' : 'not-graded',
-        workKind: 'work',
+        workKind: w.workKind ?? 'work',
+        // A Resource ended by the teacher leaves the list, as on the student's page.
+        ...(w.closed && w.workKind === 'resource'
+          ? { endedAt: w.closeAt ?? w.createdAt ?? 0 }
+          : {}),
         ...(w.attemptLimit !== undefined
           ? { attemptLimit: w.attemptLimit }
           : {}),

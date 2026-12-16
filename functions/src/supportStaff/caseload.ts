@@ -16,6 +16,7 @@ import {
   CLASS_PAGE_TEACHERS_SUBCOLLECTION,
 } from '../course/shared.gen';
 import { isForeignPointer } from '../pointerOwnership';
+import { resolveWorkKind } from '../gradebookCore';
 
 export const CASELOAD_KINDS = [
   'quiz',
@@ -806,6 +807,8 @@ export interface CaseloadStudentWork extends Omit<
 > {
   /** The teacher ended it, or its close time has passed. */
   closed: boolean;
+  /** Which tab the student's own page lists it under; absent from older servers. */
+  workKind?: 'work' | 'resource';
   status: CaseloadRowStatus;
   percent: number | null;
   awaitingGrade: boolean;
@@ -996,6 +999,7 @@ export async function buildCaseloadStudent(
               asString(data.status) === 'ended' ||
               toMillis(data.endedAt) !== null ||
               (closeAt !== null && closeAt <= deps.now),
+            workKind: resolveWorkKind(kind, data),
             status: row.status,
             percent: row.percent,
             awaitingGrade: row.awaitingGrade,
