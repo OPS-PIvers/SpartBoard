@@ -11,8 +11,13 @@ import {
   type CommentBankTag,
 } from '@/types';
 import { tourTypeAttr } from '@/config/tourAnchors';
-import { ChecklistSelect } from '@/components/common/ChecklistSelect';
-import { OverflowMenu } from '@/components/common/OverflowMenu';
+import {
+  ChecklistSelect,
+  LIST_GROUP_HEADING,
+} from '@/components/common/ChecklistSelect';
+import { MenuRow } from '@/components/common/MenuPanel';
+import { Popover } from '@/components/common/Popover';
+import { SearchField } from '@/components/common/SearchField';
 import { Button } from '@/components/common/Button';
 import { Select } from '@/components/common/Select';
 import { TextField } from '@/components/common/TextField';
@@ -69,27 +74,7 @@ export const CommentBankPicker: React.FC<{
         }
         emptyText={label}
         noMatchesText={t('commentBank.noMatches', 'No matching comments')}
-        emptyContent={
-          <div className="flex flex-col items-start gap-1 px-2.5 py-2">
-            <p className="text-sm font-semibold text-slate-700">
-              {t('commentBank.empty', 'No comments yet')}
-            </p>
-            <p className="text-xs text-slate-500">
-              {STARTER_ITEM_NAMES.join(', ')}
-            </p>
-            <Button
-              {...tourTypeAttr('quiz-grading.bank-starter', 'quiz')}
-              variant="quiet"
-              size="xs"
-              textCase="sentence"
-              icon={<Plus className="h-3.5 w-3.5" aria-hidden />}
-              onClick={() => api.update(addStarterItems)}
-              className="-ml-2"
-            >
-              {t('commentBank.addStarter', 'Add starter comments')}
-            </Button>
-          </div>
-        }
+        emptyContent={<StarterRow onAdd={() => api.update(addStarterItems)} />}
         icon={<MessageSquare className="h-4 w-4 shrink-0 text-slate-400" />}
         disabled={disabled}
         searchFrom={6}
@@ -233,55 +218,124 @@ export const SaveToBankButton: React.FC<{
   );
 };
 
-/** A small + that inserts a bank item's text into a free-text box, such as overall feedback. */
+/** The one row that fills an empty bank with the built-in comments, named in full. */
+const StarterRow: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
+  const { t } = useTranslation();
+  return (
+    <MenuRow
+      {...tourTypeAttr('quiz-grading.bank-starter', 'quiz')}
+      icon={Plus}
+      label={t('commentBank.addStarter', 'Add starter comments')}
+      description={STARTER_ITEM_NAMES.join(', ')}
+      className="rounded-lg text-sm"
+      onClick={onAdd}
+    />
+  );
+};
+
+/** Opens the Comment bank from a free-text box, such as overall feedback, and inserts the picked comment. */
 export const CommentBankInsert: React.FC<{
   onInsert: (text: string) => void;
   disabled?: boolean;
-}> = ({ onInsert, disabled = false }) => {
+  /** `corner`: a small + inside the box's corner. `link`: a text button under the box. */
+  look?: 'corner' | 'link';
+}> = ({ onInsert, disabled = false, look = 'corner' }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
+  const [search, setSearch] = useState('');
   if (!api || api.loading || disabled) return null;
-  const toRow = (it: CommentBankItem) => ({
-    id: it.id,
-    label: it.name,
-    onClick: () => onInsert(it.text ?? it.name),
-  });
-  const grouped = groupedBankItems(api.bank).flatMap(
-    ({ group, items: rows }) =>
-      group
-        ? [
-            {
-              id: group.id,
-              label: group.name,
-              onClick: () => undefined,
-              submenu: rows.map(toRow),
-            },
-          ]
-        : rows.map(toRow)
-  );
-  const items = grouped.length
-    ? grouped
-    : [
-        {
-          id: 'starter',
-          label: t('commentBank.addStarter', 'Add starter comments'),
-          description: STARTER_ITEM_NAMES.join(', '),
-          icon: Plus,
-          keepOpen: true,
-          onClick: () => api.update(addStarterItems),
-        },
-      ];
   const label = t('commentBank.insert', 'Insert from Comment bank');
+  const q = search.trim().toLowerCase();
+  const sections = groupedBankItems(api.bank)
+    .map(({ group, items }) => ({
+      group,
+      items: q
+        ? items.filter((it) => it.name.toLowerCase().includes(q))
+        : items,
+    }))
+    .filter((sec) => sec.items.length > 0);
   return (
-    <OverflowMenu
-      items={items}
-      ariaLabel={label}
-      triggerTitle={label}
-      triggerIcon={Plus}
+    <Popover
+      label={t('commentBank.title', 'Comment bank')}
+      triggerLabel={label}
       triggerAnchor={tourTypeAttr('quiz-grading.bank-insert', 'quiz')}
-      triggerClassName="rounded-lg bg-white text-slate-500 ring-1 ring-slate-200 hover:text-brand-blue-primary"
-      placement="top-end"
-    />
+      align={look === 'corner' ? 'end' : 'start'}
+      width={260}
+      padding="sm"
+      onOpenChange={(open) => {
+        if (!open) setSearch('');
+      }}
+      triggerClassName={
+        look === 'corner'
+          ? 'h-7 w-7 items-center justify-center rounded-md! text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+          : 'items-center gap-1.5 rounded-md! px-1 py-0.5 text-sm font-semibold text-slate-600 hover:text-slate-900'
+      }
+      trigger={
+        look === 'corner' ? (
+          <span title={label} className="inline-flex">
+            <Plus className="h-4 w-4" aria-hidden />
+          </span>
+        ) : (
+          <>
+            <MessageSquare className="h-4 w-4" aria-hidden />
+            {label}
+          </>
+        )
+      }
+    >
+      {(close) =>
+        api.bank.items.length === 0 ? (
+          <StarterRow onAdd={() => api.update(addStarterItems)} />
+        ) : (
+          <div className="flex max-h-80 flex-col">
+            {api.bank.items.length > 8 && (
+              <div className="shrink-0 pb-1">
+                <SearchField
+                  autoFocus
+                  value={search}
+                  onChange={setSearch}
+                  placeholder={t('commentBank.search', 'Search comments')}
+                  ariaLabel={t('commentBank.search', 'Search comments')}
+                  size="sm"
+                />
+              </div>
+            )}
+            <div
+              role="menu"
+              aria-label={label}
+              className="flex min-h-0 flex-col overflow-y-auto"
+            >
+              {sections.length === 0 && (
+                <p className="px-3 py-2 text-sm text-slate-500">
+                  {t('commentBank.noMatches', 'No matching comments')}
+                </p>
+              )}
+              {sections.map(({ group, items }) => (
+                <React.Fragment key={group?.id ?? 'ungrouped'}>
+                  {group && (
+                    <p role="presentation" className={LIST_GROUP_HEADING}>
+                      {group.name}
+                    </p>
+                  )}
+                  {items.map((it) => (
+                    <MenuRow
+                      key={it.id}
+                      label={it.name}
+                      title={it.text ?? it.name}
+                      className="shrink-0 rounded-lg"
+                      onClick={() => {
+                        onInsert(it.text ?? it.name);
+                        close();
+                      }}
+                    />
+                  ))}
+                </React.Fragment>
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </Popover>
   );
 };
 

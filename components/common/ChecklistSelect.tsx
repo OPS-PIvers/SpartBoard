@@ -25,6 +25,10 @@ export interface ChecklistOption {
   group?: string;
 }
 
+/** Group heading above a run of rows in a checklist or menu list. */
+export const LIST_GROUP_HEADING =
+  'shrink-0 truncate px-2.5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500';
+
 export const CHECKLIST_FIELD =
   'h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30 disabled:bg-slate-50 disabled:text-slate-500';
 
@@ -310,10 +314,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
                 return (
                   <React.Fragment key={o.id}>
                     {heading && (
-                      <p
-                        role="presentation"
-                        className="shrink-0 truncate px-2.5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500"
-                      >
+                      <p role="presentation" className={LIST_GROUP_HEADING}>
                         {heading}
                       </p>
                     )}
@@ -402,10 +403,7 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
                     return (
                       <React.Fragment key={o.id}>
                         {heading && (
-                          <p
-                            role="presentation"
-                            className="shrink-0 truncate px-2.5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500"
-                          >
+                          <p role="presentation" className={LIST_GROUP_HEADING}>
                             {heading}
                           </p>
                         )}
