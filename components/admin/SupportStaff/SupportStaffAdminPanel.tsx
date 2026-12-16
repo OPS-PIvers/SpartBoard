@@ -112,7 +112,7 @@ const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
           {row.classList.map((c, i) => (
             <li
               key={`${c.className}-${c.teacherName}-${i}`}
-              className="flex flex-wrap items-baseline gap-x-2 text-sm leading-6"
+              className="text-sm leading-6"
             >
               <span
                 className={`wrap-anywhere ${c.approval === 'declined' ? 'text-slate-400 line-through' : 'text-slate-800'}`}
@@ -120,17 +120,17 @@ const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
                 {c.className}
               </span>
               {c.teacherName && (
-                <span className="text-xs text-slate-500 wrap-anywhere">
+                <span className="ml-2 text-xs text-slate-500 whitespace-nowrap">
                   {c.teacherName}
                 </span>
               )}
               {c.approval === 'pending' && (
-                <span className="text-xs font-semibold text-amber-700">
+                <span className="ml-2 text-xs font-semibold text-amber-700 whitespace-nowrap">
                   Waiting for the teacher
                 </span>
               )}
               {c.approval === 'declined' && (
-                <span className="text-xs font-semibold text-brand-red-primary">
+                <span className="ml-2 text-xs font-semibold text-brand-red-primary whitespace-nowrap">
                   Declined
                 </span>
               )}
@@ -838,7 +838,7 @@ export const SupportStaffAdminPanel: React.FC = () => {
                         {g.rows.map((row) => (
                           <li
                             key={row.id}
-                            className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-start px-2 py-2 border-b border-slate-100"
+                            className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_auto] gap-x-4 gap-y-1 items-start px-2 py-2 border-b border-slate-100 even:bg-slate-50 hover:bg-brand-blue-lighter transition-colors"
                           >
                             <span className="text-sm font-semibold text-slate-800 wrap-anywhere">
                               {row.studentName ??
