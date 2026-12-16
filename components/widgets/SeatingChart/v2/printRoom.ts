@@ -8,6 +8,7 @@ import {
   GUTTER,
   SEAT_PAD,
   labelPx,
+  nameCaps,
   occupantLayout,
   pieceLabel,
   piecePad,
@@ -75,21 +76,21 @@ const occupantHtml = (
   w: number,
   h: number,
   showPhotos: boolean,
-  compact: boolean
+  compact: boolean,
+  cap: number
 ): string => {
   const { firstPx, lastPx, avatar, row } = occupantLayout(
     o,
     w,
     h,
     compact,
-    showPhotos
+    showPhotos,
+    cap
   );
-  const initials = `${o.first.charAt(0)}${o.last.charAt(0)}`.toUpperCase();
-  const photo = !avatar
-    ? ''
-    : o.photoUrl
+  const photo =
+    avatar && o.photoUrl
       ? `<img src="${escapeHtml(o.photoUrl)}" alt="" style="width:${avatar}px;height:${avatar}px;flex-shrink:0;border-radius:${(avatar * 0.16).toFixed(1)}px;object-fit:cover;object-position:top;border:1px solid #cbd5e1" />`
-      : `<div style="width:${avatar}px;height:${avatar}px;flex-shrink:0;border-radius:${(avatar * 0.16).toFixed(1)}px;background:#f1f5f9;border:1px solid #cbd5e1;color:#64748b;font-weight:700;font-size:${(avatar * 0.38).toFixed(1)}px;display:flex;align-items:center;justify-content:center">${escapeHtml(initials)}</div>`;
+      : '';
   const align = row ? 'left' : 'center';
   const first = `<div style="font-weight:700;color:#0f172a;line-height:1.15;text-align:${align};max-width:100%;overflow-wrap:anywhere;font-size:${firstPx.toFixed(1)}px">${escapeHtml(o.first)}</div>`;
   const last = !lastPx
@@ -99,8 +100,13 @@ const occupantHtml = (
   return `<div style="width:${w}px;max-height:${h}px;display:flex;flex-direction:${row ? 'row' : 'column'};align-items:center;justify-content:center;gap:3px;overflow:hidden">${photo}${names}</div>`;
 };
 
-const bleedHtml = (o: SeatOccupant, w: number, h: number): string => {
-  const { firstPx, lastPx, barPad, oneLine, barH } = bleedLayout(o, w, h);
+const bleedHtml = (
+  o: SeatOccupant,
+  w: number,
+  h: number,
+  cap: number
+): string => {
+  const { firstPx, lastPx, barPad, oneLine, barH } = bleedLayout(o, w, h, cap);
   const photo = bleedPhoto(h, barH);
   const last = lastPx
     ? `<div style="font-weight:600;color:#334155;line-height:1.15;overflow-wrap:anywhere;font-size:${lastPx.toFixed(1)}px">${escapeHtml(o.last)}</div>`
@@ -111,7 +117,8 @@ const bleedHtml = (o: SeatOccupant, w: number, h: number): string => {
 const pieceHtml = (
   f: FurnitureItem,
   occupants: SeatOccupant[],
-  showPhotos: boolean
+  showPhotos: boolean,
+  caps: { single: number; shared: number; photo: number }
 ): string => {
   const { w: iw, h: ih, turn } = textSpace(f);
   const label = pieceLabel(f);
@@ -124,9 +131,21 @@ const pieceHtml = (
     !!occupants[0].photoUrl &&
     (f.type === 'desk' || f.type === 'computer');
   if (bleed) {
-    inner = bleedHtml(occupants[0], iw - GUTTER * 2, ih - GUTTER * 2);
+    inner = bleedHtml(
+      occupants[0],
+      iw - GUTTER * 2,
+      ih - GUTTER * 2,
+      caps.photo
+    );
   } else if (occupants.length === 1) {
-    inner = occupantHtml(occupants[0], iw - pad, ih - pad, showPhotos, false);
+    inner = occupantHtml(
+      occupants[0],
+      iw - pad,
+      ih - pad,
+      showPhotos,
+      false,
+      caps.single
+    );
   } else if (occupants.length > 1) {
     const cols = Math.ceil(Math.sqrt(occupants.length));
     const rows = Math.ceil(occupants.length / cols);
@@ -137,7 +156,8 @@ const pieceHtml = (
           (iw - pad) / cols - 4,
           (ih - pad) / rows - 4,
           showPhotos,
-          true
+          true,
+          caps.shared
         )
       )
       .join('')}</div>`;
@@ -176,9 +196,19 @@ export const buildRoomPrint = (job: RoomPrintJob): PrintableDocument => {
       const details = [page.className, page.planName]
         .filter((v): v is string => !!v)
         .join(' · ');
+      const caps = nameCaps(
+        furniture,
+        (id) => page.occupantsBySeat.get(id) ?? [],
+        job.showPhotos
+      );
       const pieces = furniture
         .map((f) =>
-          pieceHtml(f, page.occupantsBySeat.get(f.id) ?? [], job.showPhotos)
+          pieceHtml(
+            f,
+            page.occupantsBySeat.get(f.id) ?? [],
+            job.showPhotos,
+            caps
+          )
         )
         .join('');
       return `<section class="sheet">

@@ -36,6 +36,7 @@ import {
   type RoomSize,
 } from './roomModel';
 import { SeatPiece } from './SeatPiece';
+import { nameCaps } from './seatText';
 import type { SeatOccupant } from './seatText';
 
 export type CanvasMode = 'view' | 'seats' | 'room';
@@ -265,6 +266,10 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     y: base.y + (content.h - zoomed.h) / 2,
   };
   const byId = useMemo(() => new Map(shown.map((f) => [f.id, f])), [shown]);
+  const nameCap = useMemo(
+    () => nameCaps(shown, (id) => occupantsBySeat.get(id) ?? [], showPhotos),
+    [shown, occupantsBySeat, showPhotos]
+  );
 
   // Pointer position in room units, through any scaling of the widget itself.
   const toRoom = (clientX: number, clientY: number) => {
@@ -650,6 +655,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                 item={item}
                 occupants={occupantsBySeat.get(item.id) ?? []}
                 showPhotos={showPhotos}
+                nameCap={nameCap}
                 tone={tone}
                 pickedStudentId={
                   highlightSeatId === item.id && shared ? pickedStudentId : null
