@@ -1,5 +1,4 @@
 import React, { lazy, Suspense, useEffect, useSyncExternalStore } from 'react';
-import { Loader2 } from 'lucide-react';
 import { SPA_NAVIGATE_EVENT, parsePlcPath } from './utils/plcPath';
 import { parseGradebookPath } from './utils/gradebookPath';
 import { isGettingStartedRoute } from './config/gettingStarted';
@@ -13,6 +12,7 @@ import { DashboardProvider } from './context/DashboardContext';
 import { useDashboard } from './context/useDashboard';
 import { DialogProvider } from './context/DialogContext';
 import { DialogContainer } from './components/common/DialogContainer';
+import { PageLoader } from './components/common/PageLoader';
 import { UpdateNotification } from './components/layout/UpdateNotification';
 import { ForceReloadWatcher } from './components/layout/ForceReloadWatcher';
 import { DriveDisconnectBanner } from './components/common/DriveDisconnectBanner';
@@ -880,11 +880,7 @@ const GlViewsDevHarness = import.meta.env.DEV
     )
   : null;
 
-const FullPageLoader = () => (
-  <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-  </div>
-);
+const FullPageLoader = () => <PageLoader />;
 
 /**
  * Reactive `window.location.pathname` for the manual SPA router. Subscribes to

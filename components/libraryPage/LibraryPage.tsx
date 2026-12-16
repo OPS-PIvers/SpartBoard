@@ -62,7 +62,7 @@ import {
   ActivityWallsSection,
   type ActivityWallsSource,
 } from './ActivityWallsSection';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const QuizzesSection = lazy(() =>
   import('./QuizzesSection').then((m) => ({ default: m.QuizzesSection }))
@@ -109,11 +109,7 @@ const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
   banks: 'banks',
 };
 
-const sectionLoading = (
-  <div className="grid flex-1 place-items-center">
-    <Spinner size="lg" tone="brand" label="Loading" />
-  </div>
-);
+const sectionLoading = <PageSkeleton layout="list" />;
 
 /** `/library?section=assigned` opens that section. */
 const sectionFromUrl = (): LibrarySection => {

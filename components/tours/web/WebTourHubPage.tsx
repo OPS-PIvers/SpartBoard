@@ -66,6 +66,7 @@ import { useStepsLabels } from '@/components/tours/steps/useStepsLabels';
 import { isWebTourSet } from '@/components/widgets/GuidedLearning/utils/liveTour';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -157,11 +158,7 @@ async function loadHubTour(setId: string): Promise<HubTour | null> {
   };
 }
 
-const Loader: React.FC = () => (
-  <div className="h-screen h-dvh w-full flex items-center justify-center bg-white">
-    <Spinner size="lg" tone="muted" />
-  </div>
-);
+const Loader: React.FC = () => <PageLoader className="bg-white" />;
 
 const Unavailable: React.FC = () => {
   const { t } = useTranslation();

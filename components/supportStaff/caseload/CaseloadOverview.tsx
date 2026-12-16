@@ -34,7 +34,7 @@ import { CaseloadMessage } from './CaseloadMessage';
 import { AddTimeForm } from './AddTimeForm';
 import { CaseloadPaperPrint } from './CaseloadPaperPrint';
 import { useRunControls } from './useRunControls';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 type Tone = 'alert' | 'success' | 'warn' | 'muted' | 'plain';
 
@@ -546,12 +546,7 @@ export const CaseloadOverview: React.FC<{
       .sort((a, b) => a.name.localeCompare(b.name));
   }, [state, students]);
 
-  if (state.status === 'loading')
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner size="ml" tone="brand" label="Loading" />
-      </div>
-    );
+  if (state.status === 'loading') return <PageSkeleton />;
   if (state.status === 'error')
     return (
       <CaseloadMessage

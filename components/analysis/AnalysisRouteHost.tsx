@@ -45,7 +45,7 @@ import type {
 import { useAnalysisKinds } from './analysisKinds';
 import { DevSampleDataButton } from '@/components/layout/sidebar/DevSampleDataButton';
 import { isDevProject } from '@/components/layout/sidebar/DevSyncFromProdButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const ALL = 'all';
 
@@ -338,11 +338,7 @@ export const AnalysisPage: React.FC<{
       />
     );
   } else if (loading) {
-    body = (
-      <div className="grid flex-1 place-items-center">
-        <Spinner size="xl" tone="brand" label="Loading" />
-      </div>
-    );
+    body = <PageSkeleton layout="cards" />;
   } else {
     body = (
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-10 pt-4 md:px-6 md:pt-6 print:overflow-visible print:p-0">

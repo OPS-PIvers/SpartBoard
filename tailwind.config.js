@@ -203,6 +203,21 @@ export default {
           from: { transform: 'translateY(-10vh) rotate(0deg)' },
           to: { transform: 'translateY(110vh) rotate(720deg)' },
         },
+        // Page skeleton: one light band crosses every placeholder at once (they share a fixed background).
+        'pl-sweep': {
+          from: { backgroundPosition: '-100vw 0' },
+          to: { backgroundPosition: '100vw 0' },
+        },
+        // Page loader under reduced motion: the mark fades softly instead of moving.
+        'pl-breathe': {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.5' },
+        },
+        // Page loader: shows after a short wait, so quick loads never flash it.
+        'pl-appear': {
+          from: { opacity: '0', transform: 'scale(0.96)' },
+          to: { opacity: '1', transform: 'scale(1)' },
+        },
         // Live tour: one ring off a spotlit settings row once the drawer has scrolled to it.
         'tour-pulse': {
           from: { transform: 'scale(1)', opacity: '0.9' },
@@ -234,6 +249,10 @@ export default {
         'tour-pulse': 'tour-pulse 700ms ease-out both',
         'tour-breathe': 'tour-breathe 2.2s ease-out infinite',
         'tour-tick': 'tour-tick 180ms ease-out both',
+        'pl-breathe': 'pl-breathe 2s ease-in-out infinite',
+        'pl-sweep': 'pl-sweep 1.8s linear infinite',
+        'pl-appear':
+          'pl-appear 300ms cubic-bezier(0.23, 1, 0.32, 1) 200ms both',
       },
     },
   },

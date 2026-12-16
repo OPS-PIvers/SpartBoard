@@ -67,6 +67,7 @@ import {
 } from '@/utils/supportStaff/studentSupports';
 import { AccommodationsDialog } from './AccommodationsDialog';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const ALL = 'all';
 
@@ -791,11 +792,7 @@ export const StudentSupportsPage: React.FC<{
   if (!enabled) {
     body = <CaseloadMessage title="Student supports is not available" />;
   } else if (state.status === 'loading') {
-    body = (
-      <div className="flex flex-1 justify-center py-16">
-        <Spinner size="ml" tone="brand" label="Loading" />
-      </div>
-    );
+    body = <PageSkeleton rail />;
   } else if (state.status === 'error') {
     body = (
       <CaseloadMessage

@@ -20,7 +20,7 @@ import {
   readFamilyPage,
 } from './familyPageModel';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 type Load =
   | { kind: 'loading' }
@@ -184,14 +184,10 @@ export const FamilyPage: React.FC = () => {
   if (load.kind === 'unavailable') return <FamilyPageUnavailable />;
   if (load.kind === 'loading')
     return (
-      <div className="flex h-screen h-dvh w-full items-center justify-center bg-slate-100">
-        <Spinner
-          size="lg"
-          tone="muted"
-          label={t('course.family.page.loading')}
-          className="motion-reduce:animate-none"
-        />
-      </div>
+      <PageLoader
+        label={t('course.family.page.loading')}
+        className="bg-slate-100"
+      />
     );
   return <FamilyPageView page={load.page} />;
 };

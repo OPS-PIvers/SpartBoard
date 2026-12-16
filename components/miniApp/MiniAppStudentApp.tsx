@@ -98,6 +98,7 @@ import {
   type SubmitRequest,
 } from './miniAppViewState';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SESSIONS_COLLECTION = 'mini_app_sessions';
 
@@ -1095,10 +1096,7 @@ const SubmissionStatusOverlay: React.FC<{
 // ─── Supporting screens ────────────────────────────────────────────────────────
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4">
-    <Spinner size="xl" className="text-indigo-400" />
-    <p className="text-white/70 font-medium">{message}</p>
-  </div>
+  <PageLoader tone="dark" label={message} className="bg-slate-900" />
 );
 
 const ErrorScreen: React.FC<{ message: string }> = ({ message }) => (

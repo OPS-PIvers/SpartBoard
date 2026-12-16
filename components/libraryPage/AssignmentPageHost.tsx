@@ -17,7 +17,7 @@ import {
   AssignmentPageIntentContext,
   type AssignmentPageIntent,
 } from './assignmentPageIntent';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 /** The widget each assignment kind lives in. */
 const KIND_WIDGET: Record<AssignmentKind, WidgetType> = {
@@ -31,8 +31,8 @@ const KIND_WIDGET: Record<AssignmentKind, WidgetType> = {
 };
 
 const PageLoading: React.FC = () => (
-  <div className="absolute inset-0 z-10 bg-white">
-    <Spinner layout="block" size="lg" label="Loading" />
+  <div className="absolute inset-0 z-10 flex bg-white">
+    <PageSkeleton layout="list" />
   </div>
 );
 

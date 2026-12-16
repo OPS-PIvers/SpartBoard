@@ -26,7 +26,7 @@ import {
 import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
 import { StudentRunView } from './StudentRunView';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
@@ -158,12 +158,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  if (state.status === 'loading')
-    return (
-      <div className="flex justify-center py-16">
-        <Spinner size="ml" tone="brand" label="Loading" />
-      </div>
-    );
+  if (state.status === 'loading') return <PageSkeleton layout="list" />;
   if (state.status === 'error')
     return (
       <CaseloadMessage

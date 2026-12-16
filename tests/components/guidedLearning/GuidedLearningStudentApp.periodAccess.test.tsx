@@ -193,7 +193,9 @@ describe('GuidedLearningStudentApp — per-period access', () => {
     hookState.contentPending = true;
     render(<GuidedLearningStudentApp />);
     await start();
-    expect(await screen.findByText('Loading activity…')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('status', { name: 'Loading activity…' })
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('gl-player')).toBeNull();
   });
 

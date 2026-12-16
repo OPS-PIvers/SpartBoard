@@ -32,6 +32,7 @@ import { buildPlcPath, spaNavigate } from '@/utils/plcPath';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcIndexHubProps {
   /** The user's own PLCs (already subscribed by `PlcRouteHost` via `usePlcs`). */
@@ -82,9 +83,7 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
 
         {/* --- Section 1: Your PLCs --- */}
         {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Spinner size="lg" tone="brand" />
-          </div>
+          <PageSkeleton layout="cards" toolbar={false} />
         ) : plcs.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-slate-500">
             <div className="w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center">

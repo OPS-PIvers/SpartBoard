@@ -22,7 +22,7 @@ import {
   intakeDrafts,
 } from './intakeSave';
 import { useTourAuthor } from './useTourAuthor';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -198,7 +198,7 @@ const Intake: React.FC<{ phase: Phase }> = ({ phase }) => {
 };
 
 const PageLoading: React.FC = () => (
-  <main className="flex h-screen h-dvh items-center justify-center bg-white">
-    <Spinner size="ml" tone="brand" label="Loading" />
+  <main>
+    <PageLoader className="bg-white" />
   </main>
 );

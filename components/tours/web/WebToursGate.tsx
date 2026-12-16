@@ -3,7 +3,7 @@ import React, { lazy, Suspense } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { WebTourEditorRosters } from './WebTourEditorRosters';
 import { useTourAuthor } from './useTourAuthor';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SignInPage = lazy(() =>
   import('@/components/auth/SignInPage').then((m) => ({
@@ -15,8 +15,8 @@ const WebToursPage = lazy(() =>
 );
 
 const PageLoading: React.FC = () => (
-  <main className="flex h-screen h-dvh items-center justify-center bg-white">
-    <Spinner size="ml" tone="muted" label="Loading" />
+  <main>
+    <PageLoader className="bg-white" />
   </main>
 );
 

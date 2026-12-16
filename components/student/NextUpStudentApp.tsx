@@ -7,6 +7,7 @@ import { useDialog } from '@/context/useDialog';
 import { ListOrdered, UserPlus, CheckCircle2, AlertCircle } from 'lucide-react';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SESSIONS_COLLECTION = 'nextup_sessions';
 const ENTRIES_SUBCOLLECTION = 'entries';
@@ -105,12 +106,10 @@ export const NextUpStudentApp: React.FC = () => {
 
   if (!authInitialized || (loading && !shownError)) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6">
-        <Spinner size="xl" className="text-blue-600" />
-        <p className="text-slate-500 mt-4 font-medium">
-          {!authInitialized ? 'Initializing...' : 'Connecting to queue...'}
-        </p>
-      </div>
+      <PageLoader
+        label={!authInitialized ? 'Initializing...' : 'Connecting to queue...'}
+        className="bg-slate-50 p-6"
+      />
     );
   }
 
