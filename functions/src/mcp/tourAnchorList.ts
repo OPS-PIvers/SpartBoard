@@ -50011,13 +50011,39 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "admin.support-staff.edit",
     "label": "Edit and Done button for the staff list in Admin Settings > Support staff",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "admin.support-staff.select-student",
     "label": "Student checkbox in Edit mode in Admin Settings > Support staff",
     "scope": "field",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
   },
   {
     "id": "admin.support-staff.remove",
