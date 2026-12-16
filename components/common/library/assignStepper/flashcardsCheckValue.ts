@@ -7,7 +7,7 @@ export type FlashcardsCheckValue = Omit<
   'collectSubmission'
 >;
 
-/** Summary for How students are checked: the mode alone (Speak included). */
+/** Summary for the Mode step: the mode alone (Speak included). */
 export const formatFlashcardsModeValue = (
   value: FlashcardsCheckValue
 ): string =>

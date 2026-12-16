@@ -1494,6 +1494,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   ProgressColumn: 'Needs live assignment data.',
   FilterSelect: 'Needs live assignment data.',
   AssignmentSettingsCard: 'Needs live assignment data.',
+  AssignmentSettingsToggle:
+    'Part of the Assigned title row; needs live assignment data.',
   AssignedLeftOpenFlag: 'Needs live assignment data.',
   AssignedList: 'Needs live assignment data.',
   AssignedReopenDialog: 'A whole dialog.',

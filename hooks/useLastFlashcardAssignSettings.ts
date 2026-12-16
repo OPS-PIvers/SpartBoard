@@ -29,7 +29,7 @@ import { parseFlashcardsStudyValue } from '@/components/common/library/assignSte
 export const LAST_FLASHCARD_ASSIGN_SETTINGS_FIELD =
   'lastFlashcardAssignSettings';
 
-/** The "How students are checked" rules; the work/resource switch is not remembered. */
+/** The Mode step rules; the work/resource switch is not remembered. */
 export type FlashcardAssignRules = Omit<
   FlashcardAssignForm,
   'collectSubmission'
