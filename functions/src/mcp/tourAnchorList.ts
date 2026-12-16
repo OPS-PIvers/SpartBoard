@@ -17595,8 +17595,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "quiz-print.copies-for",
-    "label": "Blank copies or Specific students choice in the Quiz widget print",
+    "id": "quiz-print.blank-copies",
+    "label": "Print blank copies switch in the Quiz widget print",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ],
+    "routes": [
+      {
+        "surface": "quiz.paper-print",
+        "kind": "modal",
+        "path": [
+          "library-shell.card-primary-action:quiz#row-1",
+          "quiz-library.assign-paper:quiz"
+        ],
+        "needs": [
+          "library-item",
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "quiz-print.specific-students",
+    "label": "Print for specific students switch in the Quiz widget print",
     "scope": "widget type",
     "panel": true,
     "keys": [

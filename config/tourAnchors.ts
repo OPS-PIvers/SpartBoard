@@ -4451,8 +4451,13 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
-  'quiz-print.copies-for': {
-    label: 'Blank copies or Specific students choice in the Quiz widget print',
+  'quiz-print.blank-copies': {
+    label: 'Print blank copies switch in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-print.specific-students': {
+    label: 'Print for specific students switch in the Quiz widget print',
     perWidgetType: true,
     panel: true,
   },

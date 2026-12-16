@@ -2120,10 +2120,10 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     missingDocPublic: false,
   },
   'paper-copies-choice': {
-    label: 'Print paper copies choice',
+    label: 'Paper print switches',
     icon: Printer,
     description:
-      'Print paper copies starts with a choice. Blank copies asks how many. Specific students opens the student list.',
+      'Quiz paper print dialogs use on and off switches. Print paper copies has separate switches for blank copies and specific students.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',
