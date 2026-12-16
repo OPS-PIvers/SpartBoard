@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { FurnitureItem } from '@/types';
 import {
+  groupBox,
+  rotateGroup,
+  scaleGroup,
   rotationToward,
   alignPieces,
   chartBox,
@@ -242,5 +245,38 @@ describe('rotate handle below the piece', () => {
     expect(rotationToward(f, 50, 200)).toBe(0);
     expect(rotationToward(f, 50, -100)).toBe(180);
     expect(rotationToward(f, -100, 40)).toBe(90);
+  });
+});
+
+describe('group resize and rotate', () => {
+  const p = (id: string, x: number, y: number, rotation = 0) =>
+    ({
+      id,
+      type: 'desk',
+      x,
+      y,
+      width: 100,
+      height: 80,
+      rotation,
+    }) as FurnitureItem;
+  const pair = [p('a', 0, 0), p('b', 100, 0)];
+
+  it('scales evenly from the opposite corner', () => {
+    const box = groupBox(pair);
+    expect(box).toEqual({ x: 0, y: 0, w: 200, h: 80 });
+    const [a, b] = scaleGroup(pair, box, 'se', 200, 80);
+    expect(a).toMatchObject({ x: 0, y: 0, width: 200, height: 160 });
+    expect(b).toMatchObject({ x: 200, y: 0, width: 200, height: 160 });
+  });
+
+  it('never shrinks a piece below the smallest size', () => {
+    const out = scaleGroup(pair, groupBox(pair), 'se', -400, -400);
+    expect(Math.min(...out.map((f) => f.height))).toBeGreaterThanOrEqual(30);
+  });
+
+  it('turns pieces around the group centre', () => {
+    const [a, b] = rotateGroup(pair, 100, 40, 90);
+    expect(a).toMatchObject({ x: 50, y: -50, rotation: 90 });
+    expect(b).toMatchObject({ x: 50, y: 50, rotation: 90 });
   });
 });

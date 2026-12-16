@@ -25,6 +25,10 @@ import {
   stretchChart,
   stretchFor,
   resizePiece,
+  groupBox,
+  scaleGroup,
+  rotateGroup,
+  type GroupBox,
   rotationToward,
   snapMove,
   type Guide,
@@ -97,6 +101,15 @@ type Gesture =
     }
   | { kind: 'rotate'; id: string; origin: FurnitureItem }
   | {
+      kind: 'group-resize';
+      handle: 'ne' | 'nw' | 'se' | 'sw';
+      startX: number;
+      startY: number;
+      origin: FurnitureItem[];
+      box: GroupBox;
+    }
+  | { kind: 'group-rotate'; origin: FurnitureItem[]; box: GroupBox }
+  | {
       kind: 'room';
       edge: RoomEdge;
       startX: number;
@@ -125,6 +138,24 @@ const HANDLES: { h: Handle; x: number; y: number }[] = [
   { h: 'sw', x: 0, y: 1 },
   { h: 'w', x: 0, y: 0.5 },
 ];
+
+const GROUP_CORNERS: { h: 'nw' | 'ne' | 'se' | 'sw'; x: number; y: number }[] =
+  [
+    { h: 'nw', x: 0, y: 0 },
+    { h: 'ne', x: 1, y: 0 },
+    { h: 'se', x: 1, y: 1 },
+    { h: 'sw', x: 0, y: 1 },
+  ];
+
+/** Turn for a group from its centre to the pointer; the handle starts below, so straight down is 0. */
+const groupAngle = (box: GroupBox, px: number, py: number, free: boolean) => {
+  const deg =
+    (Math.atan2(py - (box.y + box.h / 2), px - (box.x + box.w / 2)) * 180) /
+      Math.PI -
+    90;
+  const snapped = free ? Math.round(deg) : Math.round(deg / 15) * 15;
+  return ((snapped % 360) + 360) % 360;
+};
 
 const isImageDrag = (e: React.DragEvent) =>
   Array.from(e.dataTransfer.items ?? []).some(
@@ -172,6 +203,10 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const [frame, setFrame] = useState({ w: 0, h: 0 });
   const [draft, setDraft] = useState<FurnitureItem[] | null>(null);
   const [draftRoom, setDraftRoom] = useState<RoomSize | null>(null);
+  const [groupTurn, setGroupTurn] = useState<{
+    box: GroupBox;
+    deg: number;
+  } | null>(null);
   const room = draftRoom ?? savedRoom;
   const [guides, setGuides] = useState<Guide[]>([]);
   const [marquee, setMarquee] = useState<{
@@ -242,6 +277,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
 
   const finish = (next: FurnitureItem[] | null) => {
     gesture.current = null;
+    setGroupTurn(null);
     setGuides([]);
     setMarquee(null);
     if (next) onFurnitureChange(next);
@@ -296,6 +332,29 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     } else if (g.kind === 'rotate') {
       const rotation = rotationToward(g.origin, p.x, p.y, e.shiftKey);
       setDraft(furniture.map((f) => (f.id === g.id ? { ...f, rotation } : f)));
+    } else if (g.kind === 'group-resize' || g.kind === 'group-rotate') {
+      const next =
+        g.kind === 'group-resize'
+          ? scaleGroup(
+              g.origin,
+              g.box,
+              g.handle,
+              p.x - g.startX,
+              p.y - g.startY
+            )
+          : rotateGroup(
+              g.origin,
+              g.box.x + g.box.w / 2,
+              g.box.y + g.box.h / 2,
+              groupAngle(g.box, p.x, p.y, e.shiftKey)
+            );
+      if (g.kind === 'group-rotate')
+        setGroupTurn({
+          box: g.box,
+          deg: groupAngle(g.box, p.x, p.y, e.shiftKey),
+        });
+      const byNew = new Map(next.map((f) => [f.id, f]));
+      setDraft(furniture.map((f) => byNew.get(f.id) ?? f));
     } else if (g.kind === 'marquee') {
       if (!g.moved && Math.hypot(p.x - g.startX, p.y - g.startY) < 4) return;
       g.moved = true;
@@ -393,6 +452,30 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     frameRef.current?.setPointerCapture(e.pointerId);
   };
 
+  const startGroupHandle = (
+    e: React.PointerEvent,
+    handle: 'ne' | 'nw' | 'se' | 'sw' | 'rotate'
+  ) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const origin = furniture.filter((f) => selectedIds.has(f.id));
+    if (origin.length < 2) return;
+    const box = groupBox(origin);
+    const p = toRoom(e.clientX, e.clientY);
+    gesture.current =
+      handle === 'rotate'
+        ? { kind: 'group-rotate', origin, box }
+        : {
+            kind: 'group-resize',
+            handle,
+            startX: p.x,
+            startY: p.y,
+            origin,
+            box,
+          };
+    frameRef.current?.setPointerCapture(e.pointerId);
+  };
+
   const startRoomResize = (e: React.PointerEvent, edge: RoomEdge) => {
     if (e.button !== 0) return;
     e.stopPropagation();
@@ -483,6 +566,12 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
       ? byId.get([...selectedIds][0])
       : undefined;
   const inv = 1 / fit.scale;
+  const grouped =
+    mode === 'room' && selectedIds.size > 1 && !marquee
+      ? shown.filter((f) => selectedIds.has(f.id))
+      : [];
+  const group =
+    grouped.length > 1 ? (groupTurn?.box ?? groupBox(grouped)) : null;
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
@@ -611,7 +700,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                 pieces={shown.filter((f) => selectedIds.has(f.id))}
                 inv={inv}
                 above={12}
-                below={selectedIds.size === 1 ? 44 : 12}
+                below={44}
               >
                 {selectionToolbar}
               </SelectionToolbar>
@@ -628,6 +717,58 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                   : {}
               }
             />
+          )}
+
+          {group && (
+            <div
+              className="absolute z-[15] pointer-events-none border-brand-blue-primary border-dashed"
+              style={{
+                left: group.x,
+                top: group.y,
+                width: group.w,
+                height: group.h,
+                borderWidth: inv,
+                transform: groupTurn
+                  ? `rotate(${groupTurn.deg}deg)`
+                  : undefined,
+              }}
+            >
+              <div
+                aria-hidden="true"
+                className="absolute left-1/2 bg-brand-blue-primary"
+                style={{ top: group.h, width: inv, height: 22 * inv }}
+              />
+              <div
+                role="presentation"
+                title="Drag to rotate"
+                onPointerDown={(e) => startGroupHandle(e, 'rotate')}
+                className="absolute rounded-full bg-white border-brand-blue-primary pointer-events-auto cursor-grab"
+                style={{
+                  width: 14 * inv,
+                  height: 14 * inv,
+                  left: group.w / 2 - 7 * inv,
+                  top: group.h + 16 * inv,
+                  borderWidth: 2 * inv,
+                }}
+              />
+              {GROUP_CORNERS.map((h) => (
+                <div
+                  key={h.h}
+                  role="presentation"
+                  title="Drag to resize the group"
+                  onPointerDown={(e) => startGroupHandle(e, h.h)}
+                  className="absolute bg-white border-brand-blue-primary rounded-[2px] pointer-events-auto"
+                  style={{
+                    width: 10 * inv,
+                    height: 10 * inv,
+                    left: group.w * h.x - 5 * inv,
+                    top: group.h * h.y - 5 * inv,
+                    borderWidth: 1.5 * inv,
+                    cursor: h.x === h.y ? 'nwse-resize' : 'nesw-resize',
+                  }}
+                />
+              ))}
+            </div>
           )}
 
           {single && (
