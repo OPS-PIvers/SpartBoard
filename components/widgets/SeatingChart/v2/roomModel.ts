@@ -400,6 +400,80 @@ export const resizePiece = (
   return { ...f, width: w, height: h, x: cx - w / 2, y: cy - h / 2 };
 };
 
+export interface GroupBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The box around several pieces, as they look once turned. */
+export const groupBox = (pieces: FurnitureItem[]): GroupBox => {
+  const b = pieces.map(pieceBounds);
+  const x = Math.min(...b.map((e) => e.minX));
+  const y = Math.min(...b.map((e) => e.minY));
+  return {
+    x,
+    y,
+    w: Math.max(...b.map((e) => e.maxX)) - x,
+    h: Math.max(...b.map((e) => e.maxY)) - y,
+  };
+};
+
+/** Scales a group evenly from the corner opposite the dragged one, keeping every piece at least MIN_PIECE. */
+export const scaleGroup = (
+  pieces: FurnitureItem[],
+  box: GroupBox,
+  handle: 'ne' | 'nw' | 'se' | 'sw',
+  dx: number,
+  dy: number
+): FurnitureItem[] => {
+  const ex = handle.includes('e') ? 1 : -1;
+  const ey = handle.includes('s') ? 1 : -1;
+  const ax = ex === 1 ? box.x : box.x + box.w;
+  const ay = ey === 1 ? box.y : box.y + box.h;
+  const raw = ((box.w + ex * dx) / box.w + (box.h + ey * dy) / box.h) / 2;
+  const smallest = Math.min(...pieces.map((f) => Math.min(f.width, f.height)));
+  const s = Math.max(raw, Math.min(1, MIN_PIECE / smallest), 0.05);
+  return pieces.map((f) => {
+    const w = Math.round(f.width * s);
+    const h = Math.round(f.height * s);
+    const cx = ax + (f.x + f.width / 2 - ax) * s;
+    const cy = ay + (f.y + f.height / 2 - ay) * s;
+    return {
+      ...f,
+      width: w,
+      height: h,
+      x: Math.round(cx - w / 2),
+      y: Math.round(cy - h / 2),
+    };
+  });
+};
+
+/** Turns a group about a centre point: each piece moves around it and turns by the same angle. */
+export const rotateGroup = (
+  pieces: FurnitureItem[],
+  cx: number,
+  cy: number,
+  deg: number
+): FurnitureItem[] => {
+  const rad = (deg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return pieces.map((f) => {
+    const px = f.x + f.width / 2 - cx;
+    const py = f.y + f.height / 2 - cy;
+    const nx = cx + px * cos - py * sin;
+    const ny = cy + px * sin + py * cos;
+    return {
+      ...f,
+      x: Math.round(nx - f.width / 2),
+      y: Math.round(ny - f.height / 2),
+      rotation: ((Math.round(f.rotation + deg) % 360) + 360) % 360,
+    };
+  });
+};
+
 /** Angle from the piece centre to a point, snapped to 15° unless free. */
 export const rotationToward = (
   f: FurnitureItem,
@@ -409,7 +483,8 @@ export const rotationToward = (
 ): number => {
   const cx = f.x + f.width / 2;
   const cy = f.y + f.height / 2;
-  const deg = (Math.atan2(py - cy, px - cx) * 180) / Math.PI + 90;
+  // The rotate handle sits below the piece, so pointing straight down is 0.
+  const deg = (Math.atan2(py - cy, px - cx) * 180) / Math.PI - 90;
   const snapped = free ? Math.round(deg) : Math.round(deg / 15) * 15;
   return ((snapped % 360) + 360) % 360;
 };
