@@ -1,7 +1,9 @@
 import React from 'react';
 import type { FurnitureItem } from '@/types';
 import {
+  bleedLayout,
   GUTTER,
+  SEAT_RADIUS,
   PIECE_LABEL,
   SEAT_PAD,
   fitLine,
@@ -95,6 +97,12 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
           : '';
   const label = item.label ?? PIECE_LABEL[item.type];
   const single = occupants.length === 1;
+  // One student with a photo on a straight-edged piece: the photo fills the seat and the name sits on a bar.
+  const bleed =
+    single &&
+    showPhotos &&
+    !!occupants[0].photoUrl &&
+    (item.type === 'desk' || item.type === 'table-rect');
 
   return (
     <div
@@ -122,10 +130,19 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
           left: (item.width - innerW) / 2,
           top: (item.height - innerH) / 2,
           transform: item.rotation ? `rotate(${-item.rotation}deg)` : undefined,
-          padding: SEAT_PAD,
+          padding: bleed ? GUTTER : SEAT_PAD,
         }}
       >
-        {occupants.length === 0 ? (
+        {bleed ? (
+          <BleedOccupant
+            occupant={occupants[0]}
+            w={innerW - GUTTER * 2}
+            h={innerH - GUTTER * 2}
+            active={activeStudentId === occupants[0].id}
+            onPointerDown={onOccupantPointerDown}
+            onDragStart={onOccupantDragStart}
+          />
+        ) : occupants.length === 0 ? (
           label ? (
             <span
               className="font-bold text-slate-500 text-center leading-tight"
@@ -164,6 +181,62 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
               );
             })}
           </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const BleedOccupant: React.FC<{
+  occupant: SeatOccupant;
+  w: number;
+  h: number;
+  active: boolean;
+  onPointerDown?: (e: React.PointerEvent, studentId: string) => void;
+  onDragStart?: (e: React.DragEvent, studentId: string) => void;
+}> = ({ occupant, w, h, active, onPointerDown, onDragStart }) => {
+  const { firstPx, lastPx, barPad, oneLine } = bleedLayout(occupant, w, h);
+  return (
+    <div
+      data-seat-student={occupant.id}
+      draggable={!!onDragStart}
+      onDragStart={onDragStart ? (e) => onDragStart(e, occupant.id) : undefined}
+      onPointerDown={
+        onPointerDown ? (e) => onPointerDown(e, occupant.id) : undefined
+      }
+      className={`relative overflow-hidden bg-slate-100 ${
+        active ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
+      } ${onPointerDown ? 'cursor-pointer' : ''}`}
+      style={{ width: w, height: h, borderRadius: SEAT_RADIUS }}
+    >
+      <img
+        src={occupant.photoUrl}
+        alt=""
+        draggable={false}
+        className="absolute inset-0 w-full h-full object-cover"
+        style={{ objectPosition: '50% 20%' }}
+      />
+      <div
+        className={`absolute left-0 right-0 bottom-0 flex ${oneLine ? 'flex-row flex-wrap justify-center items-baseline' : 'flex-col items-center'} text-center bg-white/85`}
+        style={{
+          padding: `${barPad}px ${barPad + 1}px`,
+          columnGap: '0.3em',
+          rowGap: 1,
+        }}
+      >
+        <span
+          className="font-bold text-slate-900 leading-[1.15] max-w-full [overflow-wrap:anywhere]"
+          style={{ fontSize: firstPx }}
+        >
+          {occupant.first}
+        </span>
+        {lastPx > 0 && (
+          <span
+            className="font-semibold text-slate-700 leading-[1.15] max-w-full [overflow-wrap:anywhere]"
+            style={{ fontSize: lastPx }}
+          >
+            {occupant.last}
+          </span>
         )}
       </div>
     </div>

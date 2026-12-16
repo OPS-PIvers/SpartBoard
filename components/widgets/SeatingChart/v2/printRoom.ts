@@ -2,7 +2,9 @@ import type { FurnitureItem, RoomFrontSide } from '@/types';
 import { escapeHtml, type PrintableDocument } from '@/utils/printHtmlDocument';
 import { chartBox, stretchChart, stretchFor, type RoomSize } from './roomModel';
 import {
+  bleedLayout,
   fitLine,
+  SEAT_RADIUS,
   GUTTER,
   SEAT_PAD,
   occupantLayout,
@@ -75,6 +77,14 @@ const occupantHtml = (
   return `<div style="width:${w}px;max-height:${h}px;display:flex;flex-direction:${row ? 'row' : 'column'};align-items:center;justify-content:center;gap:3px;overflow:hidden">${photo}${names}</div>`;
 };
 
+const bleedHtml = (o: SeatOccupant, w: number, h: number): string => {
+  const { firstPx, lastPx, barPad, oneLine } = bleedLayout(o, w, h);
+  const last = lastPx
+    ? `<div style="font-weight:600;color:#334155;line-height:1.15;overflow-wrap:anywhere;font-size:${lastPx.toFixed(1)}px">${escapeHtml(o.last)}</div>`
+    : '';
+  return `<div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;border-radius:${SEAT_RADIUS}px;border:1.5px solid #475569;box-sizing:border-box;background:#f1f5f9"><img src="${escapeHtml(o.photoUrl ?? '')}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%" /><div style="position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,0.88);text-align:center;padding:${barPad}px ${barPad + 1}px;display:flex;${oneLine ? 'flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:0.3em' : 'flex-direction:column;align-items:center;row-gap:1px'}"><div style="font-weight:700;color:#0f172a;line-height:1.15;overflow-wrap:anywhere;font-size:${firstPx.toFixed(1)}px">${escapeHtml(o.first)}</div>${last}</div></div>`;
+};
+
 const pieceHtml = (
   f: FurnitureItem,
   occupants: SeatOccupant[],
@@ -86,7 +96,14 @@ const pieceHtml = (
   const label = f.label ?? PIECE_LABEL[f.type];
   const pad = SEAT_PAD * 2;
   let inner = '';
-  if (occupants.length === 1) {
+  const bleed =
+    occupants.length === 1 &&
+    showPhotos &&
+    !!occupants[0].photoUrl &&
+    (f.type === 'desk' || f.type === 'table-rect');
+  if (bleed) {
+    inner = bleedHtml(occupants[0], iw - GUTTER * 2, ih - GUTTER * 2);
+  } else if (occupants.length === 1) {
     inner = occupantHtml(occupants[0], iw - pad, ih - pad, showPhotos, false);
   } else if (occupants.length > 1) {
     const cols = Math.ceil(Math.sqrt(occupants.length));
@@ -107,7 +124,7 @@ const pieceHtml = (
   }
   const rot = f.rotation ? `transform:rotate(${f.rotation}deg);` : '';
   const unrot = f.rotation ? `transform:rotate(${-f.rotation}deg);` : '';
-  return `<div style="position:absolute;left:${f.x}px;top:${f.y}px;width:${f.width}px;height:${f.height}px;${rot}"><div style="position:absolute;inset:${GUTTER}px;${surface[f.type]}box-sizing:border-box"></div><div style="position:absolute;left:${(f.width - iw) / 2}px;top:${(f.height - ih) / 2}px;width:${iw}px;height:${ih}px;${unrot}display:flex;align-items:center;justify-content:center;padding:${SEAT_PAD}px;box-sizing:border-box;overflow:hidden">${inner}</div></div>`;
+  return `<div style="position:absolute;left:${f.x}px;top:${f.y}px;width:${f.width}px;height:${f.height}px;${rot}"><div style="position:absolute;inset:${GUTTER}px;${surface[f.type]}box-sizing:border-box"></div><div style="position:absolute;left:${(f.width - iw) / 2}px;top:${(f.height - ih) / 2}px;width:${iw}px;height:${ih}px;${unrot}display:flex;align-items:center;justify-content:center;padding:${bleed ? GUTTER : SEAT_PAD}px;box-sizing:border-box;overflow:hidden">${inner}</div></div>`;
 };
 
 /** One letter page per class: the room scaled to fit, with photos, names and labels. */

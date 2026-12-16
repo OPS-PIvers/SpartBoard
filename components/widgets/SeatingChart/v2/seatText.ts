@@ -15,6 +15,8 @@ const CHAR_W = 0.72;
 export const GUTTER = 2;
 /** Space between a piece's edge and its students. */
 export const SEAT_PAD = GUTTER + 3;
+/** Corner radius of a desk, in room units. */
+export const SEAT_RADIUS = 8;
 
 /** Font size in room units that keeps one line of text inside `width`. */
 export const fitLine = (text: string, width: number, max: number, min = 9) => {
@@ -113,6 +115,31 @@ export const occupantLayout = (
       row: false,
     };
   return none;
+};
+
+/** Name sizes for the bar across the bottom of a full-bleed photo; on a wide seat both names share one line so the bar stays low. */
+export const bleedLayout = (
+  o: Pick<SeatOccupant, 'first' | 'last'>,
+  w: number,
+  h: number
+) => {
+  const barPad = 3;
+  const inner = w - barPad * 2 - 2;
+  const oneLine = !!o.last && w >= h * 1.15;
+  if (oneLine) {
+    const both = `${o.first} ${o.last}`;
+    const px = fitLine(both, inner, 16);
+    const text = LINE * px * linesAt(both, px, inner);
+    const k = Math.min(1, (h * 0.3 - barPad * 2) / text);
+    return { firstPx: px * k, lastPx: px * k, barPad, oneLine };
+  }
+  const first = fitLine(o.first, inner, 18);
+  const last = o.last ? fitLine(o.last, inner, 13) : 0;
+  const text =
+    LINE * first * linesAt(o.first, first, inner) +
+    (last ? LINE * last * linesAt(o.last, last, inner) + 1 : 0);
+  const k = Math.min(1, (h * 0.36 - barPad * 2) / text);
+  return { firstPx: first * k, lastPx: last * k, barPad, oneLine };
 };
 
 export const PIECE_LABEL: Record<FurnitureItem['type'], string> = {
