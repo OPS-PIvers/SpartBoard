@@ -20,6 +20,9 @@ import {
   markSeen,
   parseWorkInput,
   schoolYearStart,
+  studentSessionView,
+  pointerView,
+  CASELOAD_STUDENT_KEY,
 } from './caseload';
 import { schoolYearOf, supportStaffGrantId } from './shared.gen';
 
@@ -606,5 +609,33 @@ describe('questionOrderOf', () => {
         .shuffle
     ).toBe(false);
     expect(questionOrderOf({ sessionMode: 'student' }).shuffle).toBe(false);
+  });
+});
+
+describe('studentSessionView', () => {
+  it("keeps only this student's entries in per-student maps", () => {
+    const view = studentSessionView(
+      {
+        status: 'active',
+        createdAt: { toMillis: () => 42 },
+        studentAccess: { me: 100, other: 200 },
+        absentUntil: { other: 300 },
+        sessionOptions: { seconds: 5 },
+      },
+      'me'
+    );
+    expect(view).toEqual({
+      status: 'active',
+      createdAt: 42,
+      studentAccess: { [CASELOAD_STUDENT_KEY]: 100 },
+      sessionOptions: { seconds: 5 },
+    });
+  });
+
+  it('drops excluded pointers and keeps only date fields', () => {
+    expect(pointerView({ excluded: true, dueAt: 1 })).toBeNull();
+    expect(
+      pointerView({ classId: 'c1', dueAt: 5, studentUid: 'x', teacherUid: 't' })
+    ).toEqual({ classId: 'c1', dueAt: 5 });
   });
 });

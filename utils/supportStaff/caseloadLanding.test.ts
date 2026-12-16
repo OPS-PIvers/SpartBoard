@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { CaseloadStudentClass, CaseloadStudentWork } from './caseload';
 import { caseloadLanding } from './caseloadLanding';
+import { partitionLanding } from '@/utils/studentLanding';
 
 const work = (over: Partial<CaseloadStudentWork>): CaseloadStudentWork => ({
   kind: 'quiz',
@@ -71,5 +72,85 @@ describe('caseloadLanding attempts', () => {
     expect(out.assignments[0].attemptLimit).toBe(3);
     expect(out.checks['quiz:s1'].attemptsUsed).toBe(1);
     expect('attemptLimit' in out.assignments[1]).toBe(false);
+  });
+});
+
+describe('caseloadLanding uses the student page rows', () => {
+  const NOW = 1_000_000;
+  const session = (over: Record<string, unknown>) => ({
+    status: 'active',
+    classIds: ['c1'],
+    createdAt: 1,
+    ...over,
+  });
+  const ids = (rows: { assignment: { compositeId: string } }[]) =>
+    rows.map((r) => r.assignment.compositeId);
+
+  it("puts every kind's resources under Resources", () => {
+    const out = caseloadLanding([
+      cls([
+        work({
+          kind: 'flashcards',
+          sessionId: 'f1',
+          session: session({ kind: 'study' }),
+        }),
+        work({
+          kind: 'flashcards',
+          sessionId: 'f2',
+          session: session({ kind: 'check' }),
+        }),
+        work({
+          kind: 'guided-learning',
+          sessionId: 'g1',
+          session: session({}),
+        }),
+        work({
+          kind: 'mini-app',
+          sessionId: 'm1',
+          session: session({ workKind: 'work' }),
+        }),
+        work({
+          kind: 'video-activity',
+          sessionId: 'v1',
+          session: session({ workKind: 'resource' }),
+        }),
+        work({ sessionId: 'q1', session: session({}) }),
+        work({
+          kind: 'flashcards',
+          sessionId: 'f3',
+          session: session({ kind: 'study', status: 'ended', endedAt: 5 }),
+        }),
+      ]),
+    ]);
+    const p = partitionLanding(out.assignments, out.checks, NOW);
+    expect(ids(p.resources).sort()).toEqual([
+      'flashcards:f1',
+      'guided-learning:g1',
+      'video-activity:v1',
+    ]);
+    expect(ids(p.work).sort()).toEqual([
+      'flashcards:f2',
+      'mini-app:m1',
+      'quiz:q1',
+    ]);
+    expect(out.assignments.every((a) => a.classIds[0] === 't1/r1')).toBe(true);
+  });
+
+  it("applies the student's own pointer dates", () => {
+    const out = caseloadLanding([
+      cls([
+        work({
+          sessionId: 'q1',
+          session: session({ dueAt: 10 }),
+          pointer: { classId: 'c1', dueAt: 99 },
+        }),
+      ]),
+    ]);
+    expect(out.assignments[0].dueAt).toBe(99);
+  });
+
+  it('keeps the old row shape for a server without session fields', () => {
+    const out = caseloadLanding([cls([work({ kind: 'flashcards' })])]);
+    expect(out.assignments[0].workKind).toBe('work');
   });
 });

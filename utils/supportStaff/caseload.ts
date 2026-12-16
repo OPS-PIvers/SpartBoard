@@ -69,6 +69,10 @@ export interface CaseloadStudentWork extends Omit<
 > {
   /** The teacher ended it, or its close time has passed. */
   closed: boolean;
+  /** The session fields the student's own page reads, with only this student's entries in per-student maps; absent from older servers. */
+  session?: Record<string, unknown>;
+  /** This student's own pointer (dates and overrides), if the teacher set one. */
+  pointer?: Record<string, unknown> | null;
   status: CaseloadRowStatus;
   percent: number | null;
   awaitingGrade: boolean;
@@ -91,6 +95,9 @@ export interface CaseloadStudentClass {
   classPage: Record<string, unknown> | null;
   work: CaseloadStudentWork[];
 }
+
+/** Stands in for the student's uid in `session` maps (mirrors functions/src/supportStaff/caseload.ts). */
+export const CASELOAD_STUDENT_KEY = 'caseload-student';
 
 export const caseloadClassKey = (c: { teacherUid: string; rosterId: string }) =>
   `${c.teacherUid}/${c.rosterId}`;
