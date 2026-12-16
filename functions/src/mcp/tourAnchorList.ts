@@ -49971,8 +49971,27 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "admin.support-staff.filter",
-    "label": "Filter box for the student list in Admin Settings > Support staff",
+    "label": "Search box for staff, students and classes in Admin Settings > Support staff",
     "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "admin.support-staff",
+        "kind": "panel",
+        "path": [
+          "sidebar.admin-settings",
+          "admin.settings.tab:admin#support-staff"
+        ],
+        "needs": [
+          "admin"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "admin.support-staff.staff-row",
+    "label": "Support staff row that opens their students in Admin Settings > Support staff",
+    "scope": "field",
     "panel": true,
     "routes": [
       {
