@@ -187,6 +187,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'quiz-whiteboard-response': 'full',
   'quiz-question-audio': 'full',
   'paper-answer-sheets': 'full',
+  'paper-copies-choice': 'full',
   'paper-handwritten-responses': 'full',
   'paper-written-hybrid': 'full',
   'paper-reword-sync': 'full',
