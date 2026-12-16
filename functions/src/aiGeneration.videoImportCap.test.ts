@@ -21,12 +21,15 @@ vi.mock('./classlinkShared', () => ({
   resolveOrgIdForDomain: () => Promise.resolve('o'),
 }));
 
-import { videoImportExtraCap } from './aiGeneration';
+import { videoImportExtraCap, videoImportSourceHonored } from './aiGeneration';
 
 const dbWith = (data: unknown) =>
   ({
     collection: () => ({
-      doc: () => ({ get: () => Promise.resolve({ data: () => data }) }),
+      doc: () => ({
+        get: () =>
+          Promise.resolve({ exists: data !== undefined, data: () => data }),
+      }),
     }),
   }) as never;
 
@@ -50,5 +53,29 @@ describe('videoImportExtraCap', () => {
       dbWith({ config: { dailyLimit: 3, dailyLimitEnabled: false } })
     );
     expect(cap.limit).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe('videoImportSourceHonored', () => {
+  const token = { email: 'a@x.org', email_verified: true };
+  const honored = (data: unknown, source: unknown = 'import') =>
+    videoImportSourceHonored(dbWith(data), token, 'u1', source);
+
+  it('ignores any source other than import', async () => {
+    expect(await honored({ enabled: true, accessLevel: 'public' }, null)).toBe(
+      false
+    );
+  });
+
+  it('honors the claim when the flag is public', async () => {
+    expect(await honored({ enabled: true, accessLevel: 'public' })).toBe(true);
+  });
+
+  it('drops the claim when the flag is admin-only, off or missing', async () => {
+    expect(await honored({ enabled: true, accessLevel: 'admin' })).toBe(false);
+    expect(await honored({ enabled: false, accessLevel: 'public' })).toBe(
+      false
+    );
+    expect(await honored(undefined)).toBe(false);
   });
 });
