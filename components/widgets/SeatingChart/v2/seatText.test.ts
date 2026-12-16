@@ -33,6 +33,15 @@ describe('seat name sizing', () => {
       true
     );
     expect(long.avatar).toBe(0);
+    const wide = occupantLayout(
+      { first: 'Kai', last: 'Patel' },
+      180,
+      80,
+      false,
+      true
+    );
+    expect(wide.row).toBe(true);
+    expect(wide.avatar).toBeGreaterThan(short.avatar);
   });
 
   it('never shows a photo when photos are off', () => {

@@ -45,6 +45,7 @@ import { useWidgetRoster } from '@/components/common/useWidgetRoster';
 import { shuffleArray, getRandomInt } from '@/utils/randomHelpers';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SeatingChartV2 } from './v2/SeatingChartV2';
+import { ScalableWidget } from '@/components/common/ScalableWidget';
 
 // Drag state tracks current positions for all items being dragged simultaneously
 type DragPositions = Map<string, { x: number; y: number }>;
@@ -62,7 +63,41 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
 }) => {
   const v2 = useAuth().canAccessFeature('seating-chart-v2');
   if (v2) return <SeatingChartV2 widget={widget} />;
-  return <SeatingChartV1 widget={widget} />;
+  return (
+    <LegacyScaled>
+      <SeatingChartV1 widget={widget} />
+    </LegacyScaled>
+  );
+};
+
+/** The old editor keeps the transform scaling it was built for, sized from its real container. */
+const LegacyScaled: React.FC<{ children: React.ReactNode }> = ({
+  children,
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.offsetWidth, h: el.offsetHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="h-full w-full">
+      <ScalableWidget
+        width={size.w || 600}
+        height={size.h || 500}
+        baseWidth={600}
+        baseHeight={500}
+        canSpread
+      >
+        {children}
+      </ScalableWidget>
+    </div>
+  );
 };
 
 const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {

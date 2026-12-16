@@ -5,7 +5,8 @@ import { IconButton } from '@/components/common/IconButton';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
-import { ActiveClassChip } from '@/components/common/ActiveClassChip';
+import { Select } from '@/components/common/Select';
+import { useDashboard } from '@/context/useDashboard';
 import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { RoomCanvas, type CanvasMode } from './RoomCanvas';
 import { RoomToolsPanel, SeatsPanel, SelectionPanel } from './EditorPanels';
@@ -26,17 +27,30 @@ const MODE_OPTIONS: { value: CanvasMode; label: string }[] = [
   { value: 'room', label: 'Room' },
 ];
 
-const ClassChip: React.FC<{ editor: SeatingEditor }> = ({ editor }) =>
-  editor.rosterMode === 'class' ? (
-    <ActiveClassChip
-      compact
-      className="min-w-0"
-      rosterId={editor.widgetRoster.rosterId}
-      onSelectRoster={(id) => editor.widgetRoster.selectRoster(id)}
-      anchor={tourAttr('seating.class-chip', editor.widget.id, SC)}
-      selectAnchor={tourAttr('seating.select-class', editor.widget.id, SC)}
+const ClassChip: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
+  const { rosters } = useDashboard();
+  if (editor.rosterMode !== 'class') return null;
+  const rosterId = editor.widgetRoster.rosterId;
+  const known = rosters.some((r) => r.id === rosterId);
+  return (
+    <Select
+      aria-label="Class"
+      size="sm"
+      className="min-w-0 max-w-56"
+      value={known && rosterId ? rosterId : ''}
+      placeholder={known ? undefined : 'Select class'}
+      onChange={(id) => {
+        if (id) editor.widgetRoster.selectRoster(id);
+      }}
+      options={rosters.map((r) => ({ value: r.id, label: r.name }))}
+      anchor={tourAttr(
+        known ? 'seating.class-chip' : 'seating.select-class',
+        editor.widget.id,
+        SC
+      )}
     />
-  ) : null;
+  );
+};
 
 const UndoRedo: React.FC<{ editor: SeatingEditor }> = ({ editor }) => (
   <div className="flex items-center">
@@ -85,12 +99,16 @@ const Canvas: React.FC<{
         room={editor.room}
         furniture={editor.furniture}
         mode={m}
+        frontSide={editor.frontSide}
         occupantsBySeat={editor.occupantsBySeat}
         showPhotos={editor.showPhotos}
         selectedIds={editor.selectedIds}
         onSelect={editor.setSelectedIds}
         onFurnitureChange={(next) => editor.commitRoom(next)}
+        onRoomResize={editor.setRoomSize}
+        widgetId={editor.widget.id}
         highlightSeatId={editor.highlightSeatId}
+        pickedStudentId={editor.pickedStudentId}
         activeStudentId={editor.activeStudentId}
         onPickStudent={editor.setActiveStudentId}
         onPlaceStudent={editor.place}
@@ -118,7 +136,7 @@ export const ShellDocked: React.FC<ShellProps> = ({
   onOpenRules,
 }) => (
   <div className="h-full flex flex-col bg-white">
-    <div className="h-12 shrink-0 flex items-center gap-2 px-2 border-b border-slate-200">
+    <div className="h-12 shrink-0 flex items-center gap-2 pl-2 pr-6 border-b border-slate-200">
       <SegmentedControl
         ariaLabel="Seating chart mode"
         value={editor.mode}
@@ -133,6 +151,7 @@ export const ShellDocked: React.FC<ShellProps> = ({
         <ClassChip editor={editor} />
         {editor.mode === 'view' && (
           <Button
+            className="shrink-0 whitespace-nowrap"
             variant="primary"
             size="sm"
             textCase="sentence"

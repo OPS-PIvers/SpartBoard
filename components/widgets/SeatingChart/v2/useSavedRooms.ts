@@ -54,6 +54,7 @@ export function useSavedRooms(editor: SeatingEditor) {
         id: crypto.randomUUID(),
         name: name.slice(0, 60),
         room: editor.room,
+        frontSide: editor.frontSide,
         furniture: editor.furniture,
         savedAt: Date.now(),
       },

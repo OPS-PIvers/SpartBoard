@@ -67,3 +67,79 @@ describe('seating chart room_layout', () => {
     expect(out.assignmentsByClass).toEqual({ c1: { s1: 'd1' } });
   });
 });
+
+describe('seating chart room_plan', () => {
+  it('draws each piece where it is, in feet', () => {
+    const out = expandRoomLayout('seating-chart', {
+      room_plan: {
+        width_ft: 30,
+        length_ft: 24,
+        front: 'left',
+        pieces: [
+          { type: 'board', x_ft: 0.5, y_ft: 12, width_ft: 8, rotation: 90 },
+          { type: 'table-kidney', x_ft: 25, y_ft: 4, label: 'Small group' },
+          { type: 'desk', x_ft: 10, y_ft: 10 },
+        ],
+      },
+    });
+    expect(out?.room).toEqual({ w: 1200, h: 960 });
+    expect(out?.frontSide).toBe('left');
+    const furniture = out?.furniture as {
+      type: string;
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+      rotation: number;
+      label?: string;
+    }[];
+    expect(furniture.map((f) => f.type)).toEqual([
+      'board',
+      'table-kidney',
+      'desk',
+    ]);
+    expect(furniture[0]).toMatchObject({ width: 320, rotation: 90 });
+    expect(furniture[1].label).toBe('Small group');
+    // Centred on the given point: 10 ft = 400 units, less half a 100 x 80 desk.
+    expect(furniture[2]).toMatchObject({ x: 350, y: 360 });
+    expect(out).not.toHaveProperty('room_plan');
+  });
+
+  it.each([
+    [{ width_ft: 2, length_ft: 20, pieces: [] }, /width_ft must be/],
+    [
+      {
+        width_ft: 30,
+        length_ft: 20,
+        pieces: [{ type: 'piano', x_ft: 1, y_ft: 1 }],
+      },
+      /type must be one of/,
+    ],
+    [
+      {
+        width_ft: 30,
+        length_ft: 20,
+        pieces: [{ type: 'desk', x_ft: 40, y_ft: 1 }],
+      },
+      /x_ft must be/,
+    ],
+    [{ width_ft: 30, length_ft: 20, front: 'up', pieces: [] }, /front must be/],
+    [
+      { width_ft: 30, length_ft: 20, pieces: [], students: [] },
+      /has no `students`/,
+    ],
+  ])('refuses %j', (spec, message) => {
+    expect(() =>
+      expandRoomLayout('seating-chart', { room_plan: spec })
+    ).toThrow(message);
+  });
+
+  it('refuses room_plan with furniture or room_layout', () => {
+    expect(() =>
+      expandRoomLayout('seating-chart', {
+        room_plan: { width_ft: 30, length_ft: 20, pieces: [] },
+        furniture: [],
+      })
+    ).toThrow(SeatingRoomProblem);
+  });
+});

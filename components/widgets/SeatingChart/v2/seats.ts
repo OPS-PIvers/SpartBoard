@@ -1,5 +1,5 @@
 import type { FurnitureItem, SeatingChartConfig, SeatingPlan } from '@/types';
-import { isSeatPiece } from './roomModel';
+import { isSeatPiece, seatCapacity } from './roomModel';
 
 export type Seats = Record<string, string>;
 
@@ -48,7 +48,7 @@ export const seatsPatch = (
 };
 
 /**
- * Puts a student on a seat. A desk that already holds someone swaps them
+ * Puts a student on a seat. A one-person seat that holds someone swaps them
  * into the mover's old seat (or off the chart if the mover had none).
  */
 export const placeStudent = (
@@ -67,7 +67,7 @@ export const placeStudent = (
   const seat = furniture.find((f) => f.id === seatId);
   if (!seat || !isSeatPiece(seat)) return next;
   next[studentId] = seatId;
-  if (seat.type === 'desk') {
+  if (seatCapacity(seat) === 1) {
     for (const [other, s] of Object.entries(seats)) {
       if (other === studentId || s !== seatId) continue;
       if (from) next[other] = from;
