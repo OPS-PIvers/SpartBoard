@@ -851,6 +851,30 @@ describe('applyMerge', () => {
       expect(stub.has(path)).toBe(false);
   });
 
+  it('marks a source as merged before deleting its ledgers or marks', async () => {
+    const { stub, deps } = setup();
+    const markedAt: Record<string, boolean> = {};
+    const remove = stub.store.delete.bind(stub.store);
+    stub.store.delete = (path: string) => {
+      if (
+        path === 'quiz_attempt_ledger/a2__u3' ||
+        path === 'gradebook_marks/a2__u3'
+      )
+        markedAt[path] =
+          stub.get('users/t1/quiz_assignments/a2')?.mergedInto === 'a1';
+      return remove(path);
+    };
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(markedAt).toEqual({
+      'quiz_attempt_ledger/a2__u3': true,
+      'gradebook_marks/a2__u3': true,
+    });
+  });
+
   it('removes a source session before its assignment', async () => {
     const { stub, deps } = setup();
     const order: string[] = [];

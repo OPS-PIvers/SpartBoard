@@ -925,6 +925,8 @@ async function removeSource(
   source: Loaded,
   targetId: string
 ): Promise<void> {
+  // Marked first, so a merge stopped part way never loads this as live again; sweepOrphans finishes it.
+  await source.assignmentRef.update({ mergedInto: targetId });
   await removeLinks(
     deps,
     source.id,
@@ -932,9 +934,7 @@ async function removeSource(
     source.assignment,
     [...source.responses.values()].map((r) => str(r.studentUid))
   );
-  // Marked once nothing else is left, so a merge stopped part way never loads this as live again.
-  await source.assignmentRef.update({ mergedInto: targetId });
-  // The session goes before the assignment, so a stopped merge leaves the marked row that sweepOrphans finishes.
+  // The session goes before the assignment, so a stopped merge leaves the marked row.
   await deps.deleteTree(source.sessionRef);
   await deps.deleteTree(source.assignmentRef);
 }
