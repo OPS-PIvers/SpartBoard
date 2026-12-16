@@ -17,6 +17,7 @@ import {
   caseloadStudentName,
   compareCaseloadStudents,
   formatCaseloadTime,
+  type CaseloadKind,
   type CaseloadSource,
   type CaseloadStudent,
   type CaseloadWorkInput,
@@ -27,6 +28,17 @@ import { ModifyQuestionsButton } from './ModifyQuestionsButton';
 import { CaseloadMessage } from './CaseloadMessage';
 import { StudentRunView } from './StudentRunView';
 import { Spinner } from '@/components/common/Spinner';
+import { useMinuteClock } from '@/hooks/useMinuteClock';
+import { CaseloadProgressMeter } from './CaseloadProgressMeter';
+import {
+  CaseloadStudentItems,
+  CaseloadStudentSummary,
+} from './CaseloadStudentDetail';
+import {
+  caseloadProgressText,
+  caseloadStatusKind,
+  caseloadStatusLabel,
+} from '@/utils/supportStaff/caseloadStatus';
 
 const ALL_BUCKETS: BucketKey[] = ['notStarted', 'inProgress', 'done'];
 
@@ -91,10 +103,35 @@ const StudentAnswers: React.FC<{
   );
 };
 
-const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
-  const small = {
-    fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
-  };
+const small = {
+  fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+};
+
+/** The progress line under a name, counted the way the kind's own monitor counts it. */
+const ProgressDetail: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
+  const text = caseloadProgressText(row.progress);
+  if (!text) return null;
+  return (
+    <div className="flex w-full flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
+      {row.status !== 'notStarted' && (
+        <CaseloadProgressMeter progress={row.progress} />
+      )}
+      <p className="text-brand-gray-primary tabular-nums" style={small}>
+        {text}
+      </p>
+    </div>
+  );
+};
+
+const RowBadges: React.FC<{
+  row: CaseloadWorkRow;
+  kind: CaseloadKind;
+  clock: number;
+}> = ({ row, kind, clock }) => {
+  const mastery =
+    row.progress?.unit === 'mastered' && row.progress.total
+      ? Math.round((row.progress.done / row.progress.total) * 100)
+      : null;
   if (row.status === 'done')
     return (
       <>
@@ -110,12 +147,21 @@ const RowBadges: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
         />
       </>
     );
-  if (row.status === 'inProgress')
+  if (row.status === 'inProgress') {
+    const status = { ...row, kind };
+    const working = caseloadStatusKind(status, clock) === 'working';
     return (
-      <span className="text-brand-gray-primary tabular-nums" style={small}>
-        {row.answered !== null ? `${row.answered} answered` : 'Started'}
-      </span>
+      <>
+        <span
+          className={`tabular-nums ${working ? 'text-emerald-700' : 'text-brand-gray-primary'}`}
+          style={small}
+        >
+          {caseloadStatusLabel(status, clock)}
+        </span>
+        {mastery !== null && <RosterScorePill score={mastery} suffix="%" />}
+      </>
     );
+  }
   return null;
 };
 
@@ -154,7 +200,11 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
   classlinkClassId,
   only,
 }) => {
-  const { state, reload } = useCaseloadWork(source, input);
+  const { state, reload } = useCaseloadWork(
+    source,
+    only ? { ...input, studentSourcedId: only } : input
+  );
+  const clock = useMinuteClock();
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
 
@@ -201,6 +251,45 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
   };
   const shown = openBucket ? rows.filter((r) => r.status === openBucket) : rows;
   const canExpand = result.kind === 'quiz';
+  const single = only !== undefined ? rows[0] : undefined;
+  if (single) {
+    const student = byId.get(single.sourcedId) ?? {
+      sourcedId: single.sourcedId,
+      givenName: '',
+      familyName: '',
+    };
+    return (
+      <div
+        className="flex flex-col"
+        style={{ containerType: 'inline-size', gap: 'min(16px, 4cqmin)' }}
+      >
+        <CaseloadStudentSummary row={single} kind={result.kind} clock={clock} />
+        {canExpand && single.status === 'notStarted' && (
+          <div>
+            <ModifyQuestionsButton
+              student={student}
+              teacherUid={input.teacherUid}
+              classlinkClassId={classlinkClassId}
+              sessionId={input.sessionId}
+              source={source}
+              index={0}
+            />
+          </div>
+        )}
+        {canExpand && single.status === 'done' && (
+          <section className="flex flex-col gap-2">
+            <h4 className="text-sm font-bold text-slate-700">Answers</h4>
+            <div className="rounded-xl border border-slate-200 bg-white p-4">
+              <StudentAnswers result={result} row={single} />
+            </div>
+          </section>
+        )}
+        {single.detail && single.detail.length > 0 && (
+          <CaseloadStudentItems items={single.detail} kind={result.kind} />
+        )}
+      </div>
+    );
+  }
 
   return (
     <div
@@ -229,6 +318,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
               key={row.sourcedId}
               name={caseloadStudentName(byId.get(row.sourcedId))}
               muted={row.status === 'notStarted'}
+              detail={<ProgressDetail row={row} />}
               wrapName
               rowAttrs={tourFieldAttr(
                 'caseload.result-row',
@@ -262,7 +352,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
                   index={i}
                 />
               )}
-              <RowBadges row={row} />
+              <RowBadges row={row} kind={result.kind} clock={clock} />
               {canExpand && row.status === 'done' && (
                 <button
                   type="button"

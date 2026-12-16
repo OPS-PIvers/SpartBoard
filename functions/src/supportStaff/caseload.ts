@@ -16,6 +16,16 @@ import {
   CLASS_PAGE_TEACHERS_SUBCOLLECTION,
 } from '../course/shared.gen';
 import { isForeignPointer } from '../pointerOwnership';
+import {
+  activeAtOf,
+  detailOf,
+  progressOf,
+  readGlProgress,
+  sessionProgressInfo,
+  type CaseloadDetailItem,
+  type CaseloadProgress,
+  type SessionProgressInfo,
+} from './progress';
 
 export const CASELOAD_KINDS = [
   'quiz',
@@ -485,6 +495,8 @@ export interface CaseloadWorkInput {
   sessionId: string;
   /** A poll that already holds the questions skips re-reading them. */
   skipQuestions?: boolean;
+  /** One student's drilldown: that row also carries its item-by-item detail. */
+  studentSourcedId?: string;
 }
 
 const MAX_ID = 200;
@@ -508,6 +520,9 @@ export function parseWorkInput(raw: unknown): CaseloadWorkInput {
     kind,
     sessionId,
     ...(r.skipQuestions === true ? { skipQuestions: true } : {}),
+    ...(cleanId(r.studentSourcedId)
+      ? { studentSourcedId: cleanId(r.studentSourcedId) }
+      : {}),
   };
 }
 
@@ -523,8 +538,14 @@ export interface CaseloadWorkRow {
   submittedAt: number | null;
   /** Answers saved so far, for live progress. */
   answered: number | null;
+  /** How far the student is, counted the way the kind's monitor counts it. */
+  progress: CaseloadProgress | null;
+  /** When the student last did something on this work. */
+  activeAt: number | null;
   /** Quiz: the student's response, timestamps as ms, for the shared answer view. */
   response: Doc | null;
+  /** Sent only for the student a drilldown names: cards, slides or video answers one by one. */
+  detail?: CaseloadDetailItem[] | null;
 }
 
 export interface CaseloadWorkResult {
@@ -680,21 +701,42 @@ const answeredCount = (d: Doc): number | null =>
 
 type Scorer = Awaited<ReturnType<WorkDeps['scorer']>>;
 
+/** What progress reads beyond the student's own doc. */
+export interface RowProgressInput {
+  kind: CaseloadKind;
+  info: SessionProgressInfo | null;
+  /** Guided Learning's slide progress doc. */
+  gl?: Doc | null;
+}
+
 /** One student's status and score on one piece of work, from their own doc. */
 export function workRow(
   sid: string,
   uid: string,
   found: { id: string; data: Doc } | null,
-  score: Scorer
+  score: Scorer,
+  p?: RowProgressInput
 ): CaseloadWorkRow {
+  const gl = p?.gl ?? null;
+  const progress = p
+    ? progressOf(p.kind, found?.data ?? null, p.info, gl)
+    : null;
+  const activeAt = p ? activeAtOf(p.kind, found?.data ?? null, gl) : null;
   if (!found)
     return {
       sourcedId: sid,
-      status: 'notStarted',
+      // Guided Learning writes its response at the end; slide progress shows the work started or finished.
+      status: gl
+        ? gl.completed === true
+          ? 'done'
+          : 'inProgress'
+        : 'notStarted',
       percent: null,
       awaitingGrade: false,
       submittedAt: null,
       answered: null,
+      progress,
+      activeAt,
       response: null,
     };
   const scored = score ? score(uid, found.data, found.id) : null;
@@ -714,6 +756,8 @@ export function workRow(
     awaitingGrade: scored?.state === 'awaiting-grade',
     submittedAt,
     answered: answeredCount(found.data),
+    progress,
+    activeAt,
     response: null,
   };
 }
@@ -774,13 +818,31 @@ export async function buildCaseloadWork(
   );
   if (students.length === 0) throw denied();
 
-  const score = await deps.scorer(input.kind, input.sessionId);
+  const [score, info] = await Promise.all([
+    deps.scorer(input.kind, input.sessionId),
+    sessionProgressInfo(input.kind, sessionRef, session).catch(() => null),
+  ]);
   const docs = new Map<string, Doc>();
   const rows = await Promise.all(
     students.map(async ({ sid, uid }): Promise<CaseloadWorkRow> => {
-      const found = await studentDoc(db, input.kind, input.sessionId, uid);
+      const [found, gl] = await Promise.all([
+        studentDoc(db, input.kind, input.sessionId, uid),
+        input.kind === 'guided-learning'
+          ? readGlProgress(db, input.sessionId, uid)
+          : null,
+      ]);
       if (found) docs.set(sid, found.data);
-      return workRow(sid, uid, found, score);
+      const row = workRow(sid, uid, found, score, {
+        kind: input.kind,
+        info,
+        gl,
+      });
+      return sid === input.studentSourcedId
+        ? {
+            ...row,
+            detail: detailOf(input.kind, found?.data ?? null, info, gl),
+          }
+        : row;
     })
   );
   // The key and answers show only once every one of the caller's students has submitted (S6).
@@ -992,12 +1054,16 @@ export async function buildCaseloadStudent(
     const key = seenKey(kind, id);
     let row = rows.get(key);
     if (!row) {
-      row = studentDoc(db, kind, id, uid).then(async (found) => ({
+      row = Promise.all([
+        studentDoc(db, kind, id, uid),
+        kind === 'guided-learning' ? readGlProgress(db, id, uid) : null,
+      ]).then(async ([found, gl]) => ({
         row: workRow(
           studentSourcedId,
           uid,
           found,
-          found ? await deps.scorer(kind, id) : null
+          found ? await deps.scorer(kind, id) : null,
+          { kind, info: null, gl }
         ),
         data: found?.data ?? null,
       }));
