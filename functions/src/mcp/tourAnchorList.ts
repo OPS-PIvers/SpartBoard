@@ -76607,7 +76607,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "seating.piece-seats",
     "label": "Seats box for the selected Seating Chart table",
-    "scope": "widget"
+    "scope": "widget",
+    "routes": [
+      {
+        "surface": "widgets.seating-chart.face",
+        "kind": "widget",
+        "widget_type": "seating-chart",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "seating.piece-size",
