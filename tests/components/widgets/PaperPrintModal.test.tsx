@@ -260,6 +260,84 @@ describe('PaperPrintModal', () => {
     ).toBeGreaterThan(0);
   });
 
+  describe('paper print switches', () => {
+    const copies = {
+      label: '',
+      students: {},
+      blank: true as const,
+      pickable: [
+        { rosterId: 'r1', studentId: 's1' },
+        { rosterId: 'r1', studentId: 's2' },
+      ],
+    };
+    const print = () =>
+      fireEvent.click(screen.getByRole('button', { name: /^Print$/ }));
+
+    it('keeps the student list and blank count together when the flag is off', () => {
+      setup({ group: copies });
+      expect(
+        screen.queryByRole('switch', { name: 'Print blank copies' })
+      ).toBeNull();
+      expect(screen.getByLabelText('Alvarez, Sam')).toBeInTheDocument();
+      expect(screen.getByLabelText('Blank copies')).toBeInTheDocument();
+      expect(screen.getByText(/from this quiz/)).toBeInTheDocument();
+    });
+
+    it('starts with nothing on and the Questions box gone', () => {
+      features.add('paper-copies-choice');
+      setup({ group: copies });
+      expect(screen.queryByText(/from this quiz/)).toBeNull();
+      expect(screen.queryByLabelText('Alvarez, Sam')).toBeNull();
+      expect(screen.queryByLabelText('Number of copies')).toBeNull();
+      expect(screen.getByRole('button', { name: /^Print$/ })).toBeDisabled();
+    });
+
+    it('prints blank copies, one per student to start', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print: printed } = setup({ group: copies });
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Print blank copies' })
+      );
+      expect(screen.getByLabelText('Number of copies')).toHaveValue(2);
+      print();
+      await waitFor(() => expect(printed).toHaveBeenCalled());
+      expect(Object.keys(onSaveBatch.mock.calls[0][0].seats)).toHaveLength(0);
+      expect(printed.mock.calls[0][0].sheets).toHaveLength(2);
+    });
+
+    it('prints picked students and blank copies together', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print: printed } = setup({ group: copies });
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Print for specific students' })
+      );
+      fireEvent.click(screen.getByLabelText('Alvarez, Sam'));
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Print blank copies' })
+      );
+      fireEvent.change(screen.getByLabelText('Number of copies'), {
+        target: { value: '1' },
+      });
+      print();
+      await waitFor(() => expect(printed).toHaveBeenCalled());
+      expect(Object.values(onSaveBatch.mock.calls[0][0].seats)).toEqual([
+        { rosterId: 'r1', studentId: 's1' },
+      ]);
+      expect(printed.mock.calls[0][0].sheets).toHaveLength(2);
+    });
+
+    it('prints responses only when question text is off', async () => {
+      features.add('paper-copies-choice');
+      const { onSaveBatch, print: printed } = setup();
+      fireEvent.click(
+        screen.getByRole('switch', { name: 'Include question text' })
+      );
+      print();
+      await waitFor(() => expect(printed).toHaveBeenCalled());
+      expect(onSaveBatch.mock.calls[0][0].answersOnly).toBe(true);
+    });
+  });
+
   it('counts sheets and pages for the chosen students plus spares', () => {
     setup();
     fireEvent.change(screen.getByLabelText(/Blank spare sheets/i), {

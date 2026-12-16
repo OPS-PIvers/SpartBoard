@@ -85,11 +85,24 @@ const SESSION_FIELDS = [
   // Attempt caps, for attemptLimitOf.
   'sessionMode',
   'attemptLimit',
-  'sessionOptions.attemptLimit',
-  'rules.attemptLimit',
+  'sessionOptions',
+  'rules',
   'resultsVersion',
   'submissionsEnabled',
   'mode',
+  // The rest of what the student's own page reads (buildAssignmentSummary).
+  'accessMode',
+  'studentAccess',
+  'studentAccessFrom',
+  'studentLetIn',
+  'absentUntil',
+  'studentWindows',
+  'dueLocks',
+  'acceptingResponses',
+  'currentQuestionIndex',
+  'assignmentMode',
+  'requireSchoolProfile',
+  'tabWarningsEnabled',
   ...new Set(Object.values(TITLE_FIELDS).flat()),
 ];
 
@@ -800,12 +813,59 @@ export async function buildCaseloadWork(
   };
 }
 
+/** Stands in for the student's uid in a caseload session view, so staff never see it. */
+export const CASELOAD_STUDENT_KEY = 'caseload-student';
+
+const PER_STUDENT_MAPS = [
+  'studentAccess',
+  'studentAccessFrom',
+  'studentLetIn',
+  'absentUntil',
+] as const;
+
+/** A session as the student's page reads it: top-level times in ms, per-student maps cut to this student. */
+export function studentSessionView(data: Doc, uid: string): Doc {
+  const out: Doc = {};
+  for (const [k, v] of Object.entries(data))
+    out[k] = typeof asRecord(v).toMillis === 'function' ? toMillis(v) : v;
+  for (const field of PER_STUDENT_MAPS) {
+    if (!(field in out)) continue;
+    const own = asRecord(out[field])[uid];
+    if (own === undefined) delete out[field];
+    else out[field] = { [CASELOAD_STUDENT_KEY]: own };
+  }
+  return out;
+}
+
+const POINTER_FIELDS = [
+  'classId',
+  'openAt',
+  'closeAt',
+  'dueAt',
+  'override',
+] as const;
+
+export function pointerView(pointer: Doc | undefined): Doc | null {
+  if (!pointer || pointer.excluded === true) return null;
+  const out: Doc = {};
+  for (const k of POINTER_FIELDS) {
+    if (pointer[k] === undefined) continue;
+    out[k] =
+      k === 'override' || k === 'classId' ? pointer[k] : toMillis(pointer[k]);
+  }
+  return out;
+}
+
 export interface CaseloadStudentWork extends Omit<
   CaseloadWorkItem,
   'studentIds'
 > {
   /** The teacher ended it, or its close time has passed. */
   closed: boolean;
+  /** The session fields the student's own page reads, with only this student's entries in per-student maps. */
+  session: Doc;
+  /** This student's own pointer (dates and overrides), if the teacher set one. */
+  pointer: Doc | null;
   status: CaseloadRowStatus;
   percent: number | null;
   awaitingGrade: boolean;
@@ -996,6 +1056,8 @@ export async function buildCaseloadStudent(
               asString(data.status) === 'ended' ||
               toMillis(data.endedAt) !== null ||
               (closeAt !== null && closeAt <= deps.now),
+            session: studentSessionView(data, uid),
+            pointer: pointerView(pointers.get(pointerKey(kind, id, data))),
             status: row.status,
             percent: row.percent,
             awaitingGrade: row.awaitingGrade,

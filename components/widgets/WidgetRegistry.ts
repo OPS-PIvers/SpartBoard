@@ -431,8 +431,6 @@ export const DEFAULT_SCALING_CONFIG: ScalingConfig = {
  * Widgets that KEEP CSS-transform scaling (skipScaling omitted / false):
  *  - drawing   – Canvas relies on fixed coordinate space; CSS-transform
  *                preserves pixel-perfect rendering.
- *  - seating-chart – Uses absolute-positioned seat nodes; CSS-transform keeps
- *                    coordinates consistent.
  *  - sticker   – Decorative overlay; fixed size, no DraggableWindow wrapper.
  */
 export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
@@ -620,10 +618,11 @@ export const WIDGET_SCALING_CONFIG: Record<WidgetType, ScalingConfig> = {
   },
   sticker: { baseWidth: 200, baseHeight: 200, canSpread: false },
   'seating-chart': {
-    // Intentionally below the 900x650 WIDGET_DEFAULTS spawn size: this is the minimum-content reference for shrink scaling, not the spawn size.
+    // The new editor fills its real size live; the old one wraps itself in ScalableWidget at 600x500.
     baseWidth: 600,
     baseHeight: 500,
     canSpread: true,
+    skipScaling: true,
   },
   catalyst: {
     baseWidth: 450,

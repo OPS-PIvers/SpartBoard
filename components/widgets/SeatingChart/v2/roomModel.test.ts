@@ -1,6 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { FurnitureItem } from '@/types';
-import { alignPieces, roomFor, snapMove } from './roomModel';
+import {
+  alignPieces,
+  chartBox,
+  MAX_STRETCH,
+  minRoomFor,
+  orientLayout,
+  reshapeRoom,
+  roomFor,
+  roomShapeOf,
+  snapMove,
+  stretchChart,
+  handleCursor,
+  stretchFor,
+} from './roomModel';
 import { buildRoomLayout, ROOM_LAYOUT_IDS } from './roomLayouts';
 import { liveSeats, placeStudent, seatsForClass, seatsPatch } from './seats';
 
@@ -105,5 +118,111 @@ describe('seats per class', () => {
     expect(liveSeats({ s1: 'a', s2: 'x' }, [desk('a', 0, 0)])).toEqual({
       s1: 'a',
     });
+  });
+});
+
+describe('chart fit', () => {
+  const two = [desk('a', 200, 300), desk('b', 600, 300)];
+  const room = { w: 1200, h: 900 };
+
+  it('crops to the furniture with room for the front marker', () => {
+    const box = chartBox(two, room, 'top');
+    expect(box.y).toBe(300 - 44);
+    expect(box.x).toBe(200 - 24);
+    expect(chartBox(two, room, 'left').x).toBe(200 - 44);
+  });
+
+  it('stretches along one axis to fill the frame, within the cap', () => {
+    expect(stretchFor({ w: 100, h: 100 }, { w: 200, h: 100 })).toEqual({
+      ax: 2,
+      ay: 1,
+    });
+    expect(stretchFor({ w: 100, h: 100 }, { w: 100, h: 1000 }).ay).toBe(
+      MAX_STRETCH
+    );
+    const out = stretchChart(two, { x: 0, y: 0, w: 1000, h: 500 }, 2, 1);
+    expect(out.furniture[0].width).toBe(two[0].width);
+  });
+
+  it('turns a layout so the front is on the chosen side', () => {
+    const turned = orientLayout(two, room, 'left');
+    expect(turned.room).toEqual({ w: 900, h: 1200 });
+    expect(turned.furniture[0].rotation).toBe(270);
+    expect(orientLayout(two, room, 'top').furniture).toBe(two);
+  });
+});
+
+describe('room shape', () => {
+  const rows = buildRoomLayout({ layout: 'rows', seats: 24, columns: 6 });
+
+  it('turns a landscape room portrait without squeezing the furniture', () => {
+    expect(roomShapeOf(rows.room)).toBe('landscape');
+    const next = reshapeRoom(rows.furniture, rows.room, 'portrait');
+    expect(roomShapeOf(next.room)).toBe('portrait');
+    const ext = (fs: FurnitureItem[]) => ({
+      w:
+        Math.max(...fs.map((f) => f.x + f.width)) -
+        Math.min(...fs.map((f) => f.x)),
+      h:
+        Math.max(...fs.map((f) => f.y + f.height)) -
+        Math.min(...fs.map((f) => f.y)),
+    });
+    // Same gaps between pieces, just moved over.
+    expect(ext(next.furniture)).toEqual(ext(rows.furniture));
+    for (const f of next.furniture) {
+      expect(f.x).toBeGreaterThanOrEqual(0);
+      expect(f.x + f.width).toBeLessThanOrEqual(next.room.w);
+      expect(f.y + f.height).toBeLessThanOrEqual(next.room.h);
+    }
+  });
+
+  it('never lets the walls be dragged through a piece', () => {
+    const min = minRoomFor([desk('a', 900, 600)]);
+    expect(min).toEqual({ w: 1000, h: 680 });
+  });
+});
+
+describe('stretching keeps sizes and pushed-together tables', () => {
+  const mk = (type: FurnitureItem['type'], x: number, w = 200, h = 90) => ({
+    id: `${type}${x}`,
+    type,
+    x,
+    y: 100,
+    width: w,
+    height: h,
+    rotation: 0,
+  });
+
+  it('moves a kidney table without squashing it', () => {
+    const out = stretchChart(
+      [mk('table-kidney', 0, 200, 110), mk('desk', 600, 100, 80)],
+      { x: 0, y: 0, w: 800, h: 400 },
+      2,
+      1
+    );
+    expect(out.furniture[0]).toMatchObject({ width: 200, height: 110 });
+    expect(out.furniture[1]).toMatchObject({ width: 100, height: 80 });
+    expect(out.furniture[1].x - out.furniture[0].x).toBeGreaterThan(600);
+  });
+
+  it('keeps joined tables joined', () => {
+    const out = stretchChart(
+      [mk('table-trapezoid', 0), mk('table-trapezoid', 200)],
+      { x: 0, y: 0, w: 800, h: 400 },
+      2,
+      1
+    );
+    const [a, b] = out.furniture;
+    expect(b.x).toBe(a.x + a.width);
+  });
+});
+
+describe('resize cursors', () => {
+  it('turn with the piece', () => {
+    const square = { width: 100, height: 100 };
+    expect(handleCursor(1, 0.5, square)).toBe('ew-resize');
+    expect(handleCursor(1, 0.5, { ...square, rotation: 90 })).toBe('ns-resize');
+    expect(handleCursor(0, 0, square)).toBe('nwse-resize');
+    expect(handleCursor(0, 0, { ...square, rotation: 90 })).toBe('nesw-resize');
   });
 });

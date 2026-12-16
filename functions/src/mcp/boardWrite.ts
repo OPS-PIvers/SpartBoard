@@ -57,6 +57,7 @@ import {
 } from './boardShare';
 import {
   ROOM_LAYOUT_KEY,
+  ROOM_PLAN_KEY,
   SeatingRoomProblem,
   expandRoomLayout,
   pruneSeats,
@@ -197,12 +198,13 @@ function expanded(type: string, settings: Doc | undefined): Doc | undefined {
   }
 }
 
-/** room_layout builds new-editor room units, so it needs the teacher's seating-chart-v2 access. */
+/** room_layout and room_plan build new-editor room units, so they need the teacher's seating-chart-v2 access. */
 async function assertRoomLayoutAllowed(
   ctx: ToolContext,
   settings: Doc | undefined
 ): Promise<void> {
-  if (!settings || !(ROOM_LAYOUT_KEY in settings)) return;
+  if (!settings || !(ROOM_LAYOUT_KEY in settings || ROOM_PLAN_KEY in settings))
+    return;
   const { isGlobalFeatureGranted } = await import('../featureGrant');
   if (
     !(await isGlobalFeatureGranted(
@@ -213,7 +215,7 @@ async function assertRoomLayoutAllowed(
     ))
   )
     throw new OpProblem(
-      'room_layout needs the new Seating Chart editor, which this teacher does not have yet; send furniture instead'
+      'room_layout and room_plan need the new Seating Chart editor, which this teacher does not have yet; send furniture instead'
     );
 }
 
@@ -747,14 +749,17 @@ async function applyOps(
               throw new OpProblem(
                 'these scoreboard teams come from a class; change them in SpartBoard'
               );
-            // A built room replaces all furniture, so only those two keys skip the check.
-            const built = !!op.settings && 'room_layout' in op.settings;
+            // A built room replaces all furniture, so only the keys it writes skip the check.
+            const built =
+              !!op.settings &&
+              (ROOM_LAYOUT_KEY in op.settings || ROOM_PLAN_KEY in op.settings);
             assertShown(
               type,
               built
                 ? Object.fromEntries(
                     Object.entries(settings).filter(
-                      ([k]) => k !== 'furniture' && k !== 'room'
+                      ([k]) =>
+                        k !== 'furniture' && k !== 'room' && k !== 'frontSide'
                     )
                   )
                 : settings,

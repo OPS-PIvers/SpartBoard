@@ -90,6 +90,7 @@ import {
 import { registerMeetingTools } from './meetingTools';
 import { registerStandardsTools } from './standardsTools';
 import { editResultOf, registerBoardTools } from './boardTools';
+import { registerSeatingRoomTools } from './seatingRoomTools';
 import { restoreBoard } from './boardWrite';
 import { resolveBoardScreen } from './boardStore';
 import { safeErr } from '../safeLog';
@@ -856,6 +857,7 @@ export function registerTools(server: McpServer, ctx: ToolContext): void {
   registerMeetingTools(server, ctx);
   registerStandardsTools(server, ctx);
   registerBoardTools(server, ctx);
+  registerSeatingRoomTools(server, ctx);
   registerPictureTools(server, ctx);
   registerSketchTools(server, ctx);
 }

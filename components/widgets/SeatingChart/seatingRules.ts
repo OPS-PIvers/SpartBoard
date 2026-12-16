@@ -1,4 +1,4 @@
-import type { FurnitureItem, SeatingChartRules } from '@/types';
+import type { FurnitureItem, RoomFrontSide, SeatingChartRules } from '@/types';
 import { getRandomInt, shuffleArray } from '@/utils/randomHelpers';
 
 const ATTEMPTS = 200;
@@ -30,16 +30,38 @@ export const seatsAreClose = (a: FurnitureItem, b: FurnitureItem): boolean => {
   return Math.hypot(gapX, gapY) <= reach;
 };
 
-// The front of the room is the top of the canvas; the front row is the first band of seats, ending at the first clear gap.
-export const frontRowSeatIds = (seats: FurnitureItem[]): Set<string> => {
+// Distance from the front wall, and a piece's size along that direction.
+const depth = (f: FurnitureItem, front: RoomFrontSide) => {
+  const c = center(f);
+  const p = footprint(f);
+  switch (front) {
+    case 'bottom':
+      return { at: -c.y, size: p.h };
+    case 'left':
+      return { at: c.x, size: p.w };
+    case 'right':
+      return { at: -c.x, size: p.w };
+    default:
+      return { at: c.y, size: p.h };
+  }
+};
+
+// The front row is the first band of seats from the front wall, ending at the first clear gap.
+export const frontRowSeatIds = (
+  seats: FurnitureItem[],
+  front: RoomFrontSide = 'top'
+): Set<string> => {
   if (seats.length === 0) return new Set();
-  const heights = seats.map((s) => footprint(s).h).sort((a, b) => a - b);
-  const step = heights[Math.floor(heights.length / 2)] * 0.5;
-  const byY = [...seats].sort((a, b) => center(a).y - center(b).y);
-  const row = [byY[0]];
-  for (let i = 1; i < byY.length; i++) {
-    if (center(byY[i]).y - center(byY[i - 1]).y > step) break;
-    row.push(byY[i]);
+  const sizes = seats.map((s) => depth(s, front).size).sort((a, b) => a - b);
+  const step = sizes[Math.floor(sizes.length / 2)] * 0.5;
+  const byDepth = [...seats].sort(
+    (a, b) => depth(a, front).at - depth(b, front).at
+  );
+  const row = [byDepth[0]];
+  for (let i = 1; i < byDepth.length; i++) {
+    if (depth(byDepth[i], front).at - depth(byDepth[i - 1], front).at > step)
+      break;
+    row.push(byDepth[i]);
   }
   return new Set(row.map((s) => s.id));
 };
@@ -96,14 +118,22 @@ export const seatWithRules = (
   seats: FurnitureItem[],
   students: string[],
   fixed: Record<string, string>,
-  rules: SeatingChartRules
+  rules: SeatingChartRules,
+  /** How many students each piece holds (one by default) and where the front of the room is. */
+  opts: { capacity?: (f: FurnitureItem) => number; front?: RoomFrontSide } = {}
 ): SeatResult => {
+  const capacity = opts.capacity ?? (() => 1);
   const seatsById = new Map(seats.map((s) => [s.id, s]));
-  const frontRow = frontRowSeatIds(seats);
+  const frontRow = frontRowSeatIds(seats, opts.front);
   const partners = partnersOf(rules);
   const front = new Set(rules.frontSeat ?? []);
-  const taken = new Set(Object.values(fixed));
-  const open = seats.filter((s) => !taken.has(s.id));
+  const taken = new Map<string, number>();
+  for (const sid of Object.values(fixed))
+    taken.set(sid, (taken.get(sid) ?? 0) + 1);
+  const spaces = new Map(
+    seats.map((s) => [s.id, Math.max(1, capacity(s)) - (taken.get(s.id) ?? 0)])
+  );
+  const open = seats.filter((s) => (spaces.get(s.id) ?? 0) > 0);
   const hasRules = partners.size > 0 || front.size > 0;
 
   let best: SeatResult | null = null;
@@ -115,6 +145,7 @@ export const seatWithRules = (
       ...shuffled.filter((id) => !front.has(id) && partners.has(id)),
       ...shuffled.filter((id) => !front.has(id) && !partners.has(id)),
     ];
+    const left = new Map(open.map((s) => [s.id, spaces.get(s.id) ?? 1]));
     const free = new Set(open.map((s) => s.id));
     const all: Record<string, string> = { ...fixed };
     const placed: Record<string, string> = {};
@@ -141,8 +172,15 @@ export const seatWithRules = (
         ? [apartOk.filter((s) => frontRow.has(s.id)), apartOk, freeSeats]
         : [apartOk, freeSeats];
       const tier = tiers.find((t) => t.length > 0) ?? freeSeats;
-      const seat = pick(tier);
-      free.delete(seat.id);
+      // Every open spot is equally likely, so a table of four fills about as often as four desks.
+      const seat = pick(
+        tier.flatMap((t) =>
+          Array.from({ length: left.get(t.id) ?? 1 }, () => t)
+        )
+      );
+      const n = (left.get(seat.id) ?? 1) - 1;
+      left.set(seat.id, n);
+      if (n <= 0) free.delete(seat.id);
       all[id] = seat.id;
       placed[id] = seat.id;
     }

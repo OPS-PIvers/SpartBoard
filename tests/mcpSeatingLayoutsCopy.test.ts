@@ -11,13 +11,32 @@ const FILE = resolve(process.cwd(), 'functions/src/mcp/seatingLayouts.gen.ts');
 const FROM = "import type { FurnitureItem } from '@/types';";
 const LOCAL = `interface FurnitureItem {
   id: string;
-  type: 'desk' | 'table-rect' | 'table-round' | 'rug' | 'teacher-desk';
+  type:
+    | 'desk'
+    | 'table-rect'
+    | 'table-round'
+    | 'table-kidney'
+    | 'table-trapezoid'
+    | 'couch'
+    | 'beanbag'
+    | 'computer'
+    | 'teacher-desk'
+    | 'rug'
+    | 'bookshelf'
+    | 'cubbies'
+    | 'cabinet'
+    | 'counter'
+    | 'sink'
+    | 'board'
+    | 'door'
+    | 'window';
   x: number;
   y: number;
   width: number;
   height: number;
   rotation: number;
   label?: string;
+  seats?: number;
 }`;
 
 const generated = () => {

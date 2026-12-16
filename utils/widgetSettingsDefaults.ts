@@ -279,6 +279,35 @@ export function readStarterItems(
   return Object.keys(items).length > 0 ? items : undefined;
 }
 
+/** The newest room in the teacher's Seating Chart Saved rooms, as a new widget's starting furniture. */
+export function readNewestSavedRoom(
+  presets: Partial<Record<WidgetType, unknown>> | undefined
+): Values | undefined {
+  const entry = presets?.['seating-chart'] as Values | undefined;
+  const rooms = entry?.savedRooms;
+  if (!Array.isArray(rooms)) return undefined;
+  const newest = (rooms as Values[])
+    .filter(
+      (r) =>
+        r &&
+        typeof r === 'object' &&
+        Array.isArray(r.furniture) &&
+        r.furniture.length > 0 &&
+        r.room &&
+        typeof r.room === 'object'
+    )
+    .sort((a, b) => Number(b.savedAt ?? 0) - Number(a.savedAt ?? 0))[0];
+  if (!newest) return undefined;
+  return {
+    furniture: (newest.furniture as Values[]).map((f) => ({
+      ...f,
+      id: crypto.randomUUID(),
+    })),
+    room: newest.room,
+    frontSide: newest.frontSide ?? 'top',
+  };
+}
+
 /** A saved default with its excluded keys stripped, in case the exclusions grew after it was saved. */
 export function cleanSavedSettingsDefault(
   type: WidgetType,

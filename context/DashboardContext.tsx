@@ -235,6 +235,7 @@ import {
   cleanSavedSettingsDefault,
   readSavedSettingsDefault,
   readStarterItems,
+  readNewestSavedRoom,
   withoutNdptItems,
 } from '@/utils/widgetSettingsDefaults';
 import { getAdminBuildingConfig as getAdminBuildingConfigPure } from '@/utils/adminBuildingConfig';
@@ -7616,8 +7617,17 @@ export const DashboardProvider: React.FC<{ children: React.ReactNode }> = ({
             ...readStarterItems(savedWidgetPresets),
           }
         : undefined;
+      // A new Seating Chart starts with the teacher's newest saved room.
+      const room =
+        withMyDefault &&
+        type === 'seating-chart' &&
+        !!canAccessFeature?.('seating-chart-v2')
+          ? readNewestSavedRoom(savedWidgetPresets)
+          : undefined;
       const layer =
-        mine || starter ? { ...building, ...starter, ...mine } : building;
+        mine || starter || room
+          ? { ...building, ...starter, ...mine, ...room }
+          : building;
       return type === 'time-tool'
         ? fitTimeToolClock(withTimerStartSeconds(layer, timerStartSeconds))
         : layer;

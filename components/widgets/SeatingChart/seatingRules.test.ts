@@ -115,3 +115,41 @@ describe('seatingRules', () => {
     ).toEqual({ keepApart: [], frontSeat: ['a'] });
   });
 });
+
+describe('tables and the front side', () => {
+  const table = (id: string, x: number, y: number): FurnitureItem => ({
+    id,
+    type: 'table-rect',
+    x,
+    y,
+    width: 180,
+    height: 90,
+    rotation: 0,
+  });
+
+  it('puts several students at a table when it holds them', () => {
+    const r = seatWithRules(
+      [table('t1', 0, 0), table('t2', 300, 0)],
+      ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+      {},
+      {},
+      { capacity: () => 4 }
+    );
+    expect(r.unplaced).toEqual([]);
+    const counts = Object.values(r.placed).reduce<Record<string, number>>(
+      (acc, s) => ({ ...acc, [s]: (acc[s] ?? 0) + 1 }),
+      {}
+    );
+    expect(counts).toEqual({ t1: 4, t2: 4 });
+  });
+
+  it('finds the front row from the side the board is on', () => {
+    const seats = grid();
+    const top = frontRowSeatIds(seats, 'top');
+    const left = frontRowSeatIds(seats, 'left');
+    expect([...left].sort()).not.toEqual([...top].sort());
+    const xs = seats.filter((s) => left.has(s.id)).map((s) => s.x);
+    expect(new Set(xs).size).toBe(1);
+    expect(xs[0]).toBe(Math.min(...seats.map((s) => s.x)));
+  });
+});

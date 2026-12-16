@@ -1,5 +1,6 @@
-import type { FurnitureItem, SeatingChartConfig } from '@/types';
+import type { FurnitureItem, RoomFrontSide, SeatingChartConfig } from '@/types';
 import {
+  FURNITURE,
   FURNITURE_SIZES,
   MAX_ROOM,
   ROOM_GRID,
@@ -74,19 +75,143 @@ export const roomFor = (config: Partial<SeatingChartConfig>): RoomSize => {
   };
 };
 
+export interface RoomBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Margin kept around the furniture when the chart is shown without editing; the front side keeps room for its marker. */
+const CROP = { side: 24, front: 44 };
+
+/** The part of the room worth showing outside the room editor: the furniture and a small margin, so seats come out as big as they can. */
+export const chartBox = (
+  furniture: FurnitureItem[],
+  room: RoomSize,
+  front: RoomFrontSide = 'top'
+): RoomBox => {
+  const ext = furnitureExtents(furniture);
+  if (!ext) return { x: 0, y: 0, w: room.w, h: room.h };
+  const m = (s: RoomFrontSide) => (s === front ? CROP.front : CROP.side);
+  const x = clamp(ext.minX - m('left'), 0, room.w);
+  const y = clamp(ext.minY - m('top'), 0, room.h);
+  const right = clamp(ext.maxX + m('right'), x + 1, room.w);
+  const bottom = clamp(ext.maxY + m('bottom'), y + 1, room.h);
+  return { x, y, w: right - x, h: bottom - y };
+};
+
+/** Most a chart is stretched along one axis to fill a frame of another shape. */
+export const MAX_STRETCH = 3;
+
+/** How much to stretch a box along x or y so it fills a frame's shape, within MAX_STRETCH. */
+export const stretchFor = (
+  box: { w: number; h: number },
+  frame: { w: number; h: number }
+) => {
+  if (box.w <= 0 || box.h <= 0 || frame.w <= 0 || frame.h <= 0)
+    return { ax: 1, ay: 1 };
+  const k = frame.w / frame.h / (box.w / box.h);
+  return k >= 1
+    ? { ax: Math.min(k, MAX_STRETCH), ay: 1 }
+    : { ax: 1, ay: Math.min(1 / k, MAX_STRETCH) };
+};
+
+/** Pieces that touch each other, as groups of indexes. */
+export const touchingGroups = (furniture: FurnitureItem[], gap = 4) => {
+  const b = furniture.map(pieceBounds);
+  const parent = furniture.map((_, i) => i);
+  const root = (i: number): number =>
+    parent[i] === i ? i : (parent[i] = root(parent[i]));
+  for (let i = 0; i < b.length; i++)
+    for (let j = i + 1; j < b.length; j++)
+      if (
+        b[i].minX <= b[j].maxX + gap &&
+        b[j].minX <= b[i].maxX + gap &&
+        b[i].minY <= b[j].maxY + gap &&
+        b[j].minY <= b[i].maxY + gap
+      )
+        parent[root(i)] = root(j);
+  const groups = new Map<number, number[]>();
+  furniture.forEach((_, i) => {
+    const r = root(i);
+    groups.set(r, [...(groups.get(r) ?? []), i]);
+  });
+  return [...groups.values()];
+};
+
+/** Spreads the chart along each axis from the box's corner; pieces keep their size and shape, and pieces pushed together move as one. */
+export const stretchChart = (
+  furniture: FurnitureItem[],
+  box: RoomBox,
+  ax: number,
+  ay: number
+): { furniture: FurnitureItem[]; box: RoomBox } => {
+  if (ax === 1 && ay === 1) return { furniture, box };
+  const out = [...furniture];
+  for (const group of touchingGroups(furniture)) {
+    const pieces = group.map((i) => furniture[i]);
+    const ext = furnitureExtents(pieces);
+    if (!ext) continue;
+    const gx = (ext.minX + ext.maxX) / 2;
+    const gy = (ext.minY + ext.maxY) / 2;
+    const nx = box.x + (gx - box.x) * ax;
+    const ny = box.y + (gy - box.y) * ay;
+    for (const i of group) {
+      const f = furniture[i];
+      out[i] = { ...f, x: num(f.x) + nx - gx, y: num(f.y) + ny - gy };
+    }
+  }
+  return {
+    furniture: out,
+    box: { x: box.x, y: box.y, w: box.w * ax, h: box.h * ay },
+  };
+};
+
+/** Turns a layout built with the front at the top so the front is on `side`. */
+export const orientLayout = (
+  furniture: FurnitureItem[],
+  room: RoomSize,
+  side: RoomFrontSide
+): { furniture: FurnitureItem[]; room: RoomSize } => {
+  if (side === 'top') return { furniture, room };
+  const { w: W, h: H } = room;
+  const turn = side === 'bottom' ? 180 : side === 'right' ? 90 : 270;
+  const map = (x: number, y: number) =>
+    side === 'bottom'
+      ? { x: W - x, y: H - y }
+      : side === 'right'
+        ? { x: H - y, y: x }
+        : { x: y, y: W - x };
+  return {
+    room: side === 'bottom' ? room : { w: H, h: W },
+    furniture: furniture.map((f) => {
+      const c = map(f.x + f.width / 2, f.y + f.height / 2);
+      return {
+        ...f,
+        x: Math.round(c.x - f.width / 2),
+        y: Math.round(c.y - f.height / 2),
+        rotation: (num(f.rotation) + turn) % 360,
+      };
+    }),
+  };
+};
+
 /** Scale and offset that fit the room inside a viewport, centred. */
 export const fitRoom = (
-  room: RoomSize,
+  room: RoomSize | RoomBox,
   viewport: { w: number; h: number },
   pad = 16
 ) => {
+  const box = 'x' in room ? room : { x: 0, y: 0, ...room };
   const availW = Math.max(1, viewport.w - pad * 2);
   const availH = Math.max(1, viewport.h - pad * 2);
-  const scale = Math.max(0.05, Math.min(availW / room.w, availH / room.h));
+  const scale = Math.max(0.05, Math.min(availW / box.w, availH / box.h));
+  // x and y place the room's own origin, so a cropped box still lines up.
   return {
     scale,
-    x: (viewport.w - room.w * scale) / 2,
-    y: (viewport.h - room.h * scale) / 2,
+    x: (viewport.w - box.w * scale) / 2 - box.x * scale,
+    y: (viewport.h - box.h * scale) / 2 - box.y * scale,
   };
 };
 
@@ -94,11 +219,13 @@ export const fitRoom = (
 export const clampToRoom = (
   f: FurnitureItem,
   room: RoomSize
-): FurnitureItem => ({
-  ...f,
-  x: clamp(f.x, 0, Math.max(0, room.w - f.width)),
-  y: clamp(f.y, 0, Math.max(0, room.h - f.height)),
-});
+): FurnitureItem => {
+  // Measured as the piece looks once turned, so a door turned onto a side wall can sit against it.
+  const b = pieceBounds(f);
+  const dx = clamp(b.minX, 0, Math.max(0, room.w - (b.maxX - b.minX))) - b.minX;
+  const dy = clamp(b.minY, 0, Math.max(0, room.h - (b.maxY - b.minY))) - b.minY;
+  return dx === 0 && dy === 0 ? f : { ...f, x: f.x + dx, y: f.y + dy };
+};
 
 export const newPiece = (
   type: FurnitureType,
@@ -195,8 +322,9 @@ export const snapMove = (
   const targetsX = [0, room.w / 2, room.w];
   const targetsY = [0, room.h / 2, room.h];
   for (const o of others) {
-    targetsX.push(o.x, o.x + o.width / 2, o.x + o.width);
-    targetsY.push(o.y, o.y + o.height / 2, o.y + o.height);
+    const b = pieceBounds(o);
+    targetsX.push(b.minX, (b.minX + b.maxX) / 2, b.maxX);
+    targetsY.push(b.minY, (b.minY + b.maxY) / 2, b.maxY);
   }
   const best = (vals: number[], targets: number[]) => {
     let hit: { shift: number; at: number } | null = null;
@@ -368,12 +496,104 @@ export const roomAround = (
   };
 };
 
-export const isSeatPiece = (f: FurnitureItem): boolean =>
-  f.type === 'desk' || f.type === 'table-rect' || f.type === 'table-round';
-
-/** How many students a piece holds by default. */
+/** How many students a piece holds; 0 for pieces nobody sits at. */
 export const seatCapacity = (f: FurnitureItem): number => {
-  if (f.type === 'desk') return 1;
-  if (f.type === 'table-rect' || f.type === 'table-round') return 4;
-  return 0;
+  const usual =
+    (FURNITURE as Partial<Record<string, { seats: number }>>)[f.type]?.seats ??
+    0;
+  if (usual === 0) return 0;
+  const own = f.seats;
+  return typeof own === 'number' &&
+    Number.isInteger(own) &&
+    own >= 1 &&
+    own <= 12
+    ? own
+    : usual;
+};
+
+export const isSeatPiece = (f: FurnitureItem): boolean => seatCapacity(f) > 0;
+
+export type RoomShape = 'landscape' | 'square' | 'portrait';
+
+const SHAPE_RATIO: Record<RoomShape, number> = {
+  landscape: 10 / 7,
+  square: 1,
+  portrait: 7 / 10,
+};
+
+/** Which way a room runs; within a tenth of square counts as square. */
+export const roomShapeOf = (room: RoomSize): RoomShape => {
+  const r = room.w / room.h;
+  return r > 1.1 ? 'landscape' : r < 0.9 ? 'portrait' : 'square';
+};
+
+/** Margin kept around the furniture when the room changes shape. */
+const RESHAPE_MARGIN = 60;
+
+/** A room of the new shape about as big as the old one, never too small for the furniture, which keeps its distance from the front wall and is centred the other way. */
+export const reshapeRoom = (
+  furniture: FurnitureItem[],
+  room: RoomSize,
+  shape: RoomShape,
+  front: RoomFrontSide = 'top'
+): { furniture: FurnitureItem[]; room: RoomSize } => {
+  const r = SHAPE_RATIO[shape];
+  const area = room.w * room.h;
+  let w = Math.sqrt(area * r);
+  let h = Math.sqrt(area / r);
+  const ext = furnitureExtents(furniture);
+  if (ext) {
+    const needW = ext.maxX - ext.minX + RESHAPE_MARGIN * 2;
+    const needH = ext.maxY - ext.minY + RESHAPE_MARGIN * 2;
+    const grow = Math.max(1, needW / w, needH / h);
+    w *= grow;
+    h *= grow;
+  }
+  const next = {
+    w: clamp(snapTo(w), MIN_ROOM.w, MAX_ROOM.w),
+    h: clamp(snapTo(h), MIN_ROOM.h, MAX_ROOM.h),
+  };
+  if (!ext) return { furniture, room: next };
+  const across = front === 'top' || front === 'bottom';
+  const dx = across
+    ? snapTo((next.w - (ext.maxX + ext.minX)) / 2)
+    : front === 'right'
+      ? next.w - room.w
+      : 0;
+  const dy = !across
+    ? snapTo((next.h - (ext.maxY + ext.minY)) / 2)
+    : front === 'bottom'
+      ? next.h - room.h
+      : 0;
+  return {
+    furniture: furniture.map((f) =>
+      clampToRoom({ ...f, x: f.x + dx, y: f.y + dy }, next)
+    ),
+    room: next,
+  };
+};
+
+/** Smallest the room can be dragged to without cutting off a piece. */
+export const minRoomFor = (furniture: FurnitureItem[]): RoomSize => {
+  const ext = furnitureExtents(furniture);
+  return {
+    w: Math.max(MIN_ROOM.w, ext ? Math.ceil(ext.maxX) : 0),
+    h: Math.max(MIN_ROOM.h, ext ? Math.ceil(ext.maxY) : 0),
+  };
+};
+
+const RESIZE_CURSORS = ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'];
+
+/** The resize cursor that points the way a handle pulls once the piece is turned. */
+export const handleCursor = (
+  hx: number,
+  hy: number,
+  piece: { width: number; height: number; rotation?: number }
+): string => {
+  const deg =
+    (Math.atan2((hy - 0.5) * piece.height, (hx - 0.5) * piece.width) * 180) /
+      Math.PI +
+    (piece.rotation ?? 0);
+  const step = Math.round((((deg % 180) + 180) % 180) / 45) % 4;
+  return RESIZE_CURSORS[step];
 };

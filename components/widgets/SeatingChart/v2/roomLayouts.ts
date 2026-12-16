@@ -12,13 +12,38 @@ export const ROOM_GRID = 10;
 
 export type FurnitureType = FurnitureItem['type'];
 
-export const FURNITURE_SIZES: Record<FurnitureType, RoomSize> = {
-  desk: { w: 100, h: 80 },
-  'table-rect': { w: 180, h: 90 },
-  'table-round': { w: 130, h: 130 },
-  rug: { w: 220, h: 150 },
-  'teacher-desk': { w: 150, h: 70 },
+export interface FurnitureSpec extends RoomSize {
+  /** Students it holds; 0 for pieces nobody sits at. */
+  seats: number;
+  /** Name shown on the piece when nobody sits there. */
+  label: string;
+}
+
+/** Every kind of piece: its default size in room units (a desk is 100 x 80), seats and label. */
+export const FURNITURE: Record<FurnitureType, FurnitureSpec> = {
+  desk: { w: 100, h: 80, seats: 1, label: '' },
+  'table-rect': { w: 180, h: 90, seats: 4, label: '' },
+  'table-round': { w: 130, h: 130, seats: 4, label: '' },
+  'table-kidney': { w: 200, h: 110, seats: 5, label: '' },
+  'table-trapezoid': { w: 200, h: 90, seats: 3, label: '' },
+  couch: { w: 200, h: 80, seats: 3, label: 'Couch' },
+  beanbag: { w: 80, h: 80, seats: 1, label: '' },
+  computer: { w: 100, h: 80, seats: 1, label: 'Computer' },
+  'teacher-desk': { w: 150, h: 70, seats: 0, label: 'Teacher' },
+  rug: { w: 220, h: 150, seats: 0, label: 'Rug' },
+  bookshelf: { w: 180, h: 45, seats: 0, label: 'Bookshelf' },
+  cubbies: { w: 200, h: 50, seats: 0, label: 'Cubbies' },
+  cabinet: { w: 100, h: 60, seats: 0, label: 'Cabinet' },
+  counter: { w: 260, h: 60, seats: 0, label: 'Counter' },
+  sink: { w: 90, h: 60, seats: 0, label: 'Sink' },
+  board: { w: 280, h: 24, seats: 0, label: 'Board' },
+  door: { w: 100, h: 24, seats: 0, label: 'Door' },
+  window: { w: 180, h: 20, seats: 0, label: 'Window' },
 };
+
+export const FURNITURE_TYPES = Object.keys(FURNITURE) as FurnitureType[];
+
+export const FURNITURE_SIZES: Record<FurnitureType, RoomSize> = FURNITURE;
 
 export const snapTo = (n: number, step = ROOM_GRID): number =>
   Math.round(n / step) * step;

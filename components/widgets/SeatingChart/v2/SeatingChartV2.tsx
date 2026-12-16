@@ -54,6 +54,7 @@ const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             : 'Seating chart',
           date: new Date(),
           room: editor.room,
+          frontSide: editor.frontSide,
           furniture: editor.furniture,
           showPhotos: editor.showPhotos,
           pages,

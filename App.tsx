@@ -593,6 +593,13 @@ const SupportStaffDevHarness = import.meta.env.DEV
       }))
     )
   : null;
+const SupportStaffAdminDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/SupportStaffAdminDevHarness').then((module) => ({
+        default: module.SupportStaffAdminDevHarness,
+      }))
+    )
+  : null;
 const ClassStudentPageDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/ClassStudentPageDevHarness').then((module) => ({
@@ -1956,6 +1963,22 @@ const App: React.FC = () => {
       <Suspense fallback={<FullPageLoader />}>
         <FamilyLinkDevHarness />
       </Suspense>
+    );
+  }
+
+  // Admin Settings > Support staff on fixture data; auth-bypass only.
+  if (
+    SupportStaffAdminDevHarness &&
+    isAuthBypass &&
+    pathname === '/support-staff-admin-dev'
+  ) {
+    return (
+      <DialogProvider>
+        <Suspense fallback={<FullPageLoader />}>
+          <SupportStaffAdminDevHarness />
+        </Suspense>
+        <DialogContainer />
+      </DialogProvider>
     );
   }
 

@@ -4450,13 +4450,33 @@ export interface StickerGlobalConfig {
 
 export interface FurnitureItem {
   id: string;
-  type: 'desk' | 'table-rect' | 'table-round' | 'rug' | 'teacher-desk';
+  type:
+    | 'desk'
+    | 'table-rect'
+    | 'table-round'
+    | 'table-kidney'
+    | 'table-trapezoid'
+    | 'couch'
+    | 'beanbag'
+    | 'computer'
+    | 'teacher-desk'
+    | 'rug'
+    | 'bookshelf'
+    | 'cubbies'
+    | 'cabinet'
+    | 'counter'
+    | 'sink'
+    | 'board'
+    | 'door'
+    | 'window';
   x: number;
   y: number;
   width: number;
   height: number;
   rotation: number;
   label?: string;
+  /** Students it holds, when not the type's usual number. */
+  seats?: number;
 }
 
 export type SeatingChartTemplate = 'freeform' | 'rows' | 'horseshoe' | 'pods';
@@ -4490,6 +4510,8 @@ export interface SeatingChartConfig {
   seatingRules?: SeatingChartRules;
   /** Room size in room units; furniture sits inside it and the room scales to fit the widget. */
   room?: { w: number; h: number };
+  /** Side of the room the board is on; top when unset. */
+  frontSide?: RoomFrontSide;
   /** Seats of the board's other classes, keyed by roster id; `assignments` holds the class on screen. */
   assignmentsByClass?: Record<string, Record<string, string>>;
   /** Show student photos on seats (photos live in the teacher's Drive). */
@@ -4498,10 +4520,13 @@ export interface SeatingChartConfig {
   savedRooms?: SavedSeatingRoom[];
 }
 
+export type RoomFrontSide = 'top' | 'right' | 'bottom' | 'left';
+
 export interface SavedSeatingRoom {
   id: string;
   name: string;
   room: { w: number; h: number };
+  frontSide?: RoomFrontSide;
   furniture: FurnitureItem[];
   savedAt: number;
 }
@@ -12627,7 +12652,9 @@ export type GlobalFeature =
   /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
   | 'quiz-export'
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
-  | 'dice-modes';
+  | 'dice-modes'
+  /** Quiz Print paper copies: pick Blank copies or Specific students first. */
+  | 'paper-copies-choice';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

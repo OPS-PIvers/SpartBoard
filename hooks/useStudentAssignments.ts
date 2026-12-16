@@ -613,6 +613,31 @@ export function buildAssignmentSummary(
   };
 }
 
+/** M17 C1: the student's own pointer wins openAt/closeAt/dueAt/override over the session row. */
+export function withPointer(
+  base: AssignmentSummary,
+  pointer: Pick<
+    StudentAssignmentPointer,
+    'classId' | 'openAt' | 'closeAt' | 'dueAt' | 'override'
+  >,
+  studentClassIds: ReadonlySet<string>
+): AssignmentSummary {
+  // A session with no class channel (paper) files under the pointer's class.
+  const classIds =
+    base.classIds.length === 0 && studentClassIds.has(pointer.classId)
+      ? [pointer.classId]
+      : base.classIds;
+  return {
+    ...base,
+    classIds,
+    openAt: pointer.openAt ?? base.openAt,
+    closeAt: pointer.closeAt ?? base.closeAt,
+    closeIsDueLock: pointer.closeAt == null ? base.closeIsDueLock : undefined,
+    dueAt: pointer.dueAt ?? base.dueAt,
+    override: pointer.override,
+  };
+}
+
 /** The attempt cap a student retakes against, as each kind's join reads it; undefined when retakes don't apply. */
 export function attemptLimitOf(
   kind: SessionKind,
@@ -1398,21 +1423,7 @@ export function useStudentAssignments({
         : undefined;
       const base = fromRaw ?? fromHydration;
       if (base === null || base === undefined) continue; // missing or not yet resolved
-      // A session with no class channel (paper) files under the pointer's class.
-      const classIds =
-        base.classIds.length === 0 && studentClassIdsSet.has(pointer.classId)
-          ? [pointer.classId]
-          : base.classIds;
-      merged.set(rawKey, {
-        ...base,
-        classIds,
-        openAt: pointer.openAt ?? base.openAt,
-        closeAt: pointer.closeAt ?? base.closeAt,
-        closeIsDueLock:
-          pointer.closeAt == null ? base.closeIsDueLock : undefined,
-        dueAt: pointer.dueAt ?? base.dueAt,
-        override: pointer.override,
-      });
+      merged.set(rawKey, withPointer(base, pointer, studentClassIdsSet));
     }
 
     const out = Array.from(merged.values());

@@ -4451,6 +4451,16 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-print.blank-copies': {
+    label: 'Print blank copies switch in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-print.specific-students': {
+    label: 'Print for specific students switch in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-print.spare-count': {
     label: 'Spare sheets count input in the Quiz widget',
     perWidgetType: true,
@@ -11901,12 +11911,29 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'admin.support-staff.filter': {
-    label: 'Filter box for the student list in Admin Settings > Support staff',
+    label:
+      'Search box for staff, students and classes in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.staff-row': {
+    label:
+      'Support staff row that opens their students in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+  },
+  'admin.support-staff.edit': {
+    label:
+      'Edit and Done button for the staff list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.select-student': {
+    label: 'Student checkbox in Edit mode in Admin Settings > Support staff',
+    perField: true,
     panel: true,
   },
   'admin.support-staff.remove': {
-    label: 'Remove button on a student row in Admin Settings > Support staff',
-    perField: true,
+    label:
+      'Remove button for selected students in Admin Settings > Support staff',
     panel: true,
     destructive: true,
     persists: true,
@@ -17961,6 +17988,34 @@ export const TOUR_ANCHORS = {
     label: 'Seats count for a layout in the Seating Chart room editor',
     perWidget: true,
   },
+  'seating.zoom-in': {
+    label: 'Zoom in button in the corner of the Seating Chart',
+    perWidget: true,
+  },
+  'seating.zoom-out': {
+    label: 'Zoom out button in the corner of the Seating Chart',
+    perWidget: true,
+  },
+  'seating.zoom-reset': {
+    label:
+      'Zoom percent in the corner of the Seating Chart, which fits the whole chart back in view',
+    perWidget: true,
+  },
+  'seating.room-shape': {
+    label:
+      'Room shape (Landscape, Square, Portrait) in the Seating Chart room editor',
+    perField: true,
+  },
+  'seating.room-resize': {
+    label:
+      "Handles on the room's walls that drag the Seating Chart room to a new size",
+    perWidget: true,
+  },
+  'seating.front-side': {
+    label:
+      'Front of room side (Top, Bottom, Left, Right) in the Seating Chart room editor',
+    perField: true,
+  },
   'seating.save-room': {
     label: 'Save room button in the Seating Chart room editor',
     perWidget: true,
@@ -17978,6 +18033,10 @@ export const TOUR_ANCHORS = {
   },
   'seating.piece-label': {
     label: 'Label box for the selected Seating Chart furniture',
+    perWidget: true,
+  },
+  'seating.piece-seats': {
+    label: 'Seats box for the selected Seating Chart table',
     perWidget: true,
   },
   'seating.piece-size': {
