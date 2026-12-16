@@ -99,3 +99,16 @@ export function isTabLockedOut(
     hasReachedTabWarningThreshold(response.tabSwitchWarnings ?? 0, threshold)
   );
 }
+
+/** A teacher unlocked this attempt after its close time passed, so the close no longer ends it. */
+export function unlockedAfterClose(
+  response: Pick<QuizResponse, 'unlocked' | 'unlockedAt'> | null | undefined,
+  closeAt: number | null | undefined
+): boolean {
+  return (
+    response?.unlocked === true &&
+    typeof response.unlockedAt === 'number' &&
+    typeof closeAt === 'number' &&
+    response.unlockedAt >= closeAt
+  );
+}
