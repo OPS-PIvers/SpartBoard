@@ -1,4 +1,4 @@
-// Admin Settings > Support staff on fixture data at /support-staff-admin-dev (auth-bypass only); ?worst=1 loads a long list, ?layout=lines the class-lines layout.
+// Admin Settings > Support staff on fixture data at /support-staff-admin-dev (auth-bypass only); ?worst=1 loads a long list.
 
 import React from 'react';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
@@ -14,7 +14,6 @@ const ORG = 'orono-dev-harness';
 const AUTH = { orgId: ORG } as unknown as AuthContextType;
 const params = new URLSearchParams(window.location.search);
 const worst = params.get('worst') === '1';
-const layout = params.get('layout') === 'lines' ? 'lines' : 'grid';
 
 const STAFF = [
   ['Jordan Rivera', 'jordan.rivera'],
@@ -130,7 +129,7 @@ window.fetch = (input, init) => {
 export const SupportStaffAdminDevHarness: React.FC = () => (
   <AuthContext.Provider value={AUTH}>
     <div className="h-dvh overflow-y-auto bg-white">
-      <SupportStaffAdminPanel classLayout={layout} />
+      <SupportStaffAdminPanel />
     </div>
   </AuthContext.Provider>
 );

@@ -29,6 +29,7 @@ import { compareNameText } from '@/utils/studentName';
 import { Checkbox } from '@/components/common/Checkbox';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
+import { useDialog } from '@/context/useDialog';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NONE: ReadonlySet<string> = new Set();
@@ -86,25 +87,16 @@ const gradeLabel = (grade: string | null): string | null => {
 
 /** One class per line, with its teacher; classes still waiting on or declined by the teacher say so. */
 const ClassCell: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
-  const extra = gradeLabel(row.grade);
   if (!row.classList) {
     const counts = [
       row.classes === 1 ? '1 class' : `${row.classes} classes`,
       row.waiting > 0 ? `${row.waiting} waiting for a teacher` : '',
       row.declined > 0 ? `${row.declined} declined` : '',
     ].filter(Boolean);
-    return (
-      <span className="col-span-2 sm:col-span-1 text-sm text-slate-600">
-        <span className="sm:hidden">{extra ? `${extra} · ` : ''}</span>
-        {counts.join(' · ')}
-      </span>
-    );
+    return <span className="text-sm text-slate-600">{counts.join(' · ')}</span>;
   }
   return (
-    <span className="col-span-2 sm:col-span-1 min-w-0">
-      {extra && (
-        <span className="sm:hidden block text-xs text-slate-500">{extra}</span>
-      )}
+    <span className="min-w-0">
       {row.classList.length === 0 ? (
         <span className="text-sm text-slate-500">No classes yet</span>
       ) : (
@@ -177,16 +169,13 @@ const ClassGridRows: React.FC<{ row: SupportStaffCaseloadRow }> = ({ row }) => {
   );
 };
 
-const LINES_COLS = 'sm:grid-cols-[minmax(0,13rem)_6.5rem_minmax(0,1fr)_6.5rem]';
-// The grid needs room for five columns; narrower windows use the lines layout.
-const GRID_COLS = `${LINES_COLS} lg:grid-cols-[minmax(0,12rem)_6.5rem_minmax(0,1fr)_minmax(0,10rem)_10rem_6.5rem]`;
+// The grid needs room for four columns; narrower windows list each class on a line.
+const STUDENT_COLS =
+  'sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] lg:grid-cols-[minmax(0,14rem)_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]';
 
 /** Admin Settings > Support staff: pick the staff member, then their students (S7-S10, S13). */
-export const SupportStaffAdminPanel: React.FC<{
-  /** Dev harness only, while Paul compares the two class layouts. */
-  classLayout?: 'lines' | 'grid';
-}> = ({ classLayout = 'grid' }) => {
-  const grid = classLayout === 'grid';
+export const SupportStaffAdminPanel: React.FC = () => {
+  const { showConfirm } = useDialog();
   const auth = useContext(AuthContext);
   const orgId = auth?.orgId ?? null;
   const { staff: directory, load: loadDirectory } = useStaffDirectory(orgId);
@@ -213,6 +202,9 @@ export const SupportStaffAdminPanel: React.FC<{
   const [filter, setFilter] = useState('');
   // Staff rows opened to show their students; a student or class search opens its matches.
   const [openStaff, setOpenStaff] = useState<ReadonlySet<string>>(NONE);
+  // Edit mode shows a checkbox on each student; Remove acts on the ticked ones.
+  const [editing, setEditing] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(NONE);
 
   // The org setting is a plain admin_settings doc; admins read it live.
   useEffect(
@@ -453,18 +445,52 @@ export const SupportStaffAdminPanel: React.FC<{
     setReload((n) => n + 1);
   };
 
-  const remove = async (row: SupportStaffCaseloadRow) => {
+  const toggleSelected = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const removeSelected = async () => {
+    const ids = [...selected];
+    if (ids.length === 0) return;
+    const only = (entries ?? []).find((e) => e.id === ids[0]);
+    const ok = await showConfirm(
+      ids.length === 1 && only
+        ? `Remove ${only.studentName ?? 'this student'} from ${staffName(only.staffEmail)}?`
+        : `Remove ${ids.length} students from their support staff?`,
+      { confirmLabel: 'Remove', cancelLabel: 'Cancel', variant: 'danger' }
+    );
+    if (!ok) return;
     setBusy(true);
     setError(null);
     setDone(null);
-    try {
-      await removeCaseload(row.id);
-      setReload((n) => n + 1);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
+    const failed = new Set<string>();
+    let lastError: unknown = null;
+    const queue = [...ids];
+    const worker = async () => {
+      for (let id = queue.shift(); id; id = queue.shift()) {
+        try {
+          await removeCaseload(id);
+        } catch (err) {
+          failed.add(id);
+          lastError = err;
+        }
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    if (failed.size > 0)
+      setError(
+        failed.size === ids.length
+          ? errorText(lastError)
+          : `${failed.size} of ${ids.length} students were not removed. Select Remove to try again.`
+      );
+    setSelected(failed);
+    if (failed.size === 0) setEditing(false);
+    setBusy(false);
+    setReload((n) => n + 1);
   };
 
   // The admin list, one group per staff member, students in last-name order.
@@ -802,16 +828,61 @@ export const SupportStaffAdminPanel: React.FC<{
           <SectionLabel as="h3" space="none">
             Support staff
           </SectionLabel>
-          {(entries?.length ?? 0) > 0 && (
-            <SearchField
-              value={filter}
-              onChange={setFilter}
-              placeholder="Search staff, students or classes"
-              size="sm"
-              className="w-72 max-w-full"
-              anchor={tourAttr('admin.support-staff.filter')}
-            />
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {(entries?.length ?? 0) > 0 && (
+              <SearchField
+                value={filter}
+                onChange={setFilter}
+                placeholder="Search staff, students or classes"
+                size="sm"
+                className="w-72 max-w-full"
+                anchor={tourAttr('admin.support-staff.filter')}
+              />
+            )}
+            {(entries?.length ?? 0) > 0 &&
+              (editing ? (
+                <div className="flex items-center gap-2">
+                  <Button
+                    type="button"
+                    variant="danger-solid"
+                    size="sm"
+                    textCase="sentence"
+                    icon={<Trash2 className="w-3.5 h-3.5" aria-hidden="true" />}
+                    onClick={() => void removeSelected()}
+                    disabled={busy || selected.size === 0}
+                    {...tourAttr('admin.support-staff.remove')}
+                  >
+                    {selected.size > 0 ? `Remove (${selected.size})` : 'Remove'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    textCase="sentence"
+                    onClick={() => {
+                      setEditing(false);
+                      setSelected(NONE);
+                    }}
+                    disabled={busy}
+                    {...tourAttr('admin.support-staff.edit')}
+                  >
+                    Done
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  textCase="sentence"
+                  icon={<Pencil className="w-3.5 h-3.5" aria-hidden="true" />}
+                  onClick={() => setEditing(true)}
+                  {...tourAttr('admin.support-staff.edit')}
+                >
+                  Edit
+                </Button>
+              ))}
+          </div>
         </div>
         {loadError ? (
           <p role="alert" className="text-sm text-brand-red-primary">
@@ -872,70 +943,55 @@ export const SupportStaffAdminPanel: React.FC<{
                   {isOpen && (
                     <div className="pl-6 pb-3">
                       <div
-                        className={`hidden sm:grid ${grid ? GRID_COLS : LINES_COLS} gap-x-4 px-2 pb-1 text-xxs font-bold uppercase tracking-wide text-slate-500`}
+                        className={`hidden sm:grid ${STUDENT_COLS} gap-x-4 px-2 pb-1 text-xxs font-bold uppercase tracking-wide text-slate-500`}
                       >
                         <span>Student</span>
-                        <span>Grade</span>
-                        {grid ? (
-                          <>
-                            <span className="lg:hidden">Classes</span>
-                            <span className="hidden lg:block">Class</span>
-                            <span className="hidden lg:block">Teacher</span>
-                            <span className="hidden lg:block">Status</span>
-                          </>
-                        ) : (
-                          <span>Classes</span>
-                        )}
-                        <span className="sr-only">Remove</span>
+                        <span className="lg:hidden">Classes</span>
+                        <span className="hidden lg:block">Class</span>
+                        <span className="hidden lg:block">Teacher</span>
+                        <span className="hidden lg:block">Status</span>
                       </div>
                       <ul className="border-t border-slate-100">
                         {g.rows.map((row) => (
                           <li
                             key={row.id}
-                            className={`grid grid-cols-[minmax(0,1fr)_auto] ${grid ? GRID_COLS : LINES_COLS} gap-x-4 gap-y-1 items-start px-2 py-2 border-b border-slate-100 even:bg-slate-50 hover:bg-brand-blue-lighter transition-colors`}
+                            className={`grid ${STUDENT_COLS} gap-x-4 gap-y-1 items-start px-2 py-2 border-b border-slate-100 transition-colors ${selected.has(row.id) ? 'bg-brand-blue-lighter' : 'even:bg-slate-50 hover:bg-brand-blue-lighter'}`}
                           >
-                            <span className="text-sm font-semibold text-slate-800 wrap-anywhere">
-                              {row.studentName ??
-                                'Student not found in ClassLink'}
-                            </span>
-                            <span className="hidden sm:block text-sm text-slate-600">
-                              {gradeLabel(row.grade)}
-                            </span>
-                            {grid ? (
-                              <>
-                                <span className="contents lg:hidden">
-                                  <ClassCell row={row} />
-                                </span>
-                                <span className="hidden lg:contents">
-                                  <ClassGridRows row={row} />
-                                </span>
-                              </>
-                            ) : (
-                              <ClassCell row={row} />
-                            )}
-                            <Button
-                              type="button"
-                              variant="ghost-danger"
-                              size="xs"
-                              textCase="sentence"
-                              icon={
-                                <Trash2
-                                  className="w-3.5 h-3.5"
-                                  aria-hidden="true"
-                                />
-                              }
-                              onClick={() => void remove(row)}
-                              disabled={busy}
-                              aria-label={`Remove ${row.studentName ?? 'student'} from ${name}`}
-                              className="row-start-1 col-start-2 sm:row-start-auto sm:col-start-auto justify-self-end"
-                              {...tourFieldAttr(
-                                'admin.support-staff.remove',
-                                'admin',
-                                `row-${rowNumbers.get(row.id) ?? 0}`
-                              )}
+                            <label
+                              className={`flex items-start gap-2 min-w-0 ${editing ? 'cursor-pointer' : ''}`}
                             >
-                              Remove
-                            </Button>
+                              {editing && (
+                                <Checkbox
+                                  checked={selected.has(row.id)}
+                                  onChange={() => toggleSelected(row.id)}
+                                  ariaLabel={`Select ${row.studentName ?? 'student'}`}
+                                  disabled={busy}
+                                  className="mt-0.5"
+                                  anchor={tourFieldAttr(
+                                    'admin.support-staff.select-student',
+                                    'admin',
+                                    `row-${rowNumbers.get(row.id) ?? 0}`
+                                  )}
+                                />
+                              )}
+                              <span className="min-w-0">
+                                <span className="block text-sm font-semibold text-slate-800 wrap-anywhere">
+                                  {row.studentName ??
+                                    'Student not found in ClassLink'}
+                                </span>
+                                {gradeLabel(row.grade) && (
+                                  <span className="block text-xs text-slate-500">
+                                    {gradeLabel(row.grade)}
+                                  </span>
+                                )}
+                              </span>
+                            </label>
+                            <span className="contents lg:hidden">
+                              <ClassCell row={row} />
+                            </span>
+                            <span className="hidden lg:contents">
+                              <ClassGridRows row={row} />
+                            </span>
                           </li>
                         ))}
                       </ul>

@@ -11911,9 +11911,19 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'admin.support-staff.remove': {
-    label: 'Remove button on a student row in Admin Settings > Support staff',
+  'admin.support-staff.edit': {
+    label:
+      'Edit and Done button for the staff list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.select-student': {
+    label: 'Student checkbox in Edit mode in Admin Settings > Support staff',
     perField: true,
+    panel: true,
+  },
+  'admin.support-staff.remove': {
+    label:
+      'Remove button for selected students in Admin Settings > Support staff',
     panel: true,
     destructive: true,
     persists: true,
