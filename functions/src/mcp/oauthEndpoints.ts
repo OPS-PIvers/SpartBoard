@@ -118,6 +118,21 @@ export async function handleRegister(
   };
 }
 
+/** Takes client_id from an HTTP Basic header when the body lacks it; any secret is ignored. */
+export function withBasicClientId(
+  body: Record<string, unknown>,
+  header: string | undefined
+): Record<string, unknown> {
+  if (str(body.client_id) || !header?.startsWith('Basic ')) return body;
+  try {
+    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+    const id = decodeURIComponent(decoded.split(':')[0] ?? '');
+    return id ? { ...body, client_id: id } : body;
+  } catch {
+    return body;
+  }
+}
+
 export async function handleToken(
   db: admin.firestore.Firestore,
   body: Record<string, unknown>
@@ -255,7 +270,10 @@ export const mcpOAuth = onRequest(
         return;
       }
       if (path === '/oauth/token') {
-        const out = await handleToken(db, body);
+        const out = await handleToken(
+          db,
+          withBasicClientId(body, req.get('authorization'))
+        );
         res.status(out.status).set('Cache-Control', 'no-store').json(out.json);
         return;
       }

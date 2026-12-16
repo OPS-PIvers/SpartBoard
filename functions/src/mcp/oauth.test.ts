@@ -10,7 +10,11 @@ import {
   resetSigningKeyCache,
   verifyAccessToken,
 } from './tokens';
-import { handleRegister, handleToken } from './oauthEndpoints';
+import {
+  handleRegister,
+  handleToken,
+  withBasicClientId,
+} from './oauthEndpoints';
 import { authorize } from './authorizeCallables';
 import { createGrant, refreshGrant } from './grants';
 
@@ -155,6 +159,19 @@ describe('authorization flow', () => {
     expect(out.status).toBe(201);
     expect(out.json.token_endpoint_auth_method).toBe('none');
     expect(out.json.client_secret).toBeUndefined();
+  });
+
+  it('reads client_id from an HTTP Basic header only when the body lacks it', () => {
+    const basic = `Basic ${Buffer.from('cid%3Ax:secret').toString('base64')}`;
+    expect(withBasicClientId({ code: 'c' }, basic)).toEqual({
+      code: 'c',
+      client_id: 'cid:x',
+    });
+    expect(withBasicClientId({ client_id: 'body' }, basic).client_id).toBe(
+      'body'
+    );
+    expect(withBasicClientId({}, 'Bearer x')).toEqual({});
+    expect(withBasicClientId({}, undefined)).toEqual({});
   });
 
   it('refuses more than 10 redirect URIs', async () => {
