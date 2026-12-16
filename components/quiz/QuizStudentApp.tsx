@@ -450,6 +450,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { unlockedAfterClose } from '@/utils/quizTeacherSubmit';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
@@ -2343,11 +2344,12 @@ export const ActiveQuiz: React.FC<{
   // `closeAt`, so an extended student must not be auto-submitted at the
   // session's close. The session bound still applies server-side (§3a-E).
   const closeAtForAttempt = effectiveCloseAt ?? session.closeAt;
+  // A teacher reopen, or an unlock after the close, extends the attempt past the close time.
+  const stay = reopened || unlockedAfterClose(myResponse, closeAtForAttempt);
   useEffect(() => {
     if (typeof closeAtForAttempt !== 'number') return;
     if (myResponse?.status === 'completed') return;
-    // A teacher reopen extends the attempt past the close time.
-    if (reopened) return;
+    if (stay) return;
     if (closeAutoSubmitTriggeredRef.current) return;
     const check = () => {
       if (closeAutoSubmitTriggeredRef.current) return;
@@ -2357,7 +2359,7 @@ export const ActiveQuiz: React.FC<{
     check();
     const id = window.setInterval(check, 5000);
     return () => window.clearInterval(id);
-  }, [closeAtForAttempt, myResponse?.status, reopened, attemptCloseAutoSubmit]);
+  }, [closeAtForAttempt, myResponse?.status, stay, attemptCloseAutoSubmit]);
 
   // Overall time limit: counts from the server-stamped attempt start, scaled by extended time.
   const myPauses = classPauses(session, myResponse?.classId, {
