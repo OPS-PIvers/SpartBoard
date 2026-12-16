@@ -11901,12 +11901,29 @@ export const TOUR_ANCHORS = {
     panel: true,
   },
   'admin.support-staff.filter': {
-    label: 'Filter box for the student list in Admin Settings > Support staff',
+    label:
+      'Search box for staff, students and classes in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.staff-row': {
+    label:
+      'Support staff row that opens their students in Admin Settings > Support staff',
+    perField: true,
+    panel: true,
+  },
+  'admin.support-staff.edit': {
+    label:
+      'Edit and Done button for the staff list in Admin Settings > Support staff',
+    panel: true,
+  },
+  'admin.support-staff.select-student': {
+    label: 'Student checkbox in Edit mode in Admin Settings > Support staff',
+    perField: true,
     panel: true,
   },
   'admin.support-staff.remove': {
-    label: 'Remove button on a student row in Admin Settings > Support staff',
-    perField: true,
+    label:
+      'Remove button for selected students in Admin Settings > Support staff',
     panel: true,
     destructive: true,
     persists: true,
