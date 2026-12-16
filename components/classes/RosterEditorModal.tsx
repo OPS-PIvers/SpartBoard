@@ -835,7 +835,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
               <RosterPhotos
                 enabled={showPhotos}
                 notify={(message, kind) => {
-                  if (kind === 'error') void dialog.showAlert(message);
+                  if (kind === 'error') void dialog?.showAlert(message);
                 }}
               >
                 <RosterHeader
