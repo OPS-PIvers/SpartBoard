@@ -93,9 +93,9 @@ const TEXT: React.CSSProperties = {
 const SMALL: React.CSSProperties = {
   fontSize: 'calc(min(11.5px, 3.3cqmin) * var(--widget-text-scale, 1))',
 };
-// Wide: one line with fixed bar and button columns. Narrow: the bar drops to its own line.
+// Name and buttons on one line, the meter on its own line under them at every size.
 const GRID =
-  "grid items-center [grid-template-areas:'name_bar_btn'] [grid-template-columns:minmax(0,1fr)_min(220px,30%)_auto] [@container_arow_(max-width:460px)]:[grid-template-areas:'name_btn'_'bar_bar'] [@container_arow_(max-width:460px)]:[grid-template-columns:minmax(0,1fr)_auto]";
+  "grid items-center [grid-template-areas:'name_btn'_'bar_bar'] [grid-template-columns:minmax(0,1fr)_auto]";
 // Narrow rows show the icon alone; the words stay for screen readers and the tooltip.
 const WORDS =
   '[text-box:trim-both_cap_alphabetic] [@container_arow_(max-width:760px)]:sr-only';
@@ -134,7 +134,7 @@ const Pill: React.FC<{ pill: Exclude<RowPill, null> }> = ({ pill }) => (
 
 const pct = (n: number, of: number) => `${of > 0 ? (n / of) * 100 : 0}%`;
 
-/** Submitted, working and not started as one bar, or the class's timing before it opens. */
+/** Not started, working and submitted as one bar in the monitor's order, or the class's timing before it opens. */
 export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
   progress: p,
 }) => {
@@ -162,27 +162,28 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
               : `${p.submitted} submitted`,
           ]
         : [
-            `${p.submitted} submitted`,
-            `${p.working} working`,
             ...(p.notStarted != null ? [`${p.notStarted} not started`] : []),
+            `${p.working} working`,
+            `${p.submitted} submitted`,
           ];
   return (
     <span className="flex flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
+      {/* Open bars fill from the right so each color sits over its label. */}
       <span
         aria-hidden="true"
-        className="flex overflow-hidden rounded-full bg-slate-200"
+        className={`flex overflow-hidden ${p.closed ? '' : 'justify-end'} rounded-full bg-slate-200`}
         style={{ height: 'min(8px, 2cqmin)' }}
       >
-        <span
-          className={p.closed ? 'bg-slate-400' : 'bg-emerald-500'}
-          style={{ width: pct(p.submitted, whole) }}
-        />
         {!p.closed && (
           <span
             className="bg-sky-300"
             style={{ width: pct(p.working, whole) }}
           />
         )}
+        <span
+          className={p.closed ? 'bg-slate-400' : 'bg-emerald-500'}
+          style={{ width: pct(p.submitted, whole) }}
+        />
       </span>
       <span
         className="flex flex-wrap justify-between text-slate-500 tabular-nums"

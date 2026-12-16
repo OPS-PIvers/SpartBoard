@@ -31,7 +31,7 @@ const TEXT: React.CSSProperties = {
   fontSize: 'calc(min(13px, 3.7cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** The assignment's settings under its title: a full-width grid when open, one line when collapsed. */
+/** The assignment's settings under its title: one label and value per line when open, one line when collapsed. */
 export const AssignmentSettingsCard: React.FC<{
   items: readonly SettingItem[];
   tourWidgetType: string;
@@ -75,28 +75,31 @@ export const AssignmentSettingsCard: React.FC<{
         />
       </button>
       {open && (
-        <dl
-          className="grid [grid-template-columns:repeat(auto-fill,minmax(min(170px,40cqw),1fr))]"
-          style={{
-            columnGap: 'min(24px, 5cqmin)',
-            rowGap: 'min(10px, 2.2cqmin)',
-            paddingBottom: 'min(4px, 1cqmin)',
-          }}
-        >
-          {items.map((i) => (
-            <div key={i.label} className="min-w-0">
-              <dt className="text-slate-500" style={SMALL}>
-                {i.label}
-              </dt>
-              <dd
-                className="font-semibold text-slate-700 [overflow-wrap:anywhere]"
-                style={TEXT}
-              >
-                {i.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        // Label and value side by side, one setting per line; stacked when the pane is very narrow.
+        <div className="[container:aset/inline-size]">
+          <dl
+            className="grid [grid-template-columns:max-content_minmax(0,1fr)] [@container_aset_(max-width:300px)]:[grid-template-columns:minmax(0,1fr)]"
+            style={{
+              columnGap: 'min(16px, 3.6cqmin)',
+              rowGap: 'min(6px, 1.4cqmin)',
+              paddingBottom: 'min(4px, 1cqmin)',
+            }}
+          >
+            {items.map((i) => (
+              <div key={i.label} className="contents">
+                <dt className="text-slate-500" style={TEXT}>
+                  {i.label}
+                </dt>
+                <dd
+                  className="font-semibold text-slate-700 [overflow-wrap:anywhere] [@container_aset_(max-width:300px)]:mb-[min(4px,1cqmin)]"
+                  style={TEXT}
+                >
+                  {i.value}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </div>
       )}
     </div>
   );
