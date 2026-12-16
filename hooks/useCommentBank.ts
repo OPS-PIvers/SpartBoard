@@ -60,7 +60,8 @@ export function useCommentBankDoc(
       bankRef(key),
       (snap) => {
         if (!snap.exists()) {
-          setMissingFor(key);
+          // A cache miss isn't proof; only copy once the server says it's missing.
+          setMissingFor(snap.metadata.fromCache ? null : key);
           latest.current = EMPTY_COMMENT_BANK;
           setBank(EMPTY_COMMENT_BANK);
         } else {
