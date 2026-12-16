@@ -49,7 +49,6 @@ import { QuizDocumentReview } from '../components/QuizDocumentReview';
 import { QuizVersionReview } from '../components/QuizVersionReview';
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { flagMissingKeys, missingKeyNumbers } from '@/utils/quizNeedsKey';
-import { formToExtractedQuiz } from '@/utils/import/googleForms';
 
 /** The kinds the AI callable takes, so only these get a "try again with AI". */
 const AI_READABLE_KINDS = new Set<string | null>(['pdf', 'docx']);
@@ -449,6 +448,8 @@ export function createQuizImportAdapter(
         return withKeysFlagged(data);
       }
       if (source.kind === 'form') {
+        const { formToExtractedQuiz } =
+          await import('@/utils/import/googleForms');
         const extracted = await formToExtractedQuiz(
           source.title,
           source.form,
