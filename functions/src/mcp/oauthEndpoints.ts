@@ -77,10 +77,10 @@ export async function handleRegister(
   db: admin.firestore.Firestore,
   body: Record<string, unknown>
 ): Promise<{ status: number; json: Record<string, unknown> }> {
-  const redirectUris = Array.isArray(body.redirect_uris)
+  const offered = Array.isArray(body.redirect_uris)
     ? body.redirect_uris.filter((u): u is string => typeof u === 'string')
     : [];
-  if (redirectUris.length === 0 || redirectUris.length > 5) {
+  if (offered.length === 0 || offered.length > 10) {
     return {
       status: 400,
       json: {
@@ -89,26 +89,19 @@ export async function handleRegister(
       },
     };
   }
-  if (!redirectUris.every(isAllowedRedirectUri)) {
+  // Gemini offers several relay URIs; keep the allowed ones, as CIMD does.
+  const redirectUris = [...new Set(offered.filter(isAllowedRedirectUri))];
+  if (redirectUris.length === 0) {
     return {
       status: 400,
       json: {
         error: 'invalid_redirect_uri',
-        error_description: 'Only Claude clients can connect to SpartBoard',
-      },
-    };
-  }
-  const authMethod = str(body.token_endpoint_auth_method) || 'none';
-  if (authMethod !== 'none') {
-    return {
-      status: 400,
-      json: {
-        error: 'invalid_client_metadata',
         error_description:
-          'Only public clients (token_endpoint_auth_method=none) are supported',
+          'Only Claude and Gemini clients can connect to SpartBoard',
       },
     };
   }
+  // Public clients only: a requested secret method is replaced with none (RFC 7591 section 2).
   const clientName = (str(body.client_name) || 'Claude').slice(0, 80);
   const clientId = await signClientId(db, { redirectUris, clientName });
   return {
@@ -123,6 +116,21 @@ export async function handleRegister(
       response_types: ['code'],
     },
   };
+}
+
+/** Takes client_id from an HTTP Basic header when the body lacks it; any secret is ignored. */
+export function withBasicClientId(
+  body: Record<string, unknown>,
+  header: string | undefined
+): Record<string, unknown> {
+  if (str(body.client_id) || !header?.startsWith('Basic ')) return body;
+  try {
+    const decoded = Buffer.from(header.slice(6), 'base64').toString('utf8');
+    const id = decodeURIComponent(decoded.split(':')[0] ?? '');
+    return id ? { ...body, client_id: id } : body;
+  } catch {
+    return body;
+  }
 }
 
 export async function handleToken(
@@ -262,7 +270,10 @@ export const mcpOAuth = onRequest(
         return;
       }
       if (path === '/oauth/token') {
-        const out = await handleToken(db, body);
+        const out = await handleToken(
+          db,
+          withBasicClientId(body, req.get('authorization'))
+        );
         res.status(out.status).set('Cache-Control', 'no-store').json(out.json);
         return;
       }
