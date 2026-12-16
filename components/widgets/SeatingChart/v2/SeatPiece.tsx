@@ -5,9 +5,11 @@ import {
   bleedPhoto,
   GUTTER,
   SEAT_RADIUS,
-  PIECE_LABEL,
   SEAT_PAD,
-  fitLine,
+  labelPx,
+  pieceLabel,
+  piecePad,
+  textSpace,
   occupantLayout,
   type SeatOccupant,
 } from './seatText';
@@ -19,18 +21,42 @@ const initials = (o: SeatOccupant) =>
 
 const surface = (type: FurnitureItem['type']): string => {
   switch (type) {
-    case 'desk':
-      return 'bg-white border border-slate-300 rounded-lg shadow-sm';
     case 'table-rect':
       return 'bg-white border border-slate-300 rounded-xl shadow-sm';
     case 'table-round':
+    case 'beanbag':
       return 'bg-white border border-slate-300 rounded-full shadow-sm';
+    case 'table-kidney':
+      return 'rounded-[50%]';
+    case 'couch':
+      return 'bg-white border border-slate-300 border-t-[12px] border-t-slate-300 rounded-xl shadow-sm';
+    case 'computer':
+      return 'bg-slate-50 border border-slate-300 rounded-md shadow-sm';
     case 'rug':
       return 'bg-slate-100/70 border-2 border-dashed border-slate-300 rounded-2xl';
     case 'teacher-desk':
       return 'bg-slate-200 border border-slate-400 rounded-lg shadow-sm';
+    case 'bookshelf':
+    case 'cubbies':
+    case 'cabinet':
+    case 'counter':
+      return 'bg-slate-200 border border-slate-400 rounded-md';
+    case 'sink':
+      return 'bg-sky-50 border border-sky-300 rounded-lg';
+    case 'board':
+      return 'bg-slate-700 border border-slate-800 rounded-sm';
+    case 'door':
+      return 'bg-amber-50 border border-amber-400 rounded-sm';
+    case 'window':
+      return 'bg-sky-100 border border-sky-300 rounded-sm';
+    default:
+      return 'bg-white border border-slate-300 rounded-lg shadow-sm';
   }
 };
+
+/** A kidney table: a bean with the hollow on its front edge, where the teacher sits. */
+export const KIDNEY_PATH =
+  'M30 8C62 0 76 30 100 30S138 0 170 8C202 18 202 100 160 105C120 110 80 110 40 105C-2 100-2 18 30 8Z';
 
 export const Avatar: React.FC<{
   occupant: SeatOccupant;
@@ -84,10 +110,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
   onPiecePointerDown,
   className = '',
 }) => {
-  const quarter = Math.round(((item.rotation % 180) + 180) % 180) === 90;
-  // Text stays upright, so a quarter-turned piece swaps the space it has.
-  const innerW = quarter ? item.height : item.width;
-  const innerH = quarter ? item.width : item.height;
+  const { w: innerW, h: innerH, turn } = textSpace(item);
   const ring =
     tone === 'selected'
       ? 'ring-2 ring-brand-blue-primary ring-offset-2'
@@ -96,14 +119,15 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
         : tone === 'highlight'
           ? 'ring-4 ring-amber-400 ring-offset-2'
           : '';
-  const label = item.label ?? PIECE_LABEL[item.type];
+  const label = pieceLabel(item);
+  const pad = piecePad(item);
   const single = occupants.length === 1;
-  // One student with a photo on a straight-edged piece: the photo fills the seat and the name sits on a bar.
+  // One student with a photo at a one-person desk: the photo fills the seat and the name sits on a bar.
   const bleed =
     single &&
     showPhotos &&
     !!occupants[0].photoUrl &&
-    (item.type === 'desk' || item.type === 'table-rect');
+    (item.type === 'desk' || item.type === 'computer');
 
   return (
     <div
@@ -122,7 +146,23 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
         aria-hidden="true"
         className={`absolute ${surface(item.type)} ${ring} transition-shadow duration-150`}
         style={{ inset: GUTTER }}
-      />
+      >
+        {item.type === 'table-kidney' && (
+          <svg
+            className="absolute inset-0 w-full h-full overflow-visible drop-shadow-sm"
+            viewBox="0 0 200 110"
+            preserveAspectRatio="none"
+          >
+            <path
+              d={KIDNEY_PATH}
+              fill="white"
+              stroke="rgb(203 213 225)"
+              strokeWidth={1}
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+        )}
+      </div>
       <div
         className="absolute flex items-center justify-center overflow-hidden"
         style={{
@@ -130,8 +170,8 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
           height: innerH,
           left: (item.width - innerW) / 2,
           top: (item.height - innerH) / 2,
-          transform: item.rotation ? `rotate(${-item.rotation}deg)` : undefined,
-          padding: bleed ? GUTTER : SEAT_PAD,
+          transform: turn ? `rotate(${turn}deg)` : undefined,
+          padding: bleed ? GUTTER : pad,
         }}
       >
         {bleed ? (
@@ -146,8 +186,10 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
         ) : occupants.length === 0 ? (
           label ? (
             <span
-              className="font-bold text-slate-500 text-center leading-tight"
-              style={{ fontSize: fitLine(label, innerW - PAD, 15) }}
+              className={`font-bold text-center leading-tight ${item.type === 'board' ? 'text-white' : 'text-slate-500'}`}
+              style={{
+                fontSize: labelPx(label, innerW - pad * 2, innerH - pad * 2),
+              }}
             >
               {label}
             </span>

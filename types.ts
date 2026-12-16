@@ -4450,7 +4450,24 @@ export interface StickerGlobalConfig {
 
 export interface FurnitureItem {
   id: string;
-  type: 'desk' | 'table-rect' | 'table-round' | 'rug' | 'teacher-desk';
+  type:
+    | 'desk'
+    | 'table-rect'
+    | 'table-round'
+    | 'table-kidney'
+    | 'couch'
+    | 'beanbag'
+    | 'computer'
+    | 'teacher-desk'
+    | 'rug'
+    | 'bookshelf'
+    | 'cubbies'
+    | 'cabinet'
+    | 'counter'
+    | 'sink'
+    | 'board'
+    | 'door'
+    | 'window';
   x: number;
   y: number;
   width: number;

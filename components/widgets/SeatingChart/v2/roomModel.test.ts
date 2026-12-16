@@ -4,8 +4,11 @@ import {
   alignPieces,
   chartBox,
   MAX_STRETCH,
+  minRoomFor,
   orientLayout,
+  reshapeRoom,
   roomFor,
+  roomShapeOf,
   snapMove,
   stretchChart,
   stretchFor,
@@ -146,5 +149,35 @@ describe('chart fit', () => {
     expect(turned.room).toEqual({ w: 900, h: 1200 });
     expect(turned.furniture[0].rotation).toBe(270);
     expect(orientLayout(two, room, 'top').furniture).toBe(two);
+  });
+});
+
+describe('room shape', () => {
+  const rows = buildRoomLayout({ layout: 'rows', seats: 24, columns: 6 });
+
+  it('turns a landscape room portrait without squeezing the furniture', () => {
+    expect(roomShapeOf(rows.room)).toBe('landscape');
+    const next = reshapeRoom(rows.furniture, rows.room, 'portrait');
+    expect(roomShapeOf(next.room)).toBe('portrait');
+    const ext = (fs: FurnitureItem[]) => ({
+      w:
+        Math.max(...fs.map((f) => f.x + f.width)) -
+        Math.min(...fs.map((f) => f.x)),
+      h:
+        Math.max(...fs.map((f) => f.y + f.height)) -
+        Math.min(...fs.map((f) => f.y)),
+    });
+    // Same gaps between pieces, just moved over.
+    expect(ext(next.furniture)).toEqual(ext(rows.furniture));
+    for (const f of next.furniture) {
+      expect(f.x).toBeGreaterThanOrEqual(0);
+      expect(f.x + f.width).toBeLessThanOrEqual(next.room.w);
+      expect(f.y + f.height).toBeLessThanOrEqual(next.room.h);
+    }
+  });
+
+  it('never lets the walls be dragged through a piece', () => {
+    const min = minRoomFor([desk('a', 900, 600)]);
+    expect(min).toEqual({ w: 1000, h: 680 });
   });
 });

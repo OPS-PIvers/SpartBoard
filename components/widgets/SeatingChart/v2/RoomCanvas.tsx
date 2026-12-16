@@ -1,8 +1,13 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { FurnitureItem, RoomFrontSide } from '@/types';
+import { tourAttr } from '@/config/tourAnchors';
 import {
+  MAX_ROOM,
   chartBox,
   fitRoom,
+  minRoomFor,
+  pieceBounds,
+  snapTo,
   stretchChart,
   stretchFor,
   resizePiece,
@@ -30,6 +35,10 @@ export interface RoomCanvasProps {
   onSelect: (ids: Set<string>) => void;
   /** Room mode: a finished move, resize or rotate. */
   onFurnitureChange: (next: FurnitureItem[]) => void;
+  /** Room mode: the room's walls dragged to a new size. */
+  onRoomResize?: (next: RoomSize) => void;
+  /** Widget id, for the live tour anchors on the room's resize handles. */
+  widgetId?: string;
   highlightSeatId?: string | null;
   /** Seats mode: the student picked up, by tapping a name or a seat. */
   activeStudentId?: string | null;
@@ -70,12 +79,23 @@ type Gesture =
     }
   | { kind: 'rotate'; id: string; origin: FurnitureItem }
   | {
+      kind: 'room';
+      edge: RoomEdge;
+      startX: number;
+      startY: number;
+      scale: number;
+      origin: RoomSize;
+      min: RoomSize;
+    }
+  | {
       kind: 'marquee';
       startX: number;
       startY: number;
       additive: boolean;
       moved: boolean;
     };
+
+type RoomEdge = 'e' | 's' | 'se';
 
 const HANDLES: { h: Handle; x: number; y: number; cursor: string }[] = [
   { h: 'nw', x: 0, y: 0, cursor: 'nwse-resize' },
@@ -95,7 +115,7 @@ const isImageDrag = (e: React.DragEvent) =>
 
 /** The room, scaled to fit its frame, with every gesture the editor needs. */
 export const RoomCanvas: React.FC<RoomCanvasProps> = ({
-  room,
+  room: savedRoom,
   furniture,
   mode,
   frontSide = 'top',
@@ -104,6 +124,8 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   selectedIds,
   onSelect,
   onFurnitureChange,
+  onRoomResize,
+  widgetId,
   highlightSeatId,
   activeStudentId,
   onPickStudent,
@@ -118,6 +140,8 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const roomRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState({ w: 0, h: 0 });
   const [draft, setDraft] = useState<FurnitureItem[] | null>(null);
+  const [draftRoom, setDraftRoom] = useState<RoomSize | null>(null);
+  const room = draftRoom ?? savedRoom;
   const [guides, setGuides] = useState<Guide[]>([]);
   const [marquee, setMarquee] = useState<{
     x1: number;
@@ -180,11 +204,25 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     setMarquee(null);
     if (next) onFurnitureChange(next);
     setDraft(null);
+    setDraftRoom(null);
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
     const g = gesture.current;
     if (!g) return;
+    if (g.kind === 'room') {
+      const grow = (from: number, d: number, lo: number, hi: number) =>
+        Math.min(hi, Math.max(lo, snapTo(from + d / g.scale)));
+      setDraftRoom({
+        w: g.edge.includes('e')
+          ? grow(g.origin.w, e.clientX - g.startX, g.min.w, MAX_ROOM.w)
+          : g.origin.w,
+        h: g.edge.includes('s')
+          ? grow(g.origin.h, e.clientY - g.startY, g.min.h, MAX_ROOM.h)
+          : g.origin.h,
+      });
+      return;
+    }
     const p = toRoom(e.clientX, e.clientY);
     if (g.kind === 'move') {
       const dx = p.x - g.startX;
@@ -221,6 +259,15 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const onPointerUp = (e: React.PointerEvent) => {
     const g = gesture.current;
     if (!g) return;
+    if (g.kind === 'room') {
+      if (
+        draftRoom &&
+        (draftRoom.w !== g.origin.w || draftRoom.h !== g.origin.h)
+      )
+        onRoomResize?.(draftRoom);
+      finish(null);
+      return;
+    }
     if (g.kind === 'marquee') {
       if (g.moved && marquee) {
         const x1 = Math.min(marquee.x1, marquee.x2);
@@ -261,9 +308,9 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     }
     ids = selectedIds.has(id) ? new Set(selectedIds) : new Set([id]);
     if (!selectedIds.has(id)) onSelect(ids);
-    const sel = furniture.filter((f) => ids.has(f.id));
-    const minX = Math.min(...sel.map((f) => f.x));
-    const minY = Math.min(...sel.map((f) => f.y));
+    const sel = furniture.filter((f) => ids.has(f.id)).map(pieceBounds);
+    const minX = Math.min(...sel.map((b) => b.minX));
+    const minY = Math.min(...sel.map((b) => b.minY));
     const p = toRoom(e.clientX, e.clientY);
     gesture.current = {
       kind: 'move',
@@ -275,8 +322,8 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
       box: {
         x: minX,
         y: minY,
-        w: Math.max(...sel.map((f) => f.x + f.width)) - minX,
-        h: Math.max(...sel.map((f) => f.y + f.height)) - minY,
+        w: Math.max(...sel.map((b) => b.maxX)) - minX,
+        h: Math.max(...sel.map((b) => b.maxY)) - minY,
       },
     };
     frameRef.current?.setPointerCapture(e.pointerId);
@@ -296,6 +343,25 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
       handle === 'rotate'
         ? { kind: 'rotate', id, origin }
         : { kind: 'resize', id, handle, startX: p.x, startY: p.y, origin };
+    frameRef.current?.setPointerCapture(e.pointerId);
+  };
+
+  const startRoomResize = (e: React.PointerEvent, edge: RoomEdge) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    gesture.current = {
+      kind: 'room',
+      edge,
+      startX: e.clientX,
+      startY: e.clientY,
+      scale:
+        (roomRef.current?.getBoundingClientRect().width ?? 0) / room.w ||
+        fit.scale ||
+        1,
+      origin: savedRoom,
+      min: minRoomFor(furniture),
+    };
     frameRef.current?.setPointerCapture(e.pointerId);
   };
 
@@ -477,6 +543,19 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
           />
         )}
 
+        {mode === 'room' && onRoomResize && (
+          <RoomHandles
+            room={room}
+            inv={inv}
+            onStart={startRoomResize}
+            anchor={
+              widgetId
+                ? tourAttr('seating.room-resize', widgetId, 'seating-chart')
+                : {}
+            }
+          />
+        )}
+
         {single && (
           <div
             className="absolute pointer-events-none"
@@ -593,6 +672,63 @@ const FrontMarker: React.FC<{
       >
         Front
       </div>
+    </>
+  );
+};
+
+/** Grips on the room's right wall, back wall and corner that drag it to a new size. */
+const RoomHandles: React.FC<{
+  room: RoomSize;
+  inv: number;
+  onStart: (e: React.PointerEvent, edge: RoomEdge) => void;
+  anchor: Record<string, string>;
+}> = ({ room, inv, onStart, anchor }) => {
+  const grip =
+    'absolute bg-white border-slate-400 hover:border-brand-blue-primary hover:bg-brand-blue-lighter shadow-sm pointer-events-auto';
+  const long = 48 * inv;
+  const thick = 10 * inv;
+  return (
+    <>
+      <div
+        role="presentation"
+        title="Drag to resize the room"
+        onPointerDown={(e) => onStart(e, 'e')}
+        className={`${grip} rounded-full cursor-ew-resize`}
+        style={{
+          left: room.w - thick / 2,
+          top: room.h / 2 - long / 2,
+          width: thick,
+          height: long,
+          borderWidth: 2 * inv,
+        }}
+        {...anchor}
+      />
+      <div
+        role="presentation"
+        title="Drag to resize the room"
+        onPointerDown={(e) => onStart(e, 's')}
+        className={`${grip} rounded-full cursor-ns-resize`}
+        style={{
+          left: room.w / 2 - long / 2,
+          top: room.h - thick / 2,
+          width: long,
+          height: thick,
+          borderWidth: 2 * inv,
+        }}
+      />
+      <div
+        role="presentation"
+        title="Drag to resize the room"
+        onPointerDown={(e) => onStart(e, 'se')}
+        className={`${grip} rounded-[3px] cursor-nwse-resize`}
+        style={{
+          left: room.w - 8 * inv,
+          top: room.h - 8 * inv,
+          width: 16 * inv,
+          height: 16 * inv,
+          borderWidth: 2 * inv,
+        }}
+      />
     </>
   );
 };

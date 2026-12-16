@@ -1,6 +1,11 @@
 // Connector board tools: list_boards, get_board, get_board_guide, create_board, edit_board, tidy_board (AI_BOARDS D1, D2, D6, D8, D11, D20).
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import { ROOM_LAYOUT_KEY, SEATING_ROOM_GUIDE } from './seatingRoom';
+import {
+  ROOM_LAYOUT_KEY,
+  ROOM_PLAN_KEY,
+  SEATING_ROOM_GUIDE,
+  SEATING_ROOM_PLAN_GUIDE,
+} from './seatingRoom';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import type { ToolContext } from './activity';
@@ -133,7 +138,7 @@ const CHAINING = [
   'Quiz board: create_quiz, then put a Quiz widget with that quiz id on the board and a timer. Add a QR code only with a link the teacher gives you; the teacher assigns the quiz in SpartBoard.',
   'Station rotation: a Stations widget with the station names, a timer set to the rotation length and Expectations for noise level.',
   'Discussion: a Text widget with the question, a name picker, and an Activity Wall made with create_activity_wall for responses.',
-  'Seating chart: a Seating widget with settings.room_layout, for example { "layout": "pods", "seats": 28 }, when the teacher has the new Seating Chart editor; otherwise send furniture. Ask for widget_details of seating-chart first. The teacher seats students in SpartBoard.',
+  'Seating chart: a Seating widget with settings.room_layout, for example { "layout": "pods", "seats": 28 }, or settings.room_plan to draw the teacher\'s real room from a description or a photo they share, when the teacher has the new Seating Chart editor; otherwise send furniture. Ask for widget_details of seating-chart first. The teacher seats students in SpartBoard.',
   'Lesson slides: an Embed widget with the Google Slides link (an edit link works), with a Text widget for key points beside it.',
 ];
 
@@ -228,7 +233,12 @@ export async function buildBoardGuide(
       name: WIDGET_CATALOGUE[type]?.name ?? type,
       settings_schema: settingsSchema(type),
       settings_panel: settingsLabels(type).filter((s) => !hiddenKey(s.setting)),
-      ...(type === 'seating-chart' ? { room_layout: SEATING_ROOM_GUIDE } : {}),
+      ...(type === 'seating-chart'
+        ? {
+            room_layout: SEATING_ROOM_GUIDE,
+            room_plan: SEATING_ROOM_PLAN_GUIDE,
+          }
+        : {}),
     };
   }
   return {
@@ -274,7 +284,7 @@ export async function buildBoardGuide(
         : {}),
       settings:
         type === 'seating-chart'
-          ? [ROOM_LAYOUT_KEY, ...settingNames(type)]
+          ? [ROOM_LAYOUT_KEY, ROOM_PLAN_KEY, ...settingNames(type)]
           : settingNames(type),
     })),
     widgets_this_teacher_cannot_use: types.length - usable.length,

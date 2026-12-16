@@ -1,4 +1,5 @@
 import type { FurnitureItem } from '@/types';
+import { FURNITURE } from './roomLayouts';
 
 export interface SeatOccupant {
   id: string;
@@ -161,10 +162,32 @@ export const bleedPhoto = (h: number, barH: number) => {
   return { height, fade, fadeTop: height - fade };
 };
 
-export const PIECE_LABEL: Record<FurnitureItem['type'], string> = {
-  desk: '',
-  'table-rect': '',
-  'table-round': '',
-  rug: 'Rug',
-  'teacher-desk': 'Teacher',
+/** Name shown on a piece nobody sits at; unknown kinds show nothing. */
+export const pieceLabel = (f: FurnitureItem): string =>
+  f.label ??
+  (FURNITURE as Partial<Record<string, { label: string }>>)[f.type]?.label ??
+  '';
+
+/** Label size that fits a piece's width on one line and its height, for thin pieces like doors and boards. */
+export const labelPx = (label: string, w: number, h: number) =>
+  Math.max(6, Math.min(fitLine(label, w, 15), h * 0.7));
+
+/** Pieces nobody sits at only need a hairline of padding, so thin ones still fit their label. */
+export const piecePad = (f: FurnitureItem) =>
+  isSeatType(f.type) ? SEAT_PAD : GUTTER + 1;
+
+const isSeatType = (type: string) =>
+  ((FURNITURE as Partial<Record<string, { seats: number }>>)[type]?.seats ??
+    0) > 0;
+
+/** Text is turned back upright on seats; a shelf or door turned onto a side wall keeps its label running along it. */
+export const textSpace = (f: FurnitureItem) => {
+  const quarter = Math.round(((f.rotation % 180) + 180) % 180) === 90;
+  const upright = isSeatType(f.type) || !quarter;
+  const swap = upright && quarter;
+  return {
+    w: swap ? f.height : f.width,
+    h: swap ? f.width : f.height,
+    turn: upright ? -f.rotation : 0,
+  };
 };

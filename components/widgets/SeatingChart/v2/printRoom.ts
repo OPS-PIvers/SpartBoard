@@ -4,14 +4,17 @@ import { chartBox, stretchChart, stretchFor, type RoomSize } from './roomModel';
 import {
   bleedLayout,
   bleedPhoto,
-  fitLine,
   SEAT_RADIUS,
   GUTTER,
   SEAT_PAD,
+  labelPx,
   occupantLayout,
-  PIECE_LABEL,
+  pieceLabel,
+  piecePad,
+  textSpace,
   type SeatOccupant,
 } from './seatText';
+import { KIDNEY_PATH } from './SeatPiece';
 
 const PX_PER_MM = 96 / 25.4;
 const MARGIN_MM = { vertical: 9, horizontal: 10 };
@@ -38,16 +41,31 @@ export interface RoomPrintJob {
   pages: RoomPrintPage[];
 }
 
-const surface: Record<FurnitureItem['type'], string> = {
-  desk: 'background:#fff;border:1.5px solid #475569;border-radius:8px;',
-  'table-rect':
-    'background:#fff;border:1.5px solid #475569;border-radius:12px;',
-  'table-round':
-    'background:#fff;border:1.5px solid #475569;border-radius:50%;',
+const PLAIN = 'background:#fff;border:1.5px solid #475569;';
+const STORAGE =
+  'background:#e2e8f0;border:1.5px solid #64748b;border-radius:6px;';
+const surface: Partial<Record<FurnitureItem['type'], string>> = {
+  desk: `${PLAIN}border-radius:8px;`,
+  'table-rect': `${PLAIN}border-radius:12px;`,
+  'table-round': `${PLAIN}border-radius:50%;`,
+  beanbag: `${PLAIN}border-radius:50%;`,
+  'table-kidney': '',
+  couch: `${PLAIN}border-top:10px solid #94a3b8;border-radius:12px;`,
+  computer: `background:#f8fafc;border:1.5px solid #475569;border-radius:6px;`,
   rug: 'background:#f8fafc;border:2px dashed #94a3b8;border-radius:16px;',
   'teacher-desk':
     'background:#e2e8f0;border:1.5px solid #475569;border-radius:8px;',
+  bookshelf: STORAGE,
+  cubbies: STORAGE,
+  cabinet: STORAGE,
+  counter: STORAGE,
+  sink: 'background:#f0f9ff;border:1.5px solid #7dd3fc;border-radius:8px;',
+  board: 'background:#334155;border:1.5px solid #1e293b;border-radius:2px;',
+  door: 'background:#fffbeb;border:1.5px solid #f59e0b;border-radius:2px;',
+  window: 'background:#e0f2fe;border:1.5px solid #7dd3fc;border-radius:2px;',
 };
+
+const KIDNEY_SVG = `<svg viewBox="0 0 200 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;overflow:visible"><path d="${KIDNEY_PATH}" fill="#fff" stroke="#475569" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
 
 const occupantHtml = (
   o: SeatOccupant,
@@ -92,17 +110,16 @@ const pieceHtml = (
   occupants: SeatOccupant[],
   showPhotos: boolean
 ): string => {
-  const quarter = Math.round(((f.rotation % 180) + 180) % 180) === 90;
-  const iw = quarter ? f.height : f.width;
-  const ih = quarter ? f.width : f.height;
-  const label = f.label ?? PIECE_LABEL[f.type];
+  const { w: iw, h: ih, turn } = textSpace(f);
+  const label = pieceLabel(f);
+  const edge = piecePad(f);
   const pad = SEAT_PAD * 2;
   let inner = '';
   const bleed =
     occupants.length === 1 &&
     showPhotos &&
     !!occupants[0].photoUrl &&
-    (f.type === 'desk' || f.type === 'table-rect');
+    (f.type === 'desk' || f.type === 'computer');
   if (bleed) {
     inner = bleedHtml(occupants[0], iw - GUTTER * 2, ih - GUTTER * 2);
   } else if (occupants.length === 1) {
@@ -122,11 +139,12 @@ const pieceHtml = (
       )
       .join('')}</div>`;
   } else if (label) {
-    inner = `<div style="font-weight:700;color:#475569;font-size:${fitLine(label, iw - pad, 15).toFixed(1)}px">${escapeHtml(label)}</div>`;
+    const color = f.type === 'board' ? '#fff' : '#475569';
+    inner = `<div style="font-weight:700;color:${color};text-align:center;line-height:1.15;font-size:${labelPx(label, iw - edge * 2, ih - edge * 2).toFixed(1)}px">${escapeHtml(label)}</div>`;
   }
   const rot = f.rotation ? `transform:rotate(${f.rotation}deg);` : '';
-  const unrot = f.rotation ? `transform:rotate(${-f.rotation}deg);` : '';
-  return `<div style="position:absolute;left:${f.x}px;top:${f.y}px;width:${f.width}px;height:${f.height}px;${rot}"><div style="position:absolute;inset:${GUTTER}px;${surface[f.type]}box-sizing:border-box"></div><div style="position:absolute;left:${(f.width - iw) / 2}px;top:${(f.height - ih) / 2}px;width:${iw}px;height:${ih}px;${unrot}display:flex;align-items:center;justify-content:center;padding:${bleed ? GUTTER : SEAT_PAD}px;box-sizing:border-box;overflow:hidden">${inner}</div></div>`;
+  const unrot = turn ? `transform:rotate(${turn}deg);` : '';
+  return `<div style="position:absolute;left:${f.x}px;top:${f.y}px;width:${f.width}px;height:${f.height}px;${rot}"><div style="position:absolute;inset:${GUTTER}px;${surface[f.type] ?? surface.desk}box-sizing:border-box">${f.type === 'table-kidney' ? KIDNEY_SVG : ''}</div><div style="position:absolute;left:${(f.width - iw) / 2}px;top:${(f.height - ih) / 2}px;width:${iw}px;height:${ih}px;${unrot}display:flex;align-items:center;justify-content:center;padding:${bleed ? GUTTER : edge}px;box-sizing:border-box;overflow:hidden">${inner}</div></div>`;
 };
 
 /** One letter page per class: the room scaled to fit, with photos, names and labels. */

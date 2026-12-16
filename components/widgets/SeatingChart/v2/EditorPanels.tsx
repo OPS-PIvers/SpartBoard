@@ -6,9 +6,21 @@ import {
   AlignEndVertical,
   AlignStartHorizontal,
   AlignStartVertical,
-  Armchair,
+  AppWindow,
+  Archive,
+  Bean,
   Circle,
+  CircleDot,
   Copy,
+  DoorOpen,
+  Droplet,
+  Grid3x3,
+  LibraryBig,
+  Monitor,
+  PanelTop,
+  Presentation,
+  Sofa,
+  SquareDashed,
   Save,
   ImagePlus,
   ListChecks,
@@ -39,19 +51,42 @@ const SC = 'seating-chart';
 import { useSavedRooms } from './useSavedRooms';
 import type { SeatingEditor } from './useSeatingEditor';
 import type { RoomFrontSide } from '@/types';
-import type { FurnitureType } from './roomModel';
+import type { FurnitureType, RoomShape } from './roomModel';
 import { ROOM_LAYOUT_IDS, type RoomLayoutId } from './roomLayouts';
 
-const FURNITURE_BUTTONS: {
+interface FurnitureButton {
   type: FurnitureType;
   label: string;
   icon: React.ElementType;
-}[] = [
+}
+
+const SEAT_BUTTONS: FurnitureButton[] = [
   { type: 'desk', label: 'Desk', icon: Square },
   { type: 'table-rect', label: 'Table', icon: RectangleHorizontal },
   { type: 'table-round', label: 'Round table', icon: Circle },
+  { type: 'table-kidney', label: 'Kidney table', icon: Bean },
+  { type: 'couch', label: 'Couch', icon: Sofa },
+  { type: 'beanbag', label: 'Beanbag', icon: CircleDot },
+  { type: 'computer', label: 'Computer', icon: Monitor },
+];
+
+const ROOM_BUTTONS: FurnitureButton[] = [
   { type: 'teacher-desk', label: 'Teacher desk', icon: User },
-  { type: 'rug', label: 'Rug', icon: Armchair },
+  { type: 'rug', label: 'Rug', icon: SquareDashed },
+  { type: 'bookshelf', label: 'Bookshelf', icon: LibraryBig },
+  { type: 'cubbies', label: 'Cubbies', icon: Grid3x3 },
+  { type: 'cabinet', label: 'Cabinet', icon: Archive },
+  { type: 'counter', label: 'Counter', icon: PanelTop },
+  { type: 'sink', label: 'Sink', icon: Droplet },
+  { type: 'board', label: 'Board', icon: Presentation },
+  { type: 'door', label: 'Door', icon: DoorOpen },
+  { type: 'window', label: 'Window', icon: AppWindow },
+];
+
+const SHAPE_OPTIONS: { value: RoomShape; label: string }[] = [
+  { value: 'landscape', label: 'Landscape' },
+  { value: 'square', label: 'Square' },
+  { value: 'portrait', label: 'Portrait' },
 ];
 
 const LAYOUT_LABELS: Record<RoomLayoutId, string> = {
@@ -207,6 +242,21 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
           </Button>
         )}
       </Section>
+      <Section title="Room shape">
+        <SegmentedControl
+          ariaLabel="Room shape"
+          fullWidth
+          value={editor.roomShape}
+          onChange={editor.setRoomShape}
+          options={SHAPE_OPTIONS.map((o) => ({
+            ...o,
+            anchor: tourFieldAttr('seating.room-shape', SC, o.value),
+          }))}
+        />
+        <p className="mt-1.5 text-xs text-slate-500">
+          {"Drag the room's edges for any other shape."}
+        </p>
+      </Section>
       <Section title="Front of room">
         <SegmentedControl
           ariaLabel="Front of room"
@@ -221,26 +271,44 @@ export const RoomToolsPanel: React.FC<{ editor: SeatingEditor }> = ({
       </Section>
       <SavedRoomsSection editor={editor} />
       <Section title="Add">
-        <div className="grid grid-cols-1 gap-0.5">
-          {FURNITURE_BUTTONS.map((b) => (
-            <Button
-              key={b.type}
-              variant="quiet"
-              size="sm"
-              textCase="sentence"
-              className="justify-start"
-              icon={<b.icon className="w-4 h-4 text-slate-500" />}
-              onClick={() => editor.addPiece(b.type)}
-              {...tourFieldAttr('seating.add-furniture', SC, b.type)}
-            >
-              {b.label}
-            </Button>
-          ))}
-        </div>
+        <FurnitureButtons editor={editor} title="Seats" items={SEAT_BUTTONS} />
+        <FurnitureButtons
+          editor={editor}
+          title="Room"
+          items={ROOM_BUTTONS}
+          className="mt-2"
+        />
       </Section>
     </>
   );
 };
+
+const FurnitureButtons: React.FC<{
+  editor: SeatingEditor;
+  title: string;
+  items: FurnitureButton[];
+  className?: string;
+}> = ({ editor, title, items, className = '' }) => (
+  <div className={className}>
+    <p className="text-xs font-semibold text-slate-500 mb-1">{title}</p>
+    <div className="grid grid-cols-1 gap-0.5">
+      {items.map((b) => (
+        <Button
+          key={b.type}
+          variant="quiet"
+          size="sm"
+          textCase="sentence"
+          className="justify-start"
+          icon={<b.icon className="w-4 h-4 text-slate-500 shrink-0" />}
+          onClick={() => editor.addPiece(b.type)}
+          {...tourFieldAttr('seating.add-furniture', SC, b.type)}
+        >
+          {b.label}
+        </Button>
+      ))}
+    </div>
+  </div>
+);
 
 /** Room mode: what you can do to the selected pieces. */
 export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({

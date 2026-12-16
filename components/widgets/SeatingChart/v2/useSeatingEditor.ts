@@ -31,14 +31,18 @@ import {
   distributePieces,
   duplicatePieces,
   isSeatPiece,
+  seatCapacity,
   newPiece,
   orientLayout,
   nudgePieces,
   roomAround,
+  reshapeRoom,
   roomFor,
+  roomShapeOf,
   rotatePieces,
   type AlignMode,
   type FurnitureType,
+  type RoomShape,
   type RoomSize,
 } from './roomModel';
 import { buildRoomLayout, type RoomLayoutRequest } from './roomLayouts';
@@ -297,6 +301,13 @@ export function useSeatingEditor(widget: WidgetData) {
       next
     );
 
+  const roomShape = roomShapeOf(room);
+  const setRoomShape = (shape: RoomShape) => {
+    if (shape === roomShape) return;
+    const next = reshapeRoom(furniture, room, shape, frontSide);
+    commitRoom(next.furniture, next.room);
+  };
+
   /** Asks before a new room replaces the furniture; seats in every class are cleared. */
   const confirmReplace = async (title: string, confirmLabel: string) => {
     if (furniture.length === 0) return true;
@@ -409,7 +420,8 @@ export function useSeatingEditor(widget: WidgetData) {
       seatPieces,
       unseated.map((s) => s.id),
       seats,
-      rules
+      rules,
+      { capacity: seatCapacity, front: frontSide }
     );
     writeSeats({ ...seats, ...result.placed });
     report(result);
@@ -435,7 +447,8 @@ export function useSeatingEditor(widget: WidgetData) {
       seatPieces,
       students.map((s) => s.id),
       fixed,
-      rules
+      rules,
+      { capacity: seatCapacity, front: frontSide }
     );
     writeSeats({ ...fixed, ...result.placed });
     report(result);
@@ -594,6 +607,8 @@ export function useSeatingEditor(widget: WidgetData) {
     distribute,
     updatePiece,
     setRoomSize,
+    roomShape,
+    setRoomShape,
     applyLayout,
     clearRoom,
     loadRoom,

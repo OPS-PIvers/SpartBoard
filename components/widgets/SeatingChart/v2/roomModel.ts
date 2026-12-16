@@ -1,5 +1,6 @@
 import type { FurnitureItem, RoomFrontSide, SeatingChartConfig } from '@/types';
 import {
+  FURNITURE,
   FURNITURE_SIZES,
   MAX_ROOM,
   ROOM_GRID,
@@ -195,11 +196,13 @@ export const fitRoom = (
 export const clampToRoom = (
   f: FurnitureItem,
   room: RoomSize
-): FurnitureItem => ({
-  ...f,
-  x: clamp(f.x, 0, Math.max(0, room.w - f.width)),
-  y: clamp(f.y, 0, Math.max(0, room.h - f.height)),
-});
+): FurnitureItem => {
+  // Measured as the piece looks once turned, so a door turned onto a side wall can sit against it.
+  const b = pieceBounds(f);
+  const dx = clamp(b.minX, 0, Math.max(0, room.w - (b.maxX - b.minX))) - b.minX;
+  const dy = clamp(b.minY, 0, Math.max(0, room.h - (b.maxY - b.minY))) - b.minY;
+  return dx === 0 && dy === 0 ? f : { ...f, x: f.x + dx, y: f.y + dy };
+};
 
 export const newPiece = (
   type: FurnitureType,
@@ -296,8 +299,9 @@ export const snapMove = (
   const targetsX = [0, room.w / 2, room.w];
   const targetsY = [0, room.h / 2, room.h];
   for (const o of others) {
-    targetsX.push(o.x, o.x + o.width / 2, o.x + o.width);
-    targetsY.push(o.y, o.y + o.height / 2, o.y + o.height);
+    const b = pieceBounds(o);
+    targetsX.push(b.minX, (b.minX + b.maxX) / 2, b.maxX);
+    targetsY.push(b.minY, (b.minY + b.maxY) / 2, b.maxY);
   }
   const best = (vals: number[], targets: number[]) => {
     let hit: { shift: number; at: number } | null = null;
@@ -469,12 +473,77 @@ export const roomAround = (
   };
 };
 
-export const isSeatPiece = (f: FurnitureItem): boolean =>
-  f.type === 'desk' || f.type === 'table-rect' || f.type === 'table-round';
+/** How many students a piece holds; 0 for pieces nobody sits at. */
+export const seatCapacity = (f: FurnitureItem): number =>
+  (FURNITURE as Partial<Record<string, { seats: number }>>)[f.type]?.seats ?? 0;
 
-/** How many students a piece holds by default. */
-export const seatCapacity = (f: FurnitureItem): number => {
-  if (f.type === 'desk') return 1;
-  if (f.type === 'table-rect' || f.type === 'table-round') return 4;
-  return 0;
+export const isSeatPiece = (f: FurnitureItem): boolean => seatCapacity(f) > 0;
+
+export type RoomShape = 'landscape' | 'square' | 'portrait';
+
+const SHAPE_RATIO: Record<RoomShape, number> = {
+  landscape: 10 / 7,
+  square: 1,
+  portrait: 7 / 10,
+};
+
+/** Which way a room runs; within a tenth of square counts as square. */
+export const roomShapeOf = (room: RoomSize): RoomShape => {
+  const r = room.w / room.h;
+  return r > 1.1 ? 'landscape' : r < 0.9 ? 'portrait' : 'square';
+};
+
+/** Margin kept around the furniture when the room changes shape. */
+const RESHAPE_MARGIN = 60;
+
+/** A room of the new shape about as big as the old one, never too small for the furniture, which keeps its distance from the front wall and is centred the other way. */
+export const reshapeRoom = (
+  furniture: FurnitureItem[],
+  room: RoomSize,
+  shape: RoomShape,
+  front: RoomFrontSide = 'top'
+): { furniture: FurnitureItem[]; room: RoomSize } => {
+  const r = SHAPE_RATIO[shape];
+  const area = room.w * room.h;
+  let w = Math.sqrt(area * r);
+  let h = Math.sqrt(area / r);
+  const ext = furnitureExtents(furniture);
+  if (ext) {
+    const needW = ext.maxX - ext.minX + RESHAPE_MARGIN * 2;
+    const needH = ext.maxY - ext.minY + RESHAPE_MARGIN * 2;
+    const grow = Math.max(1, needW / w, needH / h);
+    w *= grow;
+    h *= grow;
+  }
+  const next = {
+    w: clamp(snapTo(w), MIN_ROOM.w, MAX_ROOM.w),
+    h: clamp(snapTo(h), MIN_ROOM.h, MAX_ROOM.h),
+  };
+  if (!ext) return { furniture, room: next };
+  const across = front === 'top' || front === 'bottom';
+  const dx = across
+    ? snapTo((next.w - (ext.maxX + ext.minX)) / 2)
+    : front === 'right'
+      ? next.w - room.w
+      : 0;
+  const dy = !across
+    ? snapTo((next.h - (ext.maxY + ext.minY)) / 2)
+    : front === 'bottom'
+      ? next.h - room.h
+      : 0;
+  return {
+    furniture: furniture.map((f) =>
+      clampToRoom({ ...f, x: f.x + dx, y: f.y + dy }, next)
+    ),
+    room: next,
+  };
+};
+
+/** Smallest the room can be dragged to without cutting off a piece. */
+export const minRoomFor = (furniture: FurnitureItem[]): RoomSize => {
+  const ext = furnitureExtents(furniture);
+  return {
+    w: Math.max(MIN_ROOM.w, ext ? Math.ceil(ext.maxX) : 0),
+    h: Math.max(MIN_ROOM.h, ext ? Math.ceil(ext.maxY) : 0),
+  };
 };
