@@ -21,7 +21,11 @@ let testEnv: RulesTestEnvironment;
 
 const as = (
   uid: string,
-  claims: { email: string; studentRole: boolean; provider: string }
+  claims: {
+    email: string;
+    studentRole: boolean;
+    provider: 'google.com' | 'custom';
+  }
 ) =>
   testEnv
     .authenticatedContext(uid, {
