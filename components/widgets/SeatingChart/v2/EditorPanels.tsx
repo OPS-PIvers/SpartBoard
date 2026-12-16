@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   AlignCenterHorizontal,
   AlignCenterVertical,
@@ -41,11 +41,8 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { NumberField, TextField } from '@/components/common/TextField';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import {
-  ImagePicker,
-  type ImagePickerHandle,
-} from '@/components/common/imagePicker/ImagePicker';
 import { Avatar } from './SeatPiece';
+import { useStudentPhotoPicker } from '@/components/studentPhotos/useStudentPhotoPicker';
 
 const SC = 'seating-chart';
 import { useSavedRooms } from './useSavedRooms';
@@ -525,27 +522,17 @@ export const SeatsPanel: React.FC<{
   onOpenRules?: () => void;
 }> = ({ editor, onOpenRules }) => {
   const seated = editor.students.filter((s) => editor.seats[s.id]);
-  const pickerRef = useRef<ImagePickerHandle>(null);
-  const photoFor = useRef<string | null>(null);
+  const { picker, open: openPhoto } = useStudentPhotoPicker({
+    tourScope: { type: 'seating-chart', field: 'student-photo' },
+    notify: editor.addToast,
+  });
   const addPhoto = (studentId: string, at: HTMLElement) => {
-    photoFor.current = studentId;
-    pickerRef.current?.openAt(at);
-  };
-  const takePhoto = async (files: File[]) => {
-    const id = photoFor.current;
-    if (!id || !files[0]) return false;
-    await editor.savePhoto(id, files[0]);
-    return true;
+    const s = editor.students.find((x) => x.id === studentId);
+    if (s) openPhoto({ key: s.photoKey, name: s.listName, first: s.first }, at);
   };
   return (
     <>
-      <ImagePicker
-        layout="detached"
-        handleRef={pickerRef}
-        label="Student photo"
-        takeFiles={takePhoto}
-        tourScope={{ type: 'seating-chart', field: 'student-photo' }}
-      />
+      {picker}
       <Section title="Seat students">
         <div className="grid grid-cols-2 gap-1.5">
           <Button

@@ -91,7 +91,7 @@ export const DriveStudentPhotosProvider: React.FC<{
         });
         setStatus('ready');
       } catch (err) {
-        console.warn('[SeatingChart] Student photos failed to load', err);
+        console.warn('[StudentPhotos] Student photos failed to load', err);
         if (!cancelled) setStatus('error');
       }
     })();
@@ -202,5 +202,31 @@ export const MemoryStudentPhotosProvider: React.FC<{
     <StudentPhotosContext.Provider value={api}>
       {children}
     </StudentPhotosContext.Provider>
+  );
+};
+
+declare global {
+  interface Window {
+    /** Dev harness only: photo URLs by photo key. */
+    __seatingDemoPhotos?: Record<string, string>;
+  }
+}
+
+/** The teacher's student photos for any surface; harness pages get in-memory demo photos. */
+export const StudentPhotosProvider: React.FC<{
+  enabled: boolean;
+  children: React.ReactNode;
+}> = ({ enabled, children }) => {
+  const demo = import.meta.env.DEV ? window.__seatingDemoPhotos : undefined;
+  if (demo && enabled)
+    return (
+      <MemoryStudentPhotosProvider initial={demo}>
+        {children}
+      </MemoryStudentPhotosProvider>
+    );
+  return (
+    <DriveStudentPhotosProvider enabled={enabled}>
+      {children}
+    </DriveStudentPhotosProvider>
   );
 };

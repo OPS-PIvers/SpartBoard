@@ -5,19 +5,9 @@ import { SeatingRulesModal } from '../SeatingRulesModal';
 import { getActivePlan } from '../seatingPlans';
 import { useSeatingEditor } from './useSeatingEditor';
 import { ShellDocked } from './EditorShells';
-import {
-  DriveStudentPhotosProvider,
-  MemoryStudentPhotosProvider,
-} from './studentPhotos';
+import { StudentPhotosProvider } from '@/components/studentPhotos/studentPhotos';
 import { buildRoomPrint } from './printRoom';
 import { plansForClass } from './seats';
-
-declare global {
-  interface Window {
-    /** Dev harness only: photo URLs by photo key. */
-    __seatingDemoPhotos?: Record<string, string>;
-  }
-}
 
 const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const editor = useSeatingEditor(widget);
@@ -96,18 +86,11 @@ const Editor: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 export const SeatingChartV2: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const demo = import.meta.env.DEV ? window.__seatingDemoPhotos : undefined;
-  if (demo)
-    return (
-      <MemoryStudentPhotosProvider initial={demo}>
-        <Editor widget={widget} />
-      </MemoryStudentPhotosProvider>
-    );
   return (
-    <DriveStudentPhotosProvider
+    <StudentPhotosProvider
       enabled={(widget.config as SeatingChartConfig).showPhotos !== false}
     >
       <Editor widget={widget} />
-    </DriveStudentPhotosProvider>
+    </StudentPhotosProvider>
   );
 };

@@ -55,7 +55,10 @@ import {
   type ClassMembers,
   type Seats,
 } from './seats';
-import { photoKeyFor, useStudentPhotos } from './photoUtils';
+import {
+  photoKeyFor,
+  useStudentPhotos,
+} from '@/components/studentPhotos/photoUtils';
 import type { SeatOccupant } from './seatText';
 import type { CanvasMode } from './RoomCanvas';
 

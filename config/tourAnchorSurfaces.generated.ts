@@ -4979,6 +4979,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'roster-editor.class': ['board.roster-editor'],
     'roster-editor.columns': ['board.roster-editor'],
     'roster-editor.show-pins': ['board.roster-editor'],
+    'roster-editor.photo': ['board.roster-editor'],
     'roster-editor.pin': ['board.roster-editor'],
     'roster-editor.first-name': ['board.roster-editor'],
     'roster-editor.last-name': ['board.roster-editor'],
