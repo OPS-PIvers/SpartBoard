@@ -108,6 +108,8 @@ export interface PaperSheetStimuliSectionProps {
   onUploadFile: (file: File) => Promise<PaperSheetStimulus | null>;
   busy: boolean;
   disabled?: boolean;
+  /** Body only, always open: a switch above it shows or hides it. */
+  bare?: boolean;
 }
 
 /** The parameters D9 gives each template, edited in place on its row. */
@@ -291,8 +293,10 @@ export const PaperSheetStimuliSection: React.FC<
   onUploadFile,
   busy,
   disabled = false,
+  bare = false,
 }) => {
-  const [open, setOpen] = useState(stimuli.length > 0);
+  const [openState, setOpen] = useState(stimuli.length > 0);
+  const open = bare || openState;
   const [showQuizPicker, setShowQuizPicker] = useState(false);
   const [showTemplatePicker, setShowTemplatePicker] = useState(false);
 
@@ -337,31 +341,39 @@ export const PaperSheetStimuliSection: React.FC<
   const failedIds = new Set(failed.map((s) => s.id));
 
   return (
-    <div className="rounded-xl border border-slate-200">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        {...tourTypeAttr('quiz-print.sheet-stimuli-toggle', 'quiz')}
-        className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
-      >
-        {open ? (
-          <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
-        ) : (
-          <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
-        )}
-        <span className="flex-1 text-sm font-semibold text-slate-800">
-          Add to the response sheet
-        </span>
-        <span className="text-xs text-slate-500">
-          {stimuli.length === 0
-            ? 'Nothing yet'
-            : `${stimuli.length} item${stimuli.length === 1 ? '' : 's'}`}
-        </span>
-      </button>
+    <div className={bare ? 'pl-6' : 'rounded-xl border border-slate-200'}>
+      {!bare && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          {...tourTypeAttr('quiz-print.sheet-stimuli-toggle', 'quiz')}
+          className="flex w-full items-center gap-2 px-3 py-2.5 text-left"
+        >
+          {open ? (
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
+          ) : (
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          )}
+          <span className="flex-1 text-sm font-semibold text-slate-800">
+            Add to the response sheet
+          </span>
+          <span className="text-xs text-slate-500">
+            {stimuli.length === 0
+              ? 'Nothing yet'
+              : `${stimuli.length} item${stimuli.length === 1 ? '' : 's'}`}
+          </span>
+        </button>
+      )}
 
       {open && (
-        <div className="space-y-3 border-t border-slate-100 px-3 pb-3 pt-3">
+        <div
+          className={
+            bare
+              ? 'space-y-3'
+              : 'space-y-3 border-t border-slate-100 px-3 pb-3 pt-3'
+          }
+        >
           <p className="text-xs text-slate-600">
             Adding anything here drops the sheet to 25 questions a page.
           </p>

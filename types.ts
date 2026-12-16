@@ -12652,7 +12652,9 @@ export type GlobalFeature =
   /** Quiz card menu: export a quiz as a PDF or CSV, with or without its answer key. */
   | 'quiz-export'
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
-  | 'dice-modes';
+  | 'dice-modes'
+  /** Quiz Print paper copies: pick Blank copies or Specific students first. */
+  | 'paper-copies-choice';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
