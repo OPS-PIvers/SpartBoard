@@ -9,7 +9,11 @@ import {
   SeatingRoomProblem,
   expandRoomLayout,
 } from './seatingRoom';
-import { renderRoomPicture, type RoomPiece } from './seatingRoomPicture';
+import {
+  pieceSeats,
+  renderRoomPicture,
+  type RoomPiece,
+} from './seatingRoomPicture';
 import { CREATES, READ_ONLY, iso, run } from './toolKit';
 
 /** Matches MAX_SAVED_ROOMS in components/widgets/SeatingChart/v2/useSavedRooms.ts. */
@@ -34,16 +38,19 @@ const profilePath = (uid: string) => `users/${uid}/userProfile/profile`;
 const isObject = (v: unknown): v is Doc =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-const roomsOf = (profile: Doc | undefined): SavedRoom[] => {
+/** Every entry of the saved list as stored, so a write keeps ones this tool can't read. */
+const rawRoomsOf = (profile: Doc | undefined): unknown[] => {
   const presets = profile?.savedWidgetPresets;
   const seating = isObject(presets) ? presets['seating-chart'] : undefined;
   const list: unknown = isObject(seating) ? seating.savedRooms : undefined;
-  if (!Array.isArray(list)) return [];
-  return (list as unknown[]).filter(
+  return Array.isArray(list) ? (list as unknown[]) : [];
+};
+
+const roomsOf = (profile: Doc | undefined): SavedRoom[] =>
+  rawRoomsOf(profile).filter(
     (r): r is SavedRoom =>
       isObject(r) && typeof r.id === 'string' && Array.isArray(r.furniture)
   );
-};
 
 const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
 
@@ -121,11 +128,7 @@ export function registerSeatingRoomTools(
             width_ft: ft(r.room.w),
             length_ft: ft(r.room.h),
             pieces: r.furniture.length,
-            seats: renderRoomPicture({
-              name: r.name,
-              room: r.room,
-              furniture: r.furniture,
-            }).seats,
+            seats: r.furniture.reduce((n, p) => n + pieceSeats(p), 0),
             saved_at: iso(r.savedAt),
           })),
           where_to_find_them: WHERE,
@@ -231,12 +234,14 @@ export function registerSeatingRoomTools(
         const ref = ctx.db.doc(profilePath(ctx.uid));
         const id = room_id ?? crypto.randomUUID();
         await ctx.db.runTransaction(async (tx) => {
-          const rooms = roomsOf((await tx.get(ref)).data());
+          const data = (await tx.get(ref)).data();
+          const raw = rawRoomsOf(data);
+          const rooms = roomsOf(data);
           if (room_id && !rooms.some((r) => r.id === room_id))
             throw new ToolError(
               'No saved room has that id. Call list_seating_rooms.'
             );
-          if (!room_id && rooms.length >= MAX_SAVED_ROOMS)
+          if (!room_id && raw.length >= MAX_SAVED_ROOMS)
             throw new ToolError(
               `The teacher already keeps ${MAX_SAVED_ROOMS} rooms. Ask which one to replace, then pass its room_id.`
             );
@@ -249,8 +254,8 @@ export function registerSeatingRoomTools(
             savedAt: Date.now(),
           };
           const next = room_id
-            ? rooms.map((r) => (r.id === room_id ? saved : r))
-            : [...rooms, saved];
+            ? raw.map((r) => (isObject(r) && r.id === room_id ? saved : r))
+            : [...raw, saved];
           tx.set(
             ref,
             { savedWidgetPresets: { 'seating-chart': { savedRooms: next } } },
