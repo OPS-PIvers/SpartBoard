@@ -30,7 +30,9 @@ export const RosterPicker: React.FC<
     ...ctx.widget,
     config: ctx.config,
   });
-  const mode: RosterMode = value === 'custom' ? 'custom' : 'class';
+  const classOnly = field.classOnlyWhen?.(ctx) === true;
+  const mode: RosterMode =
+    value === 'custom' && !classOnly ? 'custom' : 'class';
   const t = (leaf: string) => resolveLabel(ctx.t, ctx.widget.type, leaf);
   const labels: Record<RosterMode, string> = {
     class: t('rosterAuto'),
@@ -45,46 +47,55 @@ export const RosterPicker: React.FC<
       aria-describedby={describedBy}
       className="flex flex-col gap-1.5"
     >
-      <div
-        role="radiogroup"
-        aria-labelledby={labelId}
-        onKeyDown={(e) => handleRadioGroupKeyDown(e, MODES, onChange)}
-        className="flex gap-1 bg-slate-100 rounded-lg p-1"
-      >
-        {MODES.map((option) => {
-          const selected = mode === option;
-          return (
-            <button
-              key={option}
-              {...tourFieldAttr(
-                'settings.roster-mode',
-                ctx.widget.type,
-                `${tourKey ?? field.key}.${option}`
-              )}
-              type="button"
-              role="radio"
-              aria-checked={selected}
-              tabIndex={selected ? 0 : -1}
-              disabled={disabled}
-              onClick={() => onChange(option)}
-              className={`flex-1 text-xs px-2 py-1.5 rounded-md transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-offset-1 focus:ring-brand-blue-primary disabled:opacity-50 disabled:cursor-not-allowed ${
-                selected
-                  ? 'bg-white text-slate-900 shadow-xs font-semibold'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              {labels[option]}
-            </button>
-          );
-        })}
-      </div>
+      {!classOnly && (
+        <div
+          role="radiogroup"
+          aria-labelledby={labelId}
+          onKeyDown={(e) => handleRadioGroupKeyDown(e, MODES, onChange)}
+          className="flex gap-1 bg-slate-100 rounded-lg p-1"
+        >
+          {MODES.map((option) => {
+            const selected = mode === option;
+            return (
+              <button
+                key={option}
+                {...tourFieldAttr(
+                  'settings.roster-mode',
+                  ctx.widget.type,
+                  `${tourKey ?? field.key}.${option}`
+                )}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                tabIndex={selected ? 0 : -1}
+                disabled={disabled}
+                onClick={() => onChange(option)}
+                className={`flex-1 text-xs px-2 py-1.5 rounded-md transition-colors cursor-pointer focus:outline-hidden focus:ring-2 focus:ring-offset-1 focus:ring-brand-blue-primary disabled:opacity-50 disabled:cursor-not-allowed ${
+                  selected
+                    ? 'bg-white text-slate-900 shadow-xs font-semibold'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {labels[option]}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {mode === 'class' && (
         <Select // no-tour-anchor: covered by the settings.field row anchor
           aria-label="Class"
           value={widgetRoster.rosterId ?? ''}
           disabled={disabled || rosters.length === 0}
           onChange={(next) => {
-            if (next) widgetRoster.selectRoster(next);
+            if (!next) return;
+            // Class-only pickers drop an older typed list once a class is picked.
+            widgetRoster.selectRoster(
+              next,
+              classOnly && value === 'custom'
+                ? { rosterMode: 'class', names: '' }
+                : {}
+            );
           }}
           size="sm"
         >

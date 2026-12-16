@@ -80,17 +80,11 @@ const HISTORY_LIMIT = 50;
 
 export const FRONT_SIDES: RoomFrontSide[] = ['top', 'right', 'bottom', 'left'];
 
-const splitName = (full: string): { first: string; last: string } => {
-  const parts = full.trim().split(/\s+/);
-  return { first: parts[0] ?? '', last: parts.slice(1).join(' ') };
-};
-
 /** Everything an editor layout needs: the board's room, its students and every action. */
 export function useSeatingEditor(widget: WidgetData) {
   const { updateWidget, addToast, rosters } = useDashboard();
   const { showConfirm } = useDialog();
   const config = widget.config as SeatingChartConfig;
-  const rosterMode = config.rosterMode ?? 'class';
   const furniture = useMemo(() => config.furniture ?? [], [config.furniture]);
   const room = useMemo(() => roomFor(config), [config]);
   const frontSide: RoomFrontSide = FRONT_SIDES.includes(
@@ -102,8 +96,9 @@ export function useSeatingEditor(widget: WidgetData) {
 
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const roster = widgetRoster.roster ?? undefined;
-  const rosterId = rosterMode === 'class' ? widgetRoster.rosterId : null;
-  const noClass = rosterMode === 'class' && !roster;
+  // Class rosters only, so student names stay in the teacher's Drive.
+  const rosterId = widgetRoster.rosterId;
+  const noClass = !roster;
   const groupsOn = useRosterGroupsGate();
   const photos = useStudentPhotos();
 
@@ -128,19 +123,12 @@ export function useSeatingEditor(widget: WidgetData) {
 
   // --- students ---
   const allStudents = useMemo((): EditorStudent[] => {
-    const list =
-      rosterMode === 'class'
-        ? (roster?.students ?? []).map((s) => ({
-            id: s.id,
-            first: s.firstName.trim(),
-            last: s.lastName.trim(),
-            photoKey: photoKeyFor(s),
-          }))
-        : (config.names ?? '')
-            .split('\n')
-            .map((n) => n.trim())
-            .filter(Boolean)
-            .map((n) => ({ id: n, ...splitName(n), photoKey: `name:${n}` }));
+    const list = (roster?.students ?? []).map((s) => ({
+      id: s.id,
+      first: s.firstName.trim(),
+      last: s.lastName.trim(),
+      photoKey: photoKeyFor(s),
+    }));
     return list
       .map((s) => ({
         ...s,
@@ -149,7 +137,7 @@ export function useSeatingEditor(widget: WidgetData) {
       .sort(
         (a, b) => a.last.localeCompare(b.last) || a.first.localeCompare(b.first)
       );
-  }, [rosterMode, roster, config.names]);
+  }, [roster]);
 
   const poolIds = useMemo(
     () => rosterGroupMemberIds(roster, config.rosterPoolGroupId, groupsOn),
@@ -532,7 +520,6 @@ export function useSeatingEditor(widget: WidgetData) {
 
   /** Other classes with seats on this chart, for printing every class. */
   const otherSeatedClasses = useMemo(() => {
-    if (rosterMode !== 'class') return [];
     return Object.entries(config.assignmentsByClass ?? {})
       .filter(([id, s]) => id !== rosterId && Object.keys(s).length > 0)
       .map(([id]) => rosters.find((r) => r.id === id))
@@ -540,7 +527,7 @@ export function useSeatingEditor(widget: WidgetData) {
       .sort((a, b) =>
         a.name.localeCompare(b.name, undefined, { numeric: true })
       );
-  }, [rosterMode, config.assignmentsByClass, rosterId, rosters]);
+  }, [config.assignmentsByClass, rosterId, rosters]);
 
   /** Who sits where in another class, for its printed page. */
   const occupantsForClass = (id: string): Map<string, SeatOccupant[]> => {
@@ -580,7 +567,6 @@ export function useSeatingEditor(widget: WidgetData) {
     setFrontSide,
     furniture,
     showPhotos,
-    rosterMode,
     rosterId,
     roster,
     widgetRoster,

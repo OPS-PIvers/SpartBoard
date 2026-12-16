@@ -17,8 +17,7 @@ export const seatsForClass = (
   rosterId: string | null | undefined,
   members?: ClassMembers
 ): Seats => {
-  if (config.rosterMode === 'custom' || !rosterId)
-    return config.assignments ?? {};
+  if (!rosterId) return config.assignments ?? {};
   const byClass = config.assignmentsByClass;
   if (!byClass) return only(config.assignments ?? {}, members?.get(rosterId));
   return byClass[rosterId] ?? {};
@@ -31,8 +30,7 @@ export const seatsPatch = (
   seats: Seats,
   members?: ClassMembers
 ): Partial<SeatingChartConfig> => {
-  if (config.rosterMode === 'custom' || !rosterId)
-    return { assignments: seats };
+  if (!rosterId) return { assignments: seats };
   // First per-class save on an old board: every other class keeps its own students' seats.
   const base: Record<string, Seats> = config.assignmentsByClass ?? {};
   if (!config.assignmentsByClass)
