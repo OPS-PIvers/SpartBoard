@@ -74,6 +74,12 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
+import { StudentPhotosProvider } from '@/components/studentPhotos/studentPhotos';
+import {
+  StudentPhotoButton,
+  StudentPhotoPickerProvider,
+} from '@/components/studentPhotos/StudentPhotoPicker';
+import type { StudentPhotoNotify } from '@/components/studentPhotos/useStudentPhotoPicker';
 
 interface RosterEditorModalProps {
   isOpen: boolean;
@@ -298,7 +304,10 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   const [sharesInFlight, setSharesInFlight] = useState(0);
   const viewAs = useViewAs();
   const dialog = useContext(DialogContext);
-  const authUid = useContext(AuthContext)?.user?.uid ?? null;
+  const auth = useContext(AuthContext);
+  const authUid = auth?.user?.uid ?? null;
+  // Student photos are part of the Seating Chart preview and live in the teacher's Drive.
+  const showPhotos = !!auth?.canAccessFeature?.('seating-chart-v2');
   // Fresh on open, so edits support staff made since the board loaded show here.
   const sharedSets = useTeacherSharedAccommodations(authUid, { fresh: true });
   const sharedChangesByStudent = useMemo(() => {
@@ -823,8 +832,17 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                 anchorProps={tourAttr('roster-editor.add-student')}
               />
             ) : (
-              <>
+              <RosterPhotos
+                enabled={showPhotos}
+                notify={(message, kind) => {
+                  if (kind === 'error') void dialog?.showAlert(message);
+                }}
+              >
                 <RosterHeader
+                  showPhotos={showPhotos}
+                  photoLabel={t('sidebar.classes.photo', {
+                    defaultValue: 'Photo',
+                  })}
                   showLastNames={showLastNames}
                   showPins={showPins}
                   showEmails={showEmails}
@@ -905,6 +923,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                         bulkPasteInto(row.id, text, showLastNames)
                       }
                       supportContacts={supportContacts.get(row.id)}
+                      showPhotos={showPhotos}
                       onToggleRestriction={(otherId) =>
                         toggleRestriction(row.id, otherId)
                       }
@@ -926,7 +945,7 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
                     })}
                   </Button>
                 </div>
-              </>
+              </RosterPhotos>
             )}
           </div>
         </>
@@ -1026,6 +1045,25 @@ export const RosterEditorModal: React.FC<RosterEditorModalProps> = ({
   );
 };
 
+/** The teacher's student photos and the shared photo picker, only while photos are on. */
+const RosterPhotos: React.FC<{
+  enabled: boolean;
+  notify: StudentPhotoNotify;
+  children: React.ReactNode;
+}> = ({ enabled, notify, children }) =>
+  enabled ? (
+    <StudentPhotosProvider enabled>
+      <StudentPhotoPickerProvider
+        tourScope={{ type: 'roster-editor', field: 'student-photo' }}
+        notify={notify}
+      >
+        {children}
+      </StudentPhotoPickerProvider>
+    </StudentPhotosProvider>
+  ) : (
+    <>{children}</>
+  );
+
 interface RosterHeaderProps {
   showLastNames: boolean;
   showPins: boolean;
@@ -1036,6 +1074,8 @@ interface RosterHeaderProps {
   pinLabel: string;
   emailLabel: string;
   restrictionsLabel: string;
+  showPhotos?: boolean;
+  photoLabel?: string;
 }
 
 const RosterHeader: React.FC<RosterHeaderProps> = ({
@@ -1048,6 +1088,8 @@ const RosterHeader: React.FC<RosterHeaderProps> = ({
   pinLabel,
   emailLabel,
   restrictionsLabel,
+  showPhotos = false,
+  photoLabel,
 }) => {
   return (
     <div
@@ -1057,11 +1099,13 @@ const RosterHeader: React.FC<RosterHeaderProps> = ({
           showLastNames,
           showPins,
           showEmails,
-          showRestrictions
+          showRestrictions,
+          showPhotos
         ),
       }}
     >
       <span className="text-right pr-1">#</span>
+      {showPhotos && <span>{photoLabel}</span>}
       {showPins && <span>{pinLabel}</span>}
       <span>{firstLabel}</span>
       {showLastNames && <span>{lastLabel}</span>}
@@ -1094,6 +1138,8 @@ interface RosterRowProps {
   onToggleRestriction: (otherId: string) => void;
   /** Support staff on this student; shows an icon beside the name. */
   supportContacts?: SupportContact[];
+  /** Shows the student's photo button (seating chart preview). */
+  showPhotos?: boolean;
 }
 
 const RosterRow: React.FC<RosterRowProps> = ({
@@ -1117,6 +1163,7 @@ const RosterRow: React.FC<RosterRowProps> = ({
   onBulkPaste,
   onToggleRestriction,
   supportContacts,
+  showPhotos = false,
 }) => {
   const handleFirstNamePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
     const text = e.clipboardData.getData('text');
@@ -1152,13 +1199,28 @@ const RosterRow: React.FC<RosterRowProps> = ({
           showLastNames,
           showPins,
           showEmails,
-          showRestrictions
+          showRestrictions,
+          showPhotos
         ),
       }}
     >
       <span className="text-xs text-slate-400 font-mono text-right pr-1">
         {index + 1}
       </span>
+      {showPhotos && (
+        <StudentPhotoButton
+          target={{
+            key: row.classLinkSourcedId ?? row.id,
+            name: `${row.firstName} ${row.lastName}`.trim() || `#${index + 1}`,
+            first: row.firstName.trim() || `#${index + 1}`,
+          }}
+          anchor={tourFieldAttr(
+            'roster-editor.photo',
+            'roster-editor',
+            `row-${index + 1}`
+          )}
+        />
+      )}
       {showPins && (
         <input
           className={`px-2 py-1.5 text-sm font-mono text-center rounded-md border outline-hidden focus:ring-2 focus:ring-brand-blue-primary/20 transition-colors ${
@@ -1292,15 +1354,17 @@ const RosterEmptyState: React.FC<RosterEmptyStateProps> = ({
 );
 
 /**
- * Grid columns: [#] [PIN?] [First] [Last?] [Email?] [Restrictions?] [Delete]
+ * Grid columns: [#] [Photo?] [PIN?] [First] [Last?] [Email?] [Restrictions?] [Delete]
  */
 function buildGridTemplate(
   showLastNames: boolean,
   showPins: boolean,
   showEmails: boolean,
-  showRestrictions: boolean
+  showRestrictions: boolean,
+  showPhotos = false
 ): string {
   const parts = ['2rem'];
+  if (showPhotos) parts.push('3rem');
   if (showPins) parts.push('5rem');
   parts.push('minmax(5rem, 1fr)');
   if (showLastNames) parts.push('minmax(5rem, 1fr)');

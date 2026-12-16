@@ -1,6 +1,6 @@
 import type React from 'react';
 import type { SeatingEditor } from './useSeatingEditor';
-import { imageFromTransfer } from './photoUtils';
+import { imageFromTransfer } from '@/components/studentPhotos/photoUtils';
 
 /** Keys for the room: arrows nudge, Delete removes, Ctrl+Z undoes. */
 export const useRoomKeys =

@@ -103,6 +103,8 @@ interface SeatPieceProps {
   onOccupantDragStart?: (e: React.DragEvent, studentId: string) => void;
   onPiecePointerDown?: (e: React.PointerEvent) => void;
   className?: string;
+  /** One name size for every name-only seat in the chart. */
+  nameCap?: { single: number; shared: number; photo: number };
 }
 
 /** One piece of furniture with its students, drawn in room units. */
@@ -117,6 +119,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
   onOccupantDragStart,
   onPiecePointerDown,
   className = '',
+  nameCap,
 }) => {
   const { w: innerW, h: innerH, turn } = textSpace(item);
   const ring =
@@ -203,6 +206,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
             occupant={occupants[0]}
             w={innerW - GUTTER * 2}
             h={innerH - GUTTER * 2}
+            cap={nameCap?.photo}
             active={activeStudentId === occupants[0].id}
             onPointerDown={onOccupantPointerDown}
             onDragStart={onOccupantDragStart}
@@ -230,6 +234,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
             w={innerW - PAD}
             h={innerH - PAD}
             showPhotos={showPhotos}
+            cap={nameCap?.single}
             active={activeStudentId === occupants[0].id}
             onPointerDown={onOccupantPointerDown}
             onDragStart={onOccupantDragStart}
@@ -247,6 +252,7 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
                   h={(innerH - PAD) / rows - 4}
                   showPhotos={showPhotos}
                   compact
+                  cap={nameCap?.shared}
                   active={activeStudentId === o.id}
                   picked={pickedStudentId === o.id}
                   onPointerDown={onOccupantPointerDown}
@@ -295,14 +301,16 @@ const BleedOccupant: React.FC<{
   occupant: SeatOccupant;
   w: number;
   h: number;
+  cap?: number;
   active: boolean;
   onPointerDown?: (e: React.PointerEvent, studentId: string) => void;
   onDragStart?: (e: React.DragEvent, studentId: string) => void;
-}> = ({ occupant, w, h, active, onPointerDown, onDragStart }) => {
+}> = ({ occupant, w, h, cap, active, onPointerDown, onDragStart }) => {
   const { firstPx, lastPx, barPad, oneLine, barH } = bleedLayout(
     occupant,
     w,
-    h
+    h,
+    cap
   );
   const photo = bleedPhoto(h, barH);
   return (
@@ -366,6 +374,7 @@ const OccupantBlock: React.FC<{
   h: number;
   showPhotos: boolean;
   compact?: boolean;
+  cap?: number;
   active: boolean;
   picked?: boolean;
   onPointerDown?: (e: React.PointerEvent, studentId: string) => void;
@@ -376,6 +385,7 @@ const OccupantBlock: React.FC<{
   h,
   showPhotos,
   compact,
+  cap,
   active,
   picked,
   onPointerDown,
@@ -386,7 +396,8 @@ const OccupantBlock: React.FC<{
     w,
     h,
     !!compact,
-    showPhotos
+    showPhotos,
+    cap
   );
   return (
     <div

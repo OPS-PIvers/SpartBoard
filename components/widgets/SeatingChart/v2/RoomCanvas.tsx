@@ -36,6 +36,7 @@ import {
   type RoomSize,
 } from './roomModel';
 import { SeatPiece } from './SeatPiece';
+import { nameCaps } from './seatText';
 import type { SeatOccupant } from './seatText';
 
 export type CanvasMode = 'view' | 'seats' | 'room';
@@ -192,6 +193,13 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const { zoom, scrollerRef, zoomIn, zoomOut, resetZoom } = useStimulusZoom({
     dragPan: mode === 'view',
   });
+  // At 100% or less nothing scrolls; a scrollbar there would refit the chart and shake it.
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el || zoom > 1) return;
+    el.scrollLeft = 0;
+    el.scrollTop = 0;
+  }, [zoom]);
   const frameCallbackRef = useCallback(
     (el: HTMLDivElement | null) => {
       frameRef.current = el;
@@ -258,6 +266,10 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
     y: base.y + (content.h - zoomed.h) / 2,
   };
   const byId = useMemo(() => new Map(shown.map((f) => [f.id, f])), [shown]);
+  const nameCap = useMemo(
+    () => nameCaps(shown, (id) => occupantsBySeat.get(id) ?? [], showPhotos),
+    [shown, occupantsBySeat, showPhotos]
+  );
 
   // Pointer position in room units, through any scaling of the widget itself.
   const toRoom = (clientX: number, clientY: number) => {
@@ -580,7 +592,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
         tabIndex={mode === 'view' ? -1 : 0}
         aria-label={ariaLabel}
         data-no-drag={zoom > 1 || mode === 'room' ? 'true' : undefined}
-        className={`absolute inset-0 overflow-auto outline-hidden select-none ${zoom > 1 ? 'touch-pan-x touch-pan-y' : 'touch-none'}`}
+        className={`absolute inset-0 outline-hidden select-none ${zoom > 1 ? 'overflow-auto touch-pan-x touch-pan-y' : 'overflow-hidden touch-none'}`}
         onPointerDown={onFramePointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
@@ -643,6 +655,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                 item={item}
                 occupants={occupantsBySeat.get(item.id) ?? []}
                 showPhotos={showPhotos}
+                nameCap={nameCap}
                 tone={tone}
                 pickedStudentId={
                   highlightSeatId === item.id && shared ? pickedStudentId : null

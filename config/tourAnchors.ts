@@ -21431,6 +21431,11 @@ export const TOUR_ANCHORS = {
     label: 'Show PINs button in the duplicate PIN warning of the roster editor',
     panel: true,
   },
+  'roster-editor.photo': {
+    label: 'Student photo button on a roster editor row',
+    perField: true,
+    panel: true,
+  },
   'roster-editor.pin': {
     label: 'Quiz PIN box on a roster editor row',
     perField: true,
