@@ -11,7 +11,7 @@ import { SubDirectoryCard } from './SubDirectoryCard';
 import { tourAttr } from '@/config/tourAnchors';
 import { PortalOffPanel } from './SubsAuthGate';
 import { SubsHelpButton } from './tours/SubsHelpButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface TeacherDirectoryScreenProps {
   buildingId: string;
@@ -138,9 +138,7 @@ export const TeacherDirectoryScreen: React.FC<TeacherDirectoryScreenProps> = ({
           )}
 
           {loading ? (
-            <div className="flex items-center justify-center py-24 text-slate-400">
-              <Spinner size="ml" />
-            </div>
+            <PageSkeleton layout="list" toolbar={false} />
           ) : entries.length === 0 ? (
             <div className="rounded-2xl border border-slate-200 bg-white shadow-xs p-12 text-center">
               <div className="mx-auto w-14 h-14 rounded-full bg-slate-100 flex items-center justify-center mb-4">

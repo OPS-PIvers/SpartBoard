@@ -30,7 +30,7 @@ import {
 } from './peerReview/PeerReviewPanels';
 import { StudentWritingRecordButton } from './StudentWritingRecord';
 import { WritingReturnedFeedback } from './WritingReturnedFeedback';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const SESSIONS = 'writing_assignment_sessions';
 
@@ -310,12 +310,7 @@ export const WritingAssignmentPage: React.FC = () => {
     );
 
   if (view.kind === 'loading' || !pseudonymUid)
-    return (
-      <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Spinner size="md" className="mr-2 text-yellow-800" />
-        Loading
-      </div>
-    );
+    return <PageLoader className="bg-slate-100" />;
 
   return (
     <WritingPiecePage

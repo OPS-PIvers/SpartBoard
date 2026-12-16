@@ -51,6 +51,7 @@ import type {
   SharedActivityWall,
 } from '@/types';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const IMAGE_SIZE_STORAGE_KEY = 'activity_wall_gallery_image_size';
 
@@ -320,12 +321,7 @@ export const ActivityWallGalleryView: React.FC = () => {
   }
 
   if (state.kind === 'loading' || !viewer) {
-    return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6 text-center text-slate-600">
-        <Spinner size="md" className="mr-2" />
-        Loading gallery…
-      </div>
-    );
+    return <PageLoader label="Loading gallery…" className="bg-slate-100" />;
   }
 
   // Falls back to a normalized-default session until the first session

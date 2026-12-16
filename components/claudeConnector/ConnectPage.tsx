@@ -2,13 +2,14 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { httpsCallable } from 'firebase/functions';
-import { AlertCircle, Check, Loader2, LogIn, X } from 'lucide-react';
+import { AlertCircle, Check, LogIn, X } from 'lucide-react';
 import { APP_NAME } from '@/config/constants';
 import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { refreshAccessTokenViaBackend } from '@/utils/googleOAuthRefresh';
 import { Spinner } from '@/components/common/Spinner';
 import { appNameForRedirect } from './appName';
+import { PageLoader } from '@/components/common/PageLoader';
 
 // Mirrors AuthorizeRequest / AuthorizeResponse in functions/src/mcp/authorizeCallables.ts.
 interface AuthorizeRequest {
@@ -73,11 +74,7 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-const PageLoading: React.FC = () => (
-  <div className="min-h-screen w-full flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
-  </div>
-);
+const PageLoading: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 const Message: React.FC<{
   title: string;

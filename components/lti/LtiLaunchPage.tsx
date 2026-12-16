@@ -16,6 +16,7 @@ import { AlertTriangle, ExternalLink } from 'lucide-react';
 import { auth } from '@/config/firebase';
 import { ltiExchangeCallable } from './ltiExchangeCallable';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const QuizStudentApp = lazy(() =>
   import('@/components/quiz/QuizStudentApp').then((m) => ({
@@ -49,11 +50,7 @@ type Phase = 'working' | 'done' | 'error';
 const NO_CODE_MESSAGE =
   'No launch code found. Open SpartBoard from inside Schoology.';
 
-const PageLoader: React.FC = () => (
-  <div className="flex min-h-screen items-center justify-center bg-slate-50">
-    <Spinner size="xl" tone="brand" />
-  </div>
-);
+const LaunchLoading: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 export const LtiLaunchPage: React.FC = () => {
   // Derive the launch code during render (stable for this page load) so the
@@ -100,7 +97,7 @@ export const LtiLaunchPage: React.FC = () => {
   // runner. It reads ?code= and SSO-auto-joins using the studentRole token.
   if (phase === 'done' && result?.studentRole && quizCode) {
     return (
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<LaunchLoading />}>
         <QuizStudentApp
           embedded
           watermarkNameOverride={result.name ?? undefined}
@@ -125,7 +122,7 @@ export const LtiLaunchPage: React.FC = () => {
       typeof custom['quiz_code'] === 'string' ? custom['quiz_code'] : '';
     if (kind !== 'quiz' || attachedCode) {
       return (
-        <Suspense fallback={<PageLoader />}>
+        <Suspense fallback={<LaunchLoading />}>
           <TeacherReview kind={kind} code={attachedCode} platform="schoology" />
         </Suspense>
       );

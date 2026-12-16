@@ -1350,8 +1350,9 @@ export const CaseloadDevHarness: React.FC = () => (
 );
 
 const Harness: React.FC = () => {
-  const [{ empty, page, notes, run, loadNow }] = useState<{
+  const [{ empty, stuck, page, notes, run, loadNow }] = useState<{
     empty: boolean;
+    stuck: boolean;
     page: string | null;
     notes: SupportNotesSource;
     run: CaseloadRunSource | undefined;
@@ -1361,6 +1362,7 @@ const Harness: React.FC = () => {
     const now = nowFixture(params.has('norun') ? undefined : fixtureRun());
     return {
       empty: params.has('empty'),
+      stuck: params.has('loading'),
       page: params.get('page'),
       notes: notesFixture(params.get('drive') === 'off'),
       run: now.run,
@@ -1409,8 +1411,16 @@ const Harness: React.FC = () => {
     [empty, notes, run, loadNow]
   );
   const supports = useMemo(
-    () => ({ ...SUPPORTS, notes, notesUnread, notesLatest }),
-    [notes]
+    () => ({
+      ...SUPPORTS,
+      ...(stuck
+        ? { loadStaff: () => new Promise<never>(() => undefined) }
+        : {}),
+      notes,
+      notesUnread,
+      notesLatest,
+    }),
+    [notes, stuck]
   );
   if (page === 'supports')
     return (

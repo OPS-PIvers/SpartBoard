@@ -21,20 +21,16 @@ import {
 import { StudentPeriodPicker } from '@/components/student/StudentPeriodScreens';
 
 import { TextLinkButton } from '@/components/common/TextLinkButton';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 // The student app's light full-page screens: loading, error, start and end.
 
 export const FullPageLoader: React.FC<{ message?: string }> = ({ message }) => {
   const { t } = useTranslation();
   return (
-    <div
-      className={`flex h-screen h-dvh flex-col items-center justify-center gap-3 ${AUTH_PAGE_BG}`}
-    >
-      <Spinner size="xl" tone="brand" />
-      <p className="text-sm text-slate-600">
-        {message ?? t('glStudent.loading')}
-      </p>
-    </div>
+    <PageLoader
+      label={message ?? t('glStudent.loading')}
+      className={AUTH_PAGE_BG}
+    />
   );
 };
 

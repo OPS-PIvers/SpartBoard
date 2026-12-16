@@ -87,6 +87,7 @@ import {
   type Loadable,
 } from './flashcardStudentView';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const PROGRESS_SUBCOLLECTION = 'progress';
 // A forced submit that failed waits this long before trying again.
@@ -802,10 +803,10 @@ export const FlashcardAssignmentPage: React.FC<{
 
   if (view.kind === 'loading') {
     return (
-      <div className="flex h-screen h-dvh items-center justify-center bg-slate-100 text-slate-700">
-        <Spinner size="md" className="mr-2 text-rose-600" />
-        <span className="font-bold">{t('flashcards.assignment.loading')}</span>
-      </div>
+      <PageLoader
+        label={t('flashcards.assignment.loading')}
+        className="bg-slate-100"
+      />
     );
   }
 

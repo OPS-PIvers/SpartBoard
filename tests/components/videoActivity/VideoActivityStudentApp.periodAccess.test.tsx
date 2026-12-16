@@ -199,7 +199,9 @@ describe('VideoActivityStudentApp — per-period access', () => {
     hookState.contentPending = true;
     render(<VideoActivityStudentApp />);
     expect(await screen.findByText('Activity Complete!')).toBeInTheDocument();
-    expect(screen.queryByText('Loading activity…')).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Loading activity…' })
+    ).toBeNull();
   });
 
   it('plays once the period is open', async () => {
@@ -222,7 +224,9 @@ describe('VideoActivityStudentApp — per-period access', () => {
     hookState.session = perPeriod({});
     hookState.contentPending = true;
     render(<VideoActivityStudentApp />);
-    expect(await screen.findByText('Loading activity…')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('status', { name: 'Loading activity…' })
+    ).toBeInTheDocument();
     expect(screen.queryByTestId('va-player')).toBeNull();
   });
 

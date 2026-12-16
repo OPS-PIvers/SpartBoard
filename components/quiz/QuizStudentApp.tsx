@@ -451,6 +451,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { unlockedAfterClose } from '@/utils/quizTeacherSubmit';
+import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
@@ -1699,10 +1700,9 @@ const QuizJoinFlow: React.FC<{
         return (
           <div className="min-h-screen bg-brand-blue-dark flex flex-col items-center justify-center gap-4 p-6">
             {!(dealPending && drawRefusedKey === drawKey) && (
-              <Spinner
-                size="lg"
+              <LoaderMark
+                tone="dark"
                 label={t('quizStudent.common.loadingQuestions')}
-                className="text-white/70"
               />
             )}
             {dealPending && drawRefusedKey === drawKey && (
@@ -3766,15 +3766,10 @@ export const ActiveQuiz: React.FC<{
 
   if (!currentQuestion) {
     return (
-      <div
-        className={`min-h-screen flex items-center justify-center ${
-          isStudentPaced
-            ? 'bg-linear-to-b from-white to-slate-100 text-brand-blue-primary'
-            : 'bg-slate-900 text-violet-400'
-        }`}
-      >
-        <Spinner size="lg" />
-      </div>
+      <PageLoader
+        tone={isStudentPaced ? 'light' : 'dark'}
+        className={isStudentPaced ? 'bg-slate-50' : 'bg-slate-900'}
+      />
     );
   }
 
