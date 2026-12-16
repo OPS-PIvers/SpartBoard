@@ -409,7 +409,8 @@ export const rotationToward = (
 ): number => {
   const cx = f.x + f.width / 2;
   const cy = f.y + f.height / 2;
-  const deg = (Math.atan2(py - cy, px - cx) * 180) / Math.PI + 90;
+  // The rotate handle sits below the piece, so pointing straight down is 0.
+  const deg = (Math.atan2(py - cy, px - cx) * 180) / Math.PI - 90;
   const snapped = free ? Math.round(deg) : Math.round(deg / 15) * 15;
   return ((snapped % 360) + 360) % 360;
 };

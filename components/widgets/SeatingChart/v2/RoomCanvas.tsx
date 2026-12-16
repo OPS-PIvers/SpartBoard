@@ -594,7 +594,8 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
               <SelectionToolbar
                 pieces={shown.filter((f) => selectedIds.has(f.id))}
                 inv={inv}
-                above={selectedIds.size === 1 ? 44 : 12}
+                above={12}
+                below={selectedIds.size === 1 ? 44 : 12}
               >
                 {selectionToolbar}
               </SelectionToolbar>
@@ -615,7 +616,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
 
           {single && (
             <div
-              className="absolute pointer-events-none"
+              className="absolute z-[15] pointer-events-none"
               style={{
                 left: single.x,
                 top: single.y,
@@ -629,7 +630,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
               <div
                 aria-hidden="true"
                 className="absolute left-1/2 bg-brand-blue-primary"
-                style={{ top: -22 * inv, width: inv, height: 22 * inv }}
+                style={{ top: single.height, width: inv, height: 22 * inv }}
               />
               <div
                 role="presentation"
@@ -640,7 +641,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                   width: 14 * inv,
                   height: 14 * inv,
                   left: single.width / 2 - 7 * inv,
-                  top: -30 * inv,
+                  top: single.height + 16 * inv,
                   borderWidth: 2 * inv,
                 }}
               />
@@ -682,13 +683,14 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   );
 };
 
-/** Sits centred above the selection, or below it when that would leave the room. */
+/** Sits centred above the selection, or below it (clear of the rotate handle) when that would leave the room. */
 const SelectionToolbar: React.FC<{
   pieces: FurnitureItem[];
   inv: number;
   above: number;
+  below: number;
   children: React.ReactNode;
-}> = ({ pieces, inv, above, children }) => {
+}> = ({ pieces, inv, above, below: belowGap, children }) => {
   if (pieces.length === 0) return null;
   const b = pieces.map(pieceBounds);
   const minX = Math.min(...b.map((e) => e.minX));
@@ -704,7 +706,7 @@ const SelectionToolbar: React.FC<{
       className="absolute z-20"
       style={{
         left: (minX + maxX) / 2,
-        top: below ? maxY + 12 * inv : top,
+        top: below ? maxY + belowGap * inv : top,
         transformOrigin: '0 0',
         transform: `scale(${inv}) translate(-50%, ${below ? '0' : '-100%'})`,
       }}

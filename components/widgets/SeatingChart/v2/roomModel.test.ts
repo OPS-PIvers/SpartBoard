@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { FurnitureItem } from '@/types';
 import {
+  rotationToward,
   alignPieces,
   chartBox,
   MAX_STRETCH,
@@ -224,5 +225,22 @@ describe('resize cursors', () => {
     expect(handleCursor(1, 0.5, { ...square, rotation: 90 })).toBe('ns-resize');
     expect(handleCursor(0, 0, square)).toBe('nwse-resize');
     expect(handleCursor(0, 0, { ...square, rotation: 90 })).toBe('nesw-resize');
+  });
+});
+
+describe('rotate handle below the piece', () => {
+  const f = {
+    id: 'a',
+    type: 'desk',
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 80,
+    rotation: 0,
+  } as FurnitureItem;
+  it('reads straight down as 0 and straight up as 180', () => {
+    expect(rotationToward(f, 50, 200)).toBe(0);
+    expect(rotationToward(f, 50, -100)).toBe(180);
+    expect(rotationToward(f, -100, 40)).toBe(90);
   });
 });
