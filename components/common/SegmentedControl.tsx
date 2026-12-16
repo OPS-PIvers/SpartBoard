@@ -40,8 +40,8 @@ export const SegmentedControl: <T extends string>(props: {
   /** Stretches to the container with equal-width, taller options. */
   fullWidth?: boolean;
   anchor?: TourAnchorAttrs;
-  /** `xxs` is the small uppercase look for dense panels; `touch` is a 44px tap target. */
-  size?: 'default' | 'xxs' | 'touch';
+  /** `xxs` is the small uppercase look for dense panels; `sm` is smaller text for narrow panels; `touch` is a 44px tap target. */
+  size?: 'default' | 'sm' | 'xxs' | 'touch';
   /** `onDark` for a brand-blue header, `dark` for a slate-800 student theme. */
   tone?: 'light' | 'onDark' | 'dark';
   /** One row that scrolls sideways when the options don't fit. */
@@ -125,9 +125,11 @@ export const SegmentedControl: <T extends string>(props: {
                 ? `${fullWidth ? 'flex items-center justify-center gap-2' : 'inline-flex items-center gap-1.5'} h-7 px-3 text-xxs font-black uppercase tracking-widest`
                 : size === 'touch'
                   ? 'inline-flex items-center justify-center gap-2 min-h-[44px] px-4 text-sm [-webkit-tap-highlight-color:transparent]'
-                  : fullWidth
-                    ? 'flex items-center justify-center gap-2 h-9 px-3 text-sm'
-                    : `${opt.badge || Icon ? 'inline-flex items-center gap-1.5 ' : ''}h-8 px-3 text-xs`
+                  : size === 'sm'
+                    ? `${fullWidth ? 'flex justify-center' : 'inline-flex'} items-center gap-1 h-7 px-2 text-xs whitespace-nowrap`
+                    : fullWidth
+                      ? 'flex items-center justify-center gap-2 h-9 px-3 text-sm'
+                      : `${opt.badge || Icon ? 'inline-flex items-center gap-1.5 ' : ''}h-8 px-3 text-xs`
             } ${scrollable ? 'shrink-0 whitespace-nowrap' : ''} rounded-md ${small ? '' : size === 'touch' ? 'font-bold' : 'font-semibold'} transition-all focus-visible:outline-hidden focus-visible:ring-2 ${
               dark
                 ? 'focus-visible:ring-white/70'
