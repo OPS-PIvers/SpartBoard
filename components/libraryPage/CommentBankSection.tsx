@@ -271,7 +271,7 @@ const GroupHeader: React.FC<{
         maxLength={COMMENT_BANK_NAME_MAX}
         onChange={setDraft}
         onBlur={() => (draft.trim() ? onRename(draft) : setDraft(group.name))}
-        className="min-w-0 flex-1 text-sm font-bold uppercase tracking-wider text-slate-600"
+        className="min-w-0 flex-1 text-sm font-bold text-slate-700"
       />
       <span className="text-xs tabular-nums text-slate-500">{count}</span>
       {onAdd && (
