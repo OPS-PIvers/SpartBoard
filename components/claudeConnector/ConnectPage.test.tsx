@@ -28,7 +28,8 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-import { ConnectPage, appNameForRedirect } from './ConnectPage';
+import { ConnectPage } from './ConnectPage';
+import { appNameForRedirect } from './appName';
 
 describe('ConnectPage', () => {
   beforeEach(() => {

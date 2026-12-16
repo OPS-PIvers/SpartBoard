@@ -8,6 +8,7 @@ import { functions } from '@/config/firebase';
 import { useAuth } from '@/context/useAuth';
 import { refreshAccessTokenViaBackend } from '@/utils/googleOAuthRefresh';
 import { Spinner } from '@/components/common/Spinner';
+import { appNameForRedirect } from './appName';
 
 // Mirrors AuthorizeRequest / AuthorizeResponse in functions/src/mcp/authorizeCallables.ts.
 interface AuthorizeRequest {
@@ -46,22 +47,6 @@ const readParams = (): Omit<AuthorizeRequest, 'decision'> | null => {
     state: q.get('state') ?? '',
     resource: q.get('resource') ?? '',
   };
-};
-
-const GEMINI_REDIRECT_HOSTS = new Set([
-  'oauth-redirect.googleusercontent.com',
-  'oauth-redirect-sandbox.googleusercontent.com',
-]);
-
-/** Display name from the return address; the server checks the address itself. */
-export const appNameForRedirect = (redirectUri: string): string => {
-  try {
-    return GEMINI_REDIRECT_HOSTS.has(new URL(redirectUri).host)
-      ? 'Gemini'
-      : 'Claude';
-  } catch {
-    return 'Claude';
-  }
 };
 
 const errorMessage = (err: unknown): string =>
