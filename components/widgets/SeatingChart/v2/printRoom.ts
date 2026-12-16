@@ -1,6 +1,6 @@
 import type { FurnitureItem } from '@/types';
 import { escapeHtml, type PrintableDocument } from '@/utils/printHtmlDocument';
-import type { RoomSize } from './roomModel';
+import { normalizeFurniture, type RoomSize } from './roomModel';
 import {
   fitLine,
   occupantLayout,
@@ -120,7 +120,7 @@ export const buildRoomPrint = (job: RoomPrintJob): PrintableDocument => {
       const details = [page.className, page.planName]
         .filter((v): v is string => !!v)
         .join(' · ');
-      const pieces = job.furniture
+      const pieces = normalizeFurniture(job.furniture)
         .map((f) =>
           pieceHtml(f, page.occupantsBySeat.get(f.id) ?? [], job.showPhotos)
         )

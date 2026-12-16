@@ -30,6 +30,30 @@ const num = (n: unknown, fallback = 0): number =>
 const clamp = (n: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, n));
 
+/** Saved furniture coerced to the FurnitureItem shape; config can come from another account's shared board. */
+export const normalizeFurniture = (raw: unknown): FurnitureItem[] =>
+  (Array.isArray(raw) ? (raw as unknown[]) : []).flatMap((v) => {
+    if (!v || typeof v !== 'object') return [];
+    const f = v as Record<string, unknown>;
+    if (typeof f.id !== 'string') return [];
+    if (typeof f.type !== 'string' || !Object.hasOwn(FURNITURE_SIZES, f.type))
+      return [];
+    const type = f.type as FurnitureType;
+    const size = FURNITURE_SIZES[type];
+    return [
+      {
+        id: f.id,
+        type,
+        x: num(f.x),
+        y: num(f.y),
+        width: num(f.width, size.w),
+        height: num(f.height, size.h),
+        rotation: num(f.rotation),
+        ...(typeof f.label === 'string' ? { label: f.label.slice(0, 40) } : {}),
+      },
+    ];
+  });
+
 /** Axis-aligned box the piece covers once rotated about its centre. */
 export const pieceBounds = (f: FurnitureItem) => {
   const w = Math.max(1, num(f.width, 1));

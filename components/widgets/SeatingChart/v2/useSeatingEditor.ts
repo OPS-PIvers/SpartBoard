@@ -27,6 +27,7 @@ import {
   duplicatePieces,
   isSeatPiece,
   newPiece,
+  normalizeFurniture,
   nudgePieces,
   roomAround,
   roomFor,
@@ -76,7 +77,10 @@ export function useSeatingEditor(widget: WidgetData) {
   const { showConfirm } = useDialog();
   const config = widget.config as SeatingChartConfig;
   const rosterMode = config.rosterMode ?? 'class';
-  const furniture = useMemo(() => config.furniture ?? [], [config.furniture]);
+  const furniture = useMemo(
+    () => normalizeFurniture(config.furniture),
+    [config.furniture]
+  );
   const room = useMemo(() => roomFor(config), [config]);
   const showPhotos = config.showPhotos !== false;
 
