@@ -93,6 +93,8 @@ export interface ResolveOrgForUserResponse {
   claimCleared?: true;
   /** Set when the caller's district has no license (signInLicense.ts); orgId is then null. */
   unlicensed?: true;
+  /** Set when this call wrote or cleared a non-Orono orgId claim, so the client refreshes its ID token before the rules read it. */
+  orgIdClaimSet?: true;
 }
 
 /** True when the caller's token carried a deactivation claim that the account no longer has. */
@@ -448,13 +450,16 @@ export const resolveOrgForUser = onCall(
         );
       }
       try {
-        await syncOrgIdClaim(
+        const wrote = await syncOrgIdClaim(
           admin.auth(),
           admin.firestore(),
           request.auth.uid,
           request.auth.token,
           result.orgId
         );
+        // The rules already treat an Orono address with no claim as Orono's, so only another district refreshes.
+        if (wrote && result.orgId !== OPERATOR_ORG_ID)
+          result = { ...result, orgIdClaimSet: true };
       } catch (err) {
         console.error(
           '[resolveOrgForUser] orgId claim sync failed:',

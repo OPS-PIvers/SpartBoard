@@ -200,11 +200,12 @@ async function resolveOrgIdForUser(emailLower: string): Promise<{
       rosterStudent?: true;
       claimCleared?: true;
       unlicensed?: true;
+      orgIdClaimSet?: true;
     }
   >(functions, 'resolveOrgForUser');
   const { data } = await callable({});
-  // A cleared or new lockout claim is not on the current ID token until it is refreshed.
-  if (data?.claimCleared || data?.unlicensed) {
+  // A cleared or new lockout claim, or a new district claim, is not on the current ID token until it is refreshed.
+  if (data?.claimCleared || data?.unlicensed || data?.orgIdClaimSet) {
     await auth.currentUser?.getIdToken(true).catch(() => undefined);
   }
   const orgId = data?.orgId ?? null;
