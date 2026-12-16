@@ -637,6 +637,27 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
       getBytes(ref(asClaimless(emailOf('orono', 'admin')), hotspot('orono')))
     );
   });
+  it("ZERO CHANGE: Orono's domain admin with no claim uploads an admin file", async () => {
+    await assertSucceeds(
+      uploadBytes(
+        ref(
+          asClaimless(emailOf('orono', 'admin')),
+          'admin_stickers/mdis-ab524.png'
+        ),
+        new Uint8Array(16),
+        { contentType: 'image/png' }
+      )
+    );
+  });
+  it('SECURITY: a lakeview address with no claim uploads no admin file', async () => {
+    await assertFails(
+      uploadBytes(
+        ref(asClaimless(CLAIMLESS), 'admin_stickers/mdis-ab524-x.png'),
+        new Uint8Array(16),
+        { contentType: 'image/png' }
+      )
+    );
+  });
   it('SECURITY: a lakeview address with no claim reads no Orono file', async () => {
     await assertFails(getBytes(ref(asClaimless(CLAIMLESS), hotspot('orono'))));
     await assertFails(

@@ -234,6 +234,14 @@ describe('resolveOrgForUser callable', () => {
     });
     expect(again).toEqual({ orgId: 'district2' });
     expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
+    // The account already holds the claim but this token doesn't (a failed refresh or another device): refresh again, write nothing.
+    authMock.getUser.mockReset().mockResolvedValue({
+      uid: 'uid-2',
+      customClaims: { orgId: 'district2' },
+    });
+    const stale = await handler({ auth, data: {} });
+    expect(stale).toEqual({ orgId: 'district2', orgIdClaimSet: true });
+    expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
     authMock.getUser.mockReset();
     authMock.setCustomUserClaims.mockReset();
   });

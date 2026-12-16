@@ -552,6 +552,12 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
           'district_library/orono-item',
           { title: 'Orono item', status: 'published' },
         ],
+        ['district_library_index/audiences', { audiences: [] }],
+        ['quiz_sessions/orono-qs', { teacherUid: 'orono-t', classIds: [] }],
+        [
+          'quiz_sessions/orono-qs/responses/kid-1',
+          { studentUid: 'kid-1', score: 1 },
+        ],
       ];
       for (const [path, data] of seeds) await setDoc(doc(db, path), data);
     });
@@ -567,6 +573,11 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
       getDoc(doc(db, 'building_guided_learning/orono-high/review/notes'))
     );
     await assertSucceeds(getDoc(doc(db, 'district_library/orono-item')));
+    // isSiteAdmin() on a single doc, and docSiteAdmin() on an Orono teacher's quiz session.
+    await assertSucceeds(getDoc(doc(db, 'district_library_index/audiences')));
+    await assertSucceeds(
+      getDoc(doc(db, 'quiz_sessions/orono-qs/responses/kid-1'))
+    );
     await assertSucceeds(
       setDoc(doc(db, 'building_guided_learning/orono-high'), { sets: [1] })
     );
@@ -601,6 +612,10 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
         getDoc(doc(db, 'building_guided_learning/orono-high/review/notes'))
       );
       await assertFails(getDoc(doc(db, 'district_library/orono-item')));
+      await assertFails(getDoc(doc(db, 'district_library_index/audiences')));
+      await assertFails(
+        getDoc(doc(db, 'quiz_sessions/orono-qs/responses/kid-1'))
+      );
       await assertFails(
         setDoc(doc(db, 'building_guided_learning/orono-high'), { sets: [1] })
       );
