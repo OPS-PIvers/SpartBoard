@@ -69,7 +69,26 @@ const ITEMS_FIELD: Partial<Record<CaseloadKind, string[]>> = {
   flashcards: ['cards'],
 };
 
+/** A live session's item count doesn't change, so polls reuse it for a while. */
+const INFO_TTL_MS = 10 * 60_000;
+const infoCache = new Map<string, { at: number; info: SessionProgressInfo }>();
+
 export async function sessionProgressInfo(
+  kind: CaseloadKind,
+  ref: DocumentReference,
+  session: Doc,
+  now = Date.now()
+): Promise<SessionProgressInfo> {
+  const key = `${kind}:${ref.id}`;
+  const hit = infoCache.get(key);
+  if (hit && now - hit.at < INFO_TTL_MS) return hit.info;
+  const info = await readProgressInfo(kind, ref, session);
+  if (infoCache.size > 2000) infoCache.clear();
+  infoCache.set(key, { at: now, info });
+  return info;
+}
+
+async function readProgressInfo(
   kind: CaseloadKind,
   ref: DocumentReference,
   session: Doc
@@ -134,9 +153,11 @@ function flashcardProgress(
   d: Doc,
   info: SessionProgressInfo
 ): CaseloadProgress {
-  const subset = list(d.cardSubset).filter(
-    (id): id is string => typeof id === 'string'
-  );
+  // A card subset applies to Checks only, as in studentCardsOf.
+  const subset =
+    info.flashcardKind === 'check'
+      ? list(d.cardSubset).filter((id): id is string => typeof id === 'string')
+      : [];
   const ids = subset.length > 0 ? subset : info.cardIds;
   if (info.flashcardKind === 'check') {
     const submitted = num(d.submittedAt) !== null && Array.isArray(d.answerLog);

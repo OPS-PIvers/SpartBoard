@@ -42,6 +42,16 @@ describe('Caseload progress', () => {
     });
   });
 
+  it('ignores a card subset on a study set', () => {
+    expect(
+      progressOf(
+        'flashcards',
+        { cards: { a: { s: 3 } }, cardSubset: ['a'] },
+        info({ cardIds: ['a', 'b'], flashcardKind: 'study' })
+      )
+    ).toMatchObject({ done: 1, total: 2 });
+  });
+
   it('counts answered Check cards, live and submitted', () => {
     const check = info({ cardIds: ['a', 'b', 'c'], flashcardKind: 'check' });
     expect(

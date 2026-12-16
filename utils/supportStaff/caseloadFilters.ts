@@ -31,6 +31,7 @@ export const CASELOAD_STATUS_ORDER: CaseloadStatusKind[] = [
   'paused',
   'working',
   'idle',
+  'inProgress',
   'notStarted',
   'done',
 ];

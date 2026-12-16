@@ -716,8 +716,12 @@ export function workRow(
   if (!found)
     return {
       sourcedId: sid,
-      // Guided Learning writes its response at the end; slide progress shows the work started.
-      status: gl ? 'inProgress' : 'notStarted',
+      // Guided Learning writes its response at the end; slide progress shows the work started or finished.
+      status: gl
+        ? gl.completed === true
+          ? 'done'
+          : 'inProgress'
+        : 'notStarted',
       percent: null,
       awaitingGrade: false,
       submittedAt: null,

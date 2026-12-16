@@ -83417,6 +83417,47 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "caseload.now-filter",
+    "label": "Class, assignment type and status filters above Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview"
+        ],
+        "reveal": "caseload.overview",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caseload.now-filter-item",
+    "label": "A choice in a filter menu above Caseload All students",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "board.caseload",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.caseload",
+          "caseload.overview",
+          "caseload.now-filter:caseload#class"
+        ],
+        "reveal": "caseload.now-filter:caseload#class",
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
     "id": "caseload.now-time",
     "label": "Time left and Add time in the Caseload All students table",
     "scope": "field",

@@ -23,6 +23,7 @@ import {
   type CaseloadStatusKind,
 } from '@/utils/supportStaff/caseloadStatus';
 import { CaseloadFilters } from './CaseloadFilters';
+import { CaseloadProgressMeter } from './CaseloadProgressMeter';
 import {
   NO_FILTERS,
   caseloadFiltered,
@@ -52,6 +53,7 @@ const KIND_TONE: Record<CaseloadStatusKind, Tone> = {
   paused: 'warn',
   working: 'success',
   idle: 'warn',
+  inProgress: 'plain',
   done: 'plain',
   notStarted: 'plain',
 };
@@ -93,7 +95,7 @@ interface RowProps {
   onOpenWork: (compositeId: string) => void;
   /** The minute clock that turns Working into Idle. */
   clock: number;
-  /** A filter left this student with nothing to show. */
+  /** What the status cell says when the student has nothing open. */
   emptyLabel: string;
 }
 
@@ -121,7 +123,15 @@ const ProgressText: React.FC<{ row: CaseloadNowRow | undefined }> = ({
   row,
 }) => {
   const text = row ? caseloadProgressText(row.progress) : null;
-  return text ? <span className="whitespace-nowrap">{text}</span> : null;
+  if (!row || !text) return null;
+  return (
+    <span className="flex min-w-[8rem] flex-col gap-1">
+      <span className="whitespace-nowrap">{text}</span>
+      {row.status !== 'notStarted' && (
+        <CaseloadProgressMeter progress={row.progress} />
+      )}
+    </span>
+  );
 };
 
 /** The status, as a menu of what can change it when there is anything. */

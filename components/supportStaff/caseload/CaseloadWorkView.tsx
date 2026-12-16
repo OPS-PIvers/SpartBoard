@@ -17,6 +17,7 @@ import {
   caseloadStudentName,
   compareCaseloadStudents,
   formatCaseloadTime,
+  type CaseloadKind,
   type CaseloadSource,
   type CaseloadStudent,
   type CaseloadWorkInput,
@@ -28,7 +29,7 @@ import { CaseloadMessage } from './CaseloadMessage';
 import { StudentRunView } from './StudentRunView';
 import { Spinner } from '@/components/common/Spinner';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
-import { BucketBar } from '@/components/widgets/Flashcards/results/resultsShared';
+import { CaseloadProgressMeter } from './CaseloadProgressMeter';
 import {
   caseloadProgressText,
   caseloadStatusKind,
@@ -105,18 +106,11 @@ const small = {
 /** The progress line under a name, counted the way the kind's own monitor counts it. */
 const ProgressDetail: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
   const text = caseloadProgressText(row.progress);
-  const buckets = row.progress?.buckets;
   if (!text) return null;
   return (
-    <div
-      className="flex flex-col"
-      style={{
-        gap: 'min(3px, 0.8cqmin)',
-        ...(buckets ? { width: 'min(260px, 55cqw)' } : {}),
-      }}
-    >
-      {buckets && row.status !== 'notStarted' && (
-        <BucketBar buckets={buckets} />
+    <div className="flex w-full flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
+      {row.status !== 'notStarted' && (
+        <CaseloadProgressMeter progress={row.progress} />
       )}
       <p className="text-brand-gray-primary tabular-nums" style={small}>
         {text}
@@ -125,10 +119,11 @@ const ProgressDetail: React.FC<{ row: CaseloadWorkRow }> = ({ row }) => {
   );
 };
 
-const RowBadges: React.FC<{ row: CaseloadWorkRow; clock: number }> = ({
-  row,
-  clock,
-}) => {
+const RowBadges: React.FC<{
+  row: CaseloadWorkRow;
+  kind: CaseloadKind;
+  clock: number;
+}> = ({ row, kind, clock }) => {
   const mastery =
     row.progress?.unit === 'mastered' && row.progress.total
       ? Math.round((row.progress.done / row.progress.total) * 100)
@@ -149,14 +144,15 @@ const RowBadges: React.FC<{ row: CaseloadWorkRow; clock: number }> = ({
       </>
     );
   if (row.status === 'inProgress') {
-    const working = caseloadStatusKind(row, clock) === 'working';
+    const status = { ...row, kind };
+    const working = caseloadStatusKind(status, clock) === 'working';
     return (
       <>
         <span
           className={`tabular-nums ${working ? 'text-emerald-700' : 'text-brand-gray-primary'}`}
           style={small}
         >
-          {caseloadStatusLabel(row, clock)}
+          {caseloadStatusLabel(status, clock)}
         </span>
         {mastery !== null && <RosterScorePill score={mastery} suffix="%" />}
       </>
@@ -310,7 +306,7 @@ const WorkList: React.FC<React.ComponentProps<typeof CaseloadWorkView>> = ({
                   index={i}
                 />
               )}
-              <RowBadges row={row} clock={clock} />
+              <RowBadges row={row} kind={result.kind} clock={clock} />
               {canExpand && row.status === 'done' && (
                 <button
                   type="button"

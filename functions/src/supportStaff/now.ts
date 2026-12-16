@@ -35,7 +35,7 @@ const DAY = 86_400_000;
 /** Work older than this with no due date in reach is history, not "right now". */
 const RECENT_MS = 30 * DAY;
 /** Reads per call stay bounded however many old assignments were never ended. */
-export const NOW_MAX_ROWS = 400;
+export const NOW_MAX_ROWS = 300;
 
 export interface CaseloadNowRow extends RunLiveState {
   teacherUid: string;

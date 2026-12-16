@@ -1,5 +1,6 @@
 // One student's status on Caseload, shared by the All students table and the student rail.
 import type {
+  CaseloadKind,
   CaseloadNowRow,
   CaseloadProgress,
 } from '@/utils/supportStaff/caseload';
@@ -7,8 +8,19 @@ import type {
 /** A student counts as working only with activity this recent, on every kind of work. */
 export const CASELOAD_WORKING_MS = 5 * 60_000;
 
+/** Kinds that save as the student works; the others write only on answers or submits, so never read as Idle. */
+const HEARTBEAT_KINDS: ReadonlySet<CaseloadKind> = new Set([
+  'quiz',
+  'writing',
+  'flashcards',
+  'guided-learning',
+]);
+
 /** What the status reads from a row; work view rows carry no clock or hand. */
-export type CaseloadStatusInput = Pick<CaseloadNowRow, 'status' | 'activeAt'> &
+export type CaseloadStatusInput = Pick<
+  CaseloadNowRow,
+  'kind' | 'status' | 'activeAt'
+> &
   Partial<Pick<CaseloadNowRow, 'handRaised' | 'waitingForStart' | 'paused'>>;
 
 /** In progress with recent activity; rows from older servers carry no activity time. */
@@ -17,7 +29,14 @@ const activeNow = (r: CaseloadStatusInput, now: number): boolean =>
   (r.activeAt !== null && now - r.activeAt <= CASELOAD_WORKING_MS);
 
 export type CaseloadStatusKind =
-  'hand' | 'waiting' | 'paused' | 'working' | 'idle' | 'done' | 'notStarted';
+  | 'hand'
+  | 'waiting'
+  | 'paused'
+  | 'working'
+  | 'idle'
+  | 'inProgress'
+  | 'done'
+  | 'notStarted';
 
 export const caseloadStatusKind = (
   r: CaseloadStatusInput,
@@ -26,6 +45,8 @@ export const caseloadStatusKind = (
   if (r.handRaised) return 'hand';
   if (r.waitingForStart) return 'waiting';
   if (r.status === 'inProgress' && r.paused) return 'paused';
+  if (r.status === 'inProgress' && !HEARTBEAT_KINDS.has(r.kind))
+    return 'inProgress';
   if (r.status === 'inProgress') return activeNow(r, now) ? 'working' : 'idle';
   if (r.status === 'done') return 'done';
   return 'notStarted';
@@ -36,9 +57,10 @@ const NEED_RANK: Record<CaseloadStatusKind, number> = {
   waiting: 1,
   paused: 2,
   working: 3,
-  idle: 4,
-  notStarted: 5,
-  done: 6,
+  inProgress: 4,
+  idle: 5,
+  notStarted: 6,
+  done: 7,
 };
 
 /** Lower comes first: the work a student most likely needs an adult for. */
@@ -53,6 +75,7 @@ export const CASELOAD_STATUS_LABEL: Record<
   waiting: 'Waiting to start',
   paused: 'Paused',
   working: 'Working',
+  inProgress: 'In progress',
   done: 'Submitted',
   notStarted: 'Not started',
 };
@@ -155,7 +178,10 @@ export const caseloadRailStatus = (
 ): CaseloadRailStatus | null => {
   if (!row) return null;
   const kind = caseloadStatusKind(row, now);
-  return kind === 'done' || kind === 'notStarted' || kind === 'idle'
+  return kind === 'done' ||
+    kind === 'notStarted' ||
+    kind === 'idle' ||
+    kind === 'inProgress'
     ? null
     : kind;
 };

@@ -60,7 +60,11 @@ describe('caseloadClassChoices', () => {
 
 describe('caseloadStatusLabel', () => {
   it('says Working only with activity in the last 5 minutes, on any kind', () => {
-    const active = { status: 'inProgress' as const, activeAt: NOW - 60_000 };
+    const active = {
+      kind: 'quiz' as const,
+      status: 'inProgress' as const,
+      activeAt: NOW - 60_000,
+    };
     expect(caseloadStatusLabel(active, NOW)).toBe('Working');
     expect(
       caseloadStatusLabel({ ...active, activeAt: NOW - 12 * 60_000 }, NOW)
@@ -71,8 +75,18 @@ describe('caseloadStatusLabel', () => {
     expect(
       caseloadStatusLabel({ ...active, activeAt: NOW - 50 * 86_400_000 }, NOW)
     ).toBe('Idle 50 days');
-    expect(caseloadStatusLabel({ status: 'done', activeAt: null }, NOW)).toBe(
-      'Submitted'
+    expect(
+      caseloadStatusLabel({ kind: 'quiz', status: 'done', activeAt: null }, NOW)
+    ).toBe('Submitted');
+  });
+
+  it('never calls work Idle when its kind only saves on answers or submits', () => {
+    const old = { status: 'inProgress' as const, activeAt: NOW - 3_600_000 };
+    expect(caseloadStatusLabel({ ...old, kind: 'video-activity' }, NOW)).toBe(
+      'In progress'
+    );
+    expect(caseloadStatusLabel({ ...old, kind: 'mini-app' }, NOW)).toBe(
+      'In progress'
     );
   });
 
