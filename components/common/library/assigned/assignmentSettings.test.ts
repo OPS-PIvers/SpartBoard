@@ -66,7 +66,7 @@ describe('flashcardSettings', () => {
       'Assigned',
       'Type',
       'Cards',
-      'How students are checked',
+      'Mode',
       'Attempts and order',
       'Integrity',
       'What students see',

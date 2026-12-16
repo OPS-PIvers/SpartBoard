@@ -18,9 +18,7 @@ const Demo: React.FC<{ initial: FlashcardsCheckValue; cardCount: number }> = ({
   return (
     <div className="w-xl space-y-3 rounded-xl border border-brand-blue-primary/40 bg-white p-4">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-sm font-bold text-slate-800">
-          How students are checked
-        </span>
+        <span className="text-sm font-bold text-slate-800">Mode</span>
         <span className="text-sm text-slate-500">
           {formatFlashcardsModeValue(value)}
         </span>
@@ -35,7 +33,7 @@ const Demo: React.FC<{ initial: FlashcardsCheckValue; cardCount: number }> = ({
 };
 
 export default {
-  title: 'Flashcards: How students are checked',
+  title: 'Flashcards: Mode',
   render: () => (
     <div className="flex flex-wrap gap-6">
       <Demo initial={DEFAULT_VALUE} cardCount={24} />

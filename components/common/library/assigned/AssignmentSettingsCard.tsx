@@ -51,7 +51,7 @@ const half = <T,>(items: readonly T[]): T[][] => {
 export const AssignmentSettingsCard: React.FC<{
   items: readonly SettingItem[];
 }> = ({ items }) => (
-  // One label and value per line; each column's labels line up on the right.
+  // One label and value per line; labels and values each line up on the left.
   <div
     className="[container:aset/inline-size]"
     style={{ marginTop: 'min(6px, 1.4cqmin)' }}
@@ -75,7 +75,7 @@ export const AssignmentSettingsCard: React.FC<{
         >
           {group.map((i) => (
             <div key={i.label} className="contents">
-              <dt className="text-right text-slate-500" style={TEXT}>
+              <dt className="text-slate-500" style={TEXT}>
                 {i.label}
               </dt>
               <dd
