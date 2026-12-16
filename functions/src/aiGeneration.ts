@@ -1422,7 +1422,7 @@ interface VideoActivityRequestData {
    * it, but accuracy is much higher when provided.
    */
   durationSeconds?: number;
-  /** `'import'` when the editor was opened from a YouTube import; also charges the `video-import-ai` cap. */
+  /** `'import'` when the editor was opened from a YouTube import; also charges the `video-import-ai` cap when the caller holds that flag. */
   source?: unknown;
 }
 
@@ -1448,6 +1448,49 @@ export async function videoImportExtraCap(
     limit,
     message: `Daily limit for ${VIDEO_IMPORT_AI_FEATURE_ID} reached (${limit} per day). Please try again tomorrow.`,
   };
+}
+
+/** True when `source: 'import'` is claimed and the caller really holds the `video-import-ai` flag; a claim without it is charged as a plain video run. */
+export async function videoImportSourceHonored(
+  db: admin.firestore.Firestore,
+  token: { email?: string; email_verified?: boolean },
+  uid: string,
+  source: unknown
+): Promise<boolean> {
+  if (source !== 'import') return false;
+  try {
+    const snap = await db
+      .collection('global_permissions')
+      .doc(VIDEO_IMPORT_AI_FEATURE_ID)
+      .get();
+    if (snap.exists) {
+      await assertPermissionAllows(
+        db,
+        VIDEO_IMPORT_AI_FEATURE_ID,
+        snap.data() as GlobalPermission,
+        token,
+        uid,
+        {
+          disabled: 'disabled',
+          adminOnly: 'adminOnly',
+          notBeta: 'notBeta',
+          noAccess: 'noAccess',
+        }
+      );
+    } else {
+      await assertMissingDocAllows(
+        db,
+        VIDEO_IMPORT_AI_FEATURE_ID,
+        token,
+        uid,
+        'noAccess'
+      );
+    }
+    return true;
+  } catch (error) {
+    if (error instanceof HttpsError) return false;
+    throw error;
+  }
 }
 
 interface GeneratedVideoQuestion {
@@ -2010,7 +2053,14 @@ export const generateVideoActivity = onCall(
       'video-activity-ai',
     ]);
 
-    const fromImport = data.source === 'import';
+    const fromImport = isAdmin
+      ? data.source === 'import'
+      : await videoImportSourceHonored(
+          db,
+          request.auth.token,
+          uid,
+          data.source
+        );
     if (!isAdmin) {
       await enforceAiFeatureAccess(
         db,

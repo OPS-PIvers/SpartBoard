@@ -101,7 +101,7 @@ service cloud.firestore {
     // Lists keep today's reach: Orono's admin queries don't filter on orgId yet (pinned queries come before go-live).
     // shorthands: off (resource.data written out for compile cost)
     function isSiteAdmin() {
-      return siteAdminT(request.method == 'list' || (resource == null ? 'orono' : resource.data.get('orgId', 'orono')) == request.auth.token.get('orgId', 'orono'));
+      return siteAdminT(request.method == 'list' || adminDistrictDoc(resource == null ? {} : resource.data));
     }
     // isAdmin() written out, reading the /admins doc once for both its existence and its role.
     function siteAdminT(mine) {
@@ -276,13 +276,19 @@ service cloud.firestore {
     // A doc's district is its orgId and the caller's is the orgId claim; either missing means Orono, as before districts. No doc has no district.
     // shorthands: off (written out for compile time)
     function myDistrictDoc(d) { return d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono'); }
+    // As myDistrictDoc for admin checks, but a token with no claim is Orono's only on an Orono address (AB-524).
+    function adminDistrictDoc(d) {
+      let t = request.auth.token;
+      return d.get('orgId', 'orono') == t.get('orgId', 'orono') &&
+             ('orgId' in t || t.email.lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$'));
+    }
     function orgKept(d) { return incoming().get('orgId', 'orono') == d.get('orgId', 'orono'); }
     // The stored doc, or an empty one (Orono's district) when there is none.
     function cur() { return resource == null ? {} : resource.data; }
     // shorthands: on
     // An admin reaches only their own district's docs; a hand-made or super admin /admins doc reaches every district.
-    function docAdmin(d) { return isAdmin() && (myDistrictDoc(d) || globalAdmin()); }
-    function docSiteAdmin(d) { return siteAdminT(d.get('orgId', 'orono') == request.auth.token.get('orgId', 'orono')); }
+    function docAdmin(d) { return isAdmin() && (adminDistrictDoc(d) || globalAdmin()); }
+    function docSiteAdmin(d) { return siteAdminT(adminDistrictDoc(d)); }
     // shorthands: off (written out for compile time)
     function globalAdmin() {
       let a = get(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())).data;
@@ -1298,7 +1304,7 @@ service cloud.firestore {
       match /review/{docId} {
         function reviewSetOk() {
           let p = /databases/$(database)/documents/building_guided_learning/$(setId);
-          return myDistrictDoc(exists(p) ? get(p).data : {}) || globalAdmin();
+          return adminDistrictDoc(exists(p) ? get(p).data : {}) || globalAdmin();
         }
         allow read, write: if isAdmin() && reviewSetOk();
       }
@@ -1371,7 +1377,7 @@ service cloud.firestore {
       allow delete: if docAdmin(cur());
       // An author's republish keeps a web tour web; an admin may replace any snapshot.
       // shorthands: off (resource.data written out for compile cost)
-      allow update: if isAdmin() && (myDistrictDoc(resource.data) && myDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
+      allow update: if isAdmin() && (adminDistrictDoc(resource.data) && adminDistrictDoc(incoming()) || globalAdmin()) || (isTourAuthor() && existing().surface == 'web' && incoming().get('surface', '') == 'web');
       // shorthands: on
       // An author reads the runs and counts of web tours only.
       function authorOfWebTour() {
@@ -6319,9 +6325,9 @@ service cloud.firestore {
       }
       allow read: if coll in ['ai_call_log', 'import_reader_failures', 'tour_prompt_days'] && (isAdmin());
       // A missing set has no district yet, so any admin may read it (a guarded save's transaction reads before creating).
-      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || myDistrictDoc(cur()) || globalAdmin())));
+      allow get: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (docStaff(cur()) || isAdmin() && (noDoc() || adminDistrictDoc(cur()) || globalAdmin())));
       // Orono's lists carry no orgId filter, so an Orono token lists as before districts.
-      allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin()) || docStaff(cur()) || docAdmin(cur())));
+      allow list: if coll in ['building_guided_learning', 'building_guided_learning_index'] && (staffSignedIn() && (request.auth.token.get('orgId', '') in ['', 'orono'] && (isDistrictStaff() || isAdmin() && adminDistrictDoc({})) || docStaff(cur()) || docAdmin(cur())));
       allow read: if coll in ['building_web_tours', 'freshservice_articles'] && (isTourAuthor());
       allow read: if coll in ['grade_index', 'gradebook_marks'] && (gbOwned());
       allow read: if coll in ['gradebook_district_configs', 'grading_period_sets'] && (signedIn() && (isOrgMember(existing().orgId) || isSuperAdmin()));
@@ -6335,7 +6341,7 @@ service cloud.firestore {
         shareAuthorKept() && orgKept(resource.data));
         // shorthands: on
       allow write: if coll in ['admin_backgrounds', 'building_guided_learning', 'custom_widgets', 'dashboard_templates', 'global_mini_apps', 'global_pdfs', 'global_video_activities', 'instructional_routines', 'standards_catalog'] && (isAdmin() &&
-        (coll != 'building_guided_learning' || (noDoc() || myDistrictDoc(existing())) && (request.resource == null || myDistrictDoc(incoming())) || globalAdmin()));
+        (coll != 'building_guided_learning' || (noDoc() || adminDistrictDoc(existing())) && (request.resource == null || adminDistrictDoc(incoming())) || globalAdmin()));
     }
   }
 }

@@ -603,3 +603,70 @@ describe('a joiner without the district claim stamps the session district', () =
     );
   });
 });
+
+describe('an admin with no orgId claim yet counts as Orono only on an Orono address (AB-524)', () => {
+  const CLAIMLESS = 'mdis.claimless@lakeview.k12.mn.us';
+  const hotspot = (d: District) =>
+    `users/${teacherOf(d)}/hotspot_images/pic.png`;
+  const asClaimless = (email: string, orgId?: District): FirebaseStorage =>
+    testEnv
+      .authenticatedContext('mdis-claimless', {
+        email,
+        email_verified: true,
+        studentRole: false,
+        ...(orgId ? { orgId } : {}),
+        firebase: { sign_in_provider: 'google.com' },
+      })
+      .storage();
+  beforeAll(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      // A lakeview address holding an Orono admin role, the only way the sync gives it an /admins doc.
+      await setDoc(
+        doc(ctx.firestore() as unknown as Firestore, `admins/${CLAIMLESS}`),
+        {
+          source: 'organizationMembersSync',
+          orgId: 'orono',
+          roleId: 'domain_admin',
+        }
+      );
+    });
+    await Promise.all(DISTRICTS.map((d) => seedObject(hotspot(d))));
+  });
+  it("ZERO CHANGE: Orono's domain admin with no claim reads an Orono file", async () => {
+    await assertSucceeds(
+      getBytes(ref(asClaimless(emailOf('orono', 'admin')), hotspot('orono')))
+    );
+  });
+  it("ZERO CHANGE: Orono's domain admin with no claim uploads an admin file", async () => {
+    await assertSucceeds(
+      uploadBytes(
+        ref(
+          asClaimless(emailOf('orono', 'admin')),
+          'admin_stickers/mdis-ab524.png'
+        ),
+        new Uint8Array(16),
+        { contentType: 'image/png' }
+      )
+    );
+  });
+  it('SECURITY: a lakeview address with no claim uploads no admin file', async () => {
+    await assertFails(
+      uploadBytes(
+        ref(asClaimless(CLAIMLESS), 'admin_stickers/mdis-ab524-x.png'),
+        new Uint8Array(16),
+        { contentType: 'image/png' }
+      )
+    );
+  });
+  it('SECURITY: a lakeview address with no claim reads no Orono file', async () => {
+    await assertFails(getBytes(ref(asClaimless(CLAIMLESS), hotspot('orono'))));
+    await assertFails(
+      getBytes(ref(asClaimless(CLAIMLESS), hotspot('lakeview')))
+    );
+  });
+  it('once its claim lands it reads its own district only', async () => {
+    const st = asClaimless(CLAIMLESS, 'lakeview');
+    await assertSucceeds(getBytes(ref(st, hotspot('lakeview'))));
+    await assertFails(getBytes(ref(st, hotspot('orono'))));
+  });
+});

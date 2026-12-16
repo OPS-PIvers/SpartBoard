@@ -15,7 +15,7 @@ service firebase.storage {
              request.auth.token.get('viewAs', null) == null &&
              liveToken() &&
              firestore.exists(/databases/(default)/documents/admins/$(request.auth.token.email.lower())) &&
-             (fileInMyDistrict() ||
+             (fileInMyDistrict() && claimedOrOrono() ||
               globalAdminRecord(firestore.get(/databases/(default)/documents/admins/$(request.auth.token.email.lower())).data));
     }
     // A file's district is its orgId metadata (none = Orono); the caller's is the orgId claim (none = Orono).
@@ -24,6 +24,11 @@ service firebase.storage {
     }
     function fileInMyDistrict() {
       return fileOrg(resource != null ? resource : request.resource) == request.auth.token.get('orgId', 'orono');
+    }
+    // A token with no orgId claim counts as Orono's admin only on an Orono address (AB-524).
+    function claimedOrOrono() {
+      return request.auth.token.get('orgId', '') != '' ||
+             request.auth.token.email.lower().matches('^[^@]+@orono[.]k12[.]mn[.]us$');
     }
     // Only a super admin or a hand-made /admins doc reaches another district's files (Paul, Dec 12).
     function globalAdminRecord(adminDoc) {
