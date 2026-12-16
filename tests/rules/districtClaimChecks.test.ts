@@ -498,6 +498,162 @@ describe('admins keep district-wide docs in their own district', () => {
   });
 });
 
+describe('an admin with no orgId claim yet counts as Orono only on an Orono address (AB-524)', () => {
+  const ORONO_DOMAIN_ADMIN = 'da@orono.k12.mn.us';
+  // A district-2 address the sync mirrored, before resolveOrgForUser mints its claim or its token refreshes.
+  const D2_SYNCED_ADMIN = 'da@district2.example.org';
+  const D2_ORONO_ROLE_ADMIN = 'oronorole@district2.example.org';
+  const HAND_MADE = 'paul@district2.example.org';
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      const seeds: Array<[string, Record<string, unknown>]> = [
+        [
+          `admins/${ORONO_DOMAIN_ADMIN}`,
+          {
+            source: 'organizationMembersSync',
+            orgId: ORONO,
+            roleId: 'domain_admin',
+          },
+        ],
+        [
+          `organizations/${ORONO}/members/${ORONO_DOMAIN_ADMIN}`,
+          member(ORONO, ORONO_DOMAIN_ADMIN, 'domain_admin'),
+        ],
+        [
+          `admins/${D2_SYNCED_ADMIN}`,
+          {
+            source: 'organizationMembersSync',
+            orgId: D2,
+            roleId: 'domain_admin',
+          },
+        ],
+        [
+          `organizations/${D2}/members/${D2_SYNCED_ADMIN}`,
+          member(D2, D2_SYNCED_ADMIN, 'domain_admin'),
+        ],
+        [
+          `admins/${D2_ORONO_ROLE_ADMIN}`,
+          {
+            source: 'organizationMembersSync',
+            orgId: ORONO,
+            roleId: 'domain_admin',
+          },
+        ],
+        [`admins/${HAND_MADE}`, { email: HAND_MADE }],
+        ['building_guided_learning/orono-high', { sets: [] }],
+        ['building_guided_learning_tours/orono-tour', { sets: [] }],
+        [
+          'building_guided_learning/orono-high/review/notes',
+          { text: 'Orono notes' },
+        ],
+        ['building_guided_learning/d2-high', { orgId: D2, sets: [] }],
+        [
+          'district_library/orono-item',
+          { title: 'Orono item', status: 'published' },
+        ],
+        ['district_library_index/audiences', { audiences: [] }],
+        ['quiz_sessions/orono-qs', { teacherUid: 'orono-t', classIds: [] }],
+        [
+          'quiz_sessions/orono-qs/responses/kid-1',
+          { studentUid: 'kid-1', score: 1 },
+        ],
+      ];
+      for (const [path, data] of seeds) await setDoc(doc(db, path), data);
+    });
+  });
+
+  it('ZERO CHANGE: an Orono domain admin with no claim reads, lists and edits Orono building guides', async () => {
+    const db = as('da', ORONO_DOMAIN_ADMIN);
+    await assertSucceeds(
+      getDoc(doc(db, 'building_guided_learning/orono-high'))
+    );
+    await assertSucceeds(getDocs(collection(db, 'building_guided_learning')));
+    await assertSucceeds(
+      getDoc(doc(db, 'building_guided_learning/orono-high/review/notes'))
+    );
+    await assertSucceeds(getDoc(doc(db, 'district_library/orono-item')));
+    // isSiteAdmin() on a single doc, and docSiteAdmin() on an Orono teacher's quiz session.
+    await assertSucceeds(getDoc(doc(db, 'district_library_index/audiences')));
+    await assertSucceeds(
+      getDoc(doc(db, 'quiz_sessions/orono-qs/responses/kid-1'))
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'building_guided_learning/orono-high'), { sets: [1] })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'building_guided_learning/new-orono'), { sets: [] })
+    );
+    await assertSucceeds(
+      setDoc(doc(db, 'building_guided_learning_tours/orono-tour'), {
+        sets: [1],
+      })
+    );
+    await assertSucceeds(
+      deleteDoc(doc(db, 'building_guided_learning/orono-high'))
+    );
+  });
+
+  for (const [label, email] of [
+    ["a second district's synced admin", D2_SYNCED_ADMIN],
+    [
+      'a second-district address holding an Orono admin role',
+      D2_ORONO_ROLE_ADMIN,
+    ],
+  ] as const) {
+    it(`SECURITY: ${label} with no claim reaches no Orono doc`, async () => {
+      const db = as('d2-noclaim', email);
+      await assertFails(getDoc(doc(db, 'building_guided_learning/orono-high')));
+      await assertFails(getDocs(collection(db, 'building_guided_learning')));
+      await assertFails(
+        getDocs(collection(db, 'building_guided_learning_index'))
+      );
+      await assertFails(
+        getDoc(doc(db, 'building_guided_learning/orono-high/review/notes'))
+      );
+      await assertFails(getDoc(doc(db, 'district_library/orono-item')));
+      await assertFails(getDoc(doc(db, 'district_library_index/audiences')));
+      await assertFails(
+        getDoc(doc(db, 'quiz_sessions/orono-qs/responses/kid-1'))
+      );
+      await assertFails(
+        setDoc(doc(db, 'building_guided_learning/orono-high'), { sets: [1] })
+      );
+      await assertFails(
+        setDoc(doc(db, 'building_guided_learning/new-orono'), { sets: [] })
+      );
+      await assertFails(
+        setDoc(doc(db, 'building_guided_learning_tours/orono-tour'), {
+          sets: [1],
+        })
+      );
+      await assertFails(
+        deleteDoc(doc(db, 'building_guided_learning/orono-high'))
+      );
+      // Their own district's docs wait for the claim too.
+      await assertFails(getDoc(doc(db, 'building_guided_learning/d2-high')));
+    });
+  }
+
+  it('once the claim lands, the synced admin reaches its own district and still not Orono', async () => {
+    const db = as('d2-da', D2_SYNCED_ADMIN, claim(D2));
+    await assertSucceeds(getDoc(doc(db, 'building_guided_learning/d2-high')));
+    await assertFails(getDoc(doc(db, 'building_guided_learning/orono-high')));
+  });
+
+  it('ZERO CHANGE: a hand-made admin on any address keeps every district with no claim', async () => {
+    const db = as('paul', HAND_MADE);
+    await assertSucceeds(
+      getDoc(doc(db, 'building_guided_learning/orono-high'))
+    );
+    await assertSucceeds(getDoc(doc(db, 'building_guided_learning/d2-high')));
+    await assertSucceeds(getDocs(collection(db, 'building_guided_learning')));
+    await assertSucceeds(
+      setDoc(doc(db, 'building_guided_learning/orono-high'), { sets: [1] })
+    );
+  });
+});
+
 describe('student class pages and project runs stay in the district', () => {
   const ORONO_KID = { studentRole: true, classIds: ['c1'], orgId: ORONO };
   const D2_KID = { studentRole: true, classIds: ['c1'], orgId: D2 };

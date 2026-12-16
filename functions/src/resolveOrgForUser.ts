@@ -71,7 +71,7 @@ import {
   holdsRevokedMember,
 } from './memberDeactivationClaim';
 import { safeErr } from './safeLog';
-import { syncOrgIdClaim } from './orgIdClaim';
+import { syncOrgIdClaim, tokenOrgId } from './orgIdClaim';
 import {
   enforceSignInLicense,
   isLicensedOrgStatus,
@@ -93,6 +93,8 @@ export interface ResolveOrgForUserResponse {
   claimCleared?: true;
   /** Set when the caller's district has no license (signInLicense.ts); orgId is then null. */
   unlicensed?: true;
+  /** Set when the token's orgId claim is behind a non-Orono result, so the client refreshes its ID token before the rules read it. */
+  orgIdClaimSet?: true;
 }
 
 /** True when the caller's token carried a deactivation claim that the account no longer has. */
@@ -455,6 +457,12 @@ export const resolveOrgForUser = onCall(
           request.auth.token,
           result.orgId
         );
+        // A token behind the account's claim refreshes (a new claim, a failed refresh, another device); Orono's never needs it.
+        if (
+          result.orgId !== OPERATOR_ORG_ID &&
+          tokenOrgId(request.auth.token) !== result.orgId
+        )
+          result = { ...result, orgIdClaimSet: true };
       } catch (err) {
         console.error(
           '[resolveOrgForUser] orgId claim sync failed:',

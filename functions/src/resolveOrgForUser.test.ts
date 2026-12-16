@@ -211,6 +211,41 @@ describe('resolveOrgForUser callable', () => {
     );
   });
 
+  it("tells another district's caller to refresh its token once its orgId claim is written (AB-524)", async () => {
+    resolveOrgIdForDomainMock.mockResolvedValue('district2');
+    authMock.getUser
+      .mockReset()
+      .mockResolvedValue({ uid: 'uid-2', customClaims: {} });
+    authMock.setCustomUserClaims.mockReset().mockResolvedValue(undefined);
+    const auth = {
+      uid: 'uid-2',
+      token: { email: 'admin@district2.example.org', email_verified: true },
+    };
+    const res = await handler({ auth, data: {} });
+    expect(res).toEqual({ orgId: 'district2', orgIdClaimSet: true });
+    expect(authMock.setCustomUserClaims).toHaveBeenCalledWith('uid-2', {
+      orgId: 'district2',
+    });
+    // A token that already carries the claim writes nothing and needs no refresh.
+    authMock.setCustomUserClaims.mockClear();
+    const again = await handler({
+      auth: { ...auth, token: { ...auth.token, orgId: 'district2' } },
+      data: {},
+    });
+    expect(again).toEqual({ orgId: 'district2' });
+    expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
+    // The account already holds the claim but this token doesn't (a failed refresh or another device): refresh again, write nothing.
+    authMock.getUser.mockReset().mockResolvedValue({
+      uid: 'uid-2',
+      customClaims: { orgId: 'district2' },
+    });
+    const stale = await handler({ auth, data: {} });
+    expect(stale).toEqual({ orgId: 'district2', orgIdClaimSet: true });
+    expect(authMock.setCustomUserClaims).not.toHaveBeenCalled();
+    authMock.getUser.mockReset();
+    authMock.setCustomUserClaims.mockReset();
+  });
+
   it('returns orgId: null for an unregistered domain', async () => {
     resolveOrgIdForDomainMock.mockResolvedValue(null);
     const res = await handler({
