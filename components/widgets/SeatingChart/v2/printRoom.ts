@@ -3,6 +3,7 @@ import { escapeHtml, type PrintableDocument } from '@/utils/printHtmlDocument';
 import { chartBox, stretchChart, stretchFor, type RoomSize } from './roomModel';
 import {
   bleedLayout,
+  bleedPhoto,
   fitLine,
   SEAT_RADIUS,
   GUTTER,
@@ -78,11 +79,12 @@ const occupantHtml = (
 };
 
 const bleedHtml = (o: SeatOccupant, w: number, h: number): string => {
-  const { firstPx, lastPx, barPad, oneLine } = bleedLayout(o, w, h);
+  const { firstPx, lastPx, barPad, oneLine, barH } = bleedLayout(o, w, h);
+  const photo = bleedPhoto(h, barH);
   const last = lastPx
     ? `<div style="font-weight:600;color:#334155;line-height:1.15;overflow-wrap:anywhere;font-size:${lastPx.toFixed(1)}px">${escapeHtml(o.last)}</div>`
     : '';
-  return `<div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;border-radius:${SEAT_RADIUS}px;border:1.5px solid #475569;box-sizing:border-box;background:#f1f5f9"><img src="${escapeHtml(o.photoUrl ?? '')}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%" /><div style="position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,0.88);text-align:center;padding:${barPad}px ${barPad + 1}px;display:flex;${oneLine ? 'flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:0.3em' : 'flex-direction:column;align-items:center;row-gap:1px'}"><div style="font-weight:700;color:#0f172a;line-height:1.15;overflow-wrap:anywhere;font-size:${firstPx.toFixed(1)}px">${escapeHtml(o.first)}</div>${last}</div></div>`;
+  return `<div style="position:relative;width:${w}px;height:${h}px;overflow:hidden;border-radius:${SEAT_RADIUS}px;border:1.5px solid #475569;box-sizing:border-box;background:#fff"><img src="${escapeHtml(o.photoUrl ?? '')}" alt="" style="position:absolute;left:0;top:0;width:100%;height:${photo.height.toFixed(1)}px;object-fit:cover;object-position:50% 20%" /><div style="position:absolute;left:0;right:0;top:${photo.fadeTop.toFixed(1)}px;height:${(photo.fade + 1).toFixed(1)}px;background:linear-gradient(to bottom, rgba(255,255,255,0), #fff)"></div><div style="position:absolute;left:0;right:0;bottom:0;text-align:center;padding:${barPad}px ${barPad + 1}px;display:flex;${oneLine ? 'flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:baseline;column-gap:0.3em' : 'flex-direction:column;align-items:center;row-gap:1px'}"><div style="font-weight:700;color:#0f172a;line-height:1.15;overflow-wrap:anywhere;font-size:${firstPx.toFixed(1)}px">${escapeHtml(o.first)}</div>${last}</div></div>`;
 };
 
 const pieceHtml = (

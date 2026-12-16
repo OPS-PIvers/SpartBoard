@@ -2,6 +2,7 @@ import React from 'react';
 import type { FurnitureItem } from '@/types';
 import {
   bleedLayout,
+  bleedPhoto,
   GUTTER,
   SEAT_RADIUS,
   PIECE_LABEL,
@@ -195,7 +196,12 @@ const BleedOccupant: React.FC<{
   onPointerDown?: (e: React.PointerEvent, studentId: string) => void;
   onDragStart?: (e: React.DragEvent, studentId: string) => void;
 }> = ({ occupant, w, h, active, onPointerDown, onDragStart }) => {
-  const { firstPx, lastPx, barPad, oneLine } = bleedLayout(occupant, w, h);
+  const { firstPx, lastPx, barPad, oneLine, barH } = bleedLayout(
+    occupant,
+    w,
+    h
+  );
+  const photo = bleedPhoto(h, barH);
   return (
     <div
       data-seat-student={occupant.id}
@@ -204,7 +210,7 @@ const BleedOccupant: React.FC<{
       onPointerDown={
         onPointerDown ? (e) => onPointerDown(e, occupant.id) : undefined
       }
-      className={`relative overflow-hidden bg-slate-100 ${
+      className={`relative overflow-hidden bg-white ${
         active ? 'ring-2 ring-brand-blue-primary' : 'ring-1 ring-slate-300'
       } ${onPointerDown ? 'cursor-pointer' : ''}`}
       style={{ width: w, height: h, borderRadius: SEAT_RADIUS }}
@@ -213,11 +219,19 @@ const BleedOccupant: React.FC<{
         src={occupant.photoUrl}
         alt=""
         draggable={false}
-        className="absolute inset-0 w-full h-full object-cover"
-        style={{ objectPosition: '50% 20%' }}
+        className="absolute left-0 right-0 top-0 w-full object-cover"
+        style={{
+          height: photo.height,
+          objectPosition: '50% 20%',
+        }}
       />
       <div
-        className={`absolute left-0 right-0 bottom-0 flex ${oneLine ? 'flex-row flex-wrap justify-center items-baseline' : 'flex-col items-center'} text-center bg-white/85`}
+        aria-hidden="true"
+        className="absolute left-0 right-0 bg-linear-to-b from-white/0 to-white"
+        style={{ top: photo.fadeTop, height: photo.fade + 1 }}
+      />
+      <div
+        className={`absolute left-0 right-0 bottom-0 flex ${oneLine ? 'flex-row flex-wrap justify-center items-baseline' : 'flex-col items-center'} text-center`}
         style={{
           padding: `${barPad}px ${barPad + 1}px`,
           columnGap: '0.3em',

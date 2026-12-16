@@ -131,7 +131,13 @@ export const bleedLayout = (
     const px = fitLine(both, inner, 16);
     const text = LINE * px * linesAt(both, px, inner);
     const k = Math.min(1, (h * 0.3 - barPad * 2) / text);
-    return { firstPx: px * k, lastPx: px * k, barPad, oneLine };
+    return {
+      firstPx: px * k,
+      lastPx: px * k,
+      barPad,
+      oneLine,
+      barH: text * k + barPad * 2,
+    };
   }
   const first = fitLine(o.first, inner, 18);
   const last = o.last ? fitLine(o.last, inner, 13) : 0;
@@ -139,7 +145,20 @@ export const bleedLayout = (
     LINE * first * linesAt(o.first, first, inner) +
     (last ? LINE * last * linesAt(o.last, last, inner) + 1 : 0);
   const k = Math.min(1, (h * 0.36 - barPad * 2) / text);
-  return { firstPx: first * k, lastPx: last * k, barPad, oneLine };
+  return {
+    firstPx: first * k,
+    lastPx: last * k,
+    barPad,
+    oneLine,
+    barH: text * k + barPad * 2,
+  };
+};
+
+/** How the photo sits above the names: it ends a little into the name area, where a white gradient fades it out. */
+export const bleedPhoto = (h: number, barH: number) => {
+  const fade = Math.min(barH * 0.8, h * 0.22);
+  const height = h - barH + fade * 0.5;
+  return { height, fade, fadeTop: height - fade };
 };
 
 export const PIECE_LABEL: Record<FurnitureItem['type'], string> = {
