@@ -837,6 +837,8 @@ export const DashboardView: React.FC = () => {
       onWheel: ({ event }) => {
         // Only intercept Ctrl/Meta + scroll — leave normal scrolling alone.
         if (!event.ctrlKey && !event.metaKey) return;
+        // A widget that zooms its own content already took this scroll.
+        if (event.defaultPrevented) return;
         event.preventDefault();
         if (event.deltaY === 0) return;
         const WHEEL_ZOOM_STEP = 0.1;

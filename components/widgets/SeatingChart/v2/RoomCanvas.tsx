@@ -1,4 +1,10 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { FurnitureItem, RoomFrontSide } from '@/types';
 import { Minus, Plus } from 'lucide-react';
 import { IconButton } from '@/components/common/IconButton';
@@ -155,6 +161,13 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const { zoom, scrollerRef, zoomIn, zoomOut, resetZoom } = useStimulusZoom({
     dragPan: mode === 'view',
   });
+  const frameCallbackRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      frameRef.current = el;
+      scrollerRef(el);
+    },
+    [scrollerRef]
+  );
   const roomRef = useRef<HTMLDivElement>(null);
   const [frame, setFrame] = useState({ w: 0, h: 0 });
   const [draft, setDraft] = useState<FurnitureItem[] | null>(null);
@@ -239,6 +252,11 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   const onPointerMove = (e: React.PointerEvent) => {
     const g = gesture.current;
     if (!g) return;
+    // The button came up somewhere we didn't hear about: end the gesture there.
+    if (e.buttons === 0) {
+      onPointerUp(e);
+      return;
+    }
     if (g.kind === 'room') {
       const grow = (from: number, d: number, lo: number, hi: number) =>
         Math.min(hi, Math.max(lo, snapTo(from + d / g.scale)));
@@ -469,18 +487,16 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
   return (
     <div className={`relative overflow-hidden ${className}`}>
       <div
-        ref={(el) => {
-          frameRef.current = el;
-          scrollerRef(el);
-        }}
+        ref={frameCallbackRef}
         tabIndex={mode === 'view' ? -1 : 0}
         aria-label={ariaLabel}
-        data-no-drag={zoom > 1 ? 'true' : undefined}
+        data-no-drag={zoom > 1 || mode === 'room' ? 'true' : undefined}
         className={`absolute inset-0 overflow-auto outline-hidden select-none ${zoom > 1 ? 'touch-pan-x touch-pan-y' : 'touch-none'}`}
         onPointerDown={onFramePointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={() => finish(null)}
+        onLostPointerCapture={onPointerUp}
         onDragOver={onDragOver}
         onDragLeave={() => setDropSeat(null)}
         onDrop={onDrop}
