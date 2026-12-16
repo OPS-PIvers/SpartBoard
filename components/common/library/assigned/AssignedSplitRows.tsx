@@ -17,9 +17,11 @@ import {
 } from './AssignedClassRow';
 import {
   AssignmentSettingsCard,
+  AssignmentSettingsToggle,
   type SettingItem,
 } from './AssignmentSettingsCard';
 import { useCountsWhenShown } from './assignedCounts';
+import { useAssignmentSettingsOpen } from './useAssignmentSettingsOpen';
 import type { ClassActionKind } from './assignedWording';
 import {
   classProgress,
@@ -107,6 +109,7 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
   settings,
 }) => {
   useCountsWhenShown(status.id, classCounts, status.countsKnown);
+  const [settingsOpen, toggleSettings] = useAssignmentSettingsOpen();
   const counts = classCounts && status.countsKnown;
   const one = classKey != null;
   const shown = one
@@ -199,6 +202,8 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
 
   if (one) return <>{rowsFor(index)}</>;
 
+  const hasSettings = !!settings && settings.length > 0;
+
   const headerMenu: LibraryMenuAction[] = [
     ...(viewOnly || !onResults || menuActions.some((m) => m.id === 'results')
       ? []
@@ -254,25 +259,36 @@ export const AssignedSplitRows: React.FC<AssignedSplitRowsProps> = ({
             </div>
           )}
         </div>
-        {headerMenu.length > 0 && (
-          <OverflowMenu
-            items={headerMenu}
-            {...libraryMenuProps({
-              widgetType: tourWidgetType,
-              archive: true,
-              anchor: tourTypeAttr(
-                'library-shell.assigned-quiz-menu',
-                tourWidgetType
-              ),
-            })}
-          />
+        {(hasSettings || headerMenu.length > 0) && (
+          <div
+            className="flex shrink-0 items-center"
+            style={{ gap: 'min(4px, 1cqmin)' }}
+          >
+            {hasSettings && (
+              <AssignmentSettingsToggle
+                open={settingsOpen}
+                onToggle={toggleSettings}
+                tourWidgetType={tourWidgetType}
+              />
+            )}
+            {headerMenu.length > 0 && (
+              <OverflowMenu
+                items={headerMenu}
+                {...libraryMenuProps({
+                  widgetType: tourWidgetType,
+                  archive: true,
+                  anchor: tourTypeAttr(
+                    'library-shell.assigned-quiz-menu',
+                    tourWidgetType
+                  ),
+                })}
+              />
+            )}
+          </div>
         )}
       </div>
-      {settings && settings.length > 0 && (
-        <AssignmentSettingsCard
-          items={settings}
-          tourWidgetType={tourWidgetType}
-        />
+      {settings && hasSettings && settingsOpen && (
+        <AssignmentSettingsCard items={settings} />
       )}
       <div
         className="border-t border-slate-200"

@@ -19320,7 +19320,7 @@ export const TOUR_ANCHORS = {
   },
   'caseload.tab': {
     label:
-      'Courses, Accommodations, Notes or Activity log tab for a Caseload student',
+      'Assignments, Courses, Accommodations, Notes or Activity log tab for a Caseload student',
     perField: true,
   },
   'student-supports.close': {
@@ -19581,6 +19581,15 @@ export const TOUR_ANCHORS = {
   'caseload.now-work-item': {
     label:
       "An assignment in a student's Assignment menu on Caseload All students",
+    perField: true,
+  },
+  'caseload.now-filter': {
+    label:
+      'Class, assignment type and status filters above Caseload All students',
+    perField: true,
+  },
+  'caseload.now-filter-item': {
+    label: 'A choice in a filter menu above Caseload All students',
     perField: true,
   },
   'caseload.now-time': {
