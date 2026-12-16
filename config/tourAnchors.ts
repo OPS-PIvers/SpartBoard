@@ -5582,6 +5582,59 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'quiz-grading-strand-chip',
   },
+  'quiz-grading.bank-picker': {
+    label: 'Comment bank picker on a highlight in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-search': {
+    label: 'Search box in the Comment bank picker in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-starter': {
+    label: 'Add starter comments button in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+    persists: true,
+  },
+  'quiz-grading.bank-save': {
+    label:
+      'Save to Comment bank button under a highlight note in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-save-name': {
+    label: 'Name field when saving to the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-save-group': {
+    label: 'Group select when saving to the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-save-cancel': {
+    label: 'Cancel when saving to the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-save-confirm': {
+    label: 'Save when saving to the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+    persists: true,
+  },
+  'quiz-grading.bank-insert': {
+    label: 'Comment bank select above the feedback box in the Quiz grader',
+    perWidgetType: true,
+  },
+  'quiz-grading.bank-count': {
+    label: 'Comment bank count button in the Quiz grader, by item',
+    perField: true,
+    rows: true,
+    rowList: 'quiz-grading-bank-count',
+  },
   'quiz-grading.strand-chip-orphan': {
     label: 'Orphaned strand chip in the Quiz grader, by criterion',
     perField: true,
@@ -19146,6 +19199,100 @@ export const TOUR_ANCHORS = {
   'library-page.nav': {
     label: 'Section in the Library page list, by section',
     perField: true,
+  },
+  'library-page.bank-new-group': {
+    label: 'New group button in the Library Comment bank',
+    persists: true,
+  },
+  'library-page.bank-new-comment': {
+    label: 'New comment button in the Library Comment bank',
+    persists: true,
+    creates: true,
+  },
+  'library-page.bank-starter': {
+    label: 'Add starter comments button in the empty Library Comment bank',
+    persists: true,
+    creates: true,
+  },
+  'library-page.bank-search': {
+    label: 'Search box in the Library Comment bank',
+  },
+  'library-page.bank-group-name': {
+    label: 'Group name field in the Library Comment bank, by group',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-groups',
+    persists: true,
+  },
+  'library-page.bank-group-add': {
+    label: 'New comment in group button in the Library Comment bank, by group',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-groups',
+    persists: true,
+  },
+  'library-page.bank-group-delete': {
+    label: 'Delete group button in the Library Comment bank, by group',
+    perField: true,
+    persists: true,
+    destructive: true,
+  },
+  'library-page.bank-item': {
+    label: 'Comment row in the Library Comment bank, by comment',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-items',
+  },
+  'library-page.bank-item-up': {
+    label: 'Move up button on a comment in the Library Comment bank',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-items',
+    persists: true,
+  },
+  'library-page.bank-item-down': {
+    label: 'Move down button on a comment in the Library Comment bank',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-items',
+    persists: true,
+  },
+  'library-page.bank-item-delete': {
+    label: 'Delete button on a comment in the Library Comment bank',
+    perField: true,
+    persists: true,
+    destructive: true,
+  },
+  'library-page.bank-item-name': {
+    label: 'Name field of an open comment in the Library Comment bank',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-items',
+    persists: true,
+    panel: true,
+  },
+  'library-page.bank-item-text': {
+    label: 'Comment field of an open comment in the Library Comment bank',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-items',
+    persists: true,
+    panel: true,
+  },
+  'library-page.bank-item-color': {
+    label:
+      'Highlight color of an open comment in the Library Comment bank, by color',
+    perField: true,
+    persists: true,
+    panel: true,
+  },
+  'library-page.bank-item-group': {
+    label: 'Group select of an open comment in the Library Comment bank',
+    perField: true,
+    rows: true,
+    rowList: 'library-page-bank-items',
+    persists: true,
+    panel: true,
   },
   'library-page.assignment-back': {
     label:

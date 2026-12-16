@@ -31,6 +31,7 @@ import {
 import { TakeReviewPlayer } from './TakeReviewPlayer';
 import { WhiteboardPlaybackCard } from './WhiteboardPlaybackCard';
 import { RubricStrandPills } from '@/components/widgets/QuizWidget/components/RubricStrandChips';
+import { CommentBankPills } from '@/components/widgets/QuizWidget/components/CommentBankControls';
 import { tourAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -111,7 +112,10 @@ const AudioPlaybackCard: React.FC<
     () =>
       [...(annotations ?? [])]
         .filter(
-          (a) => (a.comment ?? '').trim() || (a.rubricCriteria?.length ?? 0) > 0
+          (a) =>
+            (a.comment ?? '').trim() ||
+            (a.rubricCriteria?.length ?? 0) > 0 ||
+            (a.bankComments?.length ?? 0) > 0
         )
         .sort((a, b) => a.from - b.from),
     [annotations]
@@ -246,6 +250,7 @@ const AudioPlaybackCard: React.FC<
                     </span>
                     <span className="min-w-0 flex-1">
                       <RubricStrandPills tags={a.rubricCriteria} />
+                      <CommentBankPills tags={a.bankComments} />
                       {a.comment && (
                         <span className={`block text-xs ${bodyCls}`}>
                           {a.comment}

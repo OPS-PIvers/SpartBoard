@@ -147,6 +147,12 @@ import { RubricScoringPanel } from './RubricScoringPanel';
 import { RubricBuilderPanel } from './RubricBuilderPanel';
 import { useForgetOpenCriteriaOnUnmount } from '@/hooks/useRubricOpenCriteriaMemory';
 import { RubricStrandPills } from './RubricStrandChips';
+import { CommentBankInsert, CommentBankPills } from './CommentBankControls';
+import {
+  CommentBankContext,
+  useTeacherCommentBank,
+} from '@/hooks/useCommentBank';
+import { bankTagLabel } from '@/utils/commentBank';
 import { PaperCropPanel } from '@/components/quiz/paper/PaperCropPanel';
 import { PaperScoreNote } from './PaperScoreNote';
 import { PaperScanPanel } from '@/components/quiz/paper/PaperScanPanel';
@@ -181,7 +187,10 @@ import {
   imageMarkupForSave,
   markupItemsEqual,
 } from '@/components/quiz/paper/markup/markupGeometry';
-import { useSavedMarkupComments } from '@/components/quiz/paper/markup/useSavedMarkupComments';
+import {
+  useBankMarkupComments,
+  useSavedMarkupComments,
+} from '@/components/quiz/paper/markup/useSavedMarkupComments';
 import { StatusBadge } from '@/components/common/StatusBadge';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
@@ -563,6 +572,20 @@ const strandTagsEqual = (
   );
 };
 
+const bankTagsEqual = (
+  a: WrittenAnswerAnnotation['bankComments'],
+  b: WrittenAnswerAnnotation['bankComments']
+): boolean => {
+  const left = a ?? [];
+  const right = b ?? [];
+  return (
+    left.length === right.length &&
+    left.every(
+      (t, i) => t.itemId === right[i].itemId && t.name === right[i].name
+    )
+  );
+};
+
 const annotationListsEqual = (
   a: WrittenAnswerAnnotation[],
   b: WrittenAnswerAnnotation[] | undefined
@@ -579,6 +602,7 @@ const annotationListsEqual = (
       (x.highlightColor ?? 'yellow') === (y.highlightColor ?? 'yellow') &&
       (x.comment ?? '') === (y.comment ?? '') &&
       strandTagsEqual(x.rubricCriteria, y.rubricCriteria) &&
+      bankTagsEqual(x.bankComments, y.bankComments) &&
       x.authorUid === y.authorUid
     );
   });
@@ -785,9 +809,12 @@ export const FreeResponseGrader: React.FC<FreeResponseGraderProps> = (
   const widgetAccent = useWidgetAccent();
   const accent =
     props.headerAccent ?? widgetAccent ?? LIBRARY_HEADER_ACCENTS.quiz;
+  const commentBank = useTeacherCommentBank();
   return (
     <WidgetAccentContext value={accent}>
-      <FreeResponseGraderBody {...props} headerAccent={accent} />
+      <CommentBankContext value={commentBank}>
+        <FreeResponseGraderBody {...props} headerAccent={accent} />
+      </CommentBankContext>
     </WidgetAccentContext>
   );
 };
@@ -1576,7 +1603,13 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     editSourceRef.current = 'markup';
     setMarkupReviewed((prev) => new Set(prev).add(markupKey));
   };
-  const savedComments = useSavedMarkupComments(auth, markupOn);
+  const bankForPaper = useContext(CommentBankContext);
+  const legacySavedComments = useSavedMarkupComments(
+    auth,
+    markupOn && !bankForPaper
+  );
+  const bankSavedComments = useBankMarkupComments(bankForPaper, markupOn);
+  const savedComments = bankForPaper ? bankSavedComments : legacySavedComments;
   const savedMarkupItems = savedGrade?.imageMarkup?.items;
   const markupQuestionId = question?.id ?? '';
   const handleMarkupChange = (next: PaperMarkupItem[]) => {
@@ -1665,6 +1698,46 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     },
     [draftAnnotations]
   );
+
+  // Highlights per Comment bank item, in first-use order, for the counts row (G6).
+  const bankCounts = useMemo(() => {
+    const counts = new Map<
+      string,
+      {
+        tag: NonNullable<WrittenAnswerAnnotation['bankComments']>[number];
+        count: number;
+      }
+    >();
+    for (const a of draftAnnotations)
+      for (const tag of a.bankComments ?? []) {
+        const row = counts.get(tag.itemId);
+        if (row) row.count += 1;
+        else counts.set(tag.itemId, { tag, count: 1 });
+      }
+    return [...counts.values()];
+  }, [draftAnnotations]);
+  const lastBankJumpRef = useRef<{ itemId: string; index: number } | null>(
+    null
+  );
+  const handleJumpToBankItem = useCallback(
+    // eslint-disable-next-line react-hooks/preserve-manual-memoization -- same walk as handleJumpToTagged
+    (itemId: string) => {
+      const tagged = draftAnnotations
+        .filter((a) => a.bankComments?.some((t) => t.itemId === itemId))
+        .sort((a, b) => a.from - b.from);
+      if (tagged.length === 0) return;
+      const last = lastBankJumpRef.current;
+      const index =
+        last?.itemId === itemId ? (last.index + 1) % tagged.length : 0;
+      lastBankJumpRef.current = { itemId, index };
+      const target = tagged[index];
+      setActiveAnnotationId(target.id);
+      setSeek((prev) => ({ ms: target.from, nonce: prev.nonce + 1 }));
+    },
+    [draftAnnotations]
+  );
+  const commentBank = useContext(CommentBankContext);
+  const commentRef = useRef<HTMLTextAreaElement | null>(null);
 
   // Playback: resolve the archived take's bytes from the teacher's own Drive.
   const [takeUrl, setTakeUrl] = useState<string | null>(null);
@@ -3483,6 +3556,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
               </SectionLabel>
               <TextAreaField
                 id="grade-comment"
+                inputRef={commentRef}
                 value={comment}
                 onChange={(v) => {
                   editSourceRef.current = 'comment';
@@ -3494,16 +3568,91 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 placeholder={tg('commentPlaceholder')}
                 resize="none"
               />
+              {(commentBank?.bank.items.length ?? 0) > 0 && (
+                <div className="mt-1.5 flex justify-end">
+                  <div className="w-44">
+                    <CommentBankInsert
+                      onInsert={(text) => {
+                        const el = commentRef.current;
+                        const at = el?.selectionStart ?? comment.length;
+                        const end = el?.selectionEnd ?? at;
+                        const before = comment.slice(0, at);
+                        const pad = before && !/\s$/.test(before) ? ' ' : '';
+                        editSourceRef.current = 'comment';
+                        setComment(before + pad + text + comment.slice(end));
+                        el?.focus();
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
           {target && !isMedia && paperBubbleFix}
+
+          {target && isMedia && bankCounts.length > 0 && (
+            <div
+              role="group"
+              aria-label={t('commentBank.title', 'Comment bank')}
+              className="flex flex-wrap gap-1.5"
+            >
+              {bankCounts.map(({ tag, count }) => (
+                <Button
+                  key={tag.itemId}
+                  type="button"
+                  {...tourFieldAttr(
+                    'quiz-grading.bank-count',
+                    'quiz',
+                    tag.itemId
+                  )}
+                  variant="outline"
+                  size="xs"
+                  textCase="sentence"
+                  title={t('commentBank.jump', 'Go to the next highlight')}
+                  onClick={() => handleJumpToBankItem(tag.itemId)}
+                >
+                  {bankTagLabel(tag, commentBank?.bank)}
+                  <span className="tabular-nums text-slate-500">{count}</span>
+                </Button>
+              ))}
+            </div>
+          )}
 
           {target && !isMedia && !autoTarget && (
             <div className="border-t border-slate-200 pt-3">
               <SectionLabel as="h4" size="sm" tracking="wider" space="md">
                 {tg('highlights', { count: draftAnnotations.length })}
               </SectionLabel>
+              {bankCounts.length > 0 && (
+                <div
+                  role="group"
+                  aria-label={t('commentBank.title', 'Comment bank')}
+                  className="mb-2 flex flex-wrap gap-1.5"
+                >
+                  {bankCounts.map(({ tag, count }) => (
+                    <Button
+                      key={tag.itemId}
+                      type="button"
+                      {...tourFieldAttr(
+                        'quiz-grading.bank-count',
+                        'quiz',
+                        tag.itemId
+                      )}
+                      variant="outline"
+                      size="xs"
+                      textCase="sentence"
+                      title={t('commentBank.jump', 'Go to the next highlight')}
+                      onClick={() => handleJumpToBankItem(tag.itemId)}
+                    >
+                      {bankTagLabel(tag, commentBank?.bank)}
+                      <span className="tabular-nums text-slate-500">
+                        {count}
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              )}
               <AnnotationsList
                 annotations={draftAnnotations}
                 snapshot={snapshotForList}
@@ -3601,6 +3750,7 @@ const AnnotationsList: React.FC<{
   noCommentHint,
   rubric,
 }) => {
+  const bank = useContext(CommentBankContext)?.bank;
   // Offsets index `htmlToPlainText`'s projection, not `textContent`.
   const plaintext = useMemo(() => htmlToPlainText(snapshot), [snapshot]);
   if (annotations.length === 0) {
@@ -3643,12 +3793,18 @@ const AnnotationsList: React.FC<{
               rubric={rubric}
               className="mt-1"
             />
+            <CommentBankPills
+              tags={a.bankComments}
+              bank={bank}
+              className="mt-1"
+            />
             {a.comment ? (
               <span className="mt-1 block text-slate-700">{a.comment}</span>
             ) : (
               // A tagged highlight already says something; the "add a
               // comment" nudge is only for a bare one.
-              !a.rubricCriteria?.length && (
+              !a.rubricCriteria?.length &&
+              !a.bankComments?.length && (
                 <span className="mt-1 block italic text-slate-400">
                   {noCommentHint}
                 </span>

@@ -491,8 +491,8 @@ function notesHtml(
     .map(
       ({ number, annotation }) =>
         `<li value="${number}">${escapeHtml(annotation.comment ?? '')}${
-          annotation.rubricCriteria?.length
-            ? ` <span class="pts">(${escapeHtml(annotation.rubricCriteria.map((c) => c.name).join(', '))})</span>`
+          annotation.rubricCriteria?.length || annotation.bankComments?.length
+            ? ` <span class="pts">(${escapeHtml([...(annotation.rubricCriteria ?? []), ...(annotation.bankComments ?? [])].map((c) => c.name).join(', '))})</span>`
             : ''
         }</li>`
     )

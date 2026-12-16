@@ -8,6 +8,9 @@ import { formatTimecode } from '@/utils/mediaGrading';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { RubricStrandChips } from './RubricStrandChips';
 import { toggleStrandTag } from '@/utils/rubricStrandTags';
+import { CommentBankPicker, SaveToBankButton } from './CommentBankControls';
+import { useCommentBankContext } from '@/hooks/useCommentBank';
+import { bankTogglePatch, toggleBankTag } from '@/utils/commentBank';
 import { IconButton } from '@/components/common/IconButton';
 
 export interface TimedNotesListProps {
@@ -32,6 +35,9 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
   rubric,
 }) => {
   const { t } = useTranslation();
+  const bankApi = useCommentBankContext();
+  const patch = (id: string, change: Partial<WrittenAnswerAnnotation>) =>
+    onChange(annotations.map((x) => (x.id === id ? { ...x, ...change } : x)));
   const sorted = useMemo(
     () => [...annotations].sort((a, b) => a.from - b.from),
     [annotations]
@@ -120,6 +126,17 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
               />
             </div>
           )}
+          {bankApi && (
+            <div className="mt-1.5">
+              <CommentBankPicker
+                value={a.bankComments}
+                disabled={disabled}
+                onToggle={(item) =>
+                  patch(a.id, bankTogglePatch(a, item, bankApi.bank))
+                }
+              />
+            </div>
+          )}
           <label className="mt-1.5 block">
             <span className="sr-only">
               {t('quizMediaResponse.grading.player.commentLabel', {
@@ -150,6 +167,22 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
               resize="none"
             />
           </label>
+          {bankApi && !disabled && (
+            <div className="mt-1.5">
+              <SaveToBankButton
+                text={a.comment ?? ''}
+                onSaved={(item) =>
+                  patch(a.id, {
+                    bankComments: toggleBankTag(
+                      a.bankComments,
+                      item,
+                      bankApi.bank
+                    ),
+                  })
+                }
+              />
+            </div>
+          )}
         </li>
       ))}
     </ul>

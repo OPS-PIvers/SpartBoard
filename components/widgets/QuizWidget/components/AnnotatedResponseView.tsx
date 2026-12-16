@@ -37,8 +37,20 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type { Rubric, WrittenAnswerAnnotation } from '@/types';
+import type {
+  CommentBankItem,
+  CommentBankTag,
+  Rubric,
+  WrittenAnswerAnnotation,
+} from '@/types';
 import { RubricStrandChips, RubricStrandPills } from './RubricStrandChips';
+import {
+  CommentBankPicker,
+  CommentBankPills,
+  SaveToBankButton,
+} from './CommentBankControls';
+import { useCommentBankContext } from '@/hooks/useCommentBank';
+import { bankTogglePatch, toggleBankTag } from '@/utils/commentBank';
 import { CopyTextButton } from './CopyTextButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
@@ -171,7 +183,10 @@ const ReadOnlyView: React.FC<ReadProps> = ({
   const commented = useMemo(
     () =>
       annotations.filter(
-        (a) => Boolean(a.comment?.trim()) || (a.rubricCriteria?.length ?? 0) > 0
+        (a) =>
+          Boolean(a.comment?.trim()) ||
+          (a.rubricCriteria?.length ?? 0) > 0 ||
+          (a.bankComments?.length ?? 0) > 0
       ),
     [annotations]
   );
@@ -289,7 +304,12 @@ const ReadOnlyView: React.FC<ReadProps> = ({
       if (!id) return;
       const a = annotations.find((x) => x.id === id);
       if (!a) return;
-      if (!a.comment?.trim() && !(a.rubricCriteria?.length ?? 0)) return;
+      if (
+        !a.comment?.trim() &&
+        !(a.rubricCriteria?.length ?? 0) &&
+        !(a.bankComments?.length ?? 0)
+      )
+        return;
       setPulsedId(id);
     },
     [annotations]
@@ -416,6 +436,11 @@ const CommentChip: React.FC<{
       tone={light ? 'light' : 'dark'}
       className="mb-1.5"
     />
+    <CommentBankPills
+      tags={annotation.bankComments}
+      tone={light ? 'light' : 'dark'}
+      className="mb-1.5"
+    />
     <span
       aria-hidden
       className={`inline-block w-2 h-2 rounded-full mr-1.5 ${
@@ -527,7 +552,8 @@ const EditView: React.FC<EditProps> = ({
   // is in play. Bias the flip thresholds up by a row's worth so a popover
   // opened near the container's bottom edge still flips above.
   const hasStrands = (rubric?.criteria.length ?? 0) > 0;
-  const flipBias = hasStrands ? 44 : 0;
+  const bankApi = useCommentBankContext();
+  const flipBias = (hasStrands ? 44 : 0) + (bankApi ? 40 : 0);
 
   const handleMouseUp = useCallback(() => {
     if (!articleRef.current || !containerRef.current) return;
@@ -583,7 +609,17 @@ const EditView: React.FC<EditProps> = ({
   // teacher picks the first color in the popover; carries any text
   // already typed in the textarea into the annotation's comment.
   const commitPending = useCallback(
-    ({ color, criteria }: { color: Color; criteria?: RubricStrandTag[] }) => {
+    ({
+      color,
+      criteria,
+      bank,
+      comment = pendingComment,
+    }: {
+      color: Color;
+      criteria?: RubricStrandTag[];
+      bank?: CommentBankTag[];
+      comment?: string;
+    }) => {
       if (!pendingSelection) return;
       const id = `${reactId}-${Date.now()}-${++annotationSeq}`;
       const next: WrittenAnswerAnnotation = {
@@ -593,8 +629,9 @@ const EditView: React.FC<EditProps> = ({
         highlightColor: color,
         authorUid,
         createdAt: Date.now(),
-        ...(pendingComment.trim() ? { comment: pendingComment.trim() } : {}),
+        ...(comment.trim() ? { comment: comment.trim() } : {}),
         ...(criteria?.length ? { rubricCriteria: criteria } : {}),
+        ...(bank?.length ? { bankComments: bank } : {}),
       };
       onChange([...annotations, next]);
       onActiveIdChange(id);
@@ -885,6 +922,21 @@ const EditView: React.FC<EditProps> = ({
               ),
             });
           }}
+          onPendingBank={(item) => {
+            if (!bankApi) return;
+            const patch = bankTogglePatch(
+              { comment: pendingComment },
+              item,
+              bankApi.bank
+            );
+            commitPending({
+              color: patch.highlightColor ?? 'yellow',
+              criteria: singleStrandTags,
+              bank: patch.bankComments,
+              comment: patch.comment ?? '',
+            });
+          }}
+          onPatch={updateActiveAnnotation}
           onDelete={deleteActive}
           startInView={
             popover.kind === 'active' && active?.id === openedFromMarkId
@@ -928,6 +980,10 @@ const AnchoredAnnotationEditor: React.FC<{
   rubric?: Rubric;
   pendingStrandTags?: RubricStrandTag[];
   onToggleStrand: (criterionId: string) => void;
+  /** A bank item picked before the highlight exists: commits it. */
+  onPendingBank: (item: CommentBankItem) => void;
+  /** Applies bank changes to the existing highlight. */
+  onPatch: (patch: Partial<WrittenAnswerAnnotation>) => void;
   onDelete: () => void;
   onClose: () => void;
   /** Opened by clicking the highlight: a saved note shows as text first. */
@@ -945,22 +1001,48 @@ const AnchoredAnnotationEditor: React.FC<{
   rubric,
   pendingStrandTags,
   onToggleStrand,
+  onPendingBank,
+  onPatch,
   onDelete,
   onClose,
   startInView = false,
 }) => {
   const isPending = annotation === null;
+  const bankApi = useCommentBankContext();
+  const toggleBank = (item: CommentBankItem) => {
+    if (isPending) {
+      onPendingBank(item);
+      return;
+    }
+    if (!bankApi) return;
+    const patch = bankTogglePatch(
+      { ...annotation, comment: editDraft },
+      item,
+      bankApi.bank
+    );
+    if (patch.comment !== undefined && patch.comment !== editDraft)
+      setEditDraft(patch.comment);
+    onPatch(patch);
+  };
   const [editDraft, setEditDraft] = useState<string>(annotation?.comment ?? '');
   // A saved note opens as plain text first, with Edit and Delete.
   const [editing, setEditing] = useState(
     () => !startInView || isPending || !annotation?.comment?.trim()
   );
+  const panelRef = useRef<HTMLDivElement>(null);
+  // While the save form is open, pin the top edge so the panel grows downward.
+  const [lockedTop, setLockedTop] = useState<number | null>(null);
+  const onSaveFormOpen = (open: boolean) => {
+    const h = panelRef.current?.offsetHeight ?? 0;
+    setLockedTop(open && placement === 'above' ? y - h : null);
+  };
   const shell = {
     label: 'Edit annotation',
+    panelRef,
     className: `absolute z-popover -translate-x-1/2 ${
-      placement === 'above' ? '-translate-y-full' : ''
+      placement === 'above' && lockedTop === null ? '-translate-y-full' : ''
     }`,
-    style: { left: x, top: y },
+    style: { left: x, top: lockedTop ?? y },
     rootProps: {
       // Clicks inside must not reach the article, which would close the popover.
       onClick: (e: React.MouseEvent) => e.stopPropagation(),
@@ -982,7 +1064,13 @@ const AnchoredAnnotationEditor: React.FC<{
         view="note"
         note={annotation.comment ?? ''}
         beforeNote={
-          <RubricStrandPills tags={annotation.rubricCriteria} tone="light" />
+          <>
+            <RubricStrandPills tags={annotation.rubricCriteria} tone="light" />
+            <CommentBankPills
+              tags={annotation.bankComments}
+              bank={bankApi?.bank}
+            />
+          </>
         }
         onEdit={() => setEditing(true)}
         onDelete={onDelete}
@@ -1018,11 +1106,34 @@ const AnchoredAnnotationEditor: React.FC<{
         />
       }
       beforeNote={
-        <RubricStrandChips
-          rubric={rubric}
-          value={isPending ? pendingStrandTags : annotation.rubricCriteria}
-          onToggle={onToggleStrand}
-        />
+        <>
+          <RubricStrandChips
+            rubric={rubric}
+            value={isPending ? pendingStrandTags : annotation.rubricCriteria}
+            onToggle={onToggleStrand}
+          />
+          <CommentBankPicker
+            value={isPending ? undefined : annotation.bankComments}
+            onToggle={toggleBank}
+          />
+        </>
+      }
+      footer={
+        isPending ? undefined : (
+          <SaveToBankButton
+            text={editDraft}
+            onOpenChange={onSaveFormOpen}
+            onSaved={(item) =>
+              onPatch({
+                bankComments: toggleBankTag(
+                  annotation.bankComments,
+                  item,
+                  bankApi?.bank ?? { groups: [], items: [] }
+                ),
+              })
+            }
+          />
+        )
       }
     />
   );
