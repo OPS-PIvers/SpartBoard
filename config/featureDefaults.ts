@@ -2131,6 +2131,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'paper-copies-choice': {
+    label: 'Paper print switches',
+    icon: Printer,
+    description:
+      'Quiz paper print dialogs use on and off switches. Print paper copies has separate switches for blank copies and specific students.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assignments-hub': {
     label: 'Assignments hub',
     icon: ClipboardList,

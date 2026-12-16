@@ -12,6 +12,7 @@ import {
   MAX_ROOM,
   chartBox,
   fitRoom,
+  handleCursor,
   minRoomFor,
   pieceBounds,
   snapTo,
@@ -108,15 +109,15 @@ type Gesture =
 
 type RoomEdge = 'e' | 's' | 'se';
 
-const HANDLES: { h: Handle; x: number; y: number; cursor: string }[] = [
-  { h: 'nw', x: 0, y: 0, cursor: 'nwse-resize' },
-  { h: 'n', x: 0.5, y: 0, cursor: 'ns-resize' },
-  { h: 'ne', x: 1, y: 0, cursor: 'nesw-resize' },
-  { h: 'e', x: 1, y: 0.5, cursor: 'ew-resize' },
-  { h: 'se', x: 1, y: 1, cursor: 'nwse-resize' },
-  { h: 's', x: 0.5, y: 1, cursor: 'ns-resize' },
-  { h: 'sw', x: 0, y: 1, cursor: 'nesw-resize' },
-  { h: 'w', x: 0, y: 0.5, cursor: 'ew-resize' },
+const HANDLES: { h: Handle; x: number; y: number }[] = [
+  { h: 'nw', x: 0, y: 0 },
+  { h: 'n', x: 0.5, y: 0 },
+  { h: 'ne', x: 1, y: 0 },
+  { h: 'e', x: 1, y: 0.5 },
+  { h: 'se', x: 1, y: 1 },
+  { h: 's', x: 0.5, y: 1 },
+  { h: 'sw', x: 0, y: 1 },
+  { h: 'w', x: 0, y: 0.5 },
 ];
 
 const isImageDrag = (e: React.DragEvent) =>
@@ -655,7 +656,7 @@ export const RoomCanvas: React.FC<RoomCanvasProps> = ({
                     left: single.width * h.x - 5 * inv,
                     top: single.height * h.y - 5 * inv,
                     borderWidth: 1.5 * inv,
-                    cursor: h.cursor,
+                    cursor: handleCursor(h.x, h.y, single),
                   }}
                 />
               ))}

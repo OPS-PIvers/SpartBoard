@@ -4451,6 +4451,16 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-print.blank-copies': {
+    label: 'Print blank copies switch in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-print.specific-students': {
+    label: 'Print for specific students switch in the Quiz widget print',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-print.spare-count': {
     label: 'Spare sheets count input in the Quiz widget',
     perWidgetType: true,
@@ -18076,6 +18086,10 @@ export const TOUR_ANCHORS = {
   },
   'seating.piece-label': {
     label: 'Label box for the selected Seating Chart furniture',
+    perWidget: true,
+  },
+  'seating.piece-seats': {
+    label: 'Seats box for the selected Seating Chart table',
     perWidget: true,
   },
   'seating.piece-size': {

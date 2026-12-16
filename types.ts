@@ -4455,6 +4455,7 @@ export interface FurnitureItem {
     | 'table-rect'
     | 'table-round'
     | 'table-kidney'
+    | 'table-trapezoid'
     | 'couch'
     | 'beanbag'
     | 'computer'
@@ -4474,6 +4475,8 @@ export interface FurnitureItem {
   height: number;
   rotation: number;
   label?: string;
+  /** Students it holds, when not the type's usual number. */
+  seats?: number;
 }
 
 export type SeatingChartTemplate = 'freeform' | 'rows' | 'horseshoe' | 'pods';
@@ -12684,7 +12687,9 @@ export type GlobalFeature =
   /** Dice widget: coin flip, spinner, random number, tally and add/remove on the face. */
   | 'dice-modes'
   /** Grading: a teacher's reusable Comment bank on written-answer highlights (docs/plans/COMMENT_BANK.md). */
-  | 'comment-bank';
+  | 'comment-bank'
+  /** Quiz Print paper copies: pick Blank copies or Specific students first. */
+  | 'paper-copies-choice';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {
