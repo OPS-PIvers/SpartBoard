@@ -38,6 +38,7 @@ const reducedMotionPlugin = plugin(({ addBase }) => {
         '.animate-gl-pulse-reminder',
         '.animate-confetti-fall',
         '.animate-tour-breathe',
+        '.animate-pl-sweep',
       ].join(', ')]: {
         animation: 'none !important',
       },
@@ -208,11 +209,6 @@ export default {
           from: { backgroundPosition: '-100vw 0' },
           to: { backgroundPosition: '100vw 0' },
         },
-        // Page loader under reduced motion: the mark fades softly instead of moving.
-        'pl-breathe': {
-          '0%, 100%': { opacity: '1' },
-          '50%': { opacity: '0.5' },
-        },
         // Page loader: shows after a short wait, so quick loads never flash it.
         'pl-appear': {
           from: { opacity: '0', transform: 'scale(0.96)' },
@@ -249,7 +245,6 @@ export default {
         'tour-pulse': 'tour-pulse 700ms ease-out both',
         'tour-breathe': 'tour-breathe 2.2s ease-out infinite',
         'tour-tick': 'tour-tick 180ms ease-out both',
-        'pl-breathe': 'pl-breathe 2s ease-in-out infinite',
         'pl-sweep': 'pl-sweep 1.8s linear infinite',
         'pl-appear':
           'pl-appear 300ms cubic-bezier(0.23, 1, 0.32, 1) 200ms both',

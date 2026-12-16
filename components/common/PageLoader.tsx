@@ -81,7 +81,7 @@ export const LoaderMark: React.FC<{
   return (
     <svg
       viewBox="0 0 24 24"
-      className="size-24 animate-pl-appear overflow-visible motion-reduce:animate-pl-breathe sm:size-32"
+      className="size-24 animate-pl-appear overflow-visible sm:size-32"
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
