@@ -15,7 +15,7 @@ import {
   ChecklistSelect,
   LIST_GROUP_HEADING,
 } from '@/components/common/ChecklistSelect';
-import { MenuRow } from '@/components/common/MenuPanel';
+import { MenuPanel, MenuRow } from '@/components/common/MenuPanel';
 import { Popover } from '@/components/common/Popover';
 import { SearchField } from '@/components/common/SearchField';
 import { Button } from '@/components/common/Button';
@@ -47,7 +47,7 @@ const pickerOptions = (bank: CommentBank, tags: CommentBankTag[]) => {
   return options;
 };
 
-/** Picks Comment bank items for one highlight, in a list that opens in place. Renders nothing without a bank. */
+/** Picks Comment bank items for one highlight, in a list that opens in place. Renders nothing while the bank is empty. */
 export const CommentBankPicker: React.FC<{
   value: CommentBankTag[] | undefined;
   onToggle: (item: CommentBankItem) => void;
@@ -57,6 +57,7 @@ export const CommentBankPicker: React.FC<{
   const api = useCommentBankContext();
   if (!api || api.loading) return null;
   const tags = value ?? [];
+  if (api.bank.items.length === 0 && tags.length === 0) return null;
   const label = t('commentBank.title', 'Comment bank');
   return (
     <div className="flex flex-col">
@@ -74,7 +75,6 @@ export const CommentBankPicker: React.FC<{
         }
         emptyText={label}
         noMatchesText={t('commentBank.noMatches', 'No matching comments')}
-        emptyContent={<StarterRow onAdd={() => api.update(addStarterItems)} />}
         icon={<MessageSquare className="h-4 w-4 shrink-0 text-slate-400" />}
         disabled={disabled}
         searchFrom={6}
@@ -218,6 +218,13 @@ export const SaveToBankButton: React.FC<{
   );
 };
 
+/** Fills an empty Comment bank with the built-in comments, named in full. Renders nothing once the bank has comments. */
+export const CommentBankStarterRow: React.FC = () => {
+  const api = useCommentBankContext();
+  if (!api || api.loading || api.bank.items.length > 0) return null;
+  return <StarterRow onAdd={() => api.update(addStarterItems)} />;
+};
+
 /** The one row that fills an empty bank with the built-in comments, named in full. */
 const StarterRow: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
   const { t } = useTranslation();
@@ -300,10 +307,10 @@ export const CommentBankInsert: React.FC<{
                 />
               </div>
             )}
-            <div
-              role="menu"
+            <MenuPanel
+              look="plain"
               aria-label={label}
-              className="flex min-h-0 flex-col overflow-y-auto"
+              className="flex min-h-0 flex-col"
             >
               {sections.length === 0 && (
                 <p className="px-3 py-2 text-sm text-slate-500">
@@ -331,7 +338,7 @@ export const CommentBankInsert: React.FC<{
                   ))}
                 </React.Fragment>
               ))}
-            </div>
+            </MenuPanel>
           </div>
         )
       }

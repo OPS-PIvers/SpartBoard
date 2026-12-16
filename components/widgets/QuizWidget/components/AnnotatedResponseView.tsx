@@ -1061,14 +1061,17 @@ const AnchoredAnnotationEditor: React.FC<{
               value={isPending ? pendingStrandTags : annotation.rubricCriteria}
               onToggle={onToggleStrand}
             />
-            {bankApi && !bankApi.loading && (
-              <div className="-mx-3 border-t border-slate-100 px-3 pt-1 -mb-1">
-                <CommentBankPicker
-                  value={isPending ? undefined : annotation.bankComments}
-                  onToggle={toggleBank}
-                />
-              </div>
-            )}
+            {bankApi &&
+              !bankApi.loading &&
+              (bankApi.bank.items.length > 0 ||
+                (!isPending && (annotation.bankComments?.length ?? 0) > 0)) && (
+                <div className="-mx-3 border-t border-slate-100 px-3 pt-1 -mb-1">
+                  <CommentBankPicker
+                    value={isPending ? undefined : annotation.bankComments}
+                    onToggle={toggleBank}
+                  />
+                </div>
+              )}
           </>
         }
         footer={
