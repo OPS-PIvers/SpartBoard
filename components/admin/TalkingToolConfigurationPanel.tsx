@@ -1,7 +1,7 @@
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Plus, Trash2, MessageSquare } from 'lucide-react';
 import {
   BuildingTalkingToolContent,
@@ -9,6 +9,7 @@ import {
   TalkingToolCategory,
 } from '@/types';
 import { TalkingToolDiscourseEditor } from './TalkingToolDiscourseEditor';
+import { TalkingToolStemPicture } from './TalkingToolStemPicture';
 import { DEFAULT_TALKING_TOOL_CATEGORIES } from '@/config/talkingToolData';
 import { IconPicker } from '@/components/widgets/InstructionalRoutines/IconPicker';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
@@ -142,6 +143,28 @@ export const TalkingToolConfigurationPanel: React.FC<
     onChange({ categories: next, buildingDefaults });
   };
 
+  // A picture can finish uploading after other edits, so it reads the newest categories.
+  const latest = useRef({ categories, onChange, buildingDefaults });
+  useLayoutEffect(() => {
+    latest.current = { categories, onChange, buildingDefaults };
+  });
+  const setStemImage = (catId: string, stemId: string, imageUrl: string) => {
+    const now = latest.current;
+    now.onChange({
+      categories: now.categories.map((c) =>
+        c.id === catId
+          ? {
+              ...c,
+              stems: c.stems.map((s) =>
+                s.id === stemId ? { ...s, imageUrl } : s
+              ),
+            }
+          : c
+      ),
+      buildingDefaults: now.buildingDefaults,
+    });
+  };
+
   const removeStem = (catId: string, stemId: string) => {
     const next = categories.map((c) => {
       if (c.id === catId) {
@@ -244,6 +267,11 @@ export const TalkingToolConfigurationPanel: React.FC<
               </SettingsLabel>
               {cat.stems.map((stem) => (
                 <div key={stem.id} className="flex items-center gap-2 group">
+                  <TalkingToolStemPicture
+                    stemId={stem.id}
+                    imageUrl={stem.imageUrl}
+                    onPick={(url) => setStemImage(cat.id, stem.id, url)}
+                  />
                   <TextField
                     anchor={tourFieldAttr(
                       'admin.widget-config.field',

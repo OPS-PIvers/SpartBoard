@@ -75,3 +75,13 @@ describe('TalkingToolConfigurationPanel — legacy building id canonicalization'
     expect(updated.buildingDefaults?.['schumann-elementary']).toBeUndefined();
   });
 });
+
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
+vi.mock('@/hooks/useStorage', () => ({
+  useStorage: () => ({ uploadAdminWorkSymbol: vi.fn() }),
+}));

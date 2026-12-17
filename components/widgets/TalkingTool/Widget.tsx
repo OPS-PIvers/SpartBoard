@@ -10,6 +10,7 @@ import {
   DEFAULT_TALKING_TOOL_CATEGORIES,
   resolveBuildingContent,
 } from '@/config/talkingToolData';
+import { ArtsLettersFace } from './ArtsLettersFace';
 import { DiscourseFace } from './DiscourseFace';
 import { getIcon } from './constants';
 import { hexToRgba } from '@/utils/styles';
@@ -65,6 +66,18 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   }
 
   if (!activeCat) return null;
+
+  if (canAccessFeature('student-discourse')) {
+    return (
+      <ArtsLettersFace
+        widget={widget}
+        categories={categories}
+        activeId={activeCat.id}
+        onSelect={setActiveTab}
+        surfaceBg={surfaceBg}
+      />
+    );
+  }
 
   return (
     <div
