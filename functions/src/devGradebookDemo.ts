@@ -367,6 +367,24 @@ export async function releaseRunLock(
     );
 }
 
+/** Adds one item to the manifest as soon as it exists, so a run that fails later never makes it twice. */
+export async function recordCreatedItem(
+  db: Firestore,
+  uid: string,
+  item: CreatedItem
+): Promise<void> {
+  const ref = db.doc(MANIFEST(uid));
+  await db.runTransaction(async (tx) => {
+    const raw: unknown = (await tx.get(ref)).get('items');
+    const items = Array.isArray(raw) ? (raw as CreatedItem[]) : [];
+    tx.set(
+      ref,
+      { items: [...items.filter((i) => i.key !== item.key), item] },
+      { merge: true }
+    );
+  });
+}
+
 async function readManifest(
   db: Firestore,
   uid: string
@@ -961,7 +979,6 @@ async function flashcardKey(
   }));
 }
 
-/** A kind's assignment rows for a session; a wall's rows have their own ids and name the session. */
 /** Backdates a doc only if it still exists; a merge set on a deleted item left a title-less stub that crashed the library. */
 export async function backdateIfExists(
   ref: DocRef,
@@ -978,6 +995,7 @@ export async function backdateIfExists(
   }
 }
 
+/** A kind's assignment rows for a session; a wall's rows have their own ids and name the session. */
 async function assignmentRefs(
   db: Firestore,
   uid: string,
@@ -1299,6 +1317,7 @@ export async function removeGradebookDemo(
 type DemoRequest = {
   action?: unknown;
   created?: unknown;
+  item?: unknown;
   kind?: unknown;
   sessionId?: unknown;
   key?: unknown;
@@ -1387,6 +1406,11 @@ export const gradebookDemoV1 = onCall(
           readCreated(data.created),
           now
         );
+      case 'record': {
+        const [item] = readCreated([data.item]);
+        await recordCreatedItem(db, uid, item);
+        return { recorded: true };
+      }
       case 'finish':
         return finishGradebookDemo(db, uid, now);
       case 'release':
