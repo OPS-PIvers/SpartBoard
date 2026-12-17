@@ -45,7 +45,16 @@ export const TalkingToolDiscourseEditor: React.FC<Props> = ({
       </Button>
     );
   }
-  return <DiscourseSetForm content={content} onChange={onChange} />;
+  return (
+    <DiscourseSetForm
+      content={{
+        ...content,
+        starters: content.starters ?? [],
+        signals: content.signals ?? [],
+      }}
+      onChange={onChange}
+    />
+  );
 };
 
 const DiscourseSetForm: React.FC<
