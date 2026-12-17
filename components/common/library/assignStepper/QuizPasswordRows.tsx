@@ -36,17 +36,13 @@ const pickAnchors = (row: string): StudentGroupPickAnchors => ({
   done: tourAttr('assign-password.students-done'),
 });
 
-/** Where student passwords are edited: in the step, or in their own dialog. */
-export type QuizPasswordLayout = 'rows' | 'dialog';
-
 /** "Require a password": the class password and groups of students with their own one (flag `assignment-passwords`). */
 export const QuizPasswordRows: React.FC<{
   value: AssignPasswordsValue;
   onChange: (next: AssignPasswordsValue) => void;
   /** The picked classes; their students can get their own password. */
   rosters: readonly ClassRoster[];
-  layout?: QuizPasswordLayout;
-}> = ({ value, onChange, rosters, layout = 'dialog' }) => {
+}> = ({ value, onChange, rosters }) => {
   const classId = useId();
   const rosterList = [...rosters];
   const rosterIds = rosterList.map((r) => r.id);
@@ -92,30 +88,21 @@ export const QuizPasswordRows: React.FC<{
               className="w-44"
             />
           </PasswordLine>
-          {layout === 'rows' ? (
-            <StudentPasswordList
-              value={value}
-              onChange={onChange}
-              rows={rows}
-              classGroups={classGroups}
-            />
-          ) : (
-            <PasswordLine left={<StepRowLabel text="Student passwords" />}>
-              <TextLinkButton
-                onClick={() => setDialogOpen(true)}
-                disabled={rows.length === 0}
-                anchor={tourAttr('assign-password.add-student')}
-                tone="brand"
-                size="sm"
-              >
-                {setCount === 0
-                  ? 'Add'
-                  : setCount === 1
-                    ? '1 student'
-                    : `${setCount} students`}
-              </TextLinkButton>
-            </PasswordLine>
-          )}
+          <PasswordLine left={<StepRowLabel text="Student passwords" />}>
+            <TextLinkButton
+              onClick={() => setDialogOpen(true)}
+              disabled={rows.length === 0}
+              anchor={tourAttr('assign-password.add-student')}
+              tone="brand"
+              size="sm"
+            >
+              {setCount === 0
+                ? 'Add'
+                : setCount === 1
+                  ? '1 student'
+                  : `${setCount} students`}
+            </TextLinkButton>
+          </PasswordLine>
         </StepSubRows>
       )}
       {dialogOpen && (

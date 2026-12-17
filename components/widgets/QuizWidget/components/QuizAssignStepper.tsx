@@ -11,7 +11,6 @@ import type {
 import type { LucideIcon } from 'lucide-react';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { QuizHandRaiseMode } from '@/utils/quizHandRaise';
-import type { QuizPasswordLayout } from '@/components/common/library/assignStepper/QuizPasswordRows';
 import type { AssignPasswordsValue } from '@/utils/quizPasswords';
 import type { AssignPeriodAccessContext } from '@/components/common/library/AssignPeriodAccessSection';
 import { AssignStepper } from '@/components/common/library/assignStepper/AssignStepper';
@@ -142,7 +141,6 @@ export interface QuizAssignStepperProps {
   passwords?: {
     value: AssignPasswordsValue;
     onChange: (next: AssignPasswordsValue) => void;
-    layout?: QuizPasswordLayout;
   };
 }
 

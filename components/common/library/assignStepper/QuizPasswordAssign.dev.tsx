@@ -142,11 +142,6 @@ const Preview: React.FC = () => {
         passwords={{
           value: passwords,
           onChange: setPasswords,
-          layout:
-            new URLSearchParams(window.location.search).get('layout') ===
-            'dialog'
-              ? 'dialog'
-              : 'rows',
         }}
         hasManualGrading={false}
         handRaiseMode="teacher-choice"
