@@ -461,6 +461,37 @@ describe('admins keep district-wide docs in their own district', () => {
     );
   });
 
+  it("SECURITY: a second district's admin lists only its own district's tours, and Orono still lists unfiltered (AB-526)", async () => {
+    const D2_SYNCED_ADMIN = 'da@district2.example.org';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, `admins/${D2_SYNCED_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: D2,
+        roleId: 'domain_admin',
+      });
+      await setDoc(
+        doc(db, `organizations/${D2}/members/${D2_SYNCED_ADMIN}`),
+        member(D2, D2_SYNCED_ADMIN, 'domain_admin')
+      );
+      await setDoc(doc(db, 'building_guided_learning_tours/orono-tour'), {
+        sets: [],
+      });
+      await setDoc(doc(db, 'building_guided_learning_tours/d2-tour'), {
+        orgId: D2,
+        sets: [],
+      });
+    });
+    const tours = (db: ReturnType<typeof admin>) =>
+      collection(db, 'building_guided_learning_tours');
+    const d2 = as('d2-da', D2_SYNCED_ADMIN, claim(D2));
+    await assertFails(getDocs(tours(d2)));
+    await assertFails(getDocs(query(tours(d2), where('orgId', '==', ORONO))));
+    await assertSucceeds(getDocs(query(tours(d2), where('orgId', '==', D2))));
+    await assertSucceeds(getDocs(tours(admin())));
+    await assertSucceeds(getDocs(tours(as('da', ORONO_DOMAIN_ADMIN))));
+  });
+
   it("a second district's admin reads a missing building guide in a save's transaction; its teacher can't", async () => {
     const D2_SYNCED_ADMIN = 'da@district2.example.org';
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -609,6 +640,9 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
         getDocs(collection(db, 'building_guided_learning_index'))
       );
       await assertFails(
+        getDocs(collection(db, 'building_guided_learning_tours'))
+      );
+      await assertFails(
         getDoc(doc(db, 'building_guided_learning/orono-high/review/notes'))
       );
       await assertFails(getDoc(doc(db, 'district_library/orono-item')));
@@ -648,6 +682,9 @@ describe('an admin with no orgId claim yet counts as Orono only on an Orono addr
     );
     await assertSucceeds(getDoc(doc(db, 'building_guided_learning/d2-high')));
     await assertSucceeds(getDocs(collection(db, 'building_guided_learning')));
+    await assertSucceeds(
+      getDocs(collection(db, 'building_guided_learning_tours'))
+    );
     await assertSucceeds(
       setDoc(doc(db, 'building_guided_learning/orono-high'), { sets: [1] })
     );
