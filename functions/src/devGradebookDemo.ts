@@ -421,6 +421,36 @@ async function dropPerClassSessions(db: Firestore, uid: string): Promise<void> {
   await w.flush();
 }
 
+/** Deletes a sample session whose library item is gone, with its assignment record and gradebook rows. */
+async function dropOrphanSession(
+  db: Firestore,
+  uid: string,
+  kind: FillKind,
+  sessionRef: DocRef
+): Promise<void> {
+  const sid = sessionRef.id;
+  const w = new Writer(db);
+  for (const ref of await assignmentRefs(db, uid, kind, sid))
+    await db.recursiveDelete(ref);
+  await db.recursiveDelete(sessionRef);
+  const rows = await db
+    .collection('grade_index')
+    .where('sessionId', '==', sid)
+    .get();
+  for (const d of rows.docs) await w.delete(d.ref);
+  const marks = await db
+    .collection('gradebook_marks')
+    .where('ownerUid', '==', uid)
+    .where('sessionId', '==', sid)
+    .get();
+  for (const d of marks.docs) await db.recursiveDelete(d.ref);
+  await w.delete(db.doc(`gradebook_columns/${sid}`));
+  await w.delete(db.doc(`grade_index_sessions/${sid}`));
+  for (const k of Object.keys(SESSION_COLLECTION))
+    await w.delete(db.doc(`grade_index_sessions/${k}__${sid}`));
+  await w.flush();
+}
+
 export async function prepareGradebookDemo(
   db: Firestore,
   orgId: string,
@@ -451,9 +481,14 @@ export async function prepareGradebookDemo(
   await dropPerClassSessions(db, uid);
   const existing: CreatedItem[] = [];
   for (const item of await readManifest(db, uid)) {
-    const coll = COLLECTION[item.kind];
-    if ((await db.collection(coll).doc(item.sessionId).get()).exists)
-      existing.push(item);
+    const sessionRef = db.collection(COLLECTION[item.kind]).doc(item.sessionId);
+    if (!(await sessionRef.get()).exists) continue;
+    const libraryRef = db.doc(
+      `users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`
+    );
+    if ((await libraryRef.get()).exists) existing.push(item);
+    // Its library item was deleted: drop the orphan so this run makes a fresh pair.
+    else await dropOrphanSession(db, uid, item.kind, sessionRef);
   }
   return {
     classes: CLASSES.map((cls) => ({
