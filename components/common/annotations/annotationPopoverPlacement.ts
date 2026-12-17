@@ -24,7 +24,7 @@ export function annotationPopoverStyle(
   const fitsBelow = roomBelow >= panelHeight;
   const below =
     prefer === 'below'
-      ? fitsBelow || (!fitsAbove && roomBelow >= roomAbove)
+      ? fitsBelow || !fitsAbove
       : !fitsAbove && (fitsBelow || roomBelow > roomAbove);
   const half = PANEL_WIDTH / 2;
   const left = Math.min(
