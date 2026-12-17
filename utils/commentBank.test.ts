@@ -6,8 +6,13 @@ import {
   runBankEdit,
   bankFromSnippets,
   bankTagLabel,
+  bankItemMatches,
   bankTogglePatch,
+  bumpBankUse,
   moveBankItem,
+  mostUsedBankItems,
+  noteBankQuery,
+  topBankMatch,
   nameFromText,
   removeBankGroup,
   STARTER_ITEM_NAMES,
@@ -186,5 +191,46 @@ describe('runBankEdit', () => {
       first.bank.items.map((it) => it.id)
     );
     expect(again.bank.items[0].id).toBe('other');
+  });
+});
+
+describe('most used and note search', () => {
+  it('counts tags and keeps the count through tidyBank', () => {
+    const once = bumpBankUse(bank, 'b');
+    const twice = bumpBankUse(once, 'b');
+    expect(twice.items.find((it) => it.id === 'b')?.uses).toBe(2);
+    expect(tidyBank(twice).items.find((it) => it.id === 'b')?.uses).toBe(2);
+    expect(bumpBankUse(bank, 'gone')).toBe(bank);
+  });
+
+  it('drops a bad count when reading a stored bank', () => {
+    const raw = { groups: [], items: [{ id: 'x', name: 'X', uses: -3 }] };
+    expect(tidyBank(raw).items[0]).toEqual({ id: 'x', name: 'X' });
+  });
+
+  it('lists only tagged items, most used first', () => {
+    const items = [{ id: 'a', uses: 2 }, { id: 'b' }, { id: 'c', uses: 5 }];
+    expect(mostUsedBankItems(items, 5).map((it) => it.id)).toEqual(['c', 'a']);
+    expect(mostUsedBankItems(items, 1).map((it) => it.id)).toEqual(['c']);
+  });
+
+  it('matches every typed word in the name or text', () => {
+    expect(bankItemMatches(bank.items[0], 'activ pass')).toBe(true);
+    expect(bankItemMatches(bank.items[0], 'active clarity')).toBe(false);
+    expect(bankItemMatches(bank.items[0], '  ')).toBe(true);
+  });
+
+  it('searches with what was typed beyond tagged comments', () => {
+    const tags = [{ itemId: 'a', name: 'Passive voice' }];
+    expect(noteBankQuery('Try active voice. clar', tags, bank)).toBe('clar');
+    expect(noteBankQuery('Try active voice.', tags, bank)).toBe('');
+    expect(noteBankQuery('word', undefined, bank)).toBe('word');
+  });
+
+  it('finds the most used untagged match', () => {
+    const used = bumpBankUse(bank, 'c');
+    expect(topBankMatch(used, 'o', new Set())?.id).toBe('c');
+    expect(topBankMatch(used, 'o', new Set(['c']))?.id).toBe('a');
+    expect(topBankMatch(used, '', new Set())).toBeUndefined();
   });
 });

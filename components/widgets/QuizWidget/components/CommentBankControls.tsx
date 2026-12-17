@@ -2,7 +2,6 @@
 
 import React, { useRef, useState } from 'react';
 import {
-  ArrowLeft,
   Bookmark,
   Check,
   ChevronDown,
@@ -20,7 +19,6 @@ import {
 import { tourTypeAttr } from '@/config/tourAnchors';
 import { MenuRow } from '@/components/common/MenuPanel';
 import { Popover } from '@/components/common/Popover';
-import { IconButton } from '@/components/common/IconButton';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { BankColorDot, CommentBankList } from './CommentBankList';
 import { Button } from '@/components/common/Button';
@@ -131,36 +129,13 @@ export const CommentBankPicker: React.FC<{
 const CORNER_PLUS =
   'h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-800';
 
-/** The + in a highlight's note box that opens the Comment bank. Renders nothing while the bank is empty. */
-export const CommentBankNoteButton: React.FC<{
-  value: CommentBankTag[] | undefined;
-  onOpen: () => void;
-}> = ({ value, onOpen }) => {
-  const { t } = useTranslation();
-  const api = useCommentBankContext();
-  if (!api || api.loading) return null;
-  if (api.bank.items.length === 0 && !(value?.length ?? 0)) return null;
-  const label = t('commentBank.insert', 'Insert from Comment bank');
-  return (
-    <button
-      {...tourTypeAttr('quiz-grading.bank-picker', 'quiz')}
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onOpen}
-      className={`inline-flex ${CORNER_PLUS} focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary`}
-    >
-      <Plus className="h-4 w-4" aria-hidden />
-    </button>
-  );
-};
-
-/** The Comment bank listed under a highlight's note, one click per comment. Renders nothing while the bank is empty. */
+/** The Comment bank under a highlight's note: one click tags, typing narrows. Renders nothing while the bank is empty. */
 export const CommentBankInline: React.FC<{
   value: CommentBankTag[] | undefined;
   onToggle: (item: CommentBankItem) => void;
-  compact?: boolean;
-}> = ({ value, onToggle, compact = false }) => {
+  /** Words typed in the note beyond tagged comments; they narrow the list. */
+  query: string;
+}> = ({ value, onToggle, query }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
   if (!api || api.loading) return null;
@@ -172,68 +147,21 @@ export const CommentBankInline: React.FC<{
     .filter((tag) => !known.has(tag.itemId))
     .map((tag) => ({ id: tag.itemId, name: tag.name }));
   return (
-    <div className="flex flex-col px-1.5 pt-1.5">
+    <div
+      {...tourTypeAttr('quiz-grading.bank-picker', 'quiz')}
+      className="flex flex-col px-1.5 pt-1.5"
+    >
       <p className="px-2.5 pb-0.5 text-xs font-bold text-slate-500">{label}</p>
       <CommentBankList
         bank={api.bank}
         selected={new Set(tags.map((tag) => tag.itemId))}
         extra={extra}
         label={label}
-        searchAnchor={tourTypeAttr('quiz-grading.bank-search', 'quiz')}
-        compact={compact}
-        maxHeightClass={compact ? 'max-h-40' : 'max-h-48'}
+        query={query}
+        mostUsed={5}
+        compact
+        maxHeightClass="max-h-40"
         onPick={(it) => onToggle(known.get(it.id) ?? it)}
-        {...bankEdits(api)}
-      />
-    </div>
-  );
-};
-
-/** The Comment bank in place of a highlight's editor, with a back arrow. Picking a comment toggles it and goes back. */
-export const CommentBankPanel: React.FC<{
-  value: CommentBankTag[] | undefined;
-  onToggle: (item: CommentBankItem) => void;
-  onBack: () => void;
-}> = ({ value, onToggle, onBack }) => {
-  const { t } = useTranslation();
-  const api = useCommentBankContext();
-  if (!api || api.loading) return null;
-  const tags = value ?? [];
-  const label = t('commentBank.title', 'Comment bank');
-  const known = new Map(api.bank.items.map((it) => [it.id, it]));
-  const extra = tags
-    .filter((tag) => !known.has(tag.itemId))
-    .map((tag) => ({ id: tag.itemId, name: tag.name }));
-  return (
-    <div
-      className="flex flex-col p-1.5"
-      onKeyDown={(e) => {
-        if (e.key !== 'Escape') return;
-        e.stopPropagation();
-        onBack();
-      }}
-    >
-      <div className="flex items-center gap-1 pb-1">
-        <IconButton
-          {...tourTypeAttr('quiz-grading.bank-back', 'quiz')}
-          icon={<ArrowLeft className="h-4 w-4" />}
-          label={t('commentBank.back', 'Back')}
-          size="sm"
-          onClick={onBack}
-        />
-        <span className="text-sm font-bold text-slate-800">{label}</span>
-      </div>
-      <CommentBankList
-        bank={api.bank}
-        selected={new Set(tags.map((tag) => tag.itemId))}
-        extra={extra}
-        label={label}
-        searchAnchor={tourTypeAttr('quiz-grading.bank-search', 'quiz')}
-        autoFocus
-        onPick={(it) => {
-          onToggle(known.get(it.id) ?? it);
-          onBack();
-        }}
         {...bankEdits(api)}
       />
     </div>

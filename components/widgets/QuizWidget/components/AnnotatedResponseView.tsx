@@ -50,9 +50,15 @@ import {
   SaveToBankButton,
 } from './CommentBankControls';
 import { useCommentBankContext } from '@/hooks/useCommentBank';
-import { bankTogglePatch, toggleBankTag } from '@/utils/commentBank';
+import {
+  bankTogglePatch,
+  bumpBankUse,
+  noteBankQuery,
+  toggleBankTag,
+  topBankMatch,
+} from '@/utils/commentBank';
 import { CopyTextButton } from './CopyTextButton';
-const BANK_COMPACT = true;
+import { useTranslation } from 'react-i18next';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   toggleStrandTag,
@@ -868,13 +874,9 @@ const EditView: React.FC<EditProps> = ({
               ),
             });
           }}
-          onPendingBank={(item) => {
+          onPendingBank={(item, comment) => {
             if (!bankApi) return;
-            const patch = bankTogglePatch(
-              { comment: pendingComment },
-              item,
-              bankApi.bank
-            );
+            const patch = bankTogglePatch({ comment }, item, bankApi.bank);
             commitPending({
               color: patch.highlightColor ?? 'yellow',
               criteria: singleStrandTags,
@@ -911,8 +913,8 @@ const AnchoredAnnotationEditor: React.FC<{
   rubric?: Rubric;
   pendingStrandTags?: RubricStrandTag[];
   onToggleStrand: (criterionId: string) => void;
-  /** A bank item picked before the highlight exists: commits it. */
-  onPendingBank: (item: CommentBankItem) => void;
+  /** A bank item picked before the highlight exists: commits it with this note. */
+  onPendingBank: (item: CommentBankItem, comment: string) => void;
   /** Applies bank changes to the existing highlight. */
   onPatch: (patch: Partial<WrittenAnswerAnnotation>) => void;
   onDelete: () => void;
@@ -936,24 +938,46 @@ const AnchoredAnnotationEditor: React.FC<{
   onClose,
   startInView = false,
 }) => {
+  const { t } = useTranslation();
   const isPending = annotation === null;
   const bankApi = useCommentBankContext();
+  const [editDraft, setEditDraft] = useState<string>(annotation?.comment ?? '');
+  const note = isPending ? (pendingCommentDraft ?? '') : editDraft;
+  const tags = isPending ? undefined : annotation.bankComments;
+  const bankQuery = bankApi ? noteBankQuery(note, tags, bankApi.bank) : '';
   const toggleBank = (item: CommentBankItem) => {
+    if (!bankApi) return;
+    const adding = !tags?.some((tag) => tag.itemId === item.id);
+    // Words typed to find the comment give way to its text.
+    const base =
+      adding && bankQuery
+        ? note.replace(bankQuery, ' ').replace(/\s+/g, ' ').trim()
+        : note;
+    if (adding) bankApi.update((bank) => bumpBankUse(bank, item.id));
     if (isPending) {
-      onPendingBank(item);
+      onPendingBank(item, base);
       return;
     }
-    if (!bankApi) return;
     const patch = bankTogglePatch(
-      { ...annotation, comment: editDraft },
+      { ...annotation, comment: base },
       item,
       bankApi.bank
     );
-    if (patch.comment !== undefined && patch.comment !== editDraft)
-      setEditDraft(patch.comment);
+    if ('comment' in patch && (patch.comment ?? '') !== editDraft)
+      setEditDraft(patch.comment ?? '');
     onPatch(patch);
   };
-  const [editDraft, setEditDraft] = useState<string>(annotation?.comment ?? '');
+  const tagTopMatch = () => {
+    if (!bankApi) return false;
+    const match = topBankMatch(
+      bankApi.bank,
+      bankQuery,
+      new Set(tags?.map((tag) => tag.itemId))
+    );
+    if (!match) return false;
+    toggleBank(match);
+    return true;
+  };
   // A saved note opens as plain text first, with Edit and Delete.
   const [editing, setEditing] = useState(
     () => !startInView || isPending || !annotation?.comment?.trim()
@@ -1045,11 +1069,20 @@ const AnchoredAnnotationEditor: React.FC<{
           }
         }}
         autoFocusNote
+        onNoteEnter={tagTopMatch}
+        notePlaceholder={
+          bankApi && bankApi.bank.items.length > 0
+            ? t(
+                'highlightNotes.notePlaceholderSearch',
+                'Type a note or search comments'
+              )
+            : undefined
+        }
         belowNote={
           <CommentBankInline
-            value={isPending ? undefined : annotation.bankComments}
+            value={tags}
             onToggle={toggleBank}
-            compact={BANK_COMPACT}
+            query={bankQuery}
           />
         }
         onDelete={isPending ? undefined : onDelete}

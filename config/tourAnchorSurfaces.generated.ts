@@ -1157,7 +1157,6 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.bank-save-group': ['quiz.grader'],
     'quiz-grading.bank-save-cancel': ['quiz.grader'],
     'quiz-grading.bank-save-confirm': ['quiz.grader'],
-    'quiz-grading.bank-back': ['quiz.grader'],
     'quiz-grading.bank-edit': ['quiz.face'],
     'quiz-grading.bank-edit-name': ['quiz.face'],
     'quiz-grading.bank-edit-text': ['quiz.face'],

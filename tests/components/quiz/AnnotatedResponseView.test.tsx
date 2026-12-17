@@ -292,6 +292,45 @@ describe('AnnotatedResponseView — Comment bank under the note', () => {
   });
 });
 
+describe('AnnotatedResponseView — typing in the note searches the Comment bank', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [
+      { id: 'b1', name: 'Add an example', text: 'Give an example.' },
+      { id: 'b2', name: 'Strong claim', text: 'Clear claim.', uses: 3 },
+    ],
+  };
+
+  it('narrows the list and Enter tags the top match in place of the typed words', () => {
+    const onChange = vi.fn();
+    const update = vi.fn();
+    render(
+      <CommentBankContext value={{ bank, loading: false, update }}>
+        <EditHarness
+          snapshot="<p>hello world</p>"
+          annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+          onChange={onChange}
+          initialActiveId="a1"
+        />
+      </CommentBankContext>
+    );
+    expect(screen.getByText('Most used')).toBeInTheDocument();
+    const box = screen.getByPlaceholderText(/search comments/i);
+    fireEvent.change(box, { target: { value: 'examp' } });
+    expect(
+      screen.queryByRole('menuitemcheckbox', { name: /Strong claim/ })
+    ).toBeNull();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
+    expect(last[0]).toMatchObject({
+      comment: 'Give an example.',
+      bankComments: [{ itemId: 'b1', name: 'Add an example' }],
+    });
+    expect(update).toHaveBeenCalled();
+    expect(screen.getByTestId('annotation-popover')).toBeInTheDocument();
+  });
+});
+
 describe('toggleStrandTag', () => {
   it('keeps tags in rubric order regardless of click order', () => {
     const afterEvidence = toggleStrandTag(undefined, 'c2', rubric);

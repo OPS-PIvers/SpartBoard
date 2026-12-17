@@ -22653,7 +22653,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-grading.bank-picker",
-    "label": "Comment bank + in the note box of a highlight in the Quiz grader",
+    "label": "Comment bank list on a highlight note in the Quiz grader",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22833,31 +22833,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "widget type",
     "panel": true,
     "persists": true,
-    "keys": [
-      "quiz"
-    ],
-    "routes": [
-      {
-        "surface": "quiz.grader",
-        "kind": "modal",
-        "path": [
-          "library-shell.tab:quiz#archive",
-          "library-shell.archive-primary-action:quiz#row-1",
-          "quiz-grading.open:quiz"
-        ],
-        "needs": [
-          "student-data",
-          "library-item",
-          "widget-on-stage"
-        ]
-      }
-    ]
-  },
-  {
-    "id": "quiz-grading.bank-back",
-    "label": "Back from the Comment bank to the highlight note in the Quiz grader",
-    "scope": "widget type",
-    "panel": true,
     "keys": [
       "quiz"
     ],

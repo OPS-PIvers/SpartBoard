@@ -24,6 +24,7 @@ export const STARTER_ITEM_NAMES = [
 ] as const;
 
 const COLORS = new Set(['yellow', 'green', 'pink', 'blue']);
+const USES_MAX = 1_000_000;
 
 const freshId = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -100,6 +101,11 @@ export function tidyBank(raw: unknown): CommentBank {
         : {}),
       ...(typeof it.groupId === 'string' && groupIds.has(it.groupId)
         ? { groupId: it.groupId }
+        : {}),
+      ...(typeof it.uses === 'number' &&
+      Number.isFinite(it.uses) &&
+      it.uses >= 1
+        ? { uses: Math.min(Math.floor(it.uses), USES_MAX) }
         : {}),
     });
     if (items.length >= COMMENT_BANK_MAX_ITEMS) break;
@@ -314,4 +320,66 @@ export function bankTogglePatch(
       ? { highlightColor: item.color }
       : {}),
   };
+}
+
+/** Counts one more tag of an item, for the most used list. */
+export function bumpBankUse(bank: CommentBank, id: string): CommentBank {
+  if (!bank.items.some((it) => it.id === id)) return bank;
+  return {
+    ...bank,
+    items: bank.items.map((it) =>
+      it.id === id
+        ? { ...it, uses: Math.min((it.uses ?? 0) + 1, USES_MAX) }
+        : it
+    ),
+  };
+}
+
+/** True when every word typed appears in the item's name or text. */
+export function bankItemMatches(
+  item: Pick<CommentBankItem, 'name' | 'text'>,
+  query: string
+): boolean {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const hay = `${item.name} ${item.text ?? ''}`.toLowerCase();
+  return words.every((w) => hay.includes(w));
+}
+
+/** The most tagged items, most first; items never tagged are left out. */
+export function mostUsedBankItems<T extends Pick<CommentBankItem, 'uses'>>(
+  items: readonly T[],
+  limit: number
+): T[] {
+  return items
+    .filter((it) => (it.uses ?? 0) > 0)
+    .sort((a, b) => (b.uses ?? 0) - (a.uses ?? 0))
+    .slice(0, limit);
+}
+
+/** What was typed in a note beyond the text of its tagged comments: the words that search the bank. */
+export function noteBankQuery(
+  note: string,
+  tags: CommentBankTag[] | undefined,
+  bank: CommentBank
+): string {
+  let rest = note;
+  for (const tag of tags ?? []) {
+    const text = bank.items.find((it) => it.id === tag.itemId)?.text?.trim();
+    if (text) rest = rest.replace(text, ' ');
+  }
+  return rest.replace(/\s+/g, ' ').trim();
+}
+
+/** The first comment the typed words find that isn't tagged yet, most used first. */
+export function topBankMatch(
+  bank: CommentBank,
+  query: string,
+  tagged: ReadonlySet<string>
+): CommentBankItem | undefined {
+  if (!query.trim()) return undefined;
+  const hits = bank.items.filter(
+    (it) => !tagged.has(it.id) && bankItemMatches(it, query)
+  );
+  return [...hits].sort((a, b) => (b.uses ?? 0) - (a.uses ?? 0))[0];
 }

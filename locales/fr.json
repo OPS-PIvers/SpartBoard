@@ -5242,6 +5242,7 @@
     "blue": "Surlignage bleu",
     "note": "Note",
     "notePlaceholder": "Écris une note",
+    "notePlaceholderSearch": "Écris une note ou cherche des commentaires",
     "edit": "Modifier",
     "delete": "Supprimer",
     "deleteHighlight": "Supprimer le surlignage",
