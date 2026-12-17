@@ -1,0 +1,169 @@
+import React from 'react';
+import { ArrowDown, ArrowUp, X } from 'lucide-react';
+import { tourFieldAttr } from '@/config/tourAnchors';
+import { IconButton } from '@/components/common/IconButton';
+import { Select } from '@/components/common/Select';
+import { TextAreaField, TextField } from '@/components/common/TextField';
+import { DraftNumberField } from '@/components/admin/DraftNumberField';
+import { fieldClass } from '@/components/common/fieldStyles';
+import {
+  isActivityKind,
+  MAX_TEXT,
+  MAX_TITLE,
+  PART_KIND_LABELS,
+  REQUIREMENT_OPTIONS,
+  type ModulePart,
+  type PartRequirement,
+} from '@/config/professionalLearningModules';
+import { LibraryItemSelect } from './LibraryItemSelect';
+import { PART_ICONS } from './partIcons';
+
+type RequirementKind = PartRequirement['kind'];
+const REQUIREMENT_LABELS: Record<RequirementKind, string> = {
+  none: 'No requirement',
+  view: 'Must view',
+  submit: 'Must submit',
+  score: 'Must score at least',
+};
+
+const DEFAULT_MIN_PERCENT = 80;
+
+interface Props {
+  part: ModulePart;
+  index: number;
+  count: number;
+  onChange: (part: ModulePart) => void;
+  onMove: (to: number) => void;
+  onRemove: () => void;
+}
+
+/** One Part of a module: what it is, its content and its requirement (L7, L8). */
+export const PartEditor: React.FC<Props> = ({
+  part,
+  index,
+  count,
+  onChange,
+  onMove,
+  onRemove,
+}) => {
+  const n = index + 1;
+  const key = String(n);
+  const Icon = PART_ICONS[part.kind];
+  const allowed = REQUIREMENT_OPTIONS[part.kind];
+  const requirementKinds = (
+    ['none', 'view', 'submit', 'score'] as const
+  ).filter((k) => k === 'none' || allowed[k]);
+  const set = (patch: Partial<ModulePart>) => onChange({ ...part, ...patch });
+  const setRequirement = (kind: RequirementKind) =>
+    set({
+      requirement:
+        kind === 'score' ? { kind, minPercent: DEFAULT_MIN_PERCENT } : { kind },
+    });
+
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+      <div className="flex items-center gap-2">
+        <Icon className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
+          Part {n} · {PART_KIND_LABELS[part.kind]}
+        </p>
+        <IconButton
+          icon={<ArrowUp className="h-4 w-4" />}
+          label={`Move Part ${n} up`}
+          variant="ghost"
+          disabled={index === 0}
+          onClick={() => onMove(index - 1)}
+          {...tourFieldAttr('learning.part-up', 'learning', key)}
+        />
+        <IconButton
+          icon={<ArrowDown className="h-4 w-4" />}
+          label={`Move Part ${n} down`}
+          variant="ghost"
+          disabled={index === count - 1}
+          onClick={() => onMove(index + 1)}
+          {...tourFieldAttr('learning.part-down', 'learning', key)}
+        />
+        <IconButton
+          icon={<X className="h-4 w-4" />}
+          label={`Remove Part ${n}`}
+          variant="danger-hover"
+          onClick={onRemove}
+          {...tourFieldAttr('learning.part-remove', 'learning', key)}
+        />
+      </div>
+
+      {isActivityKind(part.kind) && (
+        <LibraryItemSelect
+          kind={part.kind}
+          partId={key}
+          value={part.itemId ?? ''}
+          onChange={(item) =>
+            set({ itemId: item.id, title: part.title || item.title })
+          }
+        />
+      )}
+
+      <TextField
+        value={part.title}
+        onChange={(title) => set({ title })}
+        label="Title"
+        maxLength={MAX_TITLE}
+        anchor={tourFieldAttr('learning.part-title', 'learning', key)}
+      />
+
+      {part.kind === 'link' && (
+        <TextField
+          type="url"
+          value={part.url ?? ''}
+          onChange={(url) => set({ url })}
+          label="Link"
+          placeholder="https://"
+          anchor={tourFieldAttr('learning.part-url', 'learning', key)}
+        />
+      )}
+
+      {(part.kind === 'reflection' || part.kind === 'upload') && (
+        <TextAreaField
+          value={part.prompt ?? ''}
+          onChange={(prompt) => set({ prompt })}
+          label="Prompt"
+          rows={3}
+          maxLength={MAX_TEXT}
+          anchor={tourFieldAttr('learning.part-prompt', 'learning', key)}
+        />
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Select
+          value={part.requirement.kind}
+          onChange={setRequirement}
+          options={requirementKinds.map((value) => ({
+            value,
+            label: REQUIREMENT_LABELS[value],
+          }))}
+          aria-label={`Requirement for Part ${n}`}
+          className="w-56"
+          anchor={tourFieldAttr('learning.part-requirement', 'learning', key)}
+        />
+        {part.requirement.kind === 'score' && (
+          <label className="flex items-center gap-1.5 text-sm text-slate-700">
+            <DraftNumberField
+              value={part.requirement.minPercent}
+              min={1}
+              max={100}
+              step={1}
+              aria-label={`Lowest passing score for Part ${n}`}
+              className={`${fieldClass({ fullWidth: false })} w-20`}
+              normalize={(v) => Math.min(100, Math.max(1, Math.round(v)))}
+              onCommit={(minPercent) =>
+                set({ requirement: { kind: 'score', minPercent } })
+              }
+              {...tourFieldAttr('learning.part-min-score', 'learning', key)}
+            />
+            %
+          </label>
+        )}
+      </div>
+    </li>
+  );
+};

@@ -141,6 +141,17 @@ A sketch for Phase 1's builder, who confirms each choice against the code and re
 - **N4. Done in PR 1:** glossary entries for Professional Learning, Module, Part, Event, Requirement, Path, Route, Required, Catalog, Overdue, Position, Author / Manager, Certificate and Licensure profile; word list rows for Part, Event and Overdue.
 - **N5.** Two ADR candidates for Phase 1: "SpartBoard holds PD evidence, the committee grants credit" (L1) and "Staff are the first audience of the path engine" (L4).
 
+### Phase 1 build notes
+
+Choices made while building, which change the sketch above:
+
+- **B1 (PR 1).** Roles and settings are written by site admins (`isSiteAdmin()`), not only super admins. The settings doc is `pl_config/settings`, not an org subcollection, because the feature is Orono-only like `isDistrictStaff()`.
+- **B2 (PR 2).** Activity Parts are Quiz, Video Activity, Guided Learning, Mini App and Flashcards. Writing waits until it can be assigned to staff.
+- **B3 (PR 2).** A score requirement is offered only on Quiz and Video Activity, which save a percent. Guided Learning, Mini App and Flashcards take view or submit.
+- **B4 (PR 2).** The Event Part waits for Phase 3 with the codes (L9). Link, upload and reflection Parts ship now.
+- **B5 (PR 2).** The tag list sits in Admin Settings beside positions, written by site admins. Letting Managers keep it (L17) comes with the Manage tab's settings later.
+- **B6 (PR 2).** Modules save straight to `pl_modules` from the editor. Site admins and Managers reach every module, and an Author only their own.
+
 ## Phases
 
 1. **Core loop.**

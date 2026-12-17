@@ -12169,6 +12169,153 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'admin.learning.tag-name': {
+    label: 'New tag box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.tag-add': {
+    label: 'Add tag button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.tag-remove': {
+    label: 'Remove button on a tag in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'learning.tab-manage': {
+    label: 'Manage tab on the Professional Learning page',
+  },
+  'learning.module-new': {
+    label: 'New module button on the Manage tab of Professional Learning',
+    panel: true,
+    creates: true,
+  },
+  'learning.module-edit': {
+    label: 'A module in the list on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.module-delete': {
+    label:
+      'Delete button on a module on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'learning.module-back': {
+    label:
+      'Modules button that leaves the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-save': {
+    label: 'Save button in the module editor on Professional Learning',
+    panel: true,
+    persists: true,
+    creates: true,
+  },
+  'learning.module-title': {
+    label: 'Title box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-objective': {
+    label: 'Objective box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-hours': {
+    label: 'Hours box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-min-minutes': {
+    label: 'Minimum time box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-format': {
+    label: 'Format picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-category': {
+    label: 'Category picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-topics': {
+    label:
+      'Mandatory topics picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-positions': {
+    label: 'Positions picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-levels': {
+    label:
+      'Building levels picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-tags': {
+    label: 'Tags picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.part-add': {
+    label: 'Add part button in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.part-item': {
+    label:
+      "A Part's activity picker in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-title': {
+    label: "A Part's title box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-url': {
+    label:
+      "A link Part's address box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-prompt': {
+    label: "A Part's prompt box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-requirement': {
+    label:
+      "A Part's requirement picker in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-min-score': {
+    label:
+      "A Part's lowest passing score box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-up': {
+    label:
+      "A Part's move up button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-down': {
+    label:
+      "A Part's move down button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-remove': {
+    label:
+      "A Part's remove button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+    destructive: true,
+  },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',
     panel: true,

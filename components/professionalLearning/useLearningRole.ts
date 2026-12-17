@@ -1,12 +1,13 @@
 import { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import type { LearningRole } from '@/config/professionalLearning';
+import { isSiteAdminActor } from '@/utils/superAdmin';
 import { readOwnLearningRole } from './data/learningRoles';
 
 export interface LearningRoleState {
   /** False until the role is known. */
   ready: boolean;
-  /** Admins count as Managers (L17); everyone else needs a list entry. */
+  /** Site admins count as Managers (L17); everyone else needs a list entry. */
   role: LearningRole | null;
 }
 
@@ -14,7 +15,9 @@ export interface LearningRoleState {
 export function useLearningRole(): LearningRoleState {
   const auth = useContext(AuthContext);
   const email = auth?.user?.email?.toLowerCase() ?? null;
-  const admin = auth?.isAdmin ?? null;
+  const isAdmin = auth?.isAdmin ?? null;
+  const admin =
+    isAdmin === null ? null : isSiteAdminActor(isAdmin, auth?.adminDoc ?? null);
   const [listed, setListed] = useState<{
     email: string;
     role: LearningRole | null;

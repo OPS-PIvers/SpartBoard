@@ -1,4 +1,4 @@
-// Rules for Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L17, L18): the Author and Manager list and the positions doc.
+// Rules for Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L7, L17, L18): roles, positions and modules.
 //
 // Requires the Firestore emulator. Invoke via `pnpm run test:rules`.
 
@@ -18,7 +18,10 @@ import {
   doc,
   getDoc,
   getDocs,
+  query,
   setDoc,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
 import { STUDENT_GOOGLE_EMAIL, seedDistrictStaff } from './districtStaffSeed';
 
@@ -27,6 +30,8 @@ const ADMIN_EMAIL = 'admin@orono.k12.mn.us';
 const BUILDING_ADMIN_EMAIL = 'principal@orono.k12.mn.us';
 const AUTHOR_EMAIL = 'author@orono.k12.mn.us';
 const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
+const MANAGER_EMAIL = 'manager@orono.k12.mn.us';
+const MODULES = 'pl_modules';
 const ROLES = 'pl_roles';
 const CONFIG = 'pl_config/settings';
 
@@ -48,6 +53,13 @@ const google = (email: string): TokenOptions => ({
   email,
   email_verified: true,
   firebase: { sign_in_provider: 'google.com' },
+});
+
+const moduleDoc = (ownerEmail: string) => ({
+  ownerEmail,
+  title: 'Mandated reporter',
+  parts: [],
+  status: 'draft',
 });
 
 const as = (email: string) =>
@@ -78,7 +90,14 @@ beforeEach(async () => {
       orgId: 'orono',
       roleId: 'building_admin',
     });
-    await seedDistrictStaff(db, [TEACHER_EMAIL, AUTHOR_EMAIL]);
+    await seedDistrictStaff(db, [TEACHER_EMAIL, AUTHOR_EMAIL, MANAGER_EMAIL]);
+    await setDoc(doc(db, `${ROLES}/${MANAGER_EMAIL}`), {
+      role: 'manager',
+      addedBy: ADMIN_EMAIL,
+      addedAt: 1,
+    });
+    await setDoc(doc(db, `${MODULES}/by-author`), moduleDoc(AUTHOR_EMAIL));
+    await setDoc(doc(db, `${MODULES}/by-manager`), moduleDoc(MANAGER_EMAIL));
     await setDoc(doc(db, `${ROLES}/${AUTHOR_EMAIL}`), {
       role: 'author',
       addedBy: ADMIN_EMAIL,
@@ -143,5 +162,84 @@ describe('pl_config', () => {
     await assertSucceeds(setDoc(doc(as(ADMIN_EMAIL), CONFIG), next));
     await assertFails(setDoc(doc(as(BUILDING_ADMIN_EMAIL), CONFIG), next));
     await assertFails(setDoc(doc(as(AUTHOR_EMAIL), CONFIG), next));
+  });
+});
+
+describe('pl_modules', () => {
+  it('lets an Author create, read, edit and delete only their own', async () => {
+    const db = as(AUTHOR_EMAIL);
+    await assertSucceeds(
+      setDoc(doc(db, MODULES, 'new'), moduleDoc(AUTHOR_EMAIL))
+    );
+    await assertSucceeds(getDoc(doc(db, MODULES, 'by-author')));
+    await assertSucceeds(
+      getDocs(
+        query(collection(db, MODULES), where('ownerEmail', '==', AUTHOR_EMAIL))
+      )
+    );
+    await assertSucceeds(
+      updateDoc(doc(db, MODULES, 'by-author'), { title: 'Data privacy' })
+    );
+    await assertSucceeds(deleteDoc(doc(db, MODULES, 'by-author')));
+
+    await assertFails(
+      setDoc(doc(db, MODULES, 'posing'), moduleDoc(MANAGER_EMAIL))
+    );
+    await assertFails(getDoc(doc(db, MODULES, 'by-manager')));
+    await assertFails(getDocs(collection(db, MODULES)));
+    await assertFails(
+      updateDoc(doc(db, MODULES, 'by-manager'), { title: 'Mine' })
+    );
+    await assertFails(deleteDoc(doc(db, MODULES, 'by-manager')));
+  });
+
+  it('stops an Author handing a module to someone else', async () => {
+    await assertFails(
+      updateDoc(doc(as(AUTHOR_EMAIL), MODULES, 'by-author'), {
+        ownerEmail: MANAGER_EMAIL,
+      })
+    );
+  });
+
+  it('lets a Manager and a site admin reach every module', async () => {
+    for (const email of [MANAGER_EMAIL, ADMIN_EMAIL]) {
+      const db = as(email);
+      await assertSucceeds(getDocs(collection(db, MODULES)));
+      await assertSucceeds(
+        updateDoc(doc(db, MODULES, 'by-author'), { title: email })
+      );
+    }
+    await assertSucceeds(
+      deleteDoc(doc(as(MANAGER_EMAIL), MODULES, 'by-author'))
+    );
+  });
+
+  it('keeps teachers, building admins and students out', async () => {
+    for (const email of [
+      TEACHER_EMAIL,
+      BUILDING_ADMIN_EMAIL,
+      STUDENT_GOOGLE_EMAIL,
+    ]) {
+      const db = as(email);
+      await assertFails(getDoc(doc(db, MODULES, 'by-author')));
+      await assertFails(setDoc(doc(db, MODULES, 'mine'), moduleDoc(email)));
+    }
+  });
+
+  it('stops a View as tab writing as an Author', async () => {
+    const db = testEnv
+      .authenticatedContext(`${AUTHOR_EMAIL}-uid`, {
+        ...google(AUTHOR_EMAIL),
+        viewAs: {
+          by: ADMIN_EMAIL,
+          sid: 's1',
+          ro: false,
+          exp: Date.now() + 60_000,
+        },
+      })
+      .firestore();
+    await assertFails(
+      setDoc(doc(db, MODULES, 'view-as'), moduleDoc(AUTHOR_EMAIL))
+    );
   });
 });

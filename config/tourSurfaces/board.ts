@@ -474,6 +474,7 @@ export const SURFACES: TourSurfaceMap = {
     files: [
       'components/professionalLearning/ProfessionalLearningPage.tsx',
       'components/professionalLearning/ProfessionalLearningGate.tsx',
+      'components/professionalLearning/manage/',
     ],
   },
   'board.web-tours-page': {
