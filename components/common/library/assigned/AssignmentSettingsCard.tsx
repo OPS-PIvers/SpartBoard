@@ -42,52 +42,35 @@ export const AssignmentSettingsToggle: React.FC<{
   </button>
 );
 
-const half = <T,>(items: readonly T[]): T[][] => {
-  const cut = Math.ceil(items.length / 2);
-  return [items.slice(0, cut), items.slice(cut)].filter((g) => g.length > 0);
-};
-
-/** The assignment's settings under its title: split evenly into two columns, one column with shared label width when narrow. */
+/** The assignment's settings under its title: one label and value per line, stacked when the pane is very narrow. */
 export const AssignmentSettingsCard: React.FC<{
   items: readonly SettingItem[];
 }> = ({ items }) => (
-  // One label and value per line; labels and values each line up on the left.
   <div
     className="[container:aset/inline-size]"
     style={{ marginTop: 'min(6px, 1.4cqmin)' }}
   >
-    <div
-      className="grid [grid-template-columns:repeat(2,minmax(0,1fr))] [@container_aset_(max-width:600px)]:[grid-template-columns:max-content_minmax(0,1fr)]"
+    <dl
+      className="grid [grid-template-columns:max-content_minmax(0,1fr)] [@container_aset_(max-width:300px)]:[grid-template-columns:minmax(0,1fr)]"
       style={{
-        columnGap: 'min(24px, 5cqmin)',
+        columnGap: 'min(12px, 2.6cqmin)',
         rowGap: 'min(6px, 1.4cqmin)',
         paddingBottom: 'min(4px, 1cqmin)',
       }}
     >
-      {half(items).map((group) => (
-        <dl
-          key={group[0].label}
-          className="grid content-start [grid-template-columns:max-content_minmax(0,1fr)] [@container_aset_(max-width:600px)]:[grid-column:1/-1] [@container_aset_(max-width:600px)]:[grid-template-columns:subgrid]"
-          style={{
-            columnGap: 'min(12px, 2.6cqmin)',
-            rowGap: 'min(6px, 1.4cqmin)',
-          }}
-        >
-          {group.map((i) => (
-            <div key={i.label} className="contents">
-              <dt className="text-slate-500" style={TEXT}>
-                {i.label}
-              </dt>
-              <dd
-                className="font-semibold text-slate-700 [overflow-wrap:anywhere]"
-                style={TEXT}
-              >
-                {i.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+      {items.map((i) => (
+        <div key={i.label} className="contents">
+          <dt className="text-slate-500" style={TEXT}>
+            {i.label}
+          </dt>
+          <dd
+            className="font-semibold text-slate-700 [overflow-wrap:anywhere] [@container_aset_(max-width:300px)]:mb-[min(4px,1cqmin)]"
+            style={TEXT}
+          >
+            {i.value}
+          </dd>
+        </div>
       ))}
-    </div>
+    </dl>
   </div>
 );
