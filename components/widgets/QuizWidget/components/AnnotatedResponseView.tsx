@@ -37,8 +37,20 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type { Rubric, WrittenAnswerAnnotation } from '@/types';
+import type {
+  CommentBankItem,
+  CommentBankTag,
+  Rubric,
+  WrittenAnswerAnnotation,
+} from '@/types';
 import { RubricStrandChips, RubricStrandPills } from './RubricStrandChips';
+import {
+  CommentBankPicker,
+  CommentBankPills,
+  SaveToBankButton,
+} from './CommentBankControls';
+import { useCommentBankContext } from '@/hooks/useCommentBank';
+import { bankTogglePatch, toggleBankTag } from '@/utils/commentBank';
 import { CopyTextButton } from './CopyTextButton';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
@@ -54,6 +66,12 @@ import {
 } from '@/utils/writtenAnnotations';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { AnnotationPopover } from '@/components/common/annotations/AnnotationPopover';
+import {
+  annotationPopoverStyle,
+  type AnnotationAnchorRect,
+} from '@/components/common/annotations/annotationPopoverPlacement';
+import { PopoverLayer } from '@/components/common/Popover';
+import { usePortalRoot } from '@/components/common/portalRoot';
 
 type Color = NonNullable<WrittenAnswerAnnotation['highlightColor']>;
 
@@ -171,7 +189,10 @@ const ReadOnlyView: React.FC<ReadProps> = ({
   const commented = useMemo(
     () =>
       annotations.filter(
-        (a) => Boolean(a.comment?.trim()) || (a.rubricCriteria?.length ?? 0) > 0
+        (a) =>
+          Boolean(a.comment?.trim()) ||
+          (a.rubricCriteria?.length ?? 0) > 0 ||
+          (a.bankComments?.length ?? 0) > 0
       ),
     [annotations]
   );
@@ -289,7 +310,12 @@ const ReadOnlyView: React.FC<ReadProps> = ({
       if (!id) return;
       const a = annotations.find((x) => x.id === id);
       if (!a) return;
-      if (!a.comment?.trim() && !(a.rubricCriteria?.length ?? 0)) return;
+      if (
+        !a.comment?.trim() &&
+        !(a.rubricCriteria?.length ?? 0) &&
+        !(a.bankComments?.length ?? 0)
+      )
+        return;
       setPulsedId(id);
     },
     [annotations]
@@ -416,6 +442,11 @@ const CommentChip: React.FC<{
       tone={light ? 'light' : 'dark'}
       className="mb-1.5"
     />
+    <CommentBankPills
+      tags={annotation.bankComments}
+      tone={light ? 'light' : 'dark'}
+      className="mb-1.5"
+    />
     <span
       aria-hidden
       className={`inline-block w-2 h-2 rounded-full mr-1.5 ${
@@ -467,11 +498,8 @@ const EditView: React.FC<EditProps> = ({
   // new annotation, then the popover transitions to "editing an
   // existing annotation" mode.
   const [pendingSelection, setPendingSelection] = useState<{
-    x: number;
-    y: number;
     from: number;
     to: number;
-    placement: 'below' | 'above';
   } | null>(null);
   // Comment text typed before a color is picked. Carried into the
   // annotation when the teacher commits a color. Cleared when the
@@ -523,11 +551,7 @@ const EditView: React.FC<EditProps> = ({
   // picks a color, so the popover acts as a single point-of-decision
   // for color + comment instead of forcing a two-step (palette → edit)
   // flow.
-  // The strand chip row wraps, so the popover is taller whenever a rubric
-  // is in play. Bias the flip thresholds up by a row's worth so a popover
-  // opened near the container's bottom edge still flips above.
-  const hasStrands = (rubric?.criteria.length ?? 0) > 0;
-  const flipBias = hasStrands ? 44 : 0;
+  const bankApi = useCommentBankContext();
 
   const handleMouseUp = useCallback(() => {
     if (!articleRef.current || !containerRef.current) return;
@@ -546,26 +570,9 @@ const EditView: React.FC<EditProps> = ({
     }
     const rect = range.getBoundingClientRect();
     if (rect.width === 0 && rect.height === 0) return;
-    const containerRect = containerRef.current.getBoundingClientRect();
-    const x = clampPopoverX(
-      rect.left - containerRect.left + rect.width / 2,
-      containerRect.width
-    );
-    const below = rect.bottom - containerRect.top + 8;
-    const above = rect.top - containerRect.top - 8;
-    const placement: 'below' | 'above' =
-      below + 220 + flipBias > containerRect.height && above > 120
-        ? 'above'
-        : 'below';
     onActiveIdChange(null);
     setPendingComment('');
-    setPendingSelection({
-      x,
-      y: placement === 'below' ? below : above,
-      from: offsets.from,
-      to: offsets.to,
-      placement,
-    });
+    setPendingSelection({ from: offsets.from, to: offsets.to });
     // The synthetic `click` that follows this drag-completing mouseup
     // will see the textarea's autoFocus-collapsed selection — flag the
     // next click as "from this gesture" so handleArticleClick skips its
@@ -577,13 +584,23 @@ const EditView: React.FC<EditProps> = ({
     setTimeout(() => {
       justOpenedPendingRef.current = false;
     }, 0);
-  }, [onActiveIdChange, flipBias]);
+  }, [onActiveIdChange]);
 
   // Commit a pending selection as a new annotation. Called when the
   // teacher picks the first color in the popover; carries any text
   // already typed in the textarea into the annotation's comment.
   const commitPending = useCallback(
-    ({ color, criteria }: { color: Color; criteria?: RubricStrandTag[] }) => {
+    ({
+      color,
+      criteria,
+      bank,
+      comment = pendingComment,
+    }: {
+      color: Color;
+      criteria?: RubricStrandTag[];
+      bank?: CommentBankTag[];
+      comment?: string;
+    }) => {
       if (!pendingSelection) return;
       const id = `${reactId}-${Date.now()}-${++annotationSeq}`;
       const next: WrittenAnswerAnnotation = {
@@ -593,8 +610,9 @@ const EditView: React.FC<EditProps> = ({
         highlightColor: color,
         authorUid,
         createdAt: Date.now(),
-        ...(pendingComment.trim() ? { comment: pendingComment.trim() } : {}),
+        ...(comment.trim() ? { comment: comment.trim() } : {}),
         ...(criteria?.length ? { rubricCriteria: criteria } : {}),
+        ...(bank?.length ? { bankComments: bank } : {}),
       };
       onChange([...annotations, next]);
       onActiveIdChange(id);
@@ -712,102 +730,68 @@ const EditView: React.FC<EditProps> = ({
     ? (annotations.find((a) => a.id === activeId) ?? null)
     : null;
 
-  // Position the comment popover beneath the active mark (or above if it
-  // would overflow the container bottom). Recomputes when the active id
-  // changes or the article reflows; uses the first client rect so a
-  // line-wrapped mark anchors to its first visual line (a single
-  // bounding rect would span both lines and place the popover in dead
-  // space). Skips the setState when the result is unchanged so
-  // keystrokes in the textarea don't flicker the popover.
-  const [popoverPos, setPopoverPos] = useState<{
-    x: number;
-    y: number;
-    placement: 'below' | 'above';
-  } | null>(null);
+  // The popover hangs from the active mark, or the preview mark while a selection is pending.
+  const anchorId = pendingSelection ? PREVIEW_ANNOTATION_ID : activeId;
+  const [anchorRect, setAnchorRect] = useState<AnnotationAnchorRect | null>(
+    null
+  );
   // The id we last scrolled to, so the effect below scrolls once per change
   // of active annotation rather than on every reflow.
   const lastScrolledIdRef = useRef<string | null>(null);
   useLayoutEffect(() => {
-    if (!activeId || !articleRef.current || !containerRef.current) {
+    const article = articleRef.current;
+    if (!anchorId || !article) {
       lastScrolledIdRef.current = null;
-      setPopoverPos((prev) => (prev === null ? prev : null));
-      return;
+      setAnchorRect(null);
+      return undefined;
     }
-    const mark = articleRef.current.querySelector(
-      `mark[data-annotation-id="${CSS.escape(activeId)}"]`
+    const mark = article.querySelector<HTMLElement>(
+      `mark[data-annotation-id="${CSS.escape(anchorId)}"]`
     );
     if (!mark) {
-      // The annotation exists in props but no <mark> rendered for it —
-      // shouldn't happen after `renderAnnotatedSnapshot`, but if it
-      // does the popover would silently disappear without explanation.
       console.warn(
         '[AnnotatedResponseView] active annotation has no <mark> in DOM',
-        activeId
+        anchorId
       );
-      setPopoverPos((prev) => (prev === null ? prev : null));
-      return;
+      setAnchorRect(null);
+      return undefined;
     }
-    // `getClientRects()` returns one rect per line for a wrapped mark;
-    // we use the first so the popover anchors to the first visible line
-    // rather than spanning the gap between two. In environments where
-    // layout isn't computed (e.g. jsdom in unit tests) the list is empty
-    // and we fall back to the single bounding rect so the popover still
-    // renders.
-    const rects = (mark as HTMLElement).getClientRects();
-    const markRect =
-      rects.length > 0
-        ? rects[0]
-        : (mark as HTMLElement).getBoundingClientRect();
-    // The rubric panel's jump link can make a mark active while it sits
-    // outside the grader's scrolled column. `block: 'nearest'` already
-    // no-ops on a mark that is visible in its real scroll container, so the
-    // only thing to gate is firing once per activation — otherwise a
-    // keystroke in the popover would re-scroll on every reflow.
-    if (lastScrolledIdRef.current !== activeId) {
+    // The rubric panel's jump link can make a mark active outside the scrolled column.
+    if (activeId && lastScrolledIdRef.current !== activeId) {
       lastScrolledIdRef.current = activeId;
-      (mark as HTMLElement).scrollIntoView?.({ block: 'nearest' });
+      mark.scrollIntoView?.({ block: 'nearest' });
     }
-    const containerRect = containerRef.current.getBoundingClientRect();
-    const x = clampPopoverX(
-      markRect.left - containerRect.left + markRect.width / 2,
-      containerRect.width
-    );
-    const below = markRect.bottom - containerRect.top + 8;
-    const above = markRect.top - containerRect.top - 8;
-    // Prefer below; flip if the popover would render past the container.
-    const placement: 'below' | 'above' =
-      below + 200 + flipBias > containerRect.height && above > 100
-        ? 'above'
-        : 'below';
-    const next = { x, y: placement === 'below' ? below : above, placement };
-    setPopoverPos((prev) =>
-      prev &&
-      prev.x === next.x &&
-      prev.y === next.y &&
-      prev.placement === next.placement
-        ? prev
-        : next
-    );
-  }, [activeId, tree, flipBias]);
+    // The first line's rect, so a wrapped mark anchors to its first line.
+    const measure = () => {
+      const rects = mark.getClientRects();
+      const r = rects.length > 0 ? rects[0] : mark.getBoundingClientRect();
+      setAnchorRect((prev) =>
+        prev &&
+        prev.top === r.top &&
+        prev.bottom === r.bottom &&
+        prev.left === r.left &&
+        prev.width === r.width
+          ? prev
+          : { top: r.top, bottom: r.bottom, left: r.left, width: r.width }
+      );
+    };
+    measure();
+    const win = article.ownerDocument.defaultView ?? window;
+    win.addEventListener('scroll', measure, true);
+    win.addEventListener('resize', measure);
+    return () => {
+      win.removeEventListener('scroll', measure, true);
+      win.removeEventListener('resize', measure);
+    };
+  }, [anchorId, activeId, tree]);
 
-  // Pending state owns its own coordinates (from the selection rect);
-  // active state uses the mark-anchored position computed above. Only
-  // one is ever non-null at a time.
-  const popover = pendingSelection
-    ? {
-        kind: 'pending' as const,
-        x: pendingSelection.x,
-        y: pendingSelection.y,
-        placement: pendingSelection.placement,
-      }
-    : active && popoverPos
-      ? {
-          kind: 'active' as const,
-          x: popoverPos.x,
-          y: popoverPos.y,
-          placement: popoverPos.placement,
-        }
-      : null;
+  const popover = !anchorRect
+    ? null
+    : pendingSelection
+      ? ({ kind: 'pending' } as const)
+      : active
+        ? ({ kind: 'active' } as const)
+        : null;
 
   return (
     <div ref={containerRef} className="relative">
@@ -827,7 +811,7 @@ const EditView: React.FC<EditProps> = ({
       >
         {tree}
       </article>
-      {popover && (
+      {popover && anchorRect && (
         // `key` remounts the popover when transitioning between
         // pending → editing or between two different active annotations,
         // so the internal `commentDraft` state resets cleanly without
@@ -850,9 +834,7 @@ const EditView: React.FC<EditProps> = ({
                 ? plainText.slice(active.from, active.to)
                 : ''
           }
-          x={popover.x}
-          y={popover.y}
-          placement={popover.placement}
+          anchorRect={anchorRect}
           onCommentChange={(v) =>
             updateActiveAnnotation({ comment: v.trim() || undefined })
           }
@@ -885,6 +867,21 @@ const EditView: React.FC<EditProps> = ({
               ),
             });
           }}
+          onPendingBank={(item) => {
+            if (!bankApi) return;
+            const patch = bankTogglePatch(
+              { comment: pendingComment },
+              item,
+              bankApi.bank
+            );
+            commitPending({
+              color: patch.highlightColor ?? 'yellow',
+              criteria: singleStrandTags,
+              bank: patch.bankComments,
+              comment: patch.comment ?? '',
+            });
+          }}
+          onPatch={updateActiveAnnotation}
           onDelete={deleteActive}
           startInView={
             popover.kind === 'active' && active?.id === openedFromMarkId
@@ -896,20 +893,6 @@ const EditView: React.FC<EditProps> = ({
   );
 };
 
-const POPOVER_WIDTH = 288;
-const POPOVER_EDGE_GAP = 8;
-
-/** Keeps a centered popover inside the (horizontally clipping) scroll column. */
-function clampPopoverX(x: number, containerWidth: number): number {
-  const half = POPOVER_WIDTH / 2;
-  if (containerWidth <= POPOVER_WIDTH + POPOVER_EDGE_GAP * 2)
-    return containerWidth / 2;
-  return Math.min(
-    Math.max(x, half + POPOVER_EDGE_GAP),
-    containerWidth - half - POPOVER_EDGE_GAP
-  );
-}
-
 /** Positions the shared annotation popover beside a selection or highlight in the grader. */
 const AnchoredAnnotationEditor: React.FC<{
   /** Existing annotation in edit mode; `null` in pending-selection mode. */
@@ -919,15 +902,18 @@ const AnchoredAnnotationEditor: React.FC<{
   onPendingCommentChange?: (v: string) => void;
   /** Plain text under the selection or highlight, for the copy button. */
   selectedText: string;
-  x: number;
-  y: number;
-  placement: 'below' | 'above';
+  /** Viewport rect of the text the popover hangs from. */
+  anchorRect: AnnotationAnchorRect;
   onCommentChange: (v: string) => void;
   /** Color click. In pending mode this commits; in active mode it updates. */
   onColorChange: (c: Color) => void;
   rubric?: Rubric;
   pendingStrandTags?: RubricStrandTag[];
   onToggleStrand: (criterionId: string) => void;
+  /** A bank item picked before the highlight exists: commits it. */
+  onPendingBank: (item: CommentBankItem) => void;
+  /** Applies bank changes to the existing highlight. */
+  onPatch: (patch: Partial<WrittenAnswerAnnotation>) => void;
   onDelete: () => void;
   onClose: () => void;
   /** Opened by clicking the highlight: a saved note shows as text first. */
@@ -937,34 +923,73 @@ const AnchoredAnnotationEditor: React.FC<{
   pendingCommentDraft,
   onPendingCommentChange,
   selectedText,
-  x,
-  y,
-  placement,
+  anchorRect,
   onCommentChange,
   onColorChange,
   rubric,
   pendingStrandTags,
   onToggleStrand,
+  onPendingBank,
+  onPatch,
   onDelete,
   onClose,
   startInView = false,
 }) => {
   const isPending = annotation === null;
+  const bankApi = useCommentBankContext();
+  const toggleBank = (item: CommentBankItem) => {
+    if (isPending) {
+      onPendingBank(item);
+      return;
+    }
+    if (!bankApi) return;
+    const patch = bankTogglePatch(
+      { ...annotation, comment: editDraft },
+      item,
+      bankApi.bank
+    );
+    if (patch.comment !== undefined && patch.comment !== editDraft)
+      setEditDraft(patch.comment);
+    onPatch(patch);
+  };
   const [editDraft, setEditDraft] = useState<string>(annotation?.comment ?? '');
   // A saved note opens as plain text first, with Edit and Delete.
   const [editing, setEditing] = useState(
     () => !startInView || isPending || !annotation?.comment?.trim()
   );
+  const panelRef = useRef<HTMLDivElement>(null);
+  // Real panel height, so the popover sits fully above or below the text.
+  const [panelH, setPanelH] = useState(0);
+  useLayoutEffect(() => {
+    const el = panelRef.current;
+    if (!el) return undefined;
+    const measure = () => setPanelH(el.scrollHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    return () => ro.disconnect();
+  }, [editing]);
+  const { win: view } = usePortalRoot();
   const shell = {
     label: 'Edit annotation',
-    className: `absolute z-popover -translate-x-1/2 ${
-      placement === 'above' ? '-translate-y-full' : ''
-    }`,
-    style: { left: x, top: y },
+    panelRef,
+    className: 'fixed z-popover -translate-x-1/2',
+    style: annotationPopoverStyle(anchorRect, panelH || 220, 'below', {
+      width: view.innerWidth,
+      height: view.innerHeight,
+    }),
     rootProps: {
       // Clicks inside must not reach the article, which would close the popover.
       onClick: (e: React.MouseEvent) => e.stopPropagation(),
       onMouseUp: (e: React.MouseEvent) => e.stopPropagation(),
+      // The popover sits outside the response in the page, so it handles its own Escape.
+      onKeyDown: (e: React.KeyboardEvent) => {
+        if (e.key !== 'Escape') return;
+        e.stopPropagation();
+        onClose();
+      },
     },
     anchors: {
       color: (c: Color) =>
@@ -977,54 +1002,96 @@ const AnchoredAnnotationEditor: React.FC<{
   };
   if (!editing && annotation) {
     return (
-      <AnnotationPopover
-        {...shell}
-        view="note"
-        note={annotation.comment ?? ''}
-        beforeNote={
-          <RubricStrandPills tags={annotation.rubricCriteria} tone="light" />
-        }
-        onEdit={() => setEditing(true)}
-        onDelete={onDelete}
-      />
+      <PopoverLayer>
+        <AnnotationPopover
+          {...shell}
+          view="note"
+          note={annotation.comment ?? ''}
+          beforeNote={
+            <>
+              <RubricStrandPills
+                tags={annotation.rubricCriteria}
+                tone="light"
+              />
+              <CommentBankPills
+                tags={annotation.bankComments}
+                bank={bankApi?.bank}
+              />
+            </>
+          }
+          onEdit={() => setEditing(true)}
+          onDelete={onDelete}
+        />
+      </PopoverLayer>
     );
   }
   return (
-    <AnnotationPopover
-      {...shell}
-      view="edit"
-      color={annotation?.highlightColor}
-      onColor={onColorChange}
-      note={isPending ? (pendingCommentDraft ?? '') : editDraft}
-      onNoteChange={(next) => {
-        if (isPending) {
-          onPendingCommentChange?.(next);
-        } else {
-          setEditDraft(next);
-          onCommentChange(next);
+    <PopoverLayer>
+      <AnnotationPopover
+        {...shell}
+        view="edit"
+        color={annotation?.highlightColor}
+        onColor={onColorChange}
+        note={isPending ? (pendingCommentDraft ?? '') : editDraft}
+        onNoteChange={(next) => {
+          if (isPending) {
+            onPendingCommentChange?.(next);
+          } else {
+            setEditDraft(next);
+            onCommentChange(next);
+          }
+        }}
+        autoFocusNote
+        onDelete={isPending ? undefined : onDelete}
+        onClose={onClose}
+        tools={
+          <CopyTextButton
+            text={selectedText}
+            label={isPending ? 'Copy selected text' : 'Copy highlighted text'}
+            copiedLabel="Copied"
+            anchor={tourTypeAttr('quiz-grading.annotate-copy', 'quiz')}
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
+            iconClassName="w-4 h-4"
+          />
         }
-      }}
-      autoFocusNote
-      onDelete={isPending ? undefined : onDelete}
-      onClose={onClose}
-      tools={
-        <CopyTextButton
-          text={selectedText}
-          label={isPending ? 'Copy selected text' : 'Copy highlighted text'}
-          copiedLabel="Copied"
-          anchor={tourTypeAttr('quiz-grading.annotate-copy', 'quiz')}
-          className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 transition-colors"
-          iconClassName="w-4 h-4"
-        />
-      }
-      beforeNote={
-        <RubricStrandChips
-          rubric={rubric}
-          value={isPending ? pendingStrandTags : annotation.rubricCriteria}
-          onToggle={onToggleStrand}
-        />
-      }
-    />
+        beforeNote={
+          <>
+            <RubricStrandChips
+              rubric={rubric}
+              value={isPending ? pendingStrandTags : annotation.rubricCriteria}
+              onToggle={onToggleStrand}
+            />
+            {bankApi &&
+              !bankApi.loading &&
+              (bankApi.bank.items.length > 0 ||
+                (!isPending && (annotation.bankComments?.length ?? 0) > 0)) && (
+                <div className="-mx-3 border-t border-slate-100 px-3 pt-1 -mb-1">
+                  <CommentBankPicker
+                    value={isPending ? undefined : annotation.bankComments}
+                    onToggle={toggleBank}
+                  />
+                </div>
+              )}
+          </>
+        }
+        footer={
+          isPending || !bankApi || !editDraft.trim() ? undefined : (
+            <SaveToBankButton
+              text={editDraft}
+              onSaved={(item) =>
+                onPatch({
+                  bankComments: toggleBankTag(
+                    annotation.bankComments,
+                    item,
+                    bankApi?.bank ?? { groups: [], items: [] }
+                  ),
+                })
+              }
+            />
+          )
+        }
+      />
+    </PopoverLayer>
   );
 };
 

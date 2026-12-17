@@ -10,7 +10,7 @@ import {
   type PageNavStatus,
 } from '@/components/common/PageNavRail';
 import { CaseloadMessage } from './CaseloadMessage';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 export interface SupportRailStudent {
   id: string;
@@ -141,11 +141,7 @@ export function SupportPageShell<T extends string>({
   if (status === 'off') {
     body = <CaseloadMessage title={messages.off} />;
   } else if (status === 'loading') {
-    body = (
-      <div className="flex flex-1 justify-center py-16">
-        <Spinner size="ml" tone="brand" label="Loading" />
-      </div>
-    );
+    body = <PageSkeleton />;
   } else if (status === 'error') {
     body = (
       <CaseloadMessage

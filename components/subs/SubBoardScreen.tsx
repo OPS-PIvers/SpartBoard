@@ -32,7 +32,7 @@ import { useAuth } from '@/context/useAuth';
 import { tourAttr } from '@/config/tourAnchors';
 import { SubsHelpButton } from './tours/SubsHelpButton';
 import type { SubstituteShareDoc } from '@/hooks/useSubstituteShares';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 interface SubBoardScreenProps {
   shareId: string;
@@ -77,11 +77,7 @@ export const SubBoardScreen: React.FC<SubBoardScreenProps> = ({
   }, [isExpired, onBackToDirectory]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-        <Spinner size="lg" />
-      </div>
-    );
+    return <PageLoader className="bg-slate-50" />;
   }
 
   if (!!error || !share || isExpired) {

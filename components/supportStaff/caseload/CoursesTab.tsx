@@ -24,6 +24,8 @@ import { Spinner } from '@/components/common/Spinner';
 
 const ROW_ANCHORS = new Set([
   'student.assignments.work-row',
+  'student.assignments.resource-row',
+  'student.assignments.gallery',
   'student.assignments.live-join',
   'gradebook.student-view.done-row',
 ]);

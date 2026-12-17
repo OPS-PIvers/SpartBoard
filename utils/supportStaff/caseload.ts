@@ -134,9 +134,34 @@ export interface CaseloadWorkInput {
   sessionId: string;
   /** A poll that already holds the questions skips re-reading them. */
   skipQuestions?: boolean;
+  /** One student's drilldown: that row also carries its item-by-item detail. */
+  studentSourcedId?: string;
 }
 
 export type CaseloadRowStatus = 'notStarted' | 'inProgress' | 'done';
+
+/** How far one student is, counted the way the kind's monitor counts it (mirrors functions/src/supportStaff/progress.ts). */
+export interface CaseloadProgress {
+  unit: 'answered' | 'mastered' | 'slides' | 'words';
+  done: number;
+  /** Null when the work has no fixed count, such as words written. */
+  total: number | null;
+  /** Flashcards study: cards by streak. */
+  buckets?: {
+    new: number;
+    learning: number;
+    familiar: number;
+    mastered: number;
+  };
+}
+
+/** One card, slide or video question of one student's work (mirrors functions/src/supportStaff/progress.ts). */
+export interface CaseloadDetailItem {
+  label: string;
+  state: 'done' | 'open' | 'new' | 'learning' | 'familiar' | 'mastered';
+  answer?: string | null;
+  correct?: boolean | null;
+}
 
 export interface CaseloadWorkRow {
   sourcedId: string;
@@ -145,7 +170,13 @@ export interface CaseloadWorkRow {
   awaitingGrade: boolean;
   submittedAt: number | null;
   answered: number | null;
+  /** Absent from older servers. */
+  progress?: CaseloadProgress | null;
+  /** When the student last did something on this work; absent from older servers. */
+  activeAt?: number | null;
   response: QuizResponse | null;
+  /** Sent only for the student a drilldown names; absent from older servers. */
+  detail?: CaseloadDetailItem[] | null;
 }
 
 export interface CaseloadWorkResult {
@@ -308,6 +339,8 @@ export interface CaseloadNowRow {
   status: CaseloadRowStatus;
   answered: number | null;
   submittedAt: number | null;
+  progress?: CaseloadProgress | null;
+  activeAt?: number | null;
   locked: boolean;
   paused: boolean;
   waitingForStart: boolean;

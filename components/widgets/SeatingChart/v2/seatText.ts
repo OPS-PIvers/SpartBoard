@@ -67,13 +67,41 @@ const MIN_PHOTO = 24;
 /** Below this the names need the whole seat, so the photo is left out. */
 const MIN_NAME = 8;
 
-/** Photo beside the names on a wide seat, above them otherwise; every seat of one shape gets the same photo size. */
-export const occupantLayout = (
+/** Names alone, as big as the seat allows: the first name on top, the last name a little smaller under it. */
+const namesOnly = (
   o: Pick<SeatOccupant, 'first' | 'last'>,
   w: number,
   h: number,
+  compact: boolean
+) => {
+  const ratio = compact || !o.last ? 0 : 0.78;
+  // Start from the tallest pair that fits the height, then shrink until the wrapped lines fit too.
+  let first = fitLine(
+    o.first,
+    w,
+    Math.min(compact ? 22 : 34, h / (LINE * (1 + ratio)) - 1)
+  );
+  // The last name stays in step with the first, so a long last name shrinks both.
+  if (ratio) first = Math.min(first, fitLine(o.last, w, first * ratio) / ratio);
+  for (let i = 0; i < 12; i++) {
+    const last = first * ratio;
+    const height =
+      LINE * first * linesAt(o.first, first, w) +
+      (last ? LINE * last * linesAt(o.last, last, w) + 2 : 0);
+    if (height <= h || first <= 8) return { first, last };
+    first *= 0.9;
+  }
+  return { first, last: first * ratio };
+};
+
+/** Photo beside the names on a wide seat, above them otherwise; a student with no photo gets names alone, capped at `cap` so every seat matches. */
+export const occupantLayout = (
+  o: Pick<SeatOccupant, 'first' | 'last' | 'photoUrl'>,
+  w: number,
+  h: number,
   compact: boolean,
-  showPhotos: boolean
+  showPhotos: boolean,
+  cap = Infinity
 ): OccupantLayout => {
   const names = (width: number) => {
     const first = fitLine(o.first, width, compact ? 15 : 18);
@@ -84,14 +112,16 @@ export const occupantLayout = (
       (last ? LINE * last * linesAt(o.last, last, width) + 2 : 0);
     return { first, last, height };
   };
-  const plain = names(w);
+  const big = namesOnly(o, w, h, compact);
+  const firstPx = Math.min(big.first, cap);
   const none = {
-    firstPx: plain.first,
-    lastPx: plain.last,
+    firstPx,
+    lastPx: big.last ? Math.min(big.last, firstPx * 0.78) : 0,
     avatar: 0,
     row: false,
   };
-  if (!showPhotos) return none;
+  if (!showPhotos || !o.photoUrl) return none;
+  const plain = names(w);
   const row = !compact && w >= h * 1.25;
   if (row) {
     const photo = Math.min(h, w * 0.45);
@@ -118,8 +148,82 @@ export const occupantLayout = (
   return none;
 };
 
+/** The space each student gets on a piece: one student fills it, several share it in a grid. */
+export const occupantBox = (item: FurnitureItem, count: number) => {
+  const { w, h } = textSpace(item);
+  const pad = SEAT_PAD * 2;
+  if (count <= 1) return { w: w - pad, h: h - pad, compact: false };
+  const cols = Math.ceil(Math.sqrt(count));
+  const rows = Math.ceil(count / cols);
+  return { w: (w - pad) / cols - 4, h: (h - pad) / rows - 4, compact: true };
+};
+
+/** A student shown as a full-bleed photo instead of a name block. */
+export const isBleed = (
+  item: FurnitureItem,
+  occupants: Pick<SeatOccupant, 'photoUrl'>[],
+  showPhotos: boolean
+) =>
+  occupants.length === 1 &&
+  showPhotos &&
+  !!occupants[0].photoUrl &&
+  (item.type === 'desk' || item.type === 'computer');
+
+/** Most seats share one name size; a seat with a name too long for it keeps its own smaller size. */
+const shared = (sizes: number[]) => {
+  if (sizes.length === 0) return Infinity;
+  const sorted = [...sizes].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  return sorted.find((px) => px >= median * 0.75) ?? median;
+};
+
+/** One name size for each kind of seat in the chart (name alone, shared table, full photo), set by its tighter seats. */
+export const nameCaps = (
+  furniture: FurnitureItem[],
+  occupantsOf: (id: string) => SeatOccupant[],
+  showPhotos: boolean
+) => {
+  const single: number[] = [];
+  const many: number[] = [];
+  const photo: number[] = [];
+  for (const item of furniture) {
+    const occ = occupantsOf(item.id);
+    if (occ.length === 0) continue;
+    if (isBleed(item, occ, showPhotos)) {
+      const { w, h } = textSpace(item);
+      photo.push(bleedFit(occ[0], w - GUTTER * 2, h - GUTTER * 2).firstPx);
+      continue;
+    }
+    const box = occupantBox(item, occ.length);
+    for (const o of occ) {
+      if (showPhotos && o.photoUrl) continue;
+      (box.compact ? many : single).push(
+        namesOnly(o, box.w, box.h, box.compact).first
+      );
+    }
+  }
+  return { single: shared(single), shared: shared(many), photo: shared(photo) };
+};
+
 /** Name sizes for the bar across the bottom of a full-bleed photo; on a wide seat both names share one line so the bar stays low. */
 export const bleedLayout = (
+  o: Pick<SeatOccupant, 'first' | 'last'>,
+  w: number,
+  h: number,
+  cap = Infinity
+) => {
+  const fit = bleedFit(o, w, h);
+  if (fit.firstPx <= cap) return fit;
+  const k = cap / fit.firstPx;
+  return {
+    ...fit,
+    firstPx: cap,
+    lastPx: fit.lastPx * k,
+    barH: (fit.barH - fit.barPad * 2) * k + fit.barPad * 2,
+  };
+};
+
+const bleedFit = (
   o: Pick<SeatOccupant, 'first' | 'last'>,
   w: number,
   h: number

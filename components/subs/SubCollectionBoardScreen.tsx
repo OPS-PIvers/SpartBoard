@@ -34,6 +34,7 @@ import { buildSubShareNav, type SubShareNavSource } from './subShareNav';
 import type { SubstituteShareDoc } from '@/hooks/useSubstituteShares';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 interface SubCollectionBoardScreenProps {
   shareId: string;
@@ -211,11 +212,7 @@ export const SubCollectionBoardScreen: React.FC<
 
   if (!shown) {
     if (loading) {
-      return (
-        <div className="min-h-screen flex items-center justify-center text-slate-400 bg-slate-50">
-          <Spinner size="lg" />
-        </div>
-      );
+      return <PageLoader className="bg-slate-50" />;
     }
     return (
       <div className="h-screen h-dvh overflow-y-auto bg-slate-50">

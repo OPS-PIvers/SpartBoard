@@ -26,6 +26,7 @@ import {
 } from './pollPhoneState';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="h-screen h-dvh overflow-y-auto bg-slate-100">
@@ -275,10 +276,11 @@ export const PollVoteApp: React.FC = () => {
 
   if (view.k === 'loading') {
     return (
-      <div className="min-h-screen bg-slate-900 text-white flex items-center justify-center gap-3 p-4">
-        <Spinner size="md" />
-        Finding your poll…
-      </div>
+      <PageLoader
+        tone="dark"
+        label="Finding your poll…"
+        className="bg-slate-900 p-4"
+      />
     );
   }
 

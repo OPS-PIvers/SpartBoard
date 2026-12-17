@@ -1,12 +1,6 @@
 import { Button } from '@/components/common/Button';
 import React from 'react';
-import {
-  Loader2,
-  LogIn,
-  CheckCircle2,
-  AlertCircle,
-  Users2,
-} from 'lucide-react';
+import { LogIn, CheckCircle2, AlertCircle, Users2 } from 'lucide-react';
 import { doc, getDoc } from 'firebase/firestore';
 import { APP_NAME } from '@/config/constants';
 import { db } from '@/config/firebase';
@@ -14,6 +8,7 @@ import { useAuth } from '@/context/useAuth';
 import { usePlcInvitations } from '@/hooks/usePlcInvitations';
 import type { PlcInvitation } from '@/types';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 const INVITATIONS_COLLECTION = 'plc_invitations';
 
@@ -52,11 +47,7 @@ type ActionState =
   | { kind: 'declined' }
   | { kind: 'action-error'; message: string };
 
-const FullPageSpinner: React.FC = () => (
-  <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
-  </div>
-);
+const FullPageSpinner: React.FC = () => <PageLoader className="bg-slate-50" />;
 
 const AuthShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="relative h-screen w-screen flex items-center justify-center bg-slate-50 overflow-hidden font-sans">

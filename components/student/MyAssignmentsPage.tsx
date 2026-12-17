@@ -27,7 +27,7 @@ import {
 } from '@/utils/myAssignmentsPath';
 import { StudentLandingV2 } from './landing/StudentLandingV2';
 import type { LandingTab } from './landing/types';
-import { Spinner } from '@/components/common/Spinner';
+import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 // /my-assignments: the student's class list, Up next and per-class pages.
 
@@ -186,10 +186,7 @@ const MyAssignmentsPage: React.FC = () => {
   if (!loaded) {
     return (
       <StudentPageShell onDone={handleDone}>
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 text-slate-500">
-          <Spinner size="lg" tone="brand" />
-          <p className="text-sm font-medium">Loading your assignments…</p>
-        </div>
+        <PageSkeleton layout="list" label="Loading your assignments…" />
       </StudentPageShell>
     );
   }
@@ -237,10 +234,7 @@ const MyAssignmentsPage: React.FC = () => {
   if (!checksReady) {
     return (
       <StudentPageShell onDone={handleDone}>
-        <div className="flex min-h-[200px] flex-col items-center justify-center gap-3 text-slate-500">
-          <Spinner size="lg" tone="brand" />
-          <p className="text-sm font-medium">Loading your assignments…</p>
-        </div>
+        <PageSkeleton layout="list" label="Loading your assignments…" />
       </StudentPageShell>
     );
   }

@@ -23,7 +23,7 @@ export interface FlashcardsSpeakRulesProps {
   language: SpeakLanguage;
   value: FlashcardSpeakSettings;
   onChange: (value: FlashcardSpeakSettings) => void;
-  /** The Speak check places these in "How students are checked", so tours get their own anchors there. */
+  /** The Speak check places these in the Mode step, so tours get their own anchors there. */
   placement?: 'speak-step' | 'check-step';
 }
 

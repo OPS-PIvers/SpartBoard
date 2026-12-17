@@ -297,7 +297,7 @@ export const RosterRow: React.FC<{
       {detail == null ? (
         nameLine
       ) : (
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           {nameLine}
           {detail}
         </div>
@@ -332,6 +332,39 @@ export const RosterRow: React.FC<{
         {line}
       </div>
       {below}
+    </div>
+  );
+};
+
+export interface RosterProgressSegment {
+  key: string;
+  label: string;
+  value: number;
+  className: string;
+}
+
+/** A row's progress as one full-width bar of colored segments, shared by every monitor. */
+export const RosterProgressBar: React.FC<{
+  segments: readonly RosterProgressSegment[];
+}> = ({ segments }) => {
+  const total = segments.reduce((sum, s) => sum + s.value, 0);
+  if (total === 0) return null;
+  return (
+    <div
+      className="flex w-full overflow-hidden rounded-full bg-slate-100"
+      style={{ height: 'min(8px, 2cqmin)' }}
+      role="img"
+      aria-label={segments.map((s) => `${s.label} ${s.value}`).join(', ')}
+    >
+      {segments.map((s) =>
+        s.value === 0 ? null : (
+          <span
+            key={s.key}
+            className={s.className}
+            style={{ width: `${(s.value / total) * 100}%` }}
+          />
+        )
+      )}
     </div>
   );
 };

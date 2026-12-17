@@ -163,13 +163,13 @@ describe('FlashcardAssignStepper', () => {
     ).toHaveProperty('ariaChecked', 'true');
     expect(screen.getByText('Classes')).toBeTruthy();
     expect(screen.getByText('When')).toBeTruthy();
-    expect(screen.getByText('How students are checked')).toBeTruthy();
+    expect(screen.getByText('Mode')).toBeTruthy();
   });
 
   it('drops the check step and remembers only study settings for a study resource', async () => {
     const { onAssign } = renderStepper();
     fireEvent.click(screen.getByRole('radio', { name: /Study resource/ }));
-    expect(screen.queryByText('How students are checked')).toBeNull();
+    expect(screen.queryByText('Mode')).toBeNull();
     expect(screen.getByText('Available')).toBeTruthy();
     assign();
     await waitFor(() => expect(onAssign).toHaveBeenCalled());
@@ -188,7 +188,7 @@ describe('FlashcardAssignStepper', () => {
       screen.getByRole('radio', { name: /Study resource/ })
     ).toHaveProperty('ariaChecked', 'true');
     expect(screen.getByText('Study settings')).toBeTruthy();
-    expect(screen.queryByText('How students are checked')).toBeNull();
+    expect(screen.queryByText('Mode')).toBeNull();
   });
 
   it('stamps the study settings, locked, and remembers them', async () => {
@@ -532,13 +532,13 @@ describe('FlashcardAssignStepper', () => {
 
     it('offers Speak as a check mode only when Speak is available', () => {
       renderStepper();
-      fireEvent.click(screen.getByText('How students are checked'));
+      fireEvent.click(screen.getByText('Mode'));
       expect(screen.queryByRole('radio', { name: 'Speak' })).toBeNull();
     });
 
     it('assigns a Speak check', async () => {
       const { onAssign } = renderStepper({ canSpeak: true });
-      fireEvent.click(screen.getByText('How students are checked'));
+      fireEvent.click(screen.getByText('Mode'));
       fireEvent.click(screen.getByRole('radio', { name: 'Speak' }));
       assign();
       await waitFor(() => expect(onAssign).toHaveBeenCalled());
@@ -550,7 +550,7 @@ describe('FlashcardAssignStepper', () => {
 
     it('picks Speak rules for a Speak check and remembers them', async () => {
       const { onAssign } = renderStepper({ canSpeak: true });
-      fireEvent.click(screen.getByText('How students are checked'));
+      fireEvent.click(screen.getByText('Mode'));
       fireEvent.click(screen.getByRole('radio', { name: 'Speak' }));
       fireEvent.change(await screen.findByLabelText('Level'), {
         target: { value: 'advanced' },

@@ -14,7 +14,6 @@ import {
   signOut as firebaseSignOut,
   type User,
 } from 'firebase/auth';
-import { Loader2 } from 'lucide-react';
 import { isCourseLinkPath } from '@/utils/myAssignmentsPath';
 import { StudentIdleWarning } from '@/components/student/StudentIdleWarning';
 import { auth, isAuthBypass } from '@/config/firebase';
@@ -34,6 +33,7 @@ import {
   type StudentAuthStatus,
   type StudentAuthValue,
 } from './StudentAuthContextValue';
+import { PageLoader } from '@/components/common/PageLoader';
 
 /**
  * Read the student's first name from tab-scoped `sessionStorage`. Stored at
@@ -406,9 +406,7 @@ export const StudentAuthProvider: React.FC<{ children: React.ReactNode }> = ({
 // ---------------------------------------------------------------------------
 
 const StudentAuthLoader: React.FC = () => (
-  <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-    <Loader2 className="w-12 h-12 text-brand-blue-primary animate-spin" />
-  </div>
+  <PageLoader className="bg-slate-50" />
 );
 
 /**

@@ -10,7 +10,11 @@ import {
   resetSigningKeyCache,
   verifyAccessToken,
 } from './tokens';
-import { handleRegister, handleToken } from './oauthEndpoints';
+import {
+  handleRegister,
+  handleToken,
+  withBasicClientId,
+} from './oauthEndpoints';
 import { authorize } from './authorizeCallables';
 import { createGrant, refreshGrant } from './grants';
 
@@ -66,6 +70,32 @@ describe('isAllowedRedirectUri', () => {
     );
     expect(isAllowedRedirectUri('not a url')).toBe(false);
   });
+
+  it('allows only Gemini per-user relay paths on Google hosts', () => {
+    const gemini =
+      'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-c36678d4999fbafc3fb5348b';
+    expect(isAllowedRedirectUri(gemini)).toBe(true);
+    expect(
+      isAllowedRedirectUri(
+        'https://oauth-redirect-sandbox.googleusercontent.com/r/user_bound_custom-mcp-abc_def'
+      )
+    ).toBe(true);
+    for (const bad of [
+      gemini.replace('https:', 'http:'),
+      `${gemini}?x=1`,
+      `${gemini}#x`,
+      `${gemini}/extra`,
+      gemini.replace('.com/', '.com:8443/'),
+      'https://oauth-redirect.googleusercontent.com/r/my-actions-project',
+      'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-',
+      'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-a%2F..',
+      'https://evil.googleusercontent.com/r/user_bound_custom-mcp-abc',
+      'https://oauth-redirect.googleusercontent.com.evil.com/r/user_bound_custom-mcp-abc',
+      'https://user@oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-abc',
+    ]) {
+      expect(isAllowedRedirectUri(bad)).toBe(false);
+    }
+  });
 });
 
 describe('tokens', () => {
@@ -96,6 +126,57 @@ describe('authorization flow', () => {
   it('refuses to register non-Claude redirect URIs', async () => {
     const out = await handleRegister(seed(), {
       redirect_uris: ['https://evil.example/cb'],
+    });
+    expect(out.status).toBe(400);
+  });
+
+  it('registers Gemini keeping only its allowed relay URIs', async () => {
+    const gemini =
+      'https://oauth-redirect.googleusercontent.com/r/user_bound_custom-mcp-c36678d4999fbafc3fb5348b';
+    const out = await handleRegister(seed(), {
+      redirect_uris: [
+        gemini,
+        gemini,
+        'https://oauth-redirect.googleusercontent.com/r/some-project',
+        'https://evil.example/cb',
+        'https://oauth-redirect-sandbox.googleusercontent.com/r/user_bound_custom-mcp-x',
+        'https://oauth-redirect.googleusercontent.com/r/other',
+      ],
+      client_name: 'Gemini',
+    });
+    expect(out.status).toBe(201);
+    expect(out.json.redirect_uris).toEqual([
+      gemini,
+      'https://oauth-redirect-sandbox.googleusercontent.com/r/user_bound_custom-mcp-x',
+    ]);
+  });
+
+  it('registers a client that asks for a secret as a public client', async () => {
+    const out = await handleRegister(seed(), {
+      redirect_uris: [REDIRECT],
+      token_endpoint_auth_method: 'client_secret_post',
+    });
+    expect(out.status).toBe(201);
+    expect(out.json.token_endpoint_auth_method).toBe('none');
+    expect(out.json.client_secret).toBeUndefined();
+  });
+
+  it('reads client_id from an HTTP Basic header only when the body lacks it', () => {
+    const basic = `Basic ${Buffer.from('cid%3Ax:secret').toString('base64')}`;
+    expect(withBasicClientId({ code: 'c' }, basic)).toEqual({
+      code: 'c',
+      client_id: 'cid:x',
+    });
+    expect(withBasicClientId({ client_id: 'body' }, basic).client_id).toBe(
+      'body'
+    );
+    expect(withBasicClientId({}, 'Bearer x')).toEqual({});
+    expect(withBasicClientId({}, undefined)).toEqual({});
+  });
+
+  it('refuses more than 10 redirect URIs', async () => {
+    const out = await handleRegister(seed(), {
+      redirect_uris: Array.from({ length: 11 }, () => REDIRECT),
     });
     expect(out.status).toBe(400);
   });

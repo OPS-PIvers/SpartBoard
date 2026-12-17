@@ -2119,6 +2119,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'comment-bank': {
+    label: 'Comment bank',
+    icon: MessageSquare,
+    description:
+      'Teachers keep a list of named comments in their Library and add them to highlights while grading written, spoken and paper answers. Students see the names on their feedback.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'paper-copies-choice': {
     label: 'Paper print switches',
     icon: Printer,

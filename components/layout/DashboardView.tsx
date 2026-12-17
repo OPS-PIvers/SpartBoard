@@ -115,7 +115,7 @@ import {
   type PendingSource,
 } from '@/components/import/importHandoff';
 import { useWallBoardAccessCleanup } from '@/components/widgets/ActivityWall/hooks/useWallBoardAccessCleanup';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 // ── Code-split lazies ────────────────────────────────────────────────────────
 // Declared after all static imports. ESM hoists `import` statements regardless,
@@ -837,6 +837,8 @@ export const DashboardView: React.FC = () => {
       onWheel: ({ event }) => {
         // Only intercept Ctrl/Meta + scroll — leave normal scrolling alone.
         if (!event.ctrlKey && !event.metaKey) return;
+        // A widget that zooms its own content already took this scroll.
+        if (event.defaultPrevented) return;
         event.preventDefault();
         if (event.deltaY === 0) return;
         const WHEEL_ZOOM_STEP = 0.1;
@@ -1676,14 +1678,11 @@ export const DashboardView: React.FC = () => {
 
   if (!activeDashboard) {
     return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-900 text-white">
-        <div className="animate-pulse flex flex-col items-center gap-4">
-          <Spinner size="xl" className="text-blue-500" />
-          <span className="font-black uppercase tracking-[0.3em] text-xs">
-            {t('common.loading')}
-          </span>
-        </div>
-      </div>
+      <PageLoader
+        tone="dark"
+        label={t('common.loading')}
+        className="bg-slate-900"
+      />
     );
   }
 

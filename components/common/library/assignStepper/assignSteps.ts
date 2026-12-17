@@ -108,7 +108,7 @@ const TITLES: Record<AssignStepId, string> = {
   integrity: 'Quiz integrity',
   feedback: 'What students see',
   video: 'Video',
-  check: 'How students are checked',
+  check: 'Mode',
   cards: 'Cards',
   speak: 'Speak',
   study: 'Study settings',

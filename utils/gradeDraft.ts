@@ -158,7 +158,10 @@ export function buildGradeFromDraft(
     // A note tagged to a rubric strand says something even with no text;
     // dropping it here would silently discard the teacher's tag.
     const cleaned = draft.annotations.filter(
-      (a) => (a.comment ?? '').trim() || (a.rubricCriteria?.length ?? 0) > 0
+      (a) =>
+        (a.comment ?? '').trim() ||
+        (a.rubricCriteria?.length ?? 0) > 0 ||
+        (a.bankComments?.length ?? 0) > 0
     );
     return {
       ok: true,

@@ -174,6 +174,8 @@ export type SoundPickerField<K extends string> = FieldBase<K> & {
 
 export type RosterPickerField<K extends string> = FieldBase<K> & {
   type: 'rosterPicker';
+  /** When true, only the class picker shows (no typed list of names). */
+  classOnlyWhen?: (ctx: FieldCtx) => boolean;
 };
 
 /** Field types usable inside a `List` row; rows never nest lists or custom fields. */

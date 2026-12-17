@@ -1273,6 +1273,9 @@ export const pieceHugs = (value: string): boolean => {
 /** Shared components in components/common that are not Pieces, each with the reason. */
 export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   AIGeneratorOverlay: 'Full-screen AI progress overlay, not a layout part.',
+  PageLoader: 'Fills the whole window while a page loads.',
+  LoaderMark: 'The moving mark inside PageLoader.',
+  PageSkeleton: 'Fills the page area under a header while it loads.',
   CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
   AbsentStudentsModal: 'A whole dialog.',
@@ -1494,6 +1497,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   ProgressColumn: 'Needs live assignment data.',
   FilterSelect: 'Needs live assignment data.',
   AssignmentSettingsCard: 'Needs live assignment data.',
+  AssignmentSettingsToggle:
+    'Part of the Assigned title row; needs live assignment data.',
   AssignedLeftOpenFlag: 'Needs live assignment data.',
   AssignedList: 'Needs live assignment data.',
   AssignedReopenDialog: 'A whole dialog.',

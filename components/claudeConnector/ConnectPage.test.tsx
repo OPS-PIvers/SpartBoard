@@ -29,6 +29,7 @@ vi.mock('@/context/useAuth', () => ({
 }));
 
 import { ConnectPage } from './ConnectPage';
+import { appNameForRedirect } from './appName';
 
 describe('ConnectPage', () => {
   beforeEach(() => {
@@ -80,5 +81,29 @@ describe('ConnectPage', () => {
     await waitFor(() =>
       expect(container.querySelector('img[src="/icon-128.png"]')).not.toBeNull()
     );
+  });
+
+  it('names Gemini when the sign-in returns to Gemini', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      '/connect?response_type=code&client_id=c&redirect_uri=https%3A%2F%2Foauth-redirect.googleusercontent.com%2Fr%2Fuser_bound_custom-mcp-abc&code_challenge=x&code_challenge_method=S256&state=s&resource=m'
+    );
+    authUser = { uid: 'u1' };
+    render(<ConnectPage />);
+    await screen.findByRole('button', { name: 'Allow' });
+    expect(
+      screen.getByText('Allow Gemini to use your SpartBoard?')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Gemini can')).toBeInTheDocument();
+    expect(screen.queryByText(/Claude/)).toBeNull();
+  });
+
+  it('falls back to Claude for other return addresses', () => {
+    expect(appNameForRedirect('https://claude.ai/api/mcp/auth_callback')).toBe(
+      'Claude'
+    );
+    expect(appNameForRedirect('http://localhost:1/cb')).toBe('Claude');
+    expect(appNameForRedirect('not a url')).toBe('Claude');
   });
 });

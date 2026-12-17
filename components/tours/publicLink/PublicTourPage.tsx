@@ -16,7 +16,7 @@ import {
   type PublicTourView,
 } from './publicTourApi';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 type Load =
   | { kind: 'loading' }
@@ -157,14 +157,10 @@ export const PublicTourPage: React.FC = () => {
     );
   if (!tour)
     return (
-      <div className="flex h-screen h-dvh w-full items-center justify-center bg-slate-100 print:bg-white">
-        <Spinner
-          size="lg"
-          tone="muted"
-          label={labels.loading}
-          className="motion-reduce:animate-none"
-        />
-      </div>
+      <PageLoader
+        label={labels.loading}
+        className="bg-slate-100 print:bg-white"
+      />
     );
 
   const title = tour.title.trim() || t('webTourHub.untitled');

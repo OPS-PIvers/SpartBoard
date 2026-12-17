@@ -1,5 +1,6 @@
-// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=assigned|quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
+// DEV-only: the Library page on fixtures (/library-page-dev; ?empty=1 for none, ?section=comment-bank|assigned|quizzes|banks|mini-apps|video-activities|guided-learning|flashcards|activity-walls|writing|projects, ?open=quiz|bank).
 import React, { useMemo, useState } from 'react';
+import { useFixtureCommentBank } from './commentBankFixture';
 import type {
   ClassRoster,
   FlashcardAssignment,
@@ -813,8 +814,10 @@ const Page: React.FC = () => {
   const guidedLearning = useFixtureGuidedLearning(empty);
   const flashcards = useFixtureFlashcards(empty);
   const walls = useFixtureWalls(empty ? [] : WALLS);
+  const commentBank = useFixtureCommentBank(empty);
   return (
     <LibraryPage
+      commentBankSource={commentBank}
       onClose={() => undefined}
       rubricsSource={source}
       writingSources={writingSources}

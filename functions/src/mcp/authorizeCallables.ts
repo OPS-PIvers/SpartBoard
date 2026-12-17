@@ -56,7 +56,7 @@ export async function authorize(
   if (caller.token.studentRole === true) {
     throw new HttpsError(
       'permission-denied',
-      'Student accounts cannot connect Claude.'
+      'Student accounts cannot connect apps.'
     );
   }
 
@@ -73,7 +73,7 @@ export async function authorize(
   if (!client || !redirectOk) {
     throw new HttpsError(
       'invalid-argument',
-      'This connection link is not valid. Start again from Claude.'
+      "This connection link is not valid. Start again from the app you're connecting."
     );
   }
   const codeChallenge = str(data.codeChallenge);
@@ -83,7 +83,7 @@ export async function authorize(
   ) {
     throw new HttpsError(
       'invalid-argument',
-      'This connection link is missing PKCE. Start again from Claude.'
+      "This connection link is missing PKCE. Start again from the app you're connecting."
     );
   }
   const resource = str(data.resource);
@@ -124,13 +124,13 @@ export async function authorize(
   if (caller.token.viewAs != null) {
     throw new HttpsError(
       'permission-denied',
-      "Claude can't be connected while using View as."
+      "Apps can't be connected while using View as."
     );
   }
   if (!eligibility.ok) {
     throw new HttpsError(
       'permission-denied',
-      'Your account cannot connect Claude yet.'
+      'Your account cannot connect apps yet.'
     );
   }
   const code = await mintAuthCode(db, {

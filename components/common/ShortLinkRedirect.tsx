@@ -7,7 +7,7 @@ import { LinkIcon } from 'lucide-react';
 import { logError } from '@/utils/logError';
 import { recordShortLinkClick, resolveShortLink } from '@/utils/shortLinksApi';
 import { validateDestination } from '@/utils/shortLinkValidation';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 type ResolveState =
   | { status: 'resolving' }
@@ -92,14 +92,7 @@ export const ShortLinkRedirect: React.FC = () => {
   }, [code, rawCode]);
 
   if (state.status === 'resolving' || state.status === 'redirecting') {
-    return (
-      <div className="h-screen w-screen flex items-center justify-center bg-slate-50">
-        <div className="flex flex-col items-center gap-3 text-slate-600">
-          <Spinner size="lg" tone="brand" />
-          <p className="text-sm">Redirecting…</p>
-        </div>
-      </div>
-    );
+    return <PageLoader label="Redirecting…" className="bg-slate-50" />;
   }
 
   return (

@@ -96,6 +96,7 @@ import { periodLockState } from '@/components/student/periodLockState';
 import { StudentPeriodPausedOverlay } from '@/components/student/StudentPeriodPausedOverlay';
 import { StudentPinJoinCard } from '@/components/student/StudentPinJoinCard';
 import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 function errorCode(err: unknown): unknown {
   return err && typeof err === 'object' && 'code' in err
@@ -1308,10 +1309,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
 // ─── Shared helpers ────────────────────────────────────────────────────────────
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
-  <div className="min-h-screen bg-linear-to-b from-white to-slate-100 flex flex-col items-center justify-center gap-3">
-    <Spinner size="lg" tone="brand" />
-    <p className="text-slate-500 text-sm font-medium">{message}</p>
-  </div>
+  <PageLoader label={message} className="bg-slate-50" />
 );
 
 const ErrorScreen: React.FC<{

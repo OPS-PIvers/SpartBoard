@@ -248,7 +248,9 @@ describe('MyAssignmentsPage bell period', () => {
     window.history.replaceState(null, '', '/my-assignments/course/link-1');
     courseLink.value = { status: 'loading' };
     const { rerender } = render(<MyAssignmentsPage />);
-    expect(screen.getByText('Loading your assignments…')).toBeTruthy();
+    expect(
+      screen.getByRole('status', { name: 'Loading your assignments…' })
+    ).toBeTruthy();
     courseLink.value = { status: 'missing' };
     rerender(<MyAssignmentsPage />);
     expect(heading()).toBe('Biology');
@@ -281,10 +283,14 @@ describe('MyAssignmentsPage turn-in checks', () => {
     setReady();
     turnIns.settled = false;
     const { rerender } = render(<MyAssignmentsPage />);
-    expect(screen.getByText('Loading your assignments…')).toBeTruthy();
+    expect(
+      screen.getByRole('status', { name: 'Loading your assignments…' })
+    ).toBeTruthy();
     turnIns.settled = true;
     rerender(<MyAssignmentsPage />);
-    expect(screen.queryByText('Loading your assignments…')).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Loading your assignments…' })
+    ).toBeNull();
     expect(screen.getByText('English 9')).toBeTruthy();
   });
 
@@ -294,11 +300,15 @@ describe('MyAssignmentsPage turn-in checks', () => {
       setReady();
       turnIns.settled = false;
       render(<MyAssignmentsPage />);
-      expect(screen.getByText('Loading your assignments…')).toBeTruthy();
+      expect(
+        screen.getByRole('status', { name: 'Loading your assignments…' })
+      ).toBeTruthy();
       act(() => {
         vi.advanceTimersByTime(4000);
       });
-      expect(screen.queryByText('Loading your assignments…')).toBeNull();
+      expect(
+        screen.queryByRole('status', { name: 'Loading your assignments…' })
+      ).toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -307,9 +317,13 @@ describe('MyAssignmentsPage turn-in checks', () => {
   it('does not bring the loading screen back after the list appeared', () => {
     setReady();
     const { rerender } = render(<MyAssignmentsPage />);
-    expect(screen.queryByText('Loading your assignments…')).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Loading your assignments…' })
+    ).toBeNull();
     turnIns.settled = false;
     rerender(<MyAssignmentsPage />);
-    expect(screen.queryByText('Loading your assignments…')).toBeNull();
+    expect(
+      screen.queryByRole('status', { name: 'Loading your assignments…' })
+    ).toBeNull();
   });
 });

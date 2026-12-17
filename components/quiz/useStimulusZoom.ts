@@ -73,6 +73,8 @@ export function useStimulusZoom(options: { dragPan?: boolean } = {}) {
     const onWheel = (e: WheelEvent) => {
       if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
+      // Keep the board's own Ctrl+scroll zoom from also running.
+      e.stopPropagation();
       zoomTo(
         zoomRef.current * Math.exp(-e.deltaY * 0.01),
         focalOf(e.clientX, e.clientY)
@@ -90,6 +92,7 @@ export function useStimulusZoom(options: { dragPan?: boolean } = {}) {
     const onTouchMove = (e: TouchEvent) => {
       if (!pinch || e.touches.length !== 2) return;
       e.preventDefault();
+      e.stopPropagation();
       const mid = focalOf(
         (e.touches[0].clientX + e.touches[1].clientX) / 2,
         (e.touches[0].clientY + e.touches[1].clientY) / 2

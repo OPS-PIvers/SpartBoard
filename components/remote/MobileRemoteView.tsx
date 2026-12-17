@@ -38,7 +38,7 @@ import { WidgetData, WidgetType, DashboardSettings } from '@/types';
 import { RemoteWidgetCard } from './RemoteWidgetCard';
 import { useRemoteConnection } from './useRemoteConnection';
 import { useRemoteControlSetting } from './useRemoteControlSetting';
-import { Spinner } from '@/components/common/Spinner';
+import { PageLoader } from '@/components/common/PageLoader';
 
 /** Widget types with full custom remote controls — sorted to the front of the carousel */
 const REMOTE_SUPPORTED_TYPES: WidgetType[] = [
@@ -307,11 +307,7 @@ export const MobileRemoteView: React.FC = () => {
   }, []);
 
   if (!activeDashboard || localWidgets === null) {
-    return (
-      <div className="h-screen w-screen bg-slate-950 flex items-center justify-center">
-        <Spinner size="xl" className="text-blue-400" />
-      </div>
-    );
+    return <PageLoader tone="dark" className="bg-slate-950" />;
   }
 
   if (!remoteEnabled) {
