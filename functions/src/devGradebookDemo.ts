@@ -367,6 +367,24 @@ export async function releaseRunLock(
     );
 }
 
+/** Adds one item to the manifest as soon as it exists, so a run that fails later never makes it twice. */
+export async function recordCreatedItem(
+  db: Firestore,
+  uid: string,
+  item: CreatedItem
+): Promise<void> {
+  const ref = db.doc(MANIFEST(uid));
+  await db.runTransaction(async (tx) => {
+    const raw: unknown = (await tx.get(ref)).get('items');
+    const items = Array.isArray(raw) ? (raw as CreatedItem[]) : [];
+    tx.set(
+      ref,
+      { items: [...items.filter((i) => i.key !== item.key), item] },
+      { merge: true }
+    );
+  });
+}
+
 async function readManifest(
   db: Firestore,
   uid: string
@@ -421,6 +439,36 @@ async function dropPerClassSessions(db: Firestore, uid: string): Promise<void> {
   await w.flush();
 }
 
+/** Deletes a sample session whose library item is gone, with its assignment record and gradebook rows. */
+async function dropOrphanSession(
+  db: Firestore,
+  uid: string,
+  kind: FillKind,
+  sessionRef: DocRef
+): Promise<void> {
+  const sid = sessionRef.id;
+  const w = new Writer(db);
+  for (const ref of await assignmentRefs(db, uid, kind, sid))
+    await db.recursiveDelete(ref);
+  await db.recursiveDelete(sessionRef);
+  const rows = await db
+    .collection('grade_index')
+    .where('sessionId', '==', sid)
+    .get();
+  for (const d of rows.docs) await w.delete(d.ref);
+  const marks = await db
+    .collection('gradebook_marks')
+    .where('ownerUid', '==', uid)
+    .where('sessionId', '==', sid)
+    .get();
+  for (const d of marks.docs) await db.recursiveDelete(d.ref);
+  await w.delete(db.doc(`gradebook_columns/${sid}`));
+  await w.delete(db.doc(`grade_index_sessions/${sid}`));
+  for (const k of Object.keys(SESSION_COLLECTION))
+    await w.delete(db.doc(`grade_index_sessions/${k}__${sid}`));
+  await w.flush();
+}
+
 export async function prepareGradebookDemo(
   db: Firestore,
   orgId: string,
@@ -451,9 +499,14 @@ export async function prepareGradebookDemo(
   await dropPerClassSessions(db, uid);
   const existing: CreatedItem[] = [];
   for (const item of await readManifest(db, uid)) {
-    const coll = COLLECTION[item.kind];
-    if ((await db.collection(coll).doc(item.sessionId).get()).exists)
-      existing.push(item);
+    const sessionRef = db.collection(COLLECTION[item.kind]).doc(item.sessionId);
+    if (!(await sessionRef.get()).exists) continue;
+    const libraryRef = db.doc(
+      `users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`
+    );
+    if ((await libraryRef.get()).exists) existing.push(item);
+    // Its library item was deleted: drop the orphan so this run makes a fresh pair.
+    else await dropOrphanSession(db, uid, item.kind, sessionRef);
   }
   return {
     classes: CLASSES.map((cls) => ({
@@ -677,11 +730,12 @@ export async function seedGradebookDemo(
       ...(publishedAt ? { scorePublishedAt: publishedAt } : {}),
     });
     for (const ref of await assignmentRefs(db, uid, item.kind, item.sessionId))
-      await ref.set({ createdAt, updatedAt: createdAt }, { merge: true });
+      await backdateIfExists(ref, createdAt);
     // The library item predates its backdated assignment, or the row reads "Edited since assigned".
-    await db
-      .doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`)
-      .set({ createdAt, updatedAt: createdAt }, { merge: true });
+    await backdateIfExists(
+      db.doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`),
+      createdAt
+    );
     const filled: FillResult = await fillSession(db, {
       kind: item.kind,
       sessionId: item.sessionId,
@@ -923,6 +977,22 @@ async function flashcardKey(
       .map((k) => answers[(i + k) % answers.length])
       .filter((x) => x !== answers[i]),
   }));
+}
+
+/** Backdates a doc only if it still exists; a merge set on a deleted item left a title-less stub that crashed the library. */
+export async function backdateIfExists(
+  ref: DocRef,
+  createdAt: number
+): Promise<void> {
+  try {
+    await ref.update({ createdAt, updatedAt: createdAt });
+  } catch (err) {
+    const code: unknown =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? err.code
+        : undefined;
+    if (code !== 5 && code !== 'not-found') throw err;
+  }
 }
 
 /** A kind's assignment rows for a session; a wall's rows have their own ids and name the session. */
@@ -1247,6 +1317,7 @@ export async function removeGradebookDemo(
 type DemoRequest = {
   action?: unknown;
   created?: unknown;
+  item?: unknown;
   kind?: unknown;
   sessionId?: unknown;
   key?: unknown;
@@ -1335,6 +1406,11 @@ export const gradebookDemoV1 = onCall(
           readCreated(data.created),
           now
         );
+      case 'record': {
+        const [item] = readCreated([data.item]);
+        await recordCreatedItem(db, uid, item);
+        return { recorded: true };
+      }
       case 'finish':
         return finishGradebookDemo(db, uid, now);
       case 'release':

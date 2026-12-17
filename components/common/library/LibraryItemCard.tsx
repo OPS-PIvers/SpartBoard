@@ -257,6 +257,9 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
     tourIndex,
     tourWidgetType,
   } = props;
+  // A malformed Firestore row can arrive without a title; show it rather than crash the library.
+  const displayTitle =
+    (typeof title === 'string' ? title.trim() : '') || 'Untitled';
 
   const folderPathLabel = useLibraryFolderView()?.pathByItemId.get(props.id);
   const PrimaryIcon = primaryAction?.icon;
@@ -343,7 +346,9 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
           }}
           role="checkbox"
           aria-checked={!!selected}
-          aria-label={selected ? `Deselect ${title}` : `Select ${title}`}
+          aria-label={
+            selected ? `Deselect ${displayTitle}` : `Select ${displayTitle}`
+          }
           {...(tourRowKey
             ? tourFieldAttr(
                 'library-shell.select-item',
@@ -409,7 +414,7 @@ function CardBody<TMeta>(props: CardBodyProps<TMeta>) {
               : 'calc(min(15px, 4.8cqmin) * var(--widget-text-scale, 1))',
           }}
         >
-          {title.trim() || 'Untitled'}
+          {displayTitle}
         </h3>
         {subtitle && (
           <div
