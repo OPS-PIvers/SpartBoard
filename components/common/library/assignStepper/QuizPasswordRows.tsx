@@ -46,7 +46,7 @@ export const QuizPasswordRows: React.FC<{
   /** The picked classes; their students can get their own password. */
   rosters: readonly ClassRoster[];
   layout?: QuizPasswordLayout;
-}> = ({ value, onChange, rosters, layout = 'rows' }) => {
+}> = ({ value, onChange, rosters, layout = 'dialog' }) => {
   const classId = useId();
   const rosterList = [...rosters];
   const rosterIds = rosterList.map((r) => r.id);
