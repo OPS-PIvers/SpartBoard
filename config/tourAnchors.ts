@@ -10432,6 +10432,42 @@ export const TOUR_ANCHORS = {
     label: 'Minimize button in the widget toolbar',
     perWidget: true,
   },
+  'link-dialog.text': {
+    label: 'Text field in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.mode-url': {
+    label: 'Web address choice in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.mode-widget': {
+    label: 'Widget choice in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.url': {
+    label: 'Web address field in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.widget': {
+    label: 'Widget picker in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.item': {
+    label: 'Library item picker in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.save': {
+    label: 'Save button in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.cancel': {
+    label: 'Cancel button in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.remove': {
+    label: 'Remove link button in the Edit link dialog',
+    panel: true,
+  },
   'modal.close': { label: 'Close button in a dialog header', panel: true },
   'modal.pop-out': {
     label: 'Open in new window button in a dialog header',

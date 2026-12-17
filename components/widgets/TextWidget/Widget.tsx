@@ -25,6 +25,16 @@ import {
 } from '@/utils/contentEditableBlocks';
 import { toggleList } from '@/utils/contentEditableLists';
 import { installDragSelectEnhancer } from '@/utils/contentEditableDragSelect';
+import { LazyLinkDialog } from '@/components/common/links/LazyLinkDialog';
+import { useLinksEnabled } from '@/components/common/links/useLinksEnabled';
+import { targetFromAnchor } from '@/components/common/links/linkTargets';
+import {
+  readNoteLinkSpot,
+  unwrapNoteLink,
+  writeNoteLink,
+  type NoteLinkSpot,
+} from '@/components/common/links/noteLinks';
+import { useOpenLinkTarget } from '@/components/common/links/useOpenLinkTarget';
 
 /** Gap (px) between the toolbar and the widget edge. */
 const TOOLBAR_GAP = 8;
@@ -32,6 +42,13 @@ const TOOLBAR_GAP = 8;
  *  Roughly toolbar height (~36px) + gap. When less space is available the
  *  toolbar flips below the widget instead. */
 const TOOLBAR_FLIP_THRESHOLD = 50;
+
+const endOfEditor = (editor: HTMLElement): Range => {
+  const range = document.createRange();
+  range.selectNodeContents(editor);
+  range.collapse(false);
+  return range;
+};
 
 export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { updateWidget, setSelectedWidgetId } = useDashboardActions();
@@ -41,6 +58,9 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   // Drawer users set note color and vertical alignment in the Style tab (D27).
   const drawerOwnsNoteStyle = useSettingsDrawerEnabled();
   const { showPrompt } = useDialog();
+  const linksOn = useLinksEnabled();
+  const openLink = useOpenLinkTarget();
+  const [linkSpot, setLinkSpot] = useState<NoteLinkSpot | null>(null);
   const config = widget.config as TextConfig;
   const {
     content = '',
@@ -257,11 +277,54 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     });
   }, [widget.id, config, updateWidget, readEditorContent]);
 
+  const requestLink = useCallback(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    setLinkSpot(
+      readNoteLinkSpot(editor) ?? {
+        range: endOfEditor(editor),
+        anchor: null,
+        text: '',
+      }
+    );
+  }, []);
+
+  const saveLink = (text: string, target: Parameters<typeof openLink>[0]) => {
+    const editor = editorRef.current;
+    if (editor) {
+      if (linkSpot) writeNoteLink(editor, linkSpot, text, target);
+      saveEditorContent();
+    }
+    setLinkSpot(null);
+  };
+
+  const removeLink = () => {
+    if (linkSpot?.anchor) {
+      unwrapNoteLink(linkSpot.anchor);
+      saveEditorContent();
+    }
+    setLinkSpot(null);
+  };
+
+  // A click on a link opens it; Ctrl+K or the toolbar edits it.
+  const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!linksOn || !(e.target instanceof Element)) return;
+    const anchor = e.target.closest('a');
+    if (!anchor || !e.currentTarget.contains(anchor)) return;
+    e.preventDefault();
+    const target = targetFromAnchor(anchor);
+    if (target) openLink(target);
+  };
+
   const handleKeyDown = useCallback(
     async (e: React.KeyboardEvent) => {
       // Control+K for hyperlinking
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
+        if (linksOn) {
+          requestLink();
+          return;
+        }
         const url = await showPrompt('Enter the URL for the link:', {
           placeholder: 'https://example.com',
         });
@@ -299,7 +362,7 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         }
       }
     },
-    [showPrompt, handleInput]
+    [showPrompt, handleInput, linksOn, requestLink]
   );
 
   return (
@@ -349,6 +412,7 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               >
                 <FormattingToolbar
                   editorRef={editorRef}
+                  onLinkRequest={linksOn ? requestLink : undefined}
                   configFontSize={resolvedFontSize}
                   suppressInputRef={suppressInputRef}
                   onContentChange={saveEditorContent}
@@ -376,6 +440,18 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               document.body
             )}
 
+          <LazyLinkDialog
+            isOpen={linkSpot !== null}
+            initialText={linkSpot?.text ?? ''}
+            initialTarget={
+              linkSpot?.anchor
+                ? (targetFromAnchor(linkSpot.anchor) ?? undefined)
+                : undefined
+            }
+            onSave={({ text, target }) => saveLink(text, target)}
+            onRemove={linkSpot?.anchor ? removeLink : undefined}
+            onClose={() => setLinkSpot(null)}
+          />
           <div
             className={`h-full w-full ${fontClass} outline-hidden transition-colors overflow-y-auto custom-scrollbar bg-transparent relative flex flex-col`}
           >
@@ -398,7 +474,7 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
               >
                 <div
                   ref={editorRef}
-                  className="rich-text-content w-full outline-hidden empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400/60 empty:before:pointer-events-none"
+                  className={`rich-text-content ${linksOn ? 'rich-text-links' : ''} w-full outline-hidden empty:before:content-[attr(data-placeholder)] empty:before:text-slate-400/60 empty:before:pointer-events-none`}
                   style={{
                     padding: 'min(16px, 3.5cqmin)',
                     color: fontColor,
@@ -417,6 +493,7 @@ export const TextWidget: React.FC<{ widget: WidgetData }> = ({ widget }) => {
                   onBlur={handleBlur}
                   onInput={handleInput}
                   onKeyDown={handleKeyDown}
+                  onClick={handleEditorClick}
                 />
               </div>
             </div>

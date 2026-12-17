@@ -30,6 +30,19 @@ import { useIsActiveBoardReadOnly } from '@/context/dashboardCanvasStore';
 import { markSettingsOpenedLocally } from '@/components/settings/settingsOpenSignal';
 import { liveConnections } from '@/utils/connectionEngine';
 import { reportHandAction } from '@/utils/connectionSignals';
+import { useToolLabel } from '@/hooks/useToolLabel';
+import { LazyLinkDialog } from '@/components/common/links/LazyLinkDialog';
+import { useLinksEnabled } from '@/components/common/links/useLinksEnabled';
+import { linkTargetTitle } from '@/components/common/links/linkTargets';
+import { useOpenLinkTarget } from '@/components/common/links/useOpenLinkTarget';
+import type { LinkTarget, TaskLink } from '@/types';
+
+/** A task with new text; links whose words are gone from it are dropped. */
+function withText(item: ChecklistItem, text: string): ChecklistItem {
+  const links = item.links?.filter((l) => text.includes(l.text));
+  const base = { id: item.id, text, completed: item.completed };
+  return links?.length ? { ...base, links } : base;
+}
 
 export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -277,7 +290,7 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
         const current = items.find((i) => i.id === id);
         if (current?.text !== trimmed) {
           writeItems(
-            items.map((i) => (i.id === id ? { ...i, text: trimmed } : i))
+            items.map((i) => (i.id === id ? withText(i, trimmed) : i))
           );
         }
       }
@@ -305,6 +318,97 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
     },
     [writeItems, endEditing]
   );
+
+  // Links: words in a task open a web page, a widget or a library item.
+  const linksOn = useLinksEnabled();
+  const openLink = useOpenLinkTarget();
+  const toolLabel = useToolLabel();
+  const linkTitle = useCallback(
+    (target: LinkTarget) => linkTargetTitle(target, toolLabel),
+    [toolLabel]
+  );
+  const [linkEdit, setLinkEdit] = useState<{
+    taskId: string;
+    taskText: string;
+    text: string;
+    existing?: TaskLink;
+  } | null>(null);
+
+  const startLink = useCallback(
+    (id: string, text: string, selected: string, caret: number) => {
+      commitTask(id, text, false);
+      const trimmed = text.trim();
+      const links =
+        latestState.current.items.find((i) => i.id === id)?.links ?? [];
+      // The selected words, or the link the cursor sits in, are what the dialog edits.
+      const existing =
+        links.find((l) => l.text === selected.trim()) ??
+        (selected
+          ? undefined
+          : links.find((l) => {
+              const at = trimmed.indexOf(l.text);
+              return at >= 0 && caret >= at && caret <= at + l.text.length;
+            }));
+      setLinkEdit({
+        taskId: id,
+        taskText: trimmed,
+        text: existing?.text ?? selected.trim(),
+        existing,
+      });
+    },
+    [commitTask]
+  );
+
+  const saveLink = (text: string, target: LinkTarget) => {
+    if (!linkEdit) return;
+    const { items } = latestState.current;
+    // A task saved a moment ago may not be back from the board yet.
+    const current = items.find((i) => i.id === linkEdit.taskId) ?? {
+      id: linkEdit.taskId,
+      text: linkEdit.taskText,
+      completed: false,
+    };
+    let taskText = current.text;
+    const oldText = linkEdit.existing?.text;
+    if (oldText && oldText !== text && taskText.includes(oldText)) {
+      taskText = taskText.replace(oldText, text);
+    } else if (!taskText.includes(text)) {
+      taskText = taskText ? `${taskText} ${text}` : text;
+    }
+    const links = (current.links ?? []).filter(
+      (l) => l.text !== oldText && l.text !== text
+    );
+    const next = withText(
+      { ...current, links: [...links, { text, target }] },
+      taskText
+    );
+    writeItems(
+      items.some((i) => i.id === next.id)
+        ? items.map((i) => (i.id === next.id ? next : i))
+        : [...items, next]
+    );
+    setLinkEdit(null);
+  };
+
+  const removeLink = () => {
+    if (!linkEdit?.existing) return;
+    const { items } = latestState.current;
+    const oldText = linkEdit.existing.text;
+    writeItems(
+      items.map((i) =>
+        i.id === linkEdit.taskId
+          ? withText(
+              {
+                ...i,
+                links: (i.links ?? []).filter((l) => l.text !== oldText),
+              },
+              i.text
+            )
+          : i
+      )
+    );
+    setLinkEdit(null);
+  };
 
   const shownItems: ChecklistItem[] =
     faceEdit && newRowId
@@ -522,6 +626,10 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                       onCommit={commitTask}
                       onCancel={cancelTask}
                       onDelete={deleteTask}
+                      links={item.links}
+                      onOpenLink={linksOn ? openLink : undefined}
+                      linkTitle={linkTitle}
+                      onLink={linksOn && faceEdit ? startLink : undefined}
                     />
                   </div>
                 ))
@@ -557,6 +665,14 @@ export const ChecklistWidget: React.FC<{ widget: WidgetData }> = ({
                 ))}
           </div>
 
+          <LazyLinkDialog
+            isOpen={linkEdit !== null}
+            initialText={linkEdit?.text ?? ''}
+            initialTarget={linkEdit?.existing?.target}
+            onSave={({ text, target }) => saveLink(text, target)}
+            onRemove={linkEdit?.existing ? removeLink : undefined}
+            onClose={() => setLinkEdit(null)}
+          />
           {faceEdit && (
             <button
               type="button"
