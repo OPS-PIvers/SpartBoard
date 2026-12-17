@@ -1467,6 +1467,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'An Assign setting row bound to its draft; use Assign setting row.',
   QuizIntegrityStep:
     'A whole Assign step bound to its draft; use Assign setting row.',
+  QuizPasswordRows:
+    'Assign password rows bound to their draft; use Assign setting row.',
   StepRowLabel: 'A part of Assign setting row.',
   StepRow: 'A part of Assign setting row.',
   StepSubRows: 'A part of Assign setting row.',

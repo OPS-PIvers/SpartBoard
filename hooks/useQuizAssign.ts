@@ -78,6 +78,10 @@ import {
 } from '@/utils/paperBatchStore';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import { logError } from '@/utils/logError';
+import {
+  assignPasswordsRequest,
+  saveQuizPasswords,
+} from '@/utils/quizPasswords';
 
 interface UseQuizAssignArgs {
   user: AuthContextType['user'];
@@ -495,6 +499,18 @@ export const useQuizAssign = ({
         createOptions
       );
       assignmentSaved = true;
+      if (stepper?.passwords) {
+        // The session already carries passwordAll, so a failed save keeps the quiz shut rather than open.
+        await saveQuizPasswords(
+          assignPasswordsRequest(assignmentId, stepper.passwords)
+        ).catch((err: unknown) => {
+          console.warn('[QuizWidget] quiz password not saved:', err);
+          addToast(
+            'The quiz password was not saved. Open the quiz settings and set it again.',
+            'error'
+          );
+        });
+      }
       printWritten?.();
       await saveBoxSetup?.();
       if (printedVersionsOn && stepper?.printedGroups?.length) {

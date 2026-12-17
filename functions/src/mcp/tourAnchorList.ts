@@ -7204,6 +7204,55 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-password.toggle",
+    "label": "Require a password switch in the Assign dialog",
+    "scope": "board"
+  },
+  {
+    "id": "assign-password.class",
+    "label": "Class password box in the Assign dialog",
+    "scope": "board"
+  },
+  {
+    "id": "assign-password.student",
+    "label": "A student's password box in the Assign dialog",
+    "scope": "field",
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-password-students"
+  },
+  {
+    "id": "assign-password.remove",
+    "label": "Remove a student's password in the Assign dialog",
+    "scope": "field",
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-password-remove"
+  },
+  {
+    "id": "assign-password.add-student",
+    "label": "Add a student password button in the Assign dialog",
+    "scope": "board"
+  },
+  {
+    "id": "assign-password.search",
+    "label": "Search box in the Assign dialog student password menu",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "assign-password.pick",
+    "label": "Student in the Assign dialog student password menu",
+    "scope": "field",
+    "panel": true,
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-password-pick"
+  },
+  {
     "id": "assign-students.option",
     "label": "Student checkbox in the Assign dialog students menu",
     "scope": "field",
@@ -93252,6 +93301,17 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.quiz.password",
+    "label": "Password box when a quiz needs a password",
+    "scope": "board"
+  },
+  {
+    "id": "student.quiz.password-submit",
+    "label": "Continue button when a quiz needs a password",
+    "scope": "board",
+    "persists": true
+  },
+  {
     "id": "student.quiz.raise-hand",
     "label": "Raise hand button during a quiz",
     "scope": "board",
@@ -94620,6 +94680,12 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
+  },
+  {
+    "id": "quiz-student-time.password",
+    "label": "Password box in the schedule one student dialog",
+    "scope": "board",
+    "panel": true
   },
   {
     "id": "quiz-student-time.save",

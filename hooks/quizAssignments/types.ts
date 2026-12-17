@@ -139,6 +139,8 @@ export interface CreateAssignmentOptions extends AudienceSessionFields {
   manualLate?: boolean;
   /** "Different time for each student": classes stay closed and each student's own times become their pass. */
   studentTimes?: boolean;
+  /** A class password is set: no student opens the quiz until `setQuizPasswordsV1` saves it and they enter it. */
+  passwordAll?: boolean;
 }
 
 /**

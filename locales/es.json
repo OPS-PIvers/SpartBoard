@@ -2291,6 +2291,15 @@
     "submitted": "Se acabó el tiempo. Tus respuestas se entregaron."
   },
   "quizStudent": {
+    "password": {
+      "title": "Escribe la contraseña",
+      "intro": "Pide la contraseña a tu docente.",
+      "label": "Contraseña",
+      "submit": "Continuar",
+      "wrong": "Esa contraseña no es correcta. Inténtalo de nuevo.",
+      "wait": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en {{count}} minutos.",
+      "failed": "No se pudo comprobar la contraseña. Inténtalo de nuevo."
+    },
     "startHold": {
       "title": "Espera a que tu docente inicie tu cuestionario.",
       "body": "Deja esta pestaña abierta."

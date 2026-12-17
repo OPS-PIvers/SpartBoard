@@ -171,6 +171,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'assignment-page': 'expanded',
   'assignments-hub': 'expanded',
   'quiz-export': 'expanded',
+  'assignment-passwords': 'expanded',
   'student-live-tours': 'expanded',
   // Grading, recordings, scans, PLCs and the Chrome extension.
   gradebook: 'full',

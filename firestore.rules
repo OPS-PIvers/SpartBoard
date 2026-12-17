@@ -444,6 +444,11 @@ service cloud.firestore {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
     }
+    // Quiz password: none applies to this student, or they entered it (unlockQuizWithPasswordV1 writes passwordPassed).
+    function pwOk(s, u) {
+      return !(s.get('passwordAll', false) == true || u in s.get('passwordStudents', {})) ||
+             u in s.get('passwordPassed', {});
+    }
     // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
     function notAbsent(s, u) {
       return s.get('absentUntil', {}).get(u, 0) <= request.time.toMillis() || studentLetInU(s, u);
@@ -3587,7 +3592,7 @@ service cloud.firestore {
         // cross-auth-type paths are closed.
         allow create: if signedIn() && qrCreateOk(pinUid());
         function qrCreateOk(u) {
-          return incoming().studentUid == u &&
+          return incoming().studentUid == u && pwOk(sessionData(), u) &&
           // If supplied, lastWriteAt must be server-stamped (== request.time).
           // Optional (legacy joins/fixtures); worst case it's missed by the idle
           // auto-submit sweep, not data loss.
@@ -3924,9 +3929,9 @@ service cloud.firestore {
         allow read: if signedIn() && qcReadOk(pinUid());
         function qcReadOk(u) {
           return liveU(sessionTeacherUid(), u) || isAdmin() ||
-          isSubMonitor(sessionData(), u) || studentLetInU(sessionData(), u) ||
-          sessionData().status == 'ended' ||
-          periodOpen(sessionData(), seatedClassId('quiz_sessions', sessionId, u));
+          isSubMonitor(sessionData(), u) || sessionData().status == 'ended' ||
+          (pwOk(sessionData(), u) && (studentLetInU(sessionData(), u) ||
+           periodOpen(sessionData(), seatedClassId('quiz_sessions', sessionId, u))));
         }
         // getAfter so the session and its content can land in one batch.
         allow write: if contentWriteOkPin('quiz_sessions', sessionId);

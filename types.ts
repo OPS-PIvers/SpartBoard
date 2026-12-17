@@ -5992,6 +5992,12 @@ export interface QuizSession
     SessionWorkKindFields,
     AudienceSessionFields {
   id: string; // session UUID (same as QuizAssignment.id)
+  /** Quiz password for every student; the password itself is in the teacher-only `key/passwords` doc. */
+  passwordAll?: boolean;
+  /** Students (auth uid) with their own quiz password. */
+  passwordStudents?: Record<string, true>;
+  /** Students (auth uid) who entered their quiz password; only `unlockQuizWithPasswordV1` writes it. */
+  passwordPassed?: Record<string, true>;
   /** FK back to /users/{teacherUid}/quiz_assignments/{assignmentId}. 1:1 with session. */
   assignmentId: string;
   quizId: string;
@@ -12678,7 +12684,9 @@ export type GlobalFeature =
   /** Grading: a teacher's reusable Comment bank on written-answer highlights (docs/plans/COMMENT_BANK.md). */
   | 'comment-bank'
   /** Quiz Print paper copies: pick Blank copies or Specific students first. */
-  | 'paper-copies-choice';
+  | 'paper-copies-choice'
+  /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
+  | 'assignment-passwords';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

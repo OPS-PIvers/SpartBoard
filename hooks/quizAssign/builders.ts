@@ -298,7 +298,11 @@ export function buildAssignCreateOptions({
   now: number;
   /** The stepper's start and audience picks; undefined for an assign outside the stepper. */
   stepper:
-    | { manualStart: boolean; audience?: CreateAssignmentOptions['audience'] }
+    | {
+        manualStart: boolean;
+        audience?: CreateAssignmentOptions['audience'];
+        passwords?: { everyone: string };
+      }
     | undefined;
   rosters: ClassRoster[];
   rosterIds: string[];
@@ -383,6 +387,9 @@ export function buildAssignCreateOptions({
     ...(translationIndex ? { translationIndex } : {}),
     lenientTranslatedFib: true,
     ...(studentTimes && sessionPeriodAccess ? { studentTimes: true } : {}),
+    ...(stepper?.passwords?.everyone.trim() && sessionPeriodAccess
+      ? { passwordAll: true }
+      : {}),
   };
 }
 

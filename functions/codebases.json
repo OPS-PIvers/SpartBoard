@@ -253,7 +253,9 @@
       "pollCodePointer",
       "reportStudentLoadIssueV1",
       "resolvePollCodeV1",
-      "studentLoginV1"
+      "setQuizPasswordsV1",
+      "studentLoginV1",
+      "unlockQuizWithPasswordV1"
     ]
   }
 }

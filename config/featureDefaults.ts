@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  KeyRound,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -2051,6 +2052,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: Printer,
     description:
       'Quiz paper print dialogs use on and off switches. Print paper copies has separate switches for blank copies and specific students.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'assignment-passwords': {
+    label: 'Quiz passwords',
+    icon: KeyRound,
+    description:
+      'Teachers can set a password for a quiz. A student can have their own password. Their own password replaces the class password.',
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',

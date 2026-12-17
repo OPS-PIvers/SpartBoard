@@ -2290,6 +2290,15 @@
     "submitted": "Die Zeit ist um. Deine Antworten wurden abgegeben."
   },
   "quizStudent": {
+    "password": {
+      "title": "Passwort eingeben",
+      "intro": "Frag deine Lehrkraft nach dem Passwort.",
+      "label": "Passwort",
+      "submit": "Weiter",
+      "wrong": "Dieses Passwort ist nicht richtig. Versuche es noch einmal.",
+      "wait": "Zu viele falsche Passwörter. Versuche es in {{count}} Minuten noch einmal.",
+      "failed": "Das Passwort konnte nicht geprüft werden. Versuche es noch einmal."
+    },
     "startHold": {
       "title": "Warte, bis deine Lehrkraft dein Quiz startet.",
       "body": "Lass diesen Tab geöffnet."

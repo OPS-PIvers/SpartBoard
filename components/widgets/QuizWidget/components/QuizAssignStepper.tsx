@@ -11,6 +11,7 @@ import type {
 import type { LucideIcon } from 'lucide-react';
 import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import type { QuizHandRaiseMode } from '@/utils/quizHandRaise';
+import type { AssignPasswordsValue } from '@/utils/quizPasswords';
 import type { AssignPeriodAccessContext } from '@/components/common/library/AssignPeriodAccessSection';
 import { AssignStepper } from '@/components/common/library/assignStepper/AssignStepper';
 import {
@@ -136,6 +137,11 @@ export interface QuizAssignStepperProps {
   openAssignments?: AssignOpenProps['openAssignments'];
   onAddToOpen?: AssignOpenProps['onAddToOpen'];
   onEditOpen?: AssignOpenProps['onEditOpen'];
+  /** Quiz passwords (flag `assignment-passwords`); omit to leave them out. */
+  passwords?: {
+    value: AssignPasswordsValue;
+    onChange: (next: AssignPasswordsValue) => void;
+  };
 }
 
 export interface QuizAssignStepperEdit {
@@ -186,6 +192,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
   openAssignments,
   onAddToOpen,
   onEditOpen,
+  passwords,
 }) => {
   const { t } = useTranslation();
   const gates = useQuizRuleGates();
@@ -390,6 +397,7 @@ export const QuizAssignStepper: React.FC<QuizAssignStepperProps> = ({
       hasManualGrading,
       handRaiseMode,
       hideHandRaise: true,
+      passwords: passwords && { ...passwords, rosters: picked },
     }).map((step) => [step.id, step])
   );
 
