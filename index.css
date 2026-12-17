@@ -181,6 +181,14 @@
 .rich-text-content li {
   margin: 0.15em 0;
 }
+/* Text widget links (widget-links): preflight leaves them looking like plain text */
+.rich-text-links a {
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.15em;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, #3b82f6);
+}
 
 /* PLC notes rich editor: one block per Markdown line, so empty paragraphs keep their height */
 .plc-note-rich {

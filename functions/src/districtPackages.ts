@@ -108,6 +108,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'music-my-songs': 'basic',
   'clock-analog-face': 'basic',
   'dice-modes': 'basic',
+  'widget-links': 'basic',
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',
   'weather-details': 'basic',

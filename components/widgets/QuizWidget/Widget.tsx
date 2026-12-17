@@ -2205,6 +2205,34 @@ const TeacherQuizWidget: React.FC<{
     config,
   ]);
 
+  // A link from To-Dos or Text opens one quiz in Preview.
+  const pendingPreviewId = config.pendingPreviewQuizId;
+  React.useEffect(() => {
+    if (!pendingPreviewId || quizzesLoading) return;
+    const meta = quizzes.find((q) => q.id === pendingPreviewId);
+    updateWidget(widget.id, { config: { pendingPreviewQuizId: null } });
+    if (!meta) {
+      addToast('This quiz is no longer in your library.', 'error');
+      return;
+    }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the quiz from Drive first; state is set after the await
+    void loadQuiz(meta).then(async (data) => {
+      if (!data) return;
+      setLoadedQuizFileId(null);
+      setLoadedQuizData(await withSampleBankDraw(data));
+      updateWidget(widget.id, { config: { view: 'preview' } });
+    });
+  }, [
+    pendingPreviewId,
+    quizzesLoading,
+    quizzes,
+    widget.id,
+    updateWidget,
+    addToast,
+    loadQuiz,
+    withSampleBankDraw,
+  ]);
+
   // Auto-load quiz data if we are in monitor view or have an active session, but data is missing
   // This allows for seamless resumption after page reload.
   React.useEffect(() => {

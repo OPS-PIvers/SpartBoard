@@ -97,6 +97,13 @@ export const SURFACES: TourSurfaceMap = {
     files: ['components/gettingStarted/'],
     opensWith: 'sidebar.getting-started',
   },
+  // Opened from the Text toolbar link button or a To-Dos task's link button.
+  'board.link-dialog': {
+    label: 'Add link dialog for To-Dos and Text',
+    kind: 'modal',
+    files: ['components/common/links/'],
+    opensWith: 'text-toolbar.link:text',
+  },
   'board.backgrounds': {
     label: 'Backgrounds window',
     kind: 'modal',

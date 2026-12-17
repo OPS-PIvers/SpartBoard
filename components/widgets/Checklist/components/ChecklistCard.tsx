@@ -1,6 +1,8 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
-import { Circle, CheckCircle2, Pencil, Trash2 } from 'lucide-react';
+import { Circle, CheckCircle2, Link2, Pencil, Trash2 } from 'lucide-react';
 import { hexToRgba } from '@/utils/styles';
+import type { LinkTarget, TaskLink } from '@/types';
+import { splitLinkedText } from '@/components/common/links/linkTargets';
 
 interface ChecklistCardProps {
   id: string;
@@ -25,6 +27,12 @@ interface ChecklistCardProps {
   onCommit?: (id: string, text: string, viaKeyboard: boolean) => void;
   onCancel?: (id: string, viaKeyboard: boolean) => void;
   onDelete?: (id: string, viaKeyboard: boolean) => void;
+  /** Linked words in the label; shown only when `onOpenLink` is set. */
+  links?: TaskLink[];
+  onOpenLink?: (target: LinkTarget) => void;
+  linkTitle?: (target: LinkTarget) => string;
+  /** Shows the Add link button while editing; gets the typed text and the selected words. */
+  onLink?: (id: string, text: string, selected: string, caret: number) => void;
 }
 
 const lineClamp: React.CSSProperties = {
@@ -51,6 +59,7 @@ const EditingRow: React.FC<{
   onCommit: (id: string, text: string, viaKeyboard: boolean) => void;
   onCancel: (id: string, viaKeyboard: boolean) => void;
   onDelete?: (id: string, viaKeyboard: boolean) => void;
+  onLink?: (id: string, text: string, selected: string, caret: number) => void;
 }> = ({
   id,
   initial,
@@ -65,6 +74,7 @@ const EditingRow: React.FC<{
   onCommit,
   onCancel,
   onDelete,
+  onLink,
 }) => {
   const [draft, setDraft] = useState(initial);
   const done = useRef(false);
@@ -76,14 +86,19 @@ const EditingRow: React.FC<{
     el.setSelectionRange(el.value.length, el.value.length);
   }, []);
   const finish = (
-    kind: 'commit' | 'cancel' | 'delete',
+    kind: 'commit' | 'cancel' | 'delete' | 'link',
     viaKeyboard: boolean
   ) => {
     if (done.current) return;
     done.current = true;
     if (kind === 'cancel') onCancel(id, viaKeyboard);
     else if (kind === 'delete') onDelete?.(id, viaKeyboard);
-    else onCommit(id, draft, viaKeyboard);
+    else if (kind === 'link') {
+      const el = inputRef.current;
+      const start = el?.selectionStart ?? draft.length;
+      const end = el?.selectionEnd ?? start;
+      onLink?.(id, draft, draft.slice(start, end), start);
+    } else onCommit(id, draft, viaKeyboard);
   };
   return (
     <div
@@ -133,11 +148,34 @@ const EditingRow: React.FC<{
           }}
         />
       </div>
+      {onLink && (
+        <button
+          type="button"
+          // no-tour-anchor: per-row link while editing; tours point at Add task
+          // Keeps the widget from taking focus, which would end editing first.
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onClick={(e) => finish('link', e.detail === 0)}
+          aria-label="Add link"
+          title="Add link"
+          className={`${actionClass} text-slate-400 hover:text-brand-blue-primary`}
+          // Room so the enlarged tap areas of Add link and Delete don't overlap.
+          style={{ ...actionStyle, marginRight: 16 }}
+        >
+          <Link2 style={{ width: actionSize, height: actionSize }} />
+        </button>
+      )}
       {onDelete && (
         <button
           type="button"
           // no-tour-anchor: per-row delete while editing; tours point at Add task
-          onPointerDown={(e) => e.preventDefault()}
+          // Keeps the widget from taking focus, which would end editing first.
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
           onClick={(e) => finish('delete', e.detail === 0)}
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -157,6 +195,44 @@ const EditingRow: React.FC<{
     </div>
   );
 };
+
+/** Linked words in a task: opens the link and never checks off the row. */
+const TaskLinkText: React.FC<{
+  text: string;
+  target: LinkTarget;
+  color: string;
+  onOpen: (target: LinkTarget) => void;
+  title?: string;
+}> = ({ text, target, color, onOpen, title }) => (
+  // no-tour-anchor: per-task link words; tours point at Add task
+  <a
+    href={target.kind === 'url' ? target.url : '#'}
+    target={target.kind === 'url' ? '_blank' : undefined}
+    rel="noopener noreferrer"
+    title={title}
+    onClick={(e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onOpen(target);
+    }}
+    onKeyDown={(e) => {
+      // Enter opens the link; it must not also check off the row.
+      if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+      if (e.key === ' ') {
+        e.preventDefault();
+        onOpen(target);
+      }
+    }}
+    onPointerDown={(e) => e.stopPropagation()}
+    className="cursor-pointer underline decoration-2 underline-offset-[0.15em] hover:decoration-[3px] focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm"
+    style={{
+      color,
+      textDecorationColor: `color-mix(in srgb, ${color} 35%, #3b82f6)`,
+    }}
+  >
+    {text}
+  </a>
+);
 
 export const ChecklistCard = React.memo<ChecklistCardProps>(
   ({
@@ -179,6 +255,10 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
     onCommit,
     onCancel,
     onDelete,
+    links,
+    onOpenLink,
+    linkTitle,
+    onLink,
   }) => {
     const handleKeyDown = (e: React.KeyboardEvent) => {
       if (e.key === ' ') e.preventDefault();
@@ -247,6 +327,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
             onCommit={onCommit}
             onCancel={onCancel}
             onDelete={onDelete}
+            onLink={onLink}
           />
         ) : (
           <>
@@ -271,7 +352,22 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                   ...(wrap ? { wordBreak: 'break-word' } : lineClamp),
                 }}
               >
-                {label}
+                {onOpenLink && links?.length
+                  ? splitLinkedText(label, links).map((part, i) =>
+                      part.target ? (
+                        <TaskLinkText
+                          key={i}
+                          text={part.text}
+                          target={part.target}
+                          color={isCompleted ? '#94a3b8' : fontColor}
+                          onOpen={onOpenLink}
+                          title={linkTitle?.(part.target)}
+                        />
+                      ) : (
+                        part.text
+                      )
+                    )
+                  : label}
               </span>
             </div>
             {onEdit && (
