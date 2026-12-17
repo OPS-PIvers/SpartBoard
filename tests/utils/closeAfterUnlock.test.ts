@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { closeWithPass } from '@/utils/periodAccess';
-import { needsLetInToResume } from '@/utils/perClassConversion';
+import {
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
+import { withPassWindow } from '@/utils/studentLanding';
+import type { AssignmentSummary } from '@/hooks/useStudentAssignments';
 
 const NOW = 1_700_000_000_000;
 const HOUR = 3_600_000;
@@ -68,5 +73,54 @@ describe('needsLetInToResume', () => {
       periodAccess: { c: row(NOW + HOUR) },
     };
     expect(needsLetInToResume(s, 'c', 'u', NOW)).toBe(false);
+  });
+});
+
+describe('needsLetInToResume with a pass already given', () => {
+  it('leaves a running or scheduled pass alone', () => {
+    const s = {
+      status: 'active',
+      closeAt: NOW - HOUR,
+      periodAccess: { c: row(NOW - HOUR) },
+      studentAccess: { u: NOW + 2 * HOUR },
+      studentAccessFrom: { u: NOW + HOUR },
+    };
+    expect(needsLetInToResume(s, 'c', 'u', NOW)).toBe(false);
+  });
+  it('replaces a pass that ran out', () => {
+    const s = {
+      status: 'active',
+      periodAccess: { c: row(NOW - HOUR) },
+      studentAccess: { u: NOW - 1 },
+    };
+    expect(needsLetInToResume(s, 'c', 'u', NOW)).toBe(true);
+  });
+});
+
+describe('resumePassUntil', () => {
+  it('runs to the end of the local day', () => {
+    const end = new Date(resumePassUntil(NOW));
+    expect(end.getHours()).toBe(23);
+    expect(end.getMinutes()).toBe(59);
+    expect(end.toDateString()).toBe(new Date(NOW).toDateString());
+  });
+});
+
+describe('withPassWindow on a Scheduled close', () => {
+  const summary = (studentAccess: Record<string, number>) =>
+    ({
+      compositeId: 'quiz:s1',
+      kind: 'quiz',
+      closeAt: NOW - HOUR,
+      periodGate: {
+        periodAccess: { c: row(NOW - HOUR) },
+        studentAccess,
+        periodKeys: ['c'],
+      },
+    }) as unknown as AssignmentSummary;
+  it('moves the close to a running pass, for that student only', () => {
+    const a = summary({ u: NOW + HOUR });
+    expect(withPassWindow(a, 'u', NOW).closeAt).toBe(NOW + HOUR);
+    expect(withPassWindow(a, 'other', NOW).closeAt).toBe(NOW - HOUR);
   });
 });

@@ -944,6 +944,32 @@ describe('Unlock attempt after the close', () => {
     );
   });
 
+  it('gives the pass until the end of the day', async () => {
+    await unlock({
+      closeAt: YESTERDAY,
+      periodAccess: { 'cl-1': row(YESTERDAY) },
+    });
+    await waitFor(() => expect(passWrites()).toHaveLength(1));
+    const end = new Date();
+    end.setHours(23, 59, 59, 999);
+    expect(passWrites()[0]).toContain(end.getTime());
+  });
+
+  it('keeps a time already set for later', async () => {
+    await unlock({
+      closeAt: YESTERDAY,
+      periodAccess: { 'cl-1': row(YESTERDAY) },
+      studentAccess: { 'uid-1111': Date.now() + 48 * 3_600_000 },
+      studentAccessFrom: { 'uid-1111': Date.now() + 24 * 3_600_000 },
+    });
+    expect(passWrites()).toHaveLength(0);
+  });
+
+  it('gives no pass on a whole-quiz session, where the unlock alone lets them in', async () => {
+    await unlock({ closeAt: YESTERDAY });
+    expect(passWrites()).toHaveLength(0);
+  });
+
   it('gives no pass while the class is still open', async () => {
     await unlock({ periodAccess: { 'cl-1': row(null) } });
     expect(passWrites()).toHaveLength(0);

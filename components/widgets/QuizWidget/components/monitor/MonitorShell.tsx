@@ -157,6 +157,7 @@ import {
   canConvertToPerClass,
   studentCanEnterAnyGate,
   needsLetInToResume,
+  resumePassUntil,
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
@@ -1079,19 +1080,27 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onRemoveStudent, addToast]
   );
 
-  // Unlock and Reopen also let the student in when the quiz or their class has closed for them.
+  // Unlock and Reopen also let the student in when the quiz or their class has closed for them; false when that failed.
   const letBackIn = useCallback(
-    async (key: string) => {
+    async (key: string): Promise<boolean> => {
       const r = responses.find((x) => (x._responseKey ?? x.studentUid) === key);
-      if (!r?.studentUid || !(perPeriod || canSetTime)) return;
-      if (!needsLetInToResume(session, r.classId, r.studentUid, getServerNow()))
-        return;
-      await periodActions.letIn(r.studentUid).catch((err: unknown) => {
+      const now = getServerNow();
+      if (
+        !perPeriod ||
+        !r?.studentUid ||
+        !needsLetInToResume(session, r.classId, r.studentUid, now)
+      )
+        return true;
+      try {
+        await periodActions.letIn(r.studentUid, resumePassUntil(now));
+        return true;
+      } catch (err) {
         logError('QuizLiveMonitor.letIn', err);
         addToast('Could not update the period. Try again.', 'error');
-      });
+        return false;
+      }
     },
-    [responses, perPeriod, canSetTime, session, periodActions, addToast]
+    [responses, perPeriod, session, periodActions, addToast]
   );
 
   const handleUnlockAttempt = useCallback(
@@ -1103,8 +1112,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onUnlockStudent?.(key);
-        await letBackIn(key);
-        addToast('Attempt unlocked.', 'success');
+        if (await letBackIn(key)) addToast('Attempt unlocked.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.unlock', err);
         addToast('Could not unlock the attempt. Try again.', 'error');
@@ -1207,8 +1215,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onReopenStudent?.(key);
-        await letBackIn(key);
-        addToast('Quiz reopened.', 'success');
+        if (await letBackIn(key)) addToast('Quiz reopened.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.reopen', err);
         addToast('Could not reopen the quiz. Try again.', 'error');

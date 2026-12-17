@@ -147,17 +147,26 @@ export function studentCanEnterAnyGate(
   return studentCanEnter(gated, keys, uid, nowMs);
 }
 
-/** After an Unlock or Reopen: the quiz, its due or the student's class has closed for them, so they need a Let in pass. */
+/** After an Unlock or Reopen: the quiz, its due or the student's class has closed for them, and no pass of theirs is still to come. */
 export function needsLetInToResume(
   session: WholeQuizSession & { dueLocks?: boolean; dueAt?: number | null },
   classId: string | null | undefined,
   uid: string,
   nowMs: number
 ): boolean {
+  const pass = session.studentAccess?.[uid];
+  if (typeof pass === 'number' && pass > nowMs) return false;
   const due = dueLockAt(session);
   return (
     (typeof session.closeAt === 'number' && session.closeAt <= nowMs) ||
     (due != null && due <= nowMs) ||
     !studentCanEnterAnyGate(session, classId ? [classId] : [], uid, nowMs)
   );
+}
+
+/** An Unlock or Reopen pass lasts the rest of the teacher's day, so the student isn't timed out mid-attempt. */
+export function resumePassUntil(nowMs: number): number {
+  const end = new Date(nowMs);
+  end.setHours(23, 59, 59, 999);
+  return end.getTime();
 }
