@@ -118,14 +118,13 @@ export const BACKGROUND_VIDEO_MIN_PIXELS = 1920;
 export const getBackgroundVideoFrame = (
   viewportWidth: number,
   viewportHeight: number,
-  pixelRatio: number
+  pixelRatio: number,
+  minPixels: number = BACKGROUND_VIDEO_MIN_PIXELS
 ): { width: number; height: number; scale: number } => {
   const coverWidth = Math.max(viewportWidth, (viewportHeight * 16) / 9);
   const screenPixels = coverWidth * (pixelRatio || 1);
   const scale =
-    screenPixels > 0 && screenPixels < BACKGROUND_VIDEO_MIN_PIXELS
-      ? screenPixels / BACKGROUND_VIDEO_MIN_PIXELS
-      : 1;
+    screenPixels > 0 && screenPixels < minPixels ? screenPixels / minPixels : 1;
   const width = coverWidth / scale;
   return { width, height: (width * 9) / 16, scale };
 };

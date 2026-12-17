@@ -12,6 +12,8 @@ interface BoardBackgroundVideoProps {
   ref: React.Ref<HTMLIFrameElement>;
   /** Called when the player restarts muted on the plain YouTube loop. */
   onFallback?: () => void;
+  /** Enlarges the player on small screens so YouTube sends 1080p. */
+  sharp?: boolean;
 }
 
 /** How long the player may take to connect before the plain YouTube loop takes over. */
@@ -22,6 +24,7 @@ export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
   videoId,
   ref,
   onFallback,
+  sharp = true,
 }) => {
   const [iframe, setIframe] = useState<HTMLIFrameElement | null>(null);
   const [apiFailed, setApiFailed] = useState(false);
@@ -29,7 +32,8 @@ export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
   const frame = getBackgroundVideoFrame(
     viewport.width,
     viewport.height,
-    window.devicePixelRatio
+    window.devicePixelRatio,
+    sharp ? undefined : 0
   );
 
   const fallBack = useEffectEvent(() => {

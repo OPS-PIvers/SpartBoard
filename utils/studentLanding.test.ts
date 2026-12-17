@@ -567,10 +567,18 @@ describe('a pass on a quiz past its Manual due', () => {
     expect(p.expired.map((r) => r.state)).toEqual(['missing']);
   });
 
-  it('keeps a close that is not the due lock', () => {
+  it('moves a Scheduled close to the pass, for that student only', () => {
     const row = { ...locked({ kid: NOW + 60_000 }), closeIsDueLock: undefined };
     const p = partitionLanding([row], checked(row, 'not-started'), NOW, 'kid');
-    expect(p.expired.map((r) => r.state)).toEqual(['missing']);
+    expect(p.expired).toEqual([]);
+    expect(p.work[0]?.assignment.closeAt).toBe(NOW + 60_000);
+    const pal = partitionLanding(
+      [row],
+      checked(row, 'not-started'),
+      NOW,
+      'pal'
+    );
+    expect(pal.expired.map((r) => r.state)).toEqual(['missing']);
   });
 });
 

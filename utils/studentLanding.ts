@@ -7,7 +7,11 @@ import {
 import type { TurnInMap } from '@/hooks/useStudentTurnIns';
 import { getWindowState, isResourceAvailable } from '@/utils/assignmentWindow';
 import { isMissingStillOpen, type TurnInState } from '@/utils/studentTurnIn';
-import { effectivePeriodState, isLetIn } from '@/utils/periodAccess';
+import {
+  effectivePeriodState,
+  closeWithPass,
+  isLetIn,
+} from '@/utils/periodAccess';
 import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
 import { readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
@@ -58,15 +62,17 @@ function isClosed(a: AssignmentSummary, nowMs: number): boolean {
   );
 }
 
-/** A Let in or Schedule pass running now lifts the Manual due's class lock for that student. */
+/** A Let in or Schedule pass running now lifts the Manual due's class lock, and moves a close it outlasts, for that student. */
 export function withPassWindow(
   a: AssignmentSummary,
   uid: string | null,
   nowMs: number
 ): AssignmentSummary {
-  if (!a.closeIsDueLock || !a.periodGate || !isLetIn(a.periodGate, uid, nowMs))
-    return a;
-  return { ...a, closeAt: undefined, closeIsDueLock: undefined };
+  if (!a.periodGate || !isLetIn(a.periodGate, uid, nowMs)) return a;
+  if (a.closeIsDueLock)
+    return { ...a, closeAt: undefined, closeIsDueLock: undefined };
+  const closeAt = closeWithPass(a.periodGate, uid, a.closeAt);
+  return closeAt === a.closeAt ? a : { ...a, closeAt };
 }
 
 /** One row's state, or null when it does not belong on the page (yet). */

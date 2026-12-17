@@ -1205,3 +1205,105 @@ describe('quiz passwords', () => {
     await assertSucceeds(getDoc(doc(asStudent(OTHER_UID), contentPath)));
   });
 });
+
+describe('Let in after the quiz and its class closed (Unlock and Reopen)', () => {
+  const S = 'pa-after-close';
+  const YESTERDAY = Date.now() - 24 * 60 * 60 * 1000;
+  const resp = (uid = STUDENT_UID) =>
+    doc(asStudent(uid), `quiz_sessions/${S}/responses/${uid}`);
+  const contentPath = `quiz_sessions/${S}/content/questions`;
+  const writeAnswer = () =>
+    updateDoc(resp(), { answers: [answer], status: 'in-progress' });
+
+  async function closedYesterday(extra = {}): Promise<void> {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      sessionMode: 'student',
+      closeAt: YESTERDAY,
+      periodAccess: {
+        [CLASS_A]: period({
+          openAt: YESTERDAY - 3_600_000,
+          closeAt: YESTERDAY,
+        }),
+        [CLASS_B]: period({
+          openAt: YESTERDAY - 3_600_000,
+          closeAt: YESTERDAY,
+        }),
+      },
+      ...extra,
+    });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), contentPath), { publicQuestions: [] });
+    });
+  }
+  const pass = { studentAccess: { [STUDENT_UID]: FUTURE } };
+
+  it('lets an unlocked student with a pass read the questions and keep answering', async () => {
+    await closedYesterday(pass);
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'in-progress',
+      unlocked: true,
+      unlockedAt: Date.now(),
+    });
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+    await assertSucceeds(getDoc(resp()));
+    await assertSucceeds(writeAnswer());
+  });
+
+  it('lets a student who was still working keep answering on a pass alone', async () => {
+    await closedYesterday(pass);
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'in-progress',
+    });
+    await assertSucceeds(writeAnswer());
+  });
+
+  it('lets a student who never started join on a pass', async () => {
+    await closedYesterday(pass);
+    await assertSucceeds(
+      setDoc(resp(), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+  });
+
+  it('still refuses an unlocked student with no pass', async () => {
+    await closedYesterday();
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'in-progress',
+      unlocked: true,
+      unlockedAt: Date.now(),
+    });
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+    await assertFails(writeAnswer());
+  });
+
+  it('refuses a student when only a classmate has the pass', async () => {
+    await closedYesterday({ studentAccess: { [OTHER_UID]: FUTURE } });
+    await assertFails(
+      setDoc(resp(), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'in-progress',
+    });
+    await assertFails(writeAnswer());
+  });
+
+  it('refuses a pass that ran out, or one on an ended run', async () => {
+    await closedYesterday({ studentAccess: { [STUDENT_UID]: PAST } });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      status: 'in-progress',
+    });
+    await assertFails(writeAnswer());
+    await closedYesterday({ ...pass, status: 'ended', endedAt: YESTERDAY });
+    await assertFails(writeAnswer());
+  });
+});

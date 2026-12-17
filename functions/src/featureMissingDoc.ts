@@ -126,6 +126,7 @@ export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
   'dashboard-sharing': null,
   'dashboard-import': null,
   'substitute-sharing': null,
+  'sharp-video-backgrounds': null,
   'district-library': null,
   'magic-layout': null,
   'smart-paste': null,

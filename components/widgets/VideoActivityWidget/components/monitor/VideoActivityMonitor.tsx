@@ -16,6 +16,11 @@ import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { logError } from '@/utils/logError';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
+import {
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
+import { getServerNow } from '@/utils/serverTime';
 import { hasPeriodAccess } from '@/utils/periodAccess';
 import { useViewAsOutward, VIEW_AS_WRITES } from '@/hooks/useViewAsOutward';
 import { deriveRunState } from '@/utils/sessionLifecycle';
@@ -265,6 +270,24 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
       if (!ok) return;
       try {
         await onUnlockStudent(session.id, responseKey);
+        // The activity or the student's class has closed for them, so they also get a pass for the rest of the day.
+        const r = responses.find(
+          (x) => (x._responseKey ?? x.studentUid) === responseKey
+        );
+        const now = getServerNow();
+        if (
+          perPeriod &&
+          r?.studentUid &&
+          needsLetInToResume(session, r.classId, r.studentUid, now)
+        ) {
+          try {
+            await periodActions.letIn(r.studentUid, resumePassUntil(now));
+          } catch (err) {
+            logError('VideoActivityMonitor.periodAccess', err);
+            addToast('Could not update the period. Try again.', 'error');
+            return;
+          }
+        }
         addToast(
           `${displayName}'s attempt is unlocked — they can resume now.`,
           'success'
@@ -277,7 +300,15 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
         );
       }
     },
-    [onUnlockStudent, session.id, showConfirm, addToast]
+    [
+      onUnlockStudent,
+      session,
+      responses,
+      perPeriod,
+      periodActions,
+      showConfirm,
+      addToast,
+    ]
   );
 
   const onHome = screen.name === 'home';
