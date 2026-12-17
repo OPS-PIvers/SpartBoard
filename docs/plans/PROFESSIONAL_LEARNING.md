@@ -40,9 +40,9 @@ SpartBoard already signs every staff member in with district Google, already let
 
 ### Modules
 
-- **L7. A module is a short, ordered list of parts.** A part is either an existing activity kind (Guided Learning, Video Activity, Quiz, Writing, Mini App) or a staff part: a live session (L9), a link, an upload or a reflection. There is no new long-form editor. Authors pick activities from their own Library, as they do when assigning today.
+- **L7. A module is a short, ordered list of parts.** A part is either an existing activity kind (Guided Learning, Video Activity, Quiz, Writing, Mini App) or a staff part: an Event (L9), a link, an upload or a reflection. There is no new long-form editor. Authors pick activities from their own Library, as they do when assigning today.
 - **L8. Requirements are optional, per part: must view, must submit, must score at least N%.** A part with a requirement must meet it before the learner moves on. Missing it means redoing that part. A module with no requirements is finished when every part is done.
-- **L9. Live PD is a session part with codes.** The presenter shows a check-in code (and QR) at the start and a check-out code at the end, and staff enter both on their phone. Attendance is the requirement. This replaces paper sign-in sheets.
+- **L9. Live PD is an Event part with codes.** The presenter shows a check-in code (and QR) at the start and a check-out code at the end, and staff enter both on their phone. Attendance is the requirement. This replaces paper sign-in sheets.
 - **L10. Fixed fields plus one tag list.**
   - **Fixed fields:** hours; PELSB category (A–I); mandatory topics (the eight in Background); audience (positions and building levels); format (online, in person, mixed).
   - **Tags:** a super admin keeps one shared list for everything else (subject, initiative, building goal). There are no free tags.
@@ -51,7 +51,7 @@ SpartBoard already signs every staff member in with district Google, already let
 
 ### Delivery
 
-- **L13. Required and Catalog.** Required: assigned to positions, buildings or named people with a due date; states are Not started, In progress, Submitted and Late. Catalog: published to everyone or a target group, started whenever the learner likes, and filtered by L10 fields and the learner's own profile.
+- **L13. Required and Catalog.** Required: assigned to positions, buildings or named people with a due date; states are Not started, In progress, Completed and Overdue. Catalog: published to everyone or a target group, started whenever the learner likes, and filtered by L10 fields and the learner's own profile.
 - **L14. Required can repeat.** A required assignment repeats every year on a set date, or expires a set time after completion. It reopens for each person automatically. Each year's completion is its own record. New hires get it as soon as their member record matches the target.
 - **L15. Tries are unlimited by default.** The author can set a cap and a wait between tries (for example, 3 tries, 24 hours apart). Someone who hits the cap shows as Stuck to the author, who can grant more.
 - **L16. Submissions are always accepted.** No part waits for approval. The committee reviews evidence in Keep Certified.
@@ -134,10 +134,11 @@ A sketch for Phase 1's builder, who confirms each choice against the code and re
 
 ### Words to settle in Phase 1 (with the `ui-copy` skill, before any string ships)
 
-- **N1.** What staff see for a module's parts. "Step" is taken twice: Sequence steps and tour steps.
-- **N2.** What staff see for the live session part. "Session" is on the Assignment glossary's avoid list.
-- **N3.** What staff see for the score part a route reads. "Check" is a Web tour term.
-- **N4.** New glossary entries: Module, Path, Requirement, Route, Required, Catalog, Licensure profile, Certificate. Add them to `GLOSSARY.md` in the Phase 1 PR.
+- **N1. Settled 2026-12-17: "Part"** ("Part 2 of 5").
+- **N2. Settled 2026-12-17: "Event"** for the live Part with codes.
+- **N3. Settled 2026-12-17: no new word.** A Route names the Part whose score it reads by that Part's title.
+- **Past due, settled 2026-12-17: "Overdue"**, not Late or Missing.
+- **N4. Done in PR 1:** glossary entries for Professional Learning, Module, Part, Event, Requirement, Path, Route, Required, Catalog, Overdue, Position, Author / Manager, Certificate and Licensure profile; word list rows for Part, Event and Overdue.
 - **N5.** Two ADR candidates for Phase 1: "SpartBoard holds PD evidence, the committee grants credit" (L1) and "Staff are the first audience of the path engine" (L4).
 
 ## Phases

@@ -254,6 +254,64 @@ _Avoid_: Data analysis, Insights, Reports, Progress, dashboard (that is the boar
 The students in a Class who are below the top level on one standard or learning target, listed beside it in Analysis. Saved, it becomes a Student team on the roster.
 _Avoid_: intervention group, small group, flag list
 
+## Professional Learning
+
+**Professional Learning**:
+The staff page where district staff take PD modules, see what is required of them and keep a record of what they finished. Teachers reach it from the sidebar; staff who don't use boards open it by link.
+_Avoid_: PD (in anything staff read), My Learning, training portal, LMS
+
+**Module**:
+A short, ordered set of Parts that a staff member takes from start to finish, with set hours, a PELSB category and topics.
+_Avoid_: course, lesson, unit, training (for the object)
+
+**Part**:
+One piece of a Module: an activity from the Library (Guided Learning, Video Activity, Quiz, Writing, Mini App), an Event, a link, an upload or a reflection.
+_Avoid_: step (that is a Sequence or tour step), item, task (that is Mentoring's), lesson
+
+**Event**:
+A Part that happens live, in person or on a video call, where staff enter a check-in code at the start and a check-out code at the end.
+_Avoid_: session (that is avoided for assigned work), meeting, workshop, class
+
+**Requirement**:
+What a Part asks before the staff member moves on: must view, must submit, or must score at least a set percent. Missing one means doing that Part again.
+_Avoid_: gate (in anything staff read), prerequisite, rule, criteria
+
+**Path**:
+A map of Modules taken in order, where a Route can send people to different Modules.
+_Avoid_: learning path (in labels; fine in prose), track, sequence (that is a Connection), course
+
+**Route**:
+An arrow in a Path that sends a staff member to one Module or another by their score on a Part or by their position or building. A Route never fails anyone.
+_Avoid_: branch, rule, condition, gate
+
+**Required**:
+Professional Learning assigned to a staff member with a due date. Also the tab that lists it.
+_Avoid_: mandatory, compliance, assigned (for the tab)
+
+**Catalog**:
+The Modules and Paths staff can start whenever they like. Also the tab that lists them.
+_Avoid_: library (that is the Library), course list, offerings
+
+**Overdue**:
+Required Professional Learning past its due date that the staff member can still finish.
+_Avoid_: late, missing (that is the student word for the same idea)
+
+**Position**:
+A staff member's job group, such as Teacher or Para, set by admins on their member record and used to target Required work and Routes.
+_Avoid_: role (that is the admin role), job title, staff type
+
+**Author** / **Manager**:
+The two Professional Learning roles a site admin grants. An Author builds Modules and Paths and sees results for their own. A Manager does this for every Module and also keeps the tags and district reports.
+_Avoid_: PD admin, facilitator, instructor, owner
+
+**Certificate**:
+The printable proof that a staff member finished a Module or Path, with its hours, category and topics, and a code anyone can check.
+_Avoid_: badge, transcript, award
+
+**Licensure profile**:
+A staff member's own, private note of their license tier, renewal date, approved hours and finished topics, used to filter the Catalog.
+_Avoid_: license record (that is PELSB's), relicensure file
+
 ## Getting Started
 
 **Help Center**:

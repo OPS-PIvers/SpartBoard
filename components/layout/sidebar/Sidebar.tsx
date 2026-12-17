@@ -30,6 +30,7 @@ import {
   BookOpenCheck,
   ChartColumn,
   Library,
+  GraduationCap,
 } from 'lucide-react';
 import { GoogleDriveIcon } from '@/components/common/GoogleDriveIcon';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
@@ -58,6 +59,7 @@ import { GlassCard } from '@/components/common/GlassCard';
 import { IconButton } from '@/components/common/IconButton';
 import { Z_INDEX } from '@/config/zIndex';
 import { LIBRARY_FROM_SIDEBAR } from '@/components/libraryPage/libraryRoute';
+import { PROFESSIONAL_LEARNING_PATH } from '@/config/professionalLearning';
 import {
   SettingsModal,
   type SettingsSectionId,
@@ -664,6 +666,19 @@ export const Sidebar: React.FC = () => {
                       icon={ChartColumn}
                       label={t('sidebar.nav.analysis', {
                         defaultValue: 'Analysis',
+                      })}
+                    />
+                  )}
+                  {canAccessFeature('professional-learning') && (
+                    <SidebarNavRow
+                      {...tourAttr('sidebar.professional-learning')}
+                      onClick={() => {
+                        setIsOpen(false);
+                        window.location.assign(PROFESSIONAL_LEARNING_PATH);
+                      }}
+                      icon={GraduationCap}
+                      label={t('sidebar.nav.professionalLearning', {
+                        defaultValue: 'Professional Learning',
                       })}
                     />
                   )}

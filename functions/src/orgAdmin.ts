@@ -130,6 +130,7 @@ const ROLE_EDIT_KEYS = ['name', 'blurb', 'color', 'perms'];
 const MEMBER_DOMAIN_ADMIN_KEYS = [
   'roleId',
   'buildingIds',
+  'positionId',
   'status',
   'name',
   'invitedAt',

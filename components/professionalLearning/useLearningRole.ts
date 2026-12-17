@@ -1,0 +1,45 @@
+import { useContext, useEffect, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import type { LearningRole } from '@/config/professionalLearning';
+import { readOwnLearningRole } from './data/learningRoles';
+
+export interface LearningRoleState {
+  /** False until the role is known. */
+  ready: boolean;
+  /** Admins count as Managers (L17); everyone else needs a list entry. */
+  role: LearningRole | null;
+}
+
+/** The signed-in person's Author or Manager role, read once per email. */
+export function useLearningRole(): LearningRoleState {
+  const auth = useContext(AuthContext);
+  const email = auth?.user?.email?.toLowerCase() ?? null;
+  const admin = auth?.isAdmin ?? null;
+  const [listed, setListed] = useState<{
+    email: string;
+    role: LearningRole | null;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!email || admin !== false) return;
+    let cancelled = false;
+    readOwnLearningRole(email).then(
+      (role) => {
+        if (!cancelled) setListed({ email, role });
+      },
+      () => {
+        if (!cancelled) setListed({ email, role: null });
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [email, admin]);
+
+  if (!auth || auth.loading || admin === null)
+    return { ready: false, role: null };
+  if (admin) return { ready: true, role: 'manager' };
+  if (!email) return { ready: true, role: null };
+  const known = listed?.email === email ? listed : null;
+  return { ready: known !== null, role: known?.role ?? null };
+}

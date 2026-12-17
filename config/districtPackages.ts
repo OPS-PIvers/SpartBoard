@@ -245,6 +245,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'live-tour-freshservice': 'operator',
   'lunch-count-server-send': 'operator',
   'support-staff': 'operator',
+  'professional-learning': 'operator',
   'support-notes': 'operator',
   'support-staff-run': 'operator',
 };

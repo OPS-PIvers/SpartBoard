@@ -1,4 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useContext, useMemo, useRef, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { useLearningConfig } from '@/components/professionalLearning/useLearningConfig';
 import { Checkbox } from '@/components/common/Checkbox';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import {
@@ -1616,6 +1618,12 @@ const EditUserModal: React.FC<{
   const [name, setName] = useState('');
   const [role, setRole] = useState('');
   const [bids, setBids] = useState<string[]>([]);
+  const [positionId, setPositionId] = useState('');
+  const auth = useContext(AuthContext);
+  const { config: learning } = useLearningConfig(
+    isOpen && !!auth?.canAccessFeature('professional-learning')
+  );
+  const positions = learning?.positions ?? [];
 
   // Sync form state when a different user is selected. Per CLAUDE.md, we
   // reset state during render rather than reaching for useEffect.
@@ -1625,6 +1633,7 @@ const EditUserModal: React.FC<{
     setName(existing.name);
     setRole(existing.role);
     setBids(existing.buildingIds);
+    setPositionId(existing.positionId ?? '');
   }
 
   if (!existing) return null;
@@ -1637,6 +1646,8 @@ const EditUserModal: React.FC<{
       bids.length === existing.buildingIds.length &&
       bids.every((id) => existing.buildingIds.includes(id));
     if (!sameBuildings) patch.buildingIds = bids;
+    if (positionId !== (existing.positionId ?? ''))
+      patch.positionId = positionId;
     return patch;
   };
 
@@ -1692,6 +1703,27 @@ const EditUserModal: React.FC<{
               ))}
             </Select>
           </Field>
+          {positions.length > 0 && (
+            <Field label="Position">
+              <Select
+                anchor={tourAttr('admin.org.edit-user-position')}
+                value={positionId}
+                onChange={(next) => setPositionId(next)}
+              >
+                <option value="">No position</option>
+                {positions.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+                {positionId && !positions.some((p) => p.id === positionId) && (
+                  <option value={positionId} disabled>
+                    Removed position
+                  </option>
+                )}
+              </Select>
+            </Field>
+          )}
           <Field
             label="Buildings"
             hint={
