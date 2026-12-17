@@ -1283,6 +1283,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   LazyLinkDialog: 'Loads LinkDialog on first open.',
   AnnotationPopover: 'Floats over a live text selection or highlight.',
   CommentBankItemFields: 'Edits one live Comment bank comment.',
+  CommentBankGroupField: 'Adds and edits groups in one live Comment bank.',
   PopOutToggleButton: 'Moves a live dialog into another browser window.',
   PoppedOutNotice: 'Shown only while a dialog sits in another browser window.',
   FieldShell: 'The label and hint wrapper TextField and its siblings draw.',

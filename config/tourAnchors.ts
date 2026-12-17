@@ -5720,6 +5720,36 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.bank-group-new': {
+    label:
+      'New group beside a Group select of the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-edit': {
+    label:
+      'Edit group (pencil) beside a Group select of the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-name': {
+    label:
+      'Group name field when adding or editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-save': {
+    label:
+      'Save group when adding or editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-delete': {
+    label: 'Delete group when editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+    destructive: true,
+  },
   'quiz-grading.bank-save-cancel': {
     label: 'Cancel when saving to the Comment bank in the Quiz grader',
     perWidgetType: true,
@@ -19845,6 +19875,30 @@ export const TOUR_ANCHORS = {
     rowList: 'library-page-bank-items',
     persists: true,
     panel: true,
+  },
+  'library-page.bank-field-group-new': {
+    label:
+      'New group beside the Group select of an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-edit': {
+    label:
+      'Edit group (pencil) beside the Group select of an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-name': {
+    label:
+      'Group name field when adding or editing a group from an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-save': {
+    label: 'Save group from an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-delete': {
+    label: 'Delete group from an open comment in the Library Comment bank',
+    panel: true,
+    destructive: true,
   },
   'library-page.assignment-back': {
     label:

@@ -22,7 +22,10 @@ import { Popover } from '@/components/common/Popover';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { BankColorDot, CommentBankList } from './CommentBankList';
 import { Button } from '@/components/common/Button';
-import { Select } from '@/components/common/Select';
+import {
+  CommentBankGroupField,
+  type CommentBankGroupTools,
+} from '@/components/common/commentBank/CommentBankGroupField';
 import { TextField } from '@/components/common/TextField';
 import {
   useCommentBankContext,
@@ -39,8 +42,20 @@ import {
   STARTER_ITEM_NAMES,
 } from '@/utils/commentBank';
 
+const groupTools = (api: CommentBankApi): CommentBankGroupTools => ({
+  updateBank: api.update,
+  anchors: {
+    add: tourTypeAttr('quiz-grading.bank-group-new', 'quiz'),
+    edit: tourTypeAttr('quiz-grading.bank-group-edit', 'quiz'),
+    name: tourTypeAttr('quiz-grading.bank-group-name', 'quiz'),
+    save: tourTypeAttr('quiz-grading.bank-group-save', 'quiz'),
+    remove: tourTypeAttr('quiz-grading.bank-group-delete', 'quiz'),
+  },
+});
+
 /** Edit and delete for the picker rows, saved straight to the bank. */
 const bankEdits = (api: CommentBankApi) => ({
+  groupTools: groupTools(api),
   onEdit: (id: string, patch: Partial<Omit<CommentBankItem, 'id'>>) =>
     api.update((bank) => updateBankItem(bank, id, patch)),
   onRemove: (id: string) => api.update((bank) => removeBankItem(bank, id)),
@@ -310,19 +325,13 @@ export const SaveToBankButton: React.FC<{
           }
         }}
       />
-      {api.bank.groups.length > 0 && (
-        <Select
-          anchor={tourTypeAttr('quiz-grading.bank-save-group', 'quiz')}
-          label={t('commentBank.group', 'Group')}
-          size="sm"
-          value={form.groupId}
-          onChange={(groupId) => setForm({ ...form, groupId })}
-          options={[
-            { value: '', label: t('commentBank.noGroup', 'No group') },
-            ...api.bank.groups.map((g) => ({ value: g.id, label: g.name })),
-          ]}
-        />
-      )}
+      <CommentBankGroupField
+        groups={api.bank.groups}
+        value={form.groupId}
+        onChange={(groupId) => setForm({ ...form, groupId })}
+        select={tourTypeAttr('quiz-grading.bank-save-group', 'quiz')}
+        tools={groupTools(api)}
+      />
       <div className="flex justify-end gap-2">
         <Button
           {...tourTypeAttr('quiz-grading.bank-save-cancel', 'quiz')}
