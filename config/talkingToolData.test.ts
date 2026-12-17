@@ -31,7 +31,7 @@ describe('resolveBuildingContent', () => {
   it('matches a legacy stored key to the canonical building', () => {
     expect(
       resolveBuildingContent({ 'schumann-elementary': set }, ['schumann'])
-    ).toBe(set);
+    ).toEqual(set);
   });
 
   it('ignores buildings the teacher is not in', () => {
