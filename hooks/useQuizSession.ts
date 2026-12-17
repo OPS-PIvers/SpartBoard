@@ -13,6 +13,11 @@ import {
 } from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import {
+  warningTakeBack,
+  type UnlockOpts,
+  type UnlockStudentAttempt,
+} from '@/utils/unlockWarning';
+import {
   isPartialRubricGrade,
   publicLevel2,
   type RubricLevels,
@@ -1012,18 +1017,8 @@ export interface UseQuizSessionTeacherResult {
    * Deleting the doc also frees the attempt slot so the student can rejoin.
    */
   removeStudent: (responseKey: string) => Promise<void>;
-  /**
-   * Unlock a student's auto-submitted or attempt-limit-locked response so
-   * they can resume. Preserves the existing `answers`, refunds one
-   * `completedAttempts` on the response and the cross-launch ledger, and
-   * sets `unlocked: true` + `unlockedAt` so the student's
-   * visibility handler will finalize the attempt on the next tab-switch
-   * without showing the "Warning N of 3" modal.
-   */
-  unlockStudentAttempt: (
-    responseKey: string,
-    opts?: { takeBackWarning?: boolean }
-  ) => Promise<void>;
+  /** Unlock a locked response with answers kept and one attempt refunded; the next tab exit submits it. */
+  unlockStudentAttempt: UnlockStudentAttempt;
   /** Reopen a turned-in attempt with its answers kept and no one-exit submit rule. */
   reopenStudentAttempt: (responseKey: string) => Promise<void>;
   /** Turn in a student's saved answers for them, as the idle auto-submit would. */
@@ -1473,7 +1468,7 @@ export const useQuizSessionTeacher = (
   );
 
   const unlockOrReopen = useCallback(
-    async (responseKey: string, reopen: boolean, takeBackWarning = false) => {
+    async (responseKey: string, reopen: boolean, back?: boolean) => {
       if (!sessionId) {
         throw new Error('No active session — cannot unlock.');
       }
@@ -1560,15 +1555,7 @@ export const useQuizSessionTeacher = (
         'resultsOverride.revealedRubrics': deleteField(),
         unlocked: true,
         unlockedAt: Date.now(),
-        // Unlock takes back the warning that submitted the attempt.
-        ...(takeBackWarning
-          ? {
-              tabSwitchWarnings: Math.max(
-                0,
-                (target.tabSwitchWarnings ?? 0) - 1
-              ),
-            }
-          : {}),
+        ...warningTakeBack(target, back),
         unlockKind: reopen ? 'reopen' : deleteField(),
         supportAction: teacherActionMark(reopen ? 'reopen' : 'unlock'),
         // An attempt whose time already ran out reopens with a fresh limit.
@@ -1603,8 +1590,8 @@ export const useQuizSessionTeacher = (
     ]
   );
   const unlockStudentAttempt = useCallback(
-    (responseKey: string, opts?: { takeBackWarning?: boolean }) =>
-      unlockOrReopen(responseKey, false, opts?.takeBackWarning === true),
+    (responseKey: string, opts?: UnlockOpts) =>
+      unlockOrReopen(responseKey, false, opts?.takeBackWarning),
     [unlockOrReopen]
   );
   const reopenStudentAttempt = useCallback(
