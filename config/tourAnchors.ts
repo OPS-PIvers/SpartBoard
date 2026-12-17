@@ -17490,6 +17490,10 @@ export const TOUR_ANCHORS = {
     label: 'Category tab in Student Discourse',
     perField: true,
   },
+  'talking-tool.view': {
+    label: 'Starters, Signals or Both button in Student Discourse',
+    perField: true,
+  },
   'work-symbols.symbol': {
     label: 'Symbol button in Work Symbols',
     perField: true,

@@ -9153,7 +9153,11 @@ export interface VideoActivityAttemptLedger {
   lastSessionId?: string;
 }
 
+/** Which part of a building's Student Discourse set shows. */
+export type TalkingToolView = 'both' | 'starters' | 'signals';
+
 export interface TalkingToolConfig {
+  discourseView?: TalkingToolView;
   cardColor?: string;
   cardOpacity?: number;
   // No fontFamily/fontColor: Widget.tsx reads only the surface keys.

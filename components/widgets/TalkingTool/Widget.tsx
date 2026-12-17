@@ -55,7 +55,13 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
     ? resolveBuildingContent(config?.buildingContent, selectedBuildings)
     : null;
   if (buildingSet) {
-    return <DiscourseFace content={buildingSet} surfaceBg={surfaceBg} />;
+    return (
+      <DiscourseFace
+        widget={widget}
+        content={buildingSet}
+        surfaceBg={surfaceBg}
+      />
+    );
   }
 
   if (!activeCat) return null;

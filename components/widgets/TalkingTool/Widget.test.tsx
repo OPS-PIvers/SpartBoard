@@ -11,6 +11,11 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
+const mockUpdateWidget = vi.fn();
+vi.mock('@/context/dashboardCanvasStore', () => ({
+  useDashboardActions: () => ({ updateWidget: mockUpdateWidget }),
+}));
+
 const mockWidget: WidgetData = {
   id: 'test-widget',
   type: 'talking-tool',
@@ -324,8 +329,83 @@ describe('TalkingToolWidget', () => {
 
       expect(screen.getByText('Agreeing')).toBeInTheDocument();
       expect(screen.getByText('Adding on')).toBeInTheDocument();
-      expect(screen.getByText('I agree because ________.')).toBeInTheDocument();
+      expect(screen.getByText(/I agree because/)).toBeInTheDocument();
       expect(screen.queryByText('Listen Closely')).not.toBeInTheDocument();
+    });
+
+    it('draws each underscore run as one blank instead of characters', () => {
+      vi.mocked(useAuth).mockReturnValue(withSet());
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      const row = screen.getByText(/I agree because/).closest('li');
+      expect(row?.textContent).not.toContain('_');
+      expect(row?.querySelectorAll('[aria-hidden="true"]').length).toBe(1);
+    });
+
+    it('puts a starter picture before its sentence', () => {
+      vi.mocked(useAuth).mockReturnValue(
+        withSet({
+          featurePermissions: [
+            {
+              widgetType: 'talking-tool',
+              accessLevel: 'public',
+              betaUsers: [],
+              enabled: true,
+              config: {
+                buildingContent: {
+                  schumann: {
+                    starters: [
+                      {
+                        id: 'a',
+                        text: 'I think ________.',
+                        imageUrl: 'https://example.test/think.png',
+                      },
+                    ],
+                    signals: [],
+                  },
+                },
+              },
+            },
+          ] as FeaturePermission[],
+        })
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      const row = screen.getByText(/I think/).closest('li') as HTMLElement;
+      expect(row.firstElementChild?.querySelector('img')).not.toBeNull();
+    });
+
+    it('shows only the starters or only the signals when toggled', () => {
+      vi.mocked(useAuth).mockReturnValue(withSet());
+      const { rerender } = render(
+        <TalkingToolWidget
+          widget={{ ...mockWidget, config: { discourseView: 'starters' } }}
+        />
+      );
+      expect(screen.getByText(/I agree because/)).toBeInTheDocument();
+      expect(screen.queryByText('Agreeing')).not.toBeInTheDocument();
+
+      rerender(
+        <TalkingToolWidget
+          widget={{ ...mockWidget, config: { discourseView: 'signals' } }}
+        />
+      );
+      expect(screen.getByText('Agreeing')).toBeInTheDocument();
+      expect(screen.queryByText(/I agree because/)).not.toBeInTheDocument();
+    });
+
+    it('saves the choice when a toggle button is pressed', () => {
+      vi.mocked(useAuth).mockReturnValue(withSet());
+      mockUpdateWidget.mockClear();
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+      fireEvent.click(screen.getByRole('radio', { name: 'Signals' }));
+
+      expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget', {
+        config: { discourseView: 'signals' },
+      });
     });
 
     it('keeps the Arts & Letters tabs when the flag is off', () => {

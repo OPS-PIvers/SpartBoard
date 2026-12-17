@@ -1,17 +1,60 @@
 import React from 'react';
 import { Hand } from 'lucide-react';
-import { BuildingTalkingToolContent } from '@/types';
+import {
+  BuildingTalkingToolContent,
+  TalkingToolConfig,
+  TalkingToolView,
+  WidgetData,
+} from '@/types';
+import { useDashboardActions } from '@/context/dashboardCanvasStore';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface DiscourseFaceProps {
+  widget: WidgetData;
   content: BuildingTalkingToolContent;
   surfaceBg: string;
 }
 
+const VIEW_OPTIONS: { value: TalkingToolView; label: string }[] = [
+  { value: 'both', label: 'Both' },
+  { value: 'starters', label: 'Starters' },
+  { value: 'signals', label: 'Signals' },
+];
+
+// A run of underscores becomes one clean blank to write on.
+const withBlanks = (text: string): React.ReactNode[] =>
+  text
+    .split(/(_{2,})/)
+    .map((part, i) =>
+      /^_{2,}$/.test(part) ? (
+        <span
+          key={i}
+          aria-hidden="true"
+          className="inline-block border-b-[0.1em] border-slate-600"
+          style={{ width: '3.5em', transform: 'translateY(0.1em)' }}
+        />
+      ) : (
+        <React.Fragment key={i}>{part}</React.Fragment>
+      )
+    );
+
 export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
+  widget,
   content,
   surfaceBg,
 }) => {
+  const { updateWidget } = useDashboardActions();
   const { starters, signals } = content;
+  const config = widget.config as TalkingToolConfig;
+
+  const canToggle = starters.length > 0 && signals.length > 0;
+  const view: TalkingToolView = !canToggle
+    ? 'both'
+    : (config.discourseView ?? 'both');
+  const showSignals = signals.length > 0 && view !== 'starters';
+  const showStarters = starters.length > 0 && view !== 'signals';
+  const reserveIcon = starters.some((s) => s.imageUrl);
 
   return (
     <div
@@ -23,7 +66,26 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
         fontSize: 'calc(4cqmin * var(--widget-text-scale, 1))',
       }}
     >
-      {signals.length > 0 && (
+      {canToggle && (
+        <SegmentedControl
+          value={view}
+          onChange={(next) =>
+            updateWidget(widget.id, {
+              config: { ...config, discourseView: next },
+            })
+          }
+          options={VIEW_OPTIONS.map((o) => ({
+            ...o,
+            anchor: tourFieldAttr('talking-tool.view', widget.type, o.value),
+          }))}
+          ariaLabel="Show"
+          role="radiogroup"
+          size="touch"
+          className="shrink-0 self-center"
+        />
+      )}
+
+      {showSignals && (
         <div
           className="grid shrink-0"
           style={{
@@ -64,24 +126,30 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
         </div>
       )}
 
-      {starters.length > 0 && (
+      {showStarters && (
         <ul className="flex flex-col" style={{ gap: '2cqmin' }}>
           {starters.map((starter) => (
             <li
               key={starter.id}
-              className="flex items-center justify-between rounded-r-lg border-l-4 border-brand-blue-primary bg-slate-50 font-medium leading-relaxed text-slate-700 shadow-xs"
+              className="flex items-center rounded-r-lg border-l-4 border-brand-blue-primary bg-slate-50 font-medium leading-relaxed text-slate-700 shadow-xs"
               style={{ padding: '1.5cqmin 3cqmin', gap: '3cqmin' }}
             >
-              <span>{starter.text}</span>
-              {starter.imageUrl && (
-                <img
-                  src={starter.imageUrl}
-                  alt=""
-                  className="shrink-0 object-contain"
+              {reserveIcon && (
+                <span
+                  className="flex shrink-0 items-center justify-center"
                   style={{ width: '9cqmin', height: '9cqmin' }}
-                  draggable={false}
-                />
+                >
+                  {starter.imageUrl && (
+                    <img
+                      src={starter.imageUrl}
+                      alt=""
+                      className="max-h-full max-w-full object-contain"
+                      draggable={false}
+                    />
+                  )}
+                </span>
               )}
+              <span>{withBlanks(starter.text)}</span>
             </li>
           ))}
         </ul>
