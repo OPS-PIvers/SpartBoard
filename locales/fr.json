@@ -2946,8 +2946,6 @@
         "highlightCount_other": "{{count}} surlignages",
         "noteCount_one": "{{count}} note",
         "noteCount_other": "{{count}} notes",
-        "commentCount_one": "{{count}} commentaire",
-        "commentCount_other": "{{count}} commentaires",
         "jumpToSuffix": " comme preuve pour {{name}}"
       },
       "rubricOverrideNote": "Grille alternative pour cet élève",

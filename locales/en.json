@@ -4341,8 +4341,6 @@
         "highlightCount_other": "{{count}} highlights",
         "noteCount_one": "{{count}} note",
         "noteCount_other": "{{count}} notes",
-        "commentCount_one": "{{count}} comment",
-        "commentCount_other": "{{count}} comments",
         "jumpToSuffix": " as evidence for {{name}}"
       },
       "rubricOverrideNote": "Alternate rubric for this student",

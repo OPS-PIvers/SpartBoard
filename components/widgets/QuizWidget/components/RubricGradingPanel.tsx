@@ -12,6 +12,7 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  MessageSquare,
   MessageSquarePlus,
   Table2,
   X,
@@ -49,8 +50,6 @@ export interface RubricScoringPanelProps {
   overrideNote?: string;
   /** Highlights tagged as evidence, per criterion id. Projects passes none. */
   tagCounts?: Record<string, number>;
-  /** How many of those tagged highlights carry a comment, per criterion id. */
-  tagCommentCounts?: Record<string, number>;
   /** Cycles the grader through that strand's tagged passages, in text order. */
   onJumpToTagged?: (criterionId: string) => void;
   /** Whether the tagged evidence is text highlights or audio timestamp notes. */
@@ -108,7 +107,6 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
   onChange,
   overrideNote,
   tagCounts,
-  tagCommentCounts,
   onJumpToTagged,
   tagCountKind = 'highlight',
   onSaveRubric,
@@ -359,17 +357,11 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
               : 'quizMediaResponse.grading.rubricTags.highlightCount',
             { count: tagCount }
           );
-          const tagCommentCount =
-            tagCountKind === 'highlight'
-              ? (tagCommentCounts?.[criterion.id] ?? 0)
-              : 0;
-          const tagLabel =
-            tagCommentCount > 0
-              ? `${countLabel} · ${t(
-                  'quizMediaResponse.grading.rubricTags.commentCount',
-                  { count: tagCommentCount }
-                )}`
-              : countLabel;
+          const hasTagged = tagCount > 0 && !!onJumpToTagged;
+          // With tagged evidence the bubble jumps to it; the note toggle waits until the category is open.
+          const showNoteToggle = hasTagged
+            ? noteOpen || isOpen
+            : noteOpen || selected !== undefined;
           const criterionMax = Math.max(
             0,
             ...criterion.levels.map((l) => l.points)
@@ -411,7 +403,27 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
                     {criterion.name}
                   </span>
                 </button>
-                {(noteOpen || selected !== undefined) && (
+                {hasTagged && (
+                  <button
+                    type="button"
+                    onClick={() => onJumpToTagged?.(criterion.id)}
+                    {...tourFieldAttr(
+                      'quiz-grading.rubric-jump-tagged',
+                      'quiz',
+                      criterion.id
+                    )}
+                    aria-label={`${countLabel}${t(
+                      'quizMediaResponse.grading.rubricTags.jumpToSuffix',
+                      { name: criterion.name }
+                    )}`}
+                    title={countLabel}
+                    className="touch-target-expand flex h-8 shrink-0 items-center gap-1 rounded-md bg-brand-blue-primary/10 px-1.5 text-xs font-bold tabular-nums text-brand-blue-primary transition-colors hover:bg-brand-blue-primary/20 focus-visible:outline-2 focus-visible:outline-brand-blue-primary"
+                  >
+                    <MessageSquare aria-hidden className="h-4 w-4" />
+                    {tagCount}
+                  </button>
+                )}
+                {showNoteToggle && (
                   <button
                     type="button"
                     onClick={() => toggleSet(setExpandedNotes, criterion.id)}
@@ -446,25 +458,6 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
                 <p className="ml-5 whitespace-pre-line text-xs leading-relaxed text-slate-600">
                   {criterion.description}
                 </p>
-              )}
-
-              {tagCount > 0 && onJumpToTagged && (
-                <button
-                  type="button"
-                  onClick={() => onJumpToTagged(criterion.id)}
-                  {...tourFieldAttr(
-                    'quiz-grading.rubric-jump-tagged',
-                    'quiz',
-                    criterion.id
-                  )}
-                  aria-label={`${tagLabel}${t(
-                    'quizMediaResponse.grading.rubricTags.jumpToSuffix',
-                    { name: criterion.name }
-                  )}`}
-                  className="ml-5 mt-0.5 rounded-sm text-xs font-bold text-brand-blue-primary underline underline-offset-2 transition-colors hover:text-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-1"
-                >
-                  {tagLabel}
-                </button>
               )}
 
               {isOpen && criterion.guide && (

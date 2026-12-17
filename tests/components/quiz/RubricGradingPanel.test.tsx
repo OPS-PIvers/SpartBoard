@@ -49,7 +49,6 @@ const renderPanel = (
     openNext?: boolean;
     initialScores?: WrittenAnswerRubricScore[];
     tagCounts?: Record<string, number>;
-    tagCommentCounts?: Record<string, number>;
   } = {}
 ) => {
   const onChange = vi.fn<(s: WrittenAnswerRubricScore[], p: number) => void>();
@@ -71,7 +70,6 @@ const renderPanel = (
         hideTotal={opts.hideTotal}
         initialScores={opts.initialScores}
         tagCounts={opts.tagCounts}
-        tagCommentCounts={opts.tagCommentCounts}
         onJumpToTagged={vi.fn()}
       />
     </AuthContext.Provider>
@@ -88,14 +86,20 @@ const levelButtons = (criterionName: string) =>
   ).getAllByRole('button', { pressed: false });
 
 describe('RubricGradingPanel', () => {
-  it('counts comments on highlights tagged to a category', () => {
-    renderPanel({ tagCounts: { c1: 2, c2: 1 }, tagCommentCounts: { c1: 1 } });
+  it('puts the tagged highlight count in the comment button', () => {
+    renderPanel({ tagCounts: { c1: 2 } });
     const thesis = screen.getByRole('group', { name: /Thesis/ });
+    const bubble = within(thesis).getByRole('button', {
+      name: /highlights as evidence for Thesis/,
+    });
+    expect(bubble.textContent).toBe('2');
     expect(
-      within(thesis).getByRole('button', { name: /highlight.*comment/ })
-    ).toBeTruthy();
+      within(thesis).queryByRole('button', { name: /note for Thesis/ })
+    ).toBeNull();
     const evidence = screen.getByRole('group', { name: /Evidence/ });
-    expect(within(evidence).queryByText(/comment/)).toBeNull();
+    expect(
+      within(evidence).queryByRole('button', { name: /evidence for/ })
+    ).toBeNull();
   });
 
   it('shows a scored category as points out of its top level', () => {

@@ -1712,15 +1712,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         counts[tag.criterionId] = (counts[tag.criterionId] ?? 0) + 1;
     return counts;
   }, [draftAnnotations]);
-  const tagCommentCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const a of draftAnnotations) {
-      if (!a.comment?.trim() && !a.bankComments?.length) continue;
-      for (const tag of a.rubricCriteria ?? [])
-        counts[tag.criterionId] = (counts[tag.criterionId] ?? 0) + 1;
-    }
-    return counts;
-  }, [draftAnnotations]);
 
   // Walk that strand's tagged passages in text order, one per click. Opening
   // the annotation is what scrolls the mark (text) or seeks the take (audio).
@@ -3594,7 +3585,6 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                           : undefined
                       }
                       tagCounts={tagCounts}
-                      tagCommentCounts={tagCommentCounts}
                       onJumpToTagged={handleJumpToTagged}
                       tagCountKind={isMedia ? 'note' : 'highlight'}
                       onSaveRubric={onSaveRubric}

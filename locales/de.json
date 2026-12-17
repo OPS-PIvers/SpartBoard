@@ -2946,8 +2946,6 @@
         "highlightCount_other": "{{count}} Markierungen",
         "noteCount_one": "{{count}} Notiz",
         "noteCount_other": "{{count}} Notizen",
-        "commentCount_one": "{{count}} Kommentar",
-        "commentCount_other": "{{count}} Kommentare",
         "jumpToSuffix": " als Beleg für {{name}}"
       },
       "rubricOverrideNote": "Alternatives Bewertungsraster für diesen Schüler",
