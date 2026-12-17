@@ -1,5 +1,5 @@
 // Professional Learning paths (docs/plans/PROFESSIONAL_LEARNING.md L20, L21, B17): a map of modules with routes.
-// walkPath mirrors functions/src/plPathLogic.ts, which decides completion.
+// walkPath decides whether a learner has finished a path.
 import type { BuildingType } from '@/types/organization';
 import {
   BUILDING_LEVELS,

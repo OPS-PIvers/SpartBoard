@@ -295,7 +295,17 @@ describe('route helpers', () => {
       mapRows(nodes).map((r) => r.map((n) => n.id));
     expect(ids(scoreNodes)).toEqual([['n1'], ['n2', 'n3']]);
     const skip: PathNode[] = [
-      { ...scoreNodes[0], next: { ...scoreNodes[0].next, pass: 'n3' } },
+      {
+        id: 'n1',
+        moduleId: 'pre',
+        next: {
+          kind: 'score',
+          partId: 'q',
+          minPercent: 80,
+          pass: 'n3',
+          otherwise: 'n2',
+        },
+      },
       { id: 'n2', moduleId: 'full', next: { kind: 'go', to: 'n3' } },
       { id: 'n3', moduleId: 'short', next: { kind: 'go', to: FINISH } },
       { id: 'n4', moduleId: 'x', next: { kind: 'go', to: FINISH } },
