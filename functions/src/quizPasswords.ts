@@ -350,7 +350,8 @@ export async function handleUnlockQuiz(
     const all = triesWindow(allTriesSnap.data(), now);
     if (mine.count >= PASSWORD_TRY_LIMIT)
       return { ok: false, waitMinutes: waitMinutes(mine.windowStart, now) };
-    if (all.count >= SESSION_TRY_LIMIT)
+    // Past the quiz-wide cap a student still gets one try, so guessers can't lock the class out.
+    if (all.count >= SESSION_TRY_LIMIT && mine.count > 0)
       return { ok: false, waitMinutes: waitMinutes(all.windowStart, now) };
     const expected = expectedPassword(
       readStoredPasswords(keySnap.data()),

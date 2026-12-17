@@ -427,13 +427,28 @@ describe('handleUnlockQuiz', () => {
         { sessionId: 's1', password: 'no' },
         1000
       );
-    const res = await handleUnlockQuiz(
+    const first = await handleUnlockQuiz(
       db,
       'b',
       STUDENT,
       { sessionId: 's1', password: 'class' },
       2000
     );
-    expect(res).toEqual({ ok: false, waitMinutes: 15 });
+    expect(first.ok).toBe(true);
+    await handleUnlockQuiz(
+      db,
+      'u0',
+      STUDENT,
+      { sessionId: 's1', password: 'no' },
+      2000
+    );
+    const again = await handleUnlockQuiz(
+      db,
+      'u0',
+      STUDENT,
+      { sessionId: 's1', password: 'class' },
+      3000
+    );
+    expect(again).toEqual({ ok: false, waitMinutes: 15 });
   });
 });
