@@ -260,7 +260,7 @@ const RowMenu: React.FC<{
         ? 'Unsubmit'
         : letInMode === 'door' &&
             studentAccess({
-              session,
+              session: { ...session },
               uid: r.studentUid,
               classKeys: r.classId ? [r.classId] : [],
               now,
