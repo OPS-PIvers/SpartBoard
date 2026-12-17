@@ -1,0 +1,173 @@
+# Professional Learning: staff PD, CEUs and relicensure in SpartBoard
+
+Approved by Paul 2026-12-17 (grilling session, cloud). Nothing built yet. Backlog entry: AB-536.
+
+## Problem
+
+The district has no single place for staff professional development. Required training (mandated reporter, data privacy, bloodborne pathogens) and relicensure clock hours are tracked on paper sign-in sheets, emailed certificates and each teacher's own uploads to Keep Certified. Staff can't see what is assigned to them, what they've finished and what they still need for renewal, and the people who run PD can't see who has done what.
+
+SpartBoard already signs every staff member in with district Google, already lets an admin assign a single activity to staff by link (the `staff-audience` preview), and already has the activity kinds a PD module is made of. This plan adds the missing layer, a staff page with modules, paths, records and certificates, and builds it as a general assignment engine that students get later.
+
+## Background facts (2026-12-17)
+
+- **Keep Certified** shows no public API, bulk import or SSO, though this is unconfirmed because the vendor site was unreachable. Minnesota districts reach it through TIES (`keepcertified.ties.k12.mn.us`). A district class registered in Keep Certified posts hours to a teacher's record when the instructor takes attendance there. Otherwise teachers upload a certificate and the local committee approves the hours.
+- **PELSB renewal:**
+  - Tier 3 needs 75 clock hours over 3 years and Tier 4 needs 125 over 5.
+  - Hours must come from at least 2 of categories A–I.
+  - There are eight mandatory topics: positive behavior intervention strategies; accommodating, modifying and adapting curricula; reading preparation; early-onset mental illness warning signs; suicide prevention; English learners; cultural competency; and American Indian history and culture.
+  - No state certificate format exists. Committees ask for participant, title, provider, date, hours, topic, objective and a signature or sponsor.
+- **In the code today:**
+  - **Assign to staff:** `AssignmentAudience = 'students' | 'staff'` (`types.ts`), `AssignAudienceSwitch.tsx`, `useStaffAudienceGate.tsx` and `StaffSignInGate.tsx`, plus `staffJoinOk` and `isDistrictStaff` in `firestore.rules`. Staff responses carry `staffEmail` and `staffName`. Staff sessions have no assignee list, due date or progress.
+  - **Branching and sequencing:** none anywhere. Guided Learning is linear.
+  - **Staff attributes:** members (`organizations/{orgId}/members/{email}`) carry admin-set `buildingIds` and `roleId` but no position, job title or license. ClassLink gives staff role names only. Buildings carry `type` (elementary, middle, high, other).
+  - **Named grants:** follow the `tour_authors/{email}` pattern, because rules can't read `beta_grants`. Super admin is `roleId == 'super_admin'` (`isSuperAdmin()`).
+  - **PDF:** there is no PDF library in the client. `utils/printHtmlDocument.ts` plus the browser's Save as PDF is the house pattern, used by paper answer sheets.
+  - **Email:** Trigger Email `mail` docs, recipients checked by `functions/src/mailRecipients.ts`, patterned on `plcWeeklyDigest.ts` and `groupReminderEmails.ts`.
+
+## Decisions
+
+### What it is
+
+- **L1. SpartBoard holds the evidence, and the committee grants the credit.** SpartBoard records completion, the module's hours and a certificate. Hours count only once the relicensure committee approves them in Keep Certified. SpartBoard is never the official licensing record.
+- **L2. All district staff take PD here**, licensed or not: teachers, paras, office, transport, administrators. Licensure tools show only to staff who fill in a licensure profile (L19).
+- **L3. Only district Google accounts.** No invited outsiders. A sub who needs required training gets a district account. Records, rules and email all rely on a proven district address.
+- **L4. One shared engine, staff first.** Modules, paths, requirements, routes and progress are general assignment features with `audience: 'staff'` as their first audience. Students get paths, requirements and routes on My Assignments after a semester of staff use, planned in its own session (L35). Certificates, hours and licensure stay staff-only.
+
+### The page
+
+- **L5. "Professional Learning" is its own route**, loaded the way `App.tsx` loads student routes, without the board or teacher Firestore listeners. Teachers reach it from a sidebar link. Staff who never use a board reach it by bookmark or from an email link.
+- **L6. Two tabs for learners: assigned work and the catalog** (L13), plus a record of everything finished (L24). Everything is searchable, filterable and sortable by the module fields in L10. A **Manage** tab shows only to Authors and Managers (L17).
+
+### Modules
+
+- **L7. A module is a short, ordered list of parts.** A part is either an existing activity kind (Guided Learning, Video Activity, Quiz, Writing, Mini App) or a staff part: a live session (L9), a link, an upload or a reflection. There is no new long-form editor. Authors pick activities from their own Library, as they do when assigning today.
+- **L8. Requirements are optional, per part: must view, must submit, must score at least N%.** A part with a requirement must meet it before the learner moves on. Missing it means redoing that part. A module with no requirements is finished when every part is done.
+- **L9. Live PD is a session part with codes.** The presenter shows a check-in code (and QR) at the start and a check-out code at the end, and staff enter both on their phone. Attendance is the requirement. This replaces paper sign-in sheets.
+- **L10. Fixed fields plus one tag list.**
+  - **Fixed fields:** hours; PELSB category (A–I); mandatory topics (the eight in Background); audience (positions and building levels); format (online, in person, mixed).
+  - **Tags:** a super admin keeps one shared list for everything else (subject, initiative, building goal). There are no free tags.
+- **L11. Hours on the certificate are the hours the author set**, which are the hours the committee approves. SpartBoard also records time on task, which authors and Managers see as a check, never as the credited number. An author can set a minimum time.
+- **L12. The feedback form is optional per module.** The author adds it as a part.
+
+### Delivery
+
+- **L13. Required and Catalog.** Required: assigned to positions, buildings or named people with a due date; states are Not started, In progress, Submitted and Late. Catalog: published to everyone or a target group, started whenever the learner likes, and filtered by L10 fields and the learner's own profile.
+- **L14. Required can repeat.** A required assignment repeats every year on a set date, or expires a set time after completion. It reopens for each person automatically. Each year's completion is its own record. New hires get it as soon as their member record matches the target.
+- **L15. Tries are unlimited by default.** The author can set a cap and a wait between tries (for example, 3 tries, 24 hours apart). Someone who hits the cap shows as Stuck to the author, who can grant more.
+- **L16. Submissions are always accepted.** No part waits for approval. The committee reviews evidence in Keep Certified.
+
+### People and access
+
+- **L17. Two roles, granted by super admins from one list: Author and Manager.** An Author builds modules and paths, assigns them and sees results for their own. A Manager does all of that for every module, and also keeps the tag list (L10), the catalog and the district reports (L28). Building admins see required-training completion for their building with no grant.
+- **L18. Position and building come from the admin-set member record.** A new `positionId` (from an admin-kept list such as Teacher, Para, Specialist, Office, Admin) sits next to the existing admin-set `buildingIds`. Both are loaded by CSV from HR and editable in Admin Settings. Required training never depends on what staff pick for themselves. Self-reported grades and buildings (`userProfile`) only help filter the catalog.
+- **L19. The licensure profile is a snapshot, private to its owner.**
+  - **What staff enter:** tier, renewal date, approved hours so far (copied from Keep Certified) and which mandatory topics they've finished.
+  - **What SpartBoard adds:** its own completions, shown as "submitted, pending", plus the hours and topics still needed.
+  - **Who sees it:** nobody else, not Authors, Managers or admins. District reports see only counts with no names.
+
+### Paths
+
+- **L20. A path is a map of modules.** Modules stay reusable across paths. A path is assigned and published like a module (L13).
+- **L21. Gates and routes.** Requirements (L8) are gates, and someone who misses one redoes that part. Routes never fail anyone. They send people to different modules by the score on a named part (for example, a pretest: under 80% to the full course, 80% or more to the short one) or by attribute (position, or building level: elementary to B, secondary to C). Every route leads to finishing the path.
+
+### Records and certificates
+
+- **L22. A record keeps a snapshot.** Each completion record and certificate keeps the module's title, hours, category, topics and objective as they were when that person finished. A printed certificate never changes. Edits apply to people who haven't finished. Someone partway through keeps the parts they've already met. A new part applies to them only if the author ticks "Require for people in progress".
+- **L23. Records and the answers behind them are kept for good.** They never fall under the yearly cleanups (ADR 0010 covers edit logs, not these). A finished module can't be taken again, except a repeating one (L14). Uploads stay in the staff member's own Drive.
+- **L24. Certificates exist for every module and every path.**
+  - **Contents:** participant, title, provider ("Orono Public Schools"), date, hours, PELSB category and topics, objective, and the author's name and title as sponsor.
+  - **Check page:** a short code and QR open a public page that confirms the certificate is genuine and shows those fields only, never any answers.
+  - **PDF:** printed through `printHtmlDocument`.
+- **L25. A "Copy for Keep Certified" button** copies the submission fields (title, dates, hours, category, topics, objective) so the staff member's upload takes one step.
+- **L26. Automatic Keep Certified submission waits.** We're not contacting the vendor or TIES for now. If an import or API turns up later, it becomes its own phase.
+
+### Building and reporting
+
+- **L27. Authors work on the Manage tab of Professional Learning**, not in Admin Settings, because most Authors aren't admins. It holds their modules and paths, the path map editor, assigning, and each module's Assignment page, built from the Quiz monitor and results pieces (`.claude/rules/assignment-shells.md`). Admin Settings keeps only the role list, positions and tag list.
+- **L28. Reports:**
+  - **Module:** assigned, started, finished and late; score spread and per-question results from the Quiz results pieces; time on task against set hours; feedback averages.
+  - **Path:** how many people reach each module, where they stall, and how routes split.
+  - **District (Managers only):** hours delivered, required-training completion by building and position, and how many staff still need each PELSB topic (counts only, L19).
+  - **Export:** any report or completion list goes out as a Google Sheet.
+- **L29. Reminders.** Staff get one email when work is assigned, a weekly digest of anything open, and one reminder 3 days before a due date, all through the existing `mail` pattern. Managers and Authors can send a reminder to everyone not finished.
+
+### Existing pieces
+
+- **L30. The `staff-audience` preview is folded in.** Assigning a single activity to staff becomes a one-part module behind the scenes, so it shows on Professional Learning with a record, due date and progress. The Students/Staff switch stays in the assign dialog. There is one staff system, not two.
+
+### Rollout
+
+- **L31. One `professional-learning` preview flag** (`GlobalFeature`, `defaultAccessLevel: 'admin'`, `stage: 'preview'`, `afterLaunch: 'keep'`), added to `functions/src/featureMissingDoc.ts`. It gates the sidebar link, the route, the Manage tab and the Admin Settings pieces. All admins pass it, not only Paul.
+- **L32. A named pilot.** A short Beta list adds a few Authors and one small group of learners (for example, the tech team or one building) for one real module before anyone else sees it. Learners need the flag too, so during the pilot only pilot staff are ever assigned.
+- **L33. Build order (phases below).** Each phase is usable alone, and the pilot can start after Phase 1.
+- **L34. A teacher's What's New entry is written when the flag opens to everyone**, not when the code merges.
+- **L35. Students come after a full semester of staff use.** Their plan is its own grilling session.
+
+## How it works
+
+A sketch for Phase 1's builder, who confirms each choice against the code and records any change here as a new decision.
+
+### Data
+
+| Collection                                 | Holds                                                                                                | Written by                                                            |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `pl_roles/{email}`                         | `role: 'author' \| 'manager'`                                                                        | super admins (rules: `isSuperAdmin()`), on the `tour_authors` pattern |
+| `organizations/{orgId}/members/{email}`    | adds `positionId`                                                                                    | admins and the HR CSV import                                          |
+| `organizations/{orgId}/pl_settings/config` | positions list, tag list                                                                             | Managers and super admins                                             |
+| `pl_modules/{id}`                          | fields (L10), ordered parts with requirements, `version`                                             | its Author, Managers                                                  |
+| `pl_paths/{id}`                            | module nodes, route edges with rules                                                                 | its Author, Managers                                                  |
+| `pl_assignments/{id}`                      | module or path, `required` or `catalog`, target (positions, buildings, emails), `dueAt`, repeat rule | its Author, Managers                                                  |
+| `pl_progress/{email}/items/{assignmentId}` | current module or part, tries, time on task, state                                                   | functions only                                                        |
+| `pl_records/{id}`                          | completion snapshot (L22), score, hours, certificate code                                            | functions only                                                        |
+| `pl_certificates/{code}`                   | public check-page fields only (L24)                                                                  | functions only                                                        |
+| `users/{uid}/userProfile/licensure`        | the private snapshot (L19)                                                                           | owner only                                                            |
+
+- **Activity parts reuse the existing staff sessions.** Assigning a module creates one staff-audience session per activity part in that kind's own collection (`quiz_sessions` and the others), so every activity keeps its own player, results and rules. A function trigger on each kind's response docs (matched by `staffEmail`) advances `pl_progress`.
+- **Progress, gates, routes and records are server-written** so no client can skip a gate or mint a certificate. That also keeps the new rules small; read `.claude/rules/firestore-rules.md` for the size caps before adding them.
+- **Matching targets** (L13, L14, L18) runs in a function when a member record or an assignment changes, plus a scheduled function for repeats and due dates. It writes `pl_progress` items, the same way `setAssignmentTargetsV1` writes per-student pointer docs.
+
+### Pages
+
+- **Route.** The route mounts the staff sign-in gate (`StaffSignInGate`) and only Professional Learning's providers. The sidebar link sits behind `canAccessFeature('professional-learning')`. Every new control gets a tour anchor (`components/CLAUDE.md`).
+- **Certificates and the check page.** Certificates print with `utils/printHtmlDocument.ts`. The public check page is its own anonymous route reading `pl_certificates/{code}`.
+- **Charts** reuse `components/analysis/charts/`, with their own data source, because the Analysis data layer is tied to students and Classes.
+
+### Words to settle in Phase 1 (with the `ui-copy` skill, before any string ships)
+
+- **N1.** What staff see for a module's parts. "Step" is taken twice: Sequence steps and tour steps.
+- **N2.** What staff see for the live session part. "Session" is on the Assignment glossary's avoid list.
+- **N3.** What staff see for the score part a route reads. "Check" is a Web tour term.
+- **N4.** New glossary entries: Module, Path, Requirement, Route, Required, Catalog, Licensure profile, Certificate. Add them to `GLOSSARY.md` in the Phase 1 PR.
+- **N5.** Two ADR candidates for Phase 1: "SpartBoard holds PD evidence, the committee grants credit" (L1) and "Staff are the first audience of the path engine" (L4).
+
+## Phases
+
+1. **Core loop.**
+   - Flag (L31) and roles (L17).
+   - Positions on members, with the CSV import (L18).
+   - Linear modules with parts and requirements (L7–L12).
+   - Required and Catalog delivery (L13).
+   - The Professional Learning page and Manage tab (L5, L6, L27).
+   - Records with snapshots (L22, L23).
+   - Module certificates and Copy for Keep Certified (L24, L25).
+   - Folding in `staff-audience` (L30).
+
+   The pilot starts here (L32).
+
+2. **Paths:** the map editor, gates and routes (L20, L21), path certificates.
+3. **Licensure and upkeep:**
+   - Licensure profile and its filters (L19).
+   - Repeats (L14).
+   - Tries cap and Stuck (L15).
+   - Reminders (L29).
+   - Session part with codes (L9).
+   - The public check page (L24).
+4. **Reports and exports (L28).**
+5. **Students (L35):** separate plan.
+
+## Paul's parts
+
+- **Choose the pilot group and Authors** at the end of Phase 1 (L32).
+- **Ask HR for a staff export** with building and position for the CSV import (L18).
+- **Ask the relicensure committee** whether the certificate fields in L24 are enough for them to accept SpartBoard certificates as evidence.
+- **Open the flag to Public** after testing in prod (Admin Settings > Access > Previews).
