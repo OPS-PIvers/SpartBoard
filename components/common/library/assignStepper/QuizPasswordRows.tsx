@@ -12,7 +12,7 @@ import {
   QUIZ_PASSWORD_MAX_LENGTH,
   type AssignPasswordsValue,
 } from '@/utils/quizPasswords';
-import { StepRow, StepSubRows, StepToggleRow } from './QuizStepRows';
+import { StepRowLabel, StepSubRows, StepToggleRow } from './QuizStepRows';
 import { isTargetableRow, rosterStudentRows } from './useRosterStudentRows';
 import { usePickMenu } from './usePickMenu';
 
@@ -70,20 +70,29 @@ export const QuizPasswordRows: React.FC<{
       />
       {on && (
         <StepSubRows>
-          <StepRow label="Class password" htmlFor={classId}>
-            <input
-              id={classId}
-              type="text"
-              value={value.everyone}
-              onChange={(e) => onChange({ ...value, everyone: e.target.value })}
-              maxLength={QUIZ_PASSWORD_MAX_LENGTH}
-              placeholder="None"
-              autoComplete="off"
-              spellCheck={false}
-              {...tourAttr('assign-password.class')}
-              className={`${FIELD} w-44`}
-            />
-          </StepRow>
+          <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="min-w-32 flex-1">
+              <StepRowLabel text="Class password" htmlFor={classId} />
+            </span>
+            <div className="ml-auto flex items-center gap-2">
+              <input
+                id={classId}
+                type="text"
+                value={value.everyone}
+                onChange={(e) =>
+                  onChange({ ...value, everyone: e.target.value })
+                }
+                maxLength={QUIZ_PASSWORD_MAX_LENGTH}
+                placeholder="None"
+                autoComplete="off"
+                spellCheck={false}
+                {...tourAttr('assign-password.class')}
+                className={`${FIELD} w-44`}
+              />
+              {/* Keeps the box in line with the student boxes, which end with a remove button. */}
+              <span className="w-7 shrink-0" aria-hidden />
+            </div>
+          </div>
           {added
             .map((key) => ({ key, name: nameOf.get(key) ?? 'Student' }))
             .sort((a, b) => compareNameText(a.name, b.name))
@@ -114,7 +123,7 @@ export const QuizPasswordRows: React.FC<{
                       'assign',
                       `row-${i + 1}`
                     )}
-                    className={`${FIELD} w-36`}
+                    className={`${FIELD} w-44`}
                   />
                   <IconButton
                     icon={<X className="h-4 w-4" aria-hidden />}

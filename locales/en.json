@@ -3620,7 +3620,7 @@
       "intro": "Ask your teacher for the password.",
       "label": "Password",
       "submit": "Continue",
-      "wrong": "That password is not right. Try again.",
+      "wrong": "Incorrect password. Please try again.",
       "wait": "Too many wrong passwords. Try again in {{count}} minutes.",
       "failed": "Couldn't check the password. Try again."
     },

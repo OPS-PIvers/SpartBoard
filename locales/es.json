@@ -2296,7 +2296,7 @@
       "intro": "Pide la contraseña a tu docente.",
       "label": "Contraseña",
       "submit": "Continuar",
-      "wrong": "Esa contraseña no es correcta. Inténtalo de nuevo.",
+      "wrong": "Contraseña incorrecta. Inténtalo de nuevo, por favor.",
       "wait": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en {{count}} minutos.",
       "failed": "No se pudo comprobar la contraseña. Inténtalo de nuevo."
     },
