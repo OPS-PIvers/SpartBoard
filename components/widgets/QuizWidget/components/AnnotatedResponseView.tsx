@@ -1033,6 +1033,7 @@ const AnchoredAnnotationEditor: React.FC<{
       <AnnotationPopover
         {...shell}
         view="edit"
+        enterSaves
         color={annotation?.highlightColor}
         onColor={onColorChange}
         note={isPending ? (pendingCommentDraft ?? '') : editDraft}

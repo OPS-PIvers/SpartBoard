@@ -59,6 +59,8 @@ export interface AnnotationEditorProps extends ShellProps {
   noteCorner?: React.ReactNode;
   /** Replaces the whole editor in place, such as the Comment bank list. */
   panel?: React.ReactNode;
+  /** Plain Enter saves and closes (Shift+Enter is a new line); otherwise Ctrl/Cmd+Enter does. */
+  enterSaves?: boolean;
 }
 
 export interface AnnotationNoteViewProps extends ShellProps {
@@ -142,6 +144,7 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
       footer,
       noteCorner,
       panel,
+      enterSaves = false,
     } = props;
     body = panel ?? (
       <div className="flex flex-col">
@@ -212,11 +215,10 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
             onFocus={onNoteFocus}
             onChange={onNoteChange}
             onKeyDown={(e) => {
-              // Enter saves and closes; Shift+Enter is a new line.
               if (
                 e.key === 'Enter' &&
-                !e.shiftKey &&
-                !e.nativeEvent.isComposing
+                !e.nativeEvent.isComposing &&
+                (enterSaves ? !e.shiftKey : e.ctrlKey || e.metaKey)
               ) {
                 e.preventDefault();
                 onClose();
