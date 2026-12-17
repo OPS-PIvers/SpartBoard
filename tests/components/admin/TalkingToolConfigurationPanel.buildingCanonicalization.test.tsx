@@ -43,7 +43,7 @@ describe('TalkingToolConfigurationPanel — legacy building id canonicalization'
     // If the lookup missed (raw-id bug), the colour field would show the
     // fallback ('#ffffff') instead of the saved value.
     expect(
-      screen.getByLabelText('Pick default Talking Tool surface colour')
+      screen.getByLabelText('Pick default Student Discourse surface colour')
     ).toHaveValue('#abcdef');
   });
 
@@ -65,7 +65,7 @@ describe('TalkingToolConfigurationPanel — legacy building id canonicalization'
     );
 
     fireEvent.change(
-      screen.getByLabelText('Pick default Talking Tool surface colour'),
+      screen.getByLabelText('Pick default Student Discourse surface colour'),
       { target: { value: '#123456' } }
     );
 

@@ -3315,9 +3315,23 @@ export interface BuildingTalkingToolDefaults {
   cardOpacity?: number;
 }
 
+export interface TalkingToolSignal {
+  id: string;
+  label: string;
+  imageUrl?: string;
+}
+
+/** A building's own set: sentence starters plus picture signal cards. */
+export interface BuildingTalkingToolContent {
+  starters: TalkingToolStem[];
+  signals: TalkingToolSignal[];
+}
+
 export interface TalkingToolGlobalConfig {
   categories?: TalkingToolCategory[];
   buildingDefaults?: Record<string, BuildingTalkingToolDefaults>;
+  /** Keyed by canonical building id; only read while the student-discourse flag is on. */
+  buildingContent?: Record<string, BuildingTalkingToolContent>;
 }
 
 export interface WeatherConfig {
@@ -12494,6 +12508,8 @@ export type GlobalFeature =
   | 'tab-away-timer'
   /** Clock widget analog and combined faces. */
   | 'clock-analog-face'
+  /** Talking Tool shows a building's own starters and signal pictures. */
+  | 'student-discourse'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students highlight and annotate passages, and read with a guide bar. */

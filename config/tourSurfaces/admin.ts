@@ -391,9 +391,12 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
   'admin.widgets.config.talking-tool': {
-    label: 'Talking Tool admin configuration',
+    label: 'Student Discourse admin configuration',
     kind: 'modal',
-    files: ['components/admin/TalkingToolConfigurationPanel.tsx'],
+    files: [
+      'components/admin/TalkingToolConfigurationPanel.tsx',
+      'components/admin/TalkingToolDiscourseEditor.tsx',
+    ],
     opensWith: 'admin.widgets.configure:admin#talking-tool',
     needs: ['admin'],
   },

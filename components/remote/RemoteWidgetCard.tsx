@@ -66,7 +66,7 @@ const WIDGET_LABELS: Partial<Record<string, string>> = {
   recessGear: 'Recess Gear',
   pdf: 'PDF Viewer',
   quiz: 'Quiz',
-  'talking-tool': 'Talking Tool',
+  'talking-tool': 'Student Discourse',
   mathTools: 'Math Tools',
   mathTool: 'Math Tool',
   materials: 'Materials',

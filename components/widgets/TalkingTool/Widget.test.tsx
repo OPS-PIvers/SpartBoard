@@ -284,4 +284,74 @@ describe('TalkingToolWidget', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Custom stem 1')).toBeInTheDocument();
   });
+
+  describe('building content set', () => {
+    const withSet = (
+      overrides: Partial<AuthContextType> = {}
+    ): AuthContextType =>
+      mockAuthContext({
+        selectedBuildings: ['schumann'],
+        featurePermissions: [
+          {
+            widgetType: 'talking-tool',
+            accessLevel: 'public',
+            betaUsers: [],
+            enabled: true,
+            config: {
+              buildingContent: {
+                'schumann-elementary': {
+                  starters: [{ id: 'a', text: 'I agree because ________.' }],
+                  signals: [
+                    {
+                      id: 'g1',
+                      label: 'Agreeing',
+                      imageUrl: 'https://example.test/agree.png',
+                    },
+                    { id: 'g2', label: 'Adding on' },
+                  ],
+                },
+              },
+            },
+          },
+        ] as FeaturePermission[],
+        ...overrides,
+      });
+
+    it('shows the signal cards and starters for a building with a set', () => {
+      vi.mocked(useAuth).mockReturnValue(withSet());
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      expect(screen.getByText('Agreeing')).toBeInTheDocument();
+      expect(screen.getByText('Adding on')).toBeInTheDocument();
+      expect(screen.getByText('I agree because ________.')).toBeInTheDocument();
+      expect(screen.queryByText('Listen Closely')).not.toBeInTheDocument();
+    });
+
+    it('keeps the Arts & Letters tabs when the flag is off', () => {
+      vi.mocked(useAuth).mockReturnValue(
+        withSet({ canAccessFeature: () => false })
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      expect(
+        screen.getByText('Listen Closely', { selector: 'h3' })
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Agreeing')).not.toBeInTheDocument();
+    });
+
+    it('keeps the Arts & Letters tabs for a building without a set', () => {
+      vi.mocked(useAuth).mockReturnValue(
+        withSet({ selectedBuildings: ['high'] })
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      expect(
+        screen.getByText('Listen Closely', { selector: 'h3' })
+      ).toBeInTheDocument();
+      expect(screen.queryByText('Agreeing')).not.toBeInTheDocument();
+    });
+  });
 });

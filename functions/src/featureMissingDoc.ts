@@ -14,6 +14,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-document-import',
   'tab-away-timer',
   'clock-analog-face',
+  'student-discourse',
   'live-tour-editing-v2',
   'paper-handwritten-responses',
   'paper-written-hybrid',

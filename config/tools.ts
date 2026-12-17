@@ -428,10 +428,16 @@ export const TOOLS: ToolMetadata[] = [
   {
     type: 'talking-tool',
     icon: Quote,
-    label: 'Talking Tool',
+    label: 'Student Discourse',
     color: 'bg-sky-500',
     category: 'interaction',
-    keywords: ['sentence stems', 'discussion', 'accountable talk', 'speaking'],
+    keywords: [
+      'talking tool',
+      'sentence stems',
+      'discussion',
+      'accountable talk',
+      'speaking',
+    ],
     defaultWidth: 500,
     defaultHeight: 450,
     minWidth: 400,

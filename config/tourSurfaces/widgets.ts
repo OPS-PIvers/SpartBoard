@@ -649,7 +649,7 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['widget-on-stage'],
   },
   'widgets.talking-tool.face': {
-    label: 'Talking Tool widget',
+    label: 'Student Discourse widget',
     kind: 'widget',
     files: ['components/widgets/TalkingTool/'],
     widgetType: 'talking-tool',

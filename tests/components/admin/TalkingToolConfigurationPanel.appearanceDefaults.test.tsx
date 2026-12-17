@@ -34,7 +34,7 @@ describe('TalkingToolConfigurationPanel — Appearance Defaults section', () => 
     render(<TalkingToolConfigurationPanel config={{}} onChange={onChange} />);
 
     fireEvent.change(
-      screen.getByLabelText('Pick default Talking Tool surface colour'),
+      screen.getByLabelText('Pick default Student Discourse surface colour'),
       { target: { value: '#abcdef' } }
     );
 
@@ -50,7 +50,7 @@ describe('TalkingToolConfigurationPanel — Appearance Defaults section', () => 
     render(<TalkingToolConfigurationPanel config={{}} onChange={onChange} />);
 
     fireEvent.change(
-      screen.getByLabelText('Default Talking Tool surface opacity'),
+      screen.getByLabelText('Default Student Discourse surface opacity'),
       { target: { value: '0.5' } }
     );
 
@@ -76,7 +76,7 @@ describe('TalkingToolConfigurationPanel — Appearance Defaults section', () => 
     );
 
     fireEvent.change(
-      screen.getByLabelText('Pick default Talking Tool surface colour'),
+      screen.getByLabelText('Pick default Student Discourse surface colour'),
       { target: { value: '#abcdef' } }
     );
 

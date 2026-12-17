@@ -1,4 +1,36 @@
-import { TalkingToolCategory } from '@/types';
+import { BuildingTalkingToolContent, TalkingToolCategory } from '@/types';
+import { canonicalBuildingId } from '@/config/buildings';
+
+// Starting point an admin can add for a building; Schumann's own Student Discourse words.
+export const SCHUMANN_DISCOURSE_SEED: BuildingTalkingToolContent = {
+  starters: [
+    { id: 'sd-s1', text: 'I think ________ because ________.' },
+    { id: 'sd-s2', text: 'I agree because ________.' },
+    { id: 'sd-s3', text: 'Can you explain what you mean by ________?' },
+    { id: 'sd-s4', text: 'I’m adding on to ________. I think ________.' },
+  ],
+  signals: [
+    { id: 'sd-g1', label: 'Adding on' },
+    { id: 'sd-g2', label: 'Agreeing' },
+    { id: 'sd-g3', label: 'Different idea' },
+  ],
+};
+
+/** First of the teacher's buildings that has a filled-in set, or null. */
+export const resolveBuildingContent = (
+  buildingContent: Record<string, BuildingTalkingToolContent> | undefined,
+  selectedBuildings: readonly string[]
+): BuildingTalkingToolContent | null => {
+  if (!buildingContent) return null;
+  const byCanonical = new Map(
+    Object.entries(buildingContent).map(([k, v]) => [canonicalBuildingId(k), v])
+  );
+  for (const id of selectedBuildings) {
+    const set = byCanonical.get(canonicalBuildingId(id));
+    if (set && (set.starters.length > 0 || set.signals.length > 0)) return set;
+  }
+  return null;
+};
 
 export const DEFAULT_TALKING_TOOL_CATEGORIES: TalkingToolCategory[] = [
   {

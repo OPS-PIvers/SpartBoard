@@ -74417,7 +74417,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "talking-tool.category",
-    "label": "Category tab in Talking Tool",
+    "label": "Category tab in Student Discourse",
     "scope": "field",
     "routes": [
       {
