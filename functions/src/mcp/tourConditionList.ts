@@ -160,6 +160,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'seating-chart-v2',
   'share-content-safeguards',
   'share-link-tracking',
+  'sharp-video-backgrounds',
   'smart-paste',
   'smart-poll',
   'speech-to-text',

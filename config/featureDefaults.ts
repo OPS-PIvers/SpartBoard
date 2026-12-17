@@ -223,6 +223,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: true,
   },
+  // Off switch for drawing YouTube backgrounds at 1080p on small screens (PR 7895).
+  'sharp-video-backgrounds': {
+    label: 'Sharp video backgrounds',
+    icon: MonitorPlay,
+    description: 'YouTube backgrounds play in 1080p on smaller screens.',
+    stage: 'permanent',
+    afterLaunch: 'keep',
+    category: 'look',
+    defaultAccessLevel: 'public',
+    defaultEnabled: true,
+    missingDocPublic: true,
+  },
   'dashboard-import': {
     label: 'Board Importing',
     icon: Download,
