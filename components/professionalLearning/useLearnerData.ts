@@ -1,0 +1,136 @@
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { logError } from '@/utils/logError';
+import type { BuildingType } from '@/types/organization';
+import type { LearningModule } from '@/config/professionalLearningModules';
+import {
+  assignmentReaches,
+  type LearnerFacts,
+  type LearningAssignment,
+  type LearningProgress,
+} from '@/config/professionalLearningDelivery';
+import {
+  watchAssignments,
+  watchMyMember,
+  watchMyProgress,
+  watchPublishedModules,
+} from './data/learningDelivery';
+
+export interface LearnerData {
+  facts: LearnerFacts | null;
+  /** Published modules by id. */
+  modules: Map<string, LearningModule> | null;
+  /** The assignments that reach the signed-in person. */
+  mine: LearningAssignment[] | null;
+  progress: Map<string, LearningProgress> | null;
+  error: boolean;
+}
+
+interface Loaded<T> {
+  key: string;
+  value: T;
+}
+
+/** Published modules, the signed-in person's assignments and their progress. */
+export function useLearnerData(): LearnerData {
+  const auth = useContext(AuthContext);
+  const email = auth?.user?.email?.toLowerCase() ?? '';
+  const orgId = auth?.orgId ?? null;
+  const orgBuildings = auth?.orgBuildings;
+  const [error, setError] = useState(false);
+  const [modules, setModules] = useState<Map<string, LearningModule> | null>(
+    null
+  );
+  const [assignments, setAssignments] = useState<LearningAssignment[] | null>(
+    null
+  );
+  const [progress, setProgress] = useState<Loaded<
+    Map<string, LearningProgress>
+  > | null>(null);
+  const [member, setMember] = useState<Loaded<{
+    positionId: string;
+    buildingIds: string[];
+  }> | null>(null);
+
+  useEffect(() => {
+    const fail = (where: string) => (err: unknown) => {
+      logError(`ProfessionalLearning ${where}`, err);
+      setError(true);
+    };
+    const stopModules = watchPublishedModules(
+      (list) => setModules(new Map(list.map((m) => [m.id, m]))),
+      fail('published modules')
+    );
+    const stopAssignments = watchAssignments(
+      { all: true },
+      setAssignments,
+      fail('assignments')
+    );
+    return () => {
+      stopModules();
+      stopAssignments();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!email) return;
+    return watchMyProgress(
+      email,
+      (value) => setProgress({ key: email, value }),
+      (err) => {
+        logError('ProfessionalLearning progress', err);
+        setError(true);
+      }
+    );
+  }, [email]);
+
+  const memberKey = orgId && email ? `${orgId}:${email}` : '';
+  useEffect(() => {
+    if (!orgId || !email) return;
+    const key = `${orgId}:${email}`;
+    return watchMyMember(
+      orgId,
+      email,
+      (value) => setMember({ key, value }),
+      (err) => {
+        // No member record reads as no position and no building.
+        logError('ProfessionalLearning member', err);
+        setMember({ key, value: { positionId: '', buildingIds: [] } });
+      }
+    );
+  }, [orgId, email]);
+
+  const memberValue = member && member.key === memberKey ? member.value : null;
+  const facts = useMemo<LearnerFacts | null>(() => {
+    if (!email) return null;
+    if (orgId && !memberValue) return null;
+    const buildingIds = memberValue?.buildingIds ?? [];
+    const levels = new Set<BuildingType>(
+      (orgBuildings ?? [])
+        .filter((b) => buildingIds.includes(b.id))
+        .map((b) => b.type)
+    );
+    return {
+      email,
+      positionId: memberValue?.positionId ?? '',
+      buildingIds,
+      buildingLevels: [...levels],
+    };
+  }, [email, orgId, memberValue, orgBuildings]);
+
+  const mine = useMemo(
+    () =>
+      facts && assignments
+        ? assignments.filter((a) => assignmentReaches(a, facts))
+        : null,
+    [facts, assignments]
+  );
+
+  return {
+    facts,
+    modules,
+    mine,
+    progress: progress && progress.key === email ? progress.value : null,
+    error,
+  };
+}

@@ -51361,6 +51361,314 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.module-status",
+    "label": "Status menu in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-catalog",
+    "label": "Show in the Catalog box in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-assign",
+    "label": "Assign button on a published module on the Manage tab of Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-back",
+    "label": "Modules button that leaves the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-positions",
+    "label": "Positions menu in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-buildings",
+    "label": "Buildings menu in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-person",
+    "label": "Add a person box in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-person-add",
+    "label": "Add person button in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-person-remove",
+    "label": "Remove button on a person in the Assign view on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-due",
+    "label": "Due date box in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-save",
+    "label": "Assign button in the Assign view on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.assign-remove",
+    "label": "Remove button on an assignment in the Assign view on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.catalog-search",
+    "label": "Search box on the Catalog tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.catalog-category",
+    "label": "Category filter on the Catalog tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.catalog-topic",
+    "label": "Mandatory topic filter on the Catalog tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.catalog-tag",
+    "label": "Tag filter on the Catalog tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.catalog-sort",
+    "label": "Sort menu on the Catalog tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-open",
+    "label": "A module in a Required, Catalog or Completed list on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-close",
+    "label": "Back button that leaves an open module on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-open-link",
+    "label": "A Link Part's Open link button in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-reflection",
+    "label": "A Reflection Part's text box in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-submit",
+    "label": "A Reflection Part's Submit button in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "admin.support-staff.staff-email",
     "label": "Staff member box in Admin Settings > Support staff",
     "scope": "board",

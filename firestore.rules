@@ -1347,9 +1347,26 @@ service cloud.firestore {
     // Professional Learning modules (L7, L17, L27): site admins and Managers reach every module, an Author only their own.
     // A view-as tab never counts, as for tour authors. ownerEmail never changes.
     match /pl_modules/{moduleId} {
-      allow read, delete: if plEditor(existing().ownerEmail);
-      allow create: if plEditor(incoming().ownerEmail);
-      allow update: if plEditor(existing().ownerEmail) && unchanged('ownerEmail');
+      // District staff read published modules (L13); editors also read drafts.
+      allow read: if isSiteAdmin() ||
+                     (isDistrictStaff() &&
+                      (existing().status == 'published' ||
+                       (tok().get('viewAs', null) == null &&
+                        plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), existing().ownerEmail))));
+      // One owner check for create, update and delete; an update keeps the owner.
+      allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
+                      (resource == null || request.resource == null || unchanged('ownerEmail'));
+    }
+    // Required assignments (L13): all staff read them to find their own; the module's editors write them.
+    match /pl_assignments/{assignmentId} {
+      allow read: if isDistrictStaff();
+      allow create, delete: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
+                               (request.resource == null ||
+                                get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
+    }
+    // A person's progress (L8): only they read it; plProgressV1 is its only writer.
+    match /pl_progress/{email}/items/{moduleId} {
+      allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
     }
     function plEditor(owner) {
       return isSiteAdmin() ||

@@ -243,3 +243,107 @@ describe('pl_modules', () => {
     );
   });
 });
+
+describe('published modules', () => {
+  it('lets district staff read and list only published modules', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), MODULES, 'live'), {
+        ...moduleDoc(AUTHOR_EMAIL),
+        status: 'published',
+      });
+    });
+    const db = as(TEACHER_EMAIL);
+    await assertSucceeds(getDoc(doc(db, MODULES, 'live')));
+    await assertSucceeds(
+      getDocs(
+        query(collection(db, MODULES), where('status', '==', 'published'))
+      )
+    );
+    await assertFails(getDoc(doc(db, MODULES, 'by-author')));
+    await assertFails(getDoc(doc(as(STUDENT_GOOGLE_EMAIL), MODULES, 'live')));
+  });
+});
+
+describe('pl_assignments', () => {
+  const ASSIGNMENTS = 'pl_assignments';
+  const assignment = (moduleId: string, ownerEmail: string) => ({
+    moduleId,
+    ownerEmail,
+    positionIds: ['para'],
+    buildingIds: [],
+    emails: [],
+    dueAt: null,
+    createdAt: 1,
+  });
+
+  it('lets a module editor assign and remove it', async () => {
+    const author = as(AUTHOR_EMAIL);
+    await assertSucceeds(
+      setDoc(
+        doc(author, ASSIGNMENTS, 'a1'),
+        assignment('by-author', AUTHOR_EMAIL)
+      )
+    );
+    await assertSucceeds(deleteDoc(doc(author, ASSIGNMENTS, 'a1')));
+    await assertSucceeds(
+      setDoc(
+        doc(as(MANAGER_EMAIL), ASSIGNMENTS, 'a2'),
+        assignment('by-author', AUTHOR_EMAIL)
+      )
+    );
+  });
+
+  it("stops an Author assigning someone else's module", async () => {
+    const author = as(AUTHOR_EMAIL);
+    await assertFails(
+      setDoc(
+        doc(author, ASSIGNMENTS, 'a3'),
+        assignment('by-manager', AUTHOR_EMAIL)
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(author, ASSIGNMENTS, 'a4'),
+        assignment('by-manager', MANAGER_EMAIL)
+      )
+    );
+    await assertFails(
+      setDoc(
+        doc(as(TEACHER_EMAIL), ASSIGNMENTS, 'a5'),
+        assignment('by-author', AUTHOR_EMAIL)
+      )
+    );
+  });
+
+  it('lets district staff read assignments and keeps students out', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(
+        doc(ctx.firestore(), ASSIGNMENTS, 'a6'),
+        assignment('by-author', AUTHOR_EMAIL)
+      );
+    });
+    await assertSucceeds(getDocs(collection(as(TEACHER_EMAIL), ASSIGNMENTS)));
+    await assertFails(
+      getDocs(collection(as(STUDENT_GOOGLE_EMAIL), ASSIGNMENTS))
+    );
+  });
+});
+
+describe('pl_progress', () => {
+  it('lets a person read only their own progress and nobody write it', async () => {
+    const mine = `pl_progress/${TEACHER_EMAIL}/items`;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), mine, 'by-author'), {
+        state: 'in-progress',
+        parts: {},
+      });
+    });
+    const db = as(TEACHER_EMAIL);
+    await assertSucceeds(getDocs(collection(db, mine)));
+    await assertFails(
+      setDoc(doc(db, mine, 'by-author'), { state: 'completed', parts: {} })
+    );
+    await assertFails(getDocs(collection(as(AUTHOR_EMAIL), mine)));
+    await assertFails(getDocs(collection(as(ADMIN_EMAIL), mine)));
+  });
+});

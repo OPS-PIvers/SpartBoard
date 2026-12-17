@@ -151,6 +151,10 @@ Choices made while building, which change the sketch above:
 - **B4 (PR 2).** The Event Part waits for Phase 3 with the codes (L9). Link, upload and reflection Parts ship now.
 - **B5 (PR 2).** The tag list sits in Admin Settings beside positions, written by site admins. Letting Managers keep it (L17) comes with the Manage tab's settings later.
 - **B6 (PR 2).** Modules save straight to `pl_modules` from the editor. Site admins and Managers reach every module, and an Author only their own.
+- **B7 (PR 3).** PR 3 is split. PR 3a ships publishing, the Catalog, Required assignments, the learner lists and Link and Reflection Parts. PR 3b adds activity Parts, checked against the learner's real responses. Upload Parts and the minimum time wait until after PR 3b.
+- **B8 (PR 3a).** A module is in the Catalog when it is published and its "Show in the Catalog" box is on. Every district staff member can open a published module. Its positions and building levels only narrow the Catalog list.
+- **B9 (PR 3a).** A Required assignment lives in `pl_assignments` with positions, buildings, people and an optional due date. It reaches a named person, or anyone whose position and building both match; an empty list matches everyone, and an assignment naming nobody reaches nobody. Past the due date, unfinished work reads Overdue.
+- **B10 (PR 3a).** Progress lives at `pl_progress/{email}/items/{moduleId}`. Only that person reads it, and the `plProgressV1` function is its only writer. The function checks that the module is published, that the person may take it, and that the Parts before it are met.
 
 ## Phases
 
