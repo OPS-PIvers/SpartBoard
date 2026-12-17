@@ -7606,6 +7606,8 @@ export interface CommentBankItem {
   text?: string;
   color?: 'yellow' | 'green' | 'pink' | 'blue';
   groupId?: string;
+  /** Times it was tagged on a highlight; the most used list first. */
+  uses?: number;
 }
 
 export interface CommentBankGroup {

@@ -5243,6 +5243,7 @@
     "blue": "Resaltado azul",
     "note": "Nota",
     "notePlaceholder": "Escribe una nota",
+    "notePlaceholderSearch": "Escribe una nota o busca comentarios",
     "edit": "Editar",
     "delete": "Eliminar",
     "deleteHighlight": "Eliminar resaltado",

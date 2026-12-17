@@ -6796,6 +6796,7 @@
     "blue": "Blue highlight",
     "note": "Note",
     "notePlaceholder": "Type a note",
+    "notePlaceholderSearch": "Type a note or search comments",
     "edit": "Edit",
     "delete": "Delete",
     "deleteHighlight": "Delete highlight",

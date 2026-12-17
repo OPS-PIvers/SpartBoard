@@ -253,7 +253,7 @@ describe('AnnotatedResponseView — closing the popover', () => {
   });
 });
 
-describe('AnnotatedResponseView — Comment bank + in the note box', () => {
+describe('AnnotatedResponseView — Comment bank under the note', () => {
   const bank: CommentBank = {
     groups: [],
     items: [
@@ -266,7 +266,7 @@ describe('AnnotatedResponseView — Comment bank + in the note box', () => {
     ],
   };
 
-  it('swaps in the bank list and fills the note and color from a pick', () => {
+  it('lists the bank under the note and fills the note and color in one click', () => {
     const onChange = vi.fn();
     render(
       <CommentBankContext value={{ bank, loading: false, update: vi.fn() }}>
@@ -278,11 +278,7 @@ describe('AnnotatedResponseView — Comment bank + in the note box', () => {
         />
       </CommentBankContext>
     );
-    expect(screen.queryByRole('button', { name: 'Comment bank' })).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Insert from Comment bank' })
-    );
-    expect(screen.queryByPlaceholderText(/type a note/i)).toBeNull();
+    expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('menuitemcheckbox', { name: /Add an example/ })
     );
@@ -293,6 +289,78 @@ describe('AnnotatedResponseView — Comment bank + in the note box', () => {
       bankComments: [{ itemId: 'b1', name: 'Add an example' }],
     });
     expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
+  });
+});
+
+describe('AnnotatedResponseView — typing in the note searches the Comment bank', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [
+      { id: 'b1', name: 'Add an example', text: 'Give an example.' },
+      { id: 'b2', name: 'Strong claim', text: 'Clear claim.', uses: 3 },
+    ],
+  };
+
+  it('narrows the list and Enter tags the top match in place of the typed words', () => {
+    const onChange = vi.fn();
+    const update = vi.fn();
+    render(
+      <CommentBankContext value={{ bank, loading: false, update }}>
+        <EditHarness
+          snapshot="<p>hello world</p>"
+          annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+          onChange={onChange}
+          initialActiveId="a1"
+        />
+      </CommentBankContext>
+    );
+    expect(screen.getByText('Most used')).toBeInTheDocument();
+    const box = screen.getByPlaceholderText(/search comments/i);
+    fireEvent.change(box, { target: { value: 'examp' } });
+    expect(
+      screen.queryByRole('menuitemcheckbox', { name: /Strong claim/ })
+    ).toBeNull();
+    fireEvent.keyDown(box, { key: 'Enter' });
+    const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
+    expect(last[0]).toMatchObject({
+      comment: 'Give an example.',
+      bankComments: [{ itemId: 'b1', name: 'Add an example' }],
+    });
+    expect(update).toHaveBeenCalled();
+    expect(screen.getByTestId('annotation-popover')).toBeInTheDocument();
+  });
+});
+
+describe('AnnotatedResponseView — hiding the Comment bank list', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [{ id: 'b1', name: 'Add an example', text: 'Give an example.' }],
+  };
+
+  it('hides the list, stops note search and remembers the choice', () => {
+    window.localStorage.clear();
+    const onChange = vi.fn();
+    const view = () =>
+      render(
+        <CommentBankContext value={{ bank, loading: false, update: vi.fn() }}>
+          <EditHarness
+            snapshot="<p>hello world</p>"
+            annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+            onChange={onChange}
+            initialActiveId="a1"
+          />
+        </CommentBankContext>
+      );
+    const { unmount } = view();
+    fireEvent.click(screen.getByRole('button', { name: /Comment bank/ }));
+    expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+    expect(screen.getByPlaceholderText('Type a note')).toBeInTheDocument();
+    unmount();
+    view();
+    expect(
+      screen.getByRole('button', { name: /Comment bank/ })
+    ).toHaveAttribute('aria-expanded', 'false');
+    window.localStorage.clear();
   });
 });
 
