@@ -145,6 +145,8 @@ import {
   type AssignmentStatusBadge,
   type LibraryBadgeTone,
   type LibrarySelectionApi,
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
 } from '@/components/common/library';
 import { earliestDueAt } from '@/utils/perClassDueDates';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
@@ -162,10 +164,6 @@ import {
   DEFAULT_WRITTEN_ANSWERS,
   type WrittenAnswersValue,
 } from '@/components/common/library/assignStepper/WrittenAnswersStep.format';
-import {
-  CLOSE_ALL_LABEL,
-  confirmCloseAll,
-} from '@/components/common/library/assigned/closeAll';
 import {
   paperWrittenBoxRows,
   paperWrittenQuestionIds,
