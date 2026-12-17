@@ -10,8 +10,13 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { OPERATOR_ORG_ID, isLiveCaller } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
+import { randomBytes } from 'node:crypto';
 import {
   CHECKED_REQUIREMENTS,
+  CODE_LENGTH,
+  certificateCode,
+  completionDocs,
+  readModuleInfo,
   SESSION_KINDS,
   assignmentReaches,
   completePart,
@@ -132,9 +137,8 @@ export const plProgressV1 = onCall(
     }
     const text = str(data.text, 20000);
 
-    const module = readModule(
-      (await db.doc(`pl_modules/${moduleId}`).get()).data()
-    );
+    const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
+    const module = readModule(moduleData);
     if (!module)
       throw new HttpsError('not-found', 'This module is not available.');
 
@@ -198,7 +202,22 @@ export const plProgressV1 = onCall(
         result
       );
       if (typeof next === 'string') return next;
-      tx.set(ref, next);
+      const code = certificateCode(randomBytes(CODE_LENGTH));
+      const done = completionDocs(
+        readModuleInfo(moduleData),
+        next,
+        { email, uid: auth.uid, name: str(auth.token.name, 200) },
+        code
+      );
+      if (!done) {
+        tx.set(ref, next);
+        return next;
+      }
+      // The record and certificate are written once, with the Part that finishes the module (L22, L24).
+      const recordRef = db.collection('pl_records').doc();
+      tx.create(recordRef, done.record);
+      tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
+      tx.set(ref, { ...next, recordId: recordRef.id });
       return next;
     });
     if (outcome === 'score-low' && part && result?.pct != null) {

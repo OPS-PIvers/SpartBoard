@@ -256,3 +256,91 @@ export function responseSubmitted(kind: string, response: unknown): boolean {
   const at = kind === 'guided-learning' ? r.completedAt : r.submittedAt;
   return typeof at === 'number' && at > 0;
 }
+
+/** The module fields a record and certificate keep as they were at completion (L22). */
+export interface PlModuleInfo {
+  title: string;
+  hours: number;
+  category: string;
+  topics: string[];
+  objective: string;
+  sponsor: string;
+}
+
+export function readModuleInfo(data: unknown): PlModuleInfo {
+  const d: Record<string, unknown> =
+    data && typeof data === 'object' ? { ...data } : {};
+  const text = (v: unknown) => (typeof v === 'string' ? v : '');
+  return {
+    title: text(d.title),
+    hours: typeof d.hours === 'number' && d.hours > 0 ? d.hours : 0,
+    category: text(d.category),
+    topics: strings(d.topics),
+    objective: text(d.objective),
+    sponsor: text(d.ownerName),
+  };
+}
+
+export const PL_PROVIDER = 'Orono Public Schools';
+/** Certificate code letters: no 0/O, 1/I/L or U, so a code read off paper types back right. */
+const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
+export const CODE_LENGTH = 12;
+
+/** A certificate code from random bytes, one letter per byte. */
+export function certificateCode(bytes: Uint8Array): string {
+  if (bytes.length < CODE_LENGTH) throw new Error('Not enough random bytes.');
+  let out = '';
+  for (let i = 0; i < CODE_LENGTH; i++) {
+    out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+/** The mean percent of the scored Parts, or null when none were scored. */
+export function moduleScore(progress: PlProgress): number | null {
+  const scores = Object.values(progress.parts)
+    .map((p) => p.score)
+    .filter((s): s is number => typeof s === 'number');
+  if (scores.length === 0) return null;
+  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+}
+
+/** The record and public certificate for a finished module, or null while any Part is open. */
+export function completionDocs(
+  info: PlModuleInfo,
+  progress: PlProgress,
+  person: { email: string; uid: string; name: string },
+  code: string
+): {
+  record: Record<string, unknown>;
+  certificate: Record<string, unknown>;
+} | null {
+  if (progress.state !== 'completed' || progress.completedAt === null) {
+    return null;
+  }
+  const shared = {
+    participant: person.name || person.email,
+    title: info.title,
+    provider: PL_PROVIDER,
+    hours: info.hours,
+    category: info.category,
+    topics: info.topics,
+    objective: info.objective,
+    sponsor: info.sponsor,
+    completedAt: progress.completedAt,
+  };
+  return {
+    record: {
+      ...shared,
+      email: person.email,
+      uid: person.uid,
+      moduleId: progress.moduleId,
+      moduleVersion: progress.moduleVersion,
+      assignmentId: progress.assignmentId,
+      startedAt: progress.startedAt,
+      score: moduleScore(progress),
+      certificateCode: code,
+    },
+    certificate: { ...shared, code },
+  };
+}

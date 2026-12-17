@@ -1371,6 +1371,15 @@ service cloud.firestore {
     match /pl_sessions/{moduleId} {
       allow read: if isDistrictStaff();
     }
+    // Completion records (L22, L23): only their owner reads them; plProgressV1 is the only writer.
+    match /pl_records/{recordId} {
+      allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == existing().email;
+    }
+    // Certificates (L24): anyone opens one by its code; only admins list them; plProgressV1 is the only writer.
+    match /pl_certificates/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+    }
     function plEditor(owner) {
       return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
     }

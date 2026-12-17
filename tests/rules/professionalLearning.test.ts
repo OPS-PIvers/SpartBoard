@@ -418,3 +418,81 @@ describe('pl_sessions', () => {
     );
   });
 });
+
+describe('pl_records', () => {
+  it('lets only the owner read a record and nobody write one', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'pl_records/r1'), {
+        email: TEACHER_EMAIL,
+        title: 'Mandated reporter',
+      });
+    });
+    const mine = as(TEACHER_EMAIL);
+    await assertSucceeds(getDoc(doc(mine, 'pl_records/r1')));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(mine, 'pl_records'),
+          where('email', '==', TEACHER_EMAIL)
+        )
+      )
+    );
+    await assertFails(getDocs(collection(mine, 'pl_records')));
+    await assertFails(getDoc(doc(as(OTHER_EMAIL), 'pl_records/r1')));
+    await assertFails(getDoc(doc(as(MANAGER_EMAIL), 'pl_records/r1')));
+    await assertFails(
+      setDoc(doc(mine, 'pl_records/r2'), { email: TEACHER_EMAIL, title: 'x' })
+    );
+    await assertFails(
+      setDoc(doc(as(ADMIN_EMAIL), 'pl_records/r1'), { email: TEACHER_EMAIL })
+    );
+  });
+});
+
+describe('pl_certificates', () => {
+  const path = 'pl_certificates/ABCDEFGHJKMN';
+  beforeEach(async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), path), {
+        code: 'ABCDEFGHJKMN',
+        title: 'Mandated reporter',
+      });
+    });
+  });
+
+  it('lets anyone open a certificate by its code', async () => {
+    await assertSucceeds(
+      getDoc(doc(testEnv.unauthenticatedContext().firestore(), path))
+    );
+    await assertSucceeds(getDoc(doc(as(TEACHER_EMAIL), path)));
+  });
+
+  it('denies listing certificates to everyone but admins', async () => {
+    await assertFails(
+      getDocs(
+        collection(
+          testEnv.unauthenticatedContext().firestore(),
+          'pl_certificates'
+        )
+      )
+    );
+    await assertFails(
+      getDocs(collection(as(TEACHER_EMAIL), 'pl_certificates'))
+    );
+    await assertFails(
+      getDocs(collection(as(MANAGER_EMAIL), 'pl_certificates'))
+    );
+    await assertSucceeds(
+      getDocs(collection(as(ADMIN_EMAIL), 'pl_certificates'))
+    );
+  });
+
+  it('lets nobody write a certificate', async () => {
+    await assertFails(
+      setDoc(doc(as(TEACHER_EMAIL), 'pl_certificates/FAKEFAKEFAKE'), {
+        title: 'x',
+      })
+    );
+    await assertFails(setDoc(doc(as(ADMIN_EMAIL), path), { title: 'x' }));
+  });
+});

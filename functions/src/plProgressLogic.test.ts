@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   assignmentReaches,
+  certificateCode,
+  CODE_LENGTH,
   completePart,
+  completionDocs,
+  moduleScore,
+  readModuleInfo,
   responseSubmitted,
   sessionVariant,
   readAssignment,
@@ -236,5 +241,100 @@ describe('unscored activity kinds', () => {
     expect(
       completePart(gl, null, input('g'), 2, { submitted: true, pct: null })
     ).toMatchObject({ state: 'completed', parts: { g: { at: 2 } } });
+  });
+});
+
+describe('completion record and certificate', () => {
+  const info = readModuleInfo({
+    title: 'Mandated reporter',
+    hours: 1.5,
+    category: 'mandatory',
+    topics: ['reporting', 3],
+    objective: 'Know when to report.',
+    ownerName: 'Pat Author',
+    parts: [],
+  });
+  const person = {
+    email: 't@orono.k12.mn.us',
+    uid: 'u1',
+    name: 'Tess Teacher',
+  };
+  const run = (partIds: string[]) => {
+    let p: ReturnType<typeof completePart> | null = null;
+    const results: Record<string, { submitted: boolean; pct: number | null }> =
+      { quiz: { submitted: true, pct: 90 } };
+    for (const [i, id] of partIds.entries()) {
+      const prior = p && typeof p !== 'string' ? p : null;
+      p = completePart(
+        module,
+        prior,
+        input(id, id === 'think' ? 'Thoughts' : ''),
+        100 + i,
+        results[id] ?? null
+      );
+    }
+    if (!p || typeof p === 'string') throw new Error(String(p));
+    return p;
+  };
+
+  it('writes nothing while a Part is open', () => {
+    expect(
+      completionDocs(info, run(['read', 'think']), person, 'X')
+    ).toBeNull();
+  });
+
+  it('snapshots the module at completion, once', () => {
+    const progress = run(['read', 'think', 'quiz']);
+    const docs = completionDocs(info, progress, person, 'ABCDEFGHJKMN');
+    expect(docs?.record).toMatchObject({
+      email: person.email,
+      participant: 'Tess Teacher',
+      title: 'Mandated reporter',
+      provider: 'Orono Public Schools',
+      hours: 1.5,
+      category: 'mandatory',
+      topics: ['reporting'],
+      objective: 'Know when to report.',
+      sponsor: 'Pat Author',
+      moduleId: 'm1',
+      moduleVersion: 2,
+      completedAt: 102,
+      score: 90,
+      certificateCode: 'ABCDEFGHJKMN',
+    });
+    // The public certificate holds no email, uid, answers or score.
+    expect(Object.keys(docs?.certificate ?? {}).sort()).toEqual(
+      [
+        'category',
+        'code',
+        'completedAt',
+        'hours',
+        'objective',
+        'participant',
+        'provider',
+        'sponsor',
+        'title',
+        'topics',
+      ].sort()
+    );
+    // A second call on the finished module is refused, so no second record.
+    expect(completePart(module, progress, input('quiz'), 200)).toBe(
+      'already-completed'
+    );
+  });
+
+  it('makes a code of 12 unambiguous characters', () => {
+    const code = certificateCode(
+      Uint8Array.from({ length: CODE_LENGTH }, (_, i) => i * 37)
+    );
+    expect(code).toMatch(/^[2-9A-HJKMNP-TV-Z]{12}$/);
+    expect(CODE_LENGTH).toBeGreaterThanOrEqual(10);
+    expect(() => certificateCode(new Uint8Array(4))).toThrow();
+  });
+
+  it('scores a module by the mean of its scored Parts', () => {
+    const p = run(['read', 'think', 'quiz']);
+    expect(moduleScore(p)).toBe(90);
+    expect(moduleScore({ ...p, parts: { a: { at: 1 } } })).toBeNull();
   });
 });
