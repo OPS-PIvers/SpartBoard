@@ -101,6 +101,7 @@
       "library": "Bibliothèque",
       "analysis": "Analyse",
       "caseload": "Élèves suivis",
+      "professionalLearning": "Formation professionnelle",
       "studentSupports": "Soutiens aux élèves",
       "classes": "Mes Classes",
       "plcs": "Mes CAP",
@@ -2290,6 +2291,15 @@
     "submitted": "Le temps est écoulé. Tes réponses ont été envoyées."
   },
   "quizStudent": {
+    "password": {
+      "title": "Saisis le mot de passe",
+      "intro": "Demande le mot de passe à ton enseignant.",
+      "label": "Mot de passe",
+      "submit": "Continuer",
+      "wrong": "Mot de passe incorrect. Réessaie, s'il te plaît.",
+      "wait": "Trop de mots de passe incorrects. Réessaie dans {{count}} minutes.",
+      "failed": "Impossible de vérifier le mot de passe. Réessaie."
+    },
     "startHold": {
       "title": "Attends que ton enseignant démarre ton quiz.",
       "body": "Garde cet onglet ouvert."

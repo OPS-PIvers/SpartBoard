@@ -77,6 +77,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.library': MENU,
       'sidebar.analysis': MENU,
       'sidebar.caseload': MENU,
+      'sidebar.professional-learning': MENU,
       'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
@@ -464,6 +465,16 @@ export const SURFACES: TourSurfaceMap = {
       'Edit tour in a Help Center item or the Guided Learning studio (requestEditTour)',
     needs: ['admin'],
     inner: { 'tour-editor.menu-item': 'tour-editor.menu' },
+  },
+  'board.professional-learning': {
+    label:
+      'Professional Learning page (sidebar Professional Learning; URL /learning)',
+    kind: 'page',
+    url: '/learning',
+    files: [
+      'components/professionalLearning/ProfessionalLearningPage.tsx',
+      'components/professionalLearning/ProfessionalLearningGate.tsx',
+    ],
   },
   'board.web-tours-page': {
     label:

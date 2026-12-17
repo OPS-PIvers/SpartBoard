@@ -1833,6 +1833,75 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assign-students-group',
   },
+  'assign-password.toggle': {
+    label: 'Require a password switch in the Assign dialog',
+  },
+  'assign-password.class': {
+    label: 'Class password box in the Assign dialog',
+  },
+  'assign-password.students': {
+    label: 'Students menu for a password row in the Assign dialog',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-students',
+  },
+  'assign-password.class-group': {
+    label: 'Class group button in the Assign dialog password Students menu',
+    perField: true,
+    panel: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-class-groups',
+  },
+  'assign-password.students-clear': {
+    label: 'Clear button in the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.students-done': {
+    label: 'Done button that closes the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.student': {
+    label: "A student group's password box in the Assign dialog",
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-students',
+  },
+  'assign-password.remove': {
+    label: "Remove a student group's password in the Assign dialog",
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-remove',
+  },
+  'assign-password.add-group': {
+    label: 'Add a student password row in the Assign dialog',
+  },
+  'assign-password.dialog-done': {
+    label: 'Done button that closes the Student passwords dialog',
+  },
+  'assign-password.add-student': {
+    label: 'Add a student password button in the Assign dialog',
+  },
+  'assign-password.search': {
+    label: 'Search box in the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.pick': {
+    label: 'Student checkbox in the Assign dialog password Students menu',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    panel: true,
+    rows: true,
+    rowList: 'assign-password-pick',
+  },
   'assign-students.option': {
     label: 'Student checkbox in the Assign dialog students menu',
     perField: true,
@@ -12025,6 +12094,81 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'admin.org.edit-user-position': {
+    label: 'Position picker in the Edit user dialog in Admin Settings',
+    panel: true,
+  },
+  'learning.tab-required': {
+    label: 'Required tab on the Professional Learning page',
+  },
+  'learning.tab-catalog': {
+    label: 'Catalog tab on the Professional Learning page',
+  },
+  'learning.tab-completed': {
+    label: 'Completed tab on the Professional Learning page',
+  },
+  'admin.learning.role-email': {
+    label:
+      'Staff email box for Authors and managers in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.role-new': {
+    label:
+      'Role picker for a new Author or Manager in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.role-add': {
+    label:
+      'Add button for Authors and managers in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.role': {
+    label: "A person's role in Admin Settings > Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.role-remove': {
+    label:
+      'Remove button on an Author or Manager in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'admin.learning.position-name': {
+    label: 'New position box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.position-add': {
+    label: 'Add position button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.position': {
+    label: "A position's name in Admin Settings > Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.position-remove': {
+    label: 'Remove position button in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'admin.learning.positions-csv': {
+    label:
+      'Email and position list box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.positions-apply': {
+    label: 'Set positions button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',
     panel: true,
@@ -16186,6 +16330,10 @@ export const TOUR_ANCHORS = {
   'sidebar.library': { label: 'Library item in the menu', panel: true },
   'sidebar.analysis': { label: 'Analysis item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
+  'sidebar.professional-learning': {
+    label: 'Professional Learning item in the menu',
+    panel: true,
+  },
   'sidebar.student-supports': {
     label: 'Student supports item in the menu',
     panel: true,
@@ -21938,6 +22086,13 @@ export const TOUR_ANCHORS = {
     label: 'Join button when joining a quiz',
     persists: true,
   },
+  'student.quiz.password': {
+    label: 'Password box when a quiz needs a password',
+  },
+  'student.quiz.password-submit': {
+    label: 'Continue button when a quiz needs a password',
+    persists: true,
+  },
   'student.quiz.raise-hand': {
     label: 'Raise hand button during a quiz',
     persists: true,
@@ -22276,6 +22431,10 @@ export const TOUR_ANCHORS = {
   },
   'quiz-student-time.cancel': {
     label: 'Cancel button in the schedule one student dialog',
+    panel: true,
+  },
+  'quiz-student-time.password': {
+    label: 'Password box in the schedule one student dialog',
     panel: true,
   },
   'quiz-student-time.save': {

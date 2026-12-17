@@ -1,0 +1,147 @@
+// Rules for Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L17, L18): the Author and Manager list and the positions doc.
+//
+// Requires the Firestore emulator. Invoke via `pnpm run test:rules`.
+
+import { readFileSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import {
+  initializeTestEnvironment,
+  assertSucceeds,
+  assertFails,
+  type RulesTestEnvironment,
+  type TokenOptions,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  setDoc,
+} from 'firebase/firestore';
+import { STUDENT_GOOGLE_EMAIL, seedDistrictStaff } from './districtStaffSeed';
+
+const PROJECT_ID = 'spartboard-professional-learning-rules-test';
+const ADMIN_EMAIL = 'admin@orono.k12.mn.us';
+const BUILDING_ADMIN_EMAIL = 'principal@orono.k12.mn.us';
+const AUTHOR_EMAIL = 'author@orono.k12.mn.us';
+const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
+const ROLES = 'pl_roles';
+const CONFIG = 'pl_config/settings';
+
+const FIRESTORE_RULES = fileURLToPath(
+  new URL('../../firestore.rules', import.meta.url)
+);
+
+let testEnv: RulesTestEnvironment;
+
+const hostPort = (envValue: string | undefined, fallbackPort: number) => {
+  const [host, port] = envValue ? envValue.split(':') : [];
+  return {
+    host: host || '127.0.0.1',
+    port: port ? Number(port) : fallbackPort,
+  };
+};
+
+const google = (email: string): TokenOptions => ({
+  email,
+  email_verified: true,
+  firebase: { sign_in_provider: 'google.com' },
+});
+
+const as = (email: string) =>
+  testEnv.authenticatedContext(`${email}-uid`, google(email)).firestore();
+
+beforeAll(async () => {
+  testEnv = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: {
+      rules: readFileSync(FIRESTORE_RULES, 'utf8'),
+      ...hostPort(process.env.FIRESTORE_EMULATOR_HOST, 8080),
+    },
+  });
+});
+
+afterAll(async () => {
+  await testEnv.cleanup();
+});
+
+beforeEach(async () => {
+  await testEnv.clearFirestore();
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, `admins/${ADMIN_EMAIL}`), { addedAt: 1 });
+    // A synced building admin is an admin but not a site admin.
+    await setDoc(doc(db, `admins/${BUILDING_ADMIN_EMAIL}`), {
+      source: 'organizationMembersSync',
+      orgId: 'orono',
+      roleId: 'building_admin',
+    });
+    await seedDistrictStaff(db, [TEACHER_EMAIL, AUTHOR_EMAIL]);
+    await setDoc(doc(db, `${ROLES}/${AUTHOR_EMAIL}`), {
+      role: 'author',
+      addedBy: ADMIN_EMAIL,
+      addedAt: 1,
+    });
+    await setDoc(doc(db, CONFIG), {
+      positions: [{ id: 'para', name: 'Para' }],
+    });
+  });
+});
+
+describe('pl_roles', () => {
+  it('lets a person read only their own role', async () => {
+    await assertSucceeds(getDoc(doc(as(AUTHOR_EMAIL), ROLES, AUTHOR_EMAIL)));
+    await assertSucceeds(getDoc(doc(as(TEACHER_EMAIL), ROLES, TEACHER_EMAIL)));
+    await assertFails(getDoc(doc(as(TEACHER_EMAIL), ROLES, AUTHOR_EMAIL)));
+    await assertFails(getDocs(collection(as(AUTHOR_EMAIL), ROLES)));
+  });
+
+  it('lets site admins list and change the list', async () => {
+    const db = as(ADMIN_EMAIL);
+    await assertSucceeds(getDocs(collection(db, ROLES)));
+    await assertSucceeds(
+      setDoc(doc(db, ROLES, TEACHER_EMAIL), {
+        role: 'manager',
+        addedBy: ADMIN_EMAIL,
+        addedAt: 2,
+      })
+    );
+    await assertSucceeds(deleteDoc(doc(db, ROLES, AUTHOR_EMAIL)));
+  });
+
+  it('stops anyone else changing the list', async () => {
+    for (const email of [BUILDING_ADMIN_EMAIL, AUTHOR_EMAIL, TEACHER_EMAIL]) {
+      await assertFails(
+        setDoc(doc(as(email), ROLES, email), {
+          role: 'manager',
+          addedBy: email,
+          addedAt: 2,
+        })
+      );
+    }
+  });
+});
+
+describe('pl_config', () => {
+  it('lets district staff and admins read the positions', async () => {
+    await assertSucceeds(getDoc(doc(as(TEACHER_EMAIL), CONFIG)));
+    await assertSucceeds(getDoc(doc(as(ADMIN_EMAIL), CONFIG)));
+  });
+
+  it('keeps students and outsiders out', async () => {
+    await assertFails(getDoc(doc(as(STUDENT_GOOGLE_EMAIL), CONFIG)));
+    await assertFails(getDoc(doc(as('teacher@example.com'), CONFIG)));
+    await assertFails(
+      getDoc(doc(testEnv.unauthenticatedContext().firestore(), CONFIG))
+    );
+  });
+
+  it('lets only site admins change the positions', async () => {
+    const next = { positions: [{ id: 'teacher', name: 'Teacher' }] };
+    await assertSucceeds(setDoc(doc(as(ADMIN_EMAIL), CONFIG), next));
+    await assertFails(setDoc(doc(as(BUILDING_ADMIN_EMAIL), CONFIG), next));
+    await assertFails(setDoc(doc(as(AUTHOR_EMAIL), CONFIG), next));
+  });
+});

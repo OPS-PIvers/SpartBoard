@@ -101,6 +101,7 @@
       "library": "Biblioteca",
       "analysis": "Análisis",
       "caseload": "Estudiantes a cargo",
+      "professionalLearning": "Desarrollo profesional",
       "studentSupports": "Apoyos para estudiantes",
       "classes": "Mis Clases",
       "plcs": "Mis Comunidades",
@@ -2291,6 +2292,15 @@
     "submitted": "Se acabó el tiempo. Tus respuestas se entregaron."
   },
   "quizStudent": {
+    "password": {
+      "title": "Escribe la contraseña",
+      "intro": "Pide la contraseña a tu docente.",
+      "label": "Contraseña",
+      "submit": "Continuar",
+      "wrong": "Contraseña incorrecta. Inténtalo de nuevo, por favor.",
+      "wait": "Demasiadas contraseñas incorrectas. Inténtalo de nuevo en {{count}} minutos.",
+      "failed": "No se pudo comprobar la contraseña. Inténtalo de nuevo."
+    },
     "startHold": {
       "title": "Espera a que tu docente inicie tu cuestionario.",
       "body": "Deja esta pestaña abierta."

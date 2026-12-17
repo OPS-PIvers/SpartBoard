@@ -173,6 +173,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'assignment-page': 'expanded',
   'assignments-hub': 'expanded',
   'quiz-export': 'expanded',
+  'assignment-passwords': 'expanded',
   'student-live-tours': 'expanded',
   // Grading, recordings, scans, PLCs and the Chrome extension.
   gradebook: 'full',
@@ -247,6 +248,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'live-tour-freshservice': 'operator',
   'lunch-count-server-send': 'operator',
   'support-staff': 'operator',
+  'professional-learning': 'operator',
   'support-notes': 'operator',
   'support-staff-run': 'operator',
 };

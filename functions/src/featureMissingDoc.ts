@@ -73,6 +73,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'managed-profile-check',
   'require-school-profile',
   'staff-audience',
+  'professional-learning',
   'universal-import',
   'import-extension-send',
   'import-board-drop',
@@ -112,6 +113,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'dice-modes',
   'comment-bank',
   'paper-copies-choice',
+  'assignment-passwords',
   'widget-links',
 ];
 

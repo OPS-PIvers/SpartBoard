@@ -86,6 +86,8 @@ export interface QuizJoinFlow {
   autoJoinError: string | null;
   /** Wins over every other error: a closed assignment with nothing to review. */
   terminalError: string | null;
+  /** The quiz whose password the student must enter before the join. */
+  passwordFor: string | null;
 }
 
 export type QuizJoinFlowEvent =
@@ -99,7 +101,9 @@ export type QuizJoinFlowEvent =
   | { type: 'joined' }
   | { type: 'excluded' }
   | { type: 'autoJoinFailed'; message: string }
-  | { type: 'reviewUnavailable'; message: string };
+  | { type: 'reviewUnavailable'; message: string }
+  | { type: 'passwordNeeded'; sessionId: string }
+  | { type: 'passwordAccepted' };
 
 export function initialQuizJoinFlow(opts: {
   previewing: boolean;
@@ -116,6 +120,7 @@ export function initialQuizJoinFlow(opts: {
         },
     autoJoinError: null,
     terminalError: null,
+    passwordFor: null,
   };
 }
 
@@ -131,6 +136,10 @@ export function quizJoinFlowReducer(
       return { ...flow, autoJoinError: event.message };
     case 'reviewUnavailable':
       return { ...flow, terminalError: event.message };
+    case 'passwordNeeded':
+      return { ...flow, passwordFor: event.sessionId };
+    case 'passwordAccepted':
+      return { ...flow, passwordFor: null };
   }
   const { step } = flow;
   // Joined and excluded are final for this page.

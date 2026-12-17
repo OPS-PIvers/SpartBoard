@@ -519,6 +519,7 @@ export const useQuizAssignments = (
         paperWritten,
         manualLate,
         studentTimes,
+        passwordAll,
       } = options ?? {};
       if (!userId) throw new Error('Not authenticated');
       const perPeriod =
@@ -886,6 +887,7 @@ export const useQuizAssignments = (
         ...(closeAt != null && !perPeriod ? { closeAt } : {}),
         ...dueLockField,
         ...studentTimesField,
+        ...(passwordAll && perPeriod ? { passwordAll: true } : {}),
         ...(workKind ? { workKind } : {}),
         ...(paperWritten && !paperBatchId
           ? { paperWrittenQuestionIds: paperWritten.questionIds }

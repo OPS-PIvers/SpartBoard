@@ -168,11 +168,9 @@ export const BlockCopyPasteRow: React.FC<{
 };
 
 /** "Quiz integrity": focus mode with its sub-settings, block copy and paste (D8). */
-export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
-  value,
-  onChange,
-  flashcards = false,
-}) => {
+export const QuizIntegrityStep: React.FC<
+  QuizRuleStepProps & { extraRows?: React.ReactNode }
+> = ({ value, onChange, flashcards = false, extraRows }) => {
   const gates = useQuizRuleGates();
   const stimulusQuotesOn = gates.stimulusQuotesOn && !flashcards;
   const o = value.sessionOptions;
@@ -195,6 +193,7 @@ export const QuizIntegrityStep: React.FC<QuizRuleStepProps> = ({
           onChange={(allowStimulusQuotes) => patch({ allowStimulusQuotes })}
         />
       )}
+      {extraRows}
     </div>
   );
 };

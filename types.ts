@@ -6025,6 +6025,12 @@ export interface QuizSession
     SessionWorkKindFields,
     AudienceSessionFields {
   id: string; // session UUID (same as QuizAssignment.id)
+  /** Quiz password for every student; the password itself is in the teacher-only `key/passwords` doc. */
+  passwordAll?: boolean;
+  /** Students (auth uid) with their own quiz password. */
+  passwordStudents?: Record<string, true>;
+  /** Students (auth uid) who entered their quiz password; only `unlockQuizWithPasswordV1` writes it. */
+  passwordPassed?: Record<string, true>;
   /** FK back to /users/{teacherUid}/quiz_assignments/{assignmentId}. 1:1 with session. */
   assignmentId: string;
   quizId: string;
@@ -12662,6 +12668,8 @@ export type GlobalFeature =
   | 'require-school-profile'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
+  /** Professional Learning: staff PD modules, records and certificates (docs/plans/PROFESSIONAL_LEARNING.md L31). */
+  | 'professional-learning'
   /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
   /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */
@@ -12720,6 +12728,8 @@ export type GlobalFeature =
   | 'comment-bank'
   /** Quiz Print paper copies: pick Blank copies or Specific students first. */
   | 'paper-copies-choice'
+  /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
+  | 'assignment-passwords'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links';
 

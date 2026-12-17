@@ -514,6 +514,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     classLabel: string | null;
     hold: PassHold;
   } | null>(null);
+  // Quiz passwords need questions kept behind the class gate (a quiz assigned by class).
+  const passwordsOn =
+    authContext?.canAccessFeature?.('assignment-passwords') === true &&
+    session.questionsInContent === true &&
+    authContext.user?.uid === session.teacherUid;
   const [timeFor, setTimeFor] = useState<{ uid: string; name: string } | null>(
     null
   );
@@ -1486,6 +1491,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           studentName={timeFor.name}
           current={studentSetTime(session, timeFor.uid)}
           dueAt={session.dueAt}
+          password={
+            passwordsOn && session.teacherUid
+              ? {
+                  sessionId: session.id,
+                  teacherUid: session.teacherUid,
+                  uid: timeFor.uid,
+                  onError: (m) => addToast(m, 'error'),
+                }
+              : undefined
+          }
           onClose={() => setTimeFor(null)}
           onSave={async (time) => {
             try {

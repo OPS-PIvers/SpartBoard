@@ -26,6 +26,7 @@ import { LANGUAGE_TAG_RE } from './languageTag';
 import { ttsLanguageForTranslationLocale } from './quizReadAloudVoices';
 import { mp3DurationMs, storedDurationMs } from './mp3Duration';
 import { isPeriodFrozen, withQuizSessionContent } from './quizSessionContent';
+import { needsPassword } from './quizPasswordGate';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { assertAiTeacherCaller } from './aiCallerGate';
 import { isForeignPointer } from './pointerOwnership';
@@ -1542,6 +1543,8 @@ export async function synthesizeQuizAudio(
     );
   if (session.status === 'ended')
     throw new HttpsError('failed-precondition', 'This quiz has ended.');
+  if (needsPassword(session, caller.uid))
+    throw new HttpsError('permission-denied', 'Enter the quiz password first.');
   if (session.periodAccess) {
     const responseSnap = await sessionRef
       .collection('responses')

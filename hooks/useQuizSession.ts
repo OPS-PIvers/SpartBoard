@@ -7,6 +7,10 @@
  * useQuizSessionStudent — Student joins and submits answers.
  */
 
+import {
+  needsQuizPassword,
+  QuizPasswordRequiredError,
+} from '@/utils/quizPasswords';
 import { withoutAnswerVerdict } from '@/utils/quizAnswerVerdict';
 import {
   isPartialRubricGrade,
@@ -2958,6 +2962,11 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
           throw new AttemptLimitReachedError();
         }
 
+        // A quiz password: the student enters it before the join (the rules refuse the join and the questions until then).
+        if (needsQuizPassword(sessionData, studentUid)) {
+          throw new QuizPasswordRequiredError(sessionDoc.id);
+        }
+
         // Per-period sessions: the join names one of the student's periods,
         // an open one first, and seats the caller so the content rule can
         // find their response.
@@ -3278,6 +3287,8 @@ export const useQuizSessionStudent = (): UseQuizSessionStudentResult => {
         setSession(normalizeQuizSession(sessionData));
         return sessionDoc.id;
       } catch (err) {
+        // The student app asks for the password; it is not an error.
+        if (err instanceof QuizPasswordRequiredError) throw err;
         // Translate Firestore `permission-denied` into a student-friendly
         // message. The raw FirebaseError says "Missing or insufficient
         // permissions" which reads to a student like the page is broken
