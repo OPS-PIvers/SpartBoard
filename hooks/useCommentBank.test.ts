@@ -7,12 +7,15 @@ import {
   updateBankItem,
 } from '@/utils/commentBank';
 
+const settle = () => new Promise((r) => setTimeout(r, 0));
+
 // One in-memory bank doc on the "server"; the listener and transactions both read it.
 let stored: Record<string, unknown> | undefined;
 let listener: ((snap: unknown) => void) | null = null;
 let listenError: ((err: unknown) => void) | null = null;
 let failNextCommit = false;
 let beforeCommit: (() => void) | null = null;
+let slowReads = false;
 
 const snapOf = () => ({
   exists: () => stored !== undefined,
@@ -43,7 +46,11 @@ vi.mock('firebase/firestore', () => ({
       let write: Record<string, unknown> | undefined;
       const seen = stored;
       const result = await fn({
-        get: () => Promise.resolve(snapOf()),
+        get: async () => {
+          const snap = snapOf();
+          if (slowReads) await settle();
+          return snap;
+        },
         set: (_ref: unknown, data: Record<string, unknown>) => {
           write = data;
         },
@@ -66,7 +73,6 @@ vi.mock('@/config/firebase', () => ({ db: {} }));
 
 import { useCommentBankDoc, type CommentBankApi } from './useCommentBank';
 
-const settle = () => new Promise((r) => setTimeout(r, 0));
 const api = (r: { current: CommentBankApi | null }): CommentBankApi => {
   if (!r.current) throw new Error('bank off');
   return r.current;
@@ -94,6 +100,7 @@ describe('useCommentBankDoc', () => {
     listenError = null;
     failNextCommit = false;
     beforeCommit = null;
+    slowReads = false;
   });
 
   it('keeps a change another tab saved while this tab adds an item', async () => {
@@ -205,5 +212,26 @@ describe('useCommentBankDoc', () => {
       'Passive voice',
     ]);
     expect(stored?.version).toBe(3);
+  });
+
+  it("saves this tab's quick edits in the order they were made", async () => {
+    stored = { ...bankOf('Clarity'), version: 1 };
+    slowReads = true;
+    const { result } = mount();
+    act(push);
+    await act(async () => {
+      await settle();
+      let id: string | undefined;
+      api(result).update((b) => {
+        const res = addBankItem(b, { name: 'Wordiness' });
+        id = res?.item.id;
+        return res ? res.bank : b;
+      });
+      api(result).update((b) => (id ? removeBankItem(b, id) : b));
+      for (let i = 0; i < 10; i++) await settle();
+    });
+    expect(names(stored as unknown as CommentBank)).toEqual(['Clarity']);
+    act(push);
+    expect(names(api(result).bank)).toEqual(['Clarity']);
   });
 });

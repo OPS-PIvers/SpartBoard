@@ -48,6 +48,8 @@ const versionOf = (data: unknown): number => {
 interface PendingEdit {
   edit: (bank: CommentBank) => CommentBank;
   ids: string[];
+  /** The stored version this edit's transaction last read. */
+  read?: number;
   /** The bank version this edit's transaction wrote, once it commits. */
   version?: number;
 }
@@ -74,6 +76,8 @@ export function useCommentBankDoc(
   const pending = useRef<PendingEdit[]>([]);
   const shown = useRef<CommentBank>(EMPTY_COMMENT_BANK);
   const listenFailed = useRef(false);
+  // This tab's saves run one at a time so its own edits land in order.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   const problemRef = useRef(onProblem);
   useLayoutEffect(() => {
     problemRef.current = onProblem;
@@ -84,12 +88,14 @@ export function useCommentBankDoc(
 
   const show = useCallback(() => {
     const base = server.current?.bank ?? EMPTY_COMMENT_BANK;
-    const next = pending.current.length
+    const serverVersion = server.current?.version ?? 0;
+    // An edit whose read is older than the server copy may already be in it; it shows again if its save retries.
+    const live = pending.current.filter(
+      (p) => p.read === undefined || serverVersion <= p.read
+    );
+    const next = live.length
       ? tidyBank(
-          pending.current.reduce(
-            (b, p) => runBankEdit(b, p.edit, p.ids).bank,
-            base
-          )
+          live.reduce((b, p) => runBankEdit(b, p.edit, p.ids).bank, base)
         )
       : base;
     shown.current = next;
@@ -164,17 +170,23 @@ export function useCommentBankDoc(
       show();
       const ref = bankRef(key);
       // The edit is replayed on the stored bank inside a transaction, so other tabs' changes survive.
-      runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref);
-        const stored = snap.exists()
-          ? tidyBank(snap.data())
-          : EMPTY_COMMENT_BANK;
-        const out = runBankEdit(stored, edit, ids).bank;
-        if (out === stored) return null;
-        const version = (snap.exists() ? versionOf(snap.data()) : 0) + 1;
-        tx.set(ref, { ...out, version });
-        return version;
-      }).then(
+      const save = queue.current.then(() =>
+        runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          entry.read = snap.exists() ? versionOf(snap.data()) : 0;
+          show();
+          const stored = snap.exists()
+            ? tidyBank(snap.data())
+            : EMPTY_COMMENT_BANK;
+          const out = runBankEdit(stored, edit, ids).bank;
+          if (out === stored) return null;
+          const version = entry.read + 1;
+          tx.set(ref, { ...out, version });
+          return version;
+        })
+      );
+      queue.current = save.catch(() => undefined);
+      save.then(
         (version) => {
           if (version !== null && (server.current?.version ?? 0) < version) {
             entry.version = version;
