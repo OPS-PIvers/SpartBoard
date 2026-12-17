@@ -1080,27 +1080,29 @@ const AnchoredAnnotationEditor: React.FC<{
             : undefined
         }
         belowNote={
-          <CommentBankInline
-            value={tags}
-            onToggle={toggleBank}
-            query={bankQuery}
-            hidden={bankHidden}
-            onHiddenChange={setBankHidden}
-            color={annotation?.highlightColor ?? 'yellow'}
-            onSaved={(item) => {
-              if (isPending) {
-                onPendingBank(item, note);
-                return;
-              }
-              onPatch({
-                bankComments: toggleBankTag(
-                  annotation.bankComments,
-                  item,
-                  bankApi?.bank ?? { groups: [], items: [] }
-                ),
-              });
-            }}
-          />
+          bankApi && (
+            <CommentBankInline
+              value={tags}
+              onToggle={toggleBank}
+              query={bankQuery}
+              hidden={bankHidden}
+              onHiddenChange={setBankHidden}
+              color={annotation?.highlightColor ?? 'yellow'}
+              onSaved={(item) => {
+                if (isPending) {
+                  onPendingBank(item, note);
+                  return;
+                }
+                onPatch({
+                  bankComments: toggleBankTag(
+                    annotation.bankComments,
+                    item,
+                    bankApi?.bank ?? { groups: [], items: [] }
+                  ),
+                });
+              }}
+            />
+          )
         }
         onDelete={isPending ? undefined : onDelete}
         onClose={onClose}

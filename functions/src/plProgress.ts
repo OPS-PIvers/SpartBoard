@@ -10,9 +10,10 @@ import { assertViewAsAllowed } from './viewAsGuard';
 import { OPERATOR_ORG_ID, isLiveCaller } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import {
   CHECKED_REQUIREMENTS,
+  CODE_ALPHABET_SIZE,
   CODE_LENGTH,
   certificateCode,
   completionDocs,
@@ -187,7 +188,11 @@ export async function recordPart(
       result
     );
     if (typeof next === 'string') return next;
-    const code = certificateCode(randomBytes(CODE_LENGTH));
+    const code = certificateCode(
+      Uint8Array.from({ length: CODE_LENGTH }, () =>
+        randomInt(CODE_ALPHABET_SIZE)
+      )
+    );
     const done = completionDocs(readModuleInfo(moduleData), next, who, code);
     if (!done) {
       tx.set(ref, next);
