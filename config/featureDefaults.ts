@@ -3,6 +3,7 @@ import type React from 'react';
 import {
   CircleDot,
   KeyRound,
+  DoorOpen,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -2102,6 +2103,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     icon: KeyRound,
     description:
       'Teachers can set a password for a quiz. A student can have their own password. Their own password replaces the class password.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'student-let-in': {
+    label: 'One Let in now for a student',
+    icon: DoorOpen,
+    description:
+      "Let in now on a student's row in the Quiz monitor also reopens submitted work and unlocks a locked attempt. The student can work past any close until the end of the day.",
     previewWidgets: ['quiz'],
     stage: 'preview',
     afterLaunch: 'retire',

@@ -102,7 +102,7 @@ import { StatusBuckets, BucketKey } from './StatusBuckets';
 import { StudentNamesList } from './StudentNamesList';
 import { OpenPartControl } from './OpenPartControl';
 import { openQuizPart } from './openPart';
-import { RosterList } from './RosterList';
+import { RosterList, type LetInNowMode } from './RosterList';
 import { buildPrintSeats, type PrintSeat } from './printSeats';
 import { MonitorHeader } from './MonitorHeader';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
@@ -1224,6 +1224,41 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [sessionEnded, onReopenStudent, showAlert, showConfirm, addToast, letBackIn]
   );
 
+  // One Let in now (flag student-let-in): reopens, unlocks or opens the door, then lets the student past any close.
+  const letInNowOn =
+    authContext?.canAccessFeature?.('student-let-in') === true &&
+    session.status !== 'ended';
+  const handleLetInNow = async (
+    key: string,
+    mode: LetInNowMode,
+    name: string
+  ) => {
+    const r = responses.find((x) => (x._responseKey ?? x.studentUid) === key);
+    if (mode === 'door') {
+      if (r?.studentUid)
+        await runPeriod(() =>
+          periodActions.letIn(r.studentUid, resumePassUntil(getServerNow()))
+        );
+      return;
+    }
+    const ok = await showConfirm(
+      mode === 'reopen'
+        ? 'This student will be able to change their answers and submit again. Their score is cleared until they submit.'
+        : 'This student will be able to continue their attempt. Their answers are saved.',
+      { title: 'Let in now?', confirmLabel: 'Let in now' }
+    );
+    if (!ok) return;
+    try {
+      await (mode === 'reopen'
+        ? onReopenStudent?.(key)
+        : onUnlockStudent?.(key));
+      if (await letBackIn(key)) addToast(`Let in ${name}.`, 'success');
+    } catch (err) {
+      logError('QuizLiveMonitor.letInNow', err);
+      addToast('Could not let the student in. Try again.', 'error');
+    }
+  };
+
   const handleSubmitForStudent = useCallback(
     async (key: string) => {
       const ok = await showConfirm(
@@ -1801,6 +1836,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                 onSetTime={
                   canSetTime
                     ? (uid, name) => setTimeFor({ uid, name })
+                    : undefined
+                }
+                onLetInNow={
+                  letInNowOn
+                    ? (key, mode, name) => void handleLetInNow(key, mode, name)
                     : undefined
                 }
                 onPauseStudent={

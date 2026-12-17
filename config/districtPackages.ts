@@ -175,6 +175,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'assignments-hub': 'expanded',
   'quiz-export': 'expanded',
   'assignment-passwords': 'expanded',
+  'student-let-in': 'expanded',
   'student-live-tours': 'expanded',
   // Grading, recordings, scans, PLCs and the Chrome extension.
   gradebook: 'full',
