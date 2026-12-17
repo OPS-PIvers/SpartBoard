@@ -7321,12 +7321,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "assign-password.add-group",
     "label": "Add a student password row in the Assign dialog",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.dialog-done",
     "label": "Done button that closes the Student passwords dialog",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.add-student",
