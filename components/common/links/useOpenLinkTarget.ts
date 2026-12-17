@@ -14,7 +14,7 @@ import type {
   MiniAppItem,
   WidgetType,
 } from '@/types';
-import { LINKABLE_LIBRARIES, widgetItemId } from './linkTargets';
+import { LINKABLE_LIBRARIES, normalizeUrl, widgetItemId } from './linkTargets';
 
 type Config = Record<string, unknown>;
 
@@ -71,7 +71,8 @@ export function useOpenLinkTarget(): (target: LinkTarget) => void {
   return useCallback(
     (target: LinkTarget) => {
       if (target.kind === 'url') {
-        window.open(target.url, '_blank', 'noopener,noreferrer');
+        const url = normalizeUrl(target.url);
+        if (url) window.open(url, '_blank', 'noopener,noreferrer');
         return;
       }
       const { activeDashboard, isActiveBoardReadOnly } = getCanvas();
