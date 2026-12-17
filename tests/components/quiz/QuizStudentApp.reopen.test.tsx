@@ -267,6 +267,18 @@ describe('QuizStudentApp — teacher reopen vs unlock', () => {
     await waitFor(() => expect(mockCompleteQuiz).toHaveBeenCalled());
   });
 
+  it('a Let in pass past the close keeps the attempt open', async () => {
+    const closeAt = Date.now() - 60_000;
+    hookState.session = buildSession({
+      closeAt,
+      studentAccess: { 'sso-uid-1': Date.now() + 30 * 60_000 },
+    });
+    hookState.myResponse = buildResponse();
+    render(<QuizStudentApp />);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(mockCompleteQuiz).not.toHaveBeenCalled();
+  });
+
   it('an unlocked attempt still submits on the next exit', async () => {
     hookState.myResponse = buildResponse({ unlocked: true });
     mockReportTabSwitch.mockResolvedValue(1);

@@ -10,7 +10,11 @@ import {
   rosterIsVerified,
   type PeriodRoster,
 } from '@/utils/periodPlan';
-import { hasPeriodAccess, studentCanEnter } from '@/utils/periodAccess';
+import {
+  dueLockAt,
+  hasPeriodAccess,
+  studentCanEnter,
+} from '@/utils/periodAccess';
 import { appendPauseSpan, hasOpenPause } from '@/utils/quizTimeLimit';
 
 export interface WholeQuizSession extends PeriodAccessSessionFields {
@@ -141,4 +145,19 @@ export function studentCanEnterAnyGate(
   const keys =
     periodKeys.length > 0 ? periodKeys : Object.keys(view.periodAccess);
   return studentCanEnter(gated, keys, uid, nowMs);
+}
+
+/** After an Unlock or Reopen: the quiz, its due or the student's class has closed for them, so they need a Let in pass. */
+export function needsLetInToResume(
+  session: WholeQuizSession & { dueLocks?: boolean; dueAt?: number | null },
+  classId: string | null | undefined,
+  uid: string,
+  nowMs: number
+): boolean {
+  const due = dueLockAt(session);
+  return (
+    (typeof session.closeAt === 'number' && session.closeAt <= nowMs) ||
+    (due != null && due <= nowMs) ||
+    !studentCanEnterAnyGate(session, classId ? [classId] : [], uid, nowMs)
+  );
 }

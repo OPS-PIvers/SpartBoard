@@ -11,7 +11,15 @@
  * test stays self-contained.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import {
+  render,
+  screen,
+  fireEvent,
+  act,
+  within,
+  waitFor,
+} from '@testing-library/react';
+import { updateDoc } from 'firebase/firestore';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 import type {
   ClassRoster,
@@ -82,6 +90,12 @@ vi.mock('firebase/firestore', () => ({
   updateDoc: vi.fn().mockResolvedValue(undefined),
   deleteField: vi.fn(() => '__DELETE__'),
   writeBatch: vi.fn(() => leaderboardBatch),
+  FieldPath: class {
+    segments: string[];
+    constructor(...segments: string[]) {
+      this.segments = segments;
+    }
+  },
 }));
 
 import { MonitorShell as QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/monitor/MonitorShell';
@@ -193,6 +207,7 @@ interface RenderOpts {
   /** The signed-in teacher's uid, for owner-only menu items. */
   userUid?: string;
   onReleasePaperRow?: (key: string) => Promise<void>;
+  onUnlockStudent?: (key: string) => Promise<void>;
 }
 
 function renderMonitor(opts: RenderOpts = {}) {
@@ -218,6 +233,7 @@ function renderMonitor(opts: RenderOpts = {}) {
       hideLiveScoreboard={opts.hideLiveScoreboard}
       rosterTargets={{}}
       onReleasePaperRow={opts.onReleasePaperRow}
+      onUnlockStudent={opts.onUnlockStudent}
     />,
     opts.features || opts.userUid
       ? {
@@ -867,5 +883,69 @@ describe('QuestionDetail correct-answer lock', () => {
       screen.queryByText(/appear in results after the session ends/i)
     ).not.toBeInTheDocument();
     expect(screen.getByLabelText('Correct answer')).toBeInTheDocument();
+  });
+});
+
+describe('Unlock attempt after the close', () => {
+  const YESTERDAY = Date.now() - 24 * 60 * 60 * 1000;
+  const row = (closeAt: number | null) => ({
+    state: 'open' as const,
+    openAt: null,
+    closeAt,
+    bellPeriodId: null,
+    verified: true,
+    label: 'Period 1',
+  });
+  const passWrites = () =>
+    vi
+      .mocked(updateDoc)
+      .mock.calls.filter((call) =>
+        call.some(
+          (arg) =>
+            (arg as { segments?: string[] } | null)?.segments?.[0] ===
+            'studentAccess'
+        )
+      );
+
+  async function unlock(session: Partial<QuizSession>): Promise<void> {
+    const onUnlockStudent = vi.fn().mockResolvedValue(undefined);
+    showConfirm.mockResolvedValueOnce(true);
+    renderMonitor({
+      session: { sessionMode: 'student', attemptLimit: 1, ...session },
+      responses: [
+        makeResponse({
+          pin: '1111',
+          classPeriod: 'Period 1',
+          classId: 'cl-1',
+          completedAttempts: 1,
+        }),
+      ],
+      onUnlockStudent,
+      config: { monitorBoardView: false },
+    });
+    openBucket(/Done/);
+    fireEvent.click(screen.getByRole('button', { name: /^Actions for/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Unlock attempt' }));
+    await waitFor(() =>
+      expect(onUnlockStudent).toHaveBeenCalledWith('pin-Period 1-1111')
+    );
+  }
+
+  beforeEach(() => vi.mocked(updateDoc).mockClear());
+
+  it('lets the student in when their class closed yesterday', async () => {
+    await unlock({
+      closeAt: YESTERDAY,
+      periodAccess: { 'cl-1': row(YESTERDAY) },
+    });
+    await waitFor(() => expect(passWrites()).toHaveLength(1));
+    expect(passWrites()[0]).toContainEqual(
+      expect.objectContaining({ segments: ['studentAccess', 'uid-1111'] })
+    );
+  });
+
+  it('gives no pass while the class is still open', async () => {
+    await unlock({ periodAccess: { 'cl-1': row(null) } });
+    expect(passWrites()).toHaveLength(0);
   });
 });

@@ -156,6 +156,7 @@ import { convertQuizToPerClass } from '@/hooks/quizAssignments/perClassConversio
 import {
   canConvertToPerClass,
   studentCanEnterAnyGate,
+  needsLetInToResume,
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
@@ -1078,6 +1079,21 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onRemoveStudent, addToast]
   );
 
+  // Unlock and Reopen also let the student in when the quiz or their class has closed for them.
+  const letBackIn = useCallback(
+    async (key: string) => {
+      const r = responses.find((x) => (x._responseKey ?? x.studentUid) === key);
+      if (!r?.studentUid || !(perPeriod || canSetTime)) return;
+      if (!needsLetInToResume(session, r.classId, r.studentUid, getServerNow()))
+        return;
+      await periodActions.letIn(r.studentUid).catch((err: unknown) => {
+        logError('QuizLiveMonitor.letIn', err);
+        addToast('Could not update the period. Try again.', 'error');
+      });
+    },
+    [responses, perPeriod, canSetTime, session, periodActions, addToast]
+  );
+
   const handleUnlockAttempt = useCallback(
     async (key: string) => {
       const ok = await showConfirm(
@@ -1087,13 +1103,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onUnlockStudent?.(key);
+        await letBackIn(key);
         addToast('Attempt unlocked.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.unlock', err);
         addToast('Could not unlock the attempt. Try again.', 'error');
       }
     },
-    [onUnlockStudent, showConfirm, addToast]
+    [onUnlockStudent, letBackIn, showConfirm, addToast]
   );
 
   const handleDeleteAttempt = useCallback(
@@ -1190,32 +1207,14 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onReopenStudent?.(key);
-        // Past a Manual due every class is locked, so a reopened student also gets a Let in pass.
-        const due = dueLockAt(session);
-        const uid = responses.find(
-          (r) => (r._responseKey ?? r.studentUid) === key
-        )?.studentUid;
-        if (perPeriod && due != null && due <= Date.now() && uid)
-          await periodActions
-            .letIn(uid)
-            .catch((err: unknown) => logError('QuizLiveMonitor.letIn', err));
+        await letBackIn(key);
         addToast('Quiz reopened.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.reopen', err);
         addToast('Could not reopen the quiz. Try again.', 'error');
       }
     },
-    [
-      sessionEnded,
-      onReopenStudent,
-      showAlert,
-      showConfirm,
-      addToast,
-      session,
-      responses,
-      perPeriod,
-      periodActions,
-    ]
+    [sessionEnded, onReopenStudent, showAlert, showConfirm, addToast, letBackIn]
   );
 
   const handleSubmitForStudent = useCallback(
