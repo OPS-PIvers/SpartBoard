@@ -38,6 +38,21 @@ export const TalkingToolConfigurationPanel: React.FC<
         : {}),
       ...next,
     });
+  const categories = config.categories ?? DEFAULT_TALKING_TOOL_CATEGORIES;
+  const BUILDINGS = useAdminBuildings();
+  const [selectedBuildingId, setSelectedBuildingId] =
+    useBuildingSelection(BUILDINGS);
+  // useAdminBuildings() can hand back a legacy long-form id (e.g.
+  // `schumann-elementary`) when an org's building doc predates the short-id
+  // migration, so buildingDefaults reads/writes must key off the canonical id.
+  const canonicalId = canonicalBuildingId(selectedBuildingId);
+  const buildingDefaults = canonicalizeBuildingKeyedRecord(
+    config.buildingDefaults ?? {}
+  );
+  const currentBuildingConfig = buildingDefaults[canonicalId] ?? {
+    buildingId: canonicalId,
+  };
+
   const buildingContent = canonicalizeBuildingKeyedRecord(
     config.buildingContent ?? {}
   );
@@ -56,20 +71,6 @@ export const TalkingToolConfigurationPanel: React.FC<
         : {}),
       buildingContent: next ? { ...rest, [canonicalId]: next } : rest,
     });
-  };
-  const categories = config.categories ?? DEFAULT_TALKING_TOOL_CATEGORIES;
-  const BUILDINGS = useAdminBuildings();
-  const [selectedBuildingId, setSelectedBuildingId] =
-    useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can hand back a legacy long-form id (e.g.
-  // `schumann-elementary`) when an org's building doc predates the short-id
-  // migration, so buildingDefaults reads/writes must key off the canonical id.
-  const canonicalId = canonicalBuildingId(selectedBuildingId);
-  const buildingDefaults = canonicalizeBuildingKeyedRecord(
-    config.buildingDefaults ?? {}
-  );
-  const currentBuildingConfig = buildingDefaults[canonicalId] ?? {
-    buildingId: canonicalId,
   };
 
   const updateBuildingDefaults = (
