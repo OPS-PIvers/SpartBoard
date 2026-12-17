@@ -70,6 +70,22 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
     [ "$(stat -c %s "$jar" 2>/dev/null)" = "$size" ] && continue
     curl -sSfL -o "$jar.tmp" "$url" >&2 && mv "$jar.tmp" "$jar" || rm -f "$jar.tmp"
   done
+
+  # Cloud images ship Java 21; firebase-tools 16 emulators need 25+.
+  java_major=$(java -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -1)
+  if [ "${java_major:-0}" -lt 25 ]; then
+    jdk_dir="$HOME/.cache/jdk-25"
+    if [ ! -x "$jdk_dir/bin/java" ]; then
+      mkdir -p "$jdk_dir"
+      curl -sSfL "https://api.adoptium.net/v3/binary/latest/25/ga/linux/x64/jdk/hotspot/normal/eclipse" |
+        tar xz -C "$jdk_dir" --strip-components=1 >&2 || rm -rf "$jdk_dir"
+    fi
+    if [ -x "$jdk_dir/bin/java" ]; then
+      export JAVA_HOME="$jdk_dir" PATH="$jdk_dir/bin:$PATH"
+      persist "export JAVA_HOME=\"$jdk_dir\""
+      persist "export PATH=\"$jdk_dir/bin:\$PATH\""
+    fi
+  fi
 fi
 
 echo "Setup complete." >&2

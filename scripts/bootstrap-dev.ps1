@@ -54,6 +54,21 @@ if ($nodeMajor -lt 24) {
 Ok "Node $(node --version)"
 Ensure-Tool gcloud 'Google.CloudSDK' 'Google Cloud CLI'
 
+# The Firestore emulator (rules tests, rules size check) needs Java 25+.
+function Get-JavaMajor {
+  if (-not (Get-Command java -ErrorAction SilentlyContinue)) { return 0 }
+  $line = cmd /c 'java -version 2>&1' | Select-Object -First 1
+  if ("$line" -match 'version "(\d+)') { return [int]$Matches[1] }
+  return 0
+}
+if ((Get-JavaMajor) -lt 25) {
+  Write-Host '   installing Java 25 (Temurin JDK)...'
+  winget install --id EclipseAdoptium.Temurin.25.JDK -e --silent --accept-package-agreements --accept-source-agreements | Out-Host
+  Refresh-Path
+}
+$javaMajor = Get-JavaMajor
+if ($javaMajor -ge 25) { Ok "Java $javaMajor" } else { Warn 'Java 25 is missing; rules tests will not run. Install EclipseAdoptium.Temurin.25.JDK by hand.' }
+
 Step 'pnpm'
 $pkg = Get-Content (Join-Path $repoRoot 'package.json') -Raw | ConvertFrom-Json
 $pnpmSpec = $pkg.packageManager  # e.g. pnpm@10.30.2
