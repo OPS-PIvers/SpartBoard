@@ -171,8 +171,7 @@ describe('AuthContext — getAssignmentMode', () => {
 
     expect(getCtx().getAssignmentMode('quiz')).toBe('submissions');
     expect(getCtx().getAssignmentMode('videoActivity')).toBe('submissions');
-    // Mini App submissions also need the Mini App submissions preview.
-    expect(getCtx().getAssignmentMode('miniApp')).toBe('view-only');
+    expect(getCtx().getAssignmentMode('miniApp')).toBe('submissions');
     expect(getCtx().getAssignmentMode('guidedLearning')).toBe('submissions');
   });
 
@@ -187,10 +186,10 @@ describe('AuthContext — getAssignmentMode', () => {
     ]);
 
     expect(getCtx().getAssignmentMode('quiz')).toBe('submissions');
-    expect(getCtx().getAssignmentMode('miniApp')).toBe('view-only');
+    expect(getCtx().getAssignmentMode('miniApp')).toBe('submissions');
   });
 
-  it('gives Mini App submissions to a teacher the preview covers', async () => {
+  it('gives Mini App submissions when the config turns them on', async () => {
     await mountWithPerms([
       {
         featureId: 'assignment-modes',
@@ -198,12 +197,6 @@ describe('AuthContext — getAssignmentMode', () => {
         betaUsers: [],
         enabled: true,
         config: { miniApp: 'submissions' },
-      },
-      {
-        featureId: 'mini-app-results',
-        accessLevel: 'public',
-        betaUsers: [],
-        enabled: true,
       },
     ]);
 

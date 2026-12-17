@@ -40,7 +40,7 @@ const NO_TABS: LibraryTab[] = [];
 export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
   source,
 }) => {
-  const { user, canAccessFeature, getAssignmentMode } = useAuth();
+  const { user, getAssignmentMode } = useAuth();
   const { addToast } = useDashboard();
   const live = useMiniAppSync(addToast, !source);
   const library = source?.library ?? live.library;
@@ -59,7 +59,7 @@ export const MiniAppsSection: React.FC<{ source?: MiniAppsFixture }> = ({
     whenReviewed: claudeReview.whenReviewed,
   });
   const assignmentMode = getAssignmentMode('miniApp');
-  const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
+  const resultsOn = miniAppResultsOn(assignmentMode);
   const [tab, setTab] = useState<LibraryTab>('library');
   const [importing, setImporting] = useState(false);
   const [open, setOpen] = useLibraryPageItem<OpenApp>();

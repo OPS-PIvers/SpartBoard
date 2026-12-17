@@ -7,10 +7,7 @@ import {
 
 /** Inline HTML stays under this, leaving room in the 1 MiB doc for the app's other fields. */
 export const MINI_APP_INLINE_MAX_BYTES = 900_000;
-const FIRESTORE_DOC_MAX_BYTES = 1_048_576;
 export const MINI_APP_DRIVE_FOLDER = 'Assets/MiniApps';
-export const MINI_APP_TOO_BIG_MESSAGE =
-  '1 MB limit reached. This app was not saved.';
 export const MINI_APP_NEEDS_DRIVE_MESSAGE =
   'Connect Google Drive to save apps over 1 MB.';
 
@@ -37,7 +34,6 @@ export const miniAppSize = (src: MiniAppHtmlSource): number =>
   isDriveHtml(src) ? (src.htmlFile?.bytes ?? 0) : src.html.length;
 
 export interface MiniAppHtmlStoreContext {
-  largeFilesOn: boolean;
   drive: DriveAssetDrive | null;
 }
 
@@ -49,12 +45,6 @@ export async function storeMiniAppHtml<
   const { htmlFile: _old, ...inline } = app;
   const bytes = miniAppHtmlBytes(app.html);
   if (bytes <= MINI_APP_INLINE_MAX_BYTES) return inline as T;
-  // Flag off: save inline as before, and only name the limit when Firestore would refuse anyway.
-  if (!ctx.largeFilesOn) {
-    if (bytes > FIRESTORE_DOC_MAX_BYTES)
-      throw new MiniAppHtmlError(MINI_APP_TOO_BIG_MESSAGE);
-    return inline as T;
-  }
   if (!ctx.drive) throw new MiniAppHtmlError(MINI_APP_NEEDS_DRIVE_MESSAGE);
   const file = await uploadDriveAsset(ctx.drive, {
     blob: new Blob([app.html], { type: 'text/html' }),

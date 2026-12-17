@@ -76,8 +76,8 @@ const codeBox = () => {
 
 beforeEach(() => vi.clearAllMocks());
 
-describe('MiniAppEditorModal editor gate', () => {
-  it('opens on the live preview with a Code toggle without the flag', () => {
+describe('MiniAppEditorModal editor', () => {
+  it('opens on the live preview with a Code toggle and Try as student', () => {
     setup(AI);
     const preview = screen.getByTitle(/preview$/);
     expect(preview.tagName).toBe('IFRAME');
@@ -85,11 +85,6 @@ describe('MiniAppEditorModal editor gate', () => {
     expect(screen.queryByPlaceholderText(/Paste your HTML/)).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: /Code/ }));
     expect(codeBox()).toHaveClass('bg-white');
-    expect(screen.queryByRole('button', { name: /Try as student/ })).toBeNull();
-  });
-
-  it('shows Try as student with the flag alone', () => {
-    setup([...AI, 'mini-app-results']);
     expect(
       screen.getByRole('button', { name: /Try as student/ })
     ).toBeInTheDocument();
@@ -150,7 +145,7 @@ describe('MiniAppEditorModal autosave on open', () => {
     } as unknown as Awaited<ReturnType<typeof getDoc>>);
     vi.mocked(useAuth).mockReturnValue({
       user: { uid: 'teacher-1' },
-      canAccessFeature: (id: string) => id === 'mini-app-results',
+      canAccessFeature: () => false,
     } as unknown as ReturnType<typeof useAuth>);
     vi.mocked(useDashboard).mockReturnValue({
       addToast: vi.fn(),

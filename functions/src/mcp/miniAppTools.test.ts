@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
@@ -15,11 +15,6 @@ import {
 } from '../miniAppGrading';
 import { MINI_APP_BASIC_SPEC, MINI_APP_RESULTS_SPEC } from '../miniAppSpec';
 import { MINI_APP_PREVIEW_SCRIPT } from '../miniAppPreview';
-
-const flag = vi.hoisted(() => ({ granted: true }));
-vi.mock('../featureGrant', () => ({
-  isGlobalFeatureGranted: vi.fn(() => Promise.resolve(flag.granted)),
-}));
 
 type Data = Record<string, unknown>;
 
@@ -125,10 +120,6 @@ const MANIFEST = {
 };
 const KEY = { questions: { q1: { correct: 15 }, q2: { correct: true } } };
 
-beforeEach(() => {
-  flag.granted = true;
-});
-
 describe('Mini App spec', () => {
   it('has a worked example that passes the check and grades as written', () => {
     expect(EXAMPLE_HTML).toBeTruthy();
@@ -163,15 +154,20 @@ describe('Mini App spec', () => {
 
 describe('get_mini_app_spec', () => {
   it('gives the results spec only when results are on for the teacher', async () => {
-    const { db } = fakeDb();
-    const call = await connect(db);
+    const call = await connect(fakeDb().db);
     expect(await call('get_mini_app_spec', {})).toEqual({
       results_scoring: true,
       spec: MINI_APP_RESULTS_SPEC,
       preview_script: MINI_APP_PREVIEW_SCRIPT,
     });
-    flag.granted = false;
-    expect(await call('get_mini_app_spec', {})).toEqual({
+    const off = await connect(
+      fakeDb({
+        'global_permissions/assignment-modes': {
+          config: { miniApp: 'view-only' },
+        },
+      }).db
+    );
+    expect(await off('get_mini_app_spec', {})).toEqual({
       results_scoring: false,
       spec: MINI_APP_BASIC_SPEC,
       preview_script: MINI_APP_PREVIEW_SCRIPT,
@@ -418,8 +414,11 @@ describe('create_mini_app with results', () => {
   });
 
   it('drops results fields when results are off for the teacher', async () => {
-    flag.granted = false;
-    const { db, docs } = fakeDb();
+    const { db, docs } = fakeDb({
+      'global_permissions/assignment-modes': {
+        config: { miniApp: 'view-only' },
+      },
+    });
     const call = await connect(db);
     const res = await call('create_mini_app', {
       title: 'Inert',

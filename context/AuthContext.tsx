@@ -3665,13 +3665,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       const permission = globalPermissions.find(
         (p) => p.featureId === 'assignment-modes'
       );
-      return resolveAssignmentMode(
-        permission?.config,
-        widget,
-        widget === 'miniApp' && canAccessFeature('mini-app-results')
-      );
+      return resolveAssignmentMode(permission?.config, widget);
     },
-    [globalPermissions, canAccessFeature]
+    [globalPermissions]
   );
 
   // Fail-closed on a missing record; everything else is the shared resolver,
