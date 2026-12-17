@@ -11,13 +11,58 @@ import { OPERATOR_ORG_ID, isLiveCaller } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
 import {
+  CHECKED_REQUIREMENTS,
+  SESSION_KINDS,
   assignmentReaches,
   completePart,
   readAssignment,
   readModule,
   readProgress,
+  type ActivityResult,
   type CompleteError,
 } from './plProgressLogic';
+import { loadSessionContext } from './gradebook/gradeIndex';
+import { readSessionEntries } from './plSessions';
+
+const RESPONSES: Record<string, string> = {
+  quiz: 'quiz_sessions',
+  'video-activity': 'video_activity_sessions',
+};
+
+/** The caller's response on a Part's staff session: submitted, and its percent once scored. */
+async function activityResult(
+  db: admin.firestore.Firestore,
+  moduleId: string,
+  partId: string,
+  kind: string,
+  uid: string,
+  email: string
+): Promise<ActivityResult | null> {
+  const entry = readSessionEntries(
+    (await db.doc(`pl_sessions/${moduleId}`).get()).data()
+  )[partId];
+  const collection = RESPONSES[kind];
+  if (!entry || entry.kind !== kind || !collection) return null;
+  const snap = await db
+    .doc(`${collection}/${entry.sessionId}/responses/${uid}`)
+    .get();
+  const response = snap.data();
+  if (!response || String(response.staffEmail ?? '').toLowerCase() !== email) {
+    return { submitted: false, pct: null };
+  }
+  const ctx = await loadSessionContext(
+    db,
+    kind === 'quiz' ? 'quiz' : 'video-activity',
+    entry.sessionId
+  );
+  if (!ctx) return null;
+  const row = ctx.score(uid, response, uid);
+  if (!row) return { submitted: false, pct: null };
+  return {
+    submitted: row.state === 'scored' || row.state === 'awaiting-grade',
+    pct: row.state === 'scored' ? row.rawPct : null,
+  };
+}
 
 const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
   'not-found': ['not-found', 'That Part is no longer in the module.'],
@@ -32,6 +77,12 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
     'failed-precondition',
     'This module is already completed.',
   ],
+  'not-submitted': ['failed-precondition', 'Submit the activity first.'],
+  'score-pending': [
+    'failed-precondition',
+    'Your score isn’t ready yet. Check back after it is graded.',
+  ],
+  'score-low': ['failed-precondition', 'Your score is below the minimum.'],
 };
 
 const str = (v: unknown, max: number): string =>
@@ -110,24 +161,46 @@ export const plProgressV1 = onCall(
       assignmentId = reaching.id;
     }
 
+    const part = module.parts.find((p) => p.id === partId);
+    const checks =
+      !!part &&
+      SESSION_KINDS.includes(part.kind) &&
+      CHECKED_REQUIREMENTS.includes(part.requirement.kind);
+    const result = checks
+      ? await activityResult(db, moduleId, partId, part.kind, auth.uid, email)
+      : null;
+    if (checks && result === null) {
+      throw new HttpsError(
+        'failed-precondition',
+        'This activity isn’t ready yet.'
+      );
+    }
+
     const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
-    const result = await db.runTransaction(async (tx) => {
+    const outcome = await db.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
       const prior = readProgress(snap.data());
       const next = completePart(
         module,
         prior,
         { moduleId, partId, text, assignmentId },
-        Date.now()
+        Date.now(),
+        result
       );
       if (typeof next === 'string') return next;
       tx.set(ref, next);
       return next;
     });
-    if (typeof result === 'string') {
-      const [code, message] = MESSAGES[result];
+    if (outcome === 'score-low' && part && result?.pct != null) {
+      throw new HttpsError(
+        'failed-precondition',
+        `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
+      );
+    }
+    if (typeof outcome === 'string') {
+      const [code, message] = MESSAGES[outcome];
       throw new HttpsError(code, message);
     }
-    return { state: result.state };
+    return { state: outcome.state };
   }
 );

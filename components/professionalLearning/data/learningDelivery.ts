@@ -3,6 +3,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   onSnapshot,
   query,
   where,
@@ -16,11 +17,14 @@ import {
 } from '@/config/professionalLearningModules';
 import {
   PL_ASSIGNMENTS_COLLECTION,
+  PL_SESSIONS_COLLECTION,
   parseAssignment,
+  parsePartSessions,
   parseProgress,
   plProgressPath,
   type LearningAssignment,
   type LearningProgress,
+  type PartSession,
 } from '@/config/professionalLearningDelivery';
 
 type OnError = (err: unknown) => void;
@@ -143,7 +147,7 @@ export function watchMyMember(
   );
 }
 
-/** Marks one Link or Reflection Part done; the server checks the order and the module. */
+/** Marks one Part done; the server checks the order, the module and any activity work. */
 export async function completePart(
   moduleId: string,
   partId: string,
@@ -157,4 +161,37 @@ export async function completePart(
     text === undefined ? { moduleId, partId } : { moduleId, partId, text }
   );
   return res.data.state;
+}
+
+/** The staff session for each activity Part of a module. */
+export function watchPartSessions(
+  moduleId: string,
+  onChange: (sessions: Map<string, PartSession>) => void,
+  onError: OnError
+): () => void {
+  return onSnapshot(
+    doc(db, PL_SESSIONS_COLLECTION, moduleId),
+    (snap) => onChange(parsePartSessions(snap.data())),
+    onError
+  );
+}
+
+export async function readPartSessions(
+  moduleId: string
+): Promise<Map<string, PartSession>> {
+  const snap = await getDoc(doc(db, PL_SESSIONS_COLLECTION, moduleId));
+  return parsePartSessions(snap.data());
+}
+
+/** Makes the staff session for each activity Part sent; content is keyed by Part id. */
+export async function publishPartSessions(
+  moduleId: string,
+  content: Record<string, Record<string, unknown>>
+): Promise<number> {
+  const call = httpsCallable<
+    { moduleId: string; content: Record<string, Record<string, unknown>> },
+    { created: number }
+  >(functions, 'plPublishModuleV1');
+  const res = await call({ moduleId, content });
+  return res.data.created;
 }

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useEffectEvent, useState } from 'react';
 import { ArrowLeft, Check, ExternalLink, Lock } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
@@ -15,11 +15,15 @@ import {
   dateText,
   hoursText,
   learnerState,
+  partNeedsWork,
+  partSessionUrl,
   partStates,
+  SESSION_PART_KINDS,
   type LearningProgress,
+  type PartSession,
   type PartState,
 } from '@/config/professionalLearningDelivery';
-import { completePart } from '../data/learningDelivery';
+import { completePart, watchPartSessions } from '../data/learningDelivery';
 import { PART_ICONS } from '../manage/partIcons';
 import { StateBadge } from './ModuleRow';
 
@@ -45,6 +49,9 @@ interface PartProps {
   state: PartState;
   doneAt?: number;
   doneText?: string;
+  doneScore?: number;
+  /** Where an activity Part opens, or null when it has none yet. */
+  activityUrl: string | null;
 }
 
 const PartRow: React.FC<PartProps> = ({
@@ -54,13 +61,18 @@ const PartRow: React.FC<PartProps> = ({
   state,
   doneAt,
   doneText,
+  doneScore,
+  activityUrl,
 }) => {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [awaitingReturn, setAwaitingReturn] = useState(false);
   const Icon = PART_ICONS[part.kind];
   const key = String(index + 1);
-  const selfServe = part.kind === 'link' || part.kind === 'reflection';
+  const activity = SESSION_PART_KINDS.includes(part.kind);
+  const available =
+    part.kind === 'link' || part.kind === 'reflection' || !!activityUrl;
 
   const finish = async (reply?: string) => {
     setBusy(true);
@@ -82,6 +94,24 @@ const PartRow: React.FC<PartProps> = ({
     if (part.url) window.open(part.url, '_blank', 'noopener,noreferrer');
     void finish();
   };
+
+  const openActivity = () => {
+    if (!activityUrl) return;
+    window.open(activityUrl, '_blank', 'noopener,noreferrer');
+    if (partNeedsWork(part)) setAwaitingReturn(true);
+    else void finish();
+  };
+
+  // Coming back from the activity tab checks the work once.
+  const checkOnReturn = useEffectEvent(() => {
+    setAwaitingReturn(false);
+    void finish();
+  });
+  useEffect(() => {
+    if (!awaitingReturn || state !== 'open') return;
+    window.addEventListener('focus', checkOnReturn);
+    return () => window.removeEventListener('focus', checkOnReturn);
+  }, [awaitingReturn, state]);
 
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
@@ -110,6 +140,9 @@ const PartRow: React.FC<PartProps> = ({
               `Part ${index + 1}`,
               PART_KIND_LABELS[part.kind],
               state === 'done' && doneAt ? `Done ${dateText(doneAt)}` : '',
+              state === 'done' && doneScore !== undefined
+                ? `Score ${Math.round(doneScore)}%`
+                : '',
               state === 'locked' ? 'Locked' : '',
             ]
               .filter(Boolean)
@@ -126,6 +159,17 @@ const PartRow: React.FC<PartProps> = ({
             {...tourFieldAttr('learning.part-open-link', 'learning', key)}
           >
             Open link
+          </Button>
+        )}
+        {state === 'open' && activity && activityUrl && (
+          <Button
+            textCase="sentence"
+            icon={<ExternalLink className="h-4 w-4" />}
+            disabled={busy}
+            onClick={openActivity}
+            {...tourFieldAttr('learning.part-open-activity', 'learning', key)}
+          >
+            Open activity
           </Button>
         )}
       </div>
@@ -162,7 +206,26 @@ const PartRow: React.FC<PartProps> = ({
           {doneText}
         </p>
       )}
-      {state === 'open' && !selfServe && (
+      {state === 'open' && activity && activityUrl && partNeedsWork(part) && (
+        <div className="flex items-center justify-end gap-3">
+          <span className="text-sm text-slate-600">
+            {part.requirement.kind === 'score'
+              ? `Score ${part.requirement.minPercent}% or higher.`
+              : 'Submit the activity.'}
+          </span>
+          <Button
+            variant="outline"
+            textCase="sentence"
+            isLoading={busy}
+            disabled={busy}
+            onClick={() => void finish()}
+            {...tourFieldAttr('learning.part-check', 'learning', key)}
+          >
+            Check my work
+          </Button>
+        </div>
+      )}
+      {state === 'open' && !available && (
         <p className="text-sm text-slate-600">
           This Part isn&apos;t available yet.
         </p>
@@ -193,6 +256,20 @@ export const ModuleView: React.FC<Props> = ({
   onClose,
 }) => {
   const states = partStates(module.parts, progress);
+  const [sessions, setSessions] = useState<Map<string, PartSession>>(
+    () => new Map()
+  );
+  const hasActivity = module.parts.some((p) =>
+    SESSION_PART_KINDS.includes(p.kind)
+  );
+  useEffect(() => {
+    if (!hasActivity) return;
+    return watchPartSessions(module.id, setSessions, (err) =>
+      logError('ProfessionalLearning watch activities', err, {
+        moduleId: module.id,
+      })
+    );
+  }, [module.id, hasActivity]);
   const format = MODULE_FORMATS.find((f) => f.id === module.format)?.label;
   return (
     <div className="flex flex-col gap-6">
@@ -239,6 +316,12 @@ export const ModuleView: React.FC<Props> = ({
             state={states[i]}
             doneAt={progress?.parts[part.id]?.at}
             doneText={progress?.parts[part.id]?.text}
+            doneScore={progress?.parts[part.id]?.score}
+            activityUrl={partSessionUrl(
+              part,
+              sessions.get(part.id),
+              window.location.origin
+            )}
           />
         ))}
       </ol>

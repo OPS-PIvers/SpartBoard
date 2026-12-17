@@ -25,6 +25,7 @@ export interface LearningAssignment {
 export interface PartDone {
   at: number;
   text?: string;
+  score?: number;
 }
 
 export interface LearningProgress {
@@ -99,8 +100,11 @@ export function parseProgress(
       if (!raw || typeof raw !== 'object') continue;
       const p: Record<string, unknown> = { ...raw };
       if (typeof p.at !== 'number') continue;
-      parts[id] =
-        typeof p.text === 'string' ? { at: p.at, text: p.text } : { at: p.at };
+      parts[id] = {
+        at: p.at,
+        ...(typeof p.text === 'string' ? { text: p.text } : {}),
+        ...(typeof p.score === 'number' ? { score: p.score } : {}),
+      };
     }
   }
   return {
@@ -225,3 +229,75 @@ export function filterCatalog(
   };
   return out.sort(by[f.sort]);
 }
+
+export const PL_SESSIONS_COLLECTION = 'pl_sessions';
+
+/** Activity Parts that open a staff session the module owns (B11). */
+export const SESSION_PART_KINDS: readonly string[] = ['quiz', 'video-activity'];
+
+/** The staff session made for one activity Part. */
+export interface PartSession {
+  kind: string;
+  itemId: string;
+  sessionId: string;
+  code: string | null;
+}
+
+export function parsePartSessions(data: unknown): Map<string, PartSession> {
+  const out = new Map<string, PartSession>();
+  const d: Record<string, unknown> =
+    data && typeof data === 'object' ? { ...data } : {};
+  if (!d.parts || typeof d.parts !== 'object') return out;
+  const entries: [string, unknown][] = Object.entries(d.parts);
+  for (const [partId, raw] of entries) {
+    if (!raw || typeof raw !== 'object') continue;
+    const e: Record<string, unknown> = { ...raw };
+    if (
+      typeof e.kind !== 'string' ||
+      typeof e.itemId !== 'string' ||
+      typeof e.sessionId !== 'string'
+    ) {
+      continue;
+    }
+    out.set(partId, {
+      kind: e.kind,
+      itemId: e.itemId,
+      sessionId: e.sessionId,
+      code: typeof e.code === 'string' ? e.code : null,
+    });
+  }
+  return out;
+}
+
+/** Activity Parts with no session yet, or whose activity changed since. */
+export function partsNeedingSessions(
+  parts: readonly ModulePart[],
+  sessions: Map<string, PartSession>
+): ModulePart[] {
+  return parts.filter((p) => {
+    if (!SESSION_PART_KINDS.includes(p.kind) || !p.itemId) return false;
+    const s = sessions.get(p.id);
+    return !s || s.kind !== p.kind || s.itemId !== p.itemId;
+  });
+}
+
+/** Where a learner opens a Part's activity, or null when it has no session for this activity. */
+export function partSessionUrl(
+  part: ModulePart,
+  session: PartSession | undefined,
+  origin: string
+): string | null {
+  if (!session || session.kind !== part.kind || session.itemId !== part.itemId)
+    return null;
+  if (part.kind === 'quiz')
+    return session.code
+      ? `${origin}/quiz?code=${encodeURIComponent(session.code)}`
+      : null;
+  if (part.kind === 'video-activity')
+    return `${origin}/activity/${encodeURIComponent(session.sessionId)}`;
+  return null;
+}
+
+/** Whether finishing a Part needs the learner's submitted work, not just opening it. */
+export const partNeedsWork = (part: ModulePart): boolean =>
+  part.requirement.kind === 'submit' || part.requirement.kind === 'score';

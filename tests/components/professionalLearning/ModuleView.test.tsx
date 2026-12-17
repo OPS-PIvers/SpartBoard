@@ -1,11 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { ModuleView } from '@/components/professionalLearning/learn/ModuleView';
 import { newModule } from '@/config/professionalLearningModules';
 import { parseProgress } from '@/config/professionalLearningDelivery';
 
+const { completePart, watchPartSessions } = vi.hoisted(() => ({
+  completePart: vi.fn(() => Promise.resolve('in-progress')),
+  watchPartSessions: vi.fn(
+    (_id: string, onChange: (m: Map<string, unknown>) => void) => {
+      onChange(
+        new Map([
+          [
+            'quiz',
+            { kind: 'quiz', itemId: 'q1', sessionId: 's1', code: 'ABC123' },
+          ],
+        ])
+      );
+      return () => undefined;
+    }
+  ),
+}));
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
-  completePart: vi.fn(),
+  completePart,
+  watchPartSessions,
 }));
 
 const module = {
@@ -60,5 +77,69 @@ describe('ModuleView', () => {
     expect(screen.getByText('What changes for you?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Submit' })).toBeTruthy();
     expect(screen.getByText('Overdue')).toBeTruthy();
+  });
+
+  it('opens a quiz Part and checks the work on return', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const quizModule = {
+      ...module,
+      parts: [
+        {
+          id: 'quiz',
+          kind: 'quiz' as const,
+          title: 'Privacy check',
+          itemId: 'q1',
+          requirement: { kind: 'score' as const, minPercent: 80 },
+        },
+      ],
+    };
+    render(
+      <ModuleView
+        module={quizModule}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Score 80% or higher.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Open activity' }));
+    expect(open).toHaveBeenCalledWith(
+      `${window.location.origin}/quiz?code=ABC123`,
+      '_blank',
+      'noopener,noreferrer'
+    );
+    expect(completePart).not.toHaveBeenCalled();
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+    expect(completePart).toHaveBeenCalledWith('m1', 'quiz', undefined);
+    open.mockRestore();
+  });
+
+  it('says an activity Part is not ready when it has no session', () => {
+    const videoModule = {
+      ...module,
+      parts: [
+        {
+          id: 'video',
+          kind: 'video-activity' as const,
+          title: 'Watch',
+          itemId: 'v1',
+          requirement: { kind: 'view' as const },
+        },
+      ],
+    };
+    render(
+      <ModuleView
+        module={videoModule}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.queryByRole('button', { name: 'Open activity' })).toBeNull();
+    expect(screen.getByText("This Part isn't available yet.")).toBeTruthy();
   });
 });

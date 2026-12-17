@@ -8,14 +8,15 @@ import {
   type PlModule,
 } from './plProgressLogic';
 
+const req = (kind: string, minPercent = 0) => ({ kind, minPercent });
 const module: PlModule = {
   status: 'published',
   catalog: true,
   version: 2,
   parts: [
-    { id: 'read', kind: 'link', requirement: { kind: 'view' } },
-    { id: 'think', kind: 'reflection', requirement: { kind: 'none' } },
-    { id: 'quiz', kind: 'quiz', requirement: { kind: 'score' } },
+    { id: 'read', kind: 'link', itemId: '', requirement: req('view') },
+    { id: 'think', kind: 'reflection', itemId: '', requirement: req('none') },
+    { id: 'quiz', kind: 'quiz', itemId: 'q1', requirement: req('score', 80) },
   ],
 };
 const input = (partId: string, text = '') => ({
@@ -59,19 +60,69 @@ describe('completePart', () => {
     });
   });
 
-  it('refuses activity Parts, drafts, unknown Parts and finished modules', () => {
-    expect(completePart(module, null, input('quiz'), 1)).toBe('not-self-serve');
-    const linkOnly: PlModule = {
+  it('refuses Parts with no check yet, drafts and unknown Parts', () => {
+    const later: PlModule = {
       ...module,
-      parts: [module.parts[2], module.parts[0]],
+      parts: [
+        {
+          id: 'gl',
+          kind: 'guided-learning',
+          itemId: 'g',
+          requirement: req('none'),
+        },
+      ],
     };
-    expect(completePart(linkOnly, null, input('quiz'), 1)).toBe(
-      'not-self-serve'
-    );
+    expect(completePart(later, null, input('gl'), 1)).toBe('not-self-serve');
     expect(
       completePart({ ...module, status: 'draft' }, null, input('read'), 1)
     ).toBe('not-available');
     expect(completePart(module, null, input('gone'), 1)).toBe('not-found');
+  });
+
+  it('checks an activity Part against the learner response', () => {
+    const quizFirst: PlModule = { ...module, parts: [module.parts[2]] };
+    const go = (result: { submitted: boolean; pct: number | null } | null) =>
+      completePart(quizFirst, null, input('quiz'), 7, result);
+    expect(go(null)).toBe('not-submitted');
+    expect(go({ submitted: false, pct: null })).toBe('not-submitted');
+    expect(go({ submitted: true, pct: null })).toBe('score-pending');
+    expect(go({ submitted: true, pct: 79 })).toBe('score-low');
+    expect(go({ submitted: true, pct: 80 })).toMatchObject({
+      state: 'completed',
+      parts: { quiz: { at: 7, score: 80 } },
+    });
+  });
+
+  it('needs only a submission for a submit requirement', () => {
+    const video: PlModule = {
+      ...module,
+      parts: [
+        {
+          id: 'v',
+          kind: 'video-activity',
+          itemId: 'v1',
+          requirement: req('submit'),
+        },
+      ],
+    };
+    expect(completePart(video, null, input('v'), 3, null)).toBe(
+      'not-submitted'
+    );
+    expect(
+      completePart(video, null, input('v'), 3, { submitted: true, pct: null })
+    ).toMatchObject({ parts: { v: { at: 3 } } });
+  });
+
+  it('opens an activity Part with no requirement without a check', () => {
+    const open: PlModule = {
+      ...module,
+      parts: [
+        { id: 'q', kind: 'quiz', itemId: 'q1', requirement: req('view') },
+      ],
+    };
+    expect(completePart(open, null, input('q'), 4)).toMatchObject({
+      parts: { q: { at: 4 } },
+    });
   });
 
   it('completes the module once every Part is done', () => {
@@ -126,7 +177,7 @@ describe('readers', () => {
       status: 'draft',
       catalog: false,
       version: 1,
-      parts: [{ id: 'a', kind: 'link', requirement: { kind: 'none' } }],
+      parts: [{ id: 'a', kind: 'link', itemId: '', requirement: req('none') }],
     });
     expect(readAssignment({ positionIds: [] })).toBeNull();
     expect(
@@ -138,7 +189,13 @@ describe('readers', () => {
       emails: ['a@orono.k12.mn.us'],
     });
     expect(
-      readProgress({ moduleId: 'm', parts: { a: { at: 'x' }, b: { at: 2 } } })
-    ).toMatchObject({ parts: { b: { at: 2 } }, state: 'in-progress' });
+      readProgress({
+        moduleId: 'm',
+        parts: { a: { at: 'x' }, b: { at: 2, score: 90 } },
+      })
+    ).toMatchObject({
+      parts: { b: { at: 2, score: 90 } },
+      state: 'in-progress',
+    });
   });
 });

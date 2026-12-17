@@ -396,3 +396,25 @@ describe('pl_progress', () => {
     await assertFails(getDocs(collection(as(ADMIN_EMAIL), mine)));
   });
 });
+
+describe('pl_sessions', () => {
+  it('lets district staff read a module session map and nobody write it', async () => {
+    const path = 'pl_sessions/by-author';
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), path), { parts: {} });
+    });
+    await assertSucceeds(getDoc(doc(as(TEACHER_EMAIL), path)));
+    await assertFails(setDoc(doc(as(AUTHOR_EMAIL), path), { parts: {} }));
+    await assertFails(setDoc(doc(as(ADMIN_EMAIL), path), { parts: {} }));
+    await assertFails(
+      getDoc(
+        doc(
+          testEnv
+            .authenticatedContext('kid', google(STUDENT_GOOGLE_EMAIL))
+            .firestore(),
+          path
+        )
+      )
+    );
+  });
+});
