@@ -275,6 +275,7 @@ import {
   paperRewordQuestions,
 } from '@/utils/paperRewordSync';
 import { PaperQuestionTextModal } from './components/PaperQuestionTextModal';
+import { usePendingQuizPreview } from './usePendingQuizPreview';
 import { useQuizExport } from './useQuizExport';
 import { AnswerKeyFillModal } from './components/AnswerKeyFill';
 import { httpsCallable } from 'firebase/functions';
@@ -2087,13 +2088,7 @@ const TeacherQuizWidget: React.FC<{
     ]
   );
 
-  // Drop any pending import-setup prompt when the QuizWidget unmounts.
-  // Without this, removing the widget while the modal is open (or before
-  // the user clicks Save/Skip/Edit) leaves `pendingAssignmentSetupId`
-  // set on DashboardContext indefinitely — the prompt would re-surface
-  // the next time any QuizWidget mounts on any board, against an
-  // assignment the user already walked away from. Closing the widget is
-  // an implicit dismiss. Same applies to the edit-handoff state.
+  // Closing the widget dismisses any pending import-setup or edit handoff.
   React.useEffect(() => {
     return () => {
       clearPendingAssignmentSetup();
@@ -2101,11 +2096,7 @@ const TeacherQuizWidget: React.FC<{
     };
   }, [clearPendingAssignmentSetup, clearPendingAssignmentEdit]);
 
-  // Honor an external "open the full settings editor for this assignment"
-  // request from another surface (the PLC dashboard's post-import "Edit
-  // all settings…" link). We wait until the assignments snapshot
-  // surfaces the doc, then open the editor and clear the handoff state
-  // so refresh / re-mount doesn't keep re-opening the modal.
+  // Open the settings editor another surface (PLC "Edit all settings") asked for, once the doc loads.
   React.useEffect(() => {
     if (!pendingAssignmentEditId) return;
     const target = assignments.find((a) => a.id === pendingAssignmentEditId);
@@ -2205,36 +2196,15 @@ const TeacherQuizWidget: React.FC<{
     config,
   ]);
 
-  // A link from To-Dos or Text opens one quiz in Preview.
-  const pendingPreviewId = config.pendingPreviewQuizId;
-  const handledPreviewRef = React.useRef<string | null>(null);
-  React.useEffect(() => {
-    if (!pendingPreviewId || quizzesLoading) return;
-    if (handledPreviewRef.current === pendingPreviewId) return;
-    handledPreviewRef.current = pendingPreviewId;
-    const meta = quizzes.find((q) => q.id === pendingPreviewId);
-    updateWidget(widget.id, { config: { pendingPreviewQuizId: null } });
-    if (!meta) {
-      addToast('This quiz is no longer in your library.', 'error');
-      return;
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- loads the quiz from Drive first; state is set after the await
-    void loadQuiz(meta).then(async (data) => {
-      if (!data) return;
+  usePendingQuizPreview({
+    widgetId: widget.id,
+    pendingId: config.pendingPreviewQuizId,
+    ...{ quizzesLoading, quizzes, loadQuiz },
+    showQuiz: async (data) => {
       setLoadedQuizFileId(null);
       setLoadedQuizData(await withSampleBankDraw(data));
-      updateWidget(widget.id, { config: { view: 'preview' } });
-    });
-  }, [
-    pendingPreviewId,
-    quizzesLoading,
-    quizzes,
-    widget.id,
-    updateWidget,
-    addToast,
-    loadQuiz,
-    withSampleBankDraw,
-  ]);
+    },
+  });
 
   // Auto-load quiz data if we are in monitor view or have an active session, but data is missing
   // This allows for seamless resumption after page reload.

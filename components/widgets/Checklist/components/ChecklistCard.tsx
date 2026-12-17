@@ -200,10 +200,10 @@ const EditingRow: React.FC<{
 const TaskLinkText: React.FC<{
   text: string;
   target: LinkTarget;
-  color: string;
+  muted: boolean;
   onOpen: (target: LinkTarget) => void;
   title?: string;
-}> = ({ text, target, color, onOpen, title }) => (
+}> = ({ text, target, muted, onOpen, title }) => (
   // no-tour-anchor: per-task link words; tours point at Add task
   <a
     href={target.kind === 'url' ? target.url : '#'}
@@ -224,8 +224,7 @@ const TaskLinkText: React.FC<{
       }
     }}
     onPointerDown={(e) => e.stopPropagation()}
-    className="cursor-pointer underline decoration-1 underline-offset-[0.2em] decoration-current/30 hover:decoration-current/70 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm"
-    style={{ color }}
+    className={`cursor-pointer ${muted ? 'text-slate-400' : 'text-blue-600'} underline decoration-[1.5px] underline-offset-[0.18em] decoration-blue-600/45 hover:decoration-blue-600 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm`}
   >
     {text}
   </a>
@@ -356,7 +355,7 @@ export const ChecklistCard = React.memo<ChecklistCardProps>(
                           key={i}
                           text={part.text}
                           target={part.target}
-                          color={isCompleted ? '#94a3b8' : fontColor}
+                          muted={isCompleted}
                           onOpen={onOpenLink}
                           title={linkTitle?.(part.target)}
                         />

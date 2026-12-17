@@ -184,14 +184,15 @@
 /* Text widget links (widget-links): preflight leaves them looking like plain text */
 .rich-text-links a {
   cursor: pointer;
+  color: #2563eb;
   text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.18em;
+  text-decoration-color: color-mix(in srgb, #2563eb 45%, transparent);
 }
 
 .rich-text-links a:hover {
-  text-decoration-color: color-mix(in srgb, currentColor 70%, transparent);
+  text-decoration-color: #2563eb;
 }
 
 /* PLC notes rich editor: one block per Markdown line, so empty paragraphs keep their height */
