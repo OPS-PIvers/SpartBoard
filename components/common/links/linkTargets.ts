@@ -82,10 +82,12 @@ export function applyTargetToAnchor(
   if (target.kind === 'url') {
     anchor.setAttribute('href', target.url);
     anchor.setAttribute('target', '_blank');
+    anchor.setAttribute('rel', 'noopener noreferrer');
     return;
   }
   anchor.setAttribute('href', WIDGET_LINK_HREF);
   anchor.removeAttribute('target');
+  anchor.removeAttribute('rel');
   anchor.setAttribute(ATTR_WIDGET, target.widgetType);
   if (target.itemId) {
     anchor.setAttribute(ATTR_ITEM, target.itemId);

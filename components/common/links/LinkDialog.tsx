@@ -267,6 +267,7 @@ const LinkDialogBody: React.FC<LinkDialogProps> = ({
             )}
           </>
         )}
+        {/* no-tour-anchor: hidden submit for Enter, never visible */}
         <button type="submit" hidden aria-hidden="true" tabIndex={-1} />
       </form>
     </Modal>
