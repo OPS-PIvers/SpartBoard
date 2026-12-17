@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
@@ -59,6 +59,12 @@ const DiscourseSetForm: React.FC<
     id: string;
   } | null>(null);
 
+  // An upload can finish after other edits, so it reads the newest set and handler.
+  const latest = useRef({ content, onChange });
+  useLayoutEffect(() => {
+    latest.current = { content, onChange };
+  });
+
   const setStarters = (starters: BuildingTalkingToolContent['starters']) =>
     onChange({ ...content, starters });
   const setSignals = (signals: BuildingTalkingToolContent['signals']) =>
@@ -79,18 +85,21 @@ const DiscourseSetForm: React.FC<
     setUploadingId(signalId);
     try {
       const imageUrl = await uploadAdminWorkSymbol(file);
+      const { content: now, onChange: emit } = latest.current;
       if (pick.kind === 'signal') {
-        setSignals(
-          content.signals.map((s) =>
+        emit({
+          ...now,
+          signals: now.signals.map((s) =>
             s.id === signalId ? { ...s, imageUrl } : s
-          )
-        );
+          ),
+        });
       } else {
-        setStarters(
-          content.starters.map((s) =>
+        emit({
+          ...now,
+          starters: now.starters.map((s) =>
             s.id === signalId ? { ...s, imageUrl } : s
-          )
-        );
+          ),
+        });
       }
     } catch {
       setError('That picture did not upload. Try again.');
@@ -101,6 +110,7 @@ const DiscourseSetForm: React.FC<
 
   return (
     <div className="space-y-5">
+      {/* no-tour-anchor: hidden file input, opened by the picture buttons */}
       <input
         ref={fileRef}
         type="file"
@@ -158,6 +168,11 @@ const DiscourseSetForm: React.FC<
               type="button"
               onClick={() => setSignals(move(content.signals, i, i - 1))}
               disabled={i === 0}
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                WIDGET,
+                `signal-up-${signal.id}`
+              )}
               className="p-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30 touch-target-expand"
               aria-label="Move signal up"
             >
@@ -167,6 +182,11 @@ const DiscourseSetForm: React.FC<
               type="button"
               onClick={() => setSignals(move(content.signals, i, i + 1))}
               disabled={i === content.signals.length - 1}
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                WIDGET,
+                `signal-down-${signal.id}`
+              )}
               className="p-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30 touch-target-expand"
               aria-label="Move signal down"
             >
@@ -177,6 +197,11 @@ const DiscourseSetForm: React.FC<
               onClick={() =>
                 setSignals(content.signals.filter((s) => s.id !== signal.id))
               }
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                WIDGET,
+                `signal-remove-${signal.id}`
+              )}
               className="p-1.5 text-slate-400 hover:text-red-500 touch-target-expand"
               aria-label="Remove signal"
               title="Remove signal"
@@ -249,6 +274,11 @@ const DiscourseSetForm: React.FC<
               type="button"
               onClick={() => setStarters(move(content.starters, i, i - 1))}
               disabled={i === 0}
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                WIDGET,
+                `starter-up-${starter.id}`
+              )}
               className="p-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30 touch-target-expand"
               aria-label="Move starter up"
             >
@@ -258,6 +288,11 @@ const DiscourseSetForm: React.FC<
               type="button"
               onClick={() => setStarters(move(content.starters, i, i + 1))}
               disabled={i === content.starters.length - 1}
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                WIDGET,
+                `starter-down-${starter.id}`
+              )}
               className="p-1.5 text-slate-400 hover:text-slate-700 disabled:opacity-30 touch-target-expand"
               aria-label="Move starter down"
             >
@@ -268,6 +303,11 @@ const DiscourseSetForm: React.FC<
               onClick={() =>
                 setStarters(content.starters.filter((s) => s.id !== starter.id))
               }
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                WIDGET,
+                `starter-remove-${starter.id}`
+              )}
               className="p-1.5 text-slate-400 hover:text-red-500 touch-target-expand"
               aria-label="Remove starter"
               title="Remove starter"
