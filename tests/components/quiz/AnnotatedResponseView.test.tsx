@@ -253,7 +253,7 @@ describe('AnnotatedResponseView — closing the popover', () => {
   });
 });
 
-describe('AnnotatedResponseView — Comment bank + in the note box', () => {
+describe('AnnotatedResponseView — Comment bank under the note', () => {
   const bank: CommentBank = {
     groups: [],
     items: [
@@ -266,7 +266,7 @@ describe('AnnotatedResponseView — Comment bank + in the note box', () => {
     ],
   };
 
-  it('swaps in the bank list and fills the note and color from a pick', () => {
+  it('lists the bank under the note and fills the note and color in one click', () => {
     const onChange = vi.fn();
     render(
       <CommentBankContext value={{ bank, loading: false, update: vi.fn() }}>
@@ -278,11 +278,7 @@ describe('AnnotatedResponseView — Comment bank + in the note box', () => {
         />
       </CommentBankContext>
     );
-    expect(screen.queryByRole('button', { name: 'Comment bank' })).toBeNull();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Insert from Comment bank' })
-    );
-    expect(screen.queryByPlaceholderText(/type a note/i)).toBeNull();
+    expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
     fireEvent.click(
       screen.getByRole('menuitemcheckbox', { name: /Add an example/ })
     );
