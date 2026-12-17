@@ -12541,8 +12541,6 @@ export type GlobalFeature =
   /** Quiz setting that shows students their score as soon as they submit. */
   | 'quiz-score-on-submit'
   | 'choose-all-extra-picks'
-  /** Grade every rostered student and override any score (docs/plans/QUIZ_ROSTER_GRADING_AND_REOPEN.md D16). */
-  | 'quiz-roster-grading'
   /** Teacher gradebook route (docs/plans/shipped/GRADEBOOK.md). */
   | 'gradebook'
   /** Teacher Analysis page, apart from the gradebook (docs/plans/shipped/ANALYSIS.md). */
@@ -12590,17 +12588,10 @@ export type GlobalFeature =
   | 'help-center-ai'
   /** Embed: a Reload button on the floating toolbar that reloads just the embedded page. */
   | 'embed-reload'
-  /** Mini App results: helper, server grading, attempts and results table (docs/plans/shipped/MINI_APP_RESULTS.md). */
-  | 'mini-app-results'
   /** Mini App results: Show, Hide or Follow class for one student on the results page (AB-520). */
   | 'mini-app-student-results'
-  /** Mini Apps: pasted HTML saves to the library, and a running app shows its actions in a bar inside the widget. */
-  | 'mini-app-paste-save'
-  | 'mini-app-large-files'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
-  /** Lunch Count redesign: count-first zones, size bands and clear empty and menu states. */
-  | 'lunch-count-redesign'
   /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
   | 'need-do-put-then-redesign'
   /** Students can show their answers from the last attempt during a retake. */
@@ -12666,8 +12657,6 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
-  /** Before Assign: an "Already live" alert offers Edit per live class or a new copy. */
-  | 'assign-live-choice'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */

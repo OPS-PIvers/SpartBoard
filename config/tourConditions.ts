@@ -29,6 +29,12 @@ const FEATURE_PREFIX = 'feature:';
 
 /** Retired flags are on for everyone; saved tours may still name them. Add each id you retire. */
 export const RETIRED_TOUR_FEATURES: readonly string[] = [
+  'mini-app-paste-save',
+  'lunch-count-redesign',
+  'assign-live-choice',
+  'quiz-roster-grading',
+  'mini-app-results',
+  'mini-app-large-files',
   'quiz-teacher-audio-upload',
   'quiz-cross-out',
   'class-editor-page',
