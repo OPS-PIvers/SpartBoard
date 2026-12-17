@@ -80,7 +80,8 @@ const rowAction = (
   s: VaMonitorStudent,
   session: VideoActivitySession,
   now: number,
-  canLetIn: boolean
+  canLetIn: boolean,
+  canUnlock: boolean
 ): StudentRowAction | null => {
   const r = s.response;
   const doorShut =
@@ -93,8 +94,8 @@ const rowAction = (
     doorShut,
     doorClosed:
       doorShut && doorClosedFor({ ...session }, r.studentUid, r.classId, now),
-    canUnlock: true,
-    canUnsubmit: true,
+    canUnlock,
+    canUnsubmit: canUnlock,
     canLetIn,
   });
 };
@@ -340,7 +341,7 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 onRowAction
                   ? oneActionItems(
                       s,
-                      rowAction(s, session, now, !!onLetIn),
+                      rowAction(s, session, now, !!onLetIn, !!onUnlock),
                       onRowAction
                     )
                   : rowMenuItems(s, locked, canLetIn, onUnlock, onLetIn)
