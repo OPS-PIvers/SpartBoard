@@ -29,6 +29,7 @@ import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import { studentAccess } from '@/utils/studentAccess';
 import { getServerNow } from '@/utils/serverTime';
 import {
   needsLetInToResume,
@@ -251,15 +252,31 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
       onClick: () => onAllowAnyBrowser(student.key),
     });
-  // Submitted work says Unsubmit; a student still working says Let in now.
+  // Paul's words: Unlock after a focus lockout, Unsubmit for submitted work, Reopen past a close, Let in now otherwise.
+  const letInLabel =
+    letInMode === 'unlock'
+      ? 'Unlock'
+      : r.status === 'completed'
+        ? 'Unsubmit'
+        : letInMode === 'door' &&
+            studentAccess({
+              session,
+              uid: r.studentUid,
+              classKeys: r.classId ? [r.classId] : [],
+              now,
+            }).door === 'closed'
+          ? 'Reopen'
+          : 'Let in now';
   if (onLetInNow && letInMode)
     items.push({
-      label: r.status === 'completed' ? 'Unsubmit' : 'Let in now',
+      label: letInLabel,
       closes: true,
       tour:
-        r.status === 'completed'
-          ? tourTypeAttr('quiz-monitor.student-reopen', 'quiz')
-          : tourTypeAttr('quiz-monitor.student-let-in', 'quiz'),
+        letInLabel === 'Let in now'
+          ? tourTypeAttr('quiz-monitor.student-let-in', 'quiz')
+          : letInLabel === 'Unlock'
+            ? tourTypeAttr('quiz-monitor.student-unlock-attempt', 'quiz')
+            : tourTypeAttr('quiz-monitor.student-reopen', 'quiz'),
       onClick: () => onLetInNow(student.key, letInMode, student.name),
     });
   if (

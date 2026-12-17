@@ -1020,7 +1020,10 @@ export interface UseQuizSessionTeacherResult {
    * visibility handler will finalize the attempt on the next tab-switch
    * without showing the "Warning N of 3" modal.
    */
-  unlockStudentAttempt: (responseKey: string) => Promise<void>;
+  unlockStudentAttempt: (
+    responseKey: string,
+    opts?: { takeBackWarning?: boolean }
+  ) => Promise<void>;
   /** Reopen a turned-in attempt with its answers kept and no one-exit submit rule. */
   reopenStudentAttempt: (responseKey: string) => Promise<void>;
   /** Turn in a student's saved answers for them, as the idle auto-submit would. */
@@ -1470,7 +1473,7 @@ export const useQuizSessionTeacher = (
   );
 
   const unlockOrReopen = useCallback(
-    async (responseKey: string, reopen: boolean) => {
+    async (responseKey: string, reopen: boolean, takeBackWarning = false) => {
       if (!sessionId) {
         throw new Error('No active session — cannot unlock.');
       }
@@ -1557,6 +1560,15 @@ export const useQuizSessionTeacher = (
         'resultsOverride.revealedRubrics': deleteField(),
         unlocked: true,
         unlockedAt: Date.now(),
+        // Unlock takes back the warning that submitted the attempt.
+        ...(takeBackWarning
+          ? {
+              tabSwitchWarnings: Math.max(
+                0,
+                (target.tabSwitchWarnings ?? 0) - 1
+              ),
+            }
+          : {}),
         unlockKind: reopen ? 'reopen' : deleteField(),
         supportAction: teacherActionMark(reopen ? 'reopen' : 'unlock'),
         // An attempt whose time already ran out reopens with a fresh limit.
@@ -1591,7 +1603,8 @@ export const useQuizSessionTeacher = (
     ]
   );
   const unlockStudentAttempt = useCallback(
-    (responseKey: string) => unlockOrReopen(responseKey, false),
+    (responseKey: string, opts?: { takeBackWarning?: boolean }) =>
+      unlockOrReopen(responseKey, false, opts?.takeBackWarning === true),
     [unlockOrReopen]
   );
   const reopenStudentAttempt = useCallback(

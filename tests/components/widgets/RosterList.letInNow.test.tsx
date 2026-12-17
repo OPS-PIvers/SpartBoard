@@ -83,32 +83,37 @@ describe('RosterList one Let in now', () => {
     expect(onLetInNow).toHaveBeenCalledWith('uid-1', 'reopen', 'Student, Alex');
   });
 
-  it('offers Unsubmit in place of Unlock attempt for a submitted tab lockout', () => {
+  it('offers Unlock in place of Unlock attempt for a focus lockout', () => {
     const onLetInNow = vi.fn();
     openMenu({ tabSwitchWarnings: 3 }, {}, onLetInNow);
     expect(screen.queryByText('Unlock attempt')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('Unsubmit'));
+    expect(screen.queryByText('Unsubmit')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Unlock'));
     expect(onLetInNow).toHaveBeenCalledWith('uid-1', 'unlock', 'Student, Alex');
   });
 
-  it('opens the door for a working student whose class closed', () => {
+  it('offers Reopen for a working student whose class closed', () => {
     const onLetInNow = vi.fn();
     openMenu(
       { status: 'in-progress', completedAttempts: 0 },
       closedClass,
       onLetInNow
     );
-    fireEvent.click(screen.getByText('Let in now'));
+    fireEvent.click(screen.getByText('Reopen'));
     expect(onLetInNow).toHaveBeenCalledWith('uid-1', 'door', 'Student, Alex');
   });
 
-  it('shows one Let in now, never two', () => {
+  it('offers one Let in now for a paused class, never two', () => {
+    const onLetInNow = vi.fn();
     openMenu(
       { status: 'in-progress', completedAttempts: 0 },
-      closedClass,
-      vi.fn()
+      { periodAccess: { 'class-a': { state: 'paused' } } } as never,
+      onLetInNow
     );
     expect(screen.getAllByText('Let in now')).toHaveLength(1);
+    expect(screen.queryByText('Reopen')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Let in now'));
+    expect(onLetInNow).toHaveBeenCalledWith('uid-1', 'door', 'Student, Alex');
   });
 
   it('offers nothing for a student who can already work', () => {

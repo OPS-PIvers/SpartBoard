@@ -187,7 +187,10 @@ export interface QuizLiveMonitorProps {
   /** Remove a student by response-doc key (`response._responseKey`). */
   onRemoveStudent?: (responseKey: string) => Promise<void>;
   /** Unlock a locked/auto-submitted attempt by response-doc key. */
-  onUnlockStudent?: (responseKey: string) => Promise<void>;
+  onUnlockStudent?: (
+    responseKey: string,
+    opts?: { takeBackWarning?: boolean }
+  ) => Promise<void>;
   /** Reopen a turned-in attempt, answers kept, by response-doc key. */
   onReopenStudent?: (responseKey: string) => Promise<void>;
   /** Overrides the server delete of one attempt, e.g. in a dev harness. */
@@ -1210,7 +1213,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       }
       const ok = await showConfirm(
         'Let this student change their answers and submit again? Their score is cleared until they do.',
-        { title: 'Unsubmit quiz?', confirmLabel: 'Unsubmit' }
+        { title: 'Reopen quiz?', confirmLabel: 'Reopen' }
       );
       if (!ok) return;
       try {
@@ -1241,23 +1244,23 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         );
       return;
     }
-    const submitted = r?.status === 'completed';
+    const unlock = mode === 'unlock';
     const ok = await showConfirm(
-      mode === 'reopen'
-        ? 'This student will be able to change their answers and submit again. Their score is cleared until they submit.'
-        : 'This student will be able to continue their attempt. Their answers are saved.',
-      submitted
-        ? { title: 'Unsubmit quiz?', confirmLabel: 'Unsubmit' }
-        : { title: 'Let in now?', confirmLabel: 'Let in now' }
+      unlock
+        ? 'This student will be able to continue their attempt. Their answers are saved. One tab warning is removed.'
+        : 'This student will be able to change their answers and submit again. Their score is cleared until they submit.',
+      unlock
+        ? { title: 'Unlock quiz?', confirmLabel: 'Unlock' }
+        : { title: 'Unsubmit quiz?', confirmLabel: 'Unsubmit' }
     );
     if (!ok) return;
     try {
       await (mode === 'reopen'
         ? onReopenStudent?.(key)
-        : onUnlockStudent?.(key));
+        : onUnlockStudent?.(key, { takeBackWarning: true }));
       if (await letBackIn(key))
         addToast(
-          submitted ? `Unsubmitted ${name}.` : `Let in ${name}.`,
+          unlock ? `Unlocked ${name}.` : `Unsubmitted ${name}.`,
           'success'
         );
     } catch (err) {

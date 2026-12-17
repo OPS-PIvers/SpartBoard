@@ -5259,6 +5259,7 @@ describe('useQuizSessionTeacher — reopenStudentAttempt vs unlockStudentAttempt
               status: 'completed',
               answers: [{ questionId: 'q1', answer: 'a' }],
               completedAttempts: 1,
+              tabSwitchWarnings: 3,
             } as unknown as QuizResponse,
           },
         ]),
@@ -5331,6 +5332,23 @@ describe('useQuizSessionTeacher — reopenStudentAttempt vs unlockStudentAttempt
     expect(patch).toMatchObject({
       unlocked: true,
       unlockKind: DELETE_FIELD_SENTINEL,
+    });
+  });
+  it('takes back one tab warning only when asked', async () => {
+    const { result } = mountWithTurnedIn();
+    await act(async () => {
+      await result.current.unlockStudentAttempt('stu-1');
+    });
+    expect(env.batch.update.mock.calls[0][1]).not.toHaveProperty(
+      'tabSwitchWarnings'
+    );
+    await act(async () => {
+      await result.current.unlockStudentAttempt('stu-1', {
+        takeBackWarning: true,
+      });
+    });
+    expect(env.batch.update.mock.calls[1][1]).toMatchObject({
+      tabSwitchWarnings: 2,
     });
   });
 });
