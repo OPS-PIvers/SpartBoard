@@ -11,8 +11,8 @@ import {
   effectivePeriodState,
   closeWithPass,
   isLetIn,
-  studentCanEnter,
 } from '@/utils/periodAccess';
+import { studentAccess, type StudentAccess } from '@/utils/studentAccess';
 import { readsTurnIn } from '@/utils/studentResponseDoc';
 import { attemptsLeft, type AttemptsLeft } from '@/utils/studentAttempts';
 import { listBellPeriods, normalizePeriodKey } from '@/utils/bellSchedule';
@@ -131,6 +131,23 @@ const dueKey = (a: AssignmentSummary): number => a.dueAt ?? Infinity;
 
 const closeKey = (a: AssignmentSummary): number => a.closeAt ?? Infinity;
 
+/** The shared access answer for a row's class gate; null when the row has no class gate. */
+export function landingAccess(
+  row: LandingRow,
+  nowMs: number,
+  uid: string | null
+): StudentAccess | null {
+  const gate = row.assignment.periodGate;
+  if (!gate) return null;
+  return studentAccess({
+    session: { ...gate },
+    uid,
+    classKeys: gate.periodKeys,
+    attempt: { started: row.state === 'in-progress' },
+    now: nowMs,
+  });
+}
+
 /** Whether a work row can be opened now: 'live' when its class has been started, 'locked' when paused, not open yet or upcoming. */
 export function workAvailability(
   row: LandingRow,
@@ -142,7 +159,7 @@ export function workAvailability(
     return 'locked';
   const gate = a.periodGate;
   if (!gate) return 'open';
-  if (!studentCanEnter(gate, gate.periodKeys, uid, nowMs)) return 'locked';
+  if (landingAccess(row, nowMs, uid)?.door !== 'open') return 'locked';
   // A Manual start class the teacher has started (not a Let in now pass on a closed class).
   const started =
     gate.accessMode === 'assessment' &&

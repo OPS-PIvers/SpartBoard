@@ -1,0 +1,844 @@
+[
+  {
+    "name": "an active run with no windows is open",
+    "session": {
+      "status": "active"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "an ended run is closed",
+    "session": {
+      "status": "ended"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "closed",
+      "reason": "ended",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a paused run is paused",
+    "session": {
+      "status": "paused"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "paused",
+      "reason": "run-paused",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a run waiting for the teacher has not opened",
+    "session": {
+      "status": "waiting"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "not-open-yet",
+      "reason": "run-waiting",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a run opening later has not opened",
+    "session": {
+      "status": "active",
+      "openAt": 2000
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "not-open-yet",
+      "reason": "run-not-open",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "a run past its close is closed",
+    "session": {
+      "status": "active",
+      "closeAt": 900
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "closed",
+      "reason": "run-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a close widened for another student stays the class close",
+    "session": {
+      "status": "active",
+      "closeAt": 1500,
+      "studentWindows": {
+        "classCloseAt": 900,
+        "closeAt": 1500
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "closed",
+      "reason": "run-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "the student's own later close keeps them open",
+    "session": {
+      "status": "active",
+      "closeAt": 1500,
+      "studentWindows": {
+        "classCloseAt": 900,
+        "closeAt": 1500
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "own": {
+      "closeAt": 1500
+    },
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 1500
+    }
+  },
+  {
+    "name": "a stale marker is ignored after a Reopen rewrote the close",
+    "session": {
+      "status": "active",
+      "closeAt": 2000,
+      "studentWindows": {
+        "classCloseAt": 900,
+        "closeAt": 1500
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "the student's own later open holds them",
+    "session": {
+      "status": "active"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "own": {
+      "openAt": 1200
+    },
+    "expected": {
+      "door": "not-open-yet",
+      "reason": "own-not-open",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 1200
+    }
+  },
+  {
+    "name": "the student's own earlier close closes them",
+    "session": {
+      "status": "active",
+      "closeAt": 2000
+    },
+    "uid": "a",
+    "classKeys": [],
+    "own": {
+      "closeAt": 800
+    },
+    "expected": {
+      "door": "closed",
+      "reason": "own-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "an open class row is open",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "open"
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a paused class row is paused",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "paused"
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "paused",
+      "reason": "class-paused",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a closed class row is closed",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "closed"
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "closed",
+      "reason": "class-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a class row past its close is closed",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "open",
+          "closeAt": 900
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "closed",
+      "reason": "class-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a class row opening later has not opened",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "open",
+          "openAt": 1500
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "not-open-yet",
+      "reason": "class-not-open",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 1500
+    }
+  },
+  {
+    "name": "any one open class of the student's opens the door",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "closed"
+        },
+        "p2": {
+          "state": "open"
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1", "p2"],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a student in none of the session's classes is closed out",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "open"
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p9"],
+    "expected": {
+      "door": "closed",
+      "reason": "no-class",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "Let in now beats a closed class",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "closed"
+        }
+      },
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "Let in now beats the run close",
+    "session": {
+      "status": "active",
+      "closeAt": 900,
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "Let in now beats the student's own close",
+    "session": {
+      "status": "active",
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "own": {
+      "closeAt": 800
+    },
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "an ended run beats Let in now",
+    "session": {
+      "status": "ended",
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "closed",
+      "reason": "ended",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "a paused run beats Let in now",
+    "session": {
+      "status": "paused",
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "paused",
+      "reason": "run-paused",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "Schedule for later does not open the door before its time",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "closed"
+        }
+      },
+      "studentAccess": {
+        "a": 3000
+      },
+      "studentAccessFrom": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "closed",
+      "reason": "class-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "Schedule for later opens the door at its time",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "closed"
+        }
+      },
+      "studentAccess": {
+        "a": 3000
+      },
+      "studentAccessFrom": {
+        "a": 900
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 3000
+    }
+  },
+  {
+    "name": "an expired pass does not open the door",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "closed"
+        }
+      },
+      "studentAccess": {
+        "a": 900
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "closed",
+      "reason": "class-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a classmate's pass does not open the door",
+    "session": {
+      "status": "active",
+      "periodAccess": {
+        "p1": {
+          "state": "closed"
+        }
+      },
+      "studentAccess": {
+        "b": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "expected": {
+      "door": "closed",
+      "reason": "class-closed",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "Absent holds a student who has not started",
+    "session": {
+      "status": "active",
+      "absentUntil": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "paused",
+      "reason": "absent",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "Absent leaves a working student alone",
+    "session": {
+      "status": "active",
+      "absentUntil": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "attempt": {
+      "started": true
+    },
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "working",
+      "canWork": true,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "Let in now beats Absent",
+    "session": {
+      "status": "active",
+      "absentUntil": {
+        "a": 2000
+      },
+      "studentAccess": {
+        "a": 1500
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": 1500
+    }
+  },
+  {
+    "name": "a run-out Absent mark is ignored",
+    "session": {
+      "status": "active",
+      "absentUntil": {
+        "a": 900
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a student paused alone is paused",
+    "session": {
+      "status": "active"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "attempt": {
+      "started": true,
+      "pausedAt": 500
+    },
+    "expected": {
+      "door": "paused",
+      "reason": "student-paused",
+      "attempt": "working",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a student paused alone stays paused with a pass",
+    "session": {
+      "status": "active",
+      "studentAccess": {
+        "a": 2000
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "attempt": {
+      "started": true,
+      "pausedAt": 500
+    },
+    "expected": {
+      "door": "paused",
+      "reason": "student-paused",
+      "attempt": "working",
+      "canWork": false,
+      "nextChangeAt": 2000
+    }
+  },
+  {
+    "name": "a password not yet entered holds the student",
+    "session": {
+      "status": "active",
+      "passwordAll": true
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "not-open-yet",
+      "reason": "password",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a student's own password holds only them",
+    "session": {
+      "status": "active",
+      "passwordStudents": {
+        "b": true
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "an entered password lets the student in",
+    "session": {
+      "status": "active",
+      "passwordAll": true,
+      "passwordPassed": {
+        "a": true
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a submitted attempt can't be worked",
+    "session": {
+      "status": "active"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "attempt": {
+      "started": true,
+      "submitted": true
+    },
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "submitted",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "a submitted attempt with attempts left can start again",
+    "session": {
+      "status": "active"
+    },
+    "uid": "a",
+    "classKeys": [],
+    "attempt": {
+      "started": true,
+      "submitted": true,
+      "canStartAgain": true
+    },
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "submitted",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "an unlocked attempt writes past the run close",
+    "session": {
+      "status": "active",
+      "closeAt": 900
+    },
+    "uid": "a",
+    "classKeys": [],
+    "attempt": {
+      "started": true,
+      "submitted": true,
+      "unlocked": true
+    },
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "working",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "Bart: an unlocked attempt is still shut out by its closed class",
+    "session": {
+      "status": "active",
+      "closeAt": 1800,
+      "periodAccess": {
+        "p1": {
+          "state": "open",
+          "closeAt": 900
+        }
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "attempt": {
+      "started": true,
+      "submitted": true,
+      "unlocked": true
+    },
+    "expected": {
+      "door": "closed",
+      "reason": "class-closed",
+      "attempt": "working",
+      "canWork": false,
+      "nextChangeAt": 1800
+    }
+  },
+  {
+    "name": "Bart with Let in now: the pass opens the closed class",
+    "session": {
+      "status": "active",
+      "closeAt": 900,
+      "periodAccess": {
+        "p1": {
+          "state": "open",
+          "closeAt": 900
+        }
+      },
+      "studentAccess": {
+        "a": 5000
+      }
+    },
+    "uid": "a",
+    "classKeys": ["p1"],
+    "attempt": {
+      "started": true,
+      "submitted": true,
+      "unlocked": true
+    },
+    "expected": {
+      "door": "open",
+      "reason": "let-in",
+      "attempt": "working",
+      "canWork": true,
+      "nextChangeAt": 5000
+    }
+  },
+  {
+    "name": "a teacher preview has no student holds",
+    "session": {
+      "status": "active",
+      "passwordAll": true,
+      "absentUntil": {
+        "a": 2000
+      }
+    },
+    "uid": null,
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  }
+]

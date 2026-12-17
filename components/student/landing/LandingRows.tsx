@@ -18,10 +18,10 @@ import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   effectivePeriodState,
   nextScheduledOpen,
-  studentCanEnter,
   studentSetTime,
 } from '@/utils/periodAccess';
 import {
+  landingAccess,
   workAvailability,
   type DoneItem,
   type LandingRow,
@@ -298,8 +298,8 @@ export const WorkRow: React.FC<WorkRowProps> = ({
 }) => {
   const a = row.assignment;
   const gate = a.periodGate;
-  const periodLocked =
-    !!gate && !studentCanEnter(gate, gate.periodKeys, pseudonymUid, nowMs);
+  const access = landingAccess(row, nowMs, pseudonymUid);
+  const periodLocked = !!access && access.door !== 'open';
   const profileBlocked =
     useContext(SchoolProfileBlockedContext) && needsSchoolProfile(a);
   const locked =
@@ -313,8 +313,10 @@ export const WorkRow: React.FC<WorkRowProps> = ({
       ? a.held === 'paused'
         ? 'Paused'
         : 'Upcoming'
-      : periodLocked
-        ? periodLockLine(gate, nowMs, pseudonymUid)
+      : periodLocked && gate
+        ? access.reason === 'absent'
+          ? 'Marked absent today'
+          : periodLockLine(gate, nowMs, pseudonymUid)
         : profileBlocked
           ? 'Requires your school-managed Chrome profile'
           : null;

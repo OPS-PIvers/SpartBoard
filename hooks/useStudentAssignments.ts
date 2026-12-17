@@ -607,6 +607,7 @@ export function buildAssignmentSummary(
           studentAccess: (record as PeriodAccessSessionFields).studentAccess,
           studentAccessFrom: (record as PeriodAccessSessionFields)
             .studentAccessFrom,
+          absentUntil: (record as PeriodAccessSessionFields).absentUntil,
           periodKeys: studentPeriodKeys(record, [...studentClassIds]),
         }
       : undefined,

@@ -29,8 +29,12 @@ import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
+import { studentAccess } from '@/utils/studentAccess';
 import { getServerNow } from '@/utils/serverTime';
-import { studentCanEnterAnyGate } from '@/utils/perClassConversion';
+import {
+  needsLetInToResume,
+  studentCanEnterAnyGate,
+} from '@/utils/perClassConversion';
 import { formatStudentTime, formatStudentTimeStart } from './studentTimeFormat';
 import { canTeacherSubmit, isTabLockedOut } from '@/utils/quizTeacherSubmit';
 import { MonitorStudent } from './useMonitorData';
@@ -105,6 +109,8 @@ interface RosterListProps {
   onSetTime?: (studentUid: string, name: string) => void;
   /** Pauses or resumes one student's attempt by response-doc key. */
   onPauseStudent?: (key: string, paused: boolean) => void;
+  /** One Let in now in place of Let in now, Reopen and Unlock attempt. */
+  onLetInNow?: (key: string, mode: LetInNowMode, name: string) => void;
   /** C25: keys of not-joined students who wait for an adult's Start. */
   heldForStart?: ReadonlySet<string>;
   /** C25: lets one held student begin. */
@@ -127,6 +133,9 @@ interface RosterListProps {
 }
 
 const PRINT_COPY_LABEL = 'Print paper copy';
+
+/** What one Let in now does for a row: reopen submitted work, unlock a locked attempt, or open the door. */
+export type LetInNowMode = 'reopen' | 'unlock' | 'door';
 
 const StudentSetTimeText: React.FC<{
   session: QuizSession;
@@ -175,6 +184,7 @@ const RowMenu: React.FC<{
   onAllowAnyBrowser?: (key: string) => void;
   onLetIn?: (studentUid: string) => void;
   onSetTime?: (studentUid: string, name: string) => void;
+  onLetInNow?: (key: string, mode: LetInNowMode, name: string) => void;
   onOpenPart?: (response: QuizResponse, part: number) => void;
   onPrintCopy?: (key: string) => void;
   overridesBySourcedId?: Record<string, StudentOverride> | null;
@@ -196,6 +206,7 @@ const RowMenu: React.FC<{
   onAllowAnyBrowser,
   onLetIn,
   onSetTime,
+  onLetInNow,
   onOpenPart,
   onPrintCopy,
   overridesBySourcedId,
@@ -220,6 +231,19 @@ const RowMenu: React.FC<{
   // A turned-in attempt reopens without the one-exit rule; a tab lockout still unlocks with it.
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
+  const letInMode: LetInNowMode | null = !onLetInNow
+    ? null
+    : canReopen
+      ? 'reopen'
+      : locked && tabLocked && onUnlockAttempt
+        ? 'unlock'
+        : onLetIn &&
+            r.studentUid &&
+            r.status !== 'completed' &&
+            needsLetInToResume(session, r.classId, r.studentUid, now)
+          ? 'door'
+          : null;
+
   const items: RosterMenuItem[] = [];
   if (onAllowAnyBrowser && isProfileBlocked(r))
     items.push({
@@ -228,7 +252,35 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
       onClick: () => onAllowAnyBrowser(student.key),
     });
+  // Paul's words: Unlock after a focus lockout, Unsubmit for submitted work, Reopen past a close, Let in now otherwise.
+  const letInLabel =
+    letInMode === 'unlock'
+      ? 'Unlock'
+      : r.status === 'completed'
+        ? 'Unsubmit'
+        : letInMode === 'door' &&
+            studentAccess({
+              session: { ...session },
+              uid: r.studentUid,
+              classKeys: r.classId ? [r.classId] : [],
+              now,
+            }).door === 'closed'
+          ? 'Reopen'
+          : 'Let in now';
+  if (onLetInNow && letInMode)
+    items.push({
+      label: letInLabel,
+      closes: true,
+      tour:
+        letInLabel === 'Let in now'
+          ? tourTypeAttr('quiz-monitor.student-let-in', 'quiz')
+          : letInLabel === 'Unlock'
+            ? tourTypeAttr('quiz-monitor.student-unlock-attempt', 'quiz')
+            : tourTypeAttr('quiz-monitor.student-reopen', 'quiz'),
+      onClick: () => onLetInNow(student.key, letInMode, student.name),
+    });
   if (
+    !onLetInNow &&
     onLetIn &&
     r.studentUid &&
     r.status !== 'completed' &&
@@ -263,14 +315,15 @@ const RowMenu: React.FC<{
       onClick: () => onOpenPart(r, part),
     });
   }
-  if (canReopen)
+  // With one Let in now, Reopen and Unlock attempt fold into it.
+  if (canReopen && !onLetInNow)
     items.push({
       label: 'Reopen',
       closes: true,
       tour: tourTypeAttr('quiz-monitor.student-reopen', 'quiz'),
       onClick: () => onReopen?.(student.key),
     });
-  else if (locked && onUnlockAttempt)
+  else if (locked && onUnlockAttempt && !onLetInNow)
     items.push({
       label: 'Unlock attempt',
       tour: tourTypeAttr('quiz-monitor.student-unlock-attempt', 'quiz'),
@@ -358,6 +411,7 @@ export const RosterList: React.FC<RosterListProps> = ({
   onLetIn,
   onSetTime,
   onPauseStudent,
+  onLetInNow,
   heldForStart,
   onStartHeld,
   onOpenPart,
@@ -830,6 +884,7 @@ export const RosterList: React.FC<RosterListProps> = ({
               now={now}
               onLetIn={onLetIn}
               onSetTime={onSetTime}
+              onLetInNow={onLetInNow}
               onOpenPart={onOpenPart}
               onPrintCopy={
                 onPrintCopy && printCopyKeys?.has(s.key)

@@ -12734,6 +12734,8 @@ export type GlobalFeature =
   | 'paper-copies-choice'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
   | 'assignment-passwords'
+  /** Quiz monitor: one Let in now that also reopens or unlocks, past any close. */
+  | 'student-let-in'
   /** To-Dos and Text: link words to a web address, a widget or a library item. */
   | 'widget-links';
 

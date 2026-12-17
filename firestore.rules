@@ -444,6 +444,10 @@ service cloud.firestore {
     function runPassOpen(s, u) {
       return s.get('status', '') != 'ended' && studentLetInU(s, u);
     }
+    // The one class-or-pass check for working: the class is open, or a Let in now pass is running.
+    function mayWork(s, u, c) {
+      return studentLetInU(s, u) || periodOpen(s, c);
+    }
     function studentLetInU(s, u) {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
@@ -3992,8 +3996,7 @@ service cloud.firestore {
         function qcReadOk(u) {
           return liveU(sessionTeacherUid(), u) || isAdmin() ||
           isSubMonitor(sessionData(), u) || sessionData().status == 'ended' ||
-          (pwOk(sessionData(), u) && (studentLetInU(sessionData(), u) ||
-           periodOpen(sessionData(), seatedClassId('quiz_sessions', sessionId, u))));
+          (pwOk(sessionData(), u) && mayWork(sessionData(), u, seatedClassId('quiz_sessions', sessionId, u)));
         }
         // getAfter so the session and its content can land in one batch.
         allow write: if contentWriteOkPin('quiz_sessions', sessionId);
@@ -4525,9 +4528,8 @@ service cloud.firestore {
       match /content/{docId} {
         allow read: if signedIn() && vcReadOk(pinUid());
         function vcReadOk(u) {
-          return vaOwner(vaS(), u) || isSubMonitor(vaS(), u) || studentLetInU(vaS(), u) ||
-          vaS().status == 'ended' ||
-          periodOpen(vaS(), seatedClassId('video_activity_sessions', sessionId, u));
+          return vaOwner(vaS(), u) || isSubMonitor(vaS(), u) || vaS().status == 'ended' ||
+          mayWork(vaS(), u, seatedClassId('video_activity_sessions', sessionId, u));
         }
         allow write: if !isStudentRoleUser() && contentWriteOkPin('video_activity_sessions', sessionId);
       }
@@ -4644,8 +4646,7 @@ service cloud.firestore {
              existing().get('unlocked', false) == true || runPassOpen(vaS(), u)) &&
             // A closed or paused period freezes answering and finishing.
             (!changed(['answers', 'completedAt', 'completedAttempts']) ||
-             periodOpen(vaS(), existing().get('classId', null)) ||
-             studentLetInU(vaS(), u)) &&
+             mayWork(vaS(), u, existing().get('classId', null))) &&
             unchanged('studentUid') &&
             incoming().get('pin', null) == existing().get('pin', null) &&
             incoming().get('name', null) == existing().get('name', null) &&
@@ -6040,7 +6041,7 @@ service cloud.firestore {
           && (unchanged('tabId') || incoming().tabAt == request.time)
           && incoming().logChunk >= existing().logChunk && incoming().logChunk < 10
           && nowMs() - 30000 < existing().get('deadlineAt', nowMs())
-          && wrOpen(wrS(), u) && (studentLetInU(wrS(), u) || periodOpen(wrS(), existing().classId));
+          && wrOpen(wrS(), u) && mayWork(wrS(), u, existing().classId);
         }
         // D15: Live view's watch and Nudge; the student's own saves can't touch liveView.
         allow update: if wrTeacher(authUid()) && changedOnly(['liveView']) && isMap('liveView') && incoming().liveView.size() <= 3;

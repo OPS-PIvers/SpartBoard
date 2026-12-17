@@ -58,6 +58,7 @@ import { buildQuizFinalizeUpdate, sessionQuestionIds } from './quizFinalize';
 import { withServerTurnIn } from './quizTurnIn';
 import { safeErr } from './safeLog';
 import { staysOpenAtClose } from './staysOpenAtClose';
+import { passRunning } from './studentAccess';
 import { runEndHeldRuns } from './endHeldRuns';
 
 export { resolveUnrespondedQuestionIds } from './quizFinalize';
@@ -127,11 +128,15 @@ interface QuizResponseDoc {
   unlockKind?: unknown;
 }
 
-/** A Stop hold or a teacher reopen waits for the student, possibly for days. */
-function waitsForStudent(d: QuizResponseDoc): boolean {
-  return (
-    d.partHeld === true || (d.unlocked === true && d.unlockKind === 'reopen')
-  );
+/** A Stop hold, a teacher reopen, or an unlock the student is let in for waits for the student. */
+function waitsForStudent(
+  d: QuizResponseDoc,
+  gate: Record<string, unknown>,
+  now: number
+): boolean {
+  if (d.partHeld === true) return true;
+  if (d.unlocked !== true) return false;
+  return d.unlockKind === 'reopen' || passRunning(gate, uidOf(d), now);
 }
 
 interface QuizSessionDoc {
@@ -574,7 +579,7 @@ export async function runFinalizeIdleQuizAttempts(
     const snapData = docSnap.data() ?? {};
     // A scheduled student is not idle while their window runs, or the idle threshold after it starts.
     const heldOrFrozen =
-      waitsForStudent(snapData) ||
+      waitsForStudent(snapData, meta.periodGate, finalizedAt) ||
       // Support staff paused this one student; Resume refreshes lastWriteAt.
       typeof (snapData.supportRun as { pausedAt?: unknown } | undefined)
         ?.pausedAt === 'number' ||
@@ -623,13 +628,18 @@ export async function runFinalizeIdleQuizAttempts(
           typeof (fresh.supportRun as { pausedAt?: unknown } | undefined)
             ?.pausedAt === 'number';
         if (
-          (waitsForStudent(fresh) || staffPaused) &&
+          (waitsForStudent(fresh, meta.periodGate, finalizedAt) ||
+            staffPaused) &&
           !attemptOver(meta, fresh, finalizedAt)
         )
           return 'raced-status' as const;
         // A Reopen or a later close since the batch read makes these rows resumable again.
         let pastDue = meta.pastClose;
-        if (heldOrFrozen || sessionPaused || waitsForStudent(fresh)) {
+        if (
+          heldOrFrozen ||
+          sessionPaused ||
+          waitsForStudent(fresh, meta.periodGate, finalizedAt)
+        ) {
           const parent = (await tx.get(db.doc(`quiz_sessions/${sid}`))).data();
           const flags = parent ? overFlags(parent, finalizedAt) : null;
           if (!flags || !attemptOver(flags, fresh, finalizedAt))
