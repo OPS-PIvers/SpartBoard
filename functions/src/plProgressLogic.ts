@@ -362,6 +362,18 @@ export const FOLD_PART_ID = 'activity';
 export const foldModuleId = (kind: string, sessionId: string): string =>
   `staff-${kind}-${sessionId}`;
 
+/** Whether a module's pl_sessions doc (functions-only) is the fold's own, so an editor can't set staffLink to skip assignments. */
+export function isFoldedModule(moduleId: string, sessions: unknown): boolean {
+  const rec = (v: unknown): Record<string, unknown> =>
+    v && typeof v === 'object' ? { ...v } : {};
+  const e = rec(rec(rec(sessions).parts)[FOLD_PART_ID]);
+  return (
+    typeof e.kind === 'string' &&
+    typeof e.sessionId === 'string' &&
+    foldModuleId(e.kind, e.sessionId) === moduleId
+  );
+}
+
 /** The requirement an Assign to staff session already implies: a submission where it takes one, else opening it. */
 function foldRequirement(kind: string, s: Record<string, unknown>): string {
   if (kind === 'guided-learning') {

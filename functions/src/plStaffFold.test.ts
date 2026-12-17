@@ -17,7 +17,12 @@ vi.mock('firebase-functions/v2/firestore', () => ({
 
 import type * as admin from './firebaseAdmin';
 import { foldNewSession, recordStaffResponse, submitted } from './plStaffFold';
-import { foldModuleId, foldSession, readModule } from './plProgressLogic';
+import {
+  foldModuleId,
+  foldSession,
+  isFoldedModule,
+  readModule,
+} from './plProgressLogic';
 
 const owner = { email: 'Teacher@orono.k12.mn.us', name: 'Tia Teacher' };
 
@@ -242,6 +247,18 @@ describe('recordStaffResponse', () => {
         status: 'completed',
       })
     ).toBeNull();
+  });
+});
+
+describe('isFoldedModule', () => {
+  it('trusts staffLink only on the fold’s own session map', () => {
+    const map = { parts: { activity: { kind: 'quiz', sessionId: 's1' } } };
+    expect(isFoldedModule('staff-quiz-s1', map)).toBe(true);
+    expect(isFoldedModule('my-module', map)).toBe(false);
+    expect(isFoldedModule('staff-quiz-s1', undefined)).toBe(false);
+    expect(isFoldedModule('staff-quiz-s1', { parts: { activity: 5 } })).toBe(
+      false
+    );
   });
 });
 

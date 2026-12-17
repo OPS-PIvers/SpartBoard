@@ -17,6 +17,7 @@ import {
   CODE_LENGTH,
   certificateCode,
   completionDocs,
+  isFoldedModule,
   readModuleInfo,
   SESSION_KINDS,
   assignmentReaches,
@@ -136,7 +137,13 @@ export async function recordPart(
 
   // A Catalog or Assign to staff module is open to all staff; otherwise an assignment has to reach the learner.
   let assignmentId: string | null = null;
-  if (!module.catalog && !module.staffLink) {
+  const folded =
+    module.staffLink === true &&
+    isFoldedModule(
+      moduleId,
+      (await db.doc(`pl_sessions/${moduleId}`).get()).data()
+    );
+  if (!module.catalog && !folded) {
     const member = (
       await db.doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`).get()
     ).data();
