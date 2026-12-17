@@ -24,6 +24,44 @@ vi.mock('@/context/useDialog', () => ({
   }),
 }));
 
+const links = vi.hoisted(() => ({ enabled: false }));
+vi.mock('@/components/common/links/useLinksEnabled', () => ({
+  useLinksEnabled: () => links.enabled,
+}));
+vi.mock('@/components/common/links/LazyLinkDialog', () => ({
+  LazyLinkDialog: (props: {
+    isOpen: boolean;
+    initialText: string;
+    initialTarget?: unknown;
+    onSave: (r: { text: string; target: unknown }) => void;
+    onRemove?: () => void;
+  }) =>
+    props.isOpen ? (
+      <div
+        role="dialog"
+        aria-label={`Link ${props.initialText}`}
+        data-target={JSON.stringify(props.initialTarget ?? null)}
+      >
+        <button
+          type="button"
+          onClick={() =>
+            props.onSave({
+              text: props.initialText,
+              target: { kind: 'url', url: 'https://new.org/' },
+            })
+          }
+        >
+          Save link
+        </button>
+        {props.onRemove && (
+          <button type="button" onClick={props.onRemove}>
+            Remove link
+          </button>
+        )}
+      </div>
+    ) : null,
+}));
+
 describe('TextWidget', () => {
   let execCommandMock: ReturnType<
     typeof vi.fn<
@@ -534,5 +572,97 @@ describe('TextWidget', () => {
       config: { ...mockConfig, content: '' },
     });
     expect(mockUpdateWidget).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('TextWidget links', () => {
+  const linkWidget: WidgetData = {
+    id: 'note-1',
+    type: 'text',
+    x: 0,
+    y: 0,
+    w: 4,
+    h: 4,
+    z: 1,
+    flipped: false,
+    config: {
+      content: '<div>Read the <a href="https://a.org/x">article</a></div>',
+      bgColor: '#fef9c3',
+      fontSize: 18,
+    },
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    links.enabled = true;
+    vi.mocked(useDashboardActions).mockReturnValue({
+      updateWidget: mockUpdateWidget,
+      setSelectedWidgetId: mockSetSelectedWidgetId,
+    } as unknown as DashboardActions);
+    vi.mocked(useGlobalStyle).mockReturnValue(DEFAULT_GLOBAL_STYLE);
+    vi.mocked(useIsActiveBoardReadOnly).mockReturnValue(false);
+    vi.mocked(useIsWidgetSelected).mockReturnValue(false);
+  });
+
+  const selectInside = (node: Node, offset: number) => {
+    const range = document.createRange();
+    range.setStart(node, offset);
+    range.collapse(true);
+    const sel = window.getSelection();
+    sel?.removeAllRanges();
+    sel?.addRange(range);
+  };
+
+  it('opens a link on click', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<TextWidget widget={linkWidget} />);
+    fireEvent.click(screen.getByText('article'));
+    expect(open).toHaveBeenCalledWith(
+      'https://a.org/x',
+      '_blank',
+      'noopener,noreferrer'
+    );
+    open.mockRestore();
+  });
+
+  it('Ctrl+K in a link opens the dialog on that link and saves the change', () => {
+    render(<TextWidget widget={linkWidget} />);
+    const anchor = screen.getByText('article');
+    selectInside(anchor.firstChild as Node, 2);
+    fireEvent.keyDown(anchor, { key: 'k', ctrlKey: true });
+    expect(mockShowPrompt).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog', { name: 'Link article' });
+    expect(JSON.parse(dialog.getAttribute('data-target') ?? 'null')).toEqual({
+      kind: 'url',
+      url: 'https://a.org/x',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Save link' }));
+    expect(anchor.getAttribute('href')).toBe('https://new.org/');
+    const calls = mockUpdateWidget.mock.calls as [
+      string,
+      { config: TextConfig },
+    ][];
+    expect(calls[calls.length - 1][1].config.content).toContain(
+      'https://new.org/'
+    );
+  });
+
+  it('Remove link keeps the words', () => {
+    render(<TextWidget widget={linkWidget} />);
+    const anchor = screen.getByText('article');
+    selectInside(anchor.firstChild as Node, 1);
+    fireEvent.keyDown(anchor, { key: 'k', ctrlKey: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove link' }));
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText(/Read the article/)).toBeInTheDocument();
+  });
+
+  it('keeps the web address prompt when links are off', () => {
+    links.enabled = false;
+    mockShowPrompt.mockResolvedValue(null);
+    render(<TextWidget widget={linkWidget} />);
+    fireEvent.keyDown(screen.getByText('article'), { key: 'k', ctrlKey: true });
+    expect(mockShowPrompt).toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

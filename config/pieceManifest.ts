@@ -1279,6 +1279,8 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
   AbsentStudentsModal: 'A whole dialog.',
+  LinkDialog: 'A whole dialog that reads the teacher library.',
+  LazyLinkDialog: 'Loads LinkDialog on first open.',
   AnnotationPopover: 'Floats over a live text selection or highlight.',
   CommentBankItemFields: 'Edits one live Comment bank comment.',
   PopOutToggleButton: 'Moves a live dialog into another browser window.',

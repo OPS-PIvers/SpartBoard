@@ -108,6 +108,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'music-my-songs': 'basic',
   'clock-analog-face': 'basic',
   'dice-modes': 'basic',
+  'widget-links': 'basic',
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',
   'weather-details': 'basic',

@@ -111,6 +111,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'dice-modes',
   'comment-bank',
   'paper-copies-choice',
+  'widget-links',
 ];
 
 // Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.

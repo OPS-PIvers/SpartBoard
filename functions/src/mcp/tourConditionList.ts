@@ -180,6 +180,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'web-tours',
   'webcam-ai',
   'whiteboard-pro',
+  'widget-links',
   'writing-peer-review',
   'writing-student-results',
 ];
