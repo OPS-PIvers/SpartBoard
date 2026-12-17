@@ -170,8 +170,8 @@ export const CommentBankList: React.FC<{
         className="scroll-inset flex max-h-72 min-h-0 flex-col overflow-y-auto pb-1"
       >
         {sections.length === 0 && noMatches}
-        {sections.map(({ group, items }) => (
-          <div key={group?.id ?? 'loose'} className="flex flex-col">
+        {sections.map(({ group, items }, i) => (
+          <div key={group?.id ?? `loose-${i}`} className="flex flex-col">
             {group && heading(group.name)}
             {items.map(row)}
           </div>
