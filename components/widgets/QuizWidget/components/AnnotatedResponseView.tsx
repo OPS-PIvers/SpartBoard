@@ -1087,6 +1087,20 @@ const AnchoredAnnotationEditor: React.FC<{
             query={bankQuery}
             hidden={bankHidden}
             onHiddenChange={setBankHidden}
+            color={annotation?.highlightColor ?? 'yellow'}
+            onSaved={(item) => {
+              if (isPending) {
+                onPendingBank(item, note);
+                return;
+              }
+              onPatch({
+                bankComments: toggleBankTag(
+                  annotation.bankComments,
+                  item,
+                  bankApi?.bank ?? { groups: [], items: [] }
+                ),
+              });
+            }}
           />
         }
         onDelete={isPending ? undefined : onDelete}
@@ -1117,7 +1131,10 @@ const AnchoredAnnotationEditor: React.FC<{
           </>
         }
         footer={
-          isPending || !bankApi || !editDraft.trim() ? undefined : (
+          isPending ||
+          !bankApi ||
+          bankSearch ||
+          !editDraft.trim() ? undefined : (
             <SaveToBankButton
               text={editDraft}
               color={annotation.highlightColor ?? 'yellow'}

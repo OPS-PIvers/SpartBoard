@@ -137,7 +137,11 @@ export const CommentBankInline: React.FC<{
   query: string;
   hidden: boolean;
   onHiddenChange: (hidden: boolean) => void;
-}> = ({ value, onToggle, query, hidden, onHiddenChange }) => {
+  /** Color a typed note is saved with. */
+  color: CommentBankItem['color'];
+  /** A typed note was saved to the bank; tag the highlight with it. */
+  onSaved: (item: CommentBankItem) => void;
+}> = ({ value, onToggle, query, hidden, onHiddenChange, color, onSaved }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
   if (!api || api.loading) return null;
@@ -180,6 +184,11 @@ export const CommentBankInline: React.FC<{
           onPick={(it) => onToggle(known.get(it.id) ?? it)}
           {...bankEdits(api)}
         />
+      )}
+      {!hidden && query && (
+        <div className="px-2.5 pt-1 pb-2">
+          <SaveToBankButton text={query} color={color} onSaved={onSaved} />
+        </div>
       )}
     </div>
   );
