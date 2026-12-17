@@ -88,23 +88,49 @@ export function keepCertifiedText(r: LearningRecord): string {
 }
 
 const CERTIFICATE_STYLES = `
-  @page { size: letter landscape; margin: 0.5in; }
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: Lexend, 'Helvetica Neue', Arial, sans-serif; color: #0f172a; }
-  .frame { border: 3px solid #2d3f89; border-radius: 12px; padding: 0.55in 0.7in; min-height: 7.3in; display: flex; flex-direction: column; }
-  .provider { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #2d3f89; font-weight: 600; }
-  h1 { font-size: 34px; margin: 10px 0 28px; font-weight: 700; }
-  .participant { font-size: 30px; font-weight: 600; border-bottom: 1px solid #cbd5e1; padding-bottom: 6px; }
-  .line { font-size: 15px; color: #475569; margin: 14px 0 4px; }
-  .title { font-size: 24px; font-weight: 600; }
-  dl { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 28px 0 0; font-size: 14px; }
-  dt { color: #475569; }
-  dd { margin: 0; }
-  .foot { margin-top: auto; padding-top: 28px; display: flex; justify-content: space-between; align-items: flex-end; font-size: 13px; color: #475569; }
-  .sponsor { border-top: 1px solid #94a3b8; padding-top: 6px; min-width: 2.8in; }
-  .sponsor strong { display: block; color: #0f172a; font-size: 15px; }
-  .code { font-family: ui-monospace, Menlo, monospace; font-size: 14px; color: #0f172a; letter-spacing: 0.08em; }
+  @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&family=Roboto:wght@400;500&display=swap');
+  @page { size: letter landscape; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; }
+  body { font-family: Roboto, Arial, sans-serif; color: #333333; }
+  .page { width: 11in; height: 8.5in; padding: 0.35in; }
+  .frame { height: 100%; border: 6px solid #1d2a5d; padding: 7px; }
+  .inner { position: relative; height: 100%; border: 1.5px solid #ad2122; padding: 0.42in 0.7in 0.36in; display: flex; flex-direction: column; align-items: center; text-align: center; overflow: hidden;
+    background: radial-gradient(circle at 0 0, #eaecf5 0, transparent 2.4in), radial-gradient(circle at 100% 100%, #eaecf5 0, transparent 2.4in); }
+  .eyebrow { font-family: Lexend, Arial, sans-serif; font-size: 12px; font-weight: 600; letter-spacing: 0.32em; text-transform: uppercase; color: #2d3f89; }
+  h1 { font-family: Lexend, Arial, sans-serif; font-size: 46px; font-weight: 700; color: #1d2a5d; margin: 12px 0 0; letter-spacing: 0.01em; }
+  .bar { width: 72px; height: 4px; border-radius: 2px; background: #ad2122; margin: 14px 0 22px; }
+  .small { font-size: 13px; letter-spacing: 0.18em; text-transform: uppercase; color: #666666; }
+  .participant { font-family: Lexend, Arial, sans-serif; font-size: 40px; font-weight: 600; color: #1d2a5d; margin: 8px 0 0; padding: 0 0.4in 8px; border-bottom: 1.5px solid #cccccc; min-width: 5.2in; }
+  .title { font-family: Lexend, Arial, sans-serif; font-size: 25px; font-weight: 600; color: #2d3f89; margin: 8px 0 0; max-width: 8.2in; line-height: 1.25; }
+  .facts { display: flex; gap: 14px; margin-top: 22px; }
+  .fact { background: #eaecf5; border-radius: 8px; padding: 9px 22px; min-width: 1.55in; }
+  .fact span { display: block; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #666666; }
+  .fact strong { display: block; font-family: Lexend, Arial, sans-serif; font-size: 17px; font-weight: 600; color: #1d2a5d; margin-top: 2px; }
+  .detail { margin-top: 14px; font-size: 13px; line-height: 1.5; color: #333333; max-width: 8in; }
+  .detail b { font-weight: 500; color: #666666; }
+  .foot { margin-top: auto; width: 100%; display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 24px; }
+  .sign { justify-self: start; text-align: left; min-width: 2.7in; border-top: 1.5px solid #1d2a5d; padding-top: 6px; }
+  .sign strong { display: block; font-family: Lexend, Arial, sans-serif; font-size: 16px; font-weight: 600; color: #1d2a5d; }
+  .sign span, .code span { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #666666; }
+  .code { justify-self: end; text-align: right; }
+  .code strong { display: block; font-family: 'Roboto Mono', ui-monospace, Menlo, monospace; font-size: 16px; font-weight: 500; letter-spacing: 0.12em; color: #1d2a5d; margin-top: 2px; }
+  .seal { width: 1.25in; height: 1.25in; }
 `;
+
+/** A district seal: the provider around the ring and the completion year in the middle. */
+const sealSvg = (
+  provider: string,
+  year: number
+): string => `<svg class="seal" viewBox="0 0 120 120" aria-hidden="true">
+  <defs><path id="ring" d="M60,60 m-41,0 a41,41 0 1,1 82,0 a41,41 0 1,1 -82,0" /></defs>
+  <circle cx="60" cy="60" r="58" fill="#2d3f89" />
+  <circle cx="60" cy="60" r="53" fill="none" stroke="#ffffff" stroke-width="1" />
+  <circle cx="60" cy="60" r="31" fill="#1d2a5d" stroke="#ad2122" stroke-width="3" />
+  <text font-family="Lexend, Arial, sans-serif" font-size="8" font-weight="600" fill="#ffffff"><textPath href="#ring" textLength="250" lengthAdjust="spacing">${escapeHtml(provider.toUpperCase())} · PROFESSIONAL LEARNING ·</textPath></text>
+  <text x="60" y="58" text-anchor="middle" font-family="Lexend, Arial, sans-serif" font-size="6.5" font-weight="600" letter-spacing="1" fill="#e5c7c7">COMPLETED</text>
+  <text x="60" y="75" text-anchor="middle" font-family="Lexend, Arial, sans-serif" font-size="17" font-weight="700" fill="#ffffff">${year}</text>
+</svg>`;
 
 /** The printable certificate for one record (L24): the snapshot fields only, never answers or a score. */
 export function certificateDocument(r: LearningRecord): {
@@ -117,27 +143,40 @@ export function certificateDocument(r: LearningRecord): {
     ['Date completed', dateText(r.completedAt)],
     ['Clock hours', String(r.hours)],
     ['Category', categoryText(r.category)],
+  ];
+  const factHtml = facts
+    .filter(([, v]) => v)
+    .map(
+      ([k, v]) =>
+        `<div class="fact"><span>${e(k)}</span><strong>${e(v)}</strong></div>`
+    )
+    .join('');
+  const details: [string, string][] = [
     ['Topics', topicsText(r.topics)],
     ['Objective', r.objective],
   ];
-  const rows = facts
+  const detailHtml = details
     .filter(([, v]) => v)
-    .map(([k, v]) => `<dt>${e(k)}</dt><dd>${e(v)}</dd>`)
+    .map(([k, v]) => `<div><b>${e(k)}:</b> ${e(v)}</div>`)
     .join('');
   return {
     title: `Certificate - ${r.title}`,
     styles: CERTIFICATE_STYLES,
-    body: `<div class="frame">
-  <div class="provider">${e(r.provider)}</div>
-  <h1>Certificate of completion</h1>
+    body: `<div class="page"><div class="frame"><div class="inner">
+  <div class="eyebrow">${e(r.provider)} · Professional Learning</div>
+  <h1>Certificate of Completion</h1>
+  <div class="bar"></div>
+  <div class="small">Presented to</div>
   <div class="participant">${e(r.participant)}</div>
-  <div class="line">completed</div>
+  <div class="small" style="margin-top:16px">for completing</div>
   <div class="title">${e(r.title)}</div>
-  <dl>${rows}</dl>
+  <div class="facts">${factHtml}</div>
+  <div class="detail">${detailHtml}</div>
   <div class="foot">
-    <div class="sponsor"><strong>${e(r.sponsor)}</strong>Sponsor</div>
-    <div>Certificate code <span class="code">${e(r.certificateCode)}</span></div>
+    <div class="sign"><strong>${e(r.sponsor)}</strong><span>Sponsor</span></div>
+    ${sealSvg(r.provider, new Date(r.completedAt).getFullYear())}
+    <div class="code"><span>Certificate code</span><strong>${e(r.certificateCode)}</strong></div>
   </div>
-</div>`,
+</div></div></div>`,
   };
 }
