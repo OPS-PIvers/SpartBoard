@@ -68,4 +68,35 @@ describe('TalkingToolDiscourseEditor', () => {
     expect(saved.starters[0].text).toBe('I agree because of the text');
     expect(saved.signals[0].imageUrl).toBe('https://example.test/agree.png');
   });
+
+  it('starts a building from the shared Arts & Letters stems', () => {
+    const onChange = vi.fn();
+    render(
+      <TalkingToolDiscourseEditor
+        content={undefined}
+        onChange={onChange}
+        defaultCategories={[
+          {
+            id: 'c',
+            label: 'Listen',
+            color: '#000000',
+            icon: 'Ear',
+            stems: [],
+          },
+        ]}
+      />
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Use Arts & Letters stems/ })
+    );
+
+    expect(onChange).toHaveBeenCalledWith({
+      starters: [],
+      signals: [],
+      categories: [
+        { id: 'c', label: 'Listen', color: '#000000', icon: 'Ear', stems: [] },
+      ],
+    });
+  });
 });

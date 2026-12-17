@@ -3339,10 +3339,11 @@ export interface TalkingToolSignal {
   imageUrl?: string;
 }
 
-/** A building's own set: sentence starters plus picture signal cards. */
+/** A building's own set: starters plus signal cards, or its own Arts & Letters categories. */
 export interface BuildingTalkingToolContent {
   starters: TalkingToolStem[];
   signals: TalkingToolSignal[];
+  categories?: TalkingToolCategory[];
 }
 
 export interface TalkingToolGlobalConfig {

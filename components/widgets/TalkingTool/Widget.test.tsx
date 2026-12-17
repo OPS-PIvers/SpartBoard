@@ -466,6 +466,50 @@ describe('TalkingToolWidget', () => {
     });
   });
 
+  describe('a building with its own Arts & Letters stems', () => {
+    it("shows that building's categories instead of the shared ones", () => {
+      vi.mocked(useAuth).mockReturnValue(
+        mockAuthContext({
+          canAccessFeature: () => true,
+          selectedBuildings: ['intermediate'],
+          featurePermissions: [
+            {
+              widgetType: 'talking-tool',
+              accessLevel: 'public',
+              betaUsers: [],
+              enabled: true,
+              config: {
+                buildingContent: {
+                  intermediate: {
+                    starters: [],
+                    signals: [],
+                    categories: [
+                      {
+                        id: 'own',
+                        label: 'Our stems',
+                        color: '#008ab6',
+                        icon: 'Ear',
+                        stems: [{ id: 'o1', text: 'We noticed ________.' }],
+                      },
+                    ],
+                  },
+                },
+              },
+            },
+          ] as FeaturePermission[],
+        })
+      );
+
+      render(<TalkingToolWidget widget={mockWidget} />);
+
+      expect(
+        screen.getByRole('button', { name: /Our stems/ })
+      ).toBeInTheDocument();
+      expect(screen.getByText(/We noticed/)).toBeInTheDocument();
+      expect(screen.queryByText(/Listen Closely/)).not.toBeInTheDocument();
+    });
+  });
+
   describe('restyled Arts & Letters face', () => {
     const withCategories = (
       stems: { id: string; text: string; imageUrl?: string }[]
