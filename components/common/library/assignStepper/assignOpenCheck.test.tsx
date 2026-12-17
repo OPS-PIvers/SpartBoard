@@ -1,13 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { ClassRoster, PeriodAccess } from '@/types';
 import { ClassChecklist } from './ClassChecklist';
 import { AssignStepper } from './AssignStepper';
 import { useAssignOpenCheck } from './assignOpenCheck';
 import type { AssignClassesValue } from './assignClassesValue';
 import type { OpenAssignmentInput } from '@/utils/openAssignmentClasses';
-import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 
 const ROSTERS: ClassRoster[] = ['Period 1', 'Period 2', 'Period 3'].map(
   (name, i) => ({
@@ -168,21 +167,6 @@ describe('Assign open-class check', () => {
   });
 });
 
-const withFlag = (on: boolean) =>
-  function FlagWrapper({ children }: { children: React.ReactNode }) {
-    return (
-      <AuthContext.Provider
-        value={
-          {
-            canAccessFeature: (id: string) => on && id === 'assign-live-choice',
-          } as unknown as AuthContextType
-        }
-      >
-        {children}
-      </AuthContext.Provider>
-    );
-  };
-
 const LIVE_TWO: OpenAssignmentInput[] = [
   ...OPEN,
   {
@@ -194,22 +178,10 @@ const LIVE_TWO: OpenAssignmentInput[] = [
   },
 ];
 
-describe('Already-live alert (assign-live-choice)', () => {
-  it('keeps the old notice with the flag off', () => {
-    render(<Harness onEdit={vi.fn()} />, { wrapper: withFlag(false) });
-    expect(
-      screen.getByText(
-        'Already assigned to Period 2. Edit or close it in Assigned.'
-      )
-    ).toBeInTheDocument();
-    expect(screen.queryByText('Already live')).toBeNull();
-  });
-
+describe('Already-live alert', () => {
   it('shows the alert first, with Edit for each live class', () => {
     const onEdit = vi.fn();
-    render(<Harness open={LIVE_TWO} onEdit={onEdit} />, {
-      wrapper: withFlag(true),
-    });
+    render(<Harness open={LIVE_TWO} onEdit={onEdit} />);
     expect(
       screen.getByText(
         'This quiz is already live for these classes. Edit the existing assignment or assign a new copy.'
@@ -240,8 +212,7 @@ describe('Already-live alert (assign-live-choice)', () => {
         onEdit={vi.fn()}
         onSubmit={onSubmit}
         onAdd={onAdd}
-      />,
-      { wrapper: withFlag(true) }
+      />
     );
     fireEvent.click(screen.getByRole('button', { name: 'Assign a new copy' }));
     const p2 = screen.getByRole('checkbox', { name: /Period 2/ });
@@ -255,9 +226,7 @@ describe('Already-live alert (assign-live-choice)', () => {
 
   it('an assignment made after Assign opened never raises the alert', () => {
     const later = [{ ...OPEN[0], createdAt: Date.now() + 60_000 }];
-    render(<Harness open={later} onEdit={vi.fn()} />, {
-      wrapper: withFlag(true),
-    });
+    render(<Harness open={later} onEdit={vi.fn()} />);
     expect(screen.queryByText('Already live')).toBeNull();
   });
 });
