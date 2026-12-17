@@ -122,6 +122,39 @@ describe('landingRowState', () => {
     ).toBe('locked');
   });
 
+  it('locks an open class for a student marked absent until they start or are let in', () => {
+    const gate = {
+      periodAccess: {
+        c1: {
+          state: 'open' as const,
+          openAt: null,
+          closeAt: null,
+          bellPeriodId: null,
+          verified: true,
+          label: 'P1',
+        },
+      },
+      absentUntil: { u1: NOW + DAY },
+      periodKeys: ['c1'],
+    };
+    const row = a({ periodGate: gate });
+    expect(
+      workAvailability({ assignment: row, state: 'open' }, NOW, 'u1')
+    ).toBe('locked');
+    expect(
+      workAvailability({ assignment: row, state: 'in-progress' }, NOW, 'u1')
+    ).toBe('open');
+    expect(
+      workAvailability({ assignment: row, state: 'open' }, NOW, 'u2')
+    ).toBe('open');
+    const letIn = a({
+      periodGate: { ...gate, studentAccess: { u1: NOW + 60_000 } },
+    });
+    expect(
+      workAvailability({ assignment: letIn, state: 'open' }, NOW, 'u1')
+    ).toBe('open');
+  });
+
   it('moves closed, unsubmitted work with a due date to missing and drops it without one', () => {
     const started = a({ channel: 'ended', endedAt: NOW - DAY });
     expect(landingRowState(started, checked(started, 'in-progress'), NOW)).toBe(
