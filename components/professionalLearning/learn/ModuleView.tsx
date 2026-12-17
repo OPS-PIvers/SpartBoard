@@ -1,5 +1,5 @@
 import React, { useEffect, useEffectEvent, useState } from 'react';
-import { ArrowLeft, Check, ExternalLink, Lock } from 'lucide-react';
+import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { TextAreaField } from '@/components/common/TextField';
@@ -117,27 +117,25 @@ const PartRow: React.FC<PartProps> = ({
     <li className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
       <div className="flex items-center gap-3">
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+          aria-hidden
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
             state === 'done'
-              ? 'bg-emerald-50 text-emerald-700'
-              : 'bg-slate-100 text-slate-600'
+              ? 'bg-emerald-100 text-emerald-700'
+              : state === 'open'
+                ? 'bg-brand-blue-primary text-white'
+                : 'bg-slate-100 text-slate-500'
           }`}
         >
-          {state === 'done' ? (
-            <Check className="h-4 w-4" aria-hidden />
-          ) : state === 'locked' ? (
-            <Lock className="h-4 w-4" aria-hidden />
-          ) : (
-            <Icon className="h-4 w-4" aria-hidden />
-          )}
+          {state === 'done' ? <Check className="h-4 w-4" /> : index + 1}
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-semibold text-slate-900">
+            <span className="sr-only">{`Part ${index + 1}: `}</span>
             {part.title || PART_KIND_LABELS[part.kind]}
           </span>
-          <span className="text-xs text-slate-600">
+          <span className="flex items-center gap-1.5 text-xs text-slate-600">
+            <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
             {[
-              `Part ${index + 1}`,
               PART_KIND_LABELS[part.kind],
               state === 'done' && doneAt ? `Done ${dateText(doneAt)}` : '',
               state === 'done' && doneScore !== undefined

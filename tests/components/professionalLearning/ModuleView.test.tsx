@@ -65,7 +65,7 @@ describe('ModuleView', () => {
       />
     );
     expect(screen.getByRole('button', { name: 'Open link' })).toBeTruthy();
-    expect(screen.getByText(/Part 2 · Reflection · Locked/)).toBeTruthy();
+    expect(screen.getByText(/Reflection · Locked/)).toBeTruthy();
     expect(screen.queryByText('What changes for you?')).toBeNull();
   });
 
