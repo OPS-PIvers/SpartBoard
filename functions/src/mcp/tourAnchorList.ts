@@ -51545,6 +51545,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.catalog-search-clear",
+    "label": "Clear search button on the Catalog tab of Professional Learning",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.catalog-category",
     "label": "Category filter on the Catalog tab of Professional Learning",
     "scope": "board",

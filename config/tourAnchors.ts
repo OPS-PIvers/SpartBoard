@@ -12379,6 +12379,9 @@ export const TOUR_ANCHORS = {
   'learning.catalog-search': {
     label: 'Search box on the Catalog tab of Professional Learning',
   },
+  'learning.catalog-search-clear': {
+    label: 'Clear search button on the Catalog tab of Professional Learning',
+  },
   'learning.catalog-category': {
     label: 'Category filter on the Catalog tab of Professional Learning',
   },

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
-import { TextField } from '@/components/common/TextField';
+import { SearchField } from '@/components/common/SearchField';
 import {
   MANDATORY_TOPICS,
   PELSB_CATEGORIES,
@@ -52,15 +52,14 @@ export const CatalogList: React.FC<Props> = ({ data, now, onOpen }) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        <TextField
+        <SearchField
           className="sm:col-span-2 lg:col-span-1"
-          type="search"
           value={f.search}
           onChange={(search) => set({ search })}
-          label="Search"
-          labelHidden
           placeholder="Search modules"
+          ariaLabel="Search modules"
           anchor={tourAttr('learning.catalog-search')}
+          clearAnchor={tourAttr('learning.catalog-search-clear')}
         />
         <Select
           value={f.category}
