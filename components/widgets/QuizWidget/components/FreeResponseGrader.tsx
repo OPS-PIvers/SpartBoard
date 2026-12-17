@@ -3568,7 +3568,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                   anchor={tourTypeAttr('quiz-grading.comment', 'quiz')}
                   placeholder={tg('commentPlaceholder')}
                   resize="none"
-                  className="pr-11"
+                  className={commentBank ? 'pr-11' : undefined}
                 />
                 <div className="absolute right-2 bottom-2">
                   <CommentBankInsert
