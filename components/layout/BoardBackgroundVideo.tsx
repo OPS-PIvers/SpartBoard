@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useEffectEvent, useState } from 'react';
+import { useWindowSize } from '@/hooks/useWindowSize';
 import {
   buildBackgroundVideoSrc,
+  getBackgroundVideoFrame,
   loadYouTubeApi,
   YT_PLAYER_STATE,
 } from '@/utils/youtube';
@@ -23,6 +25,12 @@ export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
 }) => {
   const [iframe, setIframe] = useState<HTMLIFrameElement | null>(null);
   const [apiFailed, setApiFailed] = useState(false);
+  const viewport = useWindowSize();
+  const frame = getBackgroundVideoFrame(
+    viewport.width,
+    viewport.height,
+    window.devicePixelRatio
+  );
 
   const fallBack = useEffectEvent(() => {
     setApiFailed(true);
@@ -80,7 +88,12 @@ export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
           window.location.origin,
           apiFailed
         )}
-        className="absolute top-1/2 left-1/2 w-screen h-[56.25vw] min-h-screen min-w-[177.78vh] -translate-x-1/2 -translate-y-1/2 pointer-events-none opacity-80"
+        className="absolute top-1/2 left-1/2 pointer-events-none opacity-80"
+        style={{
+          width: frame.width,
+          height: frame.height,
+          transform: `translate(-50%, -50%) scale(${frame.scale})`,
+        }}
         allow="autoplay; encrypted-media"
         title="Ambient background video"
       />
