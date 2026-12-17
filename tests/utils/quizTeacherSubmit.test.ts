@@ -6,6 +6,7 @@ import {
   isUnopenedScanRow,
   unlockedAfterClose,
 } from '@/utils/quizTeacherSubmit';
+import { Timestamp } from 'firebase/firestore';
 import type { QuizResponse } from '@/types';
 
 const NOW = 1_700_000_000_000;
@@ -35,7 +36,9 @@ describe('isUnopenedScanRow', () => {
   it('flags a joined scanned row with no device write only', () => {
     const scan = { status: 'joined' as const, paperWrittenBatchId: 'b1' };
     expect(isUnopenedScanRow(scan)).toBe(true);
-    expect(isUnopenedScanRow({ ...scan, lastWriteAt: 5 })).toBe(false);
+    expect(
+      isUnopenedScanRow({ ...scan, lastWriteAt: Timestamp.fromMillis(5) })
+    ).toBe(false);
     expect(isUnopenedScanRow({ ...scan, status: 'in-progress' })).toBe(false);
     expect(isUnopenedScanRow({ status: 'joined' })).toBe(false);
   });
