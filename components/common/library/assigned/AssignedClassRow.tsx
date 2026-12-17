@@ -197,7 +197,7 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
           ];
   return (
     <span className="flex flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
-      {/* Open bars fill from the right so each color sits over its label. */}
+      {/* Submitted is always green; open bars fill from the right under their labels. */}
       <span
         aria-hidden="true"
         className={`flex overflow-hidden ${p.closed ? '' : 'justify-end'} rounded-full bg-slate-200`}
@@ -210,7 +210,7 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
           />
         )}
         <span
-          className={p.closed ? 'bg-slate-400' : 'bg-emerald-500'}
+          className="bg-emerald-500"
           style={{ width: pct(p.submitted, whole) }}
         />
       </span>
