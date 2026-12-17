@@ -45,7 +45,8 @@ import type {
 } from '@/types';
 import { RubricStrandChips, RubricStrandPills } from './RubricStrandChips';
 import {
-  CommentBankPicker,
+  CommentBankNoteButton,
+  CommentBankPanel,
   CommentBankPills,
   SaveToBankButton,
 } from './CommentBankControls';
@@ -957,6 +958,7 @@ const AnchoredAnnotationEditor: React.FC<{
   const [editing, setEditing] = useState(
     () => !startInView || isPending || !annotation?.comment?.trim()
   );
+  const [bankOpen, setBankOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   // Real panel height, so the popover sits fully above or below the text.
   const [panelH, setPanelH] = useState(0);
@@ -970,7 +972,7 @@ const AnchoredAnnotationEditor: React.FC<{
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => ro.disconnect();
-  }, [editing]);
+  }, [editing, bankOpen]);
   const { win: view } = usePortalRoot();
   const shell = {
     label: 'Edit annotation',
@@ -980,6 +982,7 @@ const AnchoredAnnotationEditor: React.FC<{
       width: view.innerWidth,
       height: view.innerHeight,
     }),
+    onOutsideClick: onClose,
     rootProps: {
       // Clicks inside must not reach the article, which would close the popover.
       onClick: (e: React.MouseEvent) => e.stopPropagation(),
@@ -1042,6 +1045,21 @@ const AnchoredAnnotationEditor: React.FC<{
           }
         }}
         autoFocusNote
+        noteCorner={
+          <CommentBankNoteButton
+            value={isPending ? undefined : annotation.bankComments}
+            onOpen={() => setBankOpen(true)}
+          />
+        }
+        panel={
+          bankOpen ? (
+            <CommentBankPanel
+              value={isPending ? undefined : annotation.bankComments}
+              onToggle={toggleBank}
+              onBack={() => setBankOpen(false)}
+            />
+          ) : undefined
+        }
         onDelete={isPending ? undefined : onDelete}
         onClose={onClose}
         tools={
@@ -1061,17 +1079,12 @@ const AnchoredAnnotationEditor: React.FC<{
               value={isPending ? pendingStrandTags : annotation.rubricCriteria}
               onToggle={onToggleStrand}
             />
-            {bankApi &&
-              !bankApi.loading &&
-              (bankApi.bank.items.length > 0 ||
-                (!isPending && (annotation.bankComments?.length ?? 0) > 0)) && (
-                <div className="-mx-3 border-t border-slate-100 px-3 pt-1 -mb-1">
-                  <CommentBankPicker
-                    value={isPending ? undefined : annotation.bankComments}
-                    onToggle={toggleBank}
-                  />
-                </div>
-              )}
+            {!isPending && (
+              <CommentBankPills
+                tags={annotation.bankComments}
+                bank={bankApi?.bank}
+              />
+            )}
           </>
         }
         footer={

@@ -86,6 +86,37 @@ describe('CommentBankPicker', () => {
   });
 });
 
+describe('editing from the picker', () => {
+  const openEditor = (name: string) => {
+    fireEvent.click(screen.getByRole('button', { name: 'Comment bank' }));
+    fireEvent.click(screen.getByRole('button', { name: `Edit ${name}` }));
+  };
+
+  it("changes a comment's color and name in the bank", () => {
+    const { saved } = withBank(
+      <CommentBankPicker value={undefined} onToggle={vi.fn()} />
+    );
+    openEditor('See me');
+    fireEvent.click(screen.getByRole('button', { name: 'Blue' }));
+    const name = screen.getByLabelText('Name');
+    fireEvent.change(name, { target: { value: 'Talk to me' } });
+    fireEvent.blur(name);
+    expect(saved().items.find((it) => it.id === 'b')).toMatchObject({
+      name: 'Talk to me',
+      color: 'blue',
+    });
+  });
+
+  it('deletes a comment from the bank', () => {
+    const { saved } = withBank(
+      <CommentBankPicker value={undefined} onToggle={vi.fn()} />
+    );
+    openEditor('Spelling');
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+    expect(saved().items.some((it) => it.name === 'Spelling')).toBe(false);
+  });
+});
+
 describe('CommentBankInsert', () => {
   it('inserts the picked comment text', () => {
     const onInsert = vi.fn();

@@ -5,7 +5,8 @@ import { AnnotatedResponseView } from '@/components/widgets/QuizWidget/component
 import { AudioAnnotatedResponseView } from '@/components/widgets/QuizWidget/components/AudioAnnotatedResponseView';
 import { getAudioCtx } from '@/utils/timeToolAudio';
 import { toggleStrandTag } from '@/utils/rubricStrandTags';
-import type { Rubric, WrittenAnswerAnnotation } from '@/types';
+import { CommentBankContext } from '@/hooks/useCommentBank';
+import type { CommentBank, Rubric, WrittenAnswerAnnotation } from '@/types';
 
 vi.mock('@/utils/timeToolAudio', () => ({
   getAudioCtx: vi.fn(),
@@ -214,6 +215,87 @@ describe('AnnotatedResponseView — edit mode', () => {
   });
 });
 
+describe('AnnotatedResponseView — closing the popover', () => {
+  const open = (onChange = vi.fn()) => {
+    render(
+      <EditHarness
+        snapshot="<p>hello world</p>"
+        annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+        onChange={onChange}
+        initialActiveId="a1"
+      />
+    );
+    return screen.getByPlaceholderText(/type a note/i);
+  };
+
+  it('saves and closes on Enter', () => {
+    const ta = open();
+    fireEvent.keyDown(ta, { key: 'Enter' });
+    expect(screen.queryByTestId('annotation-popover')).toBeNull();
+  });
+
+  it('keeps the popover open on Shift+Enter for a new line', () => {
+    const ta = open();
+    fireEvent.keyDown(ta, { key: 'Enter', shiftKey: true });
+    expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
+  });
+
+  it('closes on a click anywhere outside it', () => {
+    open();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByTestId('annotation-popover')).toBeNull();
+  });
+
+  it('stays open on a click inside it', () => {
+    const ta = open();
+    fireEvent.pointerDown(ta);
+    expect(screen.getByTestId('annotation-popover')).toBeInTheDocument();
+  });
+});
+
+describe('AnnotatedResponseView — Comment bank + in the note box', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [
+      {
+        id: 'b1',
+        name: 'Add an example',
+        text: 'Give an example.',
+        color: 'blue',
+      },
+    ],
+  };
+
+  it('swaps in the bank list and fills the note and color from a pick', () => {
+    const onChange = vi.fn();
+    render(
+      <CommentBankContext value={{ bank, loading: false, update: vi.fn() }}>
+        <EditHarness
+          snapshot="<p>hello world</p>"
+          annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+          onChange={onChange}
+          initialActiveId="a1"
+        />
+      </CommentBankContext>
+    );
+    expect(screen.queryByRole('button', { name: 'Comment bank' })).toBeNull();
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Insert from Comment bank' })
+    );
+    expect(screen.queryByPlaceholderText(/type a note/i)).toBeNull();
+    fireEvent.click(
+      screen.getByRole('menuitemcheckbox', { name: /Add an example/ })
+    );
+    const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
+    expect(last[0]).toMatchObject({
+      comment: 'Give an example.',
+      highlightColor: 'blue',
+      bankComments: [{ itemId: 'b1', name: 'Add an example' }],
+    });
+    expect(screen.getByPlaceholderText(/type a note/i)).toBeInTheDocument();
+  });
+});
+
 describe('toggleStrandTag', () => {
   it('keeps tags in rubric order regardless of click order', () => {
     const afterEvidence = toggleStrandTag(undefined, 'c2', rubric);
@@ -269,6 +351,43 @@ describe('AnnotatedResponseView — rubric strand tagging', () => {
     const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
     expect(last[0].rubricCriteria).toEqual([
       { criterionId: 'c1', name: 'Thesis' },
+    ]);
+  });
+
+  it('shows each criterion by its full name', () => {
+    render(
+      <EditHarness
+        snapshot="<p>hello world</p>"
+        annotations={[ann(0, 5, { id: 'a1' })]}
+        onChange={vi.fn()}
+        initialActiveId="a1"
+        rubric={rubric}
+      />
+    );
+    const a = screen.getByRole('button', {
+      name: /tag as evidence for thesis/i,
+    });
+    expect(a).toHaveTextContent('Thesis');
+  });
+
+  it('tags a criterion with its number key', () => {
+    const onChange = vi.fn();
+    render(
+      <EditHarness
+        snapshot="<p>hello world</p>"
+        annotations={[ann(0, 5, { id: 'a1' })]}
+        onChange={onChange}
+        initialActiveId="a1"
+        rubric={rubric}
+      />
+    );
+    fireEvent.keyDown(
+      screen.getByRole('button', { name: /tag as evidence for thesis/i }),
+      { key: '2' }
+    );
+    const last = onChange.mock.calls.at(-1)?.[0] as WrittenAnswerAnnotation[];
+    expect(last[0].rubricCriteria).toEqual([
+      { criterionId: 'c2', name: 'Evidence' },
     ]);
   });
 
