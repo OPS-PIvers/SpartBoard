@@ -482,7 +482,6 @@ const PositionsSection: React.FC = () => {
   );
 };
 
-/** Admin Settings > Organization > Professional Learning. */
 /** The one shared tag list authors pick module tags from (L10). */
 const TagsSection: React.FC = () => {
   const { config, error: loadFailed } = useLearningConfig(true);
@@ -575,6 +574,7 @@ const TagsSection: React.FC = () => {
   );
 };
 
+/** Admin Settings > Organization > Professional Learning. */
 export const ProfessionalLearningAdminPanel: React.FC = () => {
   const { user } = useAuth();
   const adminEmail = user?.email?.toLowerCase() ?? '';
