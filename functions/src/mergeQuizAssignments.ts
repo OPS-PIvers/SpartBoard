@@ -31,8 +31,9 @@ const NORMING = 'plc_norming_sources';
 const POINTERS_ROOT = 'student_assignments';
 const ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
 const POOL = 8;
-// Outlasts the function's 540s timeout, so a killed merge frees its assignments.
-const MERGE_LOCK_MS = 600_000;
+const MERGE_TIMEOUT_S = 540;
+// Ends with the function's timeout, so a retry after a stopped merge is never refused.
+export const MERGE_LOCK_MS = MERGE_TIMEOUT_S * 1000;
 
 /** Why a set of assignments can't be merged; the client words each one. */
 export type MergeBlock =
@@ -745,7 +746,8 @@ async function moveResponse(
   source: Loaded,
   target: Loaded,
   key: string,
-  dest: Rename | undefined
+  dest: Rename | undefined,
+  shared: boolean
 ): Promise<void> {
   const { db } = deps;
   const destKey = dest?.key ?? key;
@@ -778,11 +780,13 @@ async function moveResponse(
     .collection('seats')
     .where('responseKey', '==', key)
     .get();
-  for (const s of seats.docs)
-    await target.sessionRef
-      .collection('seats')
-      .doc(s.id)
-      .set(rekey(s.data() ?? {}, 'responseKey'));
+  for (const s of seats.docs) {
+    const seatTo = target.sessionRef.collection('seats').doc(s.id);
+    const holder = str((await seatTo.get()).data()?.responseKey);
+    // A seat another student on this device holds stays theirs.
+    if (holder && holder !== destKey) continue;
+    await seatTo.set(rekey(s.data() ?? {}, 'responseKey'));
+  }
 
   const log = await source.assignmentRef
     .collection('live_log')
@@ -810,27 +814,34 @@ async function moveResponse(
   await toRef.set(dest ? { ...moved, classPeriod: dest.period } : moved);
 
   if (!studentUid) return;
+  // Per sign-in docs another kept row shares are only ever created, never replaced or removed.
+  const taken = async (ref: DocRef) => shared && (await ref.get()).exists;
   const served = await db
     .collection(STUDENT_VERSIONS_COLLECTION)
     .doc(`served__${source.id}__${studentUid}`)
     .get();
-  if (served.exists)
-    await db
-      .collection(STUDENT_VERSIONS_COLLECTION)
-      .doc(`served__${target.id}__${studentUid}`)
-      .set(map(served.data() ?? {}));
+  const servedTo = db
+    .collection(STUDENT_VERSIONS_COLLECTION)
+    .doc(`served__${target.id}__${studentUid}`);
+  if (served.exists && !(await taken(servedTo)))
+    await servedTo.set(map(served.data() ?? {}));
   const ledger = await db
     .collection(LEDGER)
     .doc(`${source.id}__${studentUid}`)
     .get();
   const ledgerTo = db.collection(LEDGER).doc(`${target.id}__${studentUid}`);
-  if (ledger.exists)
-    await ledgerTo.set({ ...(ledger.data() ?? {}), lastSessionId: target.id });
-  else await ledgerTo.delete();
+  if (ledger.exists) {
+    if (!(await taken(ledgerTo)))
+      await ledgerTo.set({
+        ...(ledger.data() ?? {}),
+        lastSessionId: target.id,
+      });
+  } else if (!shared) await ledgerTo.delete();
 
   const mark = db.collection(MARKS).doc(`${source.id}__${studentUid}`);
   const markTo = db.collection(MARKS).doc(`${target.id}__${studentUid}`);
   const markSnap = await mark.get();
+  if (shared && (!markSnap.exists || (await markTo.get()).exists)) return;
   await deps.deleteTree(markTo);
   if (markSnap.exists) {
     await copyChildren(deps, mark, markTo, map);
@@ -952,7 +963,7 @@ async function takeLock(
   const now = deps.now();
   await deps.db.runTransaction(async (tx) => {
     const snaps = await tx.getAll(...refs);
-    if (snaps.some((s) => !s.exists))
+    if (snaps.some((s) => !s.exists || str(s.data()?.mergedInto)))
       throw new HttpsError('failed-precondition', 'not-found');
     if (snaps.some((s) => num(s.data()?.mergeLock) > now))
       throw new HttpsError('aborted', 'These assignments are merging now.');
@@ -1153,11 +1164,30 @@ async function runMerge(
     if (!drop.includes(key) && str(r.studentUid))
       keptUids.add(str(r.studentUid));
   await inPool(drop, POOL, (key) => dropResponse(deps, target, key, keptUids));
+  // Sign-ins that end on more than one kept row, as PIN students sharing a device do.
+  const finalUid = new Map<string, string>();
+  for (const [key, r] of target.responses)
+    if (!drop.includes(key)) finalUid.set(key, str(r.studentUid));
+  const moves = [...from].filter(([, a]) => a !== target);
+  for (const [key, a] of moves)
+    finalUid.set(
+      destOf.get(key)?.key ?? key,
+      str(a.responses.get(key)?.studentUid)
+    );
+  const uidCount = new Map<string, number>();
+  for (const u of finalUid.values())
+    if (u) uidCount.set(u, (uidCount.get(u) ?? 0) + 1);
+  const isShared = ([key, a]: [string, Loaded]) =>
+    (uidCount.get(str(a.responses.get(key)?.studentUid)) ?? 0) > 1;
+  const move = ([key, a]: [string, Loaded], shared: boolean) =>
+    moveResponse(deps, a, target, key, destOf.get(key), shared);
   await inPool(
-    [...from].filter(([, a]) => a !== target),
+    moves.filter((m) => !isShared(m)),
     POOL,
-    ([key, a]) => moveResponse(deps, a, target, key, destOf.get(key))
+    (m) => move(m, false)
   );
+  // One at a time, so the first row's per sign-in docs are the ones kept.
+  for (const m of moves.filter(isShared)) await move(m, true);
   for (const s of sources) await movePointers(deps, s, target, keepTargetFor);
   for (const s of sources) await removeSource(deps, s, target.id);
 
@@ -1211,7 +1241,7 @@ function liveDeps(): MergeDeps {
 export const mergeQuizAssignmentsV1 = onCall(
   {
     memory: '512MiB',
-    timeoutSeconds: 540,
+    timeoutSeconds: MERGE_TIMEOUT_S,
     invoker: 'public',
     cors: ALLOWED_ORIGINS,
     secrets: [STUDENT_PSEUDONYM_HMAC_SECRET],

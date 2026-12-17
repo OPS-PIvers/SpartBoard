@@ -33,6 +33,7 @@ vi.mock('firebase-functions/logger', () => ({
 
 import {
   applyMerge,
+  MERGE_LOCK_MS,
   previewMerge,
   rewriteIds,
   type MergeCaller,
@@ -753,6 +754,97 @@ describe('applyMerge', () => {
     expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-43')).toBe(true);
     expect(env.stub.has('quiz_attempt_ledger/a1__ipad')).toBe(true);
     expect(env.stub.has('gradebook_marks/a1__ipad')).toBe(true);
+  });
+
+  it("never replaces another PIN student's ledger, mark or seat on the same device", async () => {
+    const data = seed();
+    data['quiz_sessions/a1/responses/pin-p1-43'] = {
+      ...pinRow('ipad', 'c1', '43', T + 150),
+      classPeriod: 'P1',
+    };
+    data['quiz_sessions/a1/seats/ipad'] = { responseKey: 'pin-p1-43' };
+    data['quiz_attempt_ledger/a1__ipad'] = { completedAttempts: 1, by: '43' };
+    data['gradebook_marks/a1__ipad'] = { sessionId: 'a1', comment: '43' };
+    data['quiz_sessions/a2/responses/pin-p1-42'] = {
+      ...pinRow('ipad', 'c1', '42', T + 700),
+      classPeriod: 'P1',
+    };
+    data['quiz_sessions/a2/seats/ipad'] = { responseKey: 'pin-p1-42' };
+    data['quiz_attempt_ledger/a2__ipad'] = { completedAttempts: 1, by: '42' };
+    data['gradebook_marks/a2__ipad'] = { sessionId: 'a2', comment: '42' };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(true);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-43')).toBe(true);
+    expect(env.stub.get('quiz_sessions/a1/seats/ipad')).toEqual({
+      responseKey: 'pin-p1-43',
+    });
+    expect(env.stub.get('quiz_attempt_ledger/a1__ipad')?.by).toBe('43');
+    expect(env.stub.get('gradebook_marks/a1__ipad')?.comment).toBe('43');
+  });
+
+  it('creates the shared sign-in docs once when only moved rows share a device', async () => {
+    const data = seed();
+    data['quiz_sessions/a2/responses/pin-p1-42'] = {
+      ...pinRow('ipad', 'c1', '42', T + 700),
+      classPeriod: 'P1',
+    };
+    data['quiz_sessions/a2/responses/pin-p1-43'] = {
+      ...pinRow('ipad', 'c1', '43', T + 800),
+      classPeriod: 'P1',
+    };
+    data['quiz_sessions/a1/responses/u5'] = {
+      studentUid: 'u5',
+      status: 'joined',
+    };
+    data['quiz_attempt_ledger/a2__ipad'] = { completedAttempts: 2 };
+    data['gradebook_marks/a2__ipad'] = { sessionId: 'a2', comment: 'both' };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(env.stub.get('quiz_attempt_ledger/a1__ipad')).toMatchObject({
+      completedAttempts: 2,
+      lastSessionId: 'a1',
+    });
+    expect(env.stub.get('gradebook_marks/a1__ipad')?.comment).toBe('both');
+  });
+
+  it('lets a retry run once a stopped merge reaches the function limit', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a2'].mergeLock =
+      T + 9999 - 540_000 + MERGE_LOCK_MS;
+    const { stub, deps } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    expect(stub.has('quiz_sessions/a2')).toBe(false);
+  });
+
+  it('takes no lock on a source an earlier merge already marked', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a2'].mergedInto = 'a1';
+    const { stub, deps } = setup(data);
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    expect(stub.get('users/t1/quiz_assignments/a1')).not.toHaveProperty(
+      'mergeLock'
+    );
+    expect(stub.has('users/t1/quiz_assignments/a2')).toBe(false);
+    expect(stub.has('quiz_sessions/a2')).toBe(false);
   });
 
   it('asks the teacher to pick when two classes share a response key', async () => {
