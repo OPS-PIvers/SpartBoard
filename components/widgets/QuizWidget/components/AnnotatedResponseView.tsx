@@ -980,6 +980,7 @@ const AnchoredAnnotationEditor: React.FC<{
       width: view.innerWidth,
       height: view.innerHeight,
     }),
+    onOutsideClick: onClose,
     rootProps: {
       // Clicks inside must not reach the article, which would close the popover.
       onClick: (e: React.MouseEvent) => e.stopPropagation(),

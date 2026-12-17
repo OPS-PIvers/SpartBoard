@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { useClickOutside } from '@/hooks/useClickOutside';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -26,10 +27,12 @@ interface ShellProps {
   /** Position classes and style from the caller (absolute or fixed). */
   className?: string;
   style?: React.CSSProperties;
-  panelRef?: React.Ref<HTMLDivElement>;
+  panelRef?: React.RefObject<HTMLDivElement | null>;
   /** Spread on the root, such as pointer handlers that keep a text selection alive. */
   rootProps?: React.HTMLAttributes<HTMLDivElement>;
   anchors?: AnnotationPopoverAnchors;
+  /** Called on a press anywhere outside the popover. */
+  onOutsideClick?: () => void;
 }
 
 export interface AnnotationEditorProps extends ShellProps {
@@ -70,6 +73,10 @@ export type AnnotationPopoverProps =
 export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
   const { t } = useTranslation();
   const { label, className = '', style, panelRef, rootProps, anchors } = props;
+  const ownRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = panelRef ?? ownRef;
+  const outside = props.onOutsideClick;
+  useClickOutside(rootRef, () => outside?.());
 
   const colorLabel = (c: AnnotationColor) =>
     ({
@@ -217,7 +224,7 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
   return (
     <div
       {...rootProps}
-      ref={panelRef}
+      ref={rootRef}
       role="group"
       aria-label={label}
       data-testid="annotation-popover"
