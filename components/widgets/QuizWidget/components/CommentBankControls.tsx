@@ -24,14 +24,26 @@ import { BankColorDot, CommentBankList } from './CommentBankList';
 import { Button } from '@/components/common/Button';
 import { Select } from '@/components/common/Select';
 import { TextField } from '@/components/common/TextField';
-import { useCommentBankContext } from '@/hooks/useCommentBank';
+import {
+  useCommentBankContext,
+  type CommentBankApi,
+} from '@/hooks/useCommentBank';
 import {
   addBankItem,
   addStarterItems,
   bankTagLabel,
   nameFromText,
+  removeBankItem,
+  updateBankItem,
   STARTER_ITEM_NAMES,
 } from '@/utils/commentBank';
+
+/** Edit and delete for the picker rows, saved straight to the bank. */
+const bankEdits = (api: CommentBankApi) => ({
+  onEdit: (id: string, patch: Partial<Omit<CommentBankItem, 'id'>>) =>
+    api.update((bank) => updateBankItem(bank, id, patch)),
+  onRemove: (id: string) => api.update((bank) => removeBankItem(bank, id)),
+});
 
 /** Picks Comment bank items for one highlight, in a list that opens in place. Renders nothing while the bank is empty. */
 export const CommentBankPicker: React.FC<{
@@ -106,6 +118,7 @@ export const CommentBankPicker: React.FC<{
           searchAnchor={tourTypeAttr('quiz-grading.bank-search', 'quiz')}
           autoFocus
           onPick={(it) => onToggle(known.get(it.id) ?? it)}
+          {...bankEdits(api)}
         />
       )}
     </div>
@@ -312,6 +325,7 @@ export const CommentBankInsert: React.FC<{
               onInsert(it.text ?? it.name);
               close();
             }}
+            {...bankEdits(api)}
           />
         )
       }

@@ -5625,6 +5625,64 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'quiz-grading.bank-edit': {
+    label:
+      'Edit (pencil) on a comment in the Comment bank picker in the Quiz grader, by comment',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'quiz-grading-bank-items',
+  },
+  'quiz-grading.bank-edit-name': {
+    label:
+      'Name field of a comment being edited in the Comment bank picker in the Quiz grader',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'quiz-grading-bank-items',
+    persists: true,
+  },
+  'quiz-grading.bank-edit-text': {
+    label:
+      'Comment field of a comment being edited in the Comment bank picker in the Quiz grader',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'quiz-grading-bank-items',
+    persists: true,
+  },
+  'quiz-grading.bank-edit-color': {
+    label:
+      'Highlight color of a comment being edited in the Comment bank picker in the Quiz grader, by color',
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'quiz-grading.bank-edit-group': {
+    label:
+      'Group select of a comment being edited in the Comment bank picker in the Quiz grader',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'quiz-grading-bank-items',
+    persists: true,
+  },
+  'quiz-grading.bank-edit-delete': {
+    label:
+      'Delete on a comment being edited in the Comment bank picker in the Quiz grader',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'quiz-grading.bank-edit-done': {
+    label:
+      'Done on a comment being edited in the Comment bank picker in the Quiz grader',
+    perField: true,
+    panel: true,
+    rows: true,
+    rowList: 'quiz-grading-bank-items',
+  },
   'quiz-grading.bank-insert': {
     label: 'Comment bank select above the feedback box in the Quiz grader',
     perWidgetType: true,
