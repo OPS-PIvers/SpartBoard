@@ -226,15 +226,20 @@ const PositionsSection: React.FC = () => {
   const known = parsed?.rows.filter((r) => memberEmails.has(r.email)) ?? [];
   const unknown = parsed?.rows.filter((r) => !memberEmails.has(r.email)) ?? [];
 
-  const save = async (next: StaffPosition[], what: string) => {
+  const save = async (
+    next: StaffPosition[],
+    what: string
+  ): Promise<boolean> => {
     setBusy(true);
     setError(null);
     setDone(null);
     try {
       await saveStaffPositions(next);
+      return true;
     } catch (err) {
       logError(`ProfessionalLearningAdmin ${what}`, err);
       setError("The positions couldn't be saved.");
+      return false;
     } finally {
       setBusy(false);
     }
@@ -251,18 +256,22 @@ const PositionsSection: React.FC = () => {
       clean,
       positions.map((p) => p.id)
     );
-    await save([...positions, { id, name: clean }], 'add position');
-    setName('');
+    if (await save([...positions, { id, name: clean }], 'add position')) {
+      setName('');
+    }
   };
 
   const rename = async (p: StaffPosition) => {
     const next = (drafts[p.id] ?? p.name).trim();
-    setDrafts(({ [p.id]: _dropped, ...rest }) => rest);
-    if (!next || next === p.name) return;
-    await save(
+    if (!next || next === p.name) {
+      setDrafts(({ [p.id]: _dropped, ...rest }) => rest);
+      return;
+    }
+    const saved = await save(
       positions.map((q) => (q.id === p.id ? { ...q, name: next } : q)),
       'rename position'
     );
+    if (saved) setDrafts(({ [p.id]: _dropped, ...rest }) => rest);
   };
 
   const remove = async (p: StaffPosition) => {
@@ -278,18 +287,18 @@ const PositionsSection: React.FC = () => {
         }
       );
       if (!ok) return;
-      try {
-        await bulkUpdateMembers(people, { positionId: '' });
-      } catch (err) {
-        logError('ProfessionalLearningAdmin clear position', err);
-        setError("Those people's positions couldn't be cleared.");
-        return;
-      }
     }
-    await save(
+    const saved = await save(
       positions.filter((q) => q.id !== p.id),
       'remove position'
     );
+    if (!saved || people.length === 0) return;
+    try {
+      await bulkUpdateMembers(people, { positionId: '' });
+    } catch (err) {
+      logError('ProfessionalLearningAdmin clear position', err);
+      setError("Those people's positions couldn't be cleared.");
+    }
   };
 
   const apply = async () => {
