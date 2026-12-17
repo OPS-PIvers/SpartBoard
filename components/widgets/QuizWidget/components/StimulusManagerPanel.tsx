@@ -64,6 +64,7 @@ import { PromptFooterToggle } from './QuestionFields';
 import { MetaItem, metaValueClass } from '@/components/common/MetaField';
 import { PromptFooterContext } from './questionFieldContexts';
 import { StimulusTabFields } from './StimulusTabFields';
+import { CalculatorKindControl } from './CalculatorKindControl';
 import { StimulusPickerModal } from './StimulusPickerModal';
 import {
   copyDriveAsset,
@@ -894,7 +895,17 @@ const StimulusCard: React.FC<{
                 </div>
               </div>
             </div>
-          ) : s.type === 'calculator' ? null : (
+          ) : s.type === 'calculator' ? (
+            <CalculatorKindControl
+              value={s.calculator}
+              onChange={(calculator) => updateStimulus(s.id, { calculator })}
+              anchor={tourFieldAttr(
+                'quiz-stimuli.calculator-kind',
+                tourType,
+                String(index)
+              )}
+            />
+          ) : (
             <p className="text-xs text-slate-500 break-all">
               <Link2 className="w-3 h-3 inline mr-1" aria-hidden />
               {s.url}
