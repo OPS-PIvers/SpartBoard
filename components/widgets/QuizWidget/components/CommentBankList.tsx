@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { CommentBank, CommentBankItem } from '@/types';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SearchField } from '@/components/common/SearchField';
+import { MenuPanel } from '@/components/common/MenuPanel';
 import { LIST_GROUP_HEADING } from '@/components/common/ChecklistSelect';
 import { ANNOTATION_SWATCH_CLS } from '@/utils/annotationColors';
 import { groupedBankItems } from '@/utils/commentBank';
@@ -164,8 +165,8 @@ export const CommentBankList: React.FC<{
           />
         </div>
       )}
-      <div
-        role="menu"
+      <MenuPanel
+        look="plain"
         aria-label={label}
         className="scroll-inset flex max-h-72 min-h-0 flex-col overflow-y-auto pb-1"
       >
@@ -176,7 +177,7 @@ export const CommentBankList: React.FC<{
             {items.map(row)}
           </div>
         ))}
-      </div>
+      </MenuPanel>
     </div>
   );
 };
