@@ -29,10 +29,12 @@ const {
     session: import('@/types').QuizSession | null;
     myResponse: import('@/types').QuizResponse | null;
     raceMode: boolean;
+    noSubmitPart: boolean;
   } = {
     session: null,
     myResponse: null,
     raceMode: false,
+    noSubmitPart: false,
   };
   return {
     mockAuth: {
@@ -106,7 +108,7 @@ vi.mock('@/hooks/useQuizSession', () => ({
       joinQuizSession: mockJoinQuizSession,
       submitAnswer: mockSubmitAnswer,
       completeQuiz: mockCompleteQuiz,
-      submitPart: mockSubmitPart,
+      submitPart: hookState.noSubmitPart ? undefined : mockSubmitPart,
       resumePart: mockResumePart,
       reportTabSwitch: vi.fn(),
       setServedQuestionIds: vi.fn(),
@@ -212,6 +214,7 @@ beforeEach(() => {
   hookState.session = buildSession();
   hookState.myResponse = buildResponse();
   hookState.raceMode = false;
+  hookState.noSubmitPart = false;
   mockAuth.currentUser = mintUser({
     uid: 'sso-uid-1',
     isAnonymous: false,
@@ -341,4 +344,49 @@ describe('QuizStudentApp — Stop checkpoint', () => {
     expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
     expect(screen.queryByText('Stop.')).not.toBeInTheDocument();
   });
+});
+
+describe('QuizStudentApp — timer runs out at a Stop', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear();
+  });
+
+  const timedAtStop = () =>
+    stopSession({
+      publicQuestions: QUESTIONS.map((q) =>
+        q.id === 'q2' ? { ...q, timeLimit: 1 } : q
+      ),
+    });
+
+  it('submits the part by itself, with no prompt, and moves on', async () => {
+    const user = userEvent.setup();
+    hookState.session = timedAtStop();
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    await user.click(await screen.findByRole('button', { name: 'Paris' }));
+
+    await waitFor(() => expect(mockSubmitPart).toHaveBeenCalledWith(1, true), {
+      timeout: 4000,
+    });
+    expect(await screen.findByText('Stop.')).toBeInTheDocument();
+    expect(mockCompleteQuiz).not.toHaveBeenCalled();
+  }, 10000);
+
+  it('moves on without a part write when the mount has no part submit', async () => {
+    const user = userEvent.setup();
+    hookState.noSubmitPart = true;
+    hookState.session = timedAtStop();
+    render(<QuizStudentApp />);
+    expect(await screen.findByText(/What is 2 \+ 2/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '4' }));
+    await user.click(screen.getByRole('button', { name: /^NEXT/i }));
+    await user.click(await screen.findByRole('button', { name: 'Paris' }));
+
+    expect(
+      await screen.findByText(/Color of the sky/i, undefined, { timeout: 4000 })
+    ).toBeInTheDocument();
+    expect(mockSubmitPart).not.toHaveBeenCalled();
+  }, 10000);
 });

@@ -107,6 +107,7 @@ import { everyoneAnsweredQuestion } from '@/utils/quizAutoProgress';
 import {
   buildTeacherSubmitUpdate,
   canTeacherSubmit,
+  isUnopenedScanRow,
 } from '@/utils/quizTeacherSubmit';
 import { acceptsStudents } from '@/utils/sessionLifecycle';
 import {
@@ -1218,7 +1219,10 @@ export const useQuizSessionTeacher = (
     const completenessModel = session?.completenessModel;
     const now = Date.now();
     await turnInResponses(
-      snap.docs.filter((d) => canTeacherSubmit(d.data() as QuizResponse)),
+      snap.docs.filter((d) => {
+        const r = d.data() as QuizResponse;
+        return canTeacherSubmit(r) && !isUnopenedScanRow(r);
+      }),
       { questionIds, completenessModel },
       now
     );

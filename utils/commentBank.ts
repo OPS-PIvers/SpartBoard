@@ -25,10 +25,37 @@ export const STARTER_ITEM_NAMES = [
 
 const COLORS = new Set(['yellow', 'green', 'pink', 'blue']);
 
-export const newBankId = (): string =>
+const freshId = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
     ? crypto.randomUUID()
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+let idTape: { ids: string[]; next: number; replay: boolean } | null = null;
+
+export const newBankId = (): string => {
+  if (!idTape) return freshId();
+  if (idTape.replay && idTape.next < idTape.ids.length)
+    return idTape.ids[idTape.next++];
+  const id = freshId();
+  if (!idTape.replay) idTape.ids.push(id);
+  return id;
+};
+
+/** Runs an edit, recording the ids it makes, or reusing `ids` so a replay on newer data keeps the same ids. */
+export function runBankEdit(
+  bank: CommentBank,
+  edit: (bank: CommentBank) => CommentBank,
+  ids?: readonly string[]
+): { bank: CommentBank; ids: string[] } {
+  const outer = idTape;
+  const tape = { ids: ids ? [...ids] : [], next: 0, replay: !!ids };
+  idTape = tape;
+  try {
+    return { bank: edit(bank), ids: tape.ids };
+  } finally {
+    idTape = outer;
+  }
+}
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === 'object' && v !== null;

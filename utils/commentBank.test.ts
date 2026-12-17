@@ -3,6 +3,7 @@ import { COMMENT_BANK_MAX_ITEMS, type CommentBank } from '@/types';
 import {
   addBankItem,
   addStarterItems,
+  runBankEdit,
   bankFromSnippets,
   bankTagLabel,
   bankTogglePatch,
@@ -166,5 +167,24 @@ describe('highlight tags', () => {
       'Try active voice.'
     );
     expect(withBankText(undefined, undefined)).toBeUndefined();
+  });
+});
+
+describe('runBankEdit', () => {
+  it('reuses the recorded ids when an edit is replayed on newer data', () => {
+    const first = runBankEdit({ groups: [], items: [] }, (b) =>
+      addStarterItems(b)
+    );
+    expect(first.ids.length).toBe(6);
+    const newer: CommentBank = {
+      groups: [],
+      items: [{ id: 'other', name: 'Strong evidence' }],
+    };
+    const again = runBankEdit(newer, addStarterItems, first.ids);
+    expect(again.bank.groups[0].id).toBe(first.bank.groups[0].id);
+    expect(again.bank.items.slice(1).map((it) => it.id)).toEqual(
+      first.bank.items.map((it) => it.id)
+    );
+    expect(again.bank.items[0].id).toBe('other');
   });
 });

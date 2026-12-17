@@ -16,7 +16,10 @@ import {
   QUIZ_CONTENT_DOC,
   type QuizSessionContent,
 } from '@/utils/quizSessionContent';
-import { buildTeacherSubmitUpdate } from '@/utils/quizTeacherSubmit';
+import {
+  buildTeacherSubmitUpdate,
+  isUnopenedScanRow,
+} from '@/utils/quizTeacherSubmit';
 import { responseInClass } from '@/utils/assignedStatus';
 import { staysOpenAtClose } from '@/utils/staysOpenAtClose';
 
@@ -97,10 +100,7 @@ async function finalizeOpen(
   // A scanned written-answers row the student never opened stays open (AB-152).
   const docs = open.docs.filter((d) => {
     const r = d.data() as QuizResponse;
-    return (
-      pick(r, session) &&
-      !(r.status === 'joined' && r.paperWrittenBatchId && !r.lastWriteAt)
-    );
+    return pick(r, session) && !isUnopenedScanRow(r);
   });
   await turnInResponses(docs, { questionIds, completenessModel }, now, {
     whileFrozen: { ref: sessionRef, gate },

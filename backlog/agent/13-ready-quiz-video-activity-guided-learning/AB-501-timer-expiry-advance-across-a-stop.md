@@ -1,2 +1,0 @@
-- **AB-501 Student quiz timer-expiry advance across a Stop** (S; Paul decided 2026-12-14). From release 2026.12.11 (#7682); #7666 is on for every student.
-  - The timer-expiry auto-advance (`timeoutAdvanceRef`) no longer crosses a Stop, so an unattended timed quiz waits at a part boundary until the student presses Next. Paul's call: when time runs out at a Stop, submit the part automatically, then advance. Mounts without `onSubmitPart` (LTI, Classroom add-on) need a fallback that still submits the part; add tests for both.
