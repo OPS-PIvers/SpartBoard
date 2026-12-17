@@ -61,7 +61,7 @@ export function resultsDisplayScore(
 export interface ClassAverage {
   /** Whole-number average, or null when no student counts. */
   average: number | null;
-  /** True when a counted student still has an ungraded answer (left out of their score). */
+  /** True when a counted student still has an ungraded answer (counted as 0 until graded). */
   provisional: boolean;
   /** Students left out because nothing on their quiz is graded yet. */
   skipped: number;
