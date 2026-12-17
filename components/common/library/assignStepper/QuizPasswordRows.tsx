@@ -1,48 +1,37 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import type { ClassRoster } from '@/types';
-import { AnchoredPanel } from '@/components/common/Popover';
 import { IconButton } from '@/components/common/IconButton';
-import { SearchField } from '@/components/common/SearchField';
+import { StudentNameList } from '@/components/common/StudentNameList';
 import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
-import { studentTargetRefKey } from '@/utils/studentTargetRef';
-import { compareNameText, lastFirst } from '@/utils/studentName';
+import { classStudentRows } from '@/utils/studentTargetRef';
 import {
   QUIZ_PASSWORD_MAX_LENGTH,
+  newPasswordGroup,
   type AssignPasswordsValue,
+  type PasswordGroup,
 } from '@/utils/quizPasswords';
+import { modificationClassGroups } from './ModificationsView.helpers';
 import { StepRowLabel, StepSubRows, StepToggleRow } from './QuizStepRows';
-import { isTargetableRow, rosterStudentRows } from './useRosterStudentRows';
-import { usePickMenu } from './usePickMenu';
+import {
+  StudentGroupPickMenu,
+  type StudentGroupPickAnchors,
+} from './StudentGroupPickMenu';
 
 const FIELD =
-  'h-8 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
+  'h-8 w-44 min-w-0 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden';
 
-interface PasswordStudent {
-  key: string;
-  name: string;
-}
+const pickAnchors = (row: string): StudentGroupPickAnchors => ({
+  button: tourFieldAttr('assign-password.students', 'assign', row),
+  search: tourAttr('assign-password.search'),
+  student: (r) => tourFieldAttr('assign-password.pick', 'assign', r),
+  group: (r) => tourFieldAttr('assign-password.class-group', 'assign', r),
+  clear: tourAttr('assign-password.students-clear'),
+  done: tourAttr('assign-password.students-done'),
+});
 
-/** Every signed-in student in the picked classes, Last, First, once each. */
-function passwordStudents(rosters: readonly ClassRoster[]): PasswordStudent[] {
-  const out = new Map<string, PasswordStudent>();
-  for (const roster of rosters) {
-    const byId = new Map(roster.students.map((s) => [s.id, s]));
-    for (const row of rosterStudentRows(roster, '').filter(isTargetableRow)) {
-      const key = studentTargetRefKey(row.ref);
-      const s = byId.get(row.studentId);
-      if (!out.has(key))
-        out.set(key, {
-          key,
-          name: s ? lastFirst(s) || row.name : row.name,
-        });
-    }
-  }
-  return [...out.values()].sort((a, b) => compareNameText(a.name, b.name));
-}
-
-/** "Require a password": the class password and any student's own one (flag `assignment-passwords`). */
+/** "Require a password": the class password and groups of students with their own one (flag `assignment-passwords`). */
 export const QuizPasswordRows: React.FC<{
   value: AssignPasswordsValue;
   onChange: (next: AssignPasswordsValue) => void;
@@ -50,22 +39,42 @@ export const QuizPasswordRows: React.FC<{
   rosters: readonly ClassRoster[];
 }> = ({ value, onChange, rosters }) => {
   const classId = useId();
-  const students = passwordStudents(rosters);
-  const nameOf = new Map(students.map((s) => [s.key, s.name]));
-  const added = Object.keys(value.students);
-  const hasAny = value.everyone !== '' || added.length > 0;
+  const rosterList = [...rosters];
+  const rosterIds = rosterList.map((r) => r.id);
+  const rows = classStudentRows({
+    rosters: rosterList,
+    selectedRosterIds: rosterIds,
+  });
+  const rowByKey = new Map(rows.map((r) => [r.key, r] as const));
+  const classGroups = modificationClassGroups(rosterList, rosterIds, rows);
+  const hasAny = value.everyone !== '' || value.groups.length > 0;
   const [open, setOpen] = useState(hasAny);
   const on = open || hasAny;
+
+  // A student picked here leaves any other group, so each has one password.
+  const setGroup = (id: string, patch: Partial<PasswordGroup>) => {
+    const picked = new Set(patch.keys ?? []);
+    onChange({
+      ...value,
+      groups: value.groups.map((g) =>
+        g.id === id
+          ? { ...g, ...patch }
+          : patch.keys
+            ? { ...g, keys: g.keys.filter((k) => !picked.has(k)) }
+            : g
+      ),
+    });
+  };
 
   return (
     <>
       <StepToggleRow
         label="Require a password"
-        anchor={tourAttr('assign-password.toggle')}
         checked={on}
+        anchor={tourAttr('assign-password.toggle')}
         onChange={(next) => {
           setOpen(next);
-          if (!next) onChange({ everyone: '', students: {} });
+          if (!next) onChange({ everyone: '', groups: [] });
         }}
       />
       {on && (
@@ -87,73 +96,91 @@ export const QuizPasswordRows: React.FC<{
                 autoComplete="off"
                 spellCheck={false}
                 {...tourAttr('assign-password.class')}
-                className={`${FIELD} w-44`}
+                className={FIELD}
               />
               {/* Keeps the box in line with the student boxes, which end with a remove button. */}
               <span className="w-7 shrink-0" aria-hidden />
             </div>
           </div>
-          {added
-            .map((key) => ({ key, name: nameOf.get(key) ?? 'Student' }))
-            .sort((a, b) => compareNameText(a.name, b.name))
-            .map(({ key, name }, i) => (
-              <div
-                key={key}
-                className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1"
-              >
-                <span className="min-w-32 flex-1 text-sm text-slate-700 wrap-break-word">
-                  {name}
-                </span>
-                <div className="ml-auto flex items-center gap-2">
-                  <input
-                    type="text"
-                    aria-label={`Password for ${name}`}
-                    value={value.students[key] ?? ''}
-                    onChange={(e) =>
-                      onChange({
-                        ...value,
-                        students: { ...value.students, [key]: e.target.value },
-                      })
-                    }
-                    maxLength={QUIZ_PASSWORD_MAX_LENGTH}
-                    autoComplete="off"
-                    spellCheck={false}
-                    {...tourFieldAttr(
-                      'assign-password.student',
-                      'assign',
-                      `row-${i + 1}`
-                    )}
-                    className={`${FIELD} w-44`}
+          {value.groups.map((group, i) => {
+            const row = `row-${i + 1}`;
+            const names = group.keys
+              .map((k) => {
+                const r = rowByKey.get(k);
+                return r ? (r.listName ?? r.name) : undefined;
+              })
+              .filter((n): n is string => !!n);
+            return (
+              <div key={group.id} className="space-y-1">
+                <div className="flex min-h-8 flex-wrap items-center gap-x-2 gap-y-1">
+                  <StudentGroupPickMenu
+                    rows={rows}
+                    classGroups={classGroups}
+                    picked={group.keys.filter((k) => rowByKey.has(k))}
+                    onChange={(keys) => setGroup(group.id, { keys })}
+                    anchors={pickAnchors(row)}
+                    showStanding={false}
                   />
-                  <IconButton
-                    icon={<X className="h-4 w-4" aria-hidden />}
-                    label={`Remove ${name}`}
-                    size="sm"
-                    variant="danger-hover"
-                    {...tourFieldAttr(
-                      'assign-password.remove',
-                      'assign',
-                      `row-${i + 1}`
-                    )}
-                    onClick={() => {
-                      const next = { ...value.students };
-                      delete next[key];
-                      onChange({ ...value, students: next });
-                    }}
-                  />
+                  <div className="ml-auto flex items-center gap-2">
+                    <input
+                      type="text"
+                      aria-label={`Password for student group ${i + 1}`}
+                      value={group.password}
+                      onChange={(e) =>
+                        setGroup(group.id, { password: e.target.value })
+                      }
+                      maxLength={QUIZ_PASSWORD_MAX_LENGTH}
+                      placeholder="Password"
+                      autoComplete="off"
+                      spellCheck={false}
+                      {...tourFieldAttr(
+                        'assign-password.student',
+                        'assign',
+                        row
+                      )}
+                      className={FIELD}
+                    />
+                    <IconButton
+                      icon={<X className="h-4 w-4" aria-hidden />}
+                      label="Remove these students"
+                      size="sm"
+                      variant="danger-hover"
+                      {...tourFieldAttr(
+                        'assign-password.remove',
+                        'assign',
+                        row
+                      )}
+                      onClick={() =>
+                        onChange({
+                          ...value,
+                          groups: value.groups.filter((g) => g.id !== group.id),
+                        })
+                      }
+                    />
+                  </div>
                 </div>
+                {names.length > 0 && (
+                  <StudentNameList names={names} className="text-xs" />
+                )}
               </div>
-            ))}
-          <AddStudentButton
-            students={students.filter((s) => !(s.key in value.students))}
-            onAdd={(key) =>
+            );
+          })}
+          <TextLinkButton
+            onClick={() =>
               onChange({
                 ...value,
-                students: { ...value.students, [key]: '' },
+                groups: [...value.groups, newPasswordGroup()],
               })
             }
-          />
-          {added.length > 0 && (
+            disabled={rows.length === 0}
+            anchor={tourAttr('assign-password.add-student')}
+            tone="brand"
+            size="sm"
+            icon={Plus}
+          >
+            Add a student password
+          </TextLinkButton>
+          {value.groups.length > 0 && (
             <p className="text-xxs text-slate-500">
               A student&apos;s own password replaces the class password.
             </p>
@@ -161,82 +188,5 @@ export const QuizPasswordRows: React.FC<{
         </StepSubRows>
       )}
     </>
-  );
-};
-
-const AddStudentButton: React.FC<{
-  students: PasswordStudent[];
-  onAdd: (key: string) => void;
-}> = ({ students, onAdd }) => {
-  const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const menuId = useId();
-  const [search, setSearch] = useState('');
-  const query = search.trim().toLowerCase();
-  const shown = query
-    ? students.filter((s) => s.name.toLowerCase().includes(query))
-    : students;
-  return (
-    <div ref={rootRef} className="relative" onKeyDown={onKeyDown}>
-      <TextLinkButton
-        ref={triggerRef}
-        onClick={() => setOpen(!open)}
-        disabled={students.length === 0}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={open ? menuId : undefined}
-        anchor={tourAttr('assign-password.add-student')}
-        tone="brand"
-        size="sm"
-        icon={Plus}
-      >
-        Add a student password
-      </TextLinkButton>
-      {open && (
-        <AnchoredPanel
-          id={menuId}
-          label="Students"
-          anchorRef={triggerRef}
-          onClose={() => setOpen(false)}
-          width={288}
-          padding="sm"
-        >
-          <SearchField
-            value={search}
-            onChange={setSearch}
-            placeholder="Search students"
-            anchor={tourAttr('assign-password.search')}
-            size="sm"
-            className="m-1"
-          />
-          <div className="max-h-64 overflow-y-auto pb-1">
-            {shown.map((s, i) => (
-              <button
-                key={s.key}
-                type="button"
-                {...tourFieldAttr(
-                  'assign-password.pick',
-                  'assign',
-                  `row-${i + 1}`
-                )}
-                onClick={() => {
-                  onAdd(s.key);
-                  setSearch('');
-                  setOpen(false);
-                }}
-                className="block w-full rounded-md px-2 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-100"
-              >
-                {s.name}
-              </button>
-            ))}
-            {shown.length === 0 && (
-              <p className="px-2 py-1.5 text-sm text-slate-500">
-                No students found
-              </p>
-            )}
-          </div>
-        </AnchoredPanel>
-      )}
-    </div>
   );
 };

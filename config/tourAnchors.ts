@@ -1839,8 +1839,33 @@ export const TOUR_ANCHORS = {
   'assign-password.class': {
     label: 'Class password box in the Assign dialog',
   },
+  'assign-password.students': {
+    label: 'Students menu for a password row in the Assign dialog',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-students',
+  },
+  'assign-password.class-group': {
+    label: 'Class group button in the Assign dialog password Students menu',
+    perField: true,
+    panel: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-class-groups',
+  },
+  'assign-password.students-clear': {
+    label: 'Clear button in the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.students-done': {
+    label: 'Done button that closes the Assign dialog password Students menu',
+    panel: true,
+  },
   'assign-password.student': {
-    label: "A student's password box in the Assign dialog",
+    label: "A student group's password box in the Assign dialog",
     perField: true,
     keyPattern: 'assign#row-[1-9]\\d*',
     keyHint: 'assign#row-1 for the first row',
@@ -1848,7 +1873,7 @@ export const TOUR_ANCHORS = {
     rowList: 'assign-password-students',
   },
   'assign-password.remove': {
-    label: "Remove a student's password in the Assign dialog",
+    label: "Remove a student group's password in the Assign dialog",
     perField: true,
     keyPattern: 'assign#row-[1-9]\\d*',
     keyHint: 'assign#row-1 for the first row',
@@ -1859,11 +1884,11 @@ export const TOUR_ANCHORS = {
     label: 'Add a student password button in the Assign dialog',
   },
   'assign-password.search': {
-    label: 'Search box in the Assign dialog student password menu',
+    label: 'Search box in the Assign dialog password Students menu',
     panel: true,
   },
   'assign-password.pick': {
-    label: 'Student in the Assign dialog student password menu',
+    label: 'Student checkbox in the Assign dialog password Students menu',
     perField: true,
     keyPattern: 'assign#row-[1-9]\\d*',
     keyHint: 'assign#row-1 for the first row',

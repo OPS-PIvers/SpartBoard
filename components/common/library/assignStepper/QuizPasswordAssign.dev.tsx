@@ -11,7 +11,10 @@ import {
 import { combineDateAndTime, getLocalIsoDate } from '@/utils/localDate';
 import type { AssignPeriodAccessContext } from '../AssignPeriodAccessSection';
 import { defaultWhenValue, type AssignWhenValue } from './assignWhenValue';
-import type { AssignPasswordsValue } from '@/utils/quizPasswords';
+import {
+  newPasswordGroup,
+  type AssignPasswordsValue,
+} from '@/utils/quizPasswords';
 import type { AssignClassesValue } from './assignClassesValue';
 
 const person = (id: string, first: string, last: string) => ({
@@ -38,6 +41,7 @@ const ROSTERS: ClassRoster[] = [
       person('e', 'Solomon', 'Lyngstad'),
       person('f', 'Scarlett', 'Kelly'),
     ],
+    groups: [{ id: 'g3', name: 'Reassess', studentIds: ['c', 'd'] }],
   },
   {
     id: 'r4',
@@ -85,13 +89,19 @@ const startingClasses = (): AssignClassesValue => ({
 
 const startingPasswords = (): AssignPasswordsValue =>
   new URLSearchParams(window.location.search).get('empty') === '1'
-    ? { everyone: '', students: {} }
+    ? { everyone: '', groups: [] }
     : {
         everyone: 'Room 214',
-        students: {
-          [`classlink:${ref('c').sourcedId}`]: 'Makeup 2',
-          [`classlink:${ref('i').sourcedId}`]: 'Bui reassess',
-        },
+        groups: [
+          newPasswordGroup(
+            [
+              `classlink:${ref('c').sourcedId}`,
+              `classlink:${ref('i').sourcedId}`,
+            ],
+            'Makeup 2'
+          ),
+          newPasswordGroup([`classlink:${ref('e').sourcedId}`], 'Testing room'),
+        ],
       };
 
 const Preview: React.FC = () => {

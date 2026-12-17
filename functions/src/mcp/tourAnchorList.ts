@@ -7228,8 +7228,67 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-password.students",
+    "label": "Students menu for a password row in the Assign dialog",
+    "scope": "field",
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-password-students",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-password.class-group",
+    "label": "Class group button in the Assign dialog password Students menu",
+    "scope": "field",
+    "panel": true,
+    "key_pattern": "assign#row-[1-9]\\d*",
+    "key_hint": "assign#row-1 for the first row",
+    "row_wildcard": true,
+    "row_list": "assign-password-class-groups",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-password.students-clear",
+    "label": "Clear button in the Assign dialog password Students menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "assign-password.students-done",
+    "label": "Done button that closes the Assign dialog password Students menu",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "assign-password.student",
-    "label": "A student's password box in the Assign dialog",
+    "label": "A student group's password box in the Assign dialog",
     "scope": "field",
     "key_pattern": "assign#row-[1-9]\\d*",
     "key_hint": "assign#row-1 for the first row",
@@ -7245,7 +7304,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-password.remove",
-    "label": "Remove a student's password in the Assign dialog",
+    "label": "Remove a student group's password in the Assign dialog",
     "scope": "field",
     "key_pattern": "assign#row-[1-9]\\d*",
     "key_hint": "assign#row-1 for the first row",
@@ -7273,7 +7332,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-password.search",
-    "label": "Search box in the Assign dialog student password menu",
+    "label": "Search box in the Assign dialog password Students menu",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -7286,7 +7345,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "assign-password.pick",
-    "label": "Student in the Assign dialog student password menu",
+    "label": "Student checkbox in the Assign dialog password Students menu",
     "scope": "field",
     "panel": true,
     "key_pattern": "assign#row-[1-9]\\d*",

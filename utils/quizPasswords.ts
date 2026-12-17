@@ -123,45 +123,74 @@ export async function unlockQuizWithPassword(
   return data;
 }
 
-/** The assign stepper's password state: the class password and each picked student's, by ref key. */
+/** Students who share one password in the assign stepper, by ref key. */
+export interface PasswordGroup {
+  id: string;
+  keys: string[];
+  password: string;
+}
+
+/** The assign stepper's password state: the class password and each group of students' own one. */
 export interface AssignPasswordsValue {
   everyone: string;
-  students: Record<string, string>;
+  groups: PasswordGroup[];
 }
 
 export const EMPTY_ASSIGN_PASSWORDS: AssignPasswordsValue = {
   everyone: '',
-  students: {},
+  groups: [],
 };
 
+let passwordGroupSeq = 0;
+export const newPasswordGroup = (
+  keys: string[] = [],
+  password = ''
+): PasswordGroup => ({
+  id: `pw-${Date.now().toString(36)}-${(passwordGroupSeq += 1)}`,
+  keys,
+  password,
+});
+
+/** Each student's own password, by ref key; a student in two groups keeps the later one. */
+export function studentPasswords(
+  v: AssignPasswordsValue
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const g of v.groups) {
+    const pw = g.password.trim();
+    if (pw) for (const key of g.keys) out[key] = pw;
+  }
+  return out;
+}
+
 export const hasAssignPasswords = (v: AssignPasswordsValue): boolean =>
-  v.everyone.trim() !== '' ||
-  Object.values(v.students).some((p) => p.trim() !== '');
+  v.everyone.trim() !== '' || Object.keys(studentPasswords(v)).length > 0;
 
 /** The stepper value as one complete `setQuizPasswordsV1` request. */
 export function assignPasswordsRequest(
   sessionId: string,
   v: AssignPasswordsValue
 ): SetQuizPasswordsRequest {
-  const byRef: Record<string, string | null> = {};
-  for (const [key, pw] of Object.entries(v.students)) {
-    if (pw.trim()) byRef[key] = pw.trim();
-  }
   return {
     sessionId,
     everyone: v.everyone.trim() || null,
-    byRef,
+    byRef: studentPasswords(v),
     refsComplete: true,
   };
 }
 
-/** A saved set as the stepper shows it. */
-export const assignPasswordsFromSaved = (
+/** A saved set as the stepper shows it: students with the same password share one group. */
+export function assignPasswordsFromSaved(
   saved: QuizPasswords
-): AssignPasswordsValue => ({
-  everyone: saved.everyone ?? '',
-  students: { ...saved.byRef },
-});
+): AssignPasswordsValue {
+  const byPassword = new Map<string, string[]>();
+  for (const [key, pw] of Object.entries(saved.byRef))
+    byPassword.set(pw, [...(byPassword.get(pw) ?? []), key]);
+  return {
+    everyone: saved.everyone ?? '',
+    groups: [...byPassword].map(([pw, keys]) => newPasswordGroup(keys, pw)),
+  };
+}
 
 /** For the settings stepper: the saved passwords, and whether this run can take one (questions behind the class gate). */
 export async function loadQuizPasswordEdit(
