@@ -1,19 +1,13 @@
 import React, { useEffect, useLayoutEffect, useState } from 'react';
-import { Hand, Plus, X } from 'lucide-react';
+import { Hand } from 'lucide-react';
 import {
   BuildingTalkingToolContent,
   TalkingToolConfig,
   TalkingToolView,
   WidgetData,
 } from '@/types';
-import {
-  useDashboardActions,
-  useIsActiveBoardReadOnly,
-  useIsWidgetSelected,
-} from '@/context/dashboardCanvasStore';
+import { useDashboardActions } from '@/context/dashboardCanvasStore';
 import { Button } from '@/components/common/Button';
-import { IconButton } from '@/components/common/IconButton';
-import { FloatingControls } from '@/components/widgets/NeedDoPutThen/redesign/FloatingControls';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface DiscourseFaceProps {
@@ -95,15 +89,49 @@ const useFitFont = (
   return px;
 };
 
+const ViewToggle: React.FC<{
+  widget: WidgetData;
+  showStarters: boolean;
+  showSignals: boolean;
+  onChange: (next: TalkingToolView) => void;
+}> = ({ widget, showStarters, showSignals, onChange }) => {
+  const chip = (id: SectionId, on: boolean) => (
+    <Button
+      key={id}
+      type="button"
+      {...tourFieldAttr('talking-tool.view', widget.type, `toggle-${id}`)}
+      aria-pressed={on}
+      onClick={() => {
+        // At least one section always stays on.
+        if (on && showStarters !== showSignals) return;
+        const starters = id === 'starters' ? !on : showStarters;
+        const signals = id === 'signals' ? !on : showSignals;
+        onChange(
+          starters && signals ? 'both' : starters ? 'starters' : 'signals'
+        );
+      }}
+      variant={on ? 'primary' : 'outline'}
+      textCase="sentence"
+      shape="pill"
+      className="!px-2 !py-0.5 !text-[11px] leading-tight [-webkit-tap-highlight-color:transparent]"
+    >
+      {id === 'starters' ? 'Starters' : 'Signals'}
+    </Button>
+  );
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      {chip('starters', showStarters)}
+      {chip('signals', showSignals)}
+    </div>
+  );
+};
+
 const Section: React.FC<{
   id: SectionId;
-  widget: WidgetData;
-  canClose: boolean;
-  editing: boolean;
-  onClose: () => void;
+  toolbar?: React.ReactNode;
   style?: React.CSSProperties;
   children: React.ReactNode;
-}> = ({ id, widget, canClose, editing, onClose, style, children }) => (
+}> = ({ id, toolbar, style, children }) => (
   <section className="flex min-h-0 min-w-0 flex-col" style={style}>
     <div
       className="flex shrink-0 items-center justify-between"
@@ -119,18 +147,7 @@ const Section: React.FC<{
       >
         {TITLES[id]}
       </h3>
-      {editing && canClose && (
-        <IconButton
-          onClick={onClose}
-          {...tourFieldAttr('talking-tool.view', widget.type, `hide-${id}`)}
-          label={`Hide ${TITLES[id].toLowerCase()}`}
-          title={`Hide ${TITLES[id].toLowerCase()}`}
-          icon={<X className="h-4 w-4" />}
-          variant="ghost"
-          size="xs"
-          shape="rounded"
-        />
-      )}
+      {toolbar}
     </div>
     {children}
   </section>
@@ -142,9 +159,6 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
   surfaceBg,
 }) => {
   const { updateWidget } = useDashboardActions();
-  const isSelected = useIsWidgetSelected(widget.id);
-  const readOnly = useIsActiveBoardReadOnly();
-  const editing = isSelected && !readOnly;
   const { starters, signals } = content;
   const config = widget.config as TalkingToolConfig;
 
@@ -155,16 +169,17 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
   const showSignals = signals.length > 0 && view !== 'starters';
   const showStarters = starters.length > 0 && view !== 'signals';
   const both = showSignals && showStarters;
-  const hidden: SectionId[] = canToggle
-    ? [
-        ...(showStarters ? [] : (['starters'] as const)),
-        ...(showSignals ? [] : (['signals'] as const)),
-      ]
-    : [];
-  const reserveIcon = starters.some((s) => s.imageUrl);
-
   const setView = (next: TalkingToolView) =>
     updateWidget(widget.id, { config: { ...config, discourseView: next } });
+  const toggle = canToggle ? (
+    <ViewToggle
+      widget={widget}
+      showStarters={showStarters}
+      showSignals={showSignals}
+      onChange={setView}
+    />
+  ) : undefined;
+  const reserveIcon = starters.some((s) => s.imageUrl);
 
   const [setRoot, size] = useSize();
   const [box, setBox] = useState<HTMLDivElement | null>(null);
@@ -200,10 +215,7 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
         {showSignals && (
           <Section
             id="signals"
-            widget={widget}
-            canClose={both}
-            editing={editing}
-            onClose={() => setView('starters')}
+            toolbar={showStarters ? undefined : toggle}
             style={{
               flex: showStarters ? (wide ? '0 0 38%' : '0 0 40%') : '1 1 0',
             }}
@@ -250,14 +262,7 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
         )}
 
         {showStarters && (
-          <Section
-            id="starters"
-            widget={widget}
-            canClose={both}
-            editing={editing}
-            onClose={() => setView('signals')}
-            style={{ flex: '1 1 0' }}
-          >
+          <Section id="starters" toolbar={toggle} style={{ flex: '1 1 0' }}>
             <div ref={setBox} className="min-h-0 flex-1 overflow-hidden">
               <ul
                 ref={setList}
@@ -296,33 +301,6 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
           </Section>
         )}
       </div>
-
-      {editing && hidden.length > 0 && (
-        <FloatingControls widgetId={widget.id} side="right">
-          <div className="flex flex-col items-start gap-1.5">
-            {hidden.map((id) => (
-              <Button
-                key={id}
-                type="button"
-                {...tourFieldAttr(
-                  'talking-tool.view',
-                  widget.type,
-                  `show-${id}`
-                )}
-                onClick={() => setView('both')}
-                aria-label={`Show ${TITLES[id].toLowerCase()}`}
-                variant="outline"
-                textCase="sentence"
-                shape="xl"
-                className="h-9 whitespace-nowrap backdrop-blur [-webkit-tap-highlight-color:transparent]"
-              >
-                <Plus className="h-4 w-4" />
-                {id === 'starters' ? 'Starters' : 'Signals'}
-              </Button>
-            ))}
-          </div>
-        </FloatingControls>
-      )}
     </div>
   );
 };

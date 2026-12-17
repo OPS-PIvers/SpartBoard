@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { TalkingToolWidget } from './Widget';
 import { WidgetData, FeaturePermission } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -12,11 +12,8 @@ vi.mock('@/context/useAuth', () => ({
 }));
 
 const mockUpdateWidget = vi.fn();
-let mockSelected = false;
 vi.mock('@/context/dashboardCanvasStore', () => ({
   useDashboardActions: () => ({ updateWidget: mockUpdateWidget }),
-  useIsWidgetSelected: () => mockSelected,
-  useIsActiveBoardReadOnly: () => false,
 }));
 
 const mockWidget: WidgetData = {
@@ -294,10 +291,6 @@ describe('TalkingToolWidget', () => {
   });
 
   describe('building content set', () => {
-    beforeEach(() => {
-      mockSelected = false;
-    });
-
     const withSet = (
       overrides: Partial<AuthContextType> = {}
     ): AuthContextType =>
@@ -403,46 +396,46 @@ describe('TalkingToolWidget', () => {
       expect(screen.queryByText(/I agree because/)).not.toBeInTheDocument();
     });
 
-    it('hides a section from its close button when the widget is selected', () => {
+    it('turns a section off from its toggle chip', () => {
       vi.mocked(useAuth).mockReturnValue(withSet());
       mockUpdateWidget.mockClear();
-      mockSelected = true;
 
       render(<TalkingToolWidget widget={mockWidget} />);
-      fireEvent.click(
-        screen.getByRole('button', { name: 'Hide silent signals' })
-      );
-      mockSelected = false;
+      fireEvent.click(screen.getByRole('button', { name: 'Signals' }));
 
       expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget', {
         config: { discourseView: 'starters' },
       });
     });
 
-    it('offers a button to bring a hidden section back', () => {
+    it('turns a hidden section back on', () => {
       vi.mocked(useAuth).mockReturnValue(withSet());
       mockUpdateWidget.mockClear();
-      mockSelected = true;
 
       render(
         <TalkingToolWidget
           widget={{ ...mockWidget, config: { discourseView: 'starters' } }}
         />
       );
-      fireEvent.click(screen.getByLabelText('Show silent signals'));
-      mockSelected = false;
+      fireEvent.click(screen.getByRole('button', { name: 'Signals' }));
 
       expect(mockUpdateWidget).toHaveBeenCalledWith('test-widget', {
         config: { discourseView: 'both' },
       });
     });
 
-    it('shows no editing buttons when the widget is not selected', () => {
+    it('never turns the last visible section off', () => {
       vi.mocked(useAuth).mockReturnValue(withSet());
+      mockUpdateWidget.mockClear();
 
-      render(<TalkingToolWidget widget={mockWidget} />);
+      render(
+        <TalkingToolWidget
+          widget={{ ...mockWidget, config: { discourseView: 'starters' } }}
+        />
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Starters' }));
 
-      expect(screen.queryByRole('button', { name: /hide/i })).toBeNull();
+      expect(mockUpdateWidget).not.toHaveBeenCalled();
     });
 
     it('keeps the Arts & Letters tabs when the flag is off', () => {
