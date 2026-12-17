@@ -1,6 +1,18 @@
 // How far one student is on one piece of work, and when they last did something, for every Caseload kind.
+import { stripTagsOnce } from '../writingResponseState';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import type { CaseloadKind } from './caseload';
+
+// Drops tags until none are left, so a split tag can't survive one pass.
+function plainLabel(html: string): string {
+  let text = html;
+  let prev;
+  do {
+    prev = text;
+    text = stripTagsOnce(text, true);
+  } while (text !== prev);
+  return text.replace(/[<>]/g, '');
+}
 
 type Doc = Record<string, unknown>;
 
@@ -123,8 +135,7 @@ async function readProgressInfo(
         : [
             {
               id,
-              label: (raw ?? '')
-                .replace(/<[^>]*>/g, '')
+              label: plainLabel(raw ?? '')
                 .trim()
                 .slice(0, LABEL_MAX),
             },

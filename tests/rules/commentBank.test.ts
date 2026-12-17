@@ -93,6 +93,19 @@ describe('/users/{uid}/comment_bank', () => {
   });
 
   it('refuses a student token, even on its own uid', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), bankPath), bank);
+    });
+    await assertFails(getDoc(doc(studentRoleSelf(), bankPath)));
     await assertFails(setDoc(doc(studentRoleSelf(), bankPath), bank));
+  });
+
+  it('refuses a signed-out reader and writer', async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), bankPath), bank);
+    });
+    const anon = testEnv.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(anon, bankPath)));
+    await assertFails(setDoc(doc(anon, bankPath), bank));
   });
 });

@@ -112,9 +112,11 @@ const QUIZ_TAB: Partial<Record<LibrarySection, QuizLibraryTab>> = {
 const sectionLoading = <PageSkeleton layout="list" />;
 
 /** `/library?section=assigned` opens that section. */
-const sectionFromUrl = (): LibrarySection => {
+const sectionFromUrl = (
+  sections: readonly { id: LibrarySection }[]
+): LibrarySection => {
   const asked = new URLSearchParams(window.location.search).get('section');
-  return SECTIONS.find((s) => s.id === asked)?.id ?? 'rubrics';
+  return sections.find((s) => s.id === asked)?.id ?? 'rubrics';
 };
 
 export const LibraryPage: React.FC<{
@@ -168,7 +170,7 @@ export const LibraryPage: React.FC<{
     [bankOn]
   );
   const [section, setSection] = useState<LibrarySection>(
-    () => initialSection ?? sectionFromUrl()
+    () => initialSection ?? sectionFromUrl(sections)
   );
   const [navFolderSlot, setFolderSlot] = useState<HTMLElement | null>(null);
   const [phoneFolderSlot, setPhoneFolderSlot] = useState<HTMLElement | null>(
