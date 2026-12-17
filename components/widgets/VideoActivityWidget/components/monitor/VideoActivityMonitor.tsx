@@ -352,7 +352,12 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
       );
     } catch (err) {
       logError('VideoActivityMonitor.rowAction', err);
-      addToast('Could not let the student in. Try again.', 'error');
+      addToast(
+        unlock
+          ? 'Could not unlock the student. Try again.'
+          : 'Could not unsubmit the activity. Try again.',
+        'error'
+      );
     }
   };
 
