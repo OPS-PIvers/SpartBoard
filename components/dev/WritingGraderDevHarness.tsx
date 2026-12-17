@@ -410,6 +410,7 @@ const draft = (
               to: 69,
               comment: 'Strong first line.',
               highlightColor: 'green',
+              rubricCriteria: [{ criterionId: 'ideas', name: 'Ideas' }],
               authorUid: 't',
               createdAt: T0,
             },
