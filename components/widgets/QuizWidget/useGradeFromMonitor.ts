@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { useAuth } from '@/context/useAuth';
-import { isFreeResponseType, type QuizConfig, type QuizData } from '@/types';
+import type { QuizConfig } from '@/types';
 
 /** The monitor's Grade button: results open straight into the grader, and closing it returns to the monitor. */
 export function useGradeFromMonitor(
@@ -8,7 +7,6 @@ export function useGradeFromMonitor(
   isReview: boolean,
   setView: (view: 'monitor' | 'results') => void
 ) {
-  const { canAccessFeature } = useAuth();
   const [grading, setGrading] = useState(false);
   const [prevView, setPrevView] = useState(view);
   if (view !== prevView) {
@@ -20,16 +18,13 @@ export function useGradeFromMonitor(
       openGraderOnEnter: grading,
       onGraderClose: grading ? () => setView('monitor') : undefined,
     },
-    monitor: (quiz: QuizData) => ({
-      onGrade:
-        !isReview &&
-        (quiz.questions.some((q) => isFreeResponseType(q.type)) ||
-          canAccessFeature('quiz-roster-grading'))
-          ? () => {
-              setGrading(true);
-              setView('results');
-            }
-          : undefined,
-    }),
+    monitor: {
+      onGrade: !isReview
+        ? () => {
+            setGrading(true);
+            setView('results');
+          }
+        : undefined,
+    },
   };
 }

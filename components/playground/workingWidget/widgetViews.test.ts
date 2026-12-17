@@ -81,8 +81,8 @@ describe('Playground widget views', () => {
       );
       expect(work.length).toBeGreaterThan(5);
     }
-    // Monitor and Results sit behind admin previews.
-    expect(data.features).toContain('mini-app-results');
+    // The assignment page holding Monitor and Results is an admin preview.
+    expect(data.features).toContain('assignment-page');
     expect(data.config).toEqual({ activeApp: null });
   });
 

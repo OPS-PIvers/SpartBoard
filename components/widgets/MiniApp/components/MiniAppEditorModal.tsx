@@ -63,7 +63,7 @@ interface MiniAppEditorModalProps {
   folders?: LibraryFolder[];
   folderId?: string | null;
   onFolderChange?: (folderId: string | null) => void;
-  /** Results v2 is on (flag plus submissions mode): shows the answer key panel. */
+  /** Results v2 is on (submissions mode): shows the answer key panel. */
   resultsOn?: boolean;
   /** Shows the editor as a page with a back arrow (the Library page). */
   asPage?: { backLabel: string };
@@ -82,8 +82,6 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
 }) => {
   const { canAccessFeature, user } = useAuth();
   const { addToast, activeDashboard } = useDashboard();
-  // Try as student needs only the flag; Preview/Code shows for everyone.
-  const editorOn = resultsOn || canAccessFeature('mini-app-results');
   const aiOn =
     canAccessFeature('gemini-functions') && canAccessFeature('mini-app-ai');
 
@@ -423,21 +421,19 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
               Undo AI change
             </Button>
           )}
-          {editorOn && (
-            <Button
-              type="button"
-              onClick={() => setTrying(true)}
-              {...tourTypeAttr('mini-app.try-as-student', 'miniApp')}
-              disabled={!html.trim()}
-              variant="outline"
-              size="sm"
-              shape="xl"
-              className="h-[36px]"
-            >
-              <Play className="w-4 h-4" />
-              Try as student
-            </Button>
-          )}
+          <Button
+            type="button"
+            onClick={() => setTrying(true)}
+            {...tourTypeAttr('mini-app.try-as-student', 'miniApp')}
+            disabled={!html.trim()}
+            variant="outline"
+            size="sm"
+            shape="xl"
+            className="h-[36px]"
+          >
+            <Play className="w-4 h-4" />
+            Try as student
+          </Button>
           {aiOn ? (
             <AiActionButton
               size="md"
