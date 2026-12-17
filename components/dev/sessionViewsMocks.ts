@@ -970,6 +970,7 @@ export function makeCalculatorQuizSession(canSwitch = false): QuizSession {
   const [first, ...rest] = base.publicQuestions;
   return {
     ...base,
+    stimulusTabs: true,
     stimuli: [
       {
         id: 'dev-stim-calc',
