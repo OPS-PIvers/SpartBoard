@@ -7,7 +7,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { assertViewAsAllowed } from './viewAsGuard';
-import { OPERATOR_ORG_ID, isLiveCaller } from './authz';
+import { isLiveCaller } from './authz';
 import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
 import { randomInt } from 'node:crypto';
@@ -36,6 +36,14 @@ import {
 } from './plProgressLogic';
 import { loadSessionContext } from './gradebook/gradeIndex';
 import { readSessionEntries } from './plSessions';
+import { isPathData, readPath } from './plPathLogic';
+import {
+  completePathsWith,
+  finishPath,
+  learnerFacts,
+  pathReach,
+  pathsWithModule,
+} from './plPaths';
 
 /** The caller's work on a Part's staff session: submitted, and its percent once scored. */
 async function activityResult(
@@ -132,10 +140,11 @@ export async function recordPart(
 ): Promise<RecordOutcome> {
   const { email } = who;
   const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
+  if (isPathData(moduleData)) return recordPath(db, who, moduleId, moduleData);
   const module = readModule(moduleData);
   if (!module) return fail('not-found', 'This module is not available.');
 
-  // A Catalog or Assign to staff module is open to all staff; otherwise an assignment has to reach the learner.
+  // A Catalog or Assign to staff module is open to all staff; otherwise an assignment, or a path holding it, has to reach the learner.
   let assignmentId: string | null = null;
   const folded =
     module.staffLink === true &&
@@ -144,19 +153,7 @@ export async function recordPart(
       (await db.doc(`pl_sessions/${moduleId}`).get()).data()
     );
   if (!module.catalog && !folded) {
-    const member = (
-      await db.doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`).get()
-    ).data();
-    const me = {
-      email,
-      positionId:
-        typeof member?.positionId === 'string' ? member.positionId : '',
-      buildingIds: Array.isArray(member?.buildingIds)
-        ? member.buildingIds.filter(
-            (b: unknown): b is string => typeof b === 'string'
-          )
-        : [],
-    };
+    const me = await learnerFacts(db, email);
     const assignments = await db
       .collection('pl_assignments')
       .where('moduleId', '==', moduleId)
@@ -165,10 +162,11 @@ export async function recordPart(
       const a = readAssignment(d.data());
       return a !== null && assignmentReaches(a, me);
     });
-    if (!reaching) {
+    if (reaching) {
+      assignmentId = reaching.id;
+    } else if ((await pathsWithModule(db, moduleId, me)).length === 0) {
       return fail('permission-denied', 'This module is not assigned to you.');
     }
-    assignmentId = reaching.id;
   }
 
   const part = module.parts.find((p) => p.id === partId);
@@ -222,10 +220,42 @@ export async function recordPart(
     const [code, message] = MESSAGES[outcome];
     return fail(code, message);
   }
+  if (outcome.state === 'completed') {
+    await completePathsWith(db, who, moduleId);
+  }
   return { ok: true, state: outcome.state };
 }
 
-/** Records one finished Part for the caller (PROFESSIONAL_LEARNING.md L8, L13); progress is written only here and by the staff response triggers. */
+/** Finishes a path whose route is already done, such as one that reached the learner after its modules (L20). */
+async function recordPath(
+  db: admin.firestore.Firestore,
+  who: PlLearner,
+  pathId: string,
+  data: Record<string, unknown>
+): Promise<RecordOutcome> {
+  const path = readPath(data);
+  if (!path) return fail('not-found', 'This path is not available.');
+  const me = await learnerFacts(db, who.email);
+  const assignmentId = await pathReach(db, pathId, path, me);
+  if (assignmentId === undefined) {
+    return fail('permission-denied', 'This path is not assigned to you.');
+  }
+  const outcome = await finishPath(db, who, me, {
+    id: pathId,
+    data,
+    path,
+    assignmentId,
+  });
+  if (outcome === 'open') {
+    return fail(
+      'failed-precondition',
+      'Finish the modules on your route first.'
+    );
+  }
+  return { ok: true, state: 'completed' };
+}
+
+/** Records one finished Part for the caller, or a finished path (PROFESSIONAL_LEARNING.md L8, L13, L20); progress is written only here and by the staff response triggers. */
 export const plProgressV1 = onCall(
   { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
