@@ -2279,6 +2279,10 @@
     "submit": "QUIZ ABGEBEN"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Grafik",
+    "calculatorScientific": "Wissenschaftlich",
+    "calculatorFourFunction": "Grundrechenarten",
+    "calculatorType": "Rechnertyp",
     "sources": "Quellen",
     "calculator": "Taschenrechner",
     "numbered": "Tab {{n}}"

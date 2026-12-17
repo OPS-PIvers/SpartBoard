@@ -4807,6 +4807,8 @@ export interface QuizStimulus {
   readAloudSource?: 'pdf-text' | 'ocr' | 'edited' | 'text';
   /** calculator only: which Desmos calculator; `url` stays empty and is never trusted. */
   calculator?: QuizCalculatorKind;
+  /** calculator only: students can change the calculator type; absent = locked to `calculator`. */
+  calculatorSwitch?: boolean;
   /** Student-visible tab name in the stimulus panel; unnamed tabs are numbered (M12). */
   tabLabel?: string;
   /** word-bank only: how many columns students see; absent = 1. */

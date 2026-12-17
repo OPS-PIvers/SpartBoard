@@ -40,8 +40,10 @@ import type {
   PDFPageProxy,
   RenderTask,
 } from 'pdfjs-dist';
-import type { QuizStimulus } from '@/types';
+import type { QuizCalculatorKind, QuizStimulus } from '@/types';
+import { SegmentedControl } from '@/components/common/SegmentedControl';
 import {
+  CALCULATOR_KINDS,
   desmosCalculatorUrl,
   drivePreviewUrl,
   driveMediaUrl,
@@ -110,6 +112,8 @@ export interface StimulusRendererProps {
   fill?: boolean;
   /** Text, PDFs, Docs and pictures offer the guide bar. */
   lineReader?: boolean;
+  /** False hides the students' calculator type switch where the editor shows its own. */
+  calculatorSwitch?: boolean;
 }
 
 /** Inner renderers also get the tool bar buttons their host owns. */
@@ -578,19 +582,62 @@ const GdocStimulus: React.FC<
 
 // ─── Desmos calculator ───────────────────────────────────────────────────────
 
+const CALCULATOR_KIND_KEYS: Record<QuizCalculatorKind, string> = {
+  graphing: 'quizStimulusTabs.calculatorGraphing',
+  scientific: 'quizStimulusTabs.calculatorScientific',
+  'four-function': 'quizStimulusTabs.calculatorFourFunction',
+};
+
 /** No allow-popups: links out of Desmos would leave the quiz. */
 const CalculatorStimulus: React.FC<
   StimulusRendererProps & { retryNonce: number }
-> = ({ stimulus, retryNonce, cqScaled }) => (
-  <iframe
-    key={retryNonce}
-    src={desmosCalculatorUrl(stimulus.calculator)}
-    title="Desmos calculator"
-    className={`w-full h-full rounded-xl bg-white ${cqScaled ? '' : 'min-h-[360px]'}`}
-    style={cqScaled ? { minHeight: mm(360, 70) } : undefined}
-    sandbox="allow-scripts allow-same-origin"
-  />
-);
+> = ({
+  stimulus,
+  retryNonce,
+  cqScaled,
+  light = false,
+  calculatorSwitch = true,
+}) => {
+  const { t } = useTranslation();
+  const teacherKind = stimulus.calculator ?? 'graphing';
+  const [picked, setPicked] = useState({
+    from: teacherKind,
+    kind: teacherKind,
+  });
+  // A teacher's new Type resets the student's pick (editor preview).
+  if (picked.from !== teacherKind) {
+    setPicked({ from: teacherKind, kind: teacherKind });
+  }
+  const canSwitch = calculatorSwitch && stimulus.calculatorSwitch === true;
+  const kind = canSwitch ? picked.kind : teacherKind;
+  return (
+    <div className="flex h-full flex-col gap-2">
+      {canSwitch && (
+        <SegmentedControl
+          role="radiogroup"
+          ariaLabel={t('quizStimulusTabs.calculatorType', 'Calculator type')}
+          value={kind}
+          onChange={(k) => setPicked({ from: teacherKind, kind: k })}
+          tone={light ? 'light' : 'dark'}
+          size="sm"
+          className="self-start"
+          options={CALCULATOR_KINDS.map((k) => ({
+            value: k.value,
+            label: t(CALCULATOR_KIND_KEYS[k.value], k.label),
+          }))}
+        />
+      )}
+      <iframe
+        key={`${retryNonce}-${kind}`}
+        src={desmosCalculatorUrl(kind)}
+        title="Desmos calculator"
+        className={`w-full flex-1 rounded-xl bg-white ${cqScaled ? '' : 'min-h-[360px]'}`}
+        style={cqScaled ? { minHeight: mm(360, 70) } : undefined}
+        sandbox="allow-scripts allow-same-origin"
+      />
+    </div>
+  );
+};
 
 // ─── Text passage ────────────────────────────────────────────────────────────
 

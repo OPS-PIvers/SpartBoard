@@ -503,8 +503,11 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
                             ? makePictureStimulusQuizSession(
                                 state === 'sq-pictures'
                               )
-                            : state === 'sq-calculator'
-                              ? makeCalculatorQuizSession()
+                            : state === 'sq-calculator' ||
+                                state === 'sq-calculator-switch'
+                              ? makeCalculatorQuizSession(
+                                  state === 'sq-calculator-switch'
+                                )
                               : state === 'sq-whiteboard'
                                 ? makeWhiteboardQuizSession()
                                 : state === 'sq-stop-part'

@@ -3886,6 +3886,10 @@
     "submit": "SUBMIT QUIZ"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Graphing",
+    "calculatorScientific": "Scientific",
+    "calculatorFourFunction": "Four function",
+    "calculatorType": "Calculator type",
     "sources": "Sources",
     "calculator": "Calculator",
     "numbered": "Tab {{n}}"
