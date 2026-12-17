@@ -170,6 +170,32 @@ describe('StimulusRenderer calculator', () => {
     );
   });
 
+  it('lets students change the type only when the teacher allows it', () => {
+    const { container, rerender } = render(
+      <StimulusRenderer stimulus={calc('scientific')} />
+    );
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    rerender(
+      <StimulusRenderer
+        stimulus={{ ...calc('scientific'), calculatorSwitch: true }}
+      />
+    );
+    fireEvent.click(screen.getByRole('radio', { name: 'Four function' }));
+    expect(container.querySelector('iframe')?.getAttribute('src')).toBe(
+      'https://www.desmos.com/testing/minnesota/fourfunction'
+    );
+  });
+
+  it('hides the student switch where the editor has its own', () => {
+    render(
+      <StimulusRenderer
+        stimulus={{ ...calc(), calculatorSwitch: true }}
+        calculatorSwitch={false}
+      />
+    );
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+  });
+
   it('cannot open popups that would leave the quiz', () => {
     const { container } = render(<StimulusRenderer stimulus={calc()} />);
     expect(

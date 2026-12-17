@@ -356,12 +356,16 @@ export const StimulusPickerModal: React.FC<{
                   <div className="flex min-h-full flex-col gap-3">
                     {onUpdateStimulus && selected.type === 'calculator' && (
                       <CalculatorKindControl
-                        value={selected.calculator}
-                        onChange={(calculator) =>
-                          onUpdateStimulus(selected.id, { calculator })
+                        stimulus={selected}
+                        onChange={(updates) =>
+                          onUpdateStimulus(selected.id, updates)
                         }
                         anchor={tourTypeAttr(
                           'quiz-stimuli.picker-calculator-kind',
+                          'quiz'
+                        )}
+                        switchAnchor={tourTypeAttr(
+                          'quiz-stimuli.picker-calculator-switch',
                           'quiz'
                         )}
                       />
@@ -371,6 +375,7 @@ export const StimulusPickerModal: React.FC<{
                       stimulus={selected}
                       light
                       enforcePlayLimit={false}
+                      calculatorSwitch={false}
                     />
                   </div>
                 )}

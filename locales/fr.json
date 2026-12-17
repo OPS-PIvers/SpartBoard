@@ -2279,6 +2279,10 @@
     "submit": "RENDRE LE QUIZ"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Graphique",
+    "calculatorScientific": "Scientifique",
+    "calculatorFourFunction": "Quatre opérations",
+    "calculatorType": "Type de calculatrice",
     "sources": "Sources",
     "calculator": "Calculatrice",
     "numbered": "Onglet {{n}}"

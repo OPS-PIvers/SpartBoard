@@ -965,7 +965,7 @@ export function makeSpokenQuizFixture(state: 'pending' | 'failed'): {
 }
 
 /** Self-paced math question with a Desmos graphing calculator beside it. */
-export function makeCalculatorQuizSession(): QuizSession {
+export function makeCalculatorQuizSession(canSwitch = false): QuizSession {
   const base = makeTimedQuizSession('active');
   const [first, ...rest] = base.publicQuestions;
   return {
@@ -977,6 +977,7 @@ export function makeCalculatorQuizSession(): QuizSession {
         url: '',
         label: '',
         calculator: 'graphing',
+        ...(canSwitch ? { calculatorSwitch: true } : {}),
       },
     ],
     publicQuestions: [

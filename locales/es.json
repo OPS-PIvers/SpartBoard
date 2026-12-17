@@ -2280,6 +2280,10 @@
     "submit": "ENTREGAR QUIZ"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Gráfica",
+    "calculatorScientific": "Científica",
+    "calculatorFourFunction": "Básica",
+    "calculatorType": "Tipo de calculadora",
     "sources": "Fuentes",
     "calculator": "Calculadora",
     "numbered": "Pestaña {{n}}"

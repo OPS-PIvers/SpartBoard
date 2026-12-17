@@ -166,6 +166,7 @@ export const SURFACES: TourSurfaceMap = {
       'quiz-stimuli.word-bank-text': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.word-bank-columns': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.calculator-kind': 'quiz-editor.tab-stimuli:quiz',
+      'quiz-stimuli.calculator-switch': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.play-limit': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.tab-label': 'quiz-editor.tab-stimuli:quiz',
       'quiz-stimuli.placement': 'quiz-editor.tab-stimuli:quiz',

@@ -897,10 +897,15 @@ const StimulusCard: React.FC<{
             </div>
           ) : s.type === 'calculator' ? (
             <CalculatorKindControl
-              value={s.calculator}
-              onChange={(calculator) => updateStimulus(s.id, { calculator })}
+              stimulus={s}
+              onChange={(updates) => updateStimulus(s.id, updates)}
               anchor={tourFieldAttr(
                 'quiz-stimuli.calculator-kind',
+                tourType,
+                String(index)
+              )}
+              switchAnchor={tourFieldAttr(
+                'quiz-stimuli.calculator-switch',
                 tourType,
                 String(index)
               )}

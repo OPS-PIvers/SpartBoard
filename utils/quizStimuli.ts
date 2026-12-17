@@ -50,6 +50,16 @@ const DESMOS_PATHS: Record<QuizCalculatorKind, string> = {
   'four-function': 'testing/minnesota/fourfunction',
 };
 
+/** Calculator types in display order, with their English labels. */
+export const CALCULATOR_KINDS: readonly {
+  value: QuizCalculatorKind;
+  label: string;
+}[] = [
+  { value: 'graphing', label: 'Graphing' },
+  { value: 'scientific', label: 'Scientific' },
+  { value: 'four-function', label: 'Four function' },
+];
+
 /** Desmos page for a calculator stimulus; unknown kinds fall back to graphing. */
 export function desmosCalculatorUrl(
   kind: QuizCalculatorKind | undefined

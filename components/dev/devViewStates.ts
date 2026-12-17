@@ -90,6 +90,7 @@ export const STUDENT_QUIZ_STATES = [
   'sq-vocab',
   'sq-vocab-drag',
   'sq-calculator',
+  'sq-calculator-switch',
   'sq-picture',
   'sq-pictures',
   'sq-whiteboard',

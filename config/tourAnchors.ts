@@ -4645,6 +4645,12 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-stimuli.picker-calculator-switch': {
+    label:
+      'Students can change the type checkbox in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-stimuli.picker-close': {
     label: 'Back to quiz button in the Quiz widget stimulus picker',
     perWidgetType: true,
@@ -4693,6 +4699,11 @@ export const TOUR_ANCHORS = {
   },
   'quiz-stimuli.calculator-kind': {
     label: 'Calculator Type in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.calculator-switch': {
+    label: 'Calculator Students can change the type in the Quiz widget',
     perField: true,
     panel: true,
   },
