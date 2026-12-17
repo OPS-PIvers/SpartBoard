@@ -19855,6 +19855,30 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'library-page.bank-field-group-new': {
+    label:
+      'New group beside the Group select of an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-edit': {
+    label:
+      'Edit group (pencil) beside the Group select of an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-name': {
+    label:
+      'Group name field when adding or editing a group from an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-save': {
+    label: 'Save group from an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-delete': {
+    label: 'Delete group from an open comment in the Library Comment bank',
+    panel: true,
+    destructive: true,
+  },
   'library-page.assignment-back': {
     label:
       'Back to Assignments button on an assignment page in the Library page',

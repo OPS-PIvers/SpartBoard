@@ -83606,6 +83606,87 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "library-page.bank-field-group-new",
+    "label": "New group beside the Group select of an open comment in the Library Comment bank",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.bank-field-group-edit",
+    "label": "Edit group (pencil) beside the Group select of an open comment in the Library Comment bank",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.bank-field-group-name",
+    "label": "Group name field when adding or editing a group from an open comment in the Library Comment bank",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.bank-field-group-save",
+    "label": "Save group from an open comment in the Library Comment bank",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "library-page.bank-field-group-delete",
+    "label": "Delete group from an open comment in the Library Comment bank",
+    "scope": "board",
+    "panel": true,
+    "destructive": true,
+    "routes": [
+      {
+        "surface": "board.library-page",
+        "kind": "page",
+        "path": [
+          "sidebar.open-menu",
+          "sidebar.library"
+        ]
+      }
+    ]
+  },
+  {
     "id": "library-page.assignment-back",
     "label": "Back to Assignments button on an assignment page in the Library page",
     "scope": "board",

@@ -40,6 +40,7 @@ import {
   CommentBankItemFields,
   type CommentBankFieldAnchors,
 } from '@/components/common/commentBank/CommentBankItemFields';
+import type { CommentBankGroupTools } from '@/components/common/commentBank/CommentBankGroupField';
 
 const LIBRARY_FIELD_ANCHORS: CommentBankFieldAnchors = {
   name: (k) => tourFieldAttr('library-page.bank-item-name', 'library-page', k),
@@ -48,6 +49,14 @@ const LIBRARY_FIELD_ANCHORS: CommentBankFieldAnchors = {
     tourFieldAttr('library-page.bank-item-color', 'library-page', k),
   group: (k) =>
     tourFieldAttr('library-page.bank-item-group', 'library-page', k),
+};
+
+const LIBRARY_GROUP_ANCHORS: CommentBankGroupTools['anchors'] = {
+  add: tourAttr('library-page.bank-field-group-new'),
+  edit: tourAttr('library-page.bank-field-group-edit'),
+  name: tourAttr('library-page.bank-field-group-name'),
+  save: tourAttr('library-page.bank-field-group-save'),
+  remove: tourAttr('library-page.bank-field-group-delete'),
 };
 
 /** `source` replaces the live bank, for the dev page. */
@@ -95,6 +104,11 @@ export const CommentBankSection: React.FC<{ source?: CommentBankApi }> = ({
       while (b.groups.some((g) => g.name === `Group ${n}`)) n += 1;
       return addBankGroup(b, `Group ${n}`)?.bank ?? b;
     });
+
+  const groupTools: CommentBankGroupTools = {
+    updateBank: update,
+    anchors: LIBRARY_GROUP_ANCHORS,
+  };
 
   const sections: {
     group: CommentBankGroup | null;
@@ -207,6 +221,7 @@ export const CommentBankSection: React.FC<{ source?: CommentBankApi }> = ({
                       item={it}
                       rowKey={String(bank.items.indexOf(it))}
                       groups={bank.groups}
+                      groupTools={groupTools}
                       open={openId === it.id}
                       onToggle={() =>
                         setOpenId(openId === it.id ? null : it.id)
@@ -307,6 +322,7 @@ const ItemRow: React.FC<{
   item: CommentBankItem;
   rowKey: string;
   groups: CommentBankGroup[];
+  groupTools: CommentBankGroupTools;
   open: boolean;
   onToggle: () => void;
   onChange: (patch: Partial<Omit<CommentBankItem, 'id'>>) => void;
@@ -318,6 +334,7 @@ const ItemRow: React.FC<{
   item,
   rowKey,
   groups,
+  groupTools,
   open,
   onToggle,
   onChange,
@@ -405,6 +422,7 @@ const ItemRow: React.FC<{
           <CommentBankItemFields
             item={item}
             groups={groups}
+            groupTools={groupTools}
             onChange={onChange}
             anchors={LIBRARY_FIELD_ANCHORS}
             rowKey={rowKey}
