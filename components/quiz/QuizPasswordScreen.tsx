@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ArrowRight, KeyRound } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
+import { TextField } from '@/components/common/TextField';
 import {
-  STUDENT_INPUT,
   STUDENT_PRIMARY_BUTTON,
   StudentScreenError,
   StudentScreenMark,
@@ -91,15 +91,13 @@ export const QuizPasswordScreen: React.FC<QuizPasswordScreenProps> = ({
           if (ready && !busy) void submit();
         }}
       >
-        <label htmlFor={inputId} className="sr-only">
-          {t('quizStudent.password.label', { defaultValue: 'Password' })}
-        </label>
-        <input
-          {...tourAttr('student.quiz.password')}
+        <TextField
+          anchor={tourAttr('student.quiz.password')}
           id={inputId}
-          type="text"
+          label={t('quizStudent.password.label', { defaultValue: 'Password' })}
+          labelHidden
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={setPassword}
           placeholder={t('quizStudent.password.label', {
             defaultValue: 'Password',
           })}
@@ -108,7 +106,8 @@ export const QuizPasswordScreen: React.FC<QuizPasswordScreenProps> = ({
           autoCapitalize="none"
           spellCheck={false}
           autoFocus
-          className={STUDENT_INPUT}
+          size="lg"
+          align="center"
           required
         />
         <button

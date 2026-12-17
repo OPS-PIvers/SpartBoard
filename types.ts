@@ -1934,10 +1934,27 @@ export type DrawableObject =
   | TextObject
   | ImageObject;
 
+/** Where a link in a task or note goes: a web address, or a widget on the board with an optional library item. */
+export type LinkTarget =
+  | { kind: 'url'; url: string }
+  | {
+      kind: 'widget';
+      widgetType: WidgetType;
+      itemId?: string;
+      itemTitle?: string;
+    };
+
+/** Words in a task that open a link; matched to the first time they appear in the task text. */
+export interface TaskLink {
+  text: string;
+  target: LinkTarget;
+}
+
 export interface ChecklistItem {
   id: string;
   text: string;
   completed: boolean;
+  links?: TaskLink[];
 }
 
 export interface PollOption {
@@ -7811,6 +7828,8 @@ export interface QuizConfig {
   selectedQuizTitle: string | null;
   /** Whose library the open quiz is in, so other members of a shared board can find its copy. */
   selectedQuizOwnerUid?: string | null;
+  /** A link asked the widget to preview this quiz; cleared once it opens. */
+  pendingPreviewQuizId?: string | null;
   /** Assignment currently opened in monitor/results views. */
   activeAssignmentId: string | null;
   /** Session code when a live quiz is running (denormalized from the active assignment for display). */
@@ -12686,7 +12705,9 @@ export type GlobalFeature =
   /** Quiz Print paper copies: pick Blank copies or Specific students first. */
   | 'paper-copies-choice'
   /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
-  | 'assignment-passwords';
+  | 'assignment-passwords'
+  /** To-Dos and Text: link words to a web address, a widget or a library item. */
+  | 'widget-links';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

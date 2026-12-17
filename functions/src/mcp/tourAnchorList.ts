@@ -7319,6 +7319,16 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-password.add-group",
+    "label": "Add a student password row in the Assign dialog",
+    "scope": "board"
+  },
+  {
+    "id": "assign-password.dialog-done",
+    "label": "Done button that closes the Student passwords dialog",
+    "scope": "board"
+  },
+  {
     "id": "assign-password.add-student",
     "label": "Add a student password button in the Assign dialog",
     "scope": "board",
@@ -42705,6 +42715,168 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         "surface": "board.widget",
         "kind": "widget",
         "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.text",
+    "label": "Text field in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.mode-url",
+    "label": "Web address choice in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.mode-widget",
+    "label": "Widget choice in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.url",
+    "label": "Web address field in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.widget",
+    "label": "Widget picker in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.item",
+    "label": "Library item picker in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.save",
+    "label": "Save button in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.cancel",
+    "label": "Cancel button in the Add link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "link-dialog.remove",
+    "label": "Remove link button in the Edit link dialog",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.link-dialog",
+        "kind": "modal",
+        "path": [
+          "text-toolbar.link:text"
+        ],
         "needs": [
           "widget-on-stage"
         ]

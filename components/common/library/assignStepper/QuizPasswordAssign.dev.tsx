@@ -139,7 +139,15 @@ const Preview: React.FC = () => {
           onTargetingChange: setTargeting,
           quizContext: { questions: [], rubrics: [] },
         }}
-        passwords={{ value: passwords, onChange: setPasswords }}
+        passwords={{
+          value: passwords,
+          onChange: setPasswords,
+          layout:
+            new URLSearchParams(window.location.search).get('layout') ===
+            'dialog'
+              ? 'dialog'
+              : 'rows',
+        }}
         hasManualGrading={false}
         handRaiseMode="teacher-choice"
         submitLabel="Assign"

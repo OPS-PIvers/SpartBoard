@@ -33,6 +33,10 @@ export const StudentGroupPickMenu: React.FC<{
   anchors: StudentGroupPickAnchors;
   /** Shows each student's standing accommodations beside their name. */
   showStanding?: boolean;
+  /** Names the picked students on the button, in place of "N students". */
+  pickedLabel?: (keys: string[]) => string;
+  /** Classes for the button's wrapper, to set its width. */
+  className?: string;
 }> = ({
   rows,
   classGroups,
@@ -40,6 +44,8 @@ export const StudentGroupPickMenu: React.FC<{
   onChange,
   anchors,
   showStanding = true,
+  pickedLabel,
+  className = 'min-w-44 max-w-60',
 }) => {
   const { t } = useTranslation();
   const { open, setOpen, rootRef, onKeyDown } = usePickMenu();
@@ -79,7 +85,7 @@ export const StudentGroupPickMenu: React.FC<{
   return (
     <div
       ref={rootRef}
-      className="relative min-w-44 max-w-60 shrink-0"
+      className={`relative shrink-0 ${className}`}
       onKeyDown={onKeyDown}
     >
       <button
@@ -105,7 +111,7 @@ export const StudentGroupPickMenu: React.FC<{
           {exactGroup
             ? exactGroup.name
             : picked.length > 0
-              ? studentsLabel(picked.length)
+              ? (pickedLabel?.(picked) ?? studentsLabel(picked.length))
               : 'Select students'}
         </span>
         <ChevronDown

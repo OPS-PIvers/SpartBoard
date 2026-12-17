@@ -2071,6 +2071,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'widget-links': {
+    label: 'Links in To-Dos and Text',
+    icon: Link2,
+    description:
+      'Teachers link words in To-Dos tasks and Text notes. A link opens a web page, a widget or an item from their library.',
+    previewWidgets: ['checklist', 'text'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'assignments-hub': {
     label: 'Assignments hub',
     icon: ClipboardList,

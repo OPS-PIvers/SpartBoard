@@ -1,4 +1,5 @@
 import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
 import React, { useEffect, useId, useState } from 'react';
 import { Modal } from '@/components/common/Modal';
 import { tourAttr } from '@/config/tourAnchors';
@@ -197,17 +198,16 @@ export const SetStudentTimeDialog: React.FC<SetStudentTimeDialogProps> = ({
             >
               Password
             </label>
-            <input
+            <TextField
               id={passwordId}
-              type="text"
               value={passwordValue}
-              onChange={(e) => setTypedPassword(e.target.value)}
+              onChange={setTypedPassword}
               maxLength={QUIZ_PASSWORD_MAX_LENGTH}
               placeholder="None"
               autoComplete="off"
               spellCheck={false}
-              {...tourAttr('quiz-student-time.password')}
-              className="h-9 min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-2.5 text-sm text-slate-800 focus:border-brand-blue-primary focus:outline-hidden"
+              anchor={tourAttr('quiz-student-time.password')}
+              className="min-w-0 flex-1"
             />
           </div>
         )}

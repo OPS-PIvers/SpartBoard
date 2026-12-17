@@ -7,6 +7,7 @@ import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
 import { DashboardContextValue } from '@/context/DashboardContextValue';
 import { WidgetData, ChecklistConfig } from '@/types';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 
 // Mock dependencies
 vi.mock('@/context/useDashboard');
@@ -26,6 +27,7 @@ vi.mock('lucide-react', () => ({
   Target: () => <div />,
   ChevronDown: () => <div />,
   Pencil: () => <div data-testid="pencil" />,
+  Link2: () => <div data-testid="link-2" />,
 }));
 // Class groups default OFF here, so these suites keep asserting the
 // pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
@@ -35,8 +37,54 @@ vi.mock('@/hooks/useRosterGroupsGate', () => ({
   useRosterGroupsGate: () => gate.enabled,
 }));
 const board = vi.hoisted(() => ({ readOnly: false }));
+const linkOpen = vi.hoisted(() => ({
+  addWidget: vi.fn(),
+  bringToFront: vi.fn(),
+  updateWidget: vi.fn(),
+  addToast: vi.fn(),
+}));
 vi.mock('@/context/dashboardCanvasStore', () => ({
   useIsActiveBoardReadOnly: () => board.readOnly,
+  useDashboardActions: () => linkOpen,
+  useDashboardCanvasStateGetter: () => () => ({
+    activeDashboard: { widgets: [] },
+    isActiveBoardReadOnly: board.readOnly,
+  }),
+}));
+vi.mock('@/hooks/useToolLabel', () => ({
+  useToolLabel: () => (type: string) => (type === 'quiz' ? 'Quiz' : type),
+}));
+const links = vi.hoisted(() => ({ enabled: false }));
+vi.mock('@/components/common/links/LazyLinkDialog', () => ({
+  LazyLinkDialog: (props: {
+    isOpen: boolean;
+    initialText: string;
+    onSave: (r: { text: string; target: unknown }) => void;
+    onRemove?: () => void;
+  }) =>
+    props.isOpen ? (
+      <div role="dialog" aria-label={`Link ${props.initialText}`}>
+        <button
+          type="button"
+          onClick={() =>
+            props.onSave({
+              text: props.initialText || 'quiz',
+              target: { kind: 'url', url: 'https://example.com/' },
+            })
+          }
+        >
+          Save link
+        </button>
+        {props.onRemove && (
+          <button type="button" onClick={props.onRemove}>
+            Remove link
+          </button>
+        )}
+      </div>
+    ) : null,
+}));
+vi.mock('@/components/common/links/useLinksEnabled', () => ({
+  useLinksEnabled: () => links.enabled,
 }));
 
 const mockUpdateWidget = vi.fn();
@@ -813,5 +861,143 @@ describe('ChecklistWidget face editing', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByTestId('pencil')).not.toBeInTheDocument();
     board.readOnly = false;
+  });
+});
+
+describe('ChecklistWidget links', () => {
+  const url = { kind: 'url', url: 'https://example.com/' } as const;
+  const linked = (completed = false): WidgetData => ({
+    ...mockWidget,
+    config: {
+      ...(mockWidget.config as ChecklistConfig),
+      items: [
+        {
+          id: '1',
+          text: 'Read the article',
+          completed,
+          links: [{ text: 'article', target: url }],
+        },
+      ],
+    },
+  });
+  const lastItems = () => {
+    const calls = mockUpdateWidget.mock.calls as [
+      string,
+      { config: ChecklistConfig },
+    ][];
+    return calls[calls.length - 1][1].config.items;
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    board.readOnly = false;
+    links.enabled = true;
+    (useDashboard as unknown as Mock).mockReturnValue(defaultContext);
+  });
+
+  it('opens a linked web address without checking off the row', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    render(<ChecklistWidget widget={linked()} />);
+    fireEvent.click(screen.getByRole('link', { name: 'article' }));
+    expect(open).toHaveBeenCalledWith(
+      'https://example.com/',
+      '_blank',
+      'noopener,noreferrer'
+    );
+    expect(mockUpdateWidget).not.toHaveBeenCalled();
+    open.mockRestore();
+  });
+
+  it('still checks off the row from the rest of the text', () => {
+    render(<ChecklistWidget widget={linked()} />);
+    fireEvent.click(screen.getByText('Read the'));
+    expect(lastItems()[0].completed).toBe(true);
+  });
+
+  it('opens a linked widget instead of checking off the row', () => {
+    const widget = linked();
+    (widget.config as ChecklistConfig).items[0].links = [
+      {
+        text: 'article',
+        target: { kind: 'widget', widgetType: 'flashcards', itemId: 'f1' },
+      },
+    ];
+    const auth = {
+      canAccessWidget: (t: string) => t === 'flashcards',
+    } as unknown as AuthContextType;
+    render(
+      <AuthContext.Provider value={auth}>
+        <ChecklistWidget widget={widget} />
+      </AuthContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'article' }));
+    expect(linkOpen.addWidget).toHaveBeenCalledWith('flashcards');
+    expect(mockUpdateWidget).not.toHaveBeenCalled();
+  });
+
+  it('does not add a widget the teacher cannot use', () => {
+    const widget = linked();
+    (widget.config as ChecklistConfig).items[0].links = [
+      {
+        text: 'article',
+        target: { kind: 'widget', widgetType: 'flashcards', itemId: 'f1' },
+      },
+    ];
+    const auth = {
+      canAccessWidget: () => false,
+    } as unknown as AuthContextType;
+    render(
+      <AuthContext.Provider value={auth}>
+        <ChecklistWidget widget={widget} />
+      </AuthContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'article' }));
+    expect(linkOpen.addWidget).not.toHaveBeenCalled();
+  });
+
+  it('shows plain text when links are off', () => {
+    links.enabled = false;
+    render(<ChecklistWidget widget={linked()} />);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Read the article')).toBeInTheDocument();
+  });
+
+  it('links the selected words from the edit row', () => {
+    render(<ChecklistWidget widget={mockWidget} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Add task' }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    fireEvent.change(input, { target: { value: 'Take the quiz' } });
+    (input as HTMLTextAreaElement).setSelectionRange(9, 13);
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save link' }));
+    expect(lastItems()).toEqual([
+      expect.objectContaining({
+        text: 'Take the quiz',
+        links: [{ text: 'quiz', target: url }],
+      }),
+    ]);
+  });
+
+  it('drops a link when its words are edited away', () => {
+    render(<ChecklistWidget widget={linked()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    fireEvent.change(input, { target: { value: 'Read the book' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(lastItems()).toEqual([
+      { id: '1', text: 'Read the book', completed: false },
+    ]);
+  });
+
+  it('removes a link the cursor sits in', () => {
+    render(<ChecklistWidget widget={linked()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Edit/ }));
+    const input = screen.getByRole('textbox', { name: 'Task' });
+    (input as HTMLTextAreaElement).setSelectionRange(11, 11);
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Remove link' }));
+    expect(lastItems()).toEqual([
+      { id: '1', text: 'Read the article', completed: false },
+    ]);
   });
 });
