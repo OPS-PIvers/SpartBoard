@@ -12,9 +12,10 @@ import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import {
   PL_MODULES_COLLECTION,
-  parseModule,
   type LearningModule,
 } from '@/config/professionalLearningModules';
+import type { LearningPath } from '@/config/professionalLearningPaths';
+import { splitDocs } from './learningModules';
 import {
   PL_ASSIGNMENTS_COLLECTION,
   PL_SESSIONS_COLLECTION,
@@ -34,9 +35,12 @@ import {
 
 type OnError = (err: unknown) => void;
 
-/** Every published module, the pool for the Catalog and Required lists. */
+/** Every published module and path, the pool for the Catalog and Required lists. */
 export function watchPublishedModules(
-  onChange: (modules: LearningModule[]) => void,
+  onChange: (list: {
+    modules: LearningModule[];
+    paths: LearningPath[];
+  }) => void,
   onError: OnError
 ): () => void {
   return onSnapshot(
@@ -44,7 +48,7 @@ export function watchPublishedModules(
       collection(db, PL_MODULES_COLLECTION),
       where('status', '==', 'published')
     ),
-    (snap) => onChange(snap.docs.map((d) => parseModule(d.id, d.data()))),
+    (snap) => onChange(splitDocs(snap.docs)),
     onError
   );
 }

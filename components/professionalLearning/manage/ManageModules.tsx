@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { Plus, Trash2, Users } from 'lucide-react';
+import { Plus, Route, Trash2, Users } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -15,11 +15,13 @@ import {
   newModule,
   type LearningModule,
 } from '@/config/professionalLearningModules';
+import { newPath, type LearningPath } from '@/config/professionalLearningPaths';
 import { deleteModule } from '../data/learningModules';
 import { useLearningConfig } from '../useLearningConfig';
 import { useModules } from '../useModules';
 import { ModuleAssignments } from './ModuleAssignments';
 import { ModuleEditor } from './ModuleEditor';
+import { PathEditor } from './PathEditor';
 
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
 const partsText = (n: number) => `${n} ${n === 1 ? 'part' : 'parts'}`;
@@ -29,20 +31,28 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
   const auth = useContext(AuthContext);
   const email = auth?.user?.email?.toLowerCase() ?? null;
   const { showConfirm } = useDialog();
-  const { modules, error } = useModules(role, email);
+  const { modules, paths, error } = useModules(role, email);
   const { config } = useLearningConfig(true);
   const [editing, setEditing] = useState<{
     module: LearningModule;
     isNew: boolean;
   } | null>(null);
-  const [assigning, setAssigning] = useState<LearningModule | null>(null);
+  const [editingPath, setEditingPath] = useState<{
+    path: LearningPath;
+    isNew: boolean;
+  } | null>(null);
+  const [assigning, setAssigning] = useState<{
+    item: LearningModule | LearningPath;
+    kind: 'module' | 'path';
+  } | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   if (assigning) {
     return (
       <ModuleAssignments
-        key={assigning.id}
-        module={assigning}
+        key={assigning.item.id}
+        module={assigning.item}
+        kind={assigning.kind}
         config={config ?? EMPTY_LEARNING_CONFIG}
         onClose={() => setAssigning(null)}
       />
@@ -61,6 +71,32 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
     );
   }
 
+  if (editingPath) {
+    return (
+      <PathEditor
+        key={editingPath.path.id}
+        initial={editingPath.path}
+        isNew={editingPath.isNew}
+        config={config ?? EMPTY_LEARNING_CONFIG}
+        modules={modules ?? []}
+        onClose={() => setEditingPath(null)}
+      />
+    );
+  }
+
+  const createPath = () => {
+    if (!email) return;
+    setEditingPath({
+      path: newPath(
+        crypto.randomUUID(),
+        email,
+        auth?.user?.displayName ?? '',
+        Date.now()
+      ),
+      isNew: true,
+    });
+  };
+
   const create = () => {
     if (!email) return;
     setEditing({
@@ -74,20 +110,32 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
     });
   };
 
-  const remove = async (m: LearningModule) => {
-    const ok = await showConfirm('This module will be deleted.', {
-      title: `Delete ${m.title || 'Untitled module'}?`,
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
-      variant: 'danger',
-    });
+  const remove = async (
+    m: LearningModule | LearningPath,
+    kind: 'module' | 'path'
+  ) => {
+    const ok = await showConfirm(
+      kind === 'path'
+        ? 'This path will be deleted. Its modules stay.'
+        : 'This module will be deleted.',
+      {
+        title: `Delete ${m.title || (kind === 'path' ? 'Untitled path' : 'Untitled module')}?`,
+        confirmLabel: 'Delete',
+        cancelLabel: 'Cancel',
+        variant: 'danger',
+      }
+    );
     if (!ok) return;
     setRemoveError(null);
     try {
       await deleteModule(m.id);
     } catch (err) {
       logError('ProfessionalLearning delete module', err, { moduleId: m.id });
-      setRemoveError("The module couldn't be deleted. Try again.");
+      setRemoveError(
+        kind === 'path'
+          ? "The path couldn't be deleted. Try again."
+          : "The module couldn't be deleted. Try again."
+      );
     }
   };
 
@@ -155,7 +203,7 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     icon={<Users className="h-4 w-4" />}
                     label={`Assign ${m.title || 'Untitled module'}`}
                     variant="ghost"
-                    onClick={() => setAssigning(m)}
+                    onClick={() => setAssigning({ item: m, kind: 'module' })}
                     {...tourFieldAttr(
                       'learning.module-assign',
                       'learning',
@@ -167,8 +215,84 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                   icon={<Trash2 className="h-4 w-4" />}
                   label={`Delete ${m.title || 'Untitled module'}`}
                   variant="danger-hover"
-                  onClick={() => void remove(m)}
+                  onClick={() => void remove(m, 'module')}
                   {...tourFieldAttr('learning.module-delete', 'learning', m.id)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div className="mt-4 flex items-center gap-3">
+        <h2 className="flex-1 text-base font-semibold text-slate-900">Paths</h2>
+        <Button
+          textCase="sentence"
+          variant="outline"
+          icon={<Route className="h-4 w-4" />}
+          onClick={createPath}
+          disabled={!email}
+          {...tourAttr('learning.path-new')}
+        >
+          New path
+        </Button>
+      </div>
+      {paths === null ? null : paths.length === 0 ? (
+        <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+          <p className="text-base font-semibold text-slate-900">No paths yet</p>
+          <p className="text-sm text-slate-600">
+            Select New path to put modules in order.
+          </p>
+        </div>
+      ) : (
+        <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          {paths.map((path) => {
+            const title = path.title || 'Untitled path';
+            const meta = [
+              `${path.nodes.length} ${path.nodes.length === 1 ? 'module' : 'modules'}`,
+              path.status === 'published' ? 'Published' : 'Draft',
+              path.ownerEmail !== email
+                ? path.ownerName || path.ownerEmail
+                : '',
+            ].filter(Boolean);
+            return (
+              <li key={path.id} className="flex items-center gap-3 px-4 py-3">
+                <button
+                  type="button"
+                  className="flex min-w-0 flex-1 flex-col items-start text-left [-webkit-tap-highlight-color:transparent]"
+                  onClick={() => setEditingPath({ path, isNew: false })}
+                  {...tourFieldAttr('learning.path-edit', 'learning', path.id)}
+                >
+                  <span className="w-full truncate text-sm font-semibold text-slate-900">
+                    {title}
+                  </span>
+                  <span className="w-full truncate text-xs text-slate-600">
+                    {meta.join(' · ')}
+                  </span>
+                </button>
+                {path.status === 'published' && (
+                  <IconButton
+                    icon={<Users className="h-4 w-4" />}
+                    label={`Assign ${title}`}
+                    variant="ghost"
+                    onClick={() => setAssigning({ item: path, kind: 'path' })}
+                    {...tourFieldAttr(
+                      'learning.path-assign',
+                      'learning',
+                      path.id
+                    )}
+                  />
+                )}
+                <IconButton
+                  icon={<Trash2 className="h-4 w-4" />}
+                  label={`Delete ${title}`}
+                  variant="danger-hover"
+                  onClick={() => void remove(path, 'path')}
+                  {...tourFieldAttr(
+                    'learning.path-delete',
+                    'learning',
+                    path.id
+                  )}
                 />
               </li>
             );
