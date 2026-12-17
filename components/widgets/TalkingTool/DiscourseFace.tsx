@@ -56,6 +56,7 @@ const useSize = () => {
 
 /** The largest text size, in px, at which the list fits its box with no scrolling. */
 const fitFontPx = (box: HTMLElement, list: HTMLElement) => {
+  const original = list.style.fontSize;
   const fits = (n: number) => {
     list.style.fontSize = `${n}px`;
     return (
@@ -65,12 +66,14 @@ const fitFontPx = (box: HTMLElement, list: HTMLElement) => {
   };
   let lo = 8;
   let hi = Math.max(lo, Math.min(box.clientHeight * 0.3, 96));
-  if (fits(hi)) return hi;
-  while (hi - lo > 0.5) {
-    const mid = (lo + hi) / 2;
-    if (fits(mid)) lo = mid;
-    else hi = mid;
-  }
+  if (!fits(hi)) {
+    while (hi - lo > 0.5) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) lo = mid;
+      else hi = mid;
+    }
+  } else lo = hi;
+  list.style.fontSize = original;
   return lo;
 };
 
