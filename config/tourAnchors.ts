@@ -1833,6 +1833,75 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assign-students-group',
   },
+  'assign-password.toggle': {
+    label: 'Require a password switch in the Assign dialog',
+  },
+  'assign-password.class': {
+    label: 'Class password box in the Assign dialog',
+  },
+  'assign-password.students': {
+    label: 'Students menu for a password row in the Assign dialog',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-students',
+  },
+  'assign-password.class-group': {
+    label: 'Class group button in the Assign dialog password Students menu',
+    perField: true,
+    panel: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-class-groups',
+  },
+  'assign-password.students-clear': {
+    label: 'Clear button in the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.students-done': {
+    label: 'Done button that closes the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.student': {
+    label: "A student group's password box in the Assign dialog",
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-students',
+  },
+  'assign-password.remove': {
+    label: "Remove a student group's password in the Assign dialog",
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-remove',
+  },
+  'assign-password.add-group': {
+    label: 'Add a student password row in the Assign dialog',
+  },
+  'assign-password.dialog-done': {
+    label: 'Done button that closes the Student passwords dialog',
+  },
+  'assign-password.add-student': {
+    label: 'Add a student password button in the Assign dialog',
+  },
+  'assign-password.search': {
+    label: 'Search box in the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.pick': {
+    label: 'Student checkbox in the Assign dialog password Students menu',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    panel: true,
+    rows: true,
+    rowList: 'assign-password-pick',
+  },
   'assign-students.option': {
     label: 'Student checkbox in the Assign dialog students menu',
     perField: true,
@@ -22017,6 +22086,13 @@ export const TOUR_ANCHORS = {
     label: 'Join button when joining a quiz',
     persists: true,
   },
+  'student.quiz.password': {
+    label: 'Password box when a quiz needs a password',
+  },
+  'student.quiz.password-submit': {
+    label: 'Continue button when a quiz needs a password',
+    persists: true,
+  },
   'student.quiz.raise-hand': {
     label: 'Raise hand button during a quiz',
     persists: true,
@@ -22355,6 +22431,10 @@ export const TOUR_ANCHORS = {
   },
   'quiz-student-time.cancel': {
     label: 'Cancel button in the schedule one student dialog',
+    panel: true,
+  },
+  'quiz-student-time.password': {
+    label: 'Password box in the schedule one student dialog',
     panel: true,
   },
   'quiz-student-time.save': {

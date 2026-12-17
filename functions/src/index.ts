@@ -282,6 +282,7 @@ export { mergeQuizAssignmentsV1 } from './mergeQuizAssignments';
 // ── Review self-paced game (server-graded per answer; QUIZ_REVIEW_SPLIT.md D31) ─
 export { checkQuizGameAnswerV1 } from './checkQuizGameAnswer';
 export { drawQuizBankQuestionsV1 } from './quizBankDraw';
+export { setQuizPasswordsV1, unlockQuizWithPasswordV1 } from './quizPasswords';
 
 // ── Organization invitations + membership write-through (Phase 4) ──────────
 export {

@@ -3616,6 +3616,15 @@
     "submitted": "Time's up. Your answers were submitted."
   },
   "quizStudent": {
+    "password": {
+      "title": "Enter the password",
+      "intro": "Ask your teacher for the password.",
+      "label": "Password",
+      "submit": "Continue",
+      "wrong": "Incorrect password. Please try again.",
+      "wait": "Too many wrong passwords. Try again in {{count}} minutes.",
+      "failed": "Couldn't check the password. Try again."
+    },
     "startHold": {
       "title": "Waiting for your teacher to start your quiz.",
       "body": "Keep this tab open."

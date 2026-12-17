@@ -1106,3 +1106,102 @@ describe('a whole-quiz session moved to class rows', () => {
     await assertSucceeds(getDoc(resp()));
   });
 });
+
+describe('quiz passwords', () => {
+  const S = 'pa-password';
+  const contentPath = `quiz_sessions/${S}/content/questions`;
+  const respRef = (db: ReturnType<typeof asStudent>, uid = STUDENT_UID) =>
+    doc(db, `quiz_sessions/${S}/responses/${uid}`);
+
+  async function withPasswords(extra: Record<string, unknown>): Promise<void> {
+    await seedSession(S, {
+      accessMode: 'assessment',
+      questionsInContent: true,
+      periodAccess: { [CLASS_A]: period() },
+      ...extra,
+    });
+  }
+
+  beforeEach(async () => {
+    await withPasswords({ passwordAll: true });
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), contentPath), { publicQuestions: [] });
+    });
+  });
+
+  it('refuses a join and the questions until the class password is entered', async () => {
+    await assertFails(
+      setDoc(respRef(asStudent()), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+    });
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('lets a student join and read the questions once they entered it', async () => {
+    await withPasswords({
+      passwordAll: true,
+      passwordPassed: { [STUDENT_UID]: true },
+    });
+    await assertSucceeds(
+      setDoc(respRef(asStudent()), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('with only student passwords, stops that student and no one else', async () => {
+    await withPasswords({ passwordStudents: { [OTHER_UID]: true } });
+    await assertSucceeds(
+      setDoc(respRef(asStudent()), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await assertFails(
+      setDoc(
+        respRef(asStudent(OTHER_UID), OTHER_UID),
+        joinDoc(OTHER_UID, { classId: CLASS_A })
+      )
+    );
+    await seedSeat(S, STUDENT_UID, STUDENT_UID);
+    await assertSucceeds(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('keeps a Let in pass behind the password too', async () => {
+    await withPasswords({
+      passwordAll: true,
+      periodAccess: { [CLASS_A]: period({ state: 'closed' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE },
+    });
+    await assertFails(getDoc(doc(asStudent(), contentPath)));
+  });
+
+  it('never lets a student mark themselves as passed', async () => {
+    await assertFails(
+      updateDoc(doc(asStudent(), `quiz_sessions/${S}`), {
+        [`passwordPassed.${STUDENT_UID}`]: true,
+      })
+    );
+  });
+
+  it('never lets a student read the saved passwords', async () => {
+    const keyPath = `users/${TEACHER_UID}/quiz_assignments/${S}/key/passwords`;
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), keyPath), { everyone: 'Room 12' });
+    });
+    await assertFails(getDoc(doc(asStudent(), keyPath)));
+    await assertSucceeds(getDoc(doc(asTeacher(), keyPath)));
+    await assertFails(
+      getDoc(
+        doc(asStudent(), `quiz_sessions/${S}/password_tries/${STUDENT_UID}`)
+      )
+    );
+  });
+
+  it('still shows the questions to the teacher and after the quiz ends', async () => {
+    await assertSucceeds(getDoc(doc(asTeacher(), contentPath)));
+    await withPasswords({ passwordAll: true, status: 'ended' });
+    await assertSucceeds(getDoc(doc(asStudent(OTHER_UID), contentPath)));
+  });
+});

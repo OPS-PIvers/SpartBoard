@@ -10,6 +10,11 @@
  */
 
 import {
+  EMPTY_ASSIGN_PASSWORDS,
+  hasAssignPasswords,
+  type AssignPasswordsValue,
+} from '@/utils/quizPasswords';
+import {
   hasLevel2Version,
   hasModifiedVersion,
 } from '@/utils/quizModificationLevels';
@@ -239,6 +244,8 @@ export interface QuizStepperAssign {
   };
   /** Modification groups that print their version at assign. */
   printedGroups?: PrintedGroupPick[];
+  /** Quiz passwords (flag `assignment-passwords`), saved once the quiz exists. */
+  passwords?: AssignPasswordsValue;
 }
 
 interface QuizAssignOptions {
@@ -1135,6 +1142,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   });
   const assignWhen = assignWhenState.when;
   const setAssignWhen = assignWhenState.setWhen;
+  const passwordsOn = canAccessFeature('assignment-passwords');
+  const [assignPasswords, setAssignPasswords] = useState<AssignPasswordsValue>(
+    EMPTY_ASSIGN_PASSWORDS
+  );
   const [assignWritten, setAssignWritten] = useState<WrittenAnswersValue>(
     DEFAULT_WRITTEN_ANSWERS
   );
@@ -2380,6 +2391,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     setAssignQuizData(null);
     setAssignStudentsByClass({});
     setAssignWritten(DEFAULT_WRITTEN_ANSWERS);
+    setAssignPasswords(EMPTY_ASSIGN_PASSWORDS);
     assignAudience.setAudience('students');
   };
 
@@ -2495,6 +2507,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           : {}),
         ...(!assignToStaff && extra?.printedGroups.length
           ? { printedGroups: extra.printedGroups }
+          : {}),
+        ...(passwordsOn && !assignToStaff && hasAssignPasswords(assignPasswords)
+          ? { passwords: assignPasswords }
           : {}),
       }
     );
@@ -3492,6 +3507,14 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             !!assignQuizData &&
             !assignQuizData.bankSlots?.length
           }
+          {...(passwordsOn && !assignToStaff
+            ? {
+                passwords: {
+                  value: assignPasswords,
+                  onChange: setAssignPasswords,
+                },
+              }
+            : {})}
           onClose={resetAssign}
           onSubmit={handleStepperAssign}
           error={assignError}

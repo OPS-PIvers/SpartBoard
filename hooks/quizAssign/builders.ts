@@ -37,6 +37,10 @@ import {
 import { dueAtByClassIdFromRosters } from '@/utils/perClassDueDates';
 import { buildPeriodGate, initialAssignStatus } from '@/utils/periodPlan';
 import { translateHiddenOptionIdsToText } from '@/utils/quizHiddenOptions';
+import {
+  hasAssignPasswords,
+  type AssignPasswordsValue,
+} from '@/utils/quizPasswords';
 import { deriveSessionTargetsFromRosters } from '@/utils/resolveAssignmentTargets';
 import {
   buildSetAssignmentTargetsPayload,
@@ -298,7 +302,11 @@ export function buildAssignCreateOptions({
   now: number;
   /** The stepper's start and audience picks; undefined for an assign outside the stepper. */
   stepper:
-    | { manualStart: boolean; audience?: CreateAssignmentOptions['audience'] }
+    | {
+        manualStart: boolean;
+        audience?: CreateAssignmentOptions['audience'];
+        passwords?: AssignPasswordsValue;
+      }
     | undefined;
   rosters: ClassRoster[];
   rosterIds: string[];
@@ -383,6 +391,12 @@ export function buildAssignCreateOptions({
     ...(translationIndex ? { translationIndex } : {}),
     lenientTranslatedFib: true,
     ...(studentTimes && sessionPeriodAccess ? { studentTimes: true } : {}),
+    // Any password shuts the quiz until setQuizPasswordsV1 writes the real markers.
+    ...(stepper?.passwords &&
+    hasAssignPasswords(stepper.passwords) &&
+    sessionPeriodAccess
+      ? { passwordAll: true }
+      : {}),
   };
 }
 
