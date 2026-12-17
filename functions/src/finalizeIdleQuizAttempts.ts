@@ -247,8 +247,7 @@ function classClosedOver(
   const r = d as Record<string, unknown>;
   if (staysOpenAtClose(gate, r, now, { blank: false })) return false;
   const rows = gate.periodAccess as
-    | Record<string, { state?: unknown; closedAt?: unknown }>
-    | undefined;
+    Record<string, { state?: unknown; closedAt?: unknown }> | undefined;
   const row =
     rows && typeof r.classId === 'string' ? rows[r.classId] : undefined;
   return (
@@ -265,8 +264,7 @@ function pausedBeforeLateClose(
   now: number
 ): boolean {
   const rows = gate.periodAccess as
-    | Record<string, { state?: unknown; closeAt?: unknown }>
-    | undefined;
+    Record<string, { state?: unknown; closeAt?: unknown }> | undefined;
   const classId = (d as Record<string, unknown>).classId;
   const row = rows && typeof classId === 'string' ? rows[classId] : undefined;
   return (
