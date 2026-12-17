@@ -113,10 +113,13 @@ function mockHooks() {
   });
 }
 
-const appFrame = () =>
-  screen
+const appFrame = () => {
+  const frame = screen
     .getAllByTitle('Fractions Practice')
     .find((el) => el.tagName === 'IFRAME');
+  if (!frame) throw new Error('No app iframe rendered');
+  return frame;
+};
 const assignButton = () => screen.queryByRole('button', { name: /^assign$/i });
 const openMore = () => fireEvent.click(screen.getByLabelText('More actions'));
 
