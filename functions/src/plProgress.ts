@@ -28,6 +28,7 @@ import {
   SCORED_KINDS,
   sessionVariant,
   type ActivityResult,
+  type PlProgress,
   type PlPart,
   type CompleteError,
 } from './plProgressLogic';
@@ -103,7 +104,116 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
 const str = (v: unknown, max: number): string =>
   typeof v === 'string' ? v.slice(0, max) : '';
 
-/** Records one finished Part for the caller (PROFESSIONAL_LEARNING.md L8, L13); progress is written only here. */
+export interface PlLearner {
+  email: string;
+  uid: string;
+  name: string;
+}
+
+type RecordOutcome =
+  | { ok: true; state: PlProgress['state'] }
+  | { ok: false; code: FunctionsErrorCode; message: string };
+
+const fail = (code: FunctionsErrorCode, message: string): RecordOutcome => ({
+  ok: false,
+  code,
+  message,
+});
+
+/** Records one finished Part for a verified district staff learner; the record and certificate come with the last Part (L8, L13, L22). */
+export async function recordPart(
+  db: admin.firestore.Firestore,
+  who: PlLearner,
+  moduleId: string,
+  partId: string,
+  text: string
+): Promise<RecordOutcome> {
+  const { email } = who;
+  const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
+  const module = readModule(moduleData);
+  if (!module) return fail('not-found', 'This module is not available.');
+
+  // A Catalog or Assign to staff module is open to all staff; otherwise an assignment has to reach the learner.
+  let assignmentId: string | null = null;
+  if (!module.catalog && !module.staffLink) {
+    const member = (
+      await db.doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`).get()
+    ).data();
+    const me = {
+      email,
+      positionId:
+        typeof member?.positionId === 'string' ? member.positionId : '',
+      buildingIds: Array.isArray(member?.buildingIds)
+        ? member.buildingIds.filter(
+            (b: unknown): b is string => typeof b === 'string'
+          )
+        : [],
+    };
+    const assignments = await db
+      .collection('pl_assignments')
+      .where('moduleId', '==', moduleId)
+      .get();
+    const reaching = assignments.docs.find((d) => {
+      const a = readAssignment(d.data());
+      return a !== null && assignmentReaches(a, me);
+    });
+    if (!reaching) {
+      return fail('permission-denied', 'This module is not assigned to you.');
+    }
+    assignmentId = reaching.id;
+  }
+
+  const part = module.parts.find((p) => p.id === partId);
+  const checks =
+    !!part &&
+    SESSION_KINDS.includes(part.kind) &&
+    CHECKED_REQUIREMENTS.includes(part.requirement.kind);
+  const result = checks
+    ? await activityResult(db, moduleId, part, who.uid, email)
+    : null;
+  if (checks && result === null) {
+    return fail('failed-precondition', 'This activity isn’t ready yet.');
+  }
+
+  const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
+  const outcome = await db.runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const prior = readProgress(snap.data());
+    const next = completePart(
+      module,
+      prior,
+      { moduleId, partId, text, assignmentId },
+      Date.now(),
+      result
+    );
+    if (typeof next === 'string') return next;
+    const code = certificateCode(randomBytes(CODE_LENGTH));
+    const done = completionDocs(readModuleInfo(moduleData), next, who, code);
+    if (!done) {
+      tx.set(ref, next);
+      return next;
+    }
+    // The record and certificate are written once, with the Part that finishes the module (L22, L24).
+    const recordRef = db.collection('pl_records').doc();
+    tx.create(recordRef, done.record);
+    tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
+    tx.set(ref, { ...next, recordId: recordRef.id });
+    return next;
+  });
+  if (outcome === 'score-low' && part && result?.pct != null) {
+    return fail(
+      'failed-precondition',
+      `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
+    );
+  }
+  if (typeof outcome === 'string') {
+    const [code, message] = MESSAGES[outcome];
+    return fail(code, message);
+  }
+  return { ok: true, state: outcome.state };
+}
+
+/** Records one finished Part for the caller (PROFESSIONAL_LEARNING.md L8, L13); progress is written only here and by the staff response triggers. */
 export const plProgressV1 = onCall(
   { memory: '256MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
@@ -135,101 +245,14 @@ export const plProgressV1 = onCall(
     if (!moduleId || !partId) {
       throw new HttpsError('invalid-argument', 'Module and Part required.');
     }
-    const text = str(data.text, 20000);
-
-    const moduleData = (await db.doc(`pl_modules/${moduleId}`).get()).data();
-    const module = readModule(moduleData);
-    if (!module)
-      throw new HttpsError('not-found', 'This module is not available.');
-
-    // A Catalog module is open to all staff; otherwise an assignment has to reach the caller.
-    let assignmentId: string | null = null;
-    if (!module.catalog) {
-      const member = (
-        await db.doc(`organizations/${OPERATOR_ORG_ID}/members/${email}`).get()
-      ).data();
-      const me = {
-        email,
-        positionId:
-          typeof member?.positionId === 'string' ? member.positionId : '',
-        buildingIds: Array.isArray(member?.buildingIds)
-          ? member.buildingIds.filter(
-              (b: unknown): b is string => typeof b === 'string'
-            )
-          : [],
-      };
-      const assignments = await db
-        .collection('pl_assignments')
-        .where('moduleId', '==', moduleId)
-        .get();
-      const reaching = assignments.docs.find((d) => {
-        const a = readAssignment(d.data());
-        return a !== null && assignmentReaches(a, me);
-      });
-      if (!reaching) {
-        throw new HttpsError(
-          'permission-denied',
-          'This module is not assigned to you.'
-        );
-      }
-      assignmentId = reaching.id;
-    }
-
-    const part = module.parts.find((p) => p.id === partId);
-    const checks =
-      !!part &&
-      SESSION_KINDS.includes(part.kind) &&
-      CHECKED_REQUIREMENTS.includes(part.requirement.kind);
-    const result = checks
-      ? await activityResult(db, moduleId, part, auth.uid, email)
-      : null;
-    if (checks && result === null) {
-      throw new HttpsError(
-        'failed-precondition',
-        'This activity isn’t ready yet.'
-      );
-    }
-
-    const ref = db.doc(`pl_progress/${email}/items/${moduleId}`);
-    const outcome = await db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      const prior = readProgress(snap.data());
-      const next = completePart(
-        module,
-        prior,
-        { moduleId, partId, text, assignmentId },
-        Date.now(),
-        result
-      );
-      if (typeof next === 'string') return next;
-      const code = certificateCode(randomBytes(CODE_LENGTH));
-      const done = completionDocs(
-        readModuleInfo(moduleData),
-        next,
-        { email, uid: auth.uid, name: str(auth.token.name, 200) },
-        code
-      );
-      if (!done) {
-        tx.set(ref, next);
-        return next;
-      }
-      // The record and certificate are written once, with the Part that finishes the module (L22, L24).
-      const recordRef = db.collection('pl_records').doc();
-      tx.create(recordRef, done.record);
-      tx.create(db.doc(`pl_certificates/${code}`), done.certificate);
-      tx.set(ref, { ...next, recordId: recordRef.id });
-      return next;
-    });
-    if (outcome === 'score-low' && part && result?.pct != null) {
-      throw new HttpsError(
-        'failed-precondition',
-        `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
-      );
-    }
-    if (typeof outcome === 'string') {
-      const [code, message] = MESSAGES[outcome];
-      throw new HttpsError(code, message);
-    }
+    const outcome = await recordPart(
+      db,
+      { email, uid: auth.uid, name: str(auth.token.name, 200) },
+      moduleId,
+      partId,
+      str(data.text, 20000)
+    );
+    if (!outcome.ok) throw new HttpsError(outcome.code, outcome.message);
     return { state: outcome.state };
   }
 );

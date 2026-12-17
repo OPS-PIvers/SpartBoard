@@ -165,3 +165,10 @@ describe('moduleProblems', () => {
     expect(moduleProblems(m)).toEqual([]);
   });
 });
+
+describe('Assign to staff modules', () => {
+  it('keeps the staff link mark through a parse, so an edit keeps it', () => {
+    expect(parseModule('m', { staffLink: true }).staffLink).toBe(true);
+    expect('staffLink' in parseModule('m', {})).toBe(false);
+  });
+});

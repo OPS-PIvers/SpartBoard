@@ -3962,6 +3962,16 @@ describe('index barrel — deployed export set', () => {
     // Professional Learning progress
     'plProgressV1',
     'plPublishModuleV1',
+    'plFoldQuizSession',
+    'plFoldVideoSession',
+    'plFoldGuidedSession',
+    'plFoldMiniAppSession',
+    'plFoldFlashcardSession',
+    'plStaffQuizResponse',
+    'plStaffVideoResponse',
+    'plStaffGuidedResponse',
+    'plStaffMiniAppResponse',
+    'plStaffFlashcardProgress',
     // Quiz passwords
     'setQuizPasswordsV1',
     'unlockQuizWithPasswordV1',

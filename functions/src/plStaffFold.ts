@@ -1,0 +1,165 @@
+// Assign to staff becomes a one-part Professional Learning module (docs/plans/PROFESSIONAL_LEARNING.md L30, B16).
+import {
+  onDocumentCreated,
+  onDocumentWritten,
+} from 'firebase-functions/v2/firestore';
+import { logger } from 'firebase-functions';
+import * as admin from './firebaseAdmin';
+import './functionsInit';
+import { isDistrictStaffEmail } from './districtStaff';
+import { isGlobalFeatureGranted } from './featureGrant';
+import {
+  CHECKED_REQUIREMENTS,
+  RESPONSE_PATHS,
+  foldSession,
+  readModule,
+  responseSubmitted,
+} from './plProgressLogic';
+import { recordPart } from './plProgress';
+
+/** Makes the one-part module for a teacher's new staff session, once. */
+export async function foldNewSession(
+  db: admin.firestore.Firestore,
+  kind: string,
+  sessionId: string,
+  session: unknown,
+  lookupOwner: (uid: string) => Promise<{ email: string; name: string }>
+): Promise<string | null> {
+  const s: Record<string, unknown> =
+    session && typeof session === 'object' ? { ...session } : {};
+  if (s.audience !== 'staff' || typeof s.teacherUid !== 'string') return null;
+  if (s.teacherUid.startsWith('pl:')) return null;
+  const owner = await lookupOwner(s.teacherUid);
+  const fold = foldSession(kind, sessionId, s, owner, Date.now());
+  if (!fold) return null;
+  const moduleRef = db.doc(`pl_modules/${fold.moduleId}`);
+  if ((await moduleRef.get()).exists) return fold.moduleId;
+  const batch = db.batch();
+  batch.create(moduleRef, fold.module);
+  batch.set(db.doc(`pl_sessions/${fold.moduleId}`), {
+    parts: { activity: fold.entry },
+    updatedAt: Date.now(),
+  });
+  batch.set(
+    db.doc(`${RESPONSE_PATHS[kind][0]}/${sessionId}`),
+    { plModuleId: fold.moduleId, plPartId: 'activity' },
+    { merge: true }
+  );
+  await batch.commit();
+  return fold.moduleId;
+}
+
+/** Whether a response shows a finished attempt; quiz answers save one by one, so scoring waits for this. */
+export function submitted(kind: string, r: Record<string, unknown>): boolean {
+  if (kind === 'quiz') return r.status === 'completed';
+  if (kind === 'video-activity') return typeof r.completedAt === 'number';
+  return responseSubmitted(kind, r);
+}
+
+/** Records a staff member's Part when their work on a module's session is in; student responses return before any read. */
+export async function recordStaffResponse(
+  db: admin.firestore.Firestore,
+  kind: string,
+  sessionId: string,
+  uid: string,
+  response: unknown
+): Promise<string | null> {
+  if (!response || typeof response !== 'object') return null;
+  const r: Record<string, unknown> = { ...response };
+  const email =
+    typeof r.staffEmail === 'string' ? r.staffEmail.toLowerCase() : '';
+  if (!email) return null;
+  const session = (
+    await db.doc(`${RESPONSE_PATHS[kind][0]}/${sessionId}`).get()
+  ).data();
+  const moduleId =
+    typeof session?.plModuleId === 'string' ? session.plModuleId : '';
+  const partId = typeof session?.plPartId === 'string' ? session.plPartId : '';
+  if (!moduleId || !partId) return null;
+  const module = readModule(
+    (await db.doc(`pl_modules/${moduleId}`).get()).data()
+  );
+  const part = module?.parts.find((p) => p.id === partId);
+  if (!module || !part) return null;
+  if (
+    CHECKED_REQUIREMENTS.includes(part.requirement.kind) &&
+    !submitted(kind, r)
+  ) {
+    return null;
+  }
+  if (
+    !(await isDistrictStaffEmail(db, email)) ||
+    !(await isGlobalFeatureGranted(db, 'professional-learning', email, uid))
+  ) {
+    return null;
+  }
+  const outcome = await recordPart(
+    db,
+    {
+      email,
+      uid,
+      name: typeof r.staffName === 'string' ? r.staffName.slice(0, 200) : '',
+    },
+    moduleId,
+    partId,
+    ''
+  );
+  return outcome.ok ? outcome.state : null;
+}
+
+const ownerFromAuth = async (uid: string) => {
+  try {
+    const user = await admin.auth().getUser(uid);
+    return {
+      email: (user.email ?? '').toLowerCase(),
+      name: user.displayName ?? '',
+    };
+  } catch (err) {
+    logger.warn('plStaffFold owner lookup failed', { uid, err: String(err) });
+    return { email: '', name: '' };
+  }
+};
+
+const OPTS = { memory: '256MiB' as const, maxInstances: 10 };
+
+const onSession = (kind: string) =>
+  onDocumentCreated(
+    { ...OPTS, document: `${RESPONSE_PATHS[kind][0]}/{sessionId}` },
+    async (event) => {
+      await foldNewSession(
+        admin.firestore(),
+        kind,
+        event.params.sessionId,
+        event.data?.data(),
+        ownerFromAuth
+      );
+    }
+  );
+
+const onResponse = (kind: string) =>
+  onDocumentWritten(
+    {
+      ...OPTS,
+      document: `${RESPONSE_PATHS[kind][0]}/{sessionId}/${RESPONSE_PATHS[kind][1]}/{uid}`,
+    },
+    async (event) => {
+      await recordStaffResponse(
+        admin.firestore(),
+        kind,
+        event.params.sessionId,
+        event.params.uid,
+        event.data?.after.data()
+      );
+    }
+  );
+
+export const plFoldQuizSession = onSession('quiz');
+export const plFoldVideoSession = onSession('video-activity');
+export const plFoldGuidedSession = onSession('guided-learning');
+export const plFoldMiniAppSession = onSession('mini-app');
+export const plFoldFlashcardSession = onSession('flashcards');
+export const plStaffQuizResponse = onResponse('quiz');
+export const plStaffVideoResponse = onResponse('video-activity');
+export const plStaffGuidedResponse = onResponse('guided-learning');
+export const plStaffMiniAppResponse = onResponse('mini-app');
+export const plStaffFlashcardProgress = onResponse('flashcards');

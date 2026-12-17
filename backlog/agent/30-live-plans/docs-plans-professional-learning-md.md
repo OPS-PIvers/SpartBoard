@@ -1,1 +1,1 @@
-| `docs/plans/PROFESSIONAL_LEARNING.md` | Phase 1 PRs 1 to 4 built. Next: AB-579 | AB-579 |
+| `docs/plans/PROFESSIONAL_LEARNING.md` | Phase 1 built; pilot waits on PT-471. Next: Phase 2 (paths), not yet sliced | |

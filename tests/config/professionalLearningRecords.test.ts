@@ -81,3 +81,12 @@ describe('certificate', () => {
     expect(topicsText(['reading'])).toBe('Reading preparation');
   });
 });
+
+describe('a record with no hours', () => {
+  it('leaves clock hours off the copy and the certificate', () => {
+    const r = parseRecord('r1', { ...raw, hours: 0 });
+    if (!r) throw new Error('no record');
+    expect(keepCertifiedText(r)).not.toContain('Clock hours');
+    expect(certificateDocument(r).body).not.toContain('Clock hours');
+  });
+});

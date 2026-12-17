@@ -132,6 +132,8 @@ export interface LearningModule {
   status: ModuleStatus;
   /** Listed in the Catalog once published (L13). */
   catalog: boolean;
+  /** Made from an Assign to staff link (L30): any district staff may take it. */
+  staffLink?: boolean;
   version: number;
   createdAt: number;
   updatedAt: number;
@@ -261,6 +263,7 @@ export function parseModule(id: string, data: unknown): LearningModule {
     parts: parts.slice(0, MAX_PARTS),
     status: d.status === 'published' ? 'published' : 'draft',
     catalog: d.catalog === true,
+    ...(d.staffLink === true ? { staffLink: true } : {}),
     version: Math.round(num(d.version, 1, Number.MAX_SAFE_INTEGER)),
     createdAt: num(d.createdAt, 0, Number.MAX_SAFE_INTEGER),
     updatedAt: num(d.updatedAt, 0, Number.MAX_SAFE_INTEGER),

@@ -1,0 +1,241 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('./firebaseAdmin', () => ({
+  apps: [{ name: '[DEFAULT]' }],
+  initializeApp: vi.fn(),
+  firestore: vi.fn(),
+  auth: vi.fn(),
+}));
+vi.mock('firebase-functions/v2/https', () => ({
+  onCall: (_opts: unknown, handler: unknown) => handler,
+  HttpsError: class HttpsError extends Error {},
+}));
+vi.mock('firebase-functions/v2/firestore', () => ({
+  onDocumentCreated: (_opts: unknown, handler: unknown) => handler,
+  onDocumentWritten: (_opts: unknown, handler: unknown) => handler,
+}));
+
+import type * as admin from './firebaseAdmin';
+import { foldNewSession, recordStaffResponse, submitted } from './plStaffFold';
+import { foldModuleId, foldSession, readModule } from './plProgressLogic';
+
+const owner = { email: 'Teacher@orono.k12.mn.us', name: 'Tia Teacher' };
+
+describe('foldSession', () => {
+  it('makes a one-part module from a staff quiz session', () => {
+    const fold = foldSession(
+      'quiz',
+      's1',
+      {
+        audience: 'staff',
+        teacherUid: 'u1',
+        quizId: 'q1',
+        quizTitle: 'Data privacy check',
+        code: 'ABC123',
+      },
+      owner,
+      10
+    );
+    expect(fold?.moduleId).toBe('staff-quiz-s1');
+    expect(fold?.module).toMatchObject({
+      ownerEmail: 'teacher@orono.k12.mn.us',
+      ownerName: 'Tia Teacher',
+      title: 'Data privacy check',
+      status: 'published',
+      catalog: false,
+      staffLink: true,
+      hours: 0,
+      parts: [
+        {
+          id: 'activity',
+          kind: 'quiz',
+          itemId: 'q1',
+          requirement: { kind: 'submit' },
+        },
+      ],
+    });
+    expect(fold?.entry).toEqual({
+      kind: 'quiz',
+      itemId: 'q1',
+      sessionId: 's1',
+      variant: '',
+      code: 'ABC123',
+      at: 10,
+    });
+    expect(readModule(fold?.module)?.staffLink).toBe(true);
+  });
+
+  it('asks for what each kind already takes', () => {
+    const req = (kind: string, s: Record<string, unknown>) =>
+      (
+        foldSession(kind, 's', { audience: 'staff', ...s }, owner, 1)?.module
+          .parts as { requirement: { kind: string } }[]
+      )[0].requirement.kind;
+    expect(req('flashcards', { setId: 'f', kind: 'check' })).toBe('submit');
+    expect(req('flashcards', { setId: 'f', kind: 'study' })).toBe('view');
+    expect(req('mini-app', { appId: 'a', submissionsEnabled: true })).toBe(
+      'submit'
+    );
+    expect(req('mini-app', { appId: 'a' })).toBe('view');
+    expect(
+      req('guided-learning', { setId: 'g', assignmentMode: 'submissions' })
+    ).toBe('submit');
+    expect(req('video-activity', { activityId: 'v' })).toBe('submit');
+    expect(
+      foldSession(
+        'flashcards',
+        's',
+        { audience: 'staff', setId: 'f', kind: 'check' },
+        owner,
+        1
+      )?.entry.variant
+    ).toBe('check');
+  });
+
+  it('skips student sessions, module-owned sessions and sessions with no source', () => {
+    expect(foldSession('quiz', 's', { quizId: 'q' }, owner, 1)).toBeNull();
+    expect(
+      foldSession(
+        'quiz',
+        's',
+        { audience: 'staff', quizId: 'q', teacherUid: 'pl:m1' },
+        owner,
+        1
+      )
+    ).toBeNull();
+    expect(
+      foldSession('quiz', 's', { audience: 'staff' }, owner, 1)
+    ).toBeNull();
+    expect(
+      foldSession(
+        'quiz',
+        's',
+        { audience: 'staff', quizId: 'q' },
+        { email: '', name: '' },
+        1
+      )
+    ).toBeNull();
+  });
+});
+
+/** A tiny Firestore stand-in that records writes. */
+function fakeDb(docs: Record<string, Record<string, unknown>>) {
+  const writes: { op: string; path: string; data: unknown }[] = [];
+  const ref = (path: string) => ({
+    path,
+    get: () =>
+      Promise.resolve({ exists: path in docs, data: () => docs[path] }),
+  });
+  const db = {
+    doc: ref,
+    batch: () => ({
+      create: (r: { path: string }, data: unknown) =>
+        writes.push({ op: 'create', path: r.path, data }),
+      set: (r: { path: string }, data: unknown) =>
+        writes.push({ op: 'set', path: r.path, data }),
+      commit: () => Promise.resolve(),
+    }),
+  };
+  return { db: db as unknown as admin.firestore.Firestore, writes };
+}
+
+describe('foldNewSession', () => {
+  const session = {
+    audience: 'staff',
+    teacherUid: 'u1',
+    quizId: 'q1',
+    quizTitle: 'Data privacy check',
+  };
+
+  it('writes the module, its session map and the session pointer', async () => {
+    const { db, writes } = fakeDb({});
+    const id = await foldNewSession(db, 'quiz', 's1', session, () =>
+      Promise.resolve(owner)
+    );
+    expect(id).toBe(foldModuleId('quiz', 's1'));
+    expect(writes.map((w) => `${w.op} ${w.path}`)).toEqual([
+      'create pl_modules/staff-quiz-s1',
+      'set pl_sessions/staff-quiz-s1',
+      'set quiz_sessions/s1',
+    ]);
+    expect(writes[2].data).toEqual({
+      plModuleId: 'staff-quiz-s1',
+      plPartId: 'activity',
+    });
+  });
+
+  it('writes nothing twice or for a student session', async () => {
+    const existing = fakeDb({ 'pl_modules/staff-quiz-s1': {} });
+    await foldNewSession(existing.db, 'quiz', 's1', session, () =>
+      Promise.resolve(owner)
+    );
+    expect(existing.writes).toEqual([]);
+    const students = fakeDb({});
+    const lookup = vi.fn();
+    expect(
+      await foldNewSession(students.db, 'quiz', 's2', { quizId: 'q1' }, lookup)
+    ).toBeNull();
+    expect(lookup).not.toHaveBeenCalled();
+    expect(students.writes).toEqual([]);
+  });
+});
+
+describe('recordStaffResponse', () => {
+  it('reads nothing for a student response', async () => {
+    const db = {
+      doc: () => {
+        throw new Error('no reads');
+      },
+    } as unknown as admin.firestore.Firestore;
+    expect(
+      await recordStaffResponse(db, 'quiz', 's1', 'kid', { answers: [] })
+    ).toBeNull();
+  });
+
+  it('waits for a quiz or video attempt to be submitted', async () => {
+    const { db } = fakeDb({
+      'quiz_sessions/s1': { plModuleId: 'staff-quiz-s1', plPartId: 'activity' },
+      'pl_modules/staff-quiz-s1': {
+        status: 'published',
+        staffLink: true,
+        parts: [
+          {
+            id: 'activity',
+            kind: 'quiz',
+            itemId: 'q1',
+            requirement: { kind: 'submit' },
+          },
+        ],
+      },
+    });
+    expect(
+      await recordStaffResponse(db, 'quiz', 's1', 'u2', {
+        staffEmail: 'pat@orono.k12.mn.us',
+        status: 'in-progress',
+      })
+    ).toBeNull();
+  });
+
+  it('ignores a staff response on a session no module owns', async () => {
+    const { db } = fakeDb({ 'quiz_sessions/s1': {} });
+    expect(
+      await recordStaffResponse(db, 'quiz', 's1', 'u2', {
+        staffEmail: 'pat@orono.k12.mn.us',
+        status: 'completed',
+      })
+    ).toBeNull();
+  });
+});
+
+describe('submitted', () => {
+  it('reads each kind’s own finished marker', () => {
+    expect(submitted('quiz', { status: 'completed' })).toBe(true);
+    expect(submitted('quiz', { status: 'in-progress', submittedAt: 5 })).toBe(
+      false
+    );
+    expect(submitted('video-activity', { completedAt: 5 })).toBe(true);
+    expect(submitted('guided-learning', { completedAt: 5 })).toBe(true);
+    expect(submitted('mini-app', { submittedAt: 5 })).toBe(true);
+    expect(submitted('flashcards', {})).toBe(false);
+  });
+});
