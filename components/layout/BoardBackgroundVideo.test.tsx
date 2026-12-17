@@ -48,6 +48,14 @@ describe('getBackgroundVideoFrame', () => {
     expect(frame.width * frame.scale).toBeCloseTo(1366);
   });
 
+  it('keeps the screen size when the boost is off', () => {
+    expect(getBackgroundVideoFrame(1366, 768, 1, 0)).toEqual({
+      width: 1366,
+      height: 768.375,
+      scale: 1,
+    });
+  });
+
   it('covers a tall window by height', () => {
     const frame = getBackgroundVideoFrame(800, 900, 1);
     expect(frame.width * frame.scale).toBeCloseTo(1600);

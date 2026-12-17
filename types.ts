@@ -12495,6 +12495,7 @@ export type GlobalFeature =
   | 'dashboard-sharing'
   | 'dashboard-import'
   | 'substitute-sharing'
+  | 'sharp-video-backgrounds'
   | 'magic-layout'
   | 'smart-paste'
   | 'smart-poll'
