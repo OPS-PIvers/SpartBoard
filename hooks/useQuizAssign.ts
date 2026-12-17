@@ -80,6 +80,7 @@ import type { AssignTargetingValue } from '@/utils/studentTargetRef';
 import { logError } from '@/utils/logError';
 import {
   assignPasswordsRequest,
+  hasAssignPasswords,
   saveQuizPasswords,
 } from '@/utils/quizPasswords';
 
@@ -298,6 +299,15 @@ export const useQuizAssign = ({
         bellWindow: assignPeriodCtx?.bellWindow,
         manualStart: stepper?.manualStart,
       });
+    // Only a class-gated quiz can hold its questions back, so a password without one would leave it open.
+    if (
+      stepper?.passwords &&
+      hasAssignPasswords(stepper.passwords) &&
+      !sessionPeriodAccess
+    )
+      fail(
+        'A quiz password works only for a self-paced quiz with a class. Select a class or turn off Require a password.'
+      );
 
     // PLC link only (D2): results pool server-side, no sheet is created here.
     const selectedPlc =
@@ -500,7 +510,7 @@ export const useQuizAssign = ({
       );
       assignmentSaved = true;
       if (stepper?.passwords) {
-        // The session already carries passwordAll, so a failed save keeps the quiz shut rather than open.
+        // The session already carries passwordAll, so a failed save keeps the quiz shut.
         await saveQuizPasswords(
           assignPasswordsRequest(assignmentId, stepper.passwords)
         ).catch((err: unknown) => {
