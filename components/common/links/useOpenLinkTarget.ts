@@ -7,6 +7,7 @@ import {
   useDashboardCanvasStateGetter,
 } from '@/context/dashboardCanvasStore';
 import { logError } from '@/utils/logError';
+import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import type {
   AddWidgetOverrides,
   LinkTarget,
@@ -60,7 +61,9 @@ async function itemConfig(
 
 /** Opens a link: a web address in a new tab, or a widget (and its item) on the board. */
 export function useOpenLinkTarget(): (target: LinkTarget) => void {
-  const uid = useContext(AuthContext)?.user?.uid;
+  const auth = useContext(AuthContext);
+  const uid = auth?.user?.uid;
+  const canAccessWidget = auth?.canAccessWidget;
   const { addWidget, updateWidget, bringToFront, addToast } =
     useDashboardActions();
   const getCanvas = useDashboardCanvasStateGetter();
@@ -89,6 +92,11 @@ export function useOpenLinkTarget(): (target: LinkTarget) => void {
         addToast('This board is view-only.', 'error');
         return;
       }
+      const known = Object.hasOwn(WIDGET_DEFAULTS, widgetType);
+      if (!known || !canAccessWidget?.(widgetType)) {
+        addToast("This widget isn't available to you.", 'error');
+        return;
+      }
       if (!itemId || !LINKABLE_LIBRARIES[widgetType] || !uid) {
         addWidget(widgetType);
         return;
@@ -108,6 +116,14 @@ export function useOpenLinkTarget(): (target: LinkTarget) => void {
           addToast("Couldn't open this link. Try again.", 'error');
         });
     },
-    [getCanvas, updateWidget, bringToFront, addWidget, addToast, uid]
+    [
+      getCanvas,
+      updateWidget,
+      bringToFront,
+      addWidget,
+      addToast,
+      uid,
+      canAccessWidget,
+    ]
   );
 }

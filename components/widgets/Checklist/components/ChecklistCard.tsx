@@ -224,11 +224,8 @@ const TaskLinkText: React.FC<{
       }
     }}
     onPointerDown={(e) => e.stopPropagation()}
-    className="cursor-pointer underline decoration-2 underline-offset-[0.15em] hover:decoration-[3px] focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm"
-    style={{
-      color,
-      textDecorationColor: `color-mix(in srgb, ${color} 35%, #3b82f6)`,
-    }}
+    className="cursor-pointer underline decoration-1 underline-offset-[0.2em] decoration-current/30 hover:decoration-current/70 focus-visible:outline-2 focus-visible:outline-brand-blue-primary rounded-sm"
+    style={{ color }}
   >
     {text}
   </a>

@@ -7,6 +7,7 @@ import type { CustomRenderCtx } from '@/components/settings/schema/types';
 import { useDashboard } from '@/context/useDashboard';
 import { DashboardContextValue } from '@/context/DashboardContextValue';
 import { WidgetData, ChecklistConfig } from '@/types';
+import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
 
 // Mock dependencies
 vi.mock('@/context/useDashboard');
@@ -921,10 +922,37 @@ describe('ChecklistWidget links', () => {
         target: { kind: 'widget', widgetType: 'flashcards', itemId: 'f1' },
       },
     ];
-    render(<ChecklistWidget widget={widget} />);
+    const auth = {
+      canAccessWidget: (t: string) => t === 'flashcards',
+    } as unknown as AuthContextType;
+    render(
+      <AuthContext.Provider value={auth}>
+        <ChecklistWidget widget={widget} />
+      </AuthContext.Provider>
+    );
     fireEvent.click(screen.getByRole('link', { name: 'article' }));
     expect(linkOpen.addWidget).toHaveBeenCalledWith('flashcards');
     expect(mockUpdateWidget).not.toHaveBeenCalled();
+  });
+
+  it('does not add a widget the teacher cannot use', () => {
+    const widget = linked();
+    (widget.config as ChecklistConfig).items[0].links = [
+      {
+        text: 'article',
+        target: { kind: 'widget', widgetType: 'flashcards', itemId: 'f1' },
+      },
+    ];
+    const auth = {
+      canAccessWidget: () => false,
+    } as unknown as AuthContextType;
+    render(
+      <AuthContext.Provider value={auth}>
+        <ChecklistWidget widget={widget} />
+      </AuthContext.Provider>
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'article' }));
+    expect(linkOpen.addWidget).not.toHaveBeenCalled();
   });
 
   it('shows plain text when links are off', () => {

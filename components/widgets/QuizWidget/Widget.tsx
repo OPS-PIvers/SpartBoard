@@ -2207,8 +2207,11 @@ const TeacherQuizWidget: React.FC<{
 
   // A link from To-Dos or Text opens one quiz in Preview.
   const pendingPreviewId = config.pendingPreviewQuizId;
+  const handledPreviewRef = React.useRef<string | null>(null);
   React.useEffect(() => {
     if (!pendingPreviewId || quizzesLoading) return;
+    if (handledPreviewRef.current === pendingPreviewId) return;
+    handledPreviewRef.current = pendingPreviewId;
     const meta = quizzes.find((q) => q.id === pendingPreviewId);
     updateWidget(widget.id, { config: { pendingPreviewQuizId: null } });
     if (!meta) {
