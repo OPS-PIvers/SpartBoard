@@ -285,8 +285,9 @@ export const PL_PROVIDER = 'Orono Public Schools';
 /** Certificate code letters: no 0/O, 1/I/L or U, so a code read off paper types back right. */
 const CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTVWXYZ';
 export const CODE_LENGTH = 12;
+export const CODE_ALPHABET_SIZE = CODE_ALPHABET.length;
 
-/** A certificate code from random bytes, one letter per byte. */
+/** A certificate code from random letter indexes (0 to CODE_ALPHABET_SIZE - 1), one letter each. */
 export function certificateCode(bytes: Uint8Array): string {
   if (bytes.length < CODE_LENGTH) throw new Error('Not enough random bytes.');
   let out = '';
