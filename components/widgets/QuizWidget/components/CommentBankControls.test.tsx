@@ -51,6 +51,47 @@ describe('SaveToBankButton', () => {
   });
 });
 
+describe('Comment bank groups', () => {
+  it('makes a new group while saving and files the comment in it', () => {
+    const { saved } = withBank(
+      <SaveToBankButton text="Cite it." onSaved={vi.fn()} />
+    );
+    fireEvent.click(screen.getByText('Save note to Comment bank'));
+    fireEvent.click(screen.getByRole('button', { name: 'New group' }));
+    const name = screen.getByLabelText('New group');
+    fireEvent.change(name, { target: { value: 'Evidence' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    fireEvent.click(screen.getByText('Save'));
+    const group = saved().groups.find((g) => g.name === 'Evidence');
+    expect(group).toBeDefined();
+    expect(saved().items.at(-1)).toMatchObject({
+      text: 'Cite it.',
+      groupId: group?.id,
+    });
+  });
+
+  it('renames and deletes the selected group', () => {
+    const { saved } = withBank(
+      <CommentBankPicker value={undefined} onToggle={vi.fn()} />
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Comment bank' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Run-on' }));
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit group Conventions' })
+    );
+    const name = screen.getByLabelText('Group name');
+    fireEvent.change(name, { target: { value: 'Mechanics' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
+    expect(saved().groups).toEqual([{ id: 'g1', name: 'Mechanics' }]);
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Edit group Conventions' })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Delete group' }));
+    expect(saved().groups).toEqual([]);
+    expect(saved().items.every((it) => !it.groupId)).toBe(true);
+  });
+});
+
 describe('CommentBankPicker', () => {
   it('lists each comment with its color and toggles it', () => {
     const onToggle = vi.fn<(item: CommentBankItem) => void>();

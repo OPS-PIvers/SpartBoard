@@ -5699,6 +5699,36 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.bank-group-new': {
+    label:
+      'New group beside a Group select of the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-edit': {
+    label:
+      'Edit group (pencil) beside a Group select of the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-name': {
+    label:
+      'Group name field when adding or editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-save': {
+    label:
+      'Save group when adding or editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-delete': {
+    label: 'Delete group when editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+    destructive: true,
+  },
   'quiz-grading.bank-save-cancel': {
     label: 'Cancel when saving to the Comment bank in the Quiz grader',
     perWidgetType: true,

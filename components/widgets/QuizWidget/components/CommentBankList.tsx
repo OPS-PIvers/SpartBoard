@@ -11,6 +11,7 @@ import {
   CommentBankItemFields,
   type CommentBankFieldAnchors,
 } from '@/components/common/commentBank/CommentBankItemFields';
+import type { CommentBankGroupTools } from '@/components/common/commentBank/CommentBankGroupField';
 import { SearchField } from '@/components/common/SearchField';
 import { MenuPanel } from '@/components/common/MenuPanel';
 import { LIST_GROUP_HEADING } from '@/components/common/ChecklistSelect';
@@ -77,6 +78,8 @@ export const CommentBankList: React.FC<{
   /** Edits a comment in the bank; adds a pencil to each row. */
   onEdit?: (id: string, patch: Partial<Omit<CommentBankItem, 'id'>>) => void;
   onRemove?: (id: string) => void;
+  /** New group and group editing in a comment's edit fields. */
+  groupTools?: CommentBankGroupTools;
   /** One line per row (color and name), for lists that stay open. */
   compact?: boolean;
   /** Height cap of the scrolling rows. */
@@ -95,6 +98,7 @@ export const CommentBankList: React.FC<{
   autoFocus = false,
   onEdit,
   onRemove,
+  groupTools,
   compact = false,
   maxHeightClass = 'max-h-72',
   query,
@@ -236,6 +240,7 @@ export const CommentBankList: React.FC<{
           anchors={GRADER_FIELD_ANCHORS}
           rowKey={rowKey}
           autoFocusName
+          groupTools={groupTools}
         />
         <div className="flex items-center justify-between gap-2">
           {onRemove ? (
