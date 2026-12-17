@@ -1,6 +1,6 @@
 # Professional Learning: staff PD, CEUs and relicensure in SpartBoard
 
-Approved by Paul 2026-12-17 (grilling session, cloud). Nothing built yet. Backlog entry: AB-536.
+Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 PRs 1, 2 and 3a are built. Backlog entries: AB-575 to AB-579.
 
 ## Problem
 
