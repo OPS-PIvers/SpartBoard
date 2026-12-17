@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { BuildingType } from '@/types/organization';
 import {
   walkPath as clientWalk,
   type PathNode,
+  type WalkModuleFacts,
 } from '@/config/professionalLearningPaths';
 import { walkPath as serverWalk } from '@/functions/src/plPathLogic';
 
@@ -39,7 +41,15 @@ const nodes: PathNode[] = [
   { id: 'e', moduleId: 'wrap', next: { kind: 'go', to: '' } },
 ];
 
-const cases = [
+interface Case {
+  name: string;
+  done: string[];
+  scores: Record<string, number>;
+  position: string;
+  levels: BuildingType[];
+}
+
+const cases: Case[] = [
   { name: 'nothing done', done: [], scores: {}, position: '', levels: [] },
   {
     name: 'passed the score',
@@ -67,20 +77,20 @@ const cases = [
     done: ['intro', 'roles', 'para'],
     scores: { check: 80 },
     position: 'para',
-    levels: ['high' as const],
+    levels: ['high'],
   },
   {
     name: 'para elsewhere',
     done: ['intro', 'roles', 'para'],
     scores: { check: 80 },
     position: 'para',
-    levels: ['middle' as const],
+    levels: ['middle'],
   },
 ];
 
 describe('path walk parity', () => {
   it.each(cases)('client and server agree: $name', (c) => {
-    const facts = (id: string) => ({
+    const facts = (id: string): WalkModuleFacts => ({
       completed: c.done.includes(id),
       scores: id === 'intro' ? c.scores : {},
     });

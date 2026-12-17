@@ -2,6 +2,7 @@ import { logger } from 'firebase-functions';
 import { randomInt } from 'node:crypto';
 import type * as admin from './firebaseAdmin';
 import { OPERATOR_ORG_ID } from './authz';
+import { safeErr } from './safeLog';
 import {
   assignmentReaches,
   certificateCode,
@@ -198,7 +199,7 @@ export async function completePathsWith(
   } catch (err) {
     logger.error('Professional Learning path completion failed', {
       moduleId,
-      err,
+      err: safeErr(err),
     });
   }
 }
