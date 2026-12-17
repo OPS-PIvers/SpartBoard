@@ -75,19 +75,19 @@ const closedClass = {
 } as unknown as Partial<QuizSession>;
 
 describe('RosterList one Let in now', () => {
-  it('reopens submitted work in place of Reopen', () => {
+  it('offers Unsubmit on submitted work and lets the student past a close', () => {
     const onLetInNow = vi.fn();
     openMenu({}, {}, onLetInNow);
-    expect(screen.queryByText('Reopen')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('Let in now'));
+    expect(screen.queryByText('Let in now')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Unsubmit'));
     expect(onLetInNow).toHaveBeenCalledWith('uid-1', 'reopen', 'Student, Alex');
   });
 
-  it('unlocks a tab lockout in place of Unlock attempt', () => {
+  it('offers Unsubmit in place of Unlock attempt for a submitted tab lockout', () => {
     const onLetInNow = vi.fn();
     openMenu({ tabSwitchWarnings: 3 }, {}, onLetInNow);
     expect(screen.queryByText('Unlock attempt')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('Let in now'));
+    fireEvent.click(screen.getByText('Unsubmit'));
     expect(onLetInNow).toHaveBeenCalledWith('uid-1', 'unlock', 'Student, Alex');
   });
 
@@ -121,8 +121,8 @@ describe('RosterList one Let in now', () => {
   });
 
   it('keeps the old items when the preview is off', () => {
-    openMenu({}, {}, undefined);
-    expect(screen.getByText('Reopen')).toBeInTheDocument();
-    expect(screen.queryByText('Let in now')).not.toBeInTheDocument();
+    openMenu({ tabSwitchWarnings: 3 }, {}, undefined);
+    expect(screen.getByText('Unlock attempt')).toBeInTheDocument();
+    expect(screen.queryByText('Reopen')).not.toBeInTheDocument();
   });
 });

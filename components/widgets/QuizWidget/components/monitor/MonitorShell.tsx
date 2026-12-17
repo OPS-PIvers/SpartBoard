@@ -1210,7 +1210,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       }
       const ok = await showConfirm(
         'Let this student change their answers and submit again? Their score is cleared until they do.',
-        { title: 'Reopen quiz?', confirmLabel: 'Reopen' }
+        { title: 'Unsubmit quiz?', confirmLabel: 'Unsubmit' }
       );
       if (!ok) return;
       try {
@@ -1241,18 +1241,25 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
         );
       return;
     }
+    const submitted = r?.status === 'completed';
     const ok = await showConfirm(
       mode === 'reopen'
         ? 'This student will be able to change their answers and submit again. Their score is cleared until they submit.'
         : 'This student will be able to continue their attempt. Their answers are saved.',
-      { title: 'Let in now?', confirmLabel: 'Let in now' }
+      submitted
+        ? { title: 'Unsubmit quiz?', confirmLabel: 'Unsubmit' }
+        : { title: 'Let in now?', confirmLabel: 'Let in now' }
     );
     if (!ok) return;
     try {
       await (mode === 'reopen'
         ? onReopenStudent?.(key)
         : onUnlockStudent?.(key));
-      if (await letBackIn(key)) addToast(`Let in ${name}.`, 'success');
+      if (await letBackIn(key))
+        addToast(
+          submitted ? `Unsubmitted ${name}.` : `Let in ${name}.`,
+          'success'
+        );
     } catch (err) {
       logError('QuizLiveMonitor.letInNow', err);
       addToast('Could not let the student in. Try again.', 'error');

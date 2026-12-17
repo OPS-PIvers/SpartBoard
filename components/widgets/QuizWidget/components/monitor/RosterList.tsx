@@ -251,11 +251,15 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
       onClick: () => onAllowAnyBrowser(student.key),
     });
+  // Submitted work says Unsubmit; a student still working says Let in now.
   if (onLetInNow && letInMode)
     items.push({
-      label: 'Let in now',
+      label: r.status === 'completed' ? 'Unsubmit' : 'Let in now',
       closes: true,
-      tour: tourTypeAttr('quiz-monitor.student-let-in', 'quiz'),
+      tour:
+        r.status === 'completed'
+          ? tourTypeAttr('quiz-monitor.student-reopen', 'quiz')
+          : tourTypeAttr('quiz-monitor.student-let-in', 'quiz'),
       onClick: () => onLetInNow(student.key, letInMode, student.name),
     });
   if (
