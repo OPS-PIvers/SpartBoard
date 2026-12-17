@@ -73,7 +73,7 @@ describe('TalkingToolConfigurationPanel stem pictures', () => {
     const saved = JSON.parse(
       screen.getByTestId('state').textContent ?? '{}'
     ) as TalkingToolGlobalConfig;
-    expect(saved.categories[0].stems[0]).toMatchObject({
+    expect(saved.categories?.[0].stems[0]).toMatchObject({
       text: 'Tell me more about that',
       imageUrl: 'https://example.test/more.png',
     });
