@@ -1,0 +1,3 @@
+- [ ] **PT-470 🤖 Professional Learning screens for PR 3b, PR 4 and PR 5.** The server halves of Professional Learning's next PRs are in Ready (AB-575, AB-577). The screen halves add new learner and Manage screens, so each needs your OK on words and a screenshot: AB-576 (opening activity Parts), AB-578 (Completed tab, certificate and Copy for Keep Certified) and AB-579 (folding in the staff-audience preview).
+
+  > Build AB-576 on a branch, post screenshots of the module editor and the learner's module page in the thread with word choices for anything new, and keep the PR as a draft until I pick. Then do the same for AB-578 and AB-579.

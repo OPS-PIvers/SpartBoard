@@ -1,0 +1,3 @@
+- [ ] **PT-466 🤖 Can collaborators draw on a synced board's Drawing?** After AB-550, viewers on a Synced board see the host's Drawing. Collaborators still draw on their own private copy that nobody else sees. Pick: (a) collaborators draw on the host's canvas too (a rules change letting share participants write the host's drawing pages), or (b) a collaborator's canvas is read-only like a viewer's. Unblocks AB-551.
+
+  > Show me how a collaborator's drawing behaves on a Synced board today, then ask me whether collaborators should draw on the host's canvas or see it read-only, and write the answer into AB-551.
