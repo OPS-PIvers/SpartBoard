@@ -269,6 +269,23 @@ describe('VideoActivityLiveMonitor — Quiz monitor layout', () => {
     expect(screen.getByText(/Question 1 · 0:45 · 3 answered/)).toBeVisible();
   });
 
+  it('offers Unsubmit on a submitted row and Unlock after a focus lockout', () => {
+    renderMonitor(session(), [
+      response({ studentUid: 'c', pin: '1003', completedAt: 5 }),
+      response({
+        studentUid: 'e',
+        pin: '1005',
+        completedAt: 5,
+        tabSwitchWarnings: 3,
+      }),
+    ]);
+    fireEvent.click(bucket('Done'));
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for 1003' }));
+    expect(screen.getByRole('menuitem', { name: 'Unsubmit' })).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Actions for 1005' }));
+    expect(screen.getByRole('menuitem', { name: 'Unlock' })).toBeVisible();
+  });
+
   it('gives per-period classes their own Start and lets a waiting student in', async () => {
     renderMonitor(
       session({

@@ -15,6 +15,13 @@ import {
 } from '@/components/common/TabExitsPopover';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { studentCanEnter } from '@/utils/periodAccess';
+import { needsLetInToResume } from '@/utils/perClassConversion';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  doorClosedFor,
+  studentRowAction,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import {
   getEffectiveTabWarningThreshold,
   hasReachedTabWarningThreshold,
@@ -56,7 +63,41 @@ interface VaRosterListProps {
   onUnlock?: (key: string, name: string) => void;
   /** Per-period sessions: let one student in past their class's state. */
   onLetIn?: (studentUid: string) => void;
+  /** One Unlock, Unsubmit, Reopen or Let in now in place of the items above. */
+  onRowAction?: (student: VaMonitorStudent, action: StudentRowAction) => void;
 }
+
+const focusLocked = (s: VaMonitorStudent, session: VideoActivitySession) =>
+  !s.response.unlocked &&
+  s.bucket === 'done' &&
+  hasReachedTabWarningThreshold(
+    s.tabWarnings,
+    getEffectiveTabWarningThreshold(session.sessionOptions?.tabWarningThreshold)
+  );
+
+/** The one row action for this student, or null when they can already work. */
+const rowAction = (
+  s: VaMonitorStudent,
+  session: VideoActivitySession,
+  now: number,
+  canLetIn: boolean
+): StudentRowAction | null => {
+  const r = s.response;
+  const doorShut =
+    s.bucket !== 'done' &&
+    !!r.studentUid &&
+    needsLetInToResume(session, r.classId, r.studentUid, now);
+  return studentRowAction({
+    submitted: s.bucket === 'done',
+    focusLocked: focusLocked(s, session),
+    doorShut,
+    doorClosed:
+      doorShut && doorClosedFor({ ...session }, r.studentUid, r.classId, now),
+    canUnlock: true,
+    canUnsubmit: true,
+    canLetIn,
+  });
+};
 
 const isLocked = (s: VaMonitorStudent, session: VideoActivitySession) => {
   const r = s.response;
@@ -102,6 +143,28 @@ const rowMenuItems = (
   return items;
 };
 
+const oneActionItems = (
+  student: VaMonitorStudent,
+  action: StudentRowAction | null,
+  onRowAction: (student: VaMonitorStudent, action: StudentRowAction) => void
+): RosterMenuItem[] =>
+  action
+    ? [
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour: tourFieldAttr(
+            action === 'let-in' || action === 'reopen'
+              ? 'video-activity.monitor-let-in'
+              : 'video-activity.monitor-unlock',
+            TYPE,
+            student.response.studentUid
+          ),
+          closes: true,
+          onClick: () => onRowAction(student, action),
+        },
+      ]
+    : [];
+
 /** One status group's students, in the Quiz monitor's row style with each question's mark. */
 export const VaRosterList: React.FC<VaRosterListProps> = ({
   bucket,
@@ -111,8 +174,9 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
   onUpdatePrefs,
   onUnlock,
   onLetIn,
+  onRowAction,
 }) => {
-  const now = useServerNow(onLetIn ? 30_000 : null);
+  const now = useServerNow(onLetIn || onRowAction ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
   const tabsAllowed = session.sessionOptions?.tabWarningsEnabled !== false;
   const tabsOn = (prefs.monitorShowTabWarnings ?? false) && tabsAllowed;
@@ -272,7 +336,15 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 TYPE,
                 r.studentUid
               )}
-              items={rowMenuItems(s, locked, canLetIn, onUnlock, onLetIn)}
+              items={
+                onRowAction
+                  ? oneActionItems(
+                      s,
+                      rowAction(s, session, now, !!onLetIn),
+                      onRowAction
+                    )
+                  : rowMenuItems(s, locked, canLetIn, onUnlock, onLetIn)
+              }
             />
           </RosterRow>
         );

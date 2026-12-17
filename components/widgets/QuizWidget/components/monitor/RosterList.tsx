@@ -29,7 +29,11 @@ import { InputSignalsBadge } from '@/components/common/InputSignalsPopover';
 import { useServerNow } from '@/hooks/useServerNow';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
-import { studentAccess } from '@/utils/studentAccess';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  doorClosedFor,
+  studentRowAction,
+} from '@/utils/studentRowAction';
 import { getServerNow } from '@/utils/serverTime';
 import {
   needsLetInToResume,
@@ -231,16 +235,27 @@ const RowMenu: React.FC<{
   // A turned-in attempt reopens without the one-exit rule; a tab lockout still unlocks with it.
   const canReopen = !!onReopen && r.status === 'completed' && !tabLocked;
 
-  const letInMode: LetInNowMode | null = !onLetInNow
+  const doorShut =
+    !!r.studentUid && needsLetInToResume(session, r.classId, r.studentUid, now);
+  const action = !onLetInNow
     ? null
-    : canReopen
-      ? 'reopen'
-      : locked && tabLocked && onUnlockAttempt
-        ? 'unlock'
-        : onLetIn &&
-            r.studentUid &&
-            r.status !== 'completed' &&
-            needsLetInToResume(session, r.classId, r.studentUid, now)
+    : studentRowAction({
+        submitted: r.status === 'completed',
+        focusLocked: locked && tabLocked,
+        doorShut,
+        doorClosed:
+          doorShut &&
+          doorClosedFor({ ...session }, r.studentUid, r.classId, now),
+        canUnlock: !!onUnlockAttempt,
+        canUnsubmit: !!onReopen,
+        canLetIn: !!onLetIn,
+      });
+  const letInMode: LetInNowMode | null =
+    action === 'unlock'
+      ? 'unlock'
+      : action === 'unsubmit'
+        ? 'reopen'
+        : action
           ? 'door'
           : null;
 
@@ -252,29 +267,14 @@ const RowMenu: React.FC<{
       tour: tourTypeAttr('quiz-monitor.student-allow-any-browser', 'quiz'),
       onClick: () => onAllowAnyBrowser(student.key),
     });
-  // Paul's words: Unlock after a focus lockout, Unsubmit for submitted work, Reopen past a close, Let in now otherwise.
-  const letInLabel =
-    letInMode === 'unlock'
-      ? 'Unlock'
-      : r.status === 'completed'
-        ? 'Unsubmit'
-        : letInMode === 'door' &&
-            studentAccess({
-              session: { ...session },
-              uid: r.studentUid,
-              classKeys: r.classId ? [r.classId] : [],
-              now,
-            }).door === 'closed'
-          ? 'Reopen'
-          : 'Let in now';
-  if (onLetInNow && letInMode)
+  if (onLetInNow && action && letInMode)
     items.push({
-      label: letInLabel,
+      label: STUDENT_ROW_ACTION_LABEL[action],
       closes: true,
       tour:
-        letInLabel === 'Let in now'
+        action === 'let-in'
           ? tourTypeAttr('quiz-monitor.student-let-in', 'quiz')
-          : letInLabel === 'Unlock'
+          : action === 'unlock'
             ? tourTypeAttr('quiz-monitor.student-unlock-attempt', 'quiz')
             : tourTypeAttr('quiz-monitor.student-reopen', 'quiz'),
       onClick: () => onLetInNow(student.key, letInMode, student.name),
