@@ -1349,17 +1349,16 @@ service cloud.firestore {
     match /pl_modules/{moduleId} {
       // District staff read published modules (L13); editors also read drafts.
       allow read: if isSiteAdmin() ||
-                     (isDistrictStaff() &&
-                      (existing().status == 'published' ||
-                       (tok().get('viewAs', null) == null &&
-                        plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), existing().ownerEmail))));
+                     (isDistrictStaff() && (existing().status == 'published' || plSees(existing().ownerEmail)));
       // One owner check for create, update and delete; an update keeps the owner.
       allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
                       (resource == null || request.resource == null || unchanged('ownerEmail'));
     }
-    // Required assignments (L13): all staff read them to find their own; the module's editors write them.
+    // Required assignments (L13): staff read those naming nobody or naming them; the module's editors read and write all.
     match /pl_assignments/{assignmentId} {
-      allow read: if isDistrictStaff();
+      allow read: if isSiteAdmin() ||
+                     (isDistrictStaff() &&
+                      (existing().emails == [] || tok().email.lower() in existing().emails || plSees(existing().ownerEmail)));
       allow create, delete: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
                                (request.resource == null ||
                                 get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
@@ -1369,9 +1368,11 @@ service cloud.firestore {
       allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
     }
     function plEditor(owner) {
-      return isSiteAdmin() ||
-             (tok().get('viewAs', null) == null && isDistrictStaff() &&
-              plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), owner));
+      return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
+    }
+    function plSees(owner) {
+      return tok().get('viewAs', null) == null &&
+             plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), owner);
     }
     function plRoleOk(r, owner) {
       return r != null && (r.data.get('role', '') == 'manager' ||

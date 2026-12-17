@@ -21,7 +21,7 @@ import {
 import {
   addAssignment,
   removeAssignment,
-  watchAssignments,
+  watchModuleAssignments,
 } from '../data/learningDelivery';
 
 const FULL_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -56,12 +56,12 @@ export const ModuleAssignments: React.FC<Props> = ({
 
   useEffect(
     () =>
-      watchAssignments({ moduleId: module.id }, setList, (err) => {
+      watchModuleAssignments(module, setList, (err) => {
         logError('ProfessionalLearning assignments', err);
         setList([]);
         setError("The assignments couldn't load.");
       }),
-    [module.id]
+    [module]
   );
 
   const listed = useMemo(() => new Set(emails), [emails]);

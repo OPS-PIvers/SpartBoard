@@ -31,6 +31,7 @@ const BUILDING_ADMIN_EMAIL = 'principal@orono.k12.mn.us';
 const AUTHOR_EMAIL = 'author@orono.k12.mn.us';
 const TEACHER_EMAIL = 'teacher@orono.k12.mn.us';
 const MANAGER_EMAIL = 'manager@orono.k12.mn.us';
+const OTHER_EMAIL = 'other@orono.k12.mn.us';
 const MODULES = 'pl_modules';
 const ROLES = 'pl_roles';
 const CONFIG = 'pl_config/settings';
@@ -90,7 +91,12 @@ beforeEach(async () => {
       orgId: 'orono',
       roleId: 'building_admin',
     });
-    await seedDistrictStaff(db, [TEACHER_EMAIL, AUTHOR_EMAIL, MANAGER_EMAIL]);
+    await seedDistrictStaff(db, [
+      TEACHER_EMAIL,
+      AUTHOR_EMAIL,
+      MANAGER_EMAIL,
+      OTHER_EMAIL,
+    ]);
     await setDoc(doc(db, `${ROLES}/${MANAGER_EMAIL}`), {
       role: 'manager',
       addedBy: ADMIN_EMAIL,
@@ -315,17 +321,60 @@ describe('pl_assignments', () => {
     );
   });
 
-  it('lets district staff read assignments and keeps students out', async () => {
+  it('shows staff only assignments that name nobody or name them', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
       await setDoc(
-        doc(ctx.firestore(), ASSIGNMENTS, 'a6'),
+        doc(db, ASSIGNMENTS, 'open'),
         assignment('by-author', AUTHOR_EMAIL)
       );
+      await setDoc(doc(db, ASSIGNMENTS, 'named'), {
+        ...assignment('by-author', AUTHOR_EMAIL),
+        positionIds: [],
+        emails: [TEACHER_EMAIL],
+      });
     });
-    await assertSucceeds(getDocs(collection(as(TEACHER_EMAIL), ASSIGNMENTS)));
-    await assertFails(
-      getDocs(collection(as(STUDENT_GOOGLE_EMAIL), ASSIGNMENTS))
+    const teacher = as(TEACHER_EMAIL);
+    const ref = collection(teacher, ASSIGNMENTS);
+    await assertSucceeds(getDocs(query(ref, where('emails', '==', []))));
+    await assertSucceeds(
+      getDocs(query(ref, where('emails', 'array-contains', TEACHER_EMAIL)))
     );
+    await assertSucceeds(getDoc(doc(teacher, ASSIGNMENTS, 'named')));
+    await assertFails(getDocs(ref));
+
+    const other = as(OTHER_EMAIL);
+    await assertFails(getDoc(doc(other, ASSIGNMENTS, 'named')));
+    await assertSucceeds(getDoc(doc(other, ASSIGNMENTS, 'open')));
+    await assertFails(
+      getDocs(
+        query(
+          collection(as(STUDENT_GOOGLE_EMAIL), ASSIGNMENTS),
+          where('emails', '==', [])
+        )
+      )
+    );
+  });
+
+  it("lets a module's editors read all its assignments", async () => {
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), ASSIGNMENTS, 'named'), {
+        ...assignment('by-author', AUTHOR_EMAIL),
+        emails: [TEACHER_EMAIL],
+      });
+    });
+    const byModule = (email: string) =>
+      getDocs(
+        query(
+          collection(as(email), ASSIGNMENTS),
+          where('moduleId', '==', 'by-author'),
+          where('ownerEmail', '==', AUTHOR_EMAIL)
+        )
+      );
+    await assertSucceeds(byModule(AUTHOR_EMAIL));
+    await assertSucceeds(byModule(MANAGER_EMAIL));
+    await assertSucceeds(byModule(ADMIN_EMAIL));
+    await assertFails(byModule(OTHER_EMAIL));
   });
 });
 

@@ -10,7 +10,7 @@ import {
   type LearningProgress,
 } from '@/config/professionalLearningDelivery';
 import {
-  watchAssignments,
+  watchAssignmentsFor,
   watchMyMember,
   watchMyProgress,
   watchPublishedModules,
@@ -61,16 +61,18 @@ export function useLearnerData(): LearnerData {
       (list) => setModules(new Map(list.map((m) => [m.id, m]))),
       fail('published modules')
     );
-    const stopAssignments = watchAssignments(
-      { all: true },
-      setAssignments,
-      fail('assignments')
-    );
     return () => {
       stopModules();
-      stopAssignments();
     };
   }, []);
+
+  useEffect(() => {
+    if (!email) return;
+    return watchAssignmentsFor(email, setAssignments, (err) => {
+      logError('ProfessionalLearning assignments', err);
+      setError(true);
+    });
+  }, [email]);
 
   useEffect(() => {
     if (!email) return;

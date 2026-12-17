@@ -55,7 +55,12 @@ const LearnerArea: React.FC<{
   onOpen: (id: string | null) => void;
 }> = ({ tab, openId, onOpen }) => {
   const data = useLearnerData();
-  const [now] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    // Lets a due date that passes while the page is open read Overdue.
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   if (data.error && !data.modules) {
     return (
       <p role="alert" className="text-sm font-medium text-brand-red-primary">

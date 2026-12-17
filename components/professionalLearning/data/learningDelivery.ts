@@ -40,25 +40,60 @@ export function watchPublishedModules(
   );
 }
 
-/** Every assignment, or one module's. */
-export function watchAssignments(
-  scope: { all: true } | { moduleId: string },
+const parseAll = (docs: { id: string; data: () => unknown }[]) =>
+  docs
+    .map((d) => parseAssignment(d.id, d.data()))
+    .filter((a): a is LearningAssignment => a !== null);
+
+/** One module's assignments, for its editors. */
+export function watchModuleAssignments(
+  module: { id: string; ownerEmail: string },
+  onChange: (assignments: LearningAssignment[]) => void,
+  onError: OnError
+): () => void {
+  return onSnapshot(
+    query(
+      collection(db, PL_ASSIGNMENTS_COLLECTION),
+      where('moduleId', '==', module.id),
+      where('ownerEmail', '==', module.ownerEmail)
+    ),
+    (snap) => onChange(parseAll(snap.docs)),
+    onError
+  );
+}
+
+/** The assignments a person may read: those naming nobody, and those naming them. */
+export function watchAssignmentsFor(
+  email: string,
   onChange: (assignments: LearningAssignment[]) => void,
   onError: OnError
 ): () => void {
   const ref = collection(db, PL_ASSIGNMENTS_COLLECTION);
-  const q =
-    'all' in scope ? ref : query(ref, where('moduleId', '==', scope.moduleId));
-  return onSnapshot(
-    q,
-    (snap) =>
-      onChange(
-        snap.docs
-          .map((d) => parseAssignment(d.id, d.data()))
-          .filter((a): a is LearningAssignment => a !== null)
-      ),
+  let open: LearningAssignment[] | null = null;
+  let named: LearningAssignment[] | null = null;
+  const emit = () => {
+    if (open && named) onChange([...open, ...named]);
+  };
+  const stopOpen = onSnapshot(
+    query(ref, where('emails', '==', [])),
+    (snap) => {
+      open = parseAll(snap.docs);
+      emit();
+    },
     onError
   );
+  const stopNamed = onSnapshot(
+    query(ref, where('emails', 'array-contains', email)),
+    (snap) => {
+      named = parseAll(snap.docs);
+      emit();
+    },
+    onError
+  );
+  return () => {
+    stopOpen();
+    stopNamed();
+  };
 }
 
 export async function addAssignment(
