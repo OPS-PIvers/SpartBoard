@@ -40,6 +40,7 @@ import { FlashcardResultsScreen } from './FlashcardResultsScreen';
 import { useSyncPlcFlashcardResult } from './useSyncPlcFlashcardResult';
 import { lastFirst } from '@/utils/studentName';
 import { Spinner } from '@/components/common/Spinner';
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 
 interface FlashcardResultsViewProps {
   assignment: FlashcardAssignment;
@@ -254,14 +255,7 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
 
   const handleCloseAll = async (onConfirmed: () => void): Promise<void> => {
     if (!onEnd) return;
-    const confirmed = await showConfirm(
-      `Close “${assignment.setTitle}” for every class? Students lose access, but their progress is saved.`,
-      {
-        title: 'Close for all classes',
-        variant: 'warning',
-        confirmLabel: 'Close all',
-      }
-    );
+    const confirmed = await confirmCloseAll(showConfirm, assignment.setTitle);
     if (!confirmed) return;
     onConfirmed();
     try {

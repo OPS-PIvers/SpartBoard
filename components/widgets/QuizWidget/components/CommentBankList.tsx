@@ -11,15 +11,21 @@ import {
   CommentBankItemFields,
   type CommentBankFieldAnchors,
 } from '@/components/common/commentBank/CommentBankItemFields';
+import type { CommentBankGroupTools } from '@/components/common/commentBank/CommentBankGroupField';
 import { SearchField } from '@/components/common/SearchField';
 import { MenuPanel } from '@/components/common/MenuPanel';
 import { LIST_GROUP_HEADING } from '@/components/common/ChecklistSelect';
 import { ANNOTATION_SWATCH_CLS } from '@/utils/annotationColors';
-import { groupedBankItems } from '@/utils/commentBank';
+import {
+  bankItemMatches,
+  groupedBankItems,
+  mostUsedBankItems,
+  topBankMatch,
+} from '@/utils/commentBank';
 
 export type BankRowItem = Pick<
   CommentBankItem,
-  'id' | 'name' | 'text' | 'color' | 'groupId'
+  'id' | 'name' | 'text' | 'color' | 'groupId' | 'uses'
 >;
 
 /** The item's highlight color as a dot; an outlined dot when it has none. */
@@ -41,11 +47,6 @@ const GRADER_FIELD_ANCHORS: CommentBankFieldAnchors = {
   color: (k) => tourFieldAttr('quiz-grading.bank-edit-color', 'quiz', k),
   group: (k) => tourFieldAttr('quiz-grading.bank-edit-group', 'quiz', k),
 };
-
-const matches = (it: BankRowItem, q: string) =>
-  !q ||
-  it.name.toLowerCase().includes(q) ||
-  (it.text ?? '').toLowerCase().includes(q);
 
 /** Moves focus between the list's rows with the arrow keys. */
 const onArrows = (e: React.KeyboardEvent<HTMLElement>) => {
@@ -77,6 +78,16 @@ export const CommentBankList: React.FC<{
   /** Edits a comment in the bank; adds a pencil to each row. */
   onEdit?: (id: string, patch: Partial<Omit<CommentBankItem, 'id'>>) => void;
   onRemove?: (id: string) => void;
+  /** New group and group editing in a comment's edit fields. */
+  groupTools?: CommentBankGroupTools;
+  /** One line per row (color and name), for lists that stay open. */
+  compact?: boolean;
+  /** Height cap of the scrolling rows. */
+  maxHeightClass?: string;
+  /** Words typed somewhere else, such as the note; replaces the list's own search box. */
+  query?: string;
+  /** Shows this many of the most used comments first. */
+  mostUsed?: number;
 }> = ({
   bank,
   selected,
@@ -87,23 +98,53 @@ export const CommentBankList: React.FC<{
   autoFocus = false,
   onEdit,
   onRemove,
+  groupTools,
+  compact = false,
+  maxHeightClass = 'max-h-72',
+  query,
+  mostUsed = 0,
 }) => {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
-  const q = search.trim().toLowerCase();
+  const outside = query !== undefined;
+  const q = (outside ? query : search).trim();
   const total = bank.items.length + extra.length;
-  const allSections = [
-    ...groupedBankItems(bank),
-    ...(extra.length ? [{ group: null, items: extra }] : []),
-  ];
-  const sections = allSections
-    .map(({ group, items }) => ({
-      group,
-      items: items.filter((it) => matches(it, q)),
-    }))
-    .filter((sec) => sec.items.length > 0);
-  const first = sections[0]?.items[0];
+  const everything: BankRowItem[] = [...bank.items, ...extra];
+  const top = mostUsed > 0 && !q ? mostUsedBankItems(bank.items, mostUsed) : [];
+  const topIds = new Set(top.map((it) => it.id));
+  const sections: { key: string; heading?: string; items: BankRowItem[] }[] = q
+    ? [
+        {
+          key: 'matches',
+          items: everything
+            .filter((it) => bankItemMatches(it, q))
+            .sort((a, b) => (b.uses ?? 0) - (a.uses ?? 0)),
+        },
+      ]
+    : [
+        ...(top.length
+          ? [
+              {
+                key: 'most-used',
+                heading: t('commentBank.mostUsed', 'Most used'),
+                items: top,
+              },
+            ]
+          : []),
+        ...groupedBankItems(bank).map(({ group, items }, i) => ({
+          key: group?.id ?? `loose-${i}`,
+          heading:
+            group?.name ??
+            (top.length ? t('commentBank.other', 'Other') : undefined),
+          items: items.filter((it) => !topIds.has(it.id)),
+        })),
+        ...(extra.length ? [{ key: 'extra', items: extra }] : []),
+      ];
+  const shown = sections.filter((sec) => sec.items.length > 0);
+  const enterId =
+    outside && q ? topBankMatch(bank, q, selected ?? new Set())?.id : undefined;
+  const first = shown[0]?.items[0];
   const checkable = selected !== undefined;
   const noMatches = (
     <p className="px-3 py-2 text-sm text-slate-500">
@@ -138,11 +179,16 @@ export const CommentBankList: React.FC<{
         <BankColorDot color={it.color} className="mt-1 h-3 w-3" />
         <span className="min-w-0 flex-1">
           <span
-            className={`block truncate text-sm ${on ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}
+            className={`block text-sm ${compact ? 'wrap-break-word' : 'truncate'} ${on ? 'font-bold text-slate-900' : 'font-semibold text-slate-700'}`}
           >
             {it.name}
+            {it.id === enterId && (
+              <kbd className="ml-2 inline-block rounded-sm border border-slate-200 px-1 align-[1px] font-sans text-xxs font-semibold text-slate-500">
+                {t('commentBank.enterKey', 'Enter')}
+              </kbd>
+            )}
           </span>
-          {it.text && it.text !== it.name && (
+          {!compact && it.text && it.text !== it.name && (
             <span className="block truncate text-xs text-slate-500">
               {it.text}
             </span>
@@ -194,6 +240,7 @@ export const CommentBankList: React.FC<{
           anchors={GRADER_FIELD_ANCHORS}
           rowKey={rowKey}
           autoFocusName
+          groupTools={groupTools}
         />
         <div className="flex items-center justify-between gap-2">
           {onRemove ? (
@@ -244,7 +291,7 @@ export const CommentBankList: React.FC<{
         onArrows(e);
       }}
     >
-      {total > 5 && (
+      {!outside && total > 5 && (
         <div className="shrink-0 p-1">
           <SearchField
             autoFocus={autoFocus}
@@ -260,12 +307,12 @@ export const CommentBankList: React.FC<{
       <MenuPanel
         look="plain"
         aria-label={label}
-        className="scroll-inset flex max-h-72 min-h-0 flex-col overflow-y-auto pb-1"
+        className={`scroll-inset flex ${maxHeightClass} min-h-0 flex-col overflow-y-auto pb-1`}
       >
-        {sections.length === 0 && noMatches}
-        {sections.map(({ group, items }, i) => (
-          <div key={group?.id ?? `loose-${i}`} className="flex flex-col">
-            {group && heading(group.name)}
+        {shown.length === 0 && noMatches}
+        {shown.map(({ key, heading: name, items }) => (
+          <div key={key} className="flex flex-col">
+            {name && heading(name)}
             {items.map(row)}
           </div>
         ))}

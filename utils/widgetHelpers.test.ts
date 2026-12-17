@@ -103,7 +103,7 @@ describe('widgetHelpers', () => {
       { type: 'classes', expectedTitle: 'Class Roster' },
       { type: 'sticker', expectedTitle: 'Sticker' },
       { type: 'seating-chart', expectedTitle: 'Seating Chart' },
-      { type: 'talking-tool', expectedTitle: 'Talking Tool' },
+      { type: 'talking-tool', expectedTitle: 'Student Discourse' },
     ])(
       'returns "$expectedTitle" for $type widget',
       ({ type, expectedTitle }) => {

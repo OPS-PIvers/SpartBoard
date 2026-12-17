@@ -151,6 +151,7 @@ const stimuliEqual = (a: QuizStimulus[], b: QuizStimulus[]): boolean => {
       (sa.readAloudText ?? '') !== (sb.readAloudText ?? '') ||
       (sa.readAloudSource ?? '') !== (sb.readAloudSource ?? '') ||
       (sa.calculator ?? '') !== (sb.calculator ?? '') ||
+      (sa.calculatorSwitch ?? false) !== (sb.calculatorSwitch ?? false) ||
       (sa.tabLabel ?? '') !== (sb.tabLabel ?? '') ||
       (sa.placement ?? '') !== (sb.placement ?? '') ||
       (sa.paperPlacement ?? '') !== (sb.paperPlacement ?? '') ||

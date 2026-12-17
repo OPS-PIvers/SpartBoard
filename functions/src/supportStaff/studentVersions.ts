@@ -1,4 +1,5 @@
 // S16-S18, S20: Student versions on Quiz. Only these functions read or write `student_versions`.
+import { needsPassword } from '../quizPasswordGate';
 import {
   onCall,
   HttpsError,
@@ -731,6 +732,7 @@ export async function handleGetMyStudentVersions(
   const teacherUid: unknown = session.get('teacherUid');
   const quizId: unknown = session.get('quizId');
   if (!str(teacherUid) || !str(quizId)) return { versions: {} };
+  if (needsPassword(session.data() ?? {}, studentUid)) return { versions: {} };
   const [on, served, response] = await Promise.all([
     featureOn(teacherUid).catch(() => false),
     servedRef.get(),

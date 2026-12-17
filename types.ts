@@ -1934,10 +1934,27 @@ export type DrawableObject =
   | TextObject
   | ImageObject;
 
+/** Where a link in a task or note goes: a web address, or a widget on the board with an optional library item. */
+export type LinkTarget =
+  | { kind: 'url'; url: string }
+  | {
+      kind: 'widget';
+      widgetType: WidgetType;
+      itemId?: string;
+      itemTitle?: string;
+    };
+
+/** Words in a task that open a link; matched to the first time they appear in the task text. */
+export interface TaskLink {
+  text: string;
+  target: LinkTarget;
+}
+
 export interface ChecklistItem {
   id: string;
   text: string;
   completed: boolean;
+  links?: TaskLink[];
 }
 
 export interface PollOption {
@@ -3293,6 +3310,7 @@ export interface BloomsTaxonomyBuildingConfig {
 export interface TalkingToolStem {
   id: string;
   text: string;
+  imageUrl?: string;
 }
 
 export interface TalkingToolCategory {
@@ -3315,9 +3333,23 @@ export interface BuildingTalkingToolDefaults {
   cardOpacity?: number;
 }
 
+export interface TalkingToolSignal {
+  id: string;
+  label: string;
+  imageUrl?: string;
+}
+
+/** A building's own set: sentence starters plus picture signal cards. */
+export interface BuildingTalkingToolContent {
+  starters: TalkingToolStem[];
+  signals: TalkingToolSignal[];
+}
+
 export interface TalkingToolGlobalConfig {
   categories?: TalkingToolCategory[];
   buildingDefaults?: Record<string, BuildingTalkingToolDefaults>;
+  /** Keyed by canonical building id; only read while the student-discourse flag is on. */
+  buildingContent?: Record<string, BuildingTalkingToolContent>;
 }
 
 export interface WeatherConfig {
@@ -4775,6 +4807,8 @@ export interface QuizStimulus {
   readAloudSource?: 'pdf-text' | 'ocr' | 'edited' | 'text';
   /** calculator only: which Desmos calculator; `url` stays empty and is never trusted. */
   calculator?: QuizCalculatorKind;
+  /** calculator only: students can change the calculator type; absent = locked to `calculator`. */
+  calculatorSwitch?: boolean;
   /** Student-visible tab name in the stimulus panel; unnamed tabs are numbered (M12). */
   tabLabel?: string;
   /** word-bank only: how many columns students see; absent = 1. */
@@ -5992,6 +6026,12 @@ export interface QuizSession
     SessionWorkKindFields,
     AudienceSessionFields {
   id: string; // session UUID (same as QuizAssignment.id)
+  /** Quiz password for every student; the password itself is in the teacher-only `key/passwords` doc. */
+  passwordAll?: boolean;
+  /** Students (auth uid) with their own quiz password. */
+  passwordStudents?: Record<string, true>;
+  /** Students (auth uid) who entered their quiz password; only `unlockQuizWithPasswordV1` writes it. */
+  passwordPassed?: Record<string, true>;
   /** FK back to /users/{teacherUid}/quiz_assignments/{assignmentId}. 1:1 with session. */
   assignmentId: string;
   quizId: string;
@@ -7568,6 +7608,8 @@ export interface CommentBankItem {
   text?: string;
   color?: 'yellow' | 'green' | 'pink' | 'blue';
   groupId?: string;
+  /** Times it was tagged on a highlight; the most used list first. */
+  uses?: number;
 }
 
 export interface CommentBankGroup {
@@ -7805,6 +7847,8 @@ export interface QuizConfig {
   selectedQuizTitle: string | null;
   /** Whose library the open quiz is in, so other members of a shared board can find its copy. */
   selectedQuizOwnerUid?: string | null;
+  /** A link asked the widget to preview this quiz; cleared once it opens. */
+  pendingPreviewQuizId?: string | null;
   /** Assignment currently opened in monitor/results views. */
   activeAssignmentId: string | null;
   /** Session code when a live quiz is running (denormalized from the active assignment for display). */
@@ -9138,7 +9182,11 @@ export interface VideoActivityAttemptLedger {
   lastSessionId?: string;
 }
 
+/** Which part of a building's Student Discourse set shows. */
+export type TalkingToolView = 'both' | 'starters' | 'signals';
+
 export interface TalkingToolConfig {
+  discourseView?: TalkingToolView;
   cardColor?: string;
   cardOpacity?: number;
   // No fontFamily/fontColor: Widget.tsx reads only the surface keys.
@@ -12449,6 +12497,7 @@ export type GlobalFeature =
   | 'dashboard-sharing'
   | 'dashboard-import'
   | 'substitute-sharing'
+  | 'sharp-video-backgrounds'
   | 'magic-layout'
   | 'smart-paste'
   | 'smart-poll'
@@ -12494,6 +12543,8 @@ export type GlobalFeature =
   | 'tab-away-timer'
   /** Clock widget analog and combined faces. */
   | 'clock-analog-face'
+  /** Talking Tool shows a building's own starters and signal pictures. */
+  | 'student-discourse'
   /** Students add selected passage or PDF text to a written answer as a tracked quote. */
   | 'quiz-stimulus-quotes'
   /** Students highlight and annotate passages, and read with a guide bar. */
@@ -12621,6 +12672,8 @@ export type GlobalFeature =
   | 'require-school-profile'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
+  /** Professional Learning: staff PD modules, records and certificates (docs/plans/PROFESSIONAL_LEARNING.md L31). */
+  | 'professional-learning'
   /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
   /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */
@@ -12678,7 +12731,11 @@ export type GlobalFeature =
   /** Grading: a teacher's reusable Comment bank on written-answer highlights (docs/plans/COMMENT_BANK.md). */
   | 'comment-bank'
   /** Quiz Print paper copies: pick Blank copies or Specific students first. */
-  | 'paper-copies-choice';
+  | 'paper-copies-choice'
+  /** Quiz passwords: one for the class and one for any student, checked on the server before the quiz opens. */
+  | 'assignment-passwords'
+  /** To-Dos and Text: link words to a web address, a widget or a library item. */
+  | 'widget-links';
 
 /** Which paid dictation extras a student's page may use, from `getSpeechToTextAccessV1`. */
 export interface SpeechToTextSettings {

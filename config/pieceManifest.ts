@@ -1279,8 +1279,11 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   CountStepper: 'Sizes itself from the widget face it sits on.',
   AbsentButton: 'Reads the live roster and absences.',
   AbsentStudentsModal: 'A whole dialog.',
+  LinkDialog: 'A whole dialog that reads the teacher library.',
+  LazyLinkDialog: 'Loads LinkDialog on first open.',
   AnnotationPopover: 'Floats over a live text selection or highlight.',
   CommentBankItemFields: 'Edits one live Comment bank comment.',
+  CommentBankGroupField: 'Adds and edits groups in one live Comment bank.',
   PopOutToggleButton: 'Moves a live dialog into another browser window.',
   PoppedOutNotice: 'Shown only while a dialog sits in another browser window.',
   FieldShell: 'The label and hint wrapper TextField and its siblings draw.',
@@ -1467,6 +1470,10 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
     'An Assign setting row bound to its draft; use Assign setting row.',
   QuizIntegrityStep:
     'A whole Assign step bound to its draft; use Assign setting row.',
+  StudentGroupPickMenu:
+    'A students menu bound to an Assign step draft; use Assign setting row.',
+  QuizPasswordRows:
+    'Assign password rows bound to their draft; use Assign setting row.',
   StepRowLabel: 'A part of Assign setting row.',
   StepRow: 'A part of Assign setting row.',
   StepSubRows: 'A part of Assign setting row.',

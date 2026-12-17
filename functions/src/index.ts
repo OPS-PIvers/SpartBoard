@@ -150,6 +150,9 @@ export { sweepProjectUploadArchives } from './sweepProjectUploadArchives';
 // ── Individual assignment targeting (M17): assign-time pseudonym fan-out to
 // /student_assignments, plus the deletion triggers that reap those pointers. ─
 export { setAssignmentTargetsV1 } from './setAssignmentTargets';
+// Professional Learning: the one writer of staff progress.
+export { plProgressV1 } from './plProgress';
+export { plPublishModuleV1 } from './plSessions';
 // Paper answer sheets: the one server-side writer of scanned responses.
 export {
   importPaperResponsesV1,
@@ -282,6 +285,7 @@ export { mergeQuizAssignmentsV1 } from './mergeQuizAssignments';
 // ── Review self-paced game (server-graded per answer; QUIZ_REVIEW_SPLIT.md D31) ─
 export { checkQuizGameAnswerV1 } from './checkQuizGameAnswer';
 export { drawQuizBankQuestionsV1 } from './quizBankDraw';
+export { setQuizPasswordsV1, unlockQuizWithPasswordV1 } from './quizPasswords';
 
 // ── Organization invitations + membership write-through (Phase 4) ──────────
 export {

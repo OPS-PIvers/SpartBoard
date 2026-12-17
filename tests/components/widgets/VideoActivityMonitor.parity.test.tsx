@@ -256,7 +256,7 @@ describe('VideoActivityLiveMonitor — Quiz monitor layout', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close all' }));
     await waitFor(() => expect(onEnd).toHaveBeenCalledTimes(1));
     expect(showConfirm).toHaveBeenCalledWith(
-      expect.stringContaining('Close this assignment for every class'),
+      expect.stringContaining('for every class'),
       expect.objectContaining({ confirmLabel: 'Close all' })
     );
   });

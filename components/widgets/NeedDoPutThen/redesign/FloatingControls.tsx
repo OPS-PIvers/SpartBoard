@@ -28,6 +28,7 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
 }) => {
   const [rect, setRect] = useState<Rect | null>(null);
   const [height, setHeight] = useState(0);
+  const [panelWidth, setPanelWidth] = useState(120);
   const panelRef = useRef<HTMLDivElement>(null);
 
   // The window can move by drag, resize or board pan, so track its box each frame while shown.
@@ -60,7 +61,10 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
   useLayoutEffect(() => {
     const el = panelRef.current;
     if (!el) return;
-    const measure = () => setHeight(el.offsetHeight);
+    const measure = () => {
+      setHeight(el.offsetHeight);
+      setPanelWidth(el.offsetWidth);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
@@ -92,7 +96,15 @@ export const FloatingControls: React.FC<FloatingControlsProps> = ({
     ? { visibility: 'hidden' }
     : side === 'right'
       ? {
-          left: Math.min(rect.right + GAP, window.innerWidth - MARGIN - 120),
+          // Right of the window, or left of it when the screen edge leaves no room.
+          left:
+            rect.right + GAP + panelWidth <= window.innerWidth - MARGIN ||
+            rect.left - GAP - panelWidth < MARGIN
+              ? Math.min(
+                  rect.right + GAP,
+                  window.innerWidth - MARGIN - panelWidth
+                )
+              : rect.left - GAP - panelWidth,
           top: Math.max(MARGIN, rect.top),
         }
       : {

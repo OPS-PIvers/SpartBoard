@@ -43,11 +43,22 @@ export const STIMULUS_TYPE_LABELS: Record<QuizStimulusType, string> = {
   calculator: 'Calculator',
 };
 
+// Desmos's Minnesota testing calculators: the MCA versions, fully interactive, no sign-in or share links.
 const DESMOS_PATHS: Record<QuizCalculatorKind, string> = {
-  graphing: 'calculator',
-  scientific: 'scientific',
-  'four-function': 'fourfunction',
+  graphing: 'testing/minnesota/graphing',
+  scientific: 'testing/minnesota/scientific',
+  'four-function': 'testing/minnesota/fourfunction',
 };
+
+/** Calculator types in display order, with their English labels. */
+export const CALCULATOR_KINDS: readonly {
+  value: QuizCalculatorKind;
+  label: string;
+}[] = [
+  { value: 'graphing', label: 'Graphing' },
+  { value: 'scientific', label: 'Scientific' },
+  { value: 'four-function', label: 'Four function' },
+];
 
 /** Desmos page for a calculator stimulus; unknown kinds fall back to graphing. */
 export function desmosCalculatorUrl(
@@ -57,7 +68,7 @@ export function desmosCalculatorUrl(
     kind && Object.hasOwn(DESMOS_PATHS, kind)
       ? DESMOS_PATHS[kind]
       : DESMOS_PATHS.graphing;
-  return `https://www.desmos.com/${path}?embed`;
+  return `https://www.desmos.com/${path}`;
 }
 
 /**

@@ -1,3 +1,4 @@
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { copyLinkWithToast } from '@/hooks/useCopyShortLink';
@@ -496,21 +497,19 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       // For view-only shares "submit" is the wrong verb (no submissions are
       // collected) and "Assignment" is the wrong noun (it's a tracked link).
       const isViewOnlyAssignment = assignment.mode === 'view-only';
-      const confirmed = await showConfirm(
-        isViewOnlyAssignment
-          ? `End "${assignment.assignmentName}"? The link will stop working.`
-          : `End "${assignment.assignmentName}"? Students will no longer be able to submit.`,
-        {
-          title: isViewOnlyAssignment ? 'End share' : 'End Assignment',
-          variant: 'danger',
-          confirmLabel: 'End',
-        }
-      );
+      const confirmed = isViewOnlyAssignment
+        ? await showConfirm(
+            `End "${assignment.assignmentName}"? The link will stop working.`,
+            { title: 'End share', variant: 'danger', confirmLabel: 'End' }
+          )
+        : await confirmCloseAll(showConfirm, assignment.assignmentName);
       if (!confirmed) return;
       try {
         await endAssignment(assignment.id);
         addToast(
-          isViewOnlyAssignment ? 'Share ended' : 'Assignment ended',
+          isViewOnlyAssignment
+            ? 'Share ended'
+            : `${assignment.assignmentName} is closed for all classes.`,
           'info'
         );
       } catch (err) {

@@ -1,3 +1,4 @@
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 /**
  * VideoActivityWidget — main orchestrator component.
@@ -1267,10 +1268,17 @@ const TeacherVideoActivityWidget: React.FC<{
           // view-only shares "Assignment" is the wrong noun and "submit" is
           // the wrong verb (no submissions exist).
           const isViewOnlyAssignment = assignment.mode === 'view-only';
+          if (
+            !isViewOnlyAssignment &&
+            !(await confirmCloseAll(showConfirm, assignment.activityTitle))
+          )
+            return;
           try {
             await deactivateAssignment(assignment.id);
             addToast(
-              isViewOnlyAssignment ? 'Share ended.' : 'Assignment ended.',
+              isViewOnlyAssignment
+                ? 'Share ended.'
+                : `${assignment.activityTitle} is closed for all classes.`,
               'success'
             );
           } catch (err) {

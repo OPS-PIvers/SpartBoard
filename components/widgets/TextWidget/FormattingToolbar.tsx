@@ -55,6 +55,8 @@ interface FormattingToolbarProps {
   onVerticalAlignChange?: (value: 'top' | 'center' | 'bottom') => void;
   bgColor?: string;
   onBgColorChange?: (color: string) => void;
+  /** Opens the shared Add link dialog in place of the web address prompt. */
+  onLinkRequest?: () => void;
 }
 
 /** Number of priority-ranked groups in the toolbar. Used by the responsive
@@ -504,6 +506,7 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
   onContentChange,
   bgColor,
   onBgColorChange,
+  onLinkRequest,
 }) => {
   const { showPrompt } = useDialog();
   const [showFontMenu, setShowFontMenu] = useState(false);
@@ -822,6 +825,11 @@ export const FormattingToolbar: React.FC<FormattingToolbarProps> = ({
   );
 
   const handleLink = async () => {
+    if (onLinkRequest) {
+      restoreSelection();
+      onLinkRequest();
+      return;
+    }
     const url = await showPrompt('Enter the URL for the link:', {
       placeholder: 'https://example.com',
     });

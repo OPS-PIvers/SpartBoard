@@ -108,6 +108,8 @@ export interface MemberRecord {
   orgId: string;
   roleId: RoleId;
   buildingIds: string[];
+  /** Staff position from Professional Learning's admin list (PROFESSIONAL_LEARNING.md L18). */
+  positionId?: string;
   status: UserStatus;
   uid?: string; // linked on first sign-in
   name?: string;
@@ -144,6 +146,7 @@ export interface UserRecord {
   email: string;
   role: RoleId;
   buildingIds: string[];
+  positionId?: string;
   status: UserStatus;
   lastActive: string | null; // ISO date or null
   invitedAt?: string;

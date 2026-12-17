@@ -12,7 +12,10 @@ import {
   ANNOTATION_COLORS,
   ANNOTATION_SWATCH_CLS,
 } from '@/utils/annotationColors';
-import { Select } from '@/components/common/Select';
+import {
+  CommentBankGroupField,
+  type CommentBankGroupTools,
+} from './CommentBankGroupField';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
@@ -41,7 +44,16 @@ export const CommentBankItemFields: React.FC<{
   anchors: CommentBankFieldAnchors;
   rowKey: string;
   autoFocusName?: boolean;
-}> = ({ item, groups, onChange, anchors, rowKey, autoFocusName = false }) => {
+  groupTools?: CommentBankGroupTools;
+}> = ({
+  item,
+  groups,
+  onChange,
+  anchors,
+  rowKey,
+  autoFocusName = false,
+  groupTools,
+}) => {
   const [name, setName] = useState(item.name);
   const [text, setText] = useState(item.text ?? '');
   return (
@@ -122,19 +134,13 @@ export const CommentBankItemFields: React.FC<{
             ))}
           </div>
         </div>
-        {groups.length > 0 && (
-          <Select
-            anchor={anchors.group(rowKey)}
-            label="Group"
-            size="sm"
-            value={item.groupId ?? ''}
-            onChange={(groupId) => onChange({ groupId: groupId || undefined })}
-            options={[
-              { value: '', label: 'No group' },
-              ...groups.map((g) => ({ value: g.id, label: g.name })),
-            ]}
-          />
-        )}
+        <CommentBankGroupField
+          groups={groups}
+          value={item.groupId ?? ''}
+          onChange={(groupId) => onChange({ groupId: groupId || undefined })}
+          select={anchors.group(rowKey)}
+          tools={groupTools}
+        />
       </div>
     </div>
   );

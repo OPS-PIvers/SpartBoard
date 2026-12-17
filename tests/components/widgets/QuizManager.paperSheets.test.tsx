@@ -214,7 +214,7 @@ describe('QuizManager — paper assignment card', () => {
       onArchiveResults,
     });
     openRowMenu();
-    expect(screen.getByText('End')).toBeTruthy();
+    expect(screen.getByText('Close all')).toBeTruthy();
     fireEvent.click(screen.getByText('Results'));
     expect(onArchiveResults).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'qa-paper' })

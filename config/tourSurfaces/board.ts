@@ -77,6 +77,7 @@ export const SURFACES: TourSurfaceMap = {
       'sidebar.library': MENU,
       'sidebar.analysis': MENU,
       'sidebar.caseload': MENU,
+      'sidebar.professional-learning': MENU,
       'sidebar.student-supports': MENU,
       'sidebar.assignments': MENU,
       'sidebar.classes': MENU,
@@ -96,6 +97,13 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'page',
     files: ['components/gettingStarted/'],
     opensWith: 'sidebar.getting-started',
+  },
+  // Opened from the Text toolbar link button or a To-Dos task's link button.
+  'board.link-dialog': {
+    label: 'Add link dialog for To-Dos and Text',
+    kind: 'modal',
+    files: ['components/common/links/'],
+    opensWith: 'text-toolbar.link:text',
   },
   'board.backgrounds': {
     label: 'Backgrounds window',
@@ -457,6 +465,18 @@ export const SURFACES: TourSurfaceMap = {
       'Edit tour in a Help Center item or the Guided Learning studio (requestEditTour)',
     needs: ['admin'],
     inner: { 'tour-editor.menu-item': 'tour-editor.menu' },
+  },
+  'board.professional-learning': {
+    label:
+      'Professional Learning page (sidebar Professional Learning; URL /learning)',
+    kind: 'page',
+    url: '/learning',
+    files: [
+      'components/professionalLearning/ProfessionalLearningPage.tsx',
+      'components/professionalLearning/ProfessionalLearningGate.tsx',
+      'components/professionalLearning/manage/',
+      'components/professionalLearning/learn/',
+    ],
   },
   'board.web-tours-page': {
     label:

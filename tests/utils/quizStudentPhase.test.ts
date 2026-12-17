@@ -156,6 +156,7 @@ describe('quizJoinFlowReducer', () => {
       step: { kind: 'entry', periods: null, selectedPeriod: null },
       autoJoinError: null,
       terminalError: null,
+      passwordFor: null,
     });
   });
 

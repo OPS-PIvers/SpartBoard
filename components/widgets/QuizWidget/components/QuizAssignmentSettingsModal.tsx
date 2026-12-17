@@ -7,6 +7,13 @@
  */
 
 import {
+  assignPasswordsFromSaved,
+  editPasswordsRequest,
+  loadQuizPasswordEdit,
+  saveQuizPasswords,
+  type AssignPasswordsValue,
+} from '@/utils/quizPasswords';
+import {
   hasLevel2Version,
   hasModifiedVersion,
 } from '@/utils/quizModificationLevels';
@@ -234,6 +241,29 @@ export const QuizAssignmentSettingsModal: React.FC<
   const editContext = !needsContext
     ? NO_EDIT_CONTEXT
     : (givenContext ?? loadedContext);
+  // Quiz passwords (flag `assignment-passwords`): loaded with whether this run can take one.
+  const passwordsFlag =
+    auth?.canAccessFeature?.('assignment-passwords') === true &&
+    !isStaffAudience(assignment);
+  const [passwordEdit, setPasswordEdit] = useState<{
+    saved: AssignPasswordsValue;
+    value: AssignPasswordsValue;
+  } | null>(null);
+  const teacherUidForPasswords = user?.uid;
+  useEffect(() => {
+    if (!passwordsFlag || !teacherUidForPasswords) return;
+    let cancelled = false;
+    void loadQuizPasswordEdit(teacherUidForPasswords, assignment.id)
+      .then(({ saved, available }) => {
+        if (cancelled || !available) return;
+        const value = assignPasswordsFromSaved(saved);
+        setPasswordEdit({ saved: value, value });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [assignment.id, passwordsFlag, teacherUidForPasswords]);
   const [savedPolicy, setSavedPolicy] = useState<AttemptPolicy | null>(null);
   useEffect(() => {
     let cancelled = false;
@@ -414,6 +444,14 @@ export const QuizAssignmentSettingsModal: React.FC<
             }
           : undefined
       );
+      const passwordReq =
+        passwordEdit &&
+        editPasswordsRequest(
+          assignment.id,
+          passwordEdit.saved,
+          passwordEdit.value
+        );
+      if (passwordReq) await saveQuizPasswords(passwordReq);
       const picked = behavior.finalScore;
       // Until the saved choice has loaded, any explicit pick is written.
       if (user?.uid && picked !== undefined && picked !== savedPolicy) {
@@ -585,6 +623,15 @@ export const QuizAssignmentSettingsModal: React.FC<
                 hasQuestionTimeLimits: questions.some((q) => q.timeLimit > 0),
                 hasModifiedQuestions: questions.some(hasModifiedVersion),
                 hasLevel2Questions: questions.some(hasLevel2Version),
+              },
+            }
+          : {})}
+        {...(passwordEdit
+          ? {
+              passwords: {
+                value: passwordEdit.value,
+                onChange: (value: AssignPasswordsValue) =>
+                  setPasswordEdit({ ...passwordEdit, value }),
               },
             }
           : {})}

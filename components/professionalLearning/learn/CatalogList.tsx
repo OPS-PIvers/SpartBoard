@@ -1,0 +1,125 @@
+import React, { useState } from 'react';
+import { tourAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
+import { SearchField } from '@/components/common/SearchField';
+import {
+  MANDATORY_TOPICS,
+  PELSB_CATEGORIES,
+} from '@/config/professionalLearningModules';
+import {
+  EMPTY_FILTERS,
+  catalogFits,
+  filterCatalog,
+  learnerState,
+  type CatalogFilters,
+  type CatalogSort,
+} from '@/config/professionalLearningDelivery';
+import type { LearnerData } from '../useLearnerData';
+import { EmptyState, ModuleList, ModuleRow } from './ModuleRow';
+
+const SORTS: { value: CatalogSort; label: string }[] = [
+  { value: 'title', label: 'Title' },
+  { value: 'hours', label: 'Most hours' },
+  { value: 'newest', label: 'Newest' },
+];
+
+interface Props {
+  data: LearnerData;
+  now: number;
+  onOpen: (moduleId: string) => void;
+}
+
+/** Published Catalog modules for the signed-in person's position and building level (L13), with search and filters (L10). */
+export const CatalogList: React.FC<Props> = ({ data, now, onOpen }) => {
+  const [f, setF] = useState<CatalogFilters>(EMPTY_FILTERS);
+  const set = (patch: Partial<CatalogFilters>) =>
+    setF((prev) => ({ ...prev, ...patch }));
+  const { facts } = data;
+  const pool = [...(data.modules?.values() ?? [])].filter(
+    (m) => m.catalog && (!facts || catalogFits(m, facts))
+  );
+  const tags = [...new Set(pool.flatMap((m) => m.tags))].sort();
+  const shown = filterCatalog(pool, f);
+
+  if (pool.length === 0) {
+    return (
+      <EmptyState
+        title="No modules yet"
+        line="Modules appear here once they are published."
+      />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <SearchField
+          className="sm:col-span-2 lg:col-span-1"
+          value={f.search}
+          onChange={(search) => set({ search })}
+          placeholder="Search modules"
+          ariaLabel="Search modules"
+          anchor={tourAttr('learning.catalog-search')}
+          clearAnchor={tourAttr('learning.catalog-search-clear')}
+        />
+        <Select
+          value={f.category}
+          onChange={(category) => set({ category })}
+          options={[
+            { value: '', label: 'All categories' },
+            ...PELSB_CATEGORIES.map((c) => ({
+              value: c.id,
+              label: `${c.id} · ${c.label}`,
+            })),
+          ]}
+          aria-label="Category"
+          anchor={tourAttr('learning.catalog-category')}
+        />
+        <Select
+          value={f.topic}
+          onChange={(topic) => set({ topic })}
+          options={[
+            { value: '', label: 'All topics' },
+            ...MANDATORY_TOPICS.map((t) => ({ value: t.id, label: t.label })),
+          ]}
+          aria-label="Mandatory topic"
+          anchor={tourAttr('learning.catalog-topic')}
+        />
+        <Select
+          value={f.tag}
+          onChange={(tag) => set({ tag })}
+          options={[
+            { value: '', label: 'All tags' },
+            ...tags.map((t) => ({ value: t, label: t })),
+          ]}
+          aria-label="Tag"
+          disabled={tags.length === 0}
+          anchor={tourAttr('learning.catalog-tag')}
+        />
+        <Select
+          value={f.sort}
+          onChange={(sort) => set({ sort })}
+          options={SORTS}
+          aria-label="Sort"
+          anchor={tourAttr('learning.catalog-sort')}
+        />
+      </div>
+      {shown.length === 0 ? (
+        <EmptyState
+          title="No matching modules"
+          line="Change the search or filters to see more."
+        />
+      ) : (
+        <ModuleList>
+          {shown.map((m) => (
+            <ModuleRow
+              key={m.id}
+              module={m}
+              state={learnerState(data.progress?.get(m.id), null, now)}
+              onOpen={() => onOpen(m.id)}
+            />
+          ))}
+        </ModuleList>
+      )}
+    </div>
+  );
+};

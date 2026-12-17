@@ -10,10 +10,12 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   'components/widgets/QuizWidget/Widget.tsx': 5460,
 
   // Export quiz: +5 for the onExport prop and its menu row from useQuizExport.
-  'components/widgets/QuizWidget/components/QuizManager.tsx': 4200,
+  // Quiz passwords: +23 for the password state, reset and stepper props (rows live in QuizPasswordRows).
+  'components/widgets/QuizWidget/components/QuizManager.tsx': 4223,
 
   // PR 7587: +20 for the Absent hold on a first join (state lives in useAbsentHold).
-  'hooks/useQuizSession.ts': 4465,
+  // Quiz passwords: +6 to stop a join that still needs the password.
+  'hooks/useQuizSession.ts': 4471,
 
   // Passage tools: +5 to read the quiz-passage-tools flag and stamp the tools on new sessions.
   // Second district: +5 to stamp the district on new sessions and shares.
@@ -24,7 +26,8 @@ export const QUIZ_FILE_LINE_LIMITS: Record<string, number> = {
   // Passage tools: +13 for the shared selection toolbar (state lives in useQuizPassageTools).
   // Quiz navigation: +27 to keep unsaved edits on a skip, stop Next and the timeout at a Stop, and lock jumps while saving.
   // Second district: +3 to stamp the session's district on student uploads.
-  'components/quiz/QuizStudentApp.tsx': 8462,
+  // Quiz passwords: +50 to show the password screen and retry the join (screen lives in QuizPasswordScreen).
+  'components/quiz/QuizStudentApp.tsx': 8512,
 
   // Shared components: +46 from props one per line after moving raw buttons and labels onto Button and SectionLabel.
   'components/widgets/QuizWidget/components/QuizResults.tsx': 5862,

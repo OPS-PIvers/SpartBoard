@@ -1755,6 +1755,7 @@ export const DashboardView: React.FC = () => {
             videoId={youTubeVideoId}
             ref={ytIframeRef}
             onFallback={() => setIsBgMuted(true)}
+            sharp={canAccessFeature('sharp-video-backgrounds')}
           />
         )}
       </div>

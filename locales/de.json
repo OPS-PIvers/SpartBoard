@@ -101,6 +101,7 @@
       "library": "Bibliothek",
       "analysis": "Analyse",
       "caseload": "Betreuungsliste",
+      "professionalLearning": "Fortbildung",
       "studentSupports": "Schülerunterstützung",
       "classes": "Meine Klassen",
       "plcs": "Meine PLGs",
@@ -2278,6 +2279,10 @@
     "submit": "QUIZ ABGEBEN"
   },
   "quizStimulusTabs": {
+    "calculatorGraphing": "Grafik",
+    "calculatorScientific": "Wissenschaftlich",
+    "calculatorFourFunction": "Grundrechenarten",
+    "calculatorType": "Rechnertyp",
     "sources": "Quellen",
     "calculator": "Taschenrechner",
     "numbered": "Tab {{n}}"
@@ -2290,6 +2295,15 @@
     "submitted": "Die Zeit ist um. Deine Antworten wurden abgegeben."
   },
   "quizStudent": {
+    "password": {
+      "title": "Passwort eingeben",
+      "intro": "Frag deine Lehrkraft nach dem Passwort.",
+      "label": "Passwort",
+      "submit": "Weiter",
+      "wrong": "Falsches Passwort. Bitte versuche es noch einmal.",
+      "wait": "Zu viele falsche Passwörter. Versuche es in {{count}} Minuten noch einmal.",
+      "failed": "Das Passwort konnte nicht geprüft werden. Versuche es noch einmal."
+    },
     "startHold": {
       "title": "Warte, bis deine Lehrkraft dein Quiz startet.",
       "body": "Lass diesen Tab geöffnet."
@@ -5232,6 +5246,7 @@
     "blue": "Blaue Markierung",
     "note": "Notiz",
     "notePlaceholder": "Notiz eingeben",
+    "notePlaceholderSearch": "Notiz eingeben oder Kommentare suchen",
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "deleteHighlight": "Markierung löschen",

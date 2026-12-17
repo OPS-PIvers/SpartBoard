@@ -282,6 +282,13 @@ describe('planMemberUpdate', () => {
     ).toThrow(expect.objectContaining(notAllowed));
   });
 
+  it('lets a domain admin set a staff position', () => {
+    expect(
+      planMemberUpdate(domainT, 'm@x.edu', member(), { positionId: 'para' })
+        .positionId
+    ).toBe('para');
+  });
+
   it('stops a domain admin granting, revoking or deactivating super admin', () => {
     expect(() =>
       planMemberUpdate(domainT, 'm@x.edu', member(), { roleId: 'super_admin' })

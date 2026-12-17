@@ -46,6 +46,7 @@ export interface AnnotationEditorProps extends ShellProps {
   onNoteFocus?: () => void;
   autoFocusNote?: boolean;
   noteMaxLength?: number;
+  notePlaceholder?: string;
   /** Shown once the highlight exists. */
   onDelete?: () => void;
   onClose: () => void;
@@ -53,14 +54,14 @@ export interface AnnotationEditorProps extends ShellProps {
   tools?: React.ReactNode;
   /** Shown between the colors and the note, such as rubric categories. */
   beforeNote?: React.ReactNode;
+  /** Shown right under the note box, such as the Comment bank list. */
+  belowNote?: React.ReactNode;
   /** Shown under the note, such as Add to response. */
   footer?: React.ReactNode;
-  /** A small control in the note box's bottom-right corner, such as the Comment bank +. */
-  noteCorner?: React.ReactNode;
-  /** Replaces the whole editor in place, such as the Comment bank list. */
-  panel?: React.ReactNode;
   /** Plain Enter saves and closes (Shift+Enter is a new line); otherwise Ctrl/Cmd+Enter does. */
   enterSaves?: boolean;
+  /** Runs first on that Enter; returning true keeps the popover open, such as tagging a Comment bank match. */
+  onNoteEnter?: () => boolean;
 }
 
 export interface AnnotationNoteViewProps extends ShellProps {
@@ -137,16 +138,17 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
       onNoteFocus,
       autoFocusNote,
       noteMaxLength,
+      notePlaceholder,
       onDelete,
       onClose,
       tools,
       beforeNote,
+      belowNote,
+      onNoteEnter,
       footer,
-      noteCorner,
-      panel,
       enterSaves = false,
     } = props;
-    body = panel ?? (
+    body = (
       <div className="flex flex-col">
         <div className="flex flex-col gap-2 p-3 pb-2">
           <div className="flex items-center justify-between gap-2">
@@ -207,7 +209,10 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
             variant="inline"
             label={t('highlightNotes.note', 'Note')}
             labelHidden
-            placeholder={t('highlightNotes.notePlaceholder', 'Type a note')}
+            placeholder={
+              notePlaceholder ??
+              t('highlightNotes.notePlaceholder', 'Type a note')
+            }
             value={note}
             maxLength={noteMaxLength}
             rows={3}
@@ -221,16 +226,16 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
                 (enterSaves ? !e.shiftKey : e.ctrlKey || e.metaKey)
               ) {
                 e.preventDefault();
+                if (onNoteEnter?.()) return;
                 onClose();
               }
             }}
             resize="none"
-            className={noteCorner ? 'pr-9' : undefined}
           />
-          {noteCorner && (
-            <div className="absolute right-2.5 bottom-2.5">{noteCorner}</div>
-          )}
         </div>
+        {belowNote && (
+          <div className="border-t border-slate-100">{belowNote}</div>
+        )}
         {footer && (
           <div className="border-t border-slate-100 px-3 py-2">{footer}</div>
         )}

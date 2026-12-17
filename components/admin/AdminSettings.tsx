@@ -63,6 +63,7 @@ import { ViewAsLogPanel } from './ViewAsLog/ViewAsLogPanel';
 import { ImportBlockListPanel } from './ImportBlockList/ImportBlockListPanel';
 import { DistrictLibraryPanel } from './DistrictLibrary/DistrictLibraryPanel';
 import { SupportStaffAdminPanel } from './SupportStaff/SupportStaffAdminPanel';
+import { ProfessionalLearningAdminPanel } from './ProfessionalLearning/ProfessionalLearningAdminPanel';
 import type { GlobalFeature } from '@/types';
 import {
   DistrictFeaturesPanel,
@@ -200,6 +201,14 @@ const TAB_GROUPS = [
         icon: HandHeart,
         component: SupportStaffAdminPanel,
         feature: 'support-staff',
+      },
+      {
+        id: 'professional-learning',
+        label: 'Professional Learning',
+        icon: GraduationCap,
+        component: ProfessionalLearningAdminPanel,
+        feature: 'professional-learning',
+        siteAdminOnly: true,
       },
       {
         id: 'sub-presets',

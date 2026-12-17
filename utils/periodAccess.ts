@@ -190,3 +190,16 @@ export function rowsKeepingRunWindow(
   }
   return rows;
 }
+
+/** A student's close: their own pass on a per-student run, else their class close, moved later by a pass that runs past it. */
+export function closeWithPass(
+  session:
+    (PeriodAccessSessionFields & { studentTimes?: boolean }) | null | undefined,
+  uid: string | null | undefined,
+  closeAt: number | undefined
+): number | undefined {
+  const until = uid ? session?.studentAccess?.[uid] : undefined;
+  if (typeof until !== 'number') return closeAt;
+  if (session?.studentTimes === true) return until;
+  return typeof closeAt === 'number' && until > closeAt ? until : closeAt;
+}

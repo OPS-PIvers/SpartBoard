@@ -14,6 +14,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-document-import',
   'tab-away-timer',
   'clock-analog-face',
+  'student-discourse',
   'live-tour-editing-v2',
   'paper-handwritten-responses',
   'paper-written-hybrid',
@@ -72,6 +73,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'managed-profile-check',
   'require-school-profile',
   'staff-audience',
+  'professional-learning',
   'universal-import',
   'import-extension-send',
   'import-board-drop',
@@ -111,6 +113,8 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'dice-modes',
   'comment-bank',
   'paper-copies-choice',
+  'assignment-passwords',
+  'widget-links',
 ];
 
 // Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.
@@ -122,6 +126,7 @@ export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
   'dashboard-sharing': null,
   'dashboard-import': null,
   'substitute-sharing': null,
+  'sharp-video-backgrounds': null,
   'district-library': null,
   'magic-layout': null,
   'smart-paste': null,

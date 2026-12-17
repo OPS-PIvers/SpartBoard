@@ -90,6 +90,14 @@ describe('tour anchor registry', () => {
 
   it('flags assign, share, publish and delete anchors as persists or destructive', () => {
     const OPENS_ONLY = new Set([
+      'learning.module-assign',
+      'learning.assign-back',
+      'learning.assign-positions',
+      'learning.assign-buildings',
+      'learning.assign-person',
+      'learning.assign-person-add',
+      'learning.assign-person-remove',
+      'learning.assign-due',
       'assign-live.edit',
       'assign-live.new-copy',
       'assign-live.cancel',
@@ -209,7 +217,7 @@ describe('tour anchor registry', () => {
       /^(assign-(destination|step)\.|plc-(assign|share)\.|admin-plc\.recovery-reassign)/.test(
         id
       ) ||
-      /^(assign-(top|rule|when|classes|students|students-legacy|mods|override|modal|targeting|availability|periods|per-class|settings|quiz-behavior|quiz-time|tab-warning|results-protection|video-behavior)|assignments-hub|flashcards-assign|plc-video-assign|publish-scores|view-only-share)\./.test(
+      /^(assign-(top|rule|when|classes|students|students-legacy|mods|override|modal|targeting|availability|periods|per-class|settings|quiz-behavior|quiz-time|tab-warning|results-protection|video-behavior|password)|assignments-hub|flashcards-assign|plc-video-assign|publish-scores|view-only-share)\./.test(
         id
       );
     const unflagged = Object.entries(TOUR_ANCHORS)

@@ -123,6 +123,16 @@ const LARGE_ROWS: [string, string, string, CommentBankItem['color']?][] = [
   ['', 'See me', 'Come see me so we can talk about this part.'],
 ];
 
+// Tag counts so the Most used list has something to show.
+const LARGE_USES: Record<number, number> = {
+  3: 14,
+  7: 9,
+  12: 6,
+  18: 4,
+  21: 2,
+  9: 1,
+};
+
 export const LARGE_COMMENT_BANK: CommentBank = {
   groups: [
     { id: 'g-ideas', name: 'Ideas' },
@@ -136,6 +146,7 @@ export const LARGE_COMMENT_BANK: CommentBank = {
     text,
     ...(color ? { color } : {}),
     ...(groupId ? { groupId } : {}),
+    ...(LARGE_USES[i] ? { uses: LARGE_USES[i] } : {}),
   })),
 };
 

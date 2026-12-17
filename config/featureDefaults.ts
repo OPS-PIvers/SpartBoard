@@ -2,6 +2,7 @@
 import type React from 'react';
 import {
   CircleDot,
+  KeyRound,
   Clock,
   ClipboardList,
   MonitorPlay,
@@ -218,6 +219,18 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'permanent',
     afterLaunch: 'keep',
     category: 'sharing',
+    defaultAccessLevel: 'public',
+    defaultEnabled: true,
+    missingDocPublic: true,
+  },
+  // Off switch for drawing YouTube backgrounds at 1080p on small screens (PR 7895).
+  'sharp-video-backgrounds': {
+    label: 'Sharp video backgrounds',
+    icon: MonitorPlay,
+    description: 'YouTube backgrounds play in 1080p on smaller screens.',
+    stage: 'permanent',
+    afterLaunch: 'keep',
+    category: 'look',
     defaultAccessLevel: 'public',
     defaultEnabled: true,
     missingDocPublic: true,
@@ -627,6 +640,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'permanent',
     afterLaunch: 'keep',
     widget: 'clock',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  // Building content sets and the picture layout for Student Discourse. Admin-only until Paul has tested it in prod.
+  'student-discourse': {
+    label: 'Student Discourse',
+    icon: MessageSquare,
+    description:
+      'Student Discourse can show a building’s own starters and signal pictures.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'talking-tool',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -1616,6 +1642,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L31): the page, its Manage tab and the admin tab.
+  'professional-learning': {
+    label: 'Professional Learning',
+    icon: GraduationCap,
+    description:
+      'Staff take professional learning modules, track their progress and print certificates.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'groups',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'universal-import': {
     label: 'Import anything',
     icon: Download,
@@ -2052,6 +2091,30 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     description:
       'Quiz paper print dialogs use on and off switches. Print paper copies has separate switches for blank copies and specific students.',
     previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'assignment-passwords': {
+    label: 'Quiz passwords',
+    icon: KeyRound,
+    description:
+      'Teachers can set a password for a quiz. A student can have their own password. Their own password replaces the class password.',
+    previewWidgets: ['quiz'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
+  'widget-links': {
+    label: 'Links in To-Dos and Text',
+    icon: Link2,
+    description:
+      'Teachers link words in To-Dos tasks and Text notes. A link opens a web page, a widget or an item from their library.',
+    previewWidgets: ['checklist', 'text'],
     stage: 'preview',
     afterLaunch: 'retire',
     defaultAccessLevel: 'admin',

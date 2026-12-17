@@ -206,6 +206,9 @@ const CALLABLE_MODES: Record<string, Mode> = {
   resetOrganizationUserPassword: 'outward',
   retryPaperTranscriptionV1: 'outward',
   setAssignmentTargetsV1: 'outward',
+  plProgressV1: 'outward',
+  plPublishModuleV1: 'outward',
+  setQuizPasswordsV1: 'outward',
   setMiniAppStudentResultsV1: 'outward',
   saveSupportAccommodationsV1: 'outward',
   saveSupportNoteV1: 'outward',
@@ -241,6 +244,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   startViewAsSessionV1: 'session',
   startViewAsStudentV1: 'session',
   updateViewAsSessionV1: 'session',
+  unlockQuizWithPasswordV1: 'write',
   // Refuses every View as token itself; the guard ends a stale one first.
   revertViewAsChangeV1: 'write',
 };

@@ -391,9 +391,12 @@ export const SURFACES: TourSurfaceMap = {
     needs: ['admin'],
   },
   'admin.widgets.config.talking-tool': {
-    label: 'Talking Tool admin configuration',
+    label: 'Student Discourse admin configuration',
     kind: 'modal',
-    files: ['components/admin/TalkingToolConfigurationPanel.tsx'],
+    files: [
+      'components/admin/TalkingToolConfigurationPanel.tsx',
+      'components/admin/TalkingToolDiscourseEditor.tsx',
+    ],
     opensWith: 'admin.widgets.configure:admin#talking-tool',
     needs: ['admin'],
   },
@@ -900,6 +903,15 @@ export const SURFACES: TourSurfaceMap = {
     kind: 'panel',
     files: ['components/admin/SupportStaff/SupportStaffAdminPanel.tsx'],
     opensWith: 'admin.settings.tab:admin#support-staff',
+    needs: ['admin'],
+  },
+  'admin.professional-learning': {
+    label: 'Admin Settings > Professional Learning',
+    kind: 'panel',
+    files: [
+      'components/admin/ProfessionalLearning/ProfessionalLearningAdminPanel.tsx',
+    ],
+    opensWith: 'admin.settings.tab:admin#professional-learning',
     needs: ['admin'],
   },
   'admin.sub-presets': {

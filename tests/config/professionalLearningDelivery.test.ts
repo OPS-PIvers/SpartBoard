@@ -1,0 +1,193 @@
+import { describe, expect, it } from 'vitest';
+import {
+  assignmentReaches,
+  catalogFits,
+  dueAtFromDate,
+  filterCatalog,
+  learnerState,
+  parseAssignment,
+  parseProgress,
+  partStates,
+  parsePartSessions,
+  partNeedsWork,
+  partSessionUrl,
+  partsNeedingSessions,
+  sessionVariant,
+  EMPTY_FILTERS,
+  type LearnerFacts,
+} from '@/config/professionalLearningDelivery';
+import {
+  newModule,
+  type LearningModule,
+  type ModulePart,
+} from '@/config/professionalLearningModules';
+
+const me: LearnerFacts = {
+  email: 'pat@orono.k12.mn.us',
+  positionId: 'para',
+  buildingIds: ['hs'],
+  buildingLevels: ['high'],
+};
+
+const assignment = (patch: object) =>
+  parseAssignment('a', { moduleId: 'm', ...patch });
+
+describe('assignmentReaches', () => {
+  it('matches a named person, ignoring case', () => {
+    const a = assignment({ emails: ['Pat@Orono.k12.mn.us'] });
+    expect(a && assignmentReaches(a, me)).toBe(true);
+  });
+
+  it('needs both position and building when both are set', () => {
+    const both = assignment({ positionIds: ['para'], buildingIds: ['ms'] });
+    const posOnly = assignment({ positionIds: ['para'] });
+    const bldOnly = assignment({ buildingIds: ['hs'] });
+    expect(both && assignmentReaches(both, me)).toBe(false);
+    expect(posOnly && assignmentReaches(posOnly, me)).toBe(true);
+    expect(bldOnly && assignmentReaches(bldOnly, me)).toBe(true);
+  });
+
+  it('reaches nobody when it names nobody', () => {
+    const a = assignment({});
+    expect(a && assignmentReaches(a, me)).toBe(false);
+  });
+
+  it('drops a record without a module', () => {
+    expect(parseAssignment('a', { emails: [] })).toBeNull();
+  });
+});
+
+describe('catalogFits', () => {
+  it('treats empty audience fields as everyone', () => {
+    const m = newModule('m', 'a@x.org', 'A', 1);
+    expect(catalogFits(m, me)).toBe(true);
+    expect(catalogFits({ ...m, positionIds: ['teacher'] }, me)).toBe(false);
+    expect(catalogFits({ ...m, buildingLevels: ['high'] }, me)).toBe(true);
+    expect(catalogFits({ ...m, buildingLevels: ['elementary'] }, me)).toBe(
+      false
+    );
+  });
+});
+
+describe('learnerState', () => {
+  const started = parseProgress('m', { parts: { p1: { at: 1 } } });
+  it('reads not started, in progress, overdue and completed', () => {
+    expect(learnerState(undefined, null, 10)).toBe('not-started');
+    expect(learnerState(started, null, 10)).toBe('in-progress');
+    expect(learnerState(started, 5, 10)).toBe('overdue');
+    expect(
+      learnerState(parseProgress('m', { state: 'completed' }), 5, 10)
+    ).toBe('completed');
+  });
+});
+
+describe('partStates', () => {
+  const part = (id: string, gated: boolean): ModulePart => ({
+    id,
+    kind: 'link',
+    title: id,
+    requirement: gated ? { kind: 'view' } : { kind: 'none' },
+  });
+
+  it('locks Parts after an unmet requirement', () => {
+    const parts = [part('a', false), part('b', true), part('c', false)];
+    expect(partStates(parts, undefined)).toEqual(['open', 'open', 'locked']);
+    const progress = parseProgress('m', { parts: { b: { at: 1 } } });
+    expect(partStates(parts, progress)).toEqual(['open', 'done', 'open']);
+  });
+});
+
+describe('dueAtFromDate', () => {
+  it('reads the end of the picked day and refuses other text', () => {
+    const due = dueAtFromDate('2026-12-20');
+    expect(due && new Date(due).getDate()).toBe(20);
+    expect(due && new Date(due).getHours()).toBe(23);
+    expect(dueAtFromDate('')).toBeNull();
+  });
+});
+
+describe('filterCatalog', () => {
+  const base = newModule('a', 'a@x.org', 'A', 1);
+  const mods: LearningModule[] = [
+    { ...base, id: 'a', title: 'Reading', hours: 1, tags: ['literacy'] },
+    {
+      ...base,
+      id: 'b',
+      title: 'Mental health',
+      hours: 3,
+      topics: ['mental-health'],
+    },
+  ];
+  it('searches, filters and sorts', () => {
+    expect(
+      filterCatalog(mods, { ...EMPTY_FILTERS, search: 'liter' }).map(
+        (m) => m.id
+      )
+    ).toEqual(['a']);
+    expect(
+      filterCatalog(mods, { ...EMPTY_FILTERS, topic: 'mental-health' }).map(
+        (m) => m.id
+      )
+    ).toEqual(['b']);
+    expect(
+      filterCatalog(mods, { ...EMPTY_FILTERS, sort: 'hours' }).map((m) => m.id)
+    ).toEqual(['b', 'a']);
+  });
+});
+
+describe('part sessions', () => {
+  const part = (
+    id: string,
+    kind: ModulePart['kind'],
+    itemId: string,
+    requirement: ModulePart['requirement']
+  ): ModulePart => ({ id, kind, title: '', itemId, requirement });
+  const quiz = part('p1', 'quiz', 'q1', { kind: 'score', minPercent: 80 });
+  const video = part('p2', 'video-activity', 'v1', { kind: 'view' });
+  const cards = part('p4', 'flashcards', 'f1', { kind: 'submit' });
+  const sessions = parsePartSessions({
+    parts: {
+      p1: { kind: 'quiz', itemId: 'q1', sessionId: 's1', code: 'AB 12' },
+      p2: { kind: 'video-activity', itemId: 'old', sessionId: 's2' },
+      p3: { kind: 'quiz' },
+      p4: {
+        kind: 'flashcards',
+        itemId: 'f1',
+        sessionId: 's4',
+        variant: 'study',
+      },
+    },
+  });
+  const at = (p: ModulePart, sessionId: string, variant = ''): string | null =>
+    partSessionUrl(
+      p,
+      { kind: p.kind, itemId: p.itemId ?? '', sessionId, variant, code: null },
+      'https://x'
+    );
+
+  it('reads sessions and builds each activity link', () => {
+    expect([...sessions.keys()]).toEqual(['p1', 'p2', 'p4']);
+    expect(partSessionUrl(quiz, sessions.get('p1'), 'https://x')).toBe(
+      'https://x/quiz?code=AB%2012'
+    );
+    expect(partSessionUrl(video, sessions.get('p2'), 'https://x')).toBeNull();
+    expect(at(video, 's2')).toBe('https://x/activity/s2');
+    expect(
+      at(part('g', 'guided-learning', 'g1', { kind: 'submit' }), 's5')
+    ).toBe('https://x/guided-learning/s5');
+    expect(at(part('m', 'mini-app', 'a1', { kind: 'view' }), 's6')).toBe(
+      'https://x/miniapp/s6'
+    );
+    expect(at(cards, 's7', 'check')).toBe('https://x/flashcards/a/s7?staff=1');
+  });
+
+  it('finds activity Parts that need a session', () => {
+    expect(
+      partsNeedingSessions([quiz, video, cards], sessions).map((p) => p.id)
+    ).toEqual(['p2', 'p4']);
+    expect(sessionVariant(cards)).toBe('check');
+    expect(partSessionUrl(cards, sessions.get('p4'), 'https://x')).toBeNull();
+    expect(partNeedsWork(quiz)).toBe(true);
+    expect(partNeedsWork(video)).toBe(false);
+  });
+});

@@ -111,6 +111,24 @@ export const buildBackgroundVideoSrc = (
   return `https://www.youtube.com/embed/${videoId}?${params.toString()}`;
 };
 
+/** Player width, in screen pixels, that YouTube always serves 1080p to. */
+export const BACKGROUND_VIDEO_MIN_PIXELS = 1920;
+
+/** Sizes a 16:9 cover frame, enlarging small screens so YouTube picks 1080p, then scaling it back down. */
+export const getBackgroundVideoFrame = (
+  viewportWidth: number,
+  viewportHeight: number,
+  pixelRatio: number,
+  minPixels: number = BACKGROUND_VIDEO_MIN_PIXELS
+): { width: number; height: number; scale: number } => {
+  const coverWidth = Math.max(viewportWidth, (viewportHeight * 16) / 9);
+  const screenPixels = coverWidth * (pixelRatio || 1);
+  const scale =
+    screenPixels > 0 && screenPixels < minPixels ? screenPixels / minPixels : 1;
+  const width = coverWidth / scale;
+  return { width, height: (width * 9) / 16, scale };
+};
+
 /** Returns the Spotify embed URL, or null if the URL is not a valid https Spotify URL. */
 export const buildSpotifyEmbedUrl = (url: string): string | null => {
   try {

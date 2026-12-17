@@ -1,4 +1,6 @@
 // The Writing widget body: the Library of Writing assignments, and the ones In Progress and Completed.
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
+import { useDialog } from '@/context/useDialog';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -137,6 +139,7 @@ export const WritingManager: React.FC<
   const widgetId = widget?.id;
   const sources = libraryPage?.sources;
   const { updateWidget, addToast, rosters } = useDashboard();
+  const { showConfirm } = useDialog();
   const { user, canAccessFeature } = useAuth();
   // ASSIGNED_TAB.md D12/D19: Library and Assigned, behind the preview flag.
   // ADR 0018: the assignment page design wins over the Assigned tab design when both are on (F2).
@@ -360,6 +363,7 @@ export const WritingManager: React.FC<
   };
 
   const handleEnd = async (record: WritingAssignmentRecord): Promise<void> => {
+    if (!(await confirmCloseAll(showConfirm, record.title))) return;
     try {
       await sessions.end(record.id);
     } catch {

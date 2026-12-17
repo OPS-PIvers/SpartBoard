@@ -37,6 +37,7 @@ import { ViewAsGate } from './context/ViewAsContext';
 import { ViewAsBanner } from './components/viewAs/ViewAsBanner';
 import { StudentPreviewGate } from './components/viewAs/StudentPreviewGate';
 import { StudentTours } from './components/student/tours/StudentTours';
+import { PROFESSIONAL_LEARNING_PATH } from './config/professionalLearning';
 
 // Lazy load heavy components for code splitting
 // Using named export pattern: import(...).then(module => ({ default: module.ExportName }))
@@ -219,6 +220,11 @@ const WebToursGate = lazy(() =>
   import('./components/tours/web/WebToursGate').then((module) => ({
     default: module.WebToursGate,
   }))
+);
+const ProfessionalLearningGate = lazy(() =>
+  import('./components/professionalLearning/ProfessionalLearningGate').then(
+    (module) => ({ default: module.ProfessionalLearningGate })
+  )
 );
 const SignInPage = lazy(() =>
   import('./components/auth/SignInPage').then((module) => ({
@@ -843,6 +849,14 @@ const CheckboxSwitchSitesDevHarness = import.meta.env.DEV
       import('./components/dev/CheckboxSwitchSitesDevHarness').then(
         (module) => ({ default: module.CheckboxSwitchSitesDevHarness })
       )
+    )
+  : null;
+
+const LearningModuleDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LearningModuleDevHarness').then((module) => ({
+        default: module.LearningModuleDevHarness,
+      }))
     )
   : null;
 
@@ -1518,6 +1532,20 @@ const App: React.FC = () => {
         <AuthProvider>
           <Suspense fallback={<FullPageLoader />}>
             <WebToursGate />
+          </Suspense>
+        </AuthProvider>
+        <DialogContainer />
+      </DialogProvider>
+    );
+  }
+
+  // Professional Learning (PROFESSIONAL_LEARNING.md L5): auth and dialogs only, no board.
+  if (pathname === PROFESSIONAL_LEARNING_PATH) {
+    return (
+      <DialogProvider>
+        <AuthProvider>
+          <Suspense fallback={<FullPageLoader />}>
+            <ProfessionalLearningGate />
           </Suspense>
         </AuthProvider>
         <DialogContainer />
@@ -2405,6 +2433,15 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <ScanSheetPrintDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: a Professional Learning module page with every activity Part, for screenshots.
+  if (LearningModuleDevHarness && pathname === '/learning-module-dev') {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LearningModuleDevHarness />
       </Suspense>
     );
   }

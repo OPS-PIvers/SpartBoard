@@ -145,3 +145,4 @@ export type { LibraryLocation, ItemNoun } from './folderView';
 export type { LibraryFolderViewModel } from './LibraryFolderViewContext';
 export { LibrarySelectToggle } from './LibrarySelectToggle';
 export { LibraryRowSubtitle } from './LibraryRowSubtitle';
+export { CLOSE_ALL_LABEL, confirmCloseAll } from './assigned/closeAll';

@@ -1,3 +1,4 @@
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import React from 'react';
 import {
   BarChart3,
@@ -163,7 +164,7 @@ export const FlashcardAssignmentRow: React.FC<FlashcardAssignmentRowProps> = ({
       });
     secondaries.push({
       id: 'deactivate',
-      label: 'End',
+      label: CLOSE_ALL_LABEL,
       icon: PowerOff,
       destructive: true,
       onClick: () => onEnd(a),

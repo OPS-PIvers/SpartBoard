@@ -10,6 +10,11 @@
  */
 
 import {
+  EMPTY_ASSIGN_PASSWORDS,
+  hasAssignPasswords,
+  type AssignPasswordsValue,
+} from '@/utils/quizPasswords';
+import {
   hasLevel2Version,
   hasModifiedVersion,
 } from '@/utils/quizModificationLevels';
@@ -145,6 +150,8 @@ import {
   type AssignmentStatusBadge,
   type LibraryBadgeTone,
   type LibrarySelectionApi,
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
 } from '@/components/common/library';
 import { earliestDueAt } from '@/utils/perClassDueDates';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
@@ -239,6 +246,8 @@ export interface QuizStepperAssign {
   };
   /** Modification groups that print their version at assign. */
   printedGroups?: PrintedGroupPick[];
+  /** Quiz passwords (flag `assignment-passwords`), saved once the quiz exists. */
+  passwords?: AssignPasswordsValue;
 }
 
 interface QuizAssignOptions {
@@ -1135,6 +1144,10 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
   });
   const assignWhen = assignWhenState.when;
   const setAssignWhen = assignWhenState.setWhen;
+  const passwordsOn = canAccessFeature('assignment-passwords');
+  const [assignPasswords, setAssignPasswords] = useState<AssignPasswordsValue>(
+    EMPTY_ASSIGN_PASSWORDS
+  );
   const [assignWritten, setAssignWritten] = useState<WrittenAnswersValue>(
     DEFAULT_WRITTEN_ANSWERS
   );
@@ -1926,15 +1939,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     });
     const endAction = (x: QuizAssignment): LibraryMenuAction => ({
       id: 'deactivate',
-      label: 'End',
+      label: CLOSE_ALL_LABEL,
       icon: PowerOff,
       destructive: true,
       anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
       onClick: async () => {
-        const ok = await showConfirm(
-          'End this assignment? The join URL will stop working. Responses are preserved.',
-          { title: 'End Assignment', variant: 'warning', confirmLabel: 'End' }
-        );
+        const ok = await confirmCloseAll(showConfirm, x.quizTitle);
         if (ok) await (onArchiveDeactivate ?? noop)(x);
       },
     });
@@ -2380,6 +2390,7 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     setAssignQuizData(null);
     setAssignStudentsByClass({});
     setAssignWritten(DEFAULT_WRITTEN_ANSWERS);
+    setAssignPasswords(EMPTY_ASSIGN_PASSWORDS);
     assignAudience.setAudience('students');
   };
 
@@ -2495,6 +2506,9 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
           : {}),
         ...(!assignToStaff && extra?.printedGroups.length
           ? { printedGroups: extra.printedGroups }
+          : {}),
+        ...(passwordsOn && !assignToStaff && hasAssignPasswords(assignPasswords)
+          ? { passwords: assignPasswords }
           : {}),
       }
     );
@@ -3492,6 +3506,14 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
             !!assignQuizData &&
             !assignQuizData.bankSlots?.length
           }
+          {...(passwordsOn && !assignToStaff
+            ? {
+                passwords: {
+                  value: assignPasswords,
+                  onChange: setAssignPasswords,
+                },
+              }
+            : {})}
           onClose={resetAssign}
           onSubmit={handleStepperAssign}
           error={assignError}

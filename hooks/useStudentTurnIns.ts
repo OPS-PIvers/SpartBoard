@@ -73,11 +73,11 @@ function toCheck(
   const overridable = OVERRIDE_KINDS.has(a.kind) && !!data;
   return {
     turnIn: readTurnInState(a.kind, a.flashcardKind, data),
+    // A teacher Unlock or Reopen the student hasn't finished keeps the row open past the close.
     reopened:
-      a.kind === 'quiz' &&
       data?.unlocked === true &&
-      data.unlockKind === 'reopen' &&
-      data.status !== 'completed',
+      ((a.kind === 'quiz' && data.status !== 'completed') ||
+        (a.kind === 'video-activity' && data.completedAt == null)),
     ...(a.kind === 'writing' ? { returned: data?.status === 'returned' } : {}),
     ...attemptFields(a, data),
     lockedOut: overridable && data?.resultsLockedOut === true,

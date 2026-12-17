@@ -1833,6 +1833,75 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'assign-students-group',
   },
+  'assign-password.toggle': {
+    label: 'Require a password switch in the Assign dialog',
+  },
+  'assign-password.class': {
+    label: 'Class password box in the Assign dialog',
+  },
+  'assign-password.students': {
+    label: 'Students menu for a password row in the Assign dialog',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-students',
+  },
+  'assign-password.class-group': {
+    label: 'Class group button in the Assign dialog password Students menu',
+    perField: true,
+    panel: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-class-groups',
+  },
+  'assign-password.students-clear': {
+    label: 'Clear button in the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.students-done': {
+    label: 'Done button that closes the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.student': {
+    label: "A student group's password box in the Assign dialog",
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-students',
+  },
+  'assign-password.remove': {
+    label: "Remove a student group's password in the Assign dialog",
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    rows: true,
+    rowList: 'assign-password-remove',
+  },
+  'assign-password.add-group': {
+    label: 'Add a student password row in the Assign dialog',
+  },
+  'assign-password.dialog-done': {
+    label: 'Done button that closes the Student passwords dialog',
+  },
+  'assign-password.add-student': {
+    label: 'Add a student password button in the Assign dialog',
+  },
+  'assign-password.search': {
+    label: 'Search box in the Assign dialog password Students menu',
+    panel: true,
+  },
+  'assign-password.pick': {
+    label: 'Student checkbox in the Assign dialog password Students menu',
+    perField: true,
+    keyPattern: 'assign#row-[1-9]\\d*',
+    keyHint: 'assign#row-1 for the first row',
+    panel: true,
+    rows: true,
+    rowList: 'assign-password-pick',
+  },
   'assign-students.option': {
     label: 'Student checkbox in the Assign dialog students menu',
     perField: true,
@@ -4571,6 +4640,17 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-stimuli.picker-calculator-kind': {
+    label: 'Calculator Type switch in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-stimuli.picker-calculator-switch': {
+    label:
+      'Students can change the type checkbox in the Quiz widget stimulus picker',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-stimuli.picker-close': {
     label: 'Back to quiz button in the Quiz widget stimulus picker',
     perWidgetType: true,
@@ -4614,6 +4694,16 @@ export const TOUR_ANCHORS = {
   },
   'quiz-stimuli.word-bank-columns': {
     label: 'Word bank Columns in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.calculator-kind': {
+    label: 'Calculator Type in the Quiz widget',
+    perField: true,
+    panel: true,
+  },
+  'quiz-stimuli.calculator-switch': {
+    label: 'Calculator Students can change the type in the Quiz widget',
     perField: true,
     panel: true,
   },
@@ -5593,7 +5683,13 @@ export const TOUR_ANCHORS = {
     rowList: 'quiz-grading-strand-chip',
   },
   'quiz-grading.bank-picker': {
-    label: 'Comment bank + in the note box of a highlight in the Quiz grader',
+    label: 'Comment bank list on a highlight note in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-toggle': {
+    label:
+      'Comment bank show or hide under a highlight note in the Quiz grader',
     perWidgetType: true,
     panel: true,
   },
@@ -5624,6 +5720,36 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.bank-group-new': {
+    label:
+      'New group beside a Group select of the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-edit': {
+    label:
+      'Edit group (pencil) beside a Group select of the Comment bank in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-name': {
+    label:
+      'Group name field when adding or editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-save': {
+    label:
+      'Save group when adding or editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.bank-group-delete': {
+    label: 'Delete group when editing a Comment bank group in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+    destructive: true,
+  },
   'quiz-grading.bank-save-cancel': {
     label: 'Cancel when saving to the Comment bank in the Quiz grader',
     perWidgetType: true,
@@ -5634,12 +5760,6 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
     persists: true,
-  },
-  'quiz-grading.bank-back': {
-    label:
-      'Back from the Comment bank to the highlight note in the Quiz grader',
-    perWidgetType: true,
-    panel: true,
   },
   'quiz-grading.bank-edit': {
     label:
@@ -10432,6 +10552,42 @@ export const TOUR_ANCHORS = {
     label: 'Minimize button in the widget toolbar',
     perWidget: true,
   },
+  'link-dialog.text': {
+    label: 'Text field in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.mode-url': {
+    label: 'Web address choice in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.mode-widget': {
+    label: 'Widget choice in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.url': {
+    label: 'Web address field in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.widget': {
+    label: 'Widget picker in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.item': {
+    label: 'Library item picker in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.save': {
+    label: 'Save button in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.cancel': {
+    label: 'Cancel button in the Add link dialog',
+    panel: true,
+  },
+  'link-dialog.remove': {
+    label: 'Remove link button in the Edit link dialog',
+    panel: true,
+  },
   'modal.close': { label: 'Close button in a dialog header', panel: true },
   'modal.pop-out': {
     label: 'Open in new window button in a dialog header',
@@ -11988,6 +12144,350 @@ export const TOUR_ANCHORS = {
     label: 'When an admin adds support staff switch in Admin Settings',
     persists: true,
     panel: true,
+  },
+  'admin.org.edit-user-position': {
+    label: 'Position picker in the Edit user dialog in Admin Settings',
+    panel: true,
+  },
+  'learning.tab-required': {
+    label: 'Required tab on the Professional Learning page',
+  },
+  'learning.tab-catalog': {
+    label: 'Catalog tab on the Professional Learning page',
+  },
+  'learning.tab-completed': {
+    label: 'Completed tab on the Professional Learning page',
+  },
+  'admin.learning.role-email': {
+    label:
+      'Staff email box for Authors and managers in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.role-new': {
+    label:
+      'Role picker for a new Author or Manager in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.role-add': {
+    label:
+      'Add button for Authors and managers in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.role': {
+    label: "A person's role in Admin Settings > Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.role-remove': {
+    label:
+      'Remove button on an Author or Manager in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'admin.learning.position-name': {
+    label: 'New position box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.position-add': {
+    label: 'Add position button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.position': {
+    label: "A position's name in Admin Settings > Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.position-remove': {
+    label: 'Remove position button in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'admin.learning.positions-csv': {
+    label:
+      'Email and position list box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.positions-apply': {
+    label: 'Set positions button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.tag-name': {
+    label: 'New tag box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.tag-add': {
+    label: 'Add tag button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.tag-remove': {
+    label: 'Remove button on a tag in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'learning.tab-manage': {
+    label: 'Manage tab on the Professional Learning page',
+  },
+  'learning.module-new': {
+    label: 'New module button on the Manage tab of Professional Learning',
+    panel: true,
+    creates: true,
+  },
+  'learning.module-edit': {
+    label: 'A module in the list on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.module-delete': {
+    label:
+      'Delete button on a module on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'learning.module-back': {
+    label:
+      'Modules button that leaves the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-save': {
+    label: 'Save button in the module editor on Professional Learning',
+    panel: true,
+    persists: true,
+    creates: true,
+  },
+  'learning.module-title': {
+    label: 'Title box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-objective': {
+    label: 'Objective box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-hours': {
+    label: 'Hours box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-min-minutes': {
+    label: 'Minimum time box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-format': {
+    label: 'Format picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-category': {
+    label: 'Category picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-topics': {
+    label:
+      'Mandatory topics picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-positions': {
+    label: 'Positions picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-levels': {
+    label:
+      'Building levels picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-tags': {
+    label: 'Tags picker in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.part-add': {
+    label: 'Add part button in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.part-item': {
+    label:
+      "A Part's activity picker in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-title': {
+    label: "A Part's title box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-url': {
+    label:
+      "A link Part's address box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-prompt': {
+    label: "A Part's prompt box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-requirement': {
+    label:
+      "A Part's requirement picker in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-min-score': {
+    label:
+      "A Part's lowest passing score box in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-up': {
+    label:
+      "A Part's move up button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-down': {
+    label:
+      "A Part's move down button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-remove': {
+    label:
+      "A Part's remove button in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+    destructive: true,
+  },
+  'learning.module-status': {
+    label: 'Status menu in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-catalog': {
+    label:
+      'Show in the Catalog box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-assign': {
+    label:
+      'Assign button on a published module on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.assign-back': {
+    label:
+      'Modules button that leaves the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-positions': {
+    label: 'Positions menu in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-buildings': {
+    label: 'Buildings menu in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-person': {
+    label: 'Add a person box in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-person-add': {
+    label: 'Add person button in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-person-remove': {
+    label:
+      'Remove button on a person in the Assign view on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.assign-due': {
+    label: 'Due date box in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-save': {
+    label: 'Assign button in the Assign view on Professional Learning',
+    panel: true,
+    persists: true,
+    creates: true,
+  },
+  'learning.assign-remove': {
+    label:
+      'Remove button on an assignment in the Assign view on Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'learning.catalog-search': {
+    label: 'Search box on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-search-clear': {
+    label: 'Clear search button on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-category': {
+    label: 'Category filter on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-topic': {
+    label: 'Mandatory topic filter on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-tag': {
+    label: 'Tag filter on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-sort': {
+    label: 'Sort menu on the Catalog tab of Professional Learning',
+  },
+  'learning.module-open': {
+    label:
+      'A module in a Required, Catalog or Completed list on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.module-close': {
+    label: 'Back button that leaves an open module on Professional Learning',
+    panel: true,
+  },
+  'learning.part-open-link': {
+    label:
+      "A Link Part's Open link button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-reflection': {
+    label:
+      "A Reflection Part's text box in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-submit': {
+    label:
+      "A Reflection Part's Submit button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-open-activity': {
+    label:
+      "An activity Part's Open activity button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-check': {
+    label:
+      "An activity Part's Check my work button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
   },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',
@@ -16150,6 +16650,10 @@ export const TOUR_ANCHORS = {
   'sidebar.library': { label: 'Library item in the menu', panel: true },
   'sidebar.analysis': { label: 'Analysis item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
+  'sidebar.professional-learning': {
+    label: 'Professional Learning item in the menu',
+    panel: true,
+  },
   'sidebar.student-supports': {
     label: 'Student supports item in the menu',
     panel: true,
@@ -17497,7 +18001,11 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'talking-tool.category': {
-    label: 'Category tab in Talking Tool',
+    label: 'Category tab in Student Discourse',
+    perField: true,
+  },
+  'talking-tool.view': {
+    label: 'Starters and Signals toggle in Student Discourse',
     perField: true,
   },
   'work-symbols.symbol': {
@@ -19367,6 +19875,30 @@ export const TOUR_ANCHORS = {
     rowList: 'library-page-bank-items',
     persists: true,
     panel: true,
+  },
+  'library-page.bank-field-group-new': {
+    label:
+      'New group beside the Group select of an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-edit': {
+    label:
+      'Edit group (pencil) beside the Group select of an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-name': {
+    label:
+      'Group name field when adding or editing a group from an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-save': {
+    label: 'Save group from an open comment in the Library Comment bank',
+    panel: true,
+  },
+  'library-page.bank-field-group-delete': {
+    label: 'Delete group from an open comment in the Library Comment bank',
+    panel: true,
+    destructive: true,
   },
   'library-page.assignment-back': {
     label:
@@ -21898,6 +22430,13 @@ export const TOUR_ANCHORS = {
     label: 'Join button when joining a quiz',
     persists: true,
   },
+  'student.quiz.password': {
+    label: 'Password box when a quiz needs a password',
+  },
+  'student.quiz.password-submit': {
+    label: 'Continue button when a quiz needs a password',
+    persists: true,
+  },
   'student.quiz.raise-hand': {
     label: 'Raise hand button during a quiz',
     persists: true,
@@ -22130,7 +22669,7 @@ export const TOUR_ANCHORS = {
     persists: true,
   },
   'quiz-library.archive-end': {
-    label: 'End or End share item in a quiz In Progress row menu',
+    label: 'Close all or End share item in a quiz In Progress row menu',
     perWidgetType: true,
     panel: true,
     persists: true,
@@ -22236,6 +22775,10 @@ export const TOUR_ANCHORS = {
   },
   'quiz-student-time.cancel': {
     label: 'Cancel button in the schedule one student dialog',
+    panel: true,
+  },
+  'quiz-student-time.password': {
+    label: 'Password box in the schedule one student dialog',
     panel: true,
   },
   'quiz-student-time.save': {

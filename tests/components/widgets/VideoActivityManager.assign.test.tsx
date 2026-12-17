@@ -327,7 +327,7 @@ describe('VideoActivityManager — pause on in progress assignments', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'More actions' })
     );
-    await screen.findByRole('menuitem', { name: /end assignment/i });
+    await screen.findByRole('menuitem', { name: /close all/i });
   };
 
   it('offers Pause on a self-paced assignment', async () => {
@@ -379,7 +379,7 @@ describe('VideoActivityManager — Settings on in progress assignments', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'More actions' })
     );
-    await screen.findByRole('menuitem', { name: /end assignment/i });
+    await screen.findByRole('menuitem', { name: /close all/i });
   };
 
   it('opens Settings for a self-paced assignment', async () => {

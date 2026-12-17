@@ -440,9 +440,18 @@ service cloud.firestore {
               afterOpen(pa[classId]) && beforeClose(pa[classId]));
     }
     // One student's pass past their period's state, until a time; "Schedule" also sets when it starts, with the window grace.
+    // A teacher's Let in pass keeps this student's run open past the close, until the run ends.
+    function runPassOpen(s, u) {
+      return s.get('status', '') != 'ended' && studentLetInU(s, u);
+    }
     function studentLetInU(s, u) {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
+    }
+    // Quiz password: none applies to this student, or they entered it (unlockQuizWithPasswordV1 writes passwordPassed).
+    function pwOk(s, u) {
+      return !(s.get('passwordAll', false) == true || u in s.get('passwordStudents', {})) ||
+             u in s.get('passwordPassed', {});
     }
     // Marked Absent in a monitor: no join until the mark ends or the teacher lets the student in.
     function notAbsent(s, u) {
@@ -1327,6 +1336,64 @@ service cloud.firestore {
     // The web tour author list (WEB_TOUR_AUTHORS.md A1): admins manage it; a person reads only their own doc.
     match /tour_authors/{email} {
       allow get: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
+    }
+
+    // Professional Learning Authors and Managers (PROFESSIONAL_LEARNING.md L17): site admins keep the list; a person reads only their own doc.
+    match /pl_roles/{email} {
+      allow get: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
+      allow read, write: if isSiteAdmin();
+    }
+    // Professional Learning positions and tags (L10, L18): district staff read them; site admins write them.
+    match /pl_config/{configId} {
+      allow get: if isDistrictStaff() || isAdmin();
+      allow write: if isSiteAdmin();
+    }
+    // Professional Learning modules (L7, L17, L27): site admins and Managers reach every module, an Author only their own.
+    // A view-as tab never counts, as for tour authors. ownerEmail never changes.
+    match /pl_modules/{moduleId} {
+      // District staff read published modules (L13); editors also read drafts.
+      allow read: if isSiteAdmin() ||
+                     (isDistrictStaff() && (existing().status == 'published' || plSees(existing().ownerEmail)));
+      // One owner check for create, update and delete; an update keeps the owner.
+      allow write: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
+                      (resource == null || request.resource == null || unchanged('ownerEmail'));
+    }
+    // Required assignments (L13): staff read those naming nobody or naming them; the module's editors read and write all.
+    match /pl_assignments/{assignmentId} {
+      allow read: if isSiteAdmin() ||
+                     (isDistrictStaff() &&
+                      (existing().emails == [] || tok().email.lower() in existing().emails || plSees(existing().ownerEmail)));
+      allow create, delete: if plEditor((request.resource == null ? resource : request.resource).data.ownerEmail) &&
+                               (request.resource == null ||
+                                get(/databases/$(database)/documents/pl_modules/$(incoming().moduleId)).data.ownerEmail == incoming().ownerEmail);
+    }
+    // A person's progress (L8): only they read it; plProgressV1 is its only writer.
+    match /pl_progress/{email}/items/{moduleId} {
+      allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
+    }
+    // Staff sessions per activity Part (B11): plPublishModuleV1 is the only writer.
+    match /pl_sessions/{moduleId} {
+      allow read: if isDistrictStaff();
+    }
+    // Completion records (L22, L23): only their owner reads them; plProgressV1 is the only writer.
+    match /pl_records/{recordId} {
+      allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == existing().email;
+    }
+    // Certificates (L24): anyone opens one by its code; only admins list them; plProgressV1 is the only writer.
+    match /pl_certificates/{code} {
+      allow get: if true;
+      allow list: if isAdmin();
+    }
+    function plEditor(owner) {
+      return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
+    }
+    function plSees(owner) {
+      return tok().get('viewAs', null) == null &&
+             plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), owner);
+    }
+    function plRoleOk(r, owner) {
+      return r != null && (r.data.get('role', '') == 'manager' ||
+                           (r.data.get('role', '') == 'author' && owner == tok().email.lower()));
     }
 
     // FreshService article records (WEB_TOUR_AUTHORS.md L2): the function writes them, the Web tours list reads them.
@@ -3587,7 +3654,7 @@ service cloud.firestore {
         // cross-auth-type paths are closed.
         allow create: if signedIn() && qrCreateOk(pinUid());
         function qrCreateOk(u) {
-          return incoming().studentUid == u &&
+          return incoming().studentUid == u && pwOk(sessionData(), u) &&
           // If supplied, lastWriteAt must be server-stamped (== request.time).
           // Optional (legacy joins/fixtures); worst case it's missed by the idle
           // auto-submit sweep, not data loss.
@@ -3621,8 +3688,8 @@ service cloud.firestore {
           passesStudentClassGateList(sessionClassIds(), sessionData()) &&
           // Block submissions on view-only sessions (mode is frozen at creation)
           sessionMode() == 'submissions' &&
-          // Block joins after the assignment's close time (M17) or the run's end.
-          runOpen(sessionData()) &&
+          // Block joins after the assignment's close time (M17) or the run's end, unless the teacher let this student in.
+          (runOpen(sessionData()) || runPassOpen(sessionData(), u)) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(sessionData()) &&
           periodJoinOk(sessionData(), incoming()) && notAbsent(sessionData(), u) && claimClassOk(incoming()) &&
@@ -3644,7 +3711,7 @@ service cloud.firestore {
            passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
            // The teacher branch below is unaffected — grading continues after close.
-           (runOpen(s) ||
+           (runOpen(s) || runPassOpen(s, u) ||
             k.hasOnly(['resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt']) ||
             existing().get('unlocked', false) == true) &&
            // Pause is enforced here for every session, and per period where set.
@@ -3924,9 +3991,9 @@ service cloud.firestore {
         allow read: if signedIn() && qcReadOk(pinUid());
         function qcReadOk(u) {
           return liveU(sessionTeacherUid(), u) || isAdmin() ||
-          isSubMonitor(sessionData(), u) || studentLetInU(sessionData(), u) ||
-          sessionData().status == 'ended' ||
-          periodOpen(sessionData(), seatedClassId('quiz_sessions', sessionId, u));
+          isSubMonitor(sessionData(), u) || sessionData().status == 'ended' ||
+          (pwOk(sessionData(), u) && (studentLetInU(sessionData(), u) ||
+           periodOpen(sessionData(), seatedClassId('quiz_sessions', sessionId, u))));
         }
         // getAfter so the session and its content can land in one batch.
         allow write: if contentWriteOkPin('quiz_sessions', sessionId);
@@ -4541,7 +4608,7 @@ service cloud.firestore {
           // Block submissions on view-only sessions (mode is frozen at creation)
           vaS().get('mode', 'submissions') == 'submissions' &&
           // Block joins after the assignment's close time (M17) or the run's end.
-          runOpen(vaS()) &&
+          (runOpen(vaS()) || runPassOpen(vaS(), u)) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(vaS()) &&
           periodJoinOk(vaS(), incoming()) && notAbsent(vaS(), u) && claimClassOk(incoming()) &&
@@ -4574,7 +4641,7 @@ service cloud.firestore {
               (runOpen(vaS()) ||
                (existing().get('completedAt', null) == null &&
                 changedOnly(['completedAt', 'completedAttempts', 'unlocked'])))) ||
-             existing().get('unlocked', false) == true) &&
+             existing().get('unlocked', false) == true || runPassOpen(vaS(), u)) &&
             // A closed or paused period freezes answering and finishing.
             (!changed(['answers', 'completedAt', 'completedAttempts']) ||
              periodOpen(vaS(), existing().get('classId', null)) ||

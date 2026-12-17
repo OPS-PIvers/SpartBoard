@@ -126,6 +126,10 @@ import {
   type ClassStatus,
 } from '@/utils/assignedStatus';
 import { HeldStudentsDialog } from '@/components/common/library/assigned/HeldStudents';
+import {
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
+} from '@/components/common/library/assigned/closeAll';
 import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import {
   EXTEND_MS,
@@ -152,6 +156,8 @@ import { convertQuizToPerClass } from '@/hooks/quizAssignments/perClassConversio
 import {
   canConvertToPerClass,
   studentCanEnterAnyGate,
+  needsLetInToResume,
+  resumePassUntil,
 } from '@/utils/perClassConversion';
 import { markPreviewUsed } from '@/utils/previewUsage';
 import { Spinner } from '@/components/common/Spinner';
@@ -514,6 +520,11 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     classLabel: string | null;
     hold: PassHold;
   } | null>(null);
+  // Quiz passwords need questions kept behind the class gate (a quiz assigned by class).
+  const passwordsOn =
+    authContext?.canAccessFeature?.('assignment-passwords') === true &&
+    session.questionsInContent === true &&
+    authContext.user?.uid === session.teacherUid;
   const [timeFor, setTimeFor] = useState<{ uid: string; name: string } | null>(
     null
   );
@@ -1013,16 +1024,12 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   const handleEnd = async () => {
     if (outward.locked) return;
-    const ok = await showConfirm(
-      isGame
-        ? 'End this game? The student link stops working, but all responses are preserved in the archive.'
-        : 'Close this assignment for every class? Students lose access, and all responses are kept in the archive.',
-      {
-        title: isGame ? 'End game' : 'Close for all classes',
-        variant: 'warning',
-        confirmLabel: isGame ? 'End' : 'Close all',
-      }
-    );
+    const ok = isGame
+      ? await showConfirm(
+          'End this game? The student link stops working, but all responses are preserved in the archive.',
+          { title: 'End game', variant: 'warning', confirmLabel: 'End' }
+        )
+      : await confirmCloseAll(showConfirm, session.quizTitle || quizData.title);
     if (!ok) return;
     outward.audit('End assignment', VIEW_AS_WRITES.end);
     setEnding(true);
@@ -1073,6 +1080,29 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
     [onRemoveStudent, addToast]
   );
 
+  // Unlock and Reopen also let the student in when the quiz or their class has closed for them; false when that failed.
+  const letBackIn = useCallback(
+    async (key: string): Promise<boolean> => {
+      const r = responses.find((x) => (x._responseKey ?? x.studentUid) === key);
+      const now = getServerNow();
+      if (
+        !perPeriod ||
+        !r?.studentUid ||
+        !needsLetInToResume(session, r.classId, r.studentUid, now)
+      )
+        return true;
+      try {
+        await periodActions.letIn(r.studentUid, resumePassUntil(now));
+        return true;
+      } catch (err) {
+        logError('QuizLiveMonitor.letIn', err);
+        addToast('Could not update the period. Try again.', 'error');
+        return false;
+      }
+    },
+    [responses, perPeriod, session, periodActions, addToast]
+  );
+
   const handleUnlockAttempt = useCallback(
     async (key: string) => {
       const ok = await showConfirm(
@@ -1082,13 +1112,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onUnlockStudent?.(key);
-        addToast('Attempt unlocked.', 'success');
+        if (await letBackIn(key)) addToast('Attempt unlocked.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.unlock', err);
         addToast('Could not unlock the attempt. Try again.', 'error');
       }
     },
-    [onUnlockStudent, showConfirm, addToast]
+    [onUnlockStudent, letBackIn, showConfirm, addToast]
   );
 
   const handleDeleteAttempt = useCallback(
@@ -1185,32 +1215,13 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
       if (!ok) return;
       try {
         await onReopenStudent?.(key);
-        // Past a Manual due every class is locked, so a reopened student also gets a Let in pass.
-        const due = dueLockAt(session);
-        const uid = responses.find(
-          (r) => (r._responseKey ?? r.studentUid) === key
-        )?.studentUid;
-        if (perPeriod && due != null && due <= Date.now() && uid)
-          await periodActions
-            .letIn(uid)
-            .catch((err: unknown) => logError('QuizLiveMonitor.letIn', err));
-        addToast('Quiz reopened.', 'success');
+        if (await letBackIn(key)) addToast('Quiz reopened.', 'success');
       } catch (err) {
         logError('QuizLiveMonitor.reopen', err);
         addToast('Could not reopen the quiz. Try again.', 'error');
       }
     },
-    [
-      sessionEnded,
-      onReopenStudent,
-      showAlert,
-      showConfirm,
-      addToast,
-      session,
-      responses,
-      perPeriod,
-      periodActions,
-    ]
+    [sessionEnded, onReopenStudent, showAlert, showConfirm, addToast, letBackIn]
   );
 
   const handleSubmitForStudent = useCallback(
@@ -1486,6 +1497,16 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
           studentName={timeFor.name}
           current={studentSetTime(session, timeFor.uid)}
           dueAt={session.dueAt}
+          password={
+            passwordsOn && session.teacherUid
+              ? {
+                  sessionId: session.id,
+                  teacherUid: session.teacherUid,
+                  uid: timeFor.uid,
+                  onError: (m) => addToast(m, 'error'),
+                }
+              : undefined
+          }
           onClose={() => setTimeFor(null)}
           onSave={async (time) => {
             try {
@@ -2022,7 +2043,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   }}
                 />
               )}
-              {isGame ? 'End game' : 'Close all'}
+              {isGame ? 'End game' : CLOSE_ALL_LABEL}
             </button>
           )}
           <div

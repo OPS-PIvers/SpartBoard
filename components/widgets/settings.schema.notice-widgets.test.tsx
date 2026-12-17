@@ -191,7 +191,7 @@ describe('notice-widget settings-drawer migrations', () => {
       ).toBeInTheDocument();
     });
 
-    it('Talking Tool keeps its admin notice and surface only', async () => {
+    it('Student Discourse keeps its admin notice and surface only', async () => {
       const widget = makeWidget('talking-tool');
       const { unmount } = renderDrawer(widget);
       expect(await screen.findByRole('note')).toBeInTheDocument();

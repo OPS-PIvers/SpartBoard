@@ -359,7 +359,7 @@ export function usePeriodAccess(
   );
 
   const letIn = useCallback(
-    async (uid: string) => {
+    async (uid: string, untilMs?: number) => {
       if (!refs) return;
       const rows = await perClassRows();
       if (!rows) {
@@ -367,12 +367,9 @@ export function usePeriodAccess(
         return;
       }
       await beforePass?.();
-      const until = letInUntil(
-        rows,
-        rosters ?? [],
-        featurePermissions,
-        Date.now()
-      );
+      const until =
+        untilMs ??
+        letInUntil(rows, rosters ?? [], featurePermissions, Date.now());
       if (commit) await commit({ studentAccess: { [uid]: until } });
       else if (sessionCollection === 'quiz_sessions') {
         const now = getServerNow();

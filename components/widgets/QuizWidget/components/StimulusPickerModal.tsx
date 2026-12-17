@@ -9,6 +9,7 @@ import type {
   QuizStimulusType,
 } from '@/types';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { CalculatorKindControl } from './CalculatorKindControl';
 import { paperPlacementOf } from '@/utils/paperTestStimuli';
 import { Modal } from '@/components/common/Modal';
 import { ModalHeader } from '@/components/common/ModalHeader';
@@ -352,12 +353,31 @@ export const StimulusPickerModal: React.FC<{
                     </p>
                   </div>
                 ) : (
-                  <StimulusRenderer
-                    key={selected.id}
-                    stimulus={selected}
-                    light
-                    enforcePlayLimit={false}
-                  />
+                  <div className="flex min-h-full flex-col gap-3">
+                    {onUpdateStimulus && selected.type === 'calculator' && (
+                      <CalculatorKindControl
+                        stimulus={selected}
+                        onChange={(updates) =>
+                          onUpdateStimulus(selected.id, updates)
+                        }
+                        anchor={tourTypeAttr(
+                          'quiz-stimuli.picker-calculator-kind',
+                          'quiz'
+                        )}
+                        switchAnchor={tourTypeAttr(
+                          'quiz-stimuli.picker-calculator-switch',
+                          'quiz'
+                        )}
+                      />
+                    )}
+                    <StimulusRenderer
+                      key={selected.id}
+                      stimulus={selected}
+                      light
+                      enforcePlayLimit={false}
+                      calculatorSwitch={false}
+                    />
+                  </div>
                 )}
               </div>
             </>

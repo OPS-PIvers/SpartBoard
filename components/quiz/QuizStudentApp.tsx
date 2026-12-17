@@ -19,6 +19,8 @@
  *     the period from the classId via the roster.
  */
 
+import { QuizPasswordRequiredError } from '@/utils/quizPasswords';
+import { QuizPasswordScreen } from './QuizPasswordScreen';
 import { servedLevelOf } from '@/utils/quizModificationLevels';
 import { districtOf } from '@/utils/sessionDistrict';
 import { Button } from '@/components/common/Button';
@@ -451,6 +453,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { unlockedAfterClose } from '@/utils/quizTeacherSubmit';
+import { closeWithPass } from '@/utils/periodAccess';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
@@ -680,6 +683,21 @@ const QuizJoinFlow: React.FC<{
   }
   const hadResponse = !!session && responseSeenFor === session.id;
 
+  // A quiz password: ask for it, then run the same join again.
+  const passwordRetryRef = useRef<(() => Promise<void>) | null>(null);
+  const joinOrAskPassword = useCallback(
+    async (join: () => Promise<void>): Promise<void> => {
+      try {
+        await join();
+      } catch (err) {
+        if (!(err instanceof QuizPasswordRequiredError)) throw err;
+        passwordRetryRef.current = join;
+        dispatchFlow({ type: 'passwordNeeded', sessionId: err.sessionId });
+      }
+    },
+    []
+  );
+
   const handleJoin = useCallback(
     async (joinCode: string, joinPin: string) => {
       // Anon (PIN) joiners must always disambiguate by period — same PIN can
@@ -709,20 +727,25 @@ const QuizJoinFlow: React.FC<{
         return;
       }
       // No periods configured — join with classPeriod undefined.
-      await joinQuizSession(joinCode, joinPin, undefined);
-      dispatchFlow({ type: 'joined' });
+      const join = async () => {
+        await joinQuizSession(joinCode, joinPin, undefined);
+        dispatchFlow({ type: 'joined' });
+      };
+      await joinOrAskPassword(join);
     },
-    [lookupSession, joinQuizSession]
+    [lookupSession, joinQuizSession, joinOrAskPassword]
   );
 
   // Only anonymous joiners pick a period, so the PIN is set; it keys `pin-{period}-{pin}`.
   const handlePeriodPick = useCallback(
     async (period: string) => {
       dispatchFlow({ type: 'periodPicked', period });
-      await joinQuizSession(code, pin, period);
-      dispatchFlow({ type: 'joined' });
+      await joinOrAskPassword(async () => {
+        await joinQuizSession(code, pin, period);
+        dispatchFlow({ type: 'joined' });
+      });
     },
-    [joinQuizSession, code, pin]
+    [joinQuizSession, code, pin, joinOrAskPassword]
   );
 
   // SSO auto-join: bypass the PIN form AND the period picker entirely. SSO
@@ -767,6 +790,14 @@ const QuizJoinFlow: React.FC<{
         await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
         dispatchFlow({ type: 'joined' });
       } catch (err) {
+        if (err instanceof QuizPasswordRequiredError) {
+          passwordRetryRef.current = async () => {
+            await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
+            dispatchFlow({ type: 'joined' });
+          };
+          dispatchFlow({ type: 'passwordNeeded', sessionId: err.sessionId });
+          return;
+        }
         // Fall back to read-only review mode in two cases so the student can
         // see their published score / responses / answers:
         //   1. SessionEndedError — the session is over (the /my-assignments
@@ -1467,6 +1498,29 @@ const QuizJoinFlow: React.FC<{
     return <AssignmentExcludedNotice />;
   }
 
+  if (flow.passwordFor && !joined) {
+    return (
+      <QuizPasswordScreen
+        sessionId={flow.passwordFor}
+        onUnlocked={() => {
+          dispatchFlow({ type: 'passwordAccepted' });
+          const retry = passwordRetryRef.current;
+          passwordRetryRef.current = null;
+          retry?.().catch((err: unknown) => {
+            console.warn('[QuizStudentApp] Join after password failed:', err);
+            dispatchFlow({
+              type: 'autoJoinFailed',
+              message:
+                err instanceof Error
+                  ? err.message
+                  : t('quizStudent.join.loadFailed'),
+            });
+          });
+        }}
+      />
+    );
+  }
+
   // Period selection step — shown to anon joiners when the session declares
   // any class periods. SSO joiners skip this and join via the auto-join effect.
   if (periodStep && !joined) {
@@ -1956,12 +2010,11 @@ const QuizJoinFlow: React.FC<{
               override={myOverride}
               drawIds={drawIds}
               fullscreenRequired={protections.fullscreen && !isViewOnly}
-              effectiveCloseAt={
-                // On a per-student run the student's own pass, moved or let in from the monitor, is their close.
-                (session.studentTimes === true && authedUid
-                  ? session.studentAccess?.[authedUid]
-                  : undefined) ?? myEffectiveWindow.closeAt
-              }
+              effectiveCloseAt={closeWithPass(
+                session,
+                authedUid,
+                myEffectiveWindow.closeAt
+              )}
               readAloudRequested={
                 isStudentRole &&
                 (myOverride?.readAloud === true ||
