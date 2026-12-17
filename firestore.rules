@@ -1371,7 +1371,8 @@ service cloud.firestore {
       allow get: if (staffSignedIn() && (noDoc() || docStaff(resource.data) || docAdmin(resource.data)))
       // shorthands: on
         || (isStudentRoleUser() && existing().get('audience', '') == 'students' && existing().get('surface', 'spartboard') == 'spartboard');
-      allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin());
+      // Another district's admin lists only with an orgId filter on its own district (AB-526).
+      allow list: if staffSignedIn() && (isDistrictStaff() || isAdmin() && (adminDistrictDoc({}) || adminDistrictDoc(cur()) || globalAdmin()));
       // A tour author publishes web tours only, at a web tour draft's id (WEB_TOUR_AUTHORS.md B3); removing a snapshot stays with admins and the server.
       allow create: if docAdmin(incoming()) || (isTourAuthor() && incoming().surface == 'web' && exists(/databases/$(database)/documents/building_web_tours/$(setId)));
       allow delete: if docAdmin(cur());
