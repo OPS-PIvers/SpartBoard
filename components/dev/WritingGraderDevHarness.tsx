@@ -1,4 +1,4 @@
-// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0][&bank=1|empty]`: Writing results, grader and feedback on fixtures.
+// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0][&bank=1|empty|large]`: Writing results, grader and feedback on fixtures.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -472,7 +472,10 @@ export const WritingGraderDevHarness: React.FC<{
   );
   const flagsOff = params.get('flags') === 'off';
   const bankParam = params.get('bank');
-  const fixtureBank = useFixtureCommentBank(bankParam === 'empty');
+  const fixtureBank = useFixtureCommentBank(
+    bankParam === 'empty',
+    bankParam === 'large'
+  );
   const commentBank = bankParam && !flagsOff ? fixtureBank : null;
   const auth = useMemo<AuthContextType>(
     () => ({

@@ -1078,6 +1078,7 @@ const AnchoredAnnotationEditor: React.FC<{
           isPending || !bankApi || !editDraft.trim() ? undefined : (
             <SaveToBankButton
               text={editDraft}
+              color={annotation.highlightColor ?? 'yellow'}
               onSaved={(item) =>
                 onPatch({
                   bankComments: toggleBankTag(
