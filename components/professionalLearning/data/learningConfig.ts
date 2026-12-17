@@ -32,3 +32,8 @@ export async function saveStaffPositions(
 ): Promise<void> {
   await setDoc(configRef(), { positions }, { merge: true });
 }
+
+/** Saves the whole tag list. */
+export async function saveLearningTags(tags: string[]): Promise<void> {
+  await setDoc(configRef(), { tags }, { merge: true });
+}

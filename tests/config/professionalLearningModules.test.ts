@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import {
+  moduleProblems,
+  newModule,
+  parseModule,
+  requirementAllowed,
+} from '@/config/professionalLearningModules';
+
+describe('parseModule', () => {
+  it('keeps a well-formed module', () => {
+    const m = parseModule('m1', {
+      ownerEmail: 'Author@orono.k12.mn.us',
+      ownerName: 'Pat Author',
+      title: '  Mandated reporter  ',
+      objective: 'Know when to report.',
+      hours: 1.3,
+      minMinutes: 45,
+      category: 'C',
+      topics: ['suicide', 'suicide', 'nope'],
+      format: 'mixed',
+      positionIds: ['teacher', '', 'para'],
+      buildingLevels: ['elementary', 'secondary'],
+      tags: ['Safety', ' Safety '],
+      parts: [
+        {
+          id: 'a',
+          kind: 'quiz',
+          title: 'Check',
+          itemId: 'q1',
+          requirement: { kind: 'score', minPercent: 80 },
+        },
+        { id: 'b', kind: 'link', title: 'Read', url: 'https://x.org' },
+      ],
+      status: 'published',
+      version: 3,
+      createdAt: 10,
+      updatedAt: 20,
+    });
+    expect(m).toMatchObject({
+      id: 'm1',
+      ownerEmail: 'author@orono.k12.mn.us',
+      title: 'Mandated reporter',
+      hours: 1.25,
+      category: 'C',
+      topics: ['suicide'],
+      format: 'mixed',
+      positionIds: ['teacher', 'para'],
+      buildingLevels: ['elementary'],
+      tags: ['Safety'],
+      status: 'published',
+      version: 3,
+    });
+    expect(m.parts).toEqual([
+      {
+        id: 'a',
+        kind: 'quiz',
+        title: 'Check',
+        itemId: 'q1',
+        requirement: { kind: 'score', minPercent: 80 },
+      },
+      {
+        id: 'b',
+        kind: 'link',
+        title: 'Read',
+        url: 'https://x.org',
+        requirement: { kind: 'none' },
+      },
+    ]);
+  });
+
+  it('resets what is malformed', () => {
+    const m = parseModule('m2', {
+      hours: 'lots',
+      category: 'Z',
+      format: 'radio',
+      status: 'live',
+      parts: [
+        { id: 'a', kind: 'essay' },
+        {
+          id: 'b',
+          kind: 'link',
+          requirement: { kind: 'score', minPercent: 50 },
+        },
+        { id: 'b', kind: 'upload' },
+        { kind: 'quiz' },
+      ],
+    });
+    expect(m).toMatchObject({
+      hours: 0,
+      category: '',
+      format: 'online',
+      status: 'draft',
+      version: 1,
+    });
+    expect(m.parts).toEqual([
+      { id: 'b', kind: 'link', title: '', requirement: { kind: 'none' } },
+    ]);
+  });
+
+  it('reads a missing doc as an empty draft', () => {
+    expect(parseModule('m3', undefined)).toMatchObject({
+      id: 'm3',
+      title: '',
+      parts: [],
+      status: 'draft',
+    });
+  });
+});
+
+describe('requirementAllowed', () => {
+  it('offers a score only where a Part saves one', () => {
+    expect(requirementAllowed('quiz', { kind: 'score', minPercent: 80 })).toBe(
+      true
+    );
+    expect(
+      requirementAllowed('guided-learning', { kind: 'score', minPercent: 80 })
+    ).toBe(false);
+    expect(requirementAllowed('link', { kind: 'submit' })).toBe(false);
+    expect(requirementAllowed('reflection', { kind: 'submit' })).toBe(true);
+    expect(requirementAllowed('upload', { kind: 'none' })).toBe(true);
+  });
+});
+
+describe('moduleProblems', () => {
+  it('names what is missing, Part by Part', () => {
+    const m = {
+      ...newModule('m', 'a@orono.k12.mn.us', 'A', 1),
+      hours: 0,
+      parts: [
+        {
+          id: '1',
+          kind: 'quiz' as const,
+          title: '',
+          requirement: { kind: 'none' as const },
+        },
+        {
+          id: '2',
+          kind: 'link' as const,
+          title: '',
+          url: 'http://x.org',
+          requirement: { kind: 'none' as const },
+        },
+        {
+          id: '3',
+          kind: 'reflection' as const,
+          title: '',
+          requirement: { kind: 'none' as const },
+        },
+      ],
+    };
+    expect(moduleProblems(m)).toEqual([
+      'Add a title.',
+      'Set the hours.',
+      'Part 1 needs an activity.',
+      'Part 2 needs a link that starts with https://.',
+      'Part 3 needs a prompt.',
+    ]);
+  });
+
+  it('passes a complete module', () => {
+    const m = {
+      ...newModule('m', 'a@orono.k12.mn.us', 'A', 1),
+      title: 'Data privacy',
+    };
+    expect(moduleProblems(m)).toEqual([]);
+  });
+});

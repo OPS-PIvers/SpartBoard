@@ -68,6 +68,7 @@ export function roleEntryOf(
 
 const MAX_NAME = 60;
 export const MAX_POSITIONS = 50;
+export const MAX_TAGS = 100;
 
 /** The stored config, with anything malformed dropped. */
 export function parseLearningConfig(data: unknown): LearningConfig {
@@ -95,7 +96,10 @@ export function parseLearningConfig(data: unknown): LearningConfig {
         )
       )
     : [];
-  return { positions: positions.slice(0, MAX_POSITIONS), tags };
+  return {
+    positions: positions.slice(0, MAX_POSITIONS),
+    tags: tags.slice(0, MAX_TAGS),
+  };
 }
 
 /** A new position id from its name, unique among the ids already used. */

@@ -1339,6 +1339,22 @@ service cloud.firestore {
       allow get: if isDistrictStaff() || isAdmin();
       allow write: if isSiteAdmin();
     }
+    // Professional Learning modules (L7, L17, L27): site admins and Managers reach every module, an Author only their own.
+    // A view-as tab never counts, as for tour authors. ownerEmail never changes.
+    match /pl_modules/{moduleId} {
+      allow read, delete: if plEditor(existing().ownerEmail);
+      allow create: if plEditor(incoming().ownerEmail);
+      allow update: if plEditor(existing().ownerEmail) && unchanged('ownerEmail');
+    }
+    function plEditor(owner) {
+      return isSiteAdmin() ||
+             (tok().get('viewAs', null) == null && isDistrictStaff() &&
+              plRoleOk(get(/databases/$(database)/documents/pl_roles/$(tok().email.lower())), owner));
+    }
+    function plRoleOk(r, owner) {
+      return r != null && (r.data.get('role', '') == 'manager' ||
+                           (r.data.get('role', '') == 'author' && owner == tok().email.lower()));
+    }
 
     // FreshService article records (WEB_TOUR_AUTHORS.md L2): the function writes them, the Web tours list reads them.
     // freshservice_articles: rules are in the shared match /{coll}/{collDocId} under its parent path.

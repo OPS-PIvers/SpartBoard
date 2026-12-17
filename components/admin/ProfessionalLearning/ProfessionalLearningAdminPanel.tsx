@@ -16,6 +16,7 @@ import { logError } from '@/utils/logError';
 import {
   LEARNING_ROLE_LABELS,
   MAX_POSITIONS,
+  MAX_TAGS,
   newPositionId,
   parsePositionsCsv,
   positionByName,
@@ -29,7 +30,10 @@ import {
   setLearningRole,
   watchLearningRoles,
 } from '@/components/professionalLearning/data/learningRoles';
-import { saveStaffPositions } from '@/components/professionalLearning/data/learningConfig';
+import {
+  saveLearningTags,
+  saveStaffPositions,
+} from '@/components/professionalLearning/data/learningConfig';
 import { useLearningConfig } from '@/components/professionalLearning/useLearningConfig';
 
 const ROLE_OPTIONS = (['author', 'manager'] as const).map((value) => ({
@@ -479,6 +483,98 @@ const PositionsSection: React.FC = () => {
 };
 
 /** Admin Settings > Organization > Professional Learning. */
+/** The one shared tag list authors pick module tags from (L10). */
+const TagsSection: React.FC = () => {
+  const { config, error: loadFailed } = useLearningConfig(true);
+  const [name, setName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const tags = config?.tags ?? [];
+
+  const save = async (next: string[], what: string): Promise<boolean> => {
+    setBusy(true);
+    setError(null);
+    try {
+      await saveLearningTags(next);
+      return true;
+    } catch (err) {
+      logError(`ProfessionalLearningAdmin ${what}`, err);
+      setError("The tags couldn't be saved.");
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const add = async () => {
+    const clean = name.trim().replace(/\s+/g, ' ');
+    if (!clean) return;
+    if (tags.some((t) => t.toLowerCase() === clean.toLowerCase())) {
+      setError('That tag is already on the list.');
+      return;
+    }
+    if (await save([...tags, clean], 'add tag')) setName('');
+  };
+
+  return (
+    <section>
+      <SectionLabel>Tags</SectionLabel>
+      <form
+        className="mt-3 flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void add();
+        }}
+      >
+        <TextField
+          value={name}
+          onChange={setName}
+          label="New tag"
+          labelHidden
+          placeholder="Literacy"
+          maxLength={60}
+          className="min-w-0 flex-1 sm:max-w-sm"
+          anchor={tourAttr('admin.learning.tag-name')}
+        />
+        <Button
+          type="submit"
+          textCase="sentence"
+          disabled={busy || !config || !name.trim() || tags.length >= MAX_TAGS}
+          {...tourAttr('admin.learning.tag-add')}
+        >
+          Add
+        </Button>
+      </form>
+      {(error !== null || loadFailed) &&
+        errorLine(error ?? "The tags couldn't load.")}
+      {tags.length > 0 && (
+        <ul className="mt-3 flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+          {tags.map((t) => (
+            <li key={t} className="flex items-center gap-3 px-4 py-2">
+              <span className="min-w-0 flex-1 truncate text-sm text-slate-800">
+                {t}
+              </span>
+              <IconButton
+                icon={<X className="h-4 w-4" />}
+                label={`Remove ${t}`}
+                variant="ghost"
+                disabled={busy}
+                onClick={() =>
+                  void save(
+                    tags.filter((x) => x !== t),
+                    'remove tag'
+                  )
+                }
+                {...tourFieldAttr('admin.learning.tag-remove', 'admin', t)}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+};
+
 export const ProfessionalLearningAdminPanel: React.FC = () => {
   const { user } = useAuth();
   const adminEmail = user?.email?.toLowerCase() ?? '';
@@ -486,6 +582,7 @@ export const ProfessionalLearningAdminPanel: React.FC = () => {
     <div className="pb-8">
       <RolesSection adminEmail={adminEmail} />
       <PositionsSection />
+      <TagsSection />
     </div>
   );
 };

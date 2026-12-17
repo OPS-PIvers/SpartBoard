@@ -50753,6 +50753,186 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "admin.learning.tag-name",
+    "label": "New tag box in Admin Settings > Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "admin.learning.tag-add",
+    "label": "Add tag button in Admin Settings > Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "persists": true
+  },
+  {
+    "id": "admin.learning.tag-remove",
+    "label": "Remove button on a tag in Admin Settings > Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true
+  },
+  {
+    "id": "learning.tab-manage",
+    "label": "Manage tab on the Professional Learning page",
+    "scope": "board"
+  },
+  {
+    "id": "learning.module-new",
+    "label": "New module button on the Manage tab of Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-edit",
+    "label": "A module in the list on the Manage tab of Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.module-delete",
+    "label": "Delete button on a module on the Manage tab of Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true
+  },
+  {
+    "id": "learning.module-back",
+    "label": "Modules button that leaves the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-save",
+    "label": "Save button in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "persists": true
+  },
+  {
+    "id": "learning.module-title",
+    "label": "Title box in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-objective",
+    "label": "Objective box in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-hours",
+    "label": "Hours box in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-min-minutes",
+    "label": "Minimum time box in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-format",
+    "label": "Format picker in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-category",
+    "label": "Category picker in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-topics",
+    "label": "Mandatory topics picker in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-positions",
+    "label": "Positions picker in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-levels",
+    "label": "Building levels picker in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.module-tags",
+    "label": "Tags picker in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.part-add",
+    "label": "Add part button in the module editor on Professional Learning",
+    "scope": "board",
+    "panel": true
+  },
+  {
+    "id": "learning.part-item",
+    "label": "A Part's activity picker in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-title",
+    "label": "A Part's title box in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-url",
+    "label": "A link Part's address box in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-prompt",
+    "label": "A Part's prompt box in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-requirement",
+    "label": "A Part's requirement picker in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-min-score",
+    "label": "A Part's lowest passing score box in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-up",
+    "label": "A Part's move up button in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-down",
+    "label": "A Part's move down button in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true
+  },
+  {
+    "id": "learning.part-remove",
+    "label": "A Part's remove button in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "destructive": true
+  },
+  {
     "id": "admin.support-staff.staff-email",
     "label": "Staff member box in Admin Settings > Support staff",
     "scope": "board",
