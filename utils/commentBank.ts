@@ -371,6 +371,24 @@ export function noteBankQuery(
   return rest.replace(/\s+/g, ' ').trim();
 }
 
+/** A note without its search words: only the text of its tagged comments, in note order. */
+export function noteWithoutQuery(
+  note: string,
+  tags: CommentBankTag[] | undefined,
+  bank: CommentBank
+): string {
+  const found: { at: number; text: string }[] = [];
+  for (const tag of tags ?? []) {
+    const text = bank.items.find((it) => it.id === tag.itemId)?.text?.trim();
+    const at = text ? note.indexOf(text) : -1;
+    if (text && at >= 0) found.push({ at, text });
+  }
+  return found
+    .sort((a, b) => a.at - b.at)
+    .map((f) => f.text)
+    .join(' ');
+}
+
 /** The first comment the typed words find that isn't tagged yet, most used first. */
 export function topBankMatch(
   bank: CommentBank,

@@ -54,6 +54,7 @@ import {
   bankTogglePatch,
   bumpBankUse,
   noteBankQuery,
+  noteWithoutQuery,
   toggleBankTag,
   topBankMatch,
 } from '@/utils/commentBank';
@@ -950,9 +951,7 @@ const AnchoredAnnotationEditor: React.FC<{
     const adding = !tags?.some((tag) => tag.itemId === item.id);
     // Words typed to find the comment give way to its text.
     const base =
-      adding && bankQuery
-        ? note.replace(bankQuery, ' ').replace(/\s+/g, ' ').trim()
-        : note;
+      adding && bankQuery ? noteWithoutQuery(note, tags, bankApi.bank) : note;
     if (adding) bankApi.update((bank) => bumpBankUse(bank, item.id));
     if (isPending) {
       onPendingBank(item, base);

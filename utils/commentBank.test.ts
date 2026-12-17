@@ -12,6 +12,7 @@ import {
   moveBankItem,
   mostUsedBankItems,
   noteBankQuery,
+  noteWithoutQuery,
   topBankMatch,
   nameFromText,
   removeBankGroup,
@@ -225,6 +226,14 @@ describe('most used and note search', () => {
     expect(noteBankQuery('Try active voice. clar', tags, bank)).toBe('clar');
     expect(noteBankQuery('Try active voice.', tags, bank)).toBe('');
     expect(noteBankQuery('word', undefined, bank)).toBe('word');
+  });
+
+  it('drops search words wherever they sit, keeping tagged text', () => {
+    const tags = [{ itemId: 'a', name: 'Passive voice' }];
+    expect(noteWithoutQuery('wo  Try active voice. rd', tags, bank)).toBe(
+      'Try active voice.'
+    );
+    expect(noteWithoutQuery('word', undefined, bank)).toBe('');
   });
 
   it('finds the most used untagged match', () => {
