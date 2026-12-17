@@ -204,7 +204,7 @@ const ROW_MENU = [
   'Share',
   'Assign to Google Classroom',
   'Pause',
-  'End',
+  'Close all',
   'Delete',
 ];
 

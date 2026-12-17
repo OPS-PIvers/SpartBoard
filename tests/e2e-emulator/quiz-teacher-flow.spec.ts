@@ -55,7 +55,7 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
       'Share',
       'Assign to Google Classroom',
       'Pause',
-      'End',
+      'Close all',
       'Delete',
     ]);
     await page.getByRole('menuitem', { name: 'Settings' }).click();
@@ -95,7 +95,7 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
       'Share',
       'Assign to Google Classroom',
       'Pause',
-      'End',
+      'Close all',
       'Delete',
     ]);
     await page.getByRole('menuitem', { name: 'Pause' }).click();

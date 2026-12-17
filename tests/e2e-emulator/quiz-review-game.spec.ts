@@ -233,7 +233,7 @@ test('a teacher starts a teacher-paced review, runs it and closes it', async ({
       'Results',
       'Share',
       'Assign to Google Classroom',
-      'End',
+      'Close all',
       'Delete',
     ]);
     await page.getByRole('menuitem', { name: 'Results' }).click();
