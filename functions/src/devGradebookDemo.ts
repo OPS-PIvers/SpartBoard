@@ -677,11 +677,12 @@ export async function seedGradebookDemo(
       ...(publishedAt ? { scorePublishedAt: publishedAt } : {}),
     });
     for (const ref of await assignmentRefs(db, uid, item.kind, item.sessionId))
-      await ref.set({ createdAt, updatedAt: createdAt }, { merge: true });
+      await backdateIfExists(ref, createdAt);
     // The library item predates its backdated assignment, or the row reads "Edited since assigned".
-    await db
-      .doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`)
-      .set({ createdAt, updatedAt: createdAt }, { merge: true });
+    await backdateIfExists(
+      db.doc(`users/${uid}/${LIBRARY_COLLECTION[item.kind]}/${item.libraryId}`),
+      createdAt
+    );
     const filled: FillResult = await fillSession(db, {
       kind: item.kind,
       sessionId: item.sessionId,
@@ -926,6 +927,22 @@ async function flashcardKey(
 }
 
 /** A kind's assignment rows for a session; a wall's rows have their own ids and name the session. */
+/** Backdates a doc only if it still exists; a merge set on a deleted item left a title-less stub that crashed the library. */
+export async function backdateIfExists(
+  ref: DocRef,
+  createdAt: number
+): Promise<void> {
+  try {
+    await ref.update({ createdAt, updatedAt: createdAt });
+  } catch (err) {
+    const code: unknown =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? err.code
+        : undefined;
+    if (code !== 5 && code !== 'not-found') throw err;
+  }
+}
+
 async function assignmentRefs(
   db: Firestore,
   uid: string,
