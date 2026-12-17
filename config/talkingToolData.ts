@@ -10,9 +10,21 @@ export const SCHUMANN_DISCOURSE_SEED: BuildingTalkingToolContent = {
     { id: 'sd-s4', text: 'I’m adding on to ________. I think ________.' },
   ],
   signals: [
-    { id: 'sd-g1', label: 'Adding on' },
-    { id: 'sd-g2', label: 'Agreeing' },
-    { id: 'sd-g3', label: 'Different idea' },
+    {
+      id: 'sd-g1',
+      label: 'Adding on',
+      imageUrl: '/student-discourse/adding-on.png',
+    },
+    {
+      id: 'sd-g2',
+      label: 'Agreeing',
+      imageUrl: '/student-discourse/agreeing.png',
+    },
+    {
+      id: 'sd-g3',
+      label: 'Different idea',
+      imageUrl: '/student-discourse/different-idea.png',
+    },
   ],
 };
 
