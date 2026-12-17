@@ -1087,6 +1087,8 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.paper-bubble-blank': ['board.paper-scan-panel'],
     'quiz-grading.rail-expand': ['quiz.grader'],
     'quiz-grading.rail-collapse': ['quiz.grader'],
+    'quiz-grading.score-collapse': ['quiz.grader'],
+    'quiz-grading.score-expand': ['quiz.grader'],
     'quiz-grading.class-filter': ['quiz.grader'],
     'quiz-grading.student-select': ['quiz.grader'],
     'quiz-grading.question-prev': ['quiz.grader'],

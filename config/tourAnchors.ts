@@ -5321,6 +5321,16 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.score-collapse': {
+    label: 'Hide grading panel in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
+  'quiz-grading.score-expand': {
+    label: 'Show grading panel in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.class-filter': {
     label: 'Class filter in the Quiz grader',
     perWidgetType: true,
