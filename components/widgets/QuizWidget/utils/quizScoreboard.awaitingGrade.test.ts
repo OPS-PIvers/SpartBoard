@@ -13,6 +13,7 @@ import {
   getMaxAnsweredPoints,
   getResponseScoreBreakdown,
 } from './quizScoreboard';
+import { NOT_CHOSEN } from '@/types';
 import type { QuizQuestion, QuizResponse, Rubric } from '@/types';
 
 const mc = (id: string): QuizQuestion => ({
@@ -438,10 +439,10 @@ describe('isResponseAwaitingGrade: written answers on paper', () => {
   });
 });
 
-describe('getResponseScoreBreakdown (ungraded answers leave the score)', () => {
+describe('getResponseScoreBreakdown (ungraded answers stay in the total)', () => {
   const qs = [mc('q1'), mc('q2'), essay('e1')];
 
-  it('leaves an ungraded essay out of earned and possible, never a 0', () => {
+  it('keeps an ungraded essay in the total and reports it as awaiting', () => {
     const r = response([
       { questionId: 'q1', answer: 'A' },
       { questionId: 'q2', answer: 'B' },
@@ -449,11 +450,46 @@ describe('getResponseScoreBreakdown (ungraded answers leave the score)', () => {
     ]);
     expect(getResponseScoreBreakdown(r, qs)).toEqual({
       earned: 1,
-      possible: 2,
+      possible: 8,
       awaitingPossible: 6,
-      percent: 50,
+      percent: 13,
     });
-    expect(getResponseScore(r, qs)).toBe(50);
+    expect(getResponseScore(r, qs)).toBe(13);
+  });
+
+  it('shows every choose-N student out of the same total, however many they answered', () => {
+    const sectionQs = [
+      mc('q1'),
+      mc('q2'),
+      essay('e1'),
+      essay('e2'),
+      essay('e3'),
+    ];
+    const answeredTwo = {
+      ...response([
+        { questionId: 'q1', answer: 'A' },
+        { questionId: 'q2', answer: 'A' },
+        { questionId: 'e1', answer: 'one' },
+        { questionId: 'e2', answer: 'two' },
+      ]),
+      [NOT_CHOSEN]: ['e3'],
+    } as QuizResponse;
+    const answeredOne = {
+      ...response([
+        { questionId: 'q1', answer: 'A' },
+        { questionId: 'q2', answer: 'A' },
+        { questionId: 'e1', answer: 'one' },
+      ]),
+      [NOT_CHOSEN]: ['e3'],
+    } as QuizResponse;
+    expect(getResponseScoreBreakdown(answeredTwo, sectionQs)).toMatchObject({
+      possible: 14,
+      awaitingPossible: 12,
+    });
+    expect(getResponseScoreBreakdown(answeredOne, sectionQs)).toMatchObject({
+      possible: 14,
+      awaitingPossible: 6,
+    });
   });
 
   it('counts the essay once it is graded', () => {
@@ -486,7 +522,7 @@ describe('getResponseScoreBreakdown (ungraded answers leave the score)', () => {
     expect(getResponseScoreBreakdown(r, [essay('e1')]).percent).toBeNull();
   });
 
-  it('leaves partial rubric points out until every criterion is scored', () => {
+  it('counts partial rubric points as awaiting until every criterion is scored', () => {
     const snap = rubric(['c1', 'c2']);
     const r = response([{ questionId: 'e1', answer: 'my essay' }], {
       e1: {
@@ -503,7 +539,7 @@ describe('getResponseScoreBreakdown (ungraded answers leave the score)', () => {
     } as QuizResponse;
     expect(isResponseAwaitingGrade(withMc, qs2)).toBe(true);
     expect(getEarnedPoints(withMc, qs2)).toBe(1);
-    expect(getResponseScore(withMc, qs2)).toBe(100);
+    expect(getResponseScore(withMc, qs2)).toBe(14);
   });
 
   it('leaves an ungraded answer out of the live running accuracy', () => {

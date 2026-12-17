@@ -5172,7 +5172,7 @@ const StudentsScreen: React.FC<{
               questions,
               session?.paperWrittenQuestionIds
             );
-          // Ungraded answers leave the score, so they leave the points shown too.
+          // Points show out of the student's full total, ungraded answers included.
           const breakdown =
             scoreable && !isGame
               ? getResponseScoreBreakdown(r, questions, session, fibGrading)
@@ -5611,7 +5611,7 @@ const StudentsScreen: React.FC<{
                           <span
                             className="inline-flex"
                             style={{ marginTop: 'min(2px, 0.5cqmin)' }}
-                            title="Ungraded written answers are left out of this score."
+                            title="Ungraded written answers count as 0 until they are graded."
                           >
                             <SessionBadge tone="warn" label="Provisional" />
                           </span>

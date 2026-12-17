@@ -198,19 +198,18 @@ export function isGamificationActive(session?: QuizScoringSession): boolean {
 export interface ResponseScoreBreakdown {
   /** Points earned on graded questions. */
   earned: number;
-  /** Points possible on graded questions; ungraded ones are left out until graded. */
+  /** Points possible on every counted question, ungraded ones included (the quiz total). */
   possible: number;
-  /** Points held back on questions still awaiting a teacher grade. */
+  /** Points on questions still awaiting a teacher grade (part of `possible`). */
   awaitingPossible: number;
   /** Rounded percent of `possible`, or null while nothing is graded yet. */
   percent: number | null;
 }
 
 /**
- * The one client score for a quiz response: earned over possible, with every
- * question still awaiting a teacher grade left out of BOTH sides, so an
- * ungraded written answer never reads as a 0 (mirrors `gradedMax` in
- * functions/src/quizResponseTotal.ts). A blank answer is a genuine 0 and stays in.
+ * The one client score for a quiz response: earned over the full counted total
+ * (mirrors `max` in functions/src/quizResponseTotal.ts). Ungraded points stay in
+ * the total and are reported in `awaitingPossible`. A blank answer is a genuine 0.
  *
  * Questions are deduped by id so a Drive-sync duplicate can't inflate the
  * denominator while `getEarnedPoints` (which dedupes answers) stays correct.
@@ -234,13 +233,13 @@ export function getResponseScoreBreakdown(
     if (seenIds.has(q.id)) continue;
     seenIds.add(q.id);
     const pts = questionPointsFor(q, r);
+    possible += pts;
     if (awaiting.has(q.id)) awaitingPossible += pts;
-    else possible += pts;
   }
   const earned = getEarnedPoints(r, questions, session, fibGrading);
-  // Nothing gradable at all (an empty quiz) is the long-standing 0, not "pending".
+  // Nothing graded yet has no score; an empty quiz is the long-standing 0.
   const percent =
-    possible > 0
+    possible > awaitingPossible
       ? Math.round((earned / possible) * 100)
       : awaitingPossible > 0
         ? null
