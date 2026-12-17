@@ -26,6 +26,11 @@ import {
   type LearningProgress,
   type PartSession,
 } from '@/config/professionalLearningDelivery';
+import {
+  PL_RECORDS_COLLECTION,
+  parseRecord,
+  type LearningRecord,
+} from '@/config/professionalLearningRecords';
 
 type OnError = (err: unknown) => void;
 
@@ -120,6 +125,24 @@ export function watchMyProgress(
     (snap) =>
       onChange(
         new Map(snap.docs.map((d) => [d.id, parseProgress(d.id, d.data())]))
+      ),
+    onError
+  );
+}
+
+/** The signed-in person's completion records (L22); the rule lets only their own through. */
+export function watchMyRecords(
+  email: string,
+  onChange: (records: LearningRecord[]) => void,
+  onError: OnError
+): () => void {
+  return onSnapshot(
+    query(collection(db, PL_RECORDS_COLLECTION), where('email', '==', email)),
+    (snap) =>
+      onChange(
+        snap.docs
+          .map((d) => parseRecord(d.id, d.data()))
+          .filter((r): r is LearningRecord => r !== null)
       ),
     onError
   );

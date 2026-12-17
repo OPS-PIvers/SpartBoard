@@ -9,10 +9,12 @@ import {
   type LearningAssignment,
   type LearningProgress,
 } from '@/config/professionalLearningDelivery';
+import type { LearningRecord } from '@/config/professionalLearningRecords';
 import {
   watchAssignmentsFor,
   watchMyMember,
   watchMyProgress,
+  watchMyRecords,
   watchPublishedModules,
 } from './data/learningDelivery';
 
@@ -23,6 +25,8 @@ export interface LearnerData {
   /** The assignments that reach the signed-in person. */
   mine: LearningAssignment[] | null;
   progress: Map<string, LearningProgress> | null;
+  /** The signed-in person's completion records. */
+  records: LearningRecord[] | null;
   error: boolean;
 }
 
@@ -47,6 +51,7 @@ export function useLearnerData(): LearnerData {
   const [progress, setProgress] = useState<Loaded<
     Map<string, LearningProgress>
   > | null>(null);
+  const [records, setRecords] = useState<Loaded<LearningRecord[]> | null>(null);
   const [member, setMember] = useState<Loaded<{
     positionId: string;
     buildingIds: string[];
@@ -81,6 +86,18 @@ export function useLearnerData(): LearnerData {
       (value) => setProgress({ key: email, value }),
       (err) => {
         logError('ProfessionalLearning progress', err);
+        setError(true);
+      }
+    );
+  }, [email]);
+
+  useEffect(() => {
+    if (!email) return;
+    return watchMyRecords(
+      email,
+      (value) => setRecords({ key: email, value }),
+      (err) => {
+        logError('ProfessionalLearning records', err);
         setError(true);
       }
     );
@@ -133,6 +150,7 @@ export function useLearnerData(): LearnerData {
     modules,
     mine,
     progress: progress && progress.key === email ? progress.value : null,
+    records: records && records.key === email ? records.value : null,
     error,
   };
 }

@@ -1,6 +1,11 @@
-// DEV-only: a Professional Learning module page with every activity Part kind at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, and the Completed tab (?view=completed), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
+import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
+import {
+  parseRecord,
+  type LearningRecord,
+} from '@/config/professionalLearningRecords';
 import {
   newModule,
   type LearningModule,
@@ -80,9 +85,65 @@ const sessions = new Map<string, PartSession>([
 const NOW = Date.now();
 const DAY = 86_400_000;
 
+const sampleRecord = (
+  id: string,
+  title: string,
+  hours: number,
+  daysAgo: number,
+  score: number | null
+): LearningRecord | null =>
+  parseRecord(id, {
+    email: 'teacher@orono.k12.mn.us',
+    moduleId: id === 'r1' ? module.id : `gone-${id}`,
+    participant: 'Tess Teacher',
+    title,
+    provider: 'Orono Public Schools',
+    hours,
+    category: 'C',
+    topics: ['mental-health', 'suicide'],
+    objective: 'Recognize warning signs and know who to tell.',
+    sponsor: 'Pat Author',
+    startedAt: NOW - (daysAgo + 3) * DAY,
+    completedAt: NOW - daysAgo * DAY,
+    score,
+    certificateCode: `7KQ2M9XH4TP${id.slice(1)}`,
+  });
+
+const records = [
+  sampleRecord('r1', 'Student data privacy', 2, 1, 92),
+  sampleRecord(
+    'r2',
+    'Suicide prevention and mental health warning signs',
+    1.5,
+    12,
+    null
+  ),
+  sampleRecord('r3', 'Mandated reporter', 1, 40, 100),
+].filter((r): r is LearningRecord => r !== null);
+
 /** ?step=0 shows the first Part open; 1 to 5 finish that many Parts (the quiz at 92%). */
 export const LearningModuleDevHarness: React.FC = () => {
-  const step = Number(new URLSearchParams(window.location.search).get('step'));
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('view') === 'completed') {
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-3xl px-4 py-8">
+          <CompletedList
+            data={{
+              facts: null,
+              modules: new Map([[module.id, module]]),
+              mine: [],
+              progress: new Map(),
+              records,
+              error: false,
+            }}
+            onOpen={() => undefined}
+          />
+        </main>
+      </div>
+    );
+  }
+  const step = Number(params.get('step'));
   const parts: Record<string, unknown> = {};
   module.parts.slice(0, step || 0).forEach((p, i) => {
     const at = NOW - (5 - i) * DAY;
