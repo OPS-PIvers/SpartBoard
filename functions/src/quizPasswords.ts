@@ -1,6 +1,6 @@
 // Quiz passwords: a class password and per-student ones, kept where students can't read them and checked here.
 import { needsPassword } from './quizPasswordGate';
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { timingSafeEqual } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -81,9 +81,9 @@ export function cleanPassword(raw: unknown): string | null {
 const normalizeForCompare = (v: string) => v.trim().toLowerCase();
 
 export function passwordMatches(expected: string, typed: string): boolean {
-  const a = createHash('sha256').update(normalizeForCompare(expected)).digest();
-  const b = createHash('sha256').update(normalizeForCompare(typed)).digest();
-  return timingSafeEqual(a, b);
+  const a = Buffer.from(normalizeForCompare(expected), 'utf8');
+  const b = Buffer.from(normalizeForCompare(typed), 'utf8');
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /** The password this student must enter: their own one wins, and the class one then no longer works. */
