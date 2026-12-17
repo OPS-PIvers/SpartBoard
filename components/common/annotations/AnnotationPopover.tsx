@@ -228,7 +228,7 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
             className={noteCorner ? 'pr-9' : undefined}
           />
           {noteCorner && (
-            <div className="absolute right-2.5 bottom-2.5">{noteCorner}</div>
+            <div className="absolute right-3.5 bottom-3.5">{noteCorner}</div>
           )}
         </div>
         {footer && (
