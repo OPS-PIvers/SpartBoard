@@ -1,23 +1,137 @@
-import React from 'react';
-import { dateText } from '@/config/professionalLearningDelivery';
+import React, { useState } from 'react';
+import { Check, Copy, Printer } from 'lucide-react';
+import { tourFieldAttr } from '@/config/tourAnchors';
+import { Button } from '@/components/common/Button';
+import { copyText } from '@/utils/copyText';
+import { logError } from '@/utils/logError';
+import { printHtmlDocument } from '@/utils/printHtmlDocument';
+import { dateText, hoursText } from '@/config/professionalLearningDelivery';
+import {
+  certificateDocument,
+  keepCertifiedText,
+  type LearningRecord,
+} from '@/config/professionalLearningRecords';
 import type { LearnerData } from '../useLearnerData';
-import { EmptyState, ModuleList, ModuleRow } from './ModuleRow';
+import { EmptyState, ModuleList } from './ModuleRow';
 
 interface Props {
   data: LearnerData;
   onOpen: (moduleId: string) => void;
 }
 
-/** Modules the signed-in person completed, newest first. */
-export const CompletedList: React.FC<Props> = ({ data, onOpen }) => {
-  const rows = [...(data.progress?.values() ?? [])]
-    .filter((p) => p.state === 'completed')
-    .map((p) => ({ progress: p, module: data.modules?.get(p.moduleId) }))
-    .sort(
-      (a, b) => (b.progress.completedAt ?? 0) - (a.progress.completedAt ?? 0)
-    );
+/** One completion record with its certificate and Keep Certified copy (L24, L25). */
+const RecordRow: React.FC<{
+  record: LearningRecord;
+  onOpen: (() => void) | null;
+}> = ({ record, onOpen }) => {
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState('');
 
-  if (rows.length === 0) {
+  const print = () => {
+    setError('');
+    try {
+      printHtmlDocument(certificateDocument(record));
+    } catch (err) {
+      logError('ProfessionalLearning certificate', err);
+      setError('The certificate couldn’t open. Allow pop-ups and try again.');
+    }
+  };
+
+  const copy = async () => {
+    setError('');
+    const ok = await copyText(keepCertifiedText(record), (err) =>
+      logError('ProfessionalLearning copy', err)
+    );
+    if (!ok) {
+      setError('Couldn’t copy. Try again.');
+      return;
+    }
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 2000);
+  };
+
+  const summary = (
+    <span className="flex min-w-0 flex-1 flex-col">
+      <span className="truncate text-sm font-semibold text-slate-900">
+        {record.title || 'Untitled module'}
+      </span>
+      <span className="truncate text-xs text-slate-600">
+        {[hoursText(record.hours), `Completed ${dateText(record.completedAt)}`]
+          .concat(record.score !== null ? [`Score ${record.score}%`] : [])
+          .join(' · ')}
+      </span>
+    </span>
+  );
+
+  return (
+    <li className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
+      {onOpen ? (
+        <button
+          type="button"
+          onClick={onOpen}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left [-webkit-tap-highlight-color:transparent]"
+          {...tourFieldAttr(
+            'learning.module-open',
+            'learning',
+            record.moduleId
+          )}
+        >
+          {summary}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-3">{summary}</div>
+      )}
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          textCase="sentence"
+          icon={<Printer className="h-4 w-4" aria-hidden />}
+          onClick={print}
+          {...tourFieldAttr(
+            'learning.record-certificate',
+            'learning',
+            record.id
+          )}
+        >
+          Certificate
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          textCase="sentence"
+          icon={
+            copied ? (
+              <Check className="h-4 w-4" aria-hidden />
+            ) : (
+              <Copy className="h-4 w-4" aria-hidden />
+            )
+          }
+          onClick={() => void copy()}
+          {...tourFieldAttr('learning.record-copy', 'learning', record.id)}
+        >
+          {copied ? 'Copied' : 'Copy for Keep Certified'}
+        </Button>
+      </div>
+      {error && (
+        <p
+          role="alert"
+          className="text-xs text-brand-red-primary sm:basis-full"
+        >
+          {error}
+        </p>
+      )}
+    </li>
+  );
+};
+
+/** Modules the signed-in person completed, newest first, from their records. */
+export const CompletedList: React.FC<Props> = ({ data, onOpen }) => {
+  const records = [...(data.records ?? [])].sort(
+    (a, b) => b.completedAt - a.completedAt
+  );
+
+  if (records.length === 0) {
     return (
       <EmptyState
         title="Nothing completed yet"
@@ -27,21 +141,17 @@ export const CompletedList: React.FC<Props> = ({ data, onOpen }) => {
   }
   return (
     <ModuleList>
-      {rows.map(({ progress, module }) =>
-        module ? (
-          <ModuleRow
-            key={module.id}
-            module={module}
-            state="completed"
-            meta={
-              progress.completedAt !== null
-                ? [`Completed ${dateText(progress.completedAt)}`]
-                : []
-            }
-            onOpen={() => onOpen(module.id)}
-          />
-        ) : null
-      )}
+      {records.map((record) => (
+        <RecordRow
+          key={record.id}
+          record={record}
+          onOpen={
+            data.modules?.has(record.moduleId)
+              ? () => onOpen(record.moduleId)
+              : null
+          }
+        />
+      ))}
     </ModuleList>
   );
 };

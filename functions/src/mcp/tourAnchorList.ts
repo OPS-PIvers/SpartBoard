@@ -51926,6 +51926,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.record-certificate",
+    "label": "Certificate button on a completed module in the Completed tab on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.record-copy",
+    "label": "Copy for Keep Certified button on a completed module in the Completed tab on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "admin.support-staff.staff-email",
     "label": "Staff member box in Admin Settings > Support staff",
     "scope": "board",

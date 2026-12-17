@@ -12489,6 +12489,18 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'learning.record-certificate': {
+    label:
+      'Certificate button on a completed module in the Completed tab on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.record-copy': {
+    label:
+      'Copy for Keep Certified button on a completed module in the Completed tab on Professional Learning',
+    perField: true,
+    panel: true,
+  },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',
     panel: true,

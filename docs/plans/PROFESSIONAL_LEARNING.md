@@ -1,6 +1,6 @@
 # Professional Learning: staff PD, CEUs and relicensure in SpartBoard
 
-Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 PRs 1, 2, 3a, 3b and 3c and the server half of PR 4 (records and certificates) are built. Backlog entries: AB-578 and AB-579.
+Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 PRs 1 to 4 are built. Backlog entry: AB-579.
 
 ## Problem
 
@@ -159,6 +159,7 @@ Choices made while building, which change the sketch above:
 - **B12 (PR 3b).** A Part with a Submit or Score requirement is finished by `plProgressV1` reading the person's own response on that session and scoring it with the gradebook scorer. The module page checks when the person comes back from the activity tab, and a Check my work button checks on demand. A score requirement waits while any answer needs grading.
 - **B13 (PR 3c).** Guided Learning, Mini App and Flashcards Parts get staff sessions the same way. The gradebook skips these kinds' ordinary sessions, so a Submit requirement reads each kind's own field: Guided Learning's finish time, or a Mini App or Flashcards submission time. A Flashcards Part with Must submit opens as a self-rated Check; otherwise it opens as Study. Changing that requirement makes a new session. Each Part's entry in `pl_sessions` is written with its session, so a failed save leaves nothing unlisted; two saves at the same moment can still make a spare session that staff never see.
 - **B14 (PR 4, server).** The Part that finishes a module writes its `pl_records` doc and its `pl_certificates/{code}` doc in the same transaction as the progress, so each completion makes exactly one of each. The code is 12 letters from an alphabet without 0, O, 1, I, L or U. The participant is the staff member's Google name. The sponsor is the module's author name; the author's job title waits until member records hold one. The record's score is the mean of the module's scored Parts.
+- **B15 (PR 4, screens).** The Completed tab lists the person's records, not their progress, so a module that is edited or unpublished later still shows as it was. Each row has Certificate, which prints through `printHtmlDocument`, and Copy for Keep Certified, which copies the upload fields one per line. The certificate shows the code but no QR yet, because the check page comes in Phase 3.
 
 ## Phases
 
