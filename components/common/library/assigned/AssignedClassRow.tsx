@@ -107,7 +107,8 @@ const TITLE: React.CSSProperties = {
 /** True when the class name and pill would not fit on one line beside the labeled buttons. */
 const useIconOnly = (
   row: React.RefObject<HTMLDivElement | null>,
-  probe: React.RefObject<HTMLDivElement | null>
+  probe: React.RefObject<HTMLDivElement | null>,
+  measured: boolean
 ): boolean => {
   const [iconOnly, setIconOnly] = useState(false);
   useLayoutEffect(() => {
@@ -124,7 +125,7 @@ const useIconOnly = (
     ro.observe(rowEl);
     ro.observe(probeEl);
     return () => ro.disconnect();
-  }, [row, probe]);
+  }, [row, probe, measured]);
   return iconOnly;
 };
 const ICON: React.CSSProperties = {
@@ -196,7 +197,7 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
           ];
   return (
     <span className="flex flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
-      {/* Open bars fill from the right so each color sits over its label. */}
+      {/* Submitted is always green; open bars fill from the right under their labels. */}
       <span
         aria-hidden="true"
         className={`flex overflow-hidden ${p.closed ? '' : 'justify-end'} rounded-full bg-slate-200`}
@@ -209,7 +210,7 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
           />
         )}
         <span
-          className={p.closed ? 'bg-slate-400' : 'bg-emerald-500'}
+          className="bg-emerald-500"
           style={{ width: pct(p.submitted, whole) }}
         />
       </span>
@@ -242,7 +243,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   const rowKey = `row-${tourIndex + 1}`;
   const grid = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
-  const iconOnly = useIconOnly(grid, probe);
+  const iconOnly = useIconOnly(grid, probe, !single);
   // Tapping the row opens the class's work; it never opens, pauses or reopens a class.
   const tap =
     single ??
