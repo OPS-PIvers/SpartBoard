@@ -10,13 +10,21 @@ import { isDistrictStaffToken } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
 import {
   allocateJoinCode,
+  fcCardsFromBundle,
+  glPublicStepsFromKey,
+  glSessionPresentation,
   liveSubLaunchDeps,
   publicQuestionsFromKey,
   vaClipFrom,
   vaNotesFrom,
   vaQuestionsFromKey,
 } from './subLaunchAssignment';
-import { readModule, SESSION_KINDS } from './plProgressLogic';
+import {
+  readModule,
+  SESSION_KINDS,
+  sessionVariant,
+  type PlPart,
+} from './plProgressLogic';
 
 /** The owner every Professional Learning session carries in place of a teacher's uid. */
 export const plOwner = (moduleId: string) => `pl:${moduleId}`;
@@ -25,9 +33,20 @@ export interface PlSessionEntry {
   kind: string;
   itemId: string;
   sessionId: string;
+  /** How the session runs, where the Part's requirement decides it (a Flashcards Check or Study). */
+  variant: string;
   code?: string;
   at: number;
 }
+
+/** Where each kind's sessions live. */
+export const SESSION_COLLECTIONS: Record<string, string> = {
+  quiz: 'quiz_sessions',
+  'video-activity': 'video_activity_sessions',
+  'guided-learning': 'guided_learning_sessions',
+  'mini-app': 'mini_app_sessions',
+  flashcards: 'flashcard_sessions',
+};
 
 const MAX_PAYLOAD_BYTES = 4_000_000;
 
@@ -137,15 +156,118 @@ export function videoSessionDocs(args: {
   };
 }
 
+const GL_MODES = new Set(['structured', 'guided', 'explore']);
+
+/** The staff guided activity, in submissions mode so a finish is recorded. */
+export function glSessionDoc(args: {
+  moduleId: string;
+  partId: string;
+  sessionId: string;
+  set: Doc;
+  now: number;
+}): Doc {
+  const { set } = args;
+  return {
+    ...glSessionPresentation(set),
+    id: args.sessionId,
+    teacherUid: plOwner(args.moduleId),
+    audience: 'staff',
+    plModuleId: args.moduleId,
+    plPartId: args.partId,
+    title: text(set.title, 'Guided activity'),
+    mode: GL_MODES.has(String(set.mode)) ? set.mode : 'guided',
+    publicSteps: glPublicStepsFromKey(set.steps),
+    assignmentMode: 'submissions',
+    ...(typeof set.schemaVersion === 'number'
+      ? { schemaVersion: set.schemaVersion }
+      : {}),
+    playerV2: true,
+    createdAt: args.now,
+  };
+}
+
+/** The staff Mini App session, taking submissions. */
+export function miniAppSessionDoc(args: {
+  moduleId: string;
+  partId: string;
+  sessionId: string;
+  app: Doc;
+  now: number;
+}): Doc {
+  const { app } = args;
+  const html = typeof app.html === 'string' ? app.html : '';
+  const htmlFile = rec(app.htmlFile);
+  const hasFile = typeof htmlFile.driveFileId === 'string';
+  if (!html && !hasFile) {
+    throw new HttpsError('invalid-argument', 'The Mini App has no content.');
+  }
+  const title = text(app.title, 'Mini App');
+  return {
+    id: args.sessionId,
+    teacherUid: plOwner(args.moduleId),
+    audience: 'staff',
+    plModuleId: args.moduleId,
+    plPartId: args.partId,
+    appId: text(app.id, ''),
+    appTitle: title,
+    appHtml: html,
+    ...(hasFile ? { appHtmlFile: htmlFile } : {}),
+    assignmentName: title,
+    status: 'active',
+    submissionsEnabled: true,
+    mode: 'submissions',
+    createdAt: args.now,
+  };
+}
+
+/** The staff Flashcards session: a self-rated Check when the Part needs a submission, else Study. */
+export function flashcardSessionDoc(args: {
+  moduleId: string;
+  partId: string;
+  sessionId: string;
+  set: Doc;
+  check: boolean;
+  now: number;
+}): Doc {
+  const { set } = args;
+  return {
+    id: args.sessionId,
+    teacherUid: plOwner(args.moduleId),
+    audience: 'staff',
+    plModuleId: args.moduleId,
+    plPartId: args.partId,
+    setId: text(set.id, ''),
+    title: text(set.title, 'Flashcards'),
+    kind: args.check ? 'check' : 'study',
+    ...(args.check ? { checkMode: 'flashcards' } : { missedCards: true }),
+    termLanguage:
+      typeof set.termLanguage === 'string' ? set.termLanguage : 'en',
+    definitionLanguage:
+      typeof set.definitionLanguage === 'string'
+        ? set.definitionLanguage
+        : 'en',
+    cards: fcCardsFromBundle(set.cards),
+    classIds: [],
+    classId: '',
+    status: 'active',
+    createdAt: args.now,
+  };
+}
+
 /** The Parts that need a new session: activity Parts with none yet, or whose activity changed. */
 export function partsNeedingSessions(
-  parts: { id: string; kind: string; itemId: string }[],
+  parts: PlPart[],
   existing: Record<string, PlSessionEntry>
-): { id: string; kind: string; itemId: string }[] {
+): PlPart[] {
   return parts.filter((p) => {
     if (!SESSION_KINDS.includes(p.kind) || !p.itemId) return false;
     const e = existing[p.id];
-    return !e || e.kind !== p.kind || e.itemId !== p.itemId;
+    return (
+      !e ||
+      e.kind !== p.kind ||
+      e.itemId !== p.itemId ||
+      e.variant !== sessionVariant(p)
+    );
   });
 }
 
@@ -167,6 +289,7 @@ export function readSessionEntries(
       kind: e.kind,
       itemId: e.itemId,
       sessionId: e.sessionId,
+      variant: typeof e.variant === 'string' ? e.variant : '',
       ...(typeof e.code === 'string' ? { code: e.code } : {}),
       at: typeof e.at === 'number' ? e.at : 0,
     };
@@ -244,7 +367,7 @@ export const plPublishModuleV1 = onCall(
     const needed = partsNeedingSessions(module.parts, existing);
     const content = rec(body.content);
     const now = Date.now();
-    const created: Record<string, PlSessionEntry> = {};
+    let created = 0;
 
     for (const part of needed) {
       const given = rec(content[part.id]);
@@ -255,20 +378,16 @@ export const plPublishModuleV1 = onCall(
         );
       }
       const sessionId = randomUUID();
+      const variant = sessionVariant(part);
+      const at = { moduleId, partId: part.id, sessionId, now };
+      const sessionRef = db.doc(
+        `${SESSION_COLLECTIONS[part.kind]}/${sessionId}`
+      );
       const batch = db.batch();
+      let code: string | undefined;
       if (part.kind === 'quiz') {
-        const code = await allocateJoinCode(db, liveSubLaunchDeps.newCode);
-        batch.set(
-          db.doc(`quiz_sessions/${sessionId}`),
-          quizSessionDoc({
-            moduleId,
-            partId: part.id,
-            sessionId,
-            code,
-            quiz: given,
-            now,
-          })
-        );
+        code = await allocateJoinCode(db, liveSubLaunchDeps.newCode);
+        batch.set(sessionRef, quizSessionDoc({ ...at, code, quiz: given }));
         // Where the quiz scorers already look for a session's key.
         batch.set(
           db.doc(
@@ -285,42 +404,38 @@ export const plPublishModuleV1 = onCall(
           teacherUid: plOwner(moduleId),
           createdAt: now,
         });
-        created[part.id] = {
-          kind: part.kind,
-          itemId: part.itemId,
-          sessionId,
-          code,
-          at: now,
-        };
+      } else if (part.kind === 'video-activity') {
+        const { session, key } = videoSessionDocs({ ...at, activity: given });
+        batch.set(sessionRef, session);
+        batch.set(sessionRef.collection('key').doc('answers'), key);
+      } else if (part.kind === 'guided-learning') {
+        batch.set(sessionRef, glSessionDoc({ ...at, set: given }));
+      } else if (part.kind === 'mini-app') {
+        batch.set(sessionRef, miniAppSessionDoc({ ...at, app: given }));
       } else {
-        const { session, key } = videoSessionDocs({
-          moduleId,
-          partId: part.id,
-          sessionId,
-          activity: given,
-          now,
-        });
-        batch.set(db.doc(`video_activity_sessions/${sessionId}`), session);
         batch.set(
-          db.doc(`video_activity_sessions/${sessionId}/key/answers`),
-          key
+          sessionRef,
+          flashcardSessionDoc({ ...at, set: given, check: variant === 'check' })
         );
-        created[part.id] = {
-          kind: part.kind,
-          itemId: part.itemId,
-          sessionId,
-          at: now,
-        };
       }
-      await batch.commit();
-    }
-
-    if (Object.keys(created).length > 0) {
-      await sessionsRef.set(
-        { parts: created, updatedAt: now },
+      const entry: PlSessionEntry = {
+        kind: part.kind,
+        itemId: part.itemId,
+        sessionId,
+        variant,
+        ...(code ? { code } : {}),
+        at: now,
+      };
+      // In the same batch, so a later Part's failure leaves no unlisted session.
+      batch.set(
+        sessionsRef,
+        { parts: { [part.id]: entry }, updatedAt: now },
         { merge: true }
       );
+      await batch.commit();
+      created += 1;
     }
-    return { created: Object.keys(created).length };
+
+    return { created };
   }
 );

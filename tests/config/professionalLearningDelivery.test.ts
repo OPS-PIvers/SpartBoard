@@ -12,6 +12,7 @@ import {
   partNeedsWork,
   partSessionUrl,
   partsNeedingSessions,
+  sessionVariant,
   EMPTY_FILTERS,
   type LearnerFacts,
 } from '@/config/professionalLearningDelivery';
@@ -135,47 +136,57 @@ describe('filterCatalog', () => {
 });
 
 describe('part sessions', () => {
-  const quiz = {
-    id: 'p1',
-    kind: 'quiz' as const,
-    title: '',
-    itemId: 'q1',
-    requirement: { kind: 'score' as const, minPercent: 80 },
-  };
-  const video = {
-    id: 'p2',
-    kind: 'video-activity' as const,
-    title: '',
-    itemId: 'v1',
-    requirement: { kind: 'view' as const },
-  };
+  const part = (
+    id: string,
+    kind: ModulePart['kind'],
+    itemId: string,
+    requirement: ModulePart['requirement']
+  ): ModulePart => ({ id, kind, title: '', itemId, requirement });
+  const quiz = part('p1', 'quiz', 'q1', { kind: 'score', minPercent: 80 });
+  const video = part('p2', 'video-activity', 'v1', { kind: 'view' });
+  const cards = part('p4', 'flashcards', 'f1', { kind: 'submit' });
   const sessions = parsePartSessions({
     parts: {
       p1: { kind: 'quiz', itemId: 'q1', sessionId: 's1', code: 'AB 12' },
       p2: { kind: 'video-activity', itemId: 'old', sessionId: 's2' },
       p3: { kind: 'quiz' },
+      p4: {
+        kind: 'flashcards',
+        itemId: 'f1',
+        sessionId: 's4',
+        variant: 'study',
+      },
     },
   });
+  const at = (p: ModulePart, sessionId: string, variant = ''): string | null =>
+    partSessionUrl(
+      p,
+      { kind: p.kind, itemId: p.itemId ?? '', sessionId, variant, code: null },
+      'https://x'
+    );
 
   it('reads sessions and builds each activity link', () => {
-    expect([...sessions.keys()]).toEqual(['p1', 'p2']);
+    expect([...sessions.keys()]).toEqual(['p1', 'p2', 'p4']);
     expect(partSessionUrl(quiz, sessions.get('p1'), 'https://x')).toBe(
       'https://x/quiz?code=AB%2012'
     );
     expect(partSessionUrl(video, sessions.get('p2'), 'https://x')).toBeNull();
+    expect(at(video, 's2')).toBe('https://x/activity/s2');
     expect(
-      partSessionUrl(
-        video,
-        { kind: 'video-activity', itemId: 'v1', sessionId: 's2', code: null },
-        'https://x'
-      )
-    ).toBe('https://x/activity/s2');
+      at(part('g', 'guided-learning', 'g1', { kind: 'submit' }), 's5')
+    ).toBe('https://x/guided-learning/s5');
+    expect(at(part('m', 'mini-app', 'a1', { kind: 'view' }), 's6')).toBe(
+      'https://x/miniapp/s6'
+    );
+    expect(at(cards, 's7', 'check')).toBe('https://x/flashcards/a/s7?staff=1');
   });
 
   it('finds activity Parts that need a session', () => {
     expect(
-      partsNeedingSessions([quiz, video], sessions).map((p) => p.id)
-    ).toEqual(['p2']);
+      partsNeedingSessions([quiz, video, cards], sessions).map((p) => p.id)
+    ).toEqual(['p2', 'p4']);
+    expect(sessionVariant(cards)).toBe('check');
+    expect(partSessionUrl(cards, sessions.get('p4'), 'https://x')).toBeNull();
     expect(partNeedsWork(quiz)).toBe(true);
     expect(partNeedsWork(video)).toBe(false);
   });

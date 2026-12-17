@@ -70,6 +70,8 @@ export const ModuleEditor: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
+  // After a save, a retry bumps the version even for a module that started new.
+  const [savedOnce, setSavedOnce] = useState(false);
   const publishSessions = usePartSessions();
   const problems = moduleProblems(m);
   const set = (patch: Partial<LearningModule>) =>
@@ -90,7 +92,7 @@ export const ModuleEditor: React.FC<Props> = ({
     setError(null);
     const saved = {
       ...m,
-      version: isNew ? 1 : m.version + 1,
+      version: isNew && !savedOnce ? 1 : m.version + 1,
       updatedAt: Date.now(),
     };
     try {
@@ -110,6 +112,7 @@ export const ModuleEditor: React.FC<Props> = ({
       });
       // The doc is saved now, so the next Save must not reuse the old version.
       setM(saved);
+      setSavedOnce(true);
       setError(
         err instanceof Error && err.message === 'activity-missing'
           ? 'The module was saved. One of its activities isn’t in your Library.'

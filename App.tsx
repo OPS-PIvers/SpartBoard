@@ -852,6 +852,14 @@ const CheckboxSwitchSitesDevHarness = import.meta.env.DEV
     )
   : null;
 
+const LearningModuleDevHarness = import.meta.env.DEV
+  ? lazy(() =>
+      import('./components/dev/LearningModuleDevHarness').then((module) => ({
+        default: module.LearningModuleDevHarness,
+      }))
+    )
+  : null;
+
 const SpeakPlayerDevHarness = import.meta.env.DEV
   ? lazy(() =>
       import('./components/dev/SpeakPlayerDevHarness').then((module) => ({
@@ -2425,6 +2433,15 @@ const App: React.FC = () => {
     return (
       <Suspense fallback={<FullPageLoader />}>
         <ScanSheetPrintDevHarness />
+      </Suspense>
+    );
+  }
+
+  // DEV-ONLY: a Professional Learning module page with every activity Part, for screenshots.
+  if (LearningModuleDevHarness && pathname === '/learning-module-dev') {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <LearningModuleDevHarness />
       </Suspense>
     );
   }

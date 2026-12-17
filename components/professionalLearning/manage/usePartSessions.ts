@@ -2,22 +2,62 @@ import { useContext } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useQuiz } from '@/hooks/useQuiz';
 import { useVideoActivity } from '@/hooks/useVideoActivity';
+import { useGuidedLearning } from '@/hooks/useGuidedLearning';
+import { useFlashcardSets } from '@/hooks/useFlashcardSets';
+import { useMiniAppSync } from '@/components/widgets/MiniApp/hooks/useMiniAppSync';
 import { buildScoreOnSubmitKey } from '@/utils/quizScoreOnSubmit';
 import {
   partsNeedingSessions,
   SESSION_PART_KINDS,
 } from '@/config/professionalLearningDelivery';
-import type { LearningModule } from '@/config/professionalLearningModules';
+import type {
+  LearningModule,
+  ModulePart,
+} from '@/config/professionalLearningModules';
 import {
   publishPartSessions,
   readPartSessions,
 } from '../data/learningDelivery';
+
+const noToast = () => undefined;
+
+const missing = (): never => {
+  throw new Error('activity-missing');
+};
 
 /** A published module's activity Parts get their staff sessions from the author's Library (B11). */
 export function usePartSessions(): (module: LearningModule) => Promise<void> {
   const uid = useContext(AuthContext)?.user?.uid;
   const { quizzes, loadQuizData } = useQuiz(uid);
   const { activities, loadActivityData } = useVideoActivity(uid);
+  const { sets: guided, loadSetData } = useGuidedLearning(uid);
+  const { sets: cardSets } = useFlashcardSets(uid);
+  const { library: miniApps } = useMiniAppSync(noToast);
+
+  const load = async (part: ModulePart): Promise<Record<string, unknown>> => {
+    const id = part.itemId;
+    switch (part.kind) {
+      case 'quiz': {
+        const meta = quizzes.find((q) => q.id === id) ?? missing();
+        const quiz = await loadQuizData(meta.driveFileId);
+        return { ...quiz, key: buildScoreOnSubmitKey(quiz.questions) };
+      }
+      case 'video-activity': {
+        const meta = activities.find((a) => a.id === id) ?? missing();
+        return { ...(await loadActivityData(meta.driveFileId)) };
+      }
+      case 'guided-learning': {
+        const meta = guided.find((g) => g.id === id) ?? missing();
+        return { ...(await loadSetData(meta.driveFileId)) };
+      }
+      case 'mini-app':
+        return { ...(miniApps.find((a) => a.id === id) ?? missing()) };
+      case 'flashcards':
+        return { ...(cardSets.find((f) => f.id === id) ?? missing()) };
+      default:
+        return missing();
+    }
+  };
 
   return async (module) => {
     if (module.status !== 'published') return;
@@ -29,21 +69,7 @@ export function usePartSessions(): (module: LearningModule) => Promise<void> {
     if (needed.length === 0) return;
     const content: Record<string, Record<string, unknown>> = {};
     for (const part of needed) {
-      if (part.kind === 'quiz') {
-        const meta = quizzes.find((q) => q.id === part.itemId);
-        if (!meta) throw new Error('activity-missing');
-        const quiz = await loadQuizData(meta.driveFileId);
-        content[part.id] = {
-          ...quiz,
-          id: part.itemId,
-          key: buildScoreOnSubmitKey(quiz.questions),
-        };
-      } else {
-        const meta = activities.find((a) => a.id === part.itemId);
-        if (!meta) throw new Error('activity-missing');
-        const activity = await loadActivityData(meta.driveFileId);
-        content[part.id] = { ...activity, id: part.itemId };
-      }
+      content[part.id] = { ...(await load(part)), id: part.itemId };
     }
     await publishPartSessions(module.id, content);
   };

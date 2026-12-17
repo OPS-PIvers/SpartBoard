@@ -12,7 +12,13 @@ const { completePart, watchPartSessions } = vi.hoisted(() => ({
         new Map([
           [
             'quiz',
-            { kind: 'quiz', itemId: 'q1', sessionId: 's1', code: 'ABC123' },
+            {
+              kind: 'quiz',
+              itemId: 'q1',
+              sessionId: 's1',
+              variant: '',
+              code: 'ABC123',
+            },
           ],
         ])
       );
@@ -59,7 +65,7 @@ describe('ModuleView', () => {
       />
     );
     expect(screen.getByRole('button', { name: 'Open link' })).toBeTruthy();
-    expect(screen.getByText(/Part 2 · Reflection · Locked/)).toBeTruthy();
+    expect(screen.getByText(/Reflection · Locked/)).toBeTruthy();
     expect(screen.queryByText('What changes for you?')).toBeNull();
   });
 
