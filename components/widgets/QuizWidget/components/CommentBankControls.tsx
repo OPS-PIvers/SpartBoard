@@ -127,6 +127,10 @@ export const CommentBankPicker: React.FC<{
   );
 };
 
+// One look for the quiet + in a text box's corner.
+const CORNER_PLUS =
+  'h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-800';
+
 /** The + in a highlight's note box that opens the Comment bank. Renders nothing while the bank is empty. */
 export const CommentBankNoteButton: React.FC<{
   value: CommentBankTag[] | undefined;
@@ -144,7 +148,7 @@ export const CommentBankNoteButton: React.FC<{
       aria-label={label}
       title={label}
       onClick={onOpen}
-      className="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+      className={`inline-flex ${CORNER_PLUS} focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary`}
     >
       <Plus className="h-4 w-4" aria-hidden />
     </button>
@@ -374,7 +378,7 @@ export const CommentBankInsert: React.FC<{
       padding="sm"
       triggerClassName={
         look === 'corner'
-          ? 'h-7 w-7 items-center justify-center rounded-md! text-slate-400 hover:bg-slate-100 hover:text-slate-700'
+          ? CORNER_PLUS
           : 'items-center gap-1.5 rounded-md! px-1 py-0.5 text-sm font-semibold text-slate-600 hover:text-slate-900'
       }
       trigger={
