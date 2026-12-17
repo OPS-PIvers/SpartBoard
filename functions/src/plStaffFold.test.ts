@@ -216,6 +216,24 @@ describe('recordStaffResponse', () => {
     ).toBeNull();
   });
 
+  it('folds a staff session whose pointer is not written yet', async () => {
+    const { db, writes } = fakeDb({
+      'quiz_sessions/s1': { audience: 'staff', teacherUid: 'u1', quizId: 'q1' },
+    });
+    await recordStaffResponse(
+      db,
+      'quiz',
+      's1',
+      'u2',
+      { staffEmail: 'pat@orono.k12.mn.us', status: 'completed' },
+      () => Promise.resolve(owner)
+    );
+    expect(writes[0]).toMatchObject({
+      op: 'create',
+      path: 'pl_modules/staff-quiz-s1',
+    });
+  });
+
   it('ignores a staff response on a session no module owns', async () => {
     const { db } = fakeDb({ 'quiz_sessions/s1': {} });
     expect(

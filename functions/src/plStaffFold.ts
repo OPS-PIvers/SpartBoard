@@ -10,6 +10,7 @@ import { isDistrictStaffEmail } from './districtStaff';
 import { isGlobalFeatureGranted } from './featureGrant';
 import {
   CHECKED_REQUIREMENTS,
+  FOLD_PART_ID,
   RESPONSE_PATHS,
   foldSession,
   readModule,
@@ -17,13 +18,34 @@ import {
 } from './plProgressLogic';
 import { recordPart } from './plProgress';
 
+type OwnerLookup = (uid: string) => Promise<{ email: string; name: string }>;
+
+const ownerFromAuth: OwnerLookup = async (uid) => {
+  try {
+    const user = await admin.auth().getUser(uid);
+    return {
+      email: (user.email ?? '').toLowerCase(),
+      name: user.displayName ?? '',
+    };
+  } catch (err) {
+    logger.warn('plStaffFold owner lookup failed', { uid, err: String(err) });
+    return { email: '', name: '' };
+  }
+};
+
+const alreadyExists = (err: unknown) =>
+  !!err &&
+  typeof err === 'object' &&
+  'code' in err &&
+  (err.code === 6 || err.code === 'already-exists');
+
 /** Makes the one-part module for a teacher's new staff session, once. */
 export async function foldNewSession(
   db: admin.firestore.Firestore,
   kind: string,
   sessionId: string,
   session: unknown,
-  lookupOwner: (uid: string) => Promise<{ email: string; name: string }>
+  lookupOwner: OwnerLookup
 ): Promise<string | null> {
   const s: Record<string, unknown> =
     session && typeof session === 'object' ? { ...session } : {};
@@ -45,7 +67,11 @@ export async function foldNewSession(
     { plModuleId: fold.moduleId, plPartId: 'activity' },
     { merge: true }
   );
-  await batch.commit();
+  try {
+    await batch.commit();
+  } catch (err) {
+    if (!alreadyExists(err)) throw err;
+  }
   return fold.moduleId;
 }
 
@@ -62,7 +88,8 @@ export async function recordStaffResponse(
   kind: string,
   sessionId: string,
   uid: string,
-  response: unknown
+  response: unknown,
+  lookupOwner: OwnerLookup = ownerFromAuth
 ): Promise<string | null> {
   if (!response || typeof response !== 'object') return null;
   const r: Record<string, unknown> = { ...response };
@@ -72,9 +99,15 @@ export async function recordStaffResponse(
   const session = (
     await db.doc(`${RESPONSE_PATHS[kind][0]}/${sessionId}`).get()
   ).data();
-  const moduleId =
+  let moduleId =
     typeof session?.plModuleId === 'string' ? session.plModuleId : '';
-  const partId = typeof session?.plPartId === 'string' ? session.plPartId : '';
+  let partId = typeof session?.plPartId === 'string' ? session.plPartId : '';
+  if (!moduleId) {
+    // A first submission can beat the session trigger, so fold here too.
+    moduleId =
+      (await foldNewSession(db, kind, sessionId, session, lookupOwner)) ?? '';
+    partId = FOLD_PART_ID;
+  }
   if (!moduleId || !partId) return null;
   const module = readModule(
     (await db.doc(`pl_modules/${moduleId}`).get()).data()
@@ -106,19 +139,6 @@ export async function recordStaffResponse(
   );
   return outcome.ok ? outcome.state : null;
 }
-
-const ownerFromAuth = async (uid: string) => {
-  try {
-    const user = await admin.auth().getUser(uid);
-    return {
-      email: (user.email ?? '').toLowerCase(),
-      name: user.displayName ?? '',
-    };
-  } catch (err) {
-    logger.warn('plStaffFold owner lookup failed', { uid, err: String(err) });
-    return { email: '', name: '' };
-  }
-};
 
 const OPTS = { memory: '256MiB' as const, maxInstances: 10 };
 

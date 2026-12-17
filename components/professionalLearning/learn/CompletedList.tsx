@@ -30,7 +30,11 @@ const RecordRow: React.FC<{
   const print = () => {
     setError('');
     try {
-      printHtmlDocument(certificateDocument(record));
+      // A beforePrint hook makes the print wait for the certificate's web fonts.
+      printHtmlDocument({
+        ...certificateDocument(record),
+        beforePrint: () => undefined,
+      });
     } catch (err) {
       logError('ProfessionalLearning certificate', err);
       setError('The certificate couldn’t open. Allow pop-ups and try again.');
