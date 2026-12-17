@@ -38,6 +38,7 @@ const record = (id: string, title: string, completedAt: number) => {
 const data = (records: LearnerData['records']): LearnerData => ({
   facts: null,
   modules: new Map(),
+  paths: new Map(),
   mine: [],
   progress: new Map(),
   records,

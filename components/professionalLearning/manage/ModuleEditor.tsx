@@ -2,12 +2,8 @@ import React, { useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
-import { Checkbox } from '@/components/common/Checkbox';
-import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { SectionLabel } from '@/components/common/SectionLabel';
-import { Select } from '@/components/common/Select';
-import { TextAreaField, TextField } from '@/components/common/TextField';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { FieldShell } from '@/components/common/FieldShell';
 import { fieldClass } from '@/components/common/fieldStyles';
@@ -15,15 +11,9 @@ import { logError } from '@/utils/logError';
 import type { LearningConfig } from '@/config/professionalLearning';
 import {
   ACTIVITY_PART_KINDS,
-  BUILDING_LEVELS,
-  MANDATORY_TOPICS,
   MAX_HOURS,
   MAX_PARTS,
-  MAX_TEXT,
-  MAX_TITLE,
-  MODULE_FORMATS,
   PART_KIND_LABELS,
-  PELSB_CATEGORIES,
   STAFF_PART_KINDS,
   moduleProblems,
   type LearningModule,
@@ -31,24 +21,24 @@ import {
   type PartKind,
 } from '@/config/professionalLearningModules';
 import { saveModule } from '../data/learningModules';
+import { LearningFields, type FieldAnchors } from './LearningFields';
 import { PartEditor } from './PartEditor';
 import { PART_ICONS } from './partIcons';
 import { usePartSessions } from './usePartSessions';
 
-/** Adds or drops one of the allowed ids; anything else leaves the list as it is. */
-const toggle = <T extends string>(
-  list: readonly T[],
-  allowed: readonly T[],
-  id: string,
-  on: boolean
-): T[] => {
-  const known = allowed.find((a) => a === id);
-  const rest = list.filter((x) => x !== known);
-  return known && on ? [...rest, known] : rest;
+const MODULE_ANCHORS: FieldAnchors = {
+  status: tourAttr('learning.module-status'),
+  catalog: tourAttr('learning.module-catalog'),
+  title: tourAttr('learning.module-title'),
+  objective: tourAttr('learning.module-objective'),
+  hours: tourAttr('learning.module-hours'),
+  format: tourAttr('learning.module-format'),
+  category: tourAttr('learning.module-category'),
+  topics: tourAttr('learning.module-topics'),
+  positions: tourAttr('learning.module-positions'),
+  levels: tourAttr('learning.module-levels'),
+  tags: tourAttr('learning.module-tags'),
 };
-
-const TOPIC_IDS = MANDATORY_TOPICS.map((t) => t.id);
-const LEVEL_IDS = BUILDING_LEVELS.map((b) => b.id);
 
 const newPartId = () => crypto.randomUUID().slice(0, 8);
 
@@ -130,8 +120,6 @@ export const ModuleEditor: React.FC<Props> = ({
       onClick: () => addPart(kind),
     }));
 
-  const tagOptions = config.tags.map((t) => ({ id: t, label: t }));
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
@@ -174,64 +162,13 @@ export const ModuleEditor: React.FC<Props> = ({
         </p>
       )}
 
-      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
-        <SectionLabel>Publishing</SectionLabel>
-        <div className="grid items-end gap-4 sm:grid-cols-2">
-          <FieldShell label="Status">
-            <Select
-              value={m.status}
-              onChange={(status) => set({ status })}
-              options={[
-                { value: 'draft' as const, label: 'Draft' },
-                { value: 'published' as const, label: 'Published' },
-              ]}
-              aria-label="Status"
-              anchor={tourAttr('learning.module-status')}
-            />
-          </FieldShell>
-          <Checkbox
-            checked={m.catalog}
-            onChange={(catalog) => set({ catalog })}
-            label="Show in the Catalog"
-            className="py-2"
-            anchor={tourAttr('learning.module-catalog')}
-          />
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
-        <SectionLabel>Details</SectionLabel>
-        <TextField
-          value={m.title}
-          onChange={(title) => set({ title })}
-          label="Title"
-          maxLength={MAX_TITLE}
-          anchor={tourAttr('learning.module-title')}
-        />
-        <TextAreaField
-          value={m.objective}
-          onChange={(objective) => set({ objective })}
-          label="Objective"
-          rows={3}
-          maxLength={MAX_TEXT}
-          anchor={tourAttr('learning.module-objective')}
-        />
-        <div className="grid gap-4 sm:grid-cols-3">
-          <FieldShell label="Hours">
-            <DraftNumberField
-              value={m.hours}
-              min={0.25}
-              max={MAX_HOURS}
-              step={0.25}
-              aria-label="Hours"
-              className={fieldClass()}
-              normalize={(v) =>
-                Math.min(MAX_HOURS, Math.max(0, Math.round(v * 4) / 4))
-              }
-              onCommit={(hours) => set({ hours })}
-              {...tourAttr('learning.module-hours')}
-            />
-          </FieldShell>
+      <LearningFields
+        value={m}
+        onChange={set}
+        config={config}
+        minHours={0.25}
+        anchors={MODULE_ANCHORS}
+        detailsExtra={
           <FieldShell label="Minimum time (minutes)">
             <DraftNumberField
               value={m.minMinutes}
@@ -247,120 +184,8 @@ export const ModuleEditor: React.FC<Props> = ({
               {...tourAttr('learning.module-min-minutes')}
             />
           </FieldShell>
-          <FieldShell label="Format">
-            <Select
-              value={m.format}
-              onChange={(format) => set({ format })}
-              options={MODULE_FORMATS.map((f) => ({
-                value: f.id,
-                label: f.label,
-              }))}
-              aria-label="Format"
-              anchor={tourAttr('learning.module-format')}
-            />
-          </FieldShell>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
-        <SectionLabel>Relicensure</SectionLabel>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FieldShell label="Category">
-            <Select
-              value={m.category}
-              onChange={(category) => set({ category })}
-              options={[
-                { value: '' as const, label: 'No category' },
-                ...PELSB_CATEGORIES.map((c) => ({
-                  value: c.id,
-                  label: `${c.id} · ${c.label}`,
-                })),
-              ]}
-              aria-label="Category"
-              anchor={tourAttr('learning.module-category')}
-            />
-          </FieldShell>
-          <FieldShell label="Mandatory topics">
-            <ChecklistSelect
-              className="w-full"
-              label="Mandatory topics"
-              options={MANDATORY_TOPICS.map((t) => ({
-                id: t.id,
-                label: t.label,
-              }))}
-              selected={m.topics}
-              onToggle={(id, on) =>
-                set({
-                  topics: toggle(m.topics, TOPIC_IDS, id, on),
-                })
-              }
-              emptyText="None"
-              anchor={tourAttr('learning.module-topics')}
-            />
-          </FieldShell>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
-        <SectionLabel>Audience</SectionLabel>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <FieldShell label="Positions">
-            <ChecklistSelect
-              className="w-full"
-              label="Positions"
-              options={config.positions.map((p) => ({
-                id: p.id,
-                label: p.name,
-              }))}
-              selected={m.positionIds}
-              onToggle={(id, on) =>
-                set({
-                  positionIds: toggle(
-                    m.positionIds,
-                    config.positions.map((p) => p.id),
-                    id,
-                    on
-                  ),
-                })
-              }
-              emptyText="All positions"
-              anchor={tourAttr('learning.module-positions')}
-            />
-          </FieldShell>
-          <FieldShell label="Building levels">
-            <ChecklistSelect
-              className="w-full"
-              label="Building levels"
-              options={BUILDING_LEVELS.map((b) => ({
-                id: b.id,
-                label: b.label,
-              }))}
-              selected={m.buildingLevels}
-              onToggle={(id, on) =>
-                set({
-                  buildingLevels: toggle(m.buildingLevels, LEVEL_IDS, id, on),
-                })
-              }
-              emptyText="All levels"
-              anchor={tourAttr('learning.module-levels')}
-            />
-          </FieldShell>
-        </div>
-        <FieldShell label="Tags">
-          <ChecklistSelect
-            className="w-full"
-            label="Tags"
-            options={tagOptions}
-            selected={m.tags.filter((t) => config.tags.includes(t))}
-            onToggle={(id, on) =>
-              set({ tags: toggle(m.tags, config.tags, id, on) })
-            }
-            emptyText={config.tags.length > 0 ? 'None' : 'No tags yet'}
-            searchFrom={10}
-            anchor={tourAttr('learning.module-tags')}
-          />
-        </FieldShell>
-      </section>
+        }
+      />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
