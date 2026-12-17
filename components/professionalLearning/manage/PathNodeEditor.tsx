@@ -5,6 +5,7 @@ import { Button } from '@/components/common/Button';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { FieldShell } from '@/components/common/FieldShell';
 import { IconButton } from '@/components/common/IconButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
 import { fieldClass } from '@/components/common/fieldStyles';
@@ -192,9 +193,7 @@ export const PathNodeEditor: React.FC<Props> = ({
               className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3"
             >
               <div className="flex items-center gap-2">
-                <p className="flex-1 text-xs font-bold uppercase tracking-wide text-slate-600">
-                  Route {i + 1}
-                </p>
+                <SectionLabel className="flex-1">Route {i + 1}</SectionLabel>
                 <IconButton
                   icon={<X className="h-4 w-4" />}
                   label={`Remove route ${i + 1} from module ${n}`}
