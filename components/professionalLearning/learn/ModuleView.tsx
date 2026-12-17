@@ -247,15 +247,9 @@ interface Props {
   onClose: () => void;
 }
 
-/** One module as a staff member takes it: its Parts in order, each done, open or locked (L8). */
-export const ModuleView: React.FC<Props> = ({
-  module,
-  progress,
-  dueAt,
-  now,
-  onClose,
-}) => {
-  const states = partStates(module.parts, progress);
+/** One module as a staff member takes it, with its activity sessions watched. */
+export const ModuleView: React.FC<Props> = (props) => {
+  const { module } = props;
   const [sessions, setSessions] = useState<Map<string, PartSession>>(
     () => new Map()
   );
@@ -270,6 +264,14 @@ export const ModuleView: React.FC<Props> = ({
       })
     );
   }, [module.id, hasActivity]);
+  return <ModuleParts {...props} sessions={sessions} />;
+};
+
+/** The module's Parts in order, each done, open or locked (L8). */
+export const ModuleParts: React.FC<
+  Props & { sessions: Map<string, PartSession> }
+> = ({ module, progress, dueAt, now, onClose, sessions }) => {
+  const states = partStates(module.parts, progress);
   const format = MODULE_FORMATS.find((f) => f.id === module.format)?.label;
   return (
     <div className="flex flex-col gap-6">

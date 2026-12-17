@@ -18,41 +18,51 @@ import {
   readAssignment,
   readModule,
   readProgress,
+  responseSubmitted,
+  RESPONSE_PATHS,
+  SCORED_KINDS,
+  sessionVariant,
   type ActivityResult,
+  type PlPart,
   type CompleteError,
 } from './plProgressLogic';
 import { loadSessionContext } from './gradebook/gradeIndex';
 import { readSessionEntries } from './plSessions';
 
-const RESPONSES: Record<string, string> = {
-  quiz: 'quiz_sessions',
-  'video-activity': 'video_activity_sessions',
-};
-
-/** The caller's response on a Part's staff session: submitted, and its percent once scored. */
+/** The caller's work on a Part's staff session: submitted, and its percent once scored. */
 async function activityResult(
   db: admin.firestore.Firestore,
   moduleId: string,
-  partId: string,
-  kind: string,
+  part: PlPart,
   uid: string,
   email: string
 ): Promise<ActivityResult | null> {
   const entry = readSessionEntries(
     (await db.doc(`pl_sessions/${moduleId}`).get()).data()
-  )[partId];
-  const collection = RESPONSES[kind];
-  if (!entry || entry.kind !== kind || !collection) return null;
+  )[part.id];
+  const path = RESPONSE_PATHS[part.kind];
+  if (
+    !entry ||
+    !path ||
+    entry.kind !== part.kind ||
+    entry.itemId !== part.itemId ||
+    entry.variant !== sessionVariant(part)
+  ) {
+    return null;
+  }
   const snap = await db
-    .doc(`${collection}/${entry.sessionId}/responses/${uid}`)
+    .doc(`${path[0]}/${entry.sessionId}/${path[1]}/${uid}`)
     .get();
   const response = snap.data();
   if (!response || String(response.staffEmail ?? '').toLowerCase() !== email) {
     return { submitted: false, pct: null };
   }
+  if (!SCORED_KINDS.includes(part.kind)) {
+    return { submitted: responseSubmitted(part.kind, response), pct: null };
+  }
   const ctx = await loadSessionContext(
     db,
-    kind === 'quiz' ? 'quiz' : 'video-activity',
+    part.kind === 'quiz' ? 'quiz' : 'video-activity',
     entry.sessionId
   );
   if (!ctx) return null;
@@ -167,7 +177,7 @@ export const plProgressV1 = onCall(
       SESSION_KINDS.includes(part.kind) &&
       CHECKED_REQUIREMENTS.includes(part.requirement.kind);
     const result = checks
-      ? await activityResult(db, moduleId, partId, part.kind, auth.uid, email)
+      ? await activityResult(db, moduleId, part, auth.uid, email)
       : null;
     if (checks && result === null) {
       throw new HttpsError(

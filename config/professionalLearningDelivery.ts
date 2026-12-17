@@ -233,13 +233,28 @@ export function filterCatalog(
 export const PL_SESSIONS_COLLECTION = 'pl_sessions';
 
 /** Activity Parts that open a staff session the module owns (B11). */
-export const SESSION_PART_KINDS: readonly string[] = ['quiz', 'video-activity'];
+export const SESSION_PART_KINDS: readonly string[] = [
+  'quiz',
+  'video-activity',
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+
+/** How a Part's session runs when its requirement decides it; mirrors functions/src/plProgressLogic.ts. */
+export const sessionVariant = (part: ModulePart): string =>
+  part.kind === 'flashcards'
+    ? part.requirement.kind === 'submit'
+      ? 'check'
+      : 'study'
+    : '';
 
 /** The staff session made for one activity Part. */
 export interface PartSession {
   kind: string;
   itemId: string;
   sessionId: string;
+  variant: string;
   code: string | null;
 }
 
@@ -263,6 +278,7 @@ export function parsePartSessions(data: unknown): Map<string, PartSession> {
       kind: e.kind,
       itemId: e.itemId,
       sessionId: e.sessionId,
+      variant: typeof e.variant === 'string' ? e.variant : '',
       code: typeof e.code === 'string' ? e.code : null,
     });
   }
@@ -276,10 +292,19 @@ export function partsNeedingSessions(
 ): ModulePart[] {
   return parts.filter((p) => {
     if (!SESSION_PART_KINDS.includes(p.kind) || !p.itemId) return false;
-    const s = sessions.get(p.id);
-    return !s || s.kind !== p.kind || s.itemId !== p.itemId;
+    return !sessionFits(p, sessions.get(p.id));
   });
 }
+
+/** Whether a stored session is the one the Part runs now. */
+export const sessionFits = (
+  part: ModulePart,
+  session: PartSession | undefined
+): session is PartSession =>
+  !!session &&
+  session.kind === part.kind &&
+  session.itemId === part.itemId &&
+  session.variant === sessionVariant(part);
 
 /** Where a learner opens a Part's activity, or null when it has no session for this activity. */
 export function partSessionUrl(
@@ -287,15 +312,24 @@ export function partSessionUrl(
   session: PartSession | undefined,
   origin: string
 ): string | null {
-  if (!session || session.kind !== part.kind || session.itemId !== part.itemId)
-    return null;
-  if (part.kind === 'quiz')
-    return session.code
-      ? `${origin}/quiz?code=${encodeURIComponent(session.code)}`
-      : null;
-  if (part.kind === 'video-activity')
-    return `${origin}/activity/${encodeURIComponent(session.sessionId)}`;
-  return null;
+  if (!sessionFits(part, session)) return null;
+  const id = encodeURIComponent(session.sessionId);
+  switch (part.kind) {
+    case 'quiz':
+      return session.code
+        ? `${origin}/quiz?code=${encodeURIComponent(session.code)}`
+        : null;
+    case 'video-activity':
+      return `${origin}/activity/${id}`;
+    case 'guided-learning':
+      return `${origin}/guided-learning/${id}`;
+    case 'mini-app':
+      return `${origin}/miniapp/${id}`;
+    case 'flashcards':
+      return `${origin}/flashcards/a/${id}?staff=1`;
+    default:
+      return null;
+  }
 }
 
 /** Whether finishing a Part needs the learner's submitted work, not just opening it. */

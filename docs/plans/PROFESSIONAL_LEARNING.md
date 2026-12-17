@@ -1,6 +1,6 @@
 # Professional Learning: staff PD, CEUs and relicensure in SpartBoard
 
-Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 PRs 1, 2, 3a and 3b are built. Backlog entries: AB-575 to AB-579.
+Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 PRs 1, 2, 3a, 3b and 3c are built. Backlog entries: AB-577 to AB-579.
 
 ## Problem
 
@@ -156,7 +156,8 @@ Choices made while building, which change the sketch above:
 - **B9 (PR 3a).** A Required assignment lives in `pl_assignments` with positions, buildings, people and an optional due date. It reaches a named person, or anyone whose position and building both match; an empty list matches everyone, and an assignment naming nobody reaches nobody. Past the due date, unfinished work reads Overdue. Staff read only assignments that name nobody or name them; a module's editors read all of its assignments.
 - **B10 (PR 3a).** Progress lives at `pl_progress/{email}/items/{moduleId}`. Only that person reads it, and the `plProgressV1` function is its only writer. The function checks that the module is published, that the person may take it, and that the Parts before it are met.
 - **B11 (PR 3b).** An activity Part doesn't reuse a teacher's own staff assignment. When a module is saved as Published, `plPublishModuleV1` makes one staff session per Quiz or Video Activity Part, owned by `pl:<moduleId>` instead of the author, and records it in `pl_sessions/{moduleId}`. The editor loads each activity from the author's Library and sends it with its answer key; the key goes where the existing scorers already read it. A Part whose activity changes gets a new session; old sessions stay open.
-- **B12 (PR 3b).** A Part with a Submit or Score requirement is finished by `plProgressV1` reading the person's own response on that session and scoring it with the gradebook scorer. The module page checks when the person comes back from the activity tab, and a Check my work button checks on demand. A score requirement waits while any answer needs grading. PR 3c brings Guided Learning, Mini App and Flashcards Parts the same way.
+- **B12 (PR 3b).** A Part with a Submit or Score requirement is finished by `plProgressV1` reading the person's own response on that session and scoring it with the gradebook scorer. The module page checks when the person comes back from the activity tab, and a Check my work button checks on demand. A score requirement waits while any answer needs grading.
+- **B13 (PR 3c).** Guided Learning, Mini App and Flashcards Parts get staff sessions the same way. The gradebook skips these kinds' ordinary sessions, so a Submit requirement reads each kind's own field: Guided Learning's finish time, or a Mini App or Flashcards submission time. A Flashcards Part with Must submit opens as a self-rated Check; otherwise it opens as Study. Changing that requirement makes a new session. Each Part's entry in `pl_sessions` is written with its session, so a failed save leaves nothing unlisted; two saves at the same moment can still make a spare session that staff never see.
 
 ## Phases
 

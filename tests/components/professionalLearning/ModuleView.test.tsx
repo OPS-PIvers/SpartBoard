@@ -12,7 +12,13 @@ const { completePart, watchPartSessions } = vi.hoisted(() => ({
         new Map([
           [
             'quiz',
-            { kind: 'quiz', itemId: 'q1', sessionId: 's1', code: 'ABC123' },
+            {
+              kind: 'quiz',
+              itemId: 'q1',
+              sessionId: 's1',
+              variant: '',
+              code: 'ABC123',
+            },
           ],
         ])
       );

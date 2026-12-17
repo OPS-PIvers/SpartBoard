@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   assignmentReaches,
   completePart,
+  responseSubmitted,
+  sessionVariant,
   readAssignment,
   readModule,
   readProgress,
@@ -60,19 +62,14 @@ describe('completePart', () => {
     });
   });
 
-  it('refuses Parts with no check yet, drafts and unknown Parts', () => {
+  it('refuses unknown kinds, drafts and unknown Parts', () => {
     const later: PlModule = {
       ...module,
       parts: [
-        {
-          id: 'gl',
-          kind: 'guided-learning',
-          itemId: 'g',
-          requirement: req('none'),
-        },
+        { id: 'up', kind: 'upload', itemId: '', requirement: req('submit') },
       ],
     };
-    expect(completePart(later, null, input('gl'), 1)).toBe('not-self-serve');
+    expect(completePart(later, null, input('up'), 1)).toBe('not-self-serve');
     expect(
       completePart({ ...module, status: 'draft' }, null, input('read'), 1)
     ).toBe('not-available');
@@ -197,5 +194,47 @@ describe('readers', () => {
       parts: { b: { at: 2, score: 90 } },
       state: 'in-progress',
     });
+  });
+});
+
+describe('unscored activity kinds', () => {
+  it('read each kind’s own submitted field', () => {
+    expect(responseSubmitted('guided-learning', { completedAt: 9 })).toBe(true);
+    expect(responseSubmitted('guided-learning', { completedAt: null })).toBe(
+      false
+    );
+    expect(responseSubmitted('mini-app', { submittedAt: 3 })).toBe(true);
+    expect(responseSubmitted('flashcards', { lastActiveAt: 3 })).toBe(false);
+    expect(responseSubmitted('flashcards', null)).toBe(false);
+  });
+
+  it('opens Flashcards as a Check only when the Part needs a submission', () => {
+    const part = (kind: string) => ({
+      id: 'f',
+      kind: 'flashcards',
+      itemId: 'f1',
+      requirement: req(kind),
+    });
+    expect(sessionVariant(part('submit'))).toBe('check');
+    expect(sessionVariant(part('view'))).toBe('study');
+    expect(sessionVariant({ ...part('submit'), kind: 'mini-app' })).toBe('');
+  });
+
+  it('finishes a Guided Learning Part once it is submitted', () => {
+    const gl: PlModule = {
+      ...module,
+      parts: [
+        {
+          id: 'g',
+          kind: 'guided-learning',
+          itemId: 'g1',
+          requirement: req('submit'),
+        },
+      ],
+    };
+    expect(completePart(gl, null, input('g'), 2, null)).toBe('not-submitted');
+    expect(
+      completePart(gl, null, input('g'), 2, { submitted: true, pct: null })
+    ).toMatchObject({ state: 'completed', parts: { g: { at: 2 } } });
   });
 });

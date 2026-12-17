@@ -53,8 +53,21 @@ export interface PlProgress {
 
 /** Parts a learner finishes on the Professional Learning page. */
 export const SELF_SERVE_KINDS: readonly string[] = ['link', 'reflection'];
-/** Activity Parts with a staff session, checked against the learner's response (PR 3b). */
-export const SESSION_KINDS: readonly string[] = ['quiz', 'video-activity'];
+/** Activity Parts with a staff session the module owns, checked against the learner's response (B11, B12). */
+export const SESSION_KINDS: readonly string[] = [
+  'quiz',
+  'video-activity',
+  'guided-learning',
+  'mini-app',
+  'flashcards',
+];
+/** How a Part's session runs when its requirement decides it: a Flashcards Check takes a submission, Study doesn't. */
+export const sessionVariant = (part: PlPart): string =>
+  part.kind === 'flashcards'
+    ? part.requirement.kind === 'submit'
+      ? 'check'
+      : 'study'
+    : '';
 /** Requirements that need the learner's response, not just opening the Part. */
 export const CHECKED_REQUIREMENTS: readonly string[] = ['submit', 'score'];
 export const MAX_REFLECTION = 5000;
@@ -222,4 +235,24 @@ export function readProgress(data: unknown): PlProgress | null {
     updatedAt: num(d.updatedAt, 0),
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
   };
+}
+
+/** Where a kind keeps a learner's work on its session, under the learner's uid. */
+export const RESPONSE_PATHS: Record<string, [string, string]> = {
+  quiz: ['quiz_sessions', 'responses'],
+  'video-activity': ['video_activity_sessions', 'responses'],
+  'guided-learning': ['guided_learning_sessions', 'responses'],
+  'mini-app': ['mini_app_sessions', 'submissions'],
+  flashcards: ['flashcard_sessions', 'progress'],
+};
+
+/** Kinds the gradebook scorer reads; the rest are checked by their own submitted field. */
+export const SCORED_KINDS: readonly string[] = ['quiz', 'video-activity'];
+
+/** Whether an unscored kind's response doc shows a submission: Guided Learning's finish, a Mini App or Flashcards Check submit. */
+export function responseSubmitted(kind: string, response: unknown): boolean {
+  if (!response || typeof response !== 'object') return false;
+  const r: Record<string, unknown> = { ...response };
+  const at = kind === 'guided-learning' ? r.completedAt : r.submittedAt;
+  return typeof at === 'number' && at > 0;
 }
