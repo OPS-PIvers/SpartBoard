@@ -55,6 +55,10 @@ export interface AnnotationEditorProps extends ShellProps {
   beforeNote?: React.ReactNode;
   /** Shown under the note, such as Add to response. */
   footer?: React.ReactNode;
+  /** A small control in the note box's bottom-right corner, such as the Comment bank +. */
+  noteCorner?: React.ReactNode;
+  /** Replaces the whole editor in place, such as the Comment bank list. */
+  panel?: React.ReactNode;
 }
 
 export interface AnnotationNoteViewProps extends ShellProps {
@@ -136,8 +140,10 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
       tools,
       beforeNote,
       footer,
+      noteCorner,
+      panel,
     } = props;
-    body = (
+    body = panel ?? (
       <div className="flex flex-col">
         <div className="flex flex-col gap-2 p-3 pb-2">
           <div className="flex items-center justify-between gap-2">
@@ -192,7 +198,7 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
           </div>
           {beforeNote}
         </div>
-        <div className="border-t border-slate-100 px-1.5 py-1.5">
+        <div className="relative border-t border-slate-100 px-1.5 py-1.5">
           <TextAreaField
             anchor={anchors?.note}
             variant="inline"
@@ -206,13 +212,22 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
             onFocus={onNoteFocus}
             onChange={onNoteChange}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              // Enter saves and closes; Shift+Enter is a new line.
+              if (
+                e.key === 'Enter' &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
                 e.preventDefault();
                 onClose();
               }
             }}
             resize="none"
+            className={noteCorner ? 'pr-9' : undefined}
           />
+          {noteCorner && (
+            <div className="absolute right-2.5 bottom-2.5">{noteCorner}</div>
+          )}
         </div>
         {footer && (
           <div className="border-t border-slate-100 px-3 py-2">{footer}</div>

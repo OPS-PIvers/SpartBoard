@@ -22422,7 +22422,7 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "quiz-grading.bank-picker",
-    "label": "Comment bank picker on a highlight in the Quiz grader",
+    "label": "Comment bank + in the note box of a highlight in the Quiz grader",
     "scope": "widget type",
     "panel": true,
     "keys": [
@@ -22621,6 +22621,73 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
         ]
       }
     ]
+  },
+  {
+    "id": "quiz-grading.bank-back",
+    "label": "Back from the Comment bank to the highlight note in the Quiz grader",
+    "scope": "widget type",
+    "panel": true,
+    "keys": [
+      "quiz"
+    ]
+  },
+  {
+    "id": "quiz-grading.bank-edit",
+    "label": "Edit (pencil) on a comment in the Comment bank picker in the Quiz grader, by comment",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "quiz-grading-bank-items"
+  },
+  {
+    "id": "quiz-grading.bank-edit-name",
+    "label": "Name field of a comment being edited in the Comment bank picker in the Quiz grader",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "quiz-grading-bank-items"
+  },
+  {
+    "id": "quiz-grading.bank-edit-text",
+    "label": "Comment field of a comment being edited in the Comment bank picker in the Quiz grader",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "quiz-grading-bank-items"
+  },
+  {
+    "id": "quiz-grading.bank-edit-color",
+    "label": "Highlight color of a comment being edited in the Comment bank picker in the Quiz grader, by color",
+    "scope": "field",
+    "panel": true,
+    "persists": true
+  },
+  {
+    "id": "quiz-grading.bank-edit-group",
+    "label": "Group select of a comment being edited in the Comment bank picker in the Quiz grader",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "row_wildcard": true,
+    "row_list": "quiz-grading-bank-items"
+  },
+  {
+    "id": "quiz-grading.bank-edit-delete",
+    "label": "Delete on a comment being edited in the Comment bank picker in the Quiz grader",
+    "scope": "field",
+    "panel": true,
+    "destructive": true,
+    "persists": true
+  },
+  {
+    "id": "quiz-grading.bank-edit-done",
+    "label": "Done on a comment being edited in the Comment bank picker in the Quiz grader",
+    "scope": "field",
+    "panel": true,
+    "row_wildcard": true,
+    "row_list": "quiz-grading-bank-items"
   },
   {
     "id": "quiz-grading.bank-insert",

@@ -5583,7 +5583,7 @@ export const TOUR_ANCHORS = {
     rowList: 'quiz-grading-strand-chip',
   },
   'quiz-grading.bank-picker': {
-    label: 'Comment bank picker on a highlight in the Quiz grader',
+    label: 'Comment bank + in the note box of a highlight in the Quiz grader',
     perWidgetType: true,
     panel: true,
   },
@@ -5624,6 +5624,12 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
     persists: true,
+  },
+  'quiz-grading.bank-back': {
+    label:
+      'Back from the Comment bank to the highlight note in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
   },
   'quiz-grading.bank-edit': {
     label:
