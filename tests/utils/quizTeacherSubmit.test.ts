@@ -3,6 +3,7 @@ import {
   buildTeacherSubmitUpdate,
   canTeacherSubmit,
   isTabLockedOut,
+  isUnopenedScanRow,
   unlockedAfterClose,
 } from '@/utils/quizTeacherSubmit';
 import type { QuizResponse } from '@/types';
@@ -27,6 +28,16 @@ describe('canTeacherSubmit', () => {
     expect(canTeacherSubmit({ status: 'joined' })).toBe(true);
     expect(canTeacherSubmit({ status: 'in-progress' })).toBe(true);
     expect(canTeacherSubmit({ status: 'completed' })).toBe(false);
+  });
+});
+
+describe('isUnopenedScanRow', () => {
+  it('flags a joined scanned row with no device write only', () => {
+    const scan = { status: 'joined' as const, paperWrittenBatchId: 'b1' };
+    expect(isUnopenedScanRow(scan)).toBe(true);
+    expect(isUnopenedScanRow({ ...scan, lastWriteAt: 5 })).toBe(false);
+    expect(isUnopenedScanRow({ ...scan, status: 'in-progress' })).toBe(false);
+    expect(isUnopenedScanRow({ status: 'joined' })).toBe(false);
   });
 });
 

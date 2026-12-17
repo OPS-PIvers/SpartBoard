@@ -4269,6 +4269,50 @@ describe('useQuizSessionTeacher — endQuizSession', () => {
     expect(firestore.runTransaction).toHaveBeenCalledTimes(2);
   });
 
+  it('leaves a scanned written-answers row the student never opened', async () => {
+    (
+      firestore.getDocs as unknown as ReturnType<typeof vi.fn>
+    ).mockResolvedValueOnce({
+      docs: buildResponseDocs([
+        {
+          id: 'pin-default-aaa',
+          data: {
+            studentUid: 'a',
+            pin: 'aaa',
+            joinedAt: 1,
+            status: 'joined',
+            paperWrittenBatchId: 'b1',
+            answers: [],
+            score: null,
+            submittedAt: null,
+          },
+        },
+        {
+          id: 'pin-default-bbb',
+          data: {
+            studentUid: 'b',
+            pin: 'bbb',
+            joinedAt: 2,
+            status: 'in-progress',
+            answers: [],
+            score: null,
+            submittedAt: null,
+          },
+        },
+      ]),
+    });
+
+    const { result } = renderHook(() => useQuizSessionTeacher('sess-1'));
+    await act(async () => {
+      await result.current.endQuizSession();
+    });
+
+    const refs = (
+      env.batch.update.mock.calls as Array<[{ path: string[] }]>
+    ).map((c) => c[0].path[3]);
+    expect(refs).toEqual(['pin-default-bbb']);
+  });
+
   it('promotes drafts, clears unlocked and counts the attempt from the fresh read', async () => {
     const fixture = {
       studentUid: 'a',
