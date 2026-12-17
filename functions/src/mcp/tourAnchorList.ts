@@ -74644,7 +74644,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "talking-tool.view",
     "label": "Starters, Signals or Both button in Student Discourse",
-    "scope": "field"
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.talking-tool.face",
+        "kind": "widget",
+        "widget_type": "talking-tool",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
   },
   {
     "id": "work-symbols.symbol",
