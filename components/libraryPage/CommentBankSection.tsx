@@ -42,10 +42,12 @@ import {
 } from '@/components/common/commentBank/CommentBankItemFields';
 
 const LIBRARY_FIELD_ANCHORS: CommentBankFieldAnchors = {
-  name: 'library-page.bank-item-name',
-  text: 'library-page.bank-item-text',
-  color: 'library-page.bank-item-color',
-  group: 'library-page.bank-item-group',
+  name: (k) => tourFieldAttr('library-page.bank-item-name', 'library-page', k),
+  text: (k) => tourFieldAttr('library-page.bank-item-text', 'library-page', k),
+  color: (k) =>
+    tourFieldAttr('library-page.bank-item-color', 'library-page', k),
+  group: (k) =>
+    tourFieldAttr('library-page.bank-item-group', 'library-page', k),
 };
 
 /** `source` replaces the live bank, for the dev page. */
@@ -405,7 +407,6 @@ const ItemRow: React.FC<{
             groups={groups}
             onChange={onChange}
             anchors={LIBRARY_FIELD_ANCHORS}
-            widgetType="library-page"
             rowKey={rowKey}
           />
         </div>

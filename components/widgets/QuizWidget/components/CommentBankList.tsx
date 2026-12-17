@@ -36,10 +36,10 @@ export const BankColorDot: React.FC<{
 );
 
 const GRADER_FIELD_ANCHORS: CommentBankFieldAnchors = {
-  name: 'quiz-grading.bank-edit-name',
-  text: 'quiz-grading.bank-edit-text',
-  color: 'quiz-grading.bank-edit-color',
-  group: 'quiz-grading.bank-edit-group',
+  name: (k) => tourFieldAttr('quiz-grading.bank-edit-name', 'quiz', k),
+  text: (k) => tourFieldAttr('quiz-grading.bank-edit-text', 'quiz', k),
+  color: (k) => tourFieldAttr('quiz-grading.bank-edit-color', 'quiz', k),
+  group: (k) => tourFieldAttr('quiz-grading.bank-edit-group', 'quiz', k),
 };
 
 const matches = (it: BankRowItem, q: string) =>
@@ -192,7 +192,6 @@ export const CommentBankList: React.FC<{
           groups={bank.groups}
           onChange={(patch) => onEdit(item.id, patch)}
           anchors={GRADER_FIELD_ANCHORS}
-          widgetType="quiz"
           rowKey={rowKey}
           autoFocusName
         />

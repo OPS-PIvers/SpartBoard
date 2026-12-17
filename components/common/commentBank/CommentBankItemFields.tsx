@@ -7,7 +7,7 @@ import {
   type CommentBankGroup,
   type CommentBankItem,
 } from '@/types';
-import { tourFieldAttr, type TourAnchorId } from '@/config/tourAnchors';
+import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import {
   ANNOTATION_COLORS,
   ANNOTATION_SWATCH_CLS,
@@ -23,12 +23,14 @@ const COLOR_NAMES = {
   blue: 'Blue',
 } as const;
 
+type RowAnchor = (rowKey: string) => TourAnchorAttrs;
+
 export interface CommentBankFieldAnchors {
-  name: TourAnchorId;
-  text: TourAnchorId;
+  name: RowAnchor;
+  text: RowAnchor;
   /** Keyed by color, or `none`. */
-  color: TourAnchorId;
-  group: TourAnchorId;
+  color: RowAnchor;
+  group: RowAnchor;
 }
 
 /** Edits one comment in place; name and text save when the field loses focus. */
@@ -37,24 +39,15 @@ export const CommentBankItemFields: React.FC<{
   groups: CommentBankGroup[];
   onChange: (patch: Partial<Omit<CommentBankItem, 'id'>>) => void;
   anchors: CommentBankFieldAnchors;
-  widgetType: string;
   rowKey: string;
   autoFocusName?: boolean;
-}> = ({
-  item,
-  groups,
-  onChange,
-  anchors,
-  widgetType,
-  rowKey,
-  autoFocusName = false,
-}) => {
+}> = ({ item, groups, onChange, anchors, rowKey, autoFocusName = false }) => {
   const [name, setName] = useState(item.name);
   const [text, setText] = useState(item.text ?? '');
   return (
     <div className="flex flex-col gap-3">
       <TextField
-        anchor={tourFieldAttr(anchors.name, widgetType, rowKey)}
+        anchor={anchors.name(rowKey)}
         label="Name"
         size="sm"
         value={name}
@@ -64,7 +57,7 @@ export const CommentBankItemFields: React.FC<{
         onBlur={() => (name.trim() ? onChange({ name }) : setName(item.name))}
       />
       <TextAreaField
-        anchor={tourFieldAttr(anchors.text, widgetType, rowKey)}
+        anchor={anchors.text(rowKey)}
         label="Comment"
         placeholder="Added to the highlight's note"
         size="sm"
@@ -94,7 +87,7 @@ export const CommentBankItemFields: React.FC<{
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              {...tourFieldAttr(anchors.color, widgetType, 'none')}
+              {...anchors.color('none')}
               aria-pressed={!item.color}
               aria-label="No color"
               title="No color"
@@ -111,7 +104,7 @@ export const CommentBankItemFields: React.FC<{
               <button
                 key={c}
                 type="button"
-                {...tourFieldAttr(anchors.color, widgetType, c)}
+                {...anchors.color(c)}
                 aria-pressed={item.color === c}
                 aria-label={COLOR_NAMES[c]}
                 title={COLOR_NAMES[c]}
@@ -131,7 +124,7 @@ export const CommentBankItemFields: React.FC<{
         </div>
         {groups.length > 0 && (
           <Select
-            anchor={tourFieldAttr(anchors.group, widgetType, rowKey)}
+            anchor={anchors.group(rowKey)}
             label="Group"
             size="sm"
             value={item.groupId ?? ''}
