@@ -97,6 +97,7 @@ export interface SampleJobResult {
 type DemoRequest =
   | { action: 'prepare' | 'finish' | 'remove' | 'release' }
   | { action: 'seed'; created: CreatedItem[] }
+  | { action: 'record'; item: CreatedItem }
   | {
       action: 'fill';
       kind: SampleKind;
@@ -573,7 +574,10 @@ export const SampleDataRunner: React.FC<{
         writing: assignWriting,
         'activity-wall': assignWallItem,
       }[item.kind];
-      created.push(await assign(item, classes));
+      const made = await assign(item, classes);
+      // Recorded right away, so a later failure doesn't make this item again on the next Add.
+      await call({ action: 'record', item: made });
+      created.push(made);
     }
     const seeded = await call<SeedResponse>({ action: 'seed', created });
     for (const e of seeded.end) {

@@ -4352,6 +4352,8 @@
       "noAnswersOnQuestion": "No answers on this question yet.",
       "collapseList": "Hide student list",
       "expandList": "Show student list",
+      "collapseScore": "Hide grading panel",
+      "expandScore": "Show grading panel",
       "gradedCount": "{{graded}}/{{total}} graded",
       "gradedCountLabel": "{{graded}} of {{total}} graded",
       "paper": {

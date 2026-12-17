@@ -777,7 +777,7 @@ describe('FreeResponseGrader rubric strand tags', () => {
     const link = await screen.findByRole('button', {
       name: /highlights? as evidence for thesis/i,
     });
-    expect(link).toHaveTextContent('3 highlights');
+    expect(link).toHaveTextContent(/^3$/);
 
     // The highlights rail marks the active passage; first click opens the
     // earlier one and a second walks to the later one.

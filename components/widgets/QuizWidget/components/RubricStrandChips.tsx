@@ -11,6 +11,7 @@
  */
 
 import React from 'react';
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { Rubric } from '@/types';
 import { tourFieldAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
@@ -20,8 +21,8 @@ import {
   type RubricStrandTag,
 } from '@/utils/rubricStrandTags';
 
-const CHIP_BASE =
-  'max-w-36 truncate rounded-full border px-2 py-0.5 text-[11px] font-semibold leading-tight transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1';
+const ROW_BASE =
+  'flex min-w-0 items-start gap-1.5 rounded-md px-1.5 py-0.5 text-left text-xs font-semibold transition focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-50';
 
 interface ChipsProps {
   /** Effective rubric for this response; no chips render without one. */
@@ -33,6 +34,7 @@ interface ChipsProps {
   chipAnchor?: (criterionId: string) => TourAnchorAttrs;
 }
 
+/** One check row per criterion, full name shown. Keys 1-9 tag while the list has focus. */
 export const RubricStrandChips: React.FC<ChipsProps> = ({
   rubric,
   value,
@@ -44,64 +46,88 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
   const tagged = value ?? [];
   if (!rubric || rubric.criteria.length === 0) return null;
   const orphans = orphanedStrandTags(tagged, rubric);
+  const isOn = (id: string) => tagged.some((tg) => tg.criterionId === id);
   return (
-    <div
-      role="group"
-      aria-label={t('quizMediaResponse.grading.rubricTags.label')}
-      className="flex flex-wrap items-center gap-1"
-    >
-      {rubric.criteria.map((c) => {
-        const on = tagged.some((tg) => tg.criterionId === c.id);
-        return (
+    <div className="flex flex-col gap-1">
+      <div
+        role="group"
+        aria-label={t('quizMediaResponse.grading.rubricTags.label')}
+        className="flex flex-col"
+        onKeyDown={(e) => {
+          if (disabled || e.ctrlKey || e.metaKey || e.altKey) return;
+          const n = Number(e.key);
+          if (!Number.isInteger(n) || n < 1) return;
+          const c = rubric.criteria[n - 1];
+          if (!c) return;
+          e.preventDefault();
+          onToggle(c.id);
+        }}
+      >
+        {rubric.criteria.map((c) => {
+          const on = isOn(c.id);
+          return (
+            <button
+              {...chipAnchor?.(c.id)}
+              key={c.id}
+              type="button"
+              aria-pressed={on}
+              disabled={disabled}
+              aria-label={t(
+                on
+                  ? 'quizMediaResponse.grading.rubricTags.remove'
+                  : 'quizMediaResponse.grading.rubricTags.add',
+                { name: c.name }
+              )}
+              onClick={() => onToggle(c.id)}
+              {...tourFieldAttr('quiz-grading.strand-chip', 'quiz', c.id)}
+              className={`${ROW_BASE} ${
+                on
+                  ? 'bg-violet-50 text-violet-800'
+                  : 'text-slate-600 hover:bg-slate-50'
+              }`}
+            >
+              <span
+                aria-hidden
+                className={`mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
+                  on
+                    ? 'border-violet-600 bg-violet-600 text-white'
+                    : 'border-slate-300 bg-white'
+                }`}
+              >
+                {on && <Check className="h-3 w-3" strokeWidth={3} />}
+              </span>
+              <span className="min-w-0 leading-snug">{c.name}</span>
+            </button>
+          );
+        })}
+        {/* A strand that left the rubric keeps its snapshot so the tag can still be removed. */}
+        {orphans.map((tg) => (
           <button
-            {...chipAnchor?.(c.id)}
-            key={c.id}
+            key={tg.criterionId}
             type="button"
-            aria-pressed={on}
+            aria-pressed
             disabled={disabled}
-            title={c.name}
-            aria-label={t(
-              on
-                ? 'quizMediaResponse.grading.rubricTags.remove'
-                : 'quizMediaResponse.grading.rubricTags.add',
-              { name: c.name }
+            aria-label={t('quizMediaResponse.grading.rubricTags.remove', {
+              name: tg.name,
+            })}
+            onClick={() => onToggle(tg.criterionId)}
+            {...tourFieldAttr(
+              'quiz-grading.strand-chip-orphan',
+              'quiz',
+              tg.criterionId
             )}
-            onClick={() => onToggle(c.id)}
-            {...tourFieldAttr('quiz-grading.strand-chip', 'quiz', c.id)}
-            className={`${CHIP_BASE} disabled:cursor-not-allowed disabled:opacity-50 ${
-              on
-                ? 'border-violet-600 bg-violet-600 text-white'
-                : 'border-slate-300 bg-white text-slate-600 hover:border-violet-400 hover:text-violet-700'
-            }`}
+            className={`${ROW_BASE} text-slate-500`}
           >
-            {c.name}
+            <span
+              aria-hidden
+              className="mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded border border-slate-400 bg-slate-400 text-white"
+            >
+              <Check className="h-3 w-3" strokeWidth={3} />
+            </span>
+            <span className="min-w-0 leading-snug line-through">{tg.name}</span>
           </button>
-        );
-      })}
-      {/* A strand that left the rubric (edited, or a per-student override
-          swapped the rubric out) keeps its snapshot so the tag is still
-          removable, but it can't be added back. */}
-      {orphans.map((tg) => (
-        <button
-          key={tg.criterionId}
-          type="button"
-          aria-pressed
-          disabled={disabled}
-          title={tg.name}
-          aria-label={t('quizMediaResponse.grading.rubricTags.remove', {
-            name: tg.name,
-          })}
-          onClick={() => onToggle(tg.criterionId)}
-          {...tourFieldAttr(
-            'quiz-grading.strand-chip-orphan',
-            'quiz',
-            tg.criterionId
-          )}
-          className={`${CHIP_BASE} border-slate-300 bg-slate-200 text-slate-500 line-through disabled:cursor-not-allowed disabled:opacity-50`}
-        >
-          {tg.name}
-        </button>
-      ))}
+        ))}
+      </div>
     </div>
   );
 };
