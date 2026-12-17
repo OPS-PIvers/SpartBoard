@@ -107,7 +107,8 @@ const TITLE: React.CSSProperties = {
 /** True when the class name and pill would not fit on one line beside the labeled buttons. */
 const useIconOnly = (
   row: React.RefObject<HTMLDivElement | null>,
-  probe: React.RefObject<HTMLDivElement | null>
+  probe: React.RefObject<HTMLDivElement | null>,
+  measured: boolean
 ): boolean => {
   const [iconOnly, setIconOnly] = useState(false);
   useLayoutEffect(() => {
@@ -124,7 +125,7 @@ const useIconOnly = (
     ro.observe(rowEl);
     ro.observe(probeEl);
     return () => ro.disconnect();
-  }, [row, probe]);
+  }, [row, probe, measured]);
   return iconOnly;
 };
 const ICON: React.CSSProperties = {
@@ -242,7 +243,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   const rowKey = `row-${tourIndex + 1}`;
   const grid = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
-  const iconOnly = useIconOnly(grid, probe);
+  const iconOnly = useIconOnly(grid, probe, !single);
   // Tapping the row opens the class's work; it never opens, pauses or reopens a class.
   const tap =
     single ??
