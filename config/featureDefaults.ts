@@ -635,7 +635,8 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
   'student-discourse': {
     label: 'Student Discourse',
     icon: MessageSquare,
-    description: 'Student Discourse can show a building’s own starters and signal pictures.',
+    description:
+      'Student Discourse can show a building’s own starters and signal pictures.',
     stage: 'preview',
     afterLaunch: 'keep',
     widget: 'talking-tool',

@@ -21,9 +21,9 @@ const start: BuildingTalkingToolContent = {
 };
 
 const Harness = () => {
-  const [content, setContent] = useState<BuildingTalkingToolContent | undefined>(
-    start
-  );
+  const [content, setContent] = useState<
+    BuildingTalkingToolContent | undefined
+  >(start);
   return (
     <>
       <TalkingToolDiscourseEditor content={content} onChange={setContent} />
@@ -38,7 +38,9 @@ describe('TalkingToolDiscourseEditor', () => {
 
     fireEvent.click(screen.getByLabelText('Choose a picture for Agreeing'));
     const file = new File(['x'], 'agree.png', { type: 'image/png' });
-    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const input = document.querySelector(
+      'input[type="file"]'
+    ) as HTMLInputElement;
     await act(async () => {
       fireEvent.change(input, { target: { files: [file] } });
     });

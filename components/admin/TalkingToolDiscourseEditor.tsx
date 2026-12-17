@@ -320,7 +320,10 @@ const DiscourseSetForm: React.FC<
           type="button"
           size="sm"
           onClick={() =>
-            setStarters([...content.starters, { id: crypto.randomUUID(), text: '' }])
+            setStarters([
+              ...content.starters,
+              { id: crypto.randomUUID(), text: '' },
+            ])
           }
           {...tourFieldAttr('admin.widget-config.field', WIDGET, 'add-starter')}
         >
