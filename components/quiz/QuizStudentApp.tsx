@@ -3283,15 +3283,32 @@ export const ActiveQuiz: React.FC<{
   }, [reviewOn, lastQuestionOpen, returnToReview]);
   // Moves a self-paced student on once the timed-out answer is saved.
   const timeoutAdvanceRef = useRef<() => void>(() => undefined);
+  const submitPartNow = async (part: number) => {
+    if (!onSubmitPart || !myResponse) return;
+    const opened = openedPartFor(
+      session.partsOpen,
+      periodOfResponse(session, myResponse),
+      partGrantKeys(myResponse)
+    );
+    try {
+      await onSubmitPart(part, opened <= part);
+    } catch (err) {
+      console.error('[QuizStudentApp] submitPart failed:', err);
+      setSaveError(t('quizStudent.errors.submitPart'));
+    }
+  };
   useLayoutEffect(() => {
     timeoutAdvanceRef.current = () => {
       if (isStudentPaced && localIndex < effectiveTotalQuestions - 1) {
-        // A Stop is crossed only through Next, which submits the part.
-        if (crossesStopRef.current) return;
+        // At a Stop the part submits itself; a mount without parts just moves on.
+        if (crossesStopRef.current && onSubmitPart && myResponse) {
+          void submitPartNow(partOf(orderedPublicQuestions[localIndex]));
+          return;
+        }
         setLocalIndex(localIndex + 1);
       }
     };
-  }, [isStudentPaced, localIndex, effectiveTotalQuestions]);
+  });
   const onCompleteRef = useRef(onComplete);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   onCompleteRef.current = onComplete;
@@ -4133,18 +4150,7 @@ export const ActiveQuiz: React.FC<{
         }),
       }
     );
-    if (!ok) return;
-    const opened = openedPartFor(
-      session.partsOpen,
-      periodOfResponse(session, myResponse),
-      partGrantKeys(myResponse)
-    );
-    try {
-      await onSubmitPart(part, opened <= part);
-    } catch (err) {
-      console.error('[QuizStudentApp] submitPart failed:', err);
-      setSaveError(t('quizStudent.errors.submitPart'));
-    }
+    if (ok) await submitPartNow(part);
   };
 
   // Recording questions: absent block = every existing quiz, unchanged. The

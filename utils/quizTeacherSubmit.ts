@@ -8,6 +8,13 @@ export function canTeacherSubmit(
   return response.status === 'joined' || response.status === 'in-progress';
 }
 
+/** A scanned written-answers row the student never opened; End leaves it open for the import (AB-152). */
+export function isUnopenedScanRow(
+  r: Pick<QuizResponse, 'status' | 'paperWrittenBatchId' | 'lastWriteAt'>
+): boolean {
+  return r.status === 'joined' && !!r.paperWrittenBatchId && !r.lastWriteAt;
+}
+
 /** The questions this student was served; mirrors resolveUnrespondedQuestionIds in finalizeIdleQuizAttempts. */
 function servedQuestionIds(
   sessionQuestionIds: readonly string[],
