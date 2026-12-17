@@ -386,7 +386,7 @@ export const RosterScorePill: React.FC<{
       }`}
       title={
         awaitingGrade
-          ? 'Ungraded written answers are left out of this score.'
+          ? 'Ungraded written answers count as 0 until they are graded.'
           : undefined
       }
       style={{
