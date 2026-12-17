@@ -1151,6 +1151,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'quiz-grading.strand-chip': ['quiz.grader'],
     'quiz-grading.bank-picker': ['quiz.grader'],
     'quiz-grading.bank-search': ['quiz.grader'],
+    'quiz-grading.bank-toggle': ['quiz.grader'],
     'quiz-grading.bank-starter': ['quiz.grader'],
     'quiz-grading.bank-save': ['quiz.grader'],
     'quiz-grading.bank-save-name': ['quiz.grader'],

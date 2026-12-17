@@ -60,6 +60,7 @@ import {
 } from '@/utils/commentBank';
 import { CopyTextButton } from './CopyTextButton';
 import { useTranslation } from 'react-i18next';
+import { useBankListHidden } from '@/hooks/useBankListHidden';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   toggleStrandTag,
@@ -945,7 +946,9 @@ const AnchoredAnnotationEditor: React.FC<{
   const [editDraft, setEditDraft] = useState<string>(annotation?.comment ?? '');
   const note = isPending ? (pendingCommentDraft ?? '') : editDraft;
   const tags = isPending ? undefined : annotation.bankComments;
-  const bankQuery = bankApi ? noteBankQuery(note, tags, bankApi.bank) : '';
+  const [bankHidden, setBankHidden] = useBankListHidden();
+  const bankSearch = !!bankApi && !bankHidden && bankApi.bank.items.length > 0;
+  const bankQuery = bankSearch ? noteBankQuery(note, tags, bankApi.bank) : '';
   const toggleBank = (item: CommentBankItem) => {
     if (!bankApi) return;
     const adding = !tags?.some((tag) => tag.itemId === item.id);
@@ -1070,7 +1073,7 @@ const AnchoredAnnotationEditor: React.FC<{
         autoFocusNote
         onNoteEnter={tagTopMatch}
         notePlaceholder={
-          bankApi && bankApi.bank.items.length > 0
+          bankSearch
             ? t(
                 'highlightNotes.notePlaceholderSearch',
                 'Type a note or search comments'
@@ -1082,6 +1085,8 @@ const AnchoredAnnotationEditor: React.FC<{
             value={tags}
             onToggle={toggleBank}
             query={bankQuery}
+            hidden={bankHidden}
+            onHiddenChange={setBankHidden}
           />
         }
         onDelete={isPending ? undefined : onDelete}

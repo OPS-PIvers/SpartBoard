@@ -135,7 +135,9 @@ export const CommentBankInline: React.FC<{
   onToggle: (item: CommentBankItem) => void;
   /** Words typed in the note beyond tagged comments; they narrow the list. */
   query: string;
-}> = ({ value, onToggle, query }) => {
+  hidden: boolean;
+  onHiddenChange: (hidden: boolean) => void;
+}> = ({ value, onToggle, query, hidden, onHiddenChange }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
   if (!api || api.loading) return null;
@@ -151,19 +153,34 @@ export const CommentBankInline: React.FC<{
       {...tourTypeAttr('quiz-grading.bank-picker', 'quiz')}
       className="flex flex-col px-1.5 pt-1.5"
     >
-      <p className="px-2.5 pb-0.5 text-xs font-bold text-slate-500">{label}</p>
-      <CommentBankList
-        bank={api.bank}
-        selected={new Set(tags.map((tag) => tag.itemId))}
-        extra={extra}
-        label={label}
-        query={query}
-        mostUsed={5}
-        compact
-        maxHeightClass="max-h-40"
-        onPick={(it) => onToggle(known.get(it.id) ?? it)}
-        {...bankEdits(api)}
-      />
+      <button
+        {...tourTypeAttr('quiz-grading.bank-toggle', 'quiz')}
+        type="button"
+        aria-expanded={!hidden}
+        onClick={() => onHiddenChange(!hidden)}
+        className={`flex items-center gap-1 self-start rounded-md px-2.5 py-0.5 text-xs font-bold text-slate-500 hover:text-slate-800 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${hidden ? 'mb-1.5' : ''}`}
+      >
+        {label}
+        <ChevronDown
+          size={14}
+          aria-hidden
+          className={`transition-transform ${hidden ? '-rotate-90' : ''}`}
+        />
+      </button>
+      {!hidden && (
+        <CommentBankList
+          bank={api.bank}
+          selected={new Set(tags.map((tag) => tag.itemId))}
+          extra={extra}
+          label={label}
+          query={query}
+          mostUsed={5}
+          compact
+          maxHeightClass="max-h-40"
+          onPick={(it) => onToggle(known.get(it.id) ?? it)}
+          {...bankEdits(api)}
+        />
+      )}
     </div>
   );
 };

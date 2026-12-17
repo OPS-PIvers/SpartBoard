@@ -5666,6 +5666,12 @@ export const TOUR_ANCHORS = {
     perWidgetType: true,
     panel: true,
   },
+  'quiz-grading.bank-toggle': {
+    label:
+      'Comment bank show or hide under a highlight note in the Quiz grader',
+    perWidgetType: true,
+    panel: true,
+  },
   'quiz-grading.bank-search': {
     label: 'Search box in the Comment bank picker in the Quiz grader',
     perWidgetType: true,

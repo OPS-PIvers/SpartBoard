@@ -331,6 +331,39 @@ describe('AnnotatedResponseView — typing in the note searches the Comment bank
   });
 });
 
+describe('AnnotatedResponseView — hiding the Comment bank list', () => {
+  const bank: CommentBank = {
+    groups: [],
+    items: [{ id: 'b1', name: 'Add an example', text: 'Give an example.' }],
+  };
+
+  it('hides the list, stops note search and remembers the choice', () => {
+    window.localStorage.clear();
+    const onChange = vi.fn();
+    const view = () =>
+      render(
+        <CommentBankContext value={{ bank, loading: false, update: vi.fn() }}>
+          <EditHarness
+            snapshot="<p>hello world</p>"
+            annotations={[ann(0, 5, { id: 'a1', comment: '' })]}
+            onChange={onChange}
+            initialActiveId="a1"
+          />
+        </CommentBankContext>
+      );
+    const { unmount } = view();
+    fireEvent.click(screen.getByRole('button', { name: /Comment bank/ }));
+    expect(screen.queryByRole('menuitemcheckbox')).toBeNull();
+    expect(screen.getByPlaceholderText('Type a note')).toBeInTheDocument();
+    unmount();
+    view();
+    expect(
+      screen.getByRole('button', { name: /Comment bank/ })
+    ).toHaveAttribute('aria-expanded', 'false');
+    window.localStorage.clear();
+  });
+});
+
 describe('toggleStrandTag', () => {
   it('keeps tags in rubric order regardless of click order', () => {
     const afterEvidence = toggleStrandTag(undefined, 'c2', rubric);
