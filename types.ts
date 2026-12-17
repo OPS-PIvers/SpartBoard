@@ -3293,6 +3293,7 @@ export interface BloomsTaxonomyBuildingConfig {
 export interface TalkingToolStem {
   id: string;
   text: string;
+  imageUrl?: string;
 }
 
 export interface TalkingToolCategory {

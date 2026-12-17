@@ -4,10 +4,26 @@ import { canonicalBuildingId } from '@/config/buildings';
 // Starting point an admin can add for a building; Schumann's own Student Discourse words.
 export const SCHUMANN_DISCOURSE_SEED: BuildingTalkingToolContent = {
   starters: [
-    { id: 'sd-s1', text: 'I think ________ because ________.' },
-    { id: 'sd-s2', text: 'I agree because ________.' },
-    { id: 'sd-s3', text: 'Can you explain what you mean by ________?' },
-    { id: 'sd-s4', text: 'I’m adding on to ________. I think ________.' },
+    {
+      id: 'sd-s1',
+      text: 'I think ________ because ________.',
+      imageUrl: '/student-discourse/starters/think.png',
+    },
+    {
+      id: 'sd-s2',
+      text: 'I agree because ________.',
+      imageUrl: '/student-discourse/starters/agree.png',
+    },
+    {
+      id: 'sd-s3',
+      text: 'Can you explain what you mean by ________?',
+      imageUrl: '/student-discourse/starters/explain.png',
+    },
+    {
+      id: 'sd-s4',
+      text: 'I’m adding on to ________. I think ________.',
+      imageUrl: '/student-discourse/starters/add-on.png',
+    },
   ],
   signals: [
     {

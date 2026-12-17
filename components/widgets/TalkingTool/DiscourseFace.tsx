@@ -69,10 +69,19 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
           {starters.map((starter) => (
             <li
               key={starter.id}
-              className="rounded-r-lg border-l-4 border-brand-blue-primary bg-slate-50 font-medium leading-relaxed text-slate-700 shadow-xs"
-              style={{ padding: '1.5cqmin 3cqmin' }}
+              className="flex items-center justify-between rounded-r-lg border-l-4 border-brand-blue-primary bg-slate-50 font-medium leading-relaxed text-slate-700 shadow-xs"
+              style={{ padding: '1.5cqmin 3cqmin', gap: '3cqmin' }}
             >
-              {starter.text}
+              <span>{starter.text}</span>
+              {starter.imageUrl && (
+                <img
+                  src={starter.imageUrl}
+                  alt=""
+                  className="shrink-0 object-contain"
+                  style={{ width: '9cqmin', height: '9cqmin' }}
+                  draggable={false}
+                />
+              )}
             </li>
           ))}
         </ul>

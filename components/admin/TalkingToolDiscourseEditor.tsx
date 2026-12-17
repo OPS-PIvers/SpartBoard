@@ -54,30 +54,44 @@ const DiscourseSetForm: React.FC<
   const [uploadingId, setUploadingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const pendingSignalId = useRef<string | null>(null);
+  const pendingPick = useRef<{
+    kind: 'signal' | 'starter';
+    id: string;
+  } | null>(null);
 
   const setStarters = (starters: BuildingTalkingToolContent['starters']) =>
     onChange({ ...content, starters });
   const setSignals = (signals: BuildingTalkingToolContent['signals']) =>
     onChange({ ...content, signals });
 
-  const pickImage = (signalId: string) => {
-    pendingSignalId.current = signalId;
+  const pickImage = (kind: 'signal' | 'starter', id: string) => {
+    pendingPick.current = { kind, id };
     fileRef.current?.click();
   };
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    const signalId = pendingSignalId.current;
+    const pick = pendingPick.current;
     e.target.value = '';
-    if (!file || !signalId) return;
+    if (!file || !pick) return;
+    const signalId = pick.id;
     setError(null);
     setUploadingId(signalId);
     try {
       const imageUrl = await uploadAdminWorkSymbol(file);
-      setSignals(
-        content.signals.map((s) => (s.id === signalId ? { ...s, imageUrl } : s))
-      );
+      if (pick.kind === 'signal') {
+        setSignals(
+          content.signals.map((s) =>
+            s.id === signalId ? { ...s, imageUrl } : s
+          )
+        );
+      } else {
+        setStarters(
+          content.starters.map((s) =>
+            s.id === signalId ? { ...s, imageUrl } : s
+          )
+        );
+      }
     } catch {
       setError('That picture did not upload. Try again.');
     } finally {
@@ -101,7 +115,7 @@ const DiscourseSetForm: React.FC<
           <div key={signal.id} className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => pickImage(signal.id)}
+              onClick={() => pickImage('signal', signal.id)}
               disabled={uploadingId === signal.id}
               {...tourFieldAttr(
                 'admin.widget-config.field',
@@ -190,6 +204,29 @@ const DiscourseSetForm: React.FC<
         <SettingsLabel as="span">Sentence starters</SettingsLabel>
         {content.starters.map((starter, i) => (
           <div key={starter.id} className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => pickImage('starter', starter.id)}
+              disabled={uploadingId === starter.id}
+              {...tourFieldAttr(
+                'admin.widget-config.field',
+                WIDGET,
+                `starter-image-${starter.id}`
+              )}
+              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-brand-blue-light"
+              aria-label="Choose a picture for this starter"
+              title="Choose a picture"
+            >
+              {starter.imageUrl ? (
+                <img
+                  src={starter.imageUrl}
+                  alt=""
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <ImagePlus className="w-4 h-4" aria-hidden="true" />
+              )}
+            </button>
             <TextField
               anchor={tourFieldAttr(
                 'admin.widget-config.field',

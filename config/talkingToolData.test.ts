@@ -1,5 +1,25 @@
 import { describe, it, expect } from 'vitest';
-import { resolveBuildingContent } from './talkingToolData';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  SCHUMANN_DISCOURSE_SEED,
+  resolveBuildingContent,
+} from './talkingToolData';
+
+describe('SCHUMANN_DISCOURSE_SEED', () => {
+  it('points every picture at a bundled file', () => {
+    const urls = [
+      ...SCHUMANN_DISCOURSE_SEED.starters,
+      ...SCHUMANN_DISCOURSE_SEED.signals,
+    ]
+      .map((item) => item.imageUrl)
+      .filter((u): u is string => Boolean(u));
+    expect(urls).toHaveLength(7);
+    for (const url of urls) {
+      expect(existsSync(resolve(__dirname, '../public', `.${url}`))).toBe(true);
+    }
+  });
+});
 
 const set = { starters: [{ id: 's', text: 'x' }], signals: [] };
 
