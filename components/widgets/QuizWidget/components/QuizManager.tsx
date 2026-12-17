@@ -163,6 +163,10 @@ import {
   type WrittenAnswersValue,
 } from '@/components/common/library/assignStepper/WrittenAnswersStep.format';
 import {
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
+} from '@/components/common/library/assigned/closeAll';
+import {
   paperWrittenBoxRows,
   paperWrittenQuestionIds,
 } from '@/utils/paperWrittenHybrid';
@@ -1926,15 +1930,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     });
     const endAction = (x: QuizAssignment): LibraryMenuAction => ({
       id: 'deactivate',
-      label: 'End',
+      label: CLOSE_ALL_LABEL,
       icon: PowerOff,
       destructive: true,
       anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
       onClick: async () => {
-        const ok = await showConfirm(
-          'End this assignment? The join URL will stop working. Responses are preserved.',
-          { title: 'End Assignment', variant: 'warning', confirmLabel: 'End' }
-        );
+        const ok = await confirmCloseAll(showConfirm, x.quizTitle);
         if (ok) await (onArchiveDeactivate ?? noop)(x);
       },
     });

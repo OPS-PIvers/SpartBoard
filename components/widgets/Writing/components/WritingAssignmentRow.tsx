@@ -1,4 +1,5 @@
 // One assigned Writing session on the In Progress or Completed tab.
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import React, { useCallback } from 'react';
 import {
   BarChart3,
@@ -117,7 +118,7 @@ export const WritingAssignmentRow: React.FC<{
       ? [
           {
             id: 'deactivate',
-            label: 'End',
+            label: CLOSE_ALL_LABEL,
             icon: PowerOff,
             destructive: true,
             onClick: () => onEnd(r),

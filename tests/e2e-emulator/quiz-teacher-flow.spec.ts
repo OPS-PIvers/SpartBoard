@@ -108,15 +108,15 @@ test('a teacher assigns, runs, ends, reopens and deletes a quiz', async ({
 
   await test.step('end it', async () => {
     await rowMenuItems(page, library);
-    await page.getByRole('menuitem', { name: 'End' }).click();
-    const confirm = page.getByRole('dialog', { name: 'End Assignment' });
+    await page.getByRole('menuitem', { name: 'Close all' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Close for all classes' });
     await expect(
       confirm.getByText(
-        'End this assignment? The join URL will stop working. Responses are preserved.'
+        `Close “${QUIZ}” for every class? Students lose access. Their work is saved.`
       )
     ).toBeVisible();
-    await confirm.getByRole('button', { name: 'End' }).click();
-    await expectToast(page, 'Assignment deactivated. Responses preserved.');
+    await confirm.getByRole('button', { name: 'Close all' }).click();
+    await expectToast(page, `${QUIZ} is closed for all classes.`);
     await expect(row.getByText('No quizzes in progress')).toBeVisible();
     await library.getByRole('tab', { name: 'Completed' }).click();
     await expect(row.getByText(QUIZ)).toBeVisible();

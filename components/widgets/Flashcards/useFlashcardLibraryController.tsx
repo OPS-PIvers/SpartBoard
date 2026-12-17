@@ -1,3 +1,4 @@
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
 import { canShowJoinCode } from '@/utils/anonymousJoin';
@@ -491,19 +492,12 @@ export const useFlashcardLibraryController = ({
   const handleAssignmentEnd = async (
     assignment: FlashcardAssignment
   ): Promise<void> => {
-    const confirmed = await showConfirm(
-      `End “${assignment.setTitle}”? Students lose access and their work is kept.`,
-      {
-        title: 'End assignment',
-        variant: 'warning',
-        confirmLabel: 'End assignment',
-      }
-    );
+    const confirmed = await confirmCloseAll(showConfirm, assignment.setTitle);
     if (!confirmed) return;
     await runAssignmentAction(
       () => endAssignment(assignment.id),
-      `“${assignment.setTitle}” ended.`,
-      'Assignment could not be ended.'
+      `${assignment.setTitle} is closed for all classes.`,
+      'Assignment could not be closed.'
     );
   };
 

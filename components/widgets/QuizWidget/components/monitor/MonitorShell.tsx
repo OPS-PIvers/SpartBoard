@@ -126,6 +126,10 @@ import {
   type ClassStatus,
 } from '@/utils/assignedStatus';
 import { HeldStudentsDialog } from '@/components/common/library/assigned/HeldStudents';
+import {
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
+} from '@/components/common/library/assigned/closeAll';
 import { canShowJoinCode, classBuildingIds } from '@/utils/anonymousJoin';
 import {
   EXTEND_MS,
@@ -1013,16 +1017,12 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
 
   const handleEnd = async () => {
     if (outward.locked) return;
-    const ok = await showConfirm(
-      isGame
-        ? 'End this game? The student link stops working, but all responses are preserved in the archive.'
-        : 'Close this assignment for every class? Students lose access, and all responses are kept in the archive.',
-      {
-        title: isGame ? 'End game' : 'Close for all classes',
-        variant: 'warning',
-        confirmLabel: isGame ? 'End' : 'Close all',
-      }
-    );
+    const ok = isGame
+      ? await showConfirm(
+          'End this game? The student link stops working, but all responses are preserved in the archive.',
+          { title: 'End game', variant: 'warning', confirmLabel: 'End' }
+        )
+      : await confirmCloseAll(showConfirm, session.quizTitle || quizData.title);
     if (!ok) return;
     outward.audit('End assignment', VIEW_AS_WRITES.end);
     setEnding(true);
@@ -2022,7 +2022,7 @@ export const MonitorShell: React.FC<QuizLiveMonitorProps> = (props) => {
                   }}
                 />
               )}
-              {isGame ? 'End game' : 'Close all'}
+              {isGame ? 'End game' : CLOSE_ALL_LABEL}
             </button>
           )}
           <div

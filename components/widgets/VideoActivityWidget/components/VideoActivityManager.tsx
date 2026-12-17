@@ -11,6 +11,7 @@
  * teachers can copy URLs, pause/resume, and delete archived rows.
  */
 
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import { EDIT_CLASSES_LABEL } from '@/components/common/library/AssignmentClassesModal';
@@ -1313,7 +1314,7 @@ export const VideoActivityManager: React.FC<VideoActivityManagerProps> = ({
       if (onArchiveDeactivate) {
         actions.push({
           id: 'deactivate',
-          label: assignmentIsViewOnly ? 'End share' : 'End assignment',
+          label: assignmentIsViewOnly ? 'End share' : CLOSE_ALL_LABEL,
           icon: Ban,
           onClick: () => {
             void onArchiveDeactivate(assignment);

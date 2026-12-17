@@ -22166,7 +22166,7 @@ export const TOUR_ANCHORS = {
     persists: true,
   },
   'quiz-library.archive-end': {
-    label: 'End or End share item in a quiz In Progress row menu',
+    label: 'Close all or End share item in a quiz In Progress row menu',
     perWidgetType: true,
     panel: true,
     persists: true,

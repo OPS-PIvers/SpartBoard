@@ -4655,7 +4655,7 @@ const TeacherQuizWidget: React.FC<{
             addToast(
               isViewOnlyAssignment
                 ? 'Share ended.'
-                : 'Assignment deactivated. Responses preserved.',
+                : `${a.quizTitle} is closed for all classes.`,
               'success'
             );
           } catch (err) {

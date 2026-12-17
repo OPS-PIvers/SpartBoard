@@ -1,3 +1,4 @@
+import { confirmCloseAll } from '@/components/common/library/assigned/closeAll';
 import { Button } from '@/components/common/Button';
 import { useAssignmentPageIntent } from '@/components/libraryPage/assignmentPageIntent';
 import { useBulkPublishRequest } from '@/hooks/useBulkPublishRequest';
@@ -672,21 +673,19 @@ const TeacherGuidedLearningWidget: React.FC<{
     // aren't "archived" in the assignment-with-results sense; ending the
     // share is the user-facing action.
     const isViewOnlyAssignment = assignment.assignmentMode === 'view-only';
-    const ok = await showConfirm(
-      isViewOnlyAssignment
-        ? `End "${assignment.setTitle}"? The link will stop working.`
-        : `Archive "${assignment.setTitle}"? Students will no longer be able to submit.`,
-      {
-        title: isViewOnlyAssignment ? 'End share' : 'Archive Assignment',
-        variant: 'danger',
-        confirmLabel: isViewOnlyAssignment ? 'End' : 'Archive',
-      }
-    );
+    const ok = isViewOnlyAssignment
+      ? await showConfirm(
+          `End "${assignment.setTitle}"? The link will stop working.`,
+          { title: 'End share', variant: 'danger', confirmLabel: 'End' }
+        )
+      : await confirmCloseAll(showConfirm, assignment.setTitle);
     if (!ok) return;
     try {
       await archiveAssignment(assignment.id);
       addToast(
-        isViewOnlyAssignment ? 'Share ended.' : 'Assignment archived.',
+        isViewOnlyAssignment
+          ? 'Share ended.'
+          : `${assignment.setTitle} is closed for all classes.`,
         'success'
       );
     } catch (err) {

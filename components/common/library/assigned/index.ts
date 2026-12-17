@@ -10,6 +10,7 @@ export {
   type AssignedBulkOps,
 } from './assignedBulkContext';
 export { assignedMenu, type AssignedMenuOptions } from './assignedMenu';
+export { CLOSE_ALL_LABEL, confirmCloseAll } from './closeAll';
 export {
   AssignedReopenDialog,
   type AssignedReopenDialogProps,
