@@ -1,6 +1,5 @@
 // Shared state for the Assign dialog's check for classes that already have the item open.
 import { useContext, useState } from 'react';
-import { AuthContext } from '@/context/AuthContextValue';
 import { LibraryPageChromeContext } from '@/components/common/library/LibraryPageChromeContext';
 import type { ClassRoster } from '@/types';
 import {
@@ -73,7 +72,7 @@ export interface AssignOpenProps {
   openAssignments?: readonly OpenAssignmentInput[] | null;
   /** Adds the picked classes to an open assignment instead of making a new one. */
   onAddToOpen?: (assignmentId: string, rosterIds: string[]) => Promise<void>;
-  /** Opens a live assignment's edit surface from Assign (flag assign-live-choice). */
+  /** Opens a live assignment's edit surface from Assign. */
   onEditOpen?: (assignmentId: string) => void;
 }
 
@@ -87,14 +86,13 @@ export function useAssignOpenCheck(
   },
   /** The work kind or pacing being assigned; copies of another kind don't count. */
   kind?: string,
-  /** With the flag on, an alert asks to edit the live assignment or assign a new copy. */
+  /** An alert asks to edit the live assignment or assign a new copy. */
   edit?: AssignLiveEdit
 ): AssignOpenCheck {
-  const auth = useContext(AuthContext);
   const libraryPage = useContext(LibraryPageChromeContext);
   const onEdit = edit?.onEdit ?? libraryPage?.openAssignment;
   const live =
-    edit && onEdit && auth?.canAccessFeature('assign-live-choice') === true
+    edit && onEdit
       ? { ...edit, onEdit, ...(edit.onEdit ? {} : { editLabel: 'Open' }) }
       : undefined;
   const pickedClassIds = picked.classIds;
