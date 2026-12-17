@@ -31,6 +31,7 @@ import {
 import {
   addBankItem,
   addStarterItems,
+  bankItemMatches,
   bankTagLabel,
   nameFromText,
   removeBankItem,
@@ -152,6 +153,9 @@ export const CommentBankInline: React.FC<{
   const extra = tags
     .filter((tag) => !known.has(tag.itemId))
     .map((tag) => ({ id: tag.itemId, name: tag.name }));
+  const noMatch =
+    !!query &&
+    ![...api.bank.items, ...extra].some((it) => bankItemMatches(it, query));
   return (
     <div
       {...tourTypeAttr('quiz-grading.bank-picker', 'quiz')}
@@ -171,7 +175,7 @@ export const CommentBankInline: React.FC<{
           className={`transition-transform ${hidden ? '-rotate-90' : ''}`}
         />
       </button>
-      {!hidden && (
+      {!hidden && !noMatch && (
         <CommentBankList
           bank={api.bank}
           selected={new Set(tags.map((tag) => tag.itemId))}
@@ -185,9 +189,17 @@ export const CommentBankInline: React.FC<{
           {...bankEdits(api)}
         />
       )}
-      {!hidden && query && (
-        <div className="px-2.5 pt-1 pb-2">
-          <SaveToBankButton text={query} color={color} onSaved={onSaved} />
+      {!hidden && noMatch && (
+        <div className="flex flex-wrap items-center justify-between gap-x-2 px-2.5 pb-2">
+          <span className="py-1 text-sm text-slate-500">
+            {t('commentBank.noMatches', 'No matching comments')}
+          </span>
+          <SaveToBankButton
+            look="add"
+            text={query}
+            color={color}
+            onSaved={onSaved}
+          />
         </div>
       )}
     </div>
@@ -201,7 +213,9 @@ export const SaveToBankButton: React.FC<{
   color?: CommentBankItem['color'];
   onSaved: (item: CommentBankItem) => void;
   onOpenChange?: (open: boolean) => void;
-}> = ({ text, color, onSaved, onOpenChange }) => {
+  /** `add`: a small "+ Add" beside other text; the form then takes the full row. */
+  look?: 'button' | 'add';
+}> = ({ text, color, onSaved, onOpenChange, look = 'button' }) => {
   const { t } = useTranslation();
   const api = useCommentBankContext();
   const [form, setForm] = useState<{ name: string; groupId: string } | null>(
@@ -228,7 +242,13 @@ export const SaveToBankButton: React.FC<{
         variant="quiet"
         size="xs"
         textCase="sentence"
-        icon={<Bookmark className="h-3.5 w-3.5" aria-hidden />}
+        icon={
+          look === 'add' ? (
+            <Plus className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <Bookmark className="h-3.5 w-3.5" aria-hidden />
+          )
+        }
         disabled={full}
         title={
           full
@@ -242,9 +262,16 @@ export const SaveToBankButton: React.FC<{
           onOpenChange?.(true);
           setForm({ name: nameFromText(clean), groupId: '' });
         }}
-        className="self-start"
+        aria-label={
+          look === 'add'
+            ? t('commentBank.saveNote', 'Save note to Comment bank')
+            : undefined
+        }
+        className={look === 'add' ? 'shrink-0' : 'self-start'}
       >
-        {t('commentBank.saveNote', 'Save note to Comment bank')}
+        {look === 'add'
+          ? t('commentBank.add', 'Add')
+          : t('commentBank.saveNote', 'Save note to Comment bank')}
       </Button>
     );
   const save = () => {
@@ -266,7 +293,7 @@ export const SaveToBankButton: React.FC<{
   return (
     <div
       ref={(el) => el?.scrollIntoView?.({ block: 'nearest' })}
-      className="flex flex-col gap-2"
+      className={`flex flex-col gap-2 ${look === 'add' ? 'basis-full pt-1' : ''}`}
     >
       <TextField
         anchor={tourTypeAttr('quiz-grading.bank-save-name', 'quiz')}
