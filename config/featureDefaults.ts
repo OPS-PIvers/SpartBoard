@@ -631,6 +631,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Building content sets and the picture layout for Student Discourse. Admin-only until Paul has tested it in prod.
+  'student-discourse': {
+    label: 'Student Discourse',
+    icon: MessageSquare,
+    description:
+      'Student Discourse can show a building’s own starters and signal pictures.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    widget: 'talking-tool',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Quote from passages in written answers. Admin-only until Paul has tested it in prod.
   'quiz-stimulus-quotes': {
     label: 'Quote from passages',

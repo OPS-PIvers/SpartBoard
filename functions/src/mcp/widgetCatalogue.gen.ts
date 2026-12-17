@@ -163,7 +163,7 @@ export const WIDGET_CATALOGUE: Readonly<
     category: 'Instruction',
   },
   'talking-tool': {
-    name: 'Talking Tool',
+    name: 'Student Discourse',
     category: 'Interaction',
   },
   breathing: {

@@ -3,7 +3,12 @@ import { TextField } from '@/components/common/TextField';
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import React from 'react';
 import { Plus, Trash2, MessageSquare } from 'lucide-react';
-import { TalkingToolGlobalConfig, TalkingToolCategory } from '@/types';
+import {
+  BuildingTalkingToolContent,
+  TalkingToolGlobalConfig,
+  TalkingToolCategory,
+} from '@/types';
+import { TalkingToolDiscourseEditor } from './TalkingToolDiscourseEditor';
 import { DEFAULT_TALKING_TOOL_CATEGORIES } from '@/config/talkingToolData';
 import { IconPicker } from '@/components/widgets/InstructionalRoutines/IconPicker';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
@@ -24,7 +29,15 @@ interface TalkingToolConfigurationPanelProps {
 
 export const TalkingToolConfigurationPanel: React.FC<
   TalkingToolConfigurationPanelProps
-> = ({ config, onChange }) => {
+> = ({ config, onChange: emitChange }) => {
+  // Every edit below rebuilds the config, so carry the building sets through.
+  const onChange = (next: TalkingToolGlobalConfig) =>
+    emitChange({
+      ...(config.buildingContent !== undefined
+        ? { buildingContent: config.buildingContent }
+        : {}),
+      ...next,
+    });
   const categories = config.categories ?? DEFAULT_TALKING_TOOL_CATEGORIES;
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
@@ -38,6 +51,26 @@ export const TalkingToolConfigurationPanel: React.FC<
   );
   const currentBuildingConfig = buildingDefaults[canonicalId] ?? {
     buildingId: canonicalId,
+  };
+
+  const buildingContent = canonicalizeBuildingKeyedRecord(
+    config.buildingContent ?? {}
+  );
+  const updateBuildingContent = (
+    next: BuildingTalkingToolContent | undefined
+  ) => {
+    if (!canonicalId) return;
+    const { [canonicalId]: _removed, ...rest } = buildingContent;
+    void _removed;
+    emitChange({
+      ...(config.categories !== undefined
+        ? { categories: config.categories }
+        : {}),
+      ...(config.buildingDefaults !== undefined
+        ? { buildingDefaults: config.buildingDefaults }
+        : {}),
+      buildingContent: next ? { ...rest, [canonicalId]: next } : rest,
+    });
   };
 
   const updateBuildingDefaults = (
@@ -274,13 +307,36 @@ export const TalkingToolConfigurationPanel: React.FC<
 
       <div className="border-t border-slate-200 pt-6">
         <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="lg">
+          Student Discourse Set
+        </SectionLabel>
+        <BuildingSelector
+          selectedId={selectedBuildingId}
+          onSelect={setSelectedBuildingId}
+          idPrefix="talking-tool-discourse-building"
+          ariaLabel="Select building for its Student Discourse set"
+        />
+        <div
+          role="tabpanel"
+          aria-labelledby={`talking-tool-discourse-building-tab-${selectedBuildingId}`}
+          className="bg-slate-50 p-5 rounded-2xl border border-slate-200 mt-3"
+        >
+          <TalkingToolDiscourseEditor
+            key={canonicalId}
+            content={buildingContent[canonicalId]}
+            onChange={updateBuildingContent}
+          />
+        </div>
+      </div>
+
+      <div className="border-t border-slate-200 pt-6">
+        <SectionLabel as="h4" size="xs" weight="black" tone="faint" space="lg">
           Appearance Defaults
         </SectionLabel>
         <BuildingSelector
           selectedId={selectedBuildingId}
           onSelect={setSelectedBuildingId}
           idPrefix="talking-tool-building"
-          ariaLabel="Select building for Talking Tool appearance defaults"
+          ariaLabel="Select building for Student Discourse appearance defaults"
         />
         <div
           role="tabpanel"
@@ -288,7 +344,7 @@ export const TalkingToolConfigurationPanel: React.FC<
           className="bg-slate-50 p-5 rounded-2xl border border-slate-200 space-y-4 mt-3"
         >
           <p className="text-xs text-slate-500 font-bold">
-            Set the default surface colour and opacity for new Talking Tool
+            Set the default surface colour and opacity for new Student Discourse
             widgets in this building. Teachers can still change these per
             widget.
           </p>
@@ -311,7 +367,7 @@ export const TalkingToolConfigurationPanel: React.FC<
                 value={currentBuildingConfig.cardColor}
                 onChange={(cardColor) => updateBuildingDefaults({ cardColor })}
                 fallback="#ffffff"
-                ariaLabel="Pick default Talking Tool surface colour"
+                ariaLabel="Pick default Student Discourse surface colour"
               />
             </div>
           </div>
@@ -341,7 +397,7 @@ export const TalkingToolConfigurationPanel: React.FC<
                 })
               }
               className="w-full accent-brand-blue-primary"
-              aria-label="Default Talking Tool surface opacity"
+              aria-label="Default Student Discourse surface opacity"
             />
           </div>
         </div>

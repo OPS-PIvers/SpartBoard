@@ -74789,7 +74789,23 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "talking-tool.category",
-    "label": "Category tab in Talking Tool",
+    "label": "Category tab in Student Discourse",
+    "scope": "field",
+    "routes": [
+      {
+        "surface": "widgets.talking-tool.face",
+        "kind": "widget",
+        "widget_type": "talking-tool",
+        "path": [],
+        "needs": [
+          "widget-on-stage"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "talking-tool.view",
+    "label": "Starters and Signals toggle in Student Discourse",
     "scope": "field",
     "routes": [
       {

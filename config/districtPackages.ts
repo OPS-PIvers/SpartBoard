@@ -107,6 +107,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'personal-spotify': 'basic',
   'music-my-songs': 'basic',
   'clock-analog-face': 'basic',
+  'student-discourse': 'basic',
   'dice-modes': 'basic',
   'widget-links': 'basic',
   'embed-reload': 'basic',

@@ -6,7 +6,11 @@ import {
   TalkingToolConfig,
 } from '@/types';
 import { useAuth } from '@/context/useAuth';
-import { DEFAULT_TALKING_TOOL_CATEGORIES } from '@/config/talkingToolData';
+import {
+  DEFAULT_TALKING_TOOL_CATEGORIES,
+  resolveBuildingContent,
+} from '@/config/talkingToolData';
+import { DiscourseFace } from './DiscourseFace';
 import { getIcon } from './constants';
 import { hexToRgba } from '@/utils/styles';
 import { tourFieldAttr } from '@/config/tourAnchors';
@@ -15,7 +19,7 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   widget,
 }) => {
-  const { featurePermissions } = useAuth();
+  const { featurePermissions, selectedBuildings, canAccessFeature } = useAuth();
   const widgetConfig = widget.config as TalkingToolConfig;
   const cardColor = widgetConfig.cardColor ?? '#ffffff';
   const cardOpacity = widgetConfig.cardOpacity ?? 1;
@@ -46,6 +50,19 @@ export const TalkingToolWidget: React.FC<WidgetComponentProps> = ({
   }
 
   const activeCat = categories.find((c) => c.id === activeTab) ?? categories[0];
+
+  const buildingSet = canAccessFeature('student-discourse')
+    ? resolveBuildingContent(config?.buildingContent, selectedBuildings)
+    : null;
+  if (buildingSet) {
+    return (
+      <DiscourseFace
+        widget={widget}
+        content={buildingSet}
+        surfaceBg={surfaceBg}
+      />
+    );
+  }
 
   if (!activeCat) return null;
 

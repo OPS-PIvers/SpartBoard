@@ -17533,7 +17533,11 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'talking-tool.category': {
-    label: 'Category tab in Talking Tool',
+    label: 'Category tab in Student Discourse',
+    perField: true,
+  },
+  'talking-tool.view': {
+    label: 'Starters and Signals toggle in Student Discourse',
     perField: true,
   },
   'work-symbols.symbol': {
