@@ -233,7 +233,7 @@ test('a teacher starts a teacher-paced review, runs it and closes it', async ({
       'Results',
       'Share',
       'Assign to Google Classroom',
-      'End',
+      'Close all',
       'Delete',
     ]);
     await page.getByRole('menuitem', { name: 'Results' }).click();
@@ -260,7 +260,7 @@ test('a teacher starts a teacher-paced review, runs it and closes it', async ({
     const confirm = page.getByRole('dialog', { name: 'Close for all classes' });
     await expect(
       confirm.getByText(
-        'Close this assignment for every class? Students lose access, and all responses are kept in the archive.'
+        `Close “${QUIZ}” for every class? Students lose access. Their work is saved.`
       )
     ).toBeVisible();
     const before = await toastTexts(page);

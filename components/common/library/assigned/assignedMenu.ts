@@ -2,6 +2,7 @@ import { CalendarClock, CheckCircle2, PowerOff, RotateCcw } from 'lucide-react';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 import type { AssignedStatus } from '@/utils/assignedStatus';
 import type { LibraryMenuAction } from '../types';
+import { CLOSE_ALL_LABEL } from './closeAll';
 
 /** Kind menu items an Assigned row never shows: the row, its panel or the Library has them (R6, R8, R9). */
 const NOT_ON_ASSIGNED = new Set([
@@ -114,7 +115,7 @@ export function assignedMenu(o: AssignedMenuOptions): LibraryMenuAction[] {
   if (o.onCloseAll && !viewOnly && !status.singleLine && !allClosed)
     lifecycle.push({
       id: 'assigned-close-all',
-      label: 'Close for all classes',
+      label: CLOSE_ALL_LABEL,
       icon: PowerOff,
       chip: 'status',
       anchor: tourTypeAttr(

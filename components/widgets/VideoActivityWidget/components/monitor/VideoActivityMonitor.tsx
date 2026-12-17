@@ -53,6 +53,10 @@ import {
   type VaMonitorStudent,
 } from './vaMonitorData';
 import { lastFirst } from '@/utils/studentName';
+import {
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
+} from '@/components/common/library/assigned/closeAll';
 
 const TYPE = 'video-activity';
 
@@ -235,14 +239,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
 
   const handleEnd = async () => {
     if (outward.locked) return;
-    const ok = await showConfirm(
-      'Close this assignment for every class? Students lose access, and all responses are kept in the archive.',
-      {
-        title: 'Close for all classes',
-        variant: 'warning',
-        confirmLabel: 'Close all',
-      }
-    );
+    const ok = await confirmCloseAll(showConfirm, session.assignmentName);
     if (!ok) return;
     outward.audit('End assignment', VIEW_AS_WRITES.end);
     setEnding(true);
@@ -510,7 +507,7 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
             </Button>
           )}
           <MonitorFooterButton
-            label="Close all"
+            label={CLOSE_ALL_LABEL}
             icon={Square}
             tone="danger"
             onClick={() => void handleEnd()}

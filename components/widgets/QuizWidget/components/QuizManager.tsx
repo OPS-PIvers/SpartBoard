@@ -150,6 +150,8 @@ import {
   type AssignmentStatusBadge,
   type LibraryBadgeTone,
   type LibrarySelectionApi,
+  CLOSE_ALL_LABEL,
+  confirmCloseAll,
 } from '@/components/common/library';
 import { earliestDueAt } from '@/utils/perClassDueDates';
 import { AssignmentClassNames } from '@/components/common/library/AssignmentClassNames';
@@ -1937,15 +1939,12 @@ export const QuizManager: React.FC<QuizManagerProps> = ({
     });
     const endAction = (x: QuizAssignment): LibraryMenuAction => ({
       id: 'deactivate',
-      label: 'End',
+      label: CLOSE_ALL_LABEL,
       icon: PowerOff,
       destructive: true,
       anchor: tourTypeAttr('quiz-library.archive-end', 'quiz'),
       onClick: async () => {
-        const ok = await showConfirm(
-          'End this assignment? The join URL will stop working. Responses are preserved.',
-          { title: 'End Assignment', variant: 'warning', confirmLabel: 'End' }
-        );
+        const ok = await confirmCloseAll(showConfirm, x.quizTitle);
         if (ok) await (onArchiveDeactivate ?? noop)(x);
       },
     });

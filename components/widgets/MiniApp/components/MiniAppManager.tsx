@@ -26,6 +26,7 @@
  * session lifecycle lives in the parent Widget.tsx.
  */
 
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -1309,7 +1310,7 @@ export const MiniAppManager: React.FC<MiniAppManagerProps> = ({
     if (mode === 'active') {
       actions.push({
         id: 'end',
-        label: isViewOnly ? 'End share' : 'End assignment',
+        label: isViewOnly ? 'End share' : CLOSE_ALL_LABEL,
         icon: Box,
         onClick: () => onArchiveEnd(assignment),
       });

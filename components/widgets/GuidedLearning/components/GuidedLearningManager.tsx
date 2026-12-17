@@ -18,6 +18,7 @@
  * Reference: components/widgets/QuizWidget/components/QuizManager.tsx.
  */
 
+import { CLOSE_ALL_LABEL } from '@/components/common/library/assigned/closeAll';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
@@ -1203,7 +1204,7 @@ export const GuidedLearningManager: React.FC<GuidedLearningManagerProps> = ({
     if (mode === 'active') {
       secondary.push({
         id: 'archive',
-        label: isViewOnly ? 'End share' : 'Archive',
+        label: isViewOnly ? 'End share' : CLOSE_ALL_LABEL,
         icon: ArchiveIcon,
         onClick: () => onAssignmentArchive(a),
       });
