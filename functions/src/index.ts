@@ -150,6 +150,8 @@ export { sweepProjectUploadArchives } from './sweepProjectUploadArchives';
 // ── Individual assignment targeting (M17): assign-time pseudonym fan-out to
 // /student_assignments, plus the deletion triggers that reap those pointers. ─
 export { setAssignmentTargetsV1 } from './setAssignmentTargets';
+// Professional Learning: the one writer of staff progress.
+export { plProgressV1 } from './plProgress';
 // Paper answer sheets: the one server-side writer of scanned responses.
 export {
   importPaperResponsesV1,

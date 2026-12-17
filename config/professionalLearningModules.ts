@@ -130,6 +130,8 @@ export interface LearningModule {
   tags: string[];
   parts: ModulePart[];
   status: ModuleStatus;
+  /** Listed in the Catalog once published (L13). */
+  catalog: boolean;
   version: number;
   createdAt: number;
   updatedAt: number;
@@ -258,6 +260,7 @@ export function parseModule(id: string, data: unknown): LearningModule {
       : [],
     parts: parts.slice(0, MAX_PARTS),
     status: d.status === 'published' ? 'published' : 'draft',
+    catalog: d.catalog === true,
     version: Math.round(num(d.version, 1, Number.MAX_SAFE_INTEGER)),
     createdAt: num(d.createdAt, 0, Number.MAX_SAFE_INTEGER),
     updatedAt: num(d.updatedAt, 0, Number.MAX_SAFE_INTEGER),
@@ -287,6 +290,7 @@ export function newModule(
     tags: [],
     parts: [],
     status: 'draft',
+    catalog: false,
     version: 1,
     createdAt: now,
     updatedAt: now,

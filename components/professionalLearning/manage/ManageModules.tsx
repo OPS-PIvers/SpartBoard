@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Users } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -18,6 +18,7 @@ import {
 import { deleteModule } from '../data/learningModules';
 import { useLearningConfig } from '../useLearningConfig';
 import { useModules } from '../useModules';
+import { ModuleAssignments } from './ModuleAssignments';
 import { ModuleEditor } from './ModuleEditor';
 
 const hoursText = (h: number) => `${h} ${h === 1 ? 'hour' : 'hours'}`;
@@ -34,7 +35,19 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
     module: LearningModule;
     isNew: boolean;
   } | null>(null);
+  const [assigning, setAssigning] = useState<LearningModule | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+
+  if (assigning) {
+    return (
+      <ModuleAssignments
+        key={assigning.id}
+        module={assigning}
+        config={config ?? EMPTY_LEARNING_CONFIG}
+        onClose={() => setAssigning(null)}
+      />
+    );
+  }
 
   if (editing) {
     return (
@@ -137,6 +150,19 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     {meta.join(' · ')}
                   </span>
                 </button>
+                {m.status === 'published' && (
+                  <IconButton
+                    icon={<Users className="h-4 w-4" />}
+                    label={`Assign ${m.title || 'Untitled module'}`}
+                    variant="ghost"
+                    onClick={() => setAssigning(m)}
+                    {...tourFieldAttr(
+                      'learning.module-assign',
+                      'learning',
+                      m.id
+                    )}
+                  />
+                )}
                 <IconButton
                   icon={<Trash2 className="h-4 w-4" />}
                   label={`Delete ${m.title || 'Untitled module'}`}

@@ -12316,6 +12316,114 @@ export const TOUR_ANCHORS = {
     panel: true,
     destructive: true,
   },
+  'learning.module-status': {
+    label: 'Status menu in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-catalog': {
+    label:
+      'Show in the Catalog box in the module editor on Professional Learning',
+    panel: true,
+  },
+  'learning.module-assign': {
+    label:
+      'Assign button on a published module on the Manage tab of Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.assign-back': {
+    label:
+      'Modules button that leaves the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-positions': {
+    label: 'Positions menu in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-buildings': {
+    label: 'Buildings menu in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-person': {
+    label: 'Add a person box in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-person-add': {
+    label: 'Add person button in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-person-remove': {
+    label:
+      'Remove button on a person in the Assign view on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.assign-due': {
+    label: 'Due date box in the Assign view on Professional Learning',
+    panel: true,
+  },
+  'learning.assign-save': {
+    label: 'Assign button in the Assign view on Professional Learning',
+    panel: true,
+    persists: true,
+    creates: true,
+  },
+  'learning.assign-remove': {
+    label:
+      'Remove button on an assignment in the Assign view on Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'learning.catalog-search': {
+    label: 'Search box on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-search-clear': {
+    label: 'Clear search button on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-category': {
+    label: 'Category filter on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-topic': {
+    label: 'Mandatory topic filter on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-tag': {
+    label: 'Tag filter on the Catalog tab of Professional Learning',
+  },
+  'learning.catalog-sort': {
+    label: 'Sort menu on the Catalog tab of Professional Learning',
+  },
+  'learning.module-open': {
+    label:
+      'A module in a Required, Catalog or Completed list on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.module-close': {
+    label: 'Back button that leaves an open module on Professional Learning',
+    panel: true,
+  },
+  'learning.part-open-link': {
+    label:
+      "A Link Part's Open link button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-reflection': {
+    label:
+      "A Reflection Part's text box in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-submit': {
+    label:
+      "A Reflection Part's Submit button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',
     panel: true,

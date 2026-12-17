@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { tourAttr } from '@/config/tourAnchors';
 import { headerBar } from '@/components/common/lightChrome';
 import { EditorTabs, type EditorTab } from '@/components/common/EditorTabs';
 import { useLearningRole } from './useLearningRole';
 import { ManageModules } from './manage/ManageModules';
+import { useLearnerData, type LearnerData } from './useLearnerData';
+import { RequiredList } from './learn/RequiredList';
+import { CatalogList } from './learn/CatalogList';
+import { CompletedList } from './learn/CompletedList';
+import { ModuleView } from './learn/ModuleView';
+import { Spinner } from '@/components/common/Spinner';
 
 type LearningTab = 'required' | 'catalog' | 'completed' | 'manage';
-type EmptyTab = Exclude<LearningTab, 'manage'>;
-
 const TABS: readonly EditorTab<LearningTab>[] = [
   {
     key: 'required',
@@ -32,28 +36,93 @@ const MANAGE_TAB: EditorTab<LearningTab> = {
   anchor: tourAttr('learning.tab-manage'),
 };
 
-const EMPTY: Record<EmptyTab, { title: string; line: string }> = {
-  required: {
-    title: 'Nothing required right now',
-    line: 'Required learning appears here once it is assigned to you.',
-  },
-  catalog: {
-    title: 'No modules yet',
-    line: 'Modules appear here once they are published.',
-  },
-  completed: {
-    title: 'Nothing completed yet',
-    line: 'Finished modules and their certificates appear here.',
-  },
+/** Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L5, L6): a staff member's required work, the catalog and their record. */
+const moduleParam = () =>
+  new URLSearchParams(window.location.search).get('module');
+
+/** The earliest due date among the signed-in person's assignments for one module. */
+const dueFor = (data: LearnerData, moduleId: string): number | null => {
+  const dates = (data.mine ?? [])
+    .filter((a) => a.moduleId === moduleId && a.dueAt !== null)
+    .map((a) => a.dueAt ?? 0);
+  return dates.length > 0 ? Math.min(...dates) : null;
+};
+
+/** The learner tabs and the open module; mounted only while one of them shows. */
+const LearnerArea: React.FC<{
+  tab: Exclude<LearningTab, 'manage'>;
+  openId: string | null;
+  onOpen: (id: string | null) => void;
+}> = ({ tab, openId, onOpen }) => {
+  const data = useLearnerData();
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    // Lets a due date that passes while the page is open read Overdue.
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  if (data.error && !data.modules) {
+    return (
+      <p role="alert" className="text-sm font-medium text-brand-red-primary">
+        Professional Learning couldn&apos;t load. Refresh the page to try again.
+      </p>
+    );
+  }
+  if (!data.modules || !data.progress || !data.mine) {
+    return (
+      <div className="flex justify-center py-12">
+        <Spinner />
+      </div>
+    );
+  }
+  const open = openId ? data.modules.get(openId) : undefined;
+  if (open) {
+    return (
+      <ModuleView
+        module={open}
+        progress={data.progress.get(open.id)}
+        dueAt={dueFor(data, open.id)}
+        now={now}
+        onClose={() => onOpen(null)}
+      />
+    );
+  }
+  return tab === 'required' ? (
+    <RequiredList data={data} now={now} onOpen={onOpen} />
+  ) : tab === 'catalog' ? (
+    <CatalogList data={data} now={now} onOpen={onOpen} />
+  ) : (
+    <CompletedList data={data} onOpen={onOpen} />
+  );
 };
 
 /** Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L5, L6): a staff member's required work, the catalog and their record. */
 export const ProfessionalLearningPage: React.FC = () => {
   const [tab, setTab] = useState<LearningTab>('required');
+  const [openId, setOpenId] = useState<string | null>(moduleParam);
   const { role } = useLearningRole();
   const tabs = role ? [...TABS, MANAGE_TAB] : TABS;
   const shown: LearningTab = tab === 'manage' && !role ? 'required' : tab;
-  const empty = shown === 'manage' ? null : EMPTY[shown];
+
+  useEffect(() => {
+    const onPop = () => setOpenId(moduleParam());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  const openModule = (id: string | null) => {
+    const url = new URL(window.location.href);
+    if (id) url.searchParams.set('module', id);
+    else url.searchParams.delete('module');
+    window.history.pushState(null, '', url);
+    setOpenId(id);
+  };
+
+  const changeTab = (next: LearningTab) => {
+    if (openId) openModule(null);
+    setTab(next);
+  };
+
   return (
     <main className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
       <header className={headerBar}>
@@ -65,26 +134,20 @@ export const ProfessionalLearningPage: React.FC = () => {
         <EditorTabs
           tabs={tabs}
           value={shown}
-          onChange={setTab}
+          onChange={changeTab}
           variant="underline"
           ariaLabel="Professional Learning"
         />
-        {!empty ? (
-          <section role="tabpanel" aria-label={MANAGE_TAB.label}>
-            {role && <ManageModules role={role} />}
-          </section>
-        ) : (
-          <section
-            role="tabpanel"
-            aria-label={tabs.find((t) => t.key === shown)?.label}
-            className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center"
-          >
-            <p className="text-base font-semibold text-slate-900">
-              {empty.title}
-            </p>
-            <p className="text-sm text-slate-600">{empty.line}</p>
-          </section>
-        )}
+        <section
+          role="tabpanel"
+          aria-label={tabs.find((t) => t.key === shown)?.label}
+        >
+          {shown === 'manage' ? (
+            role && <ManageModules role={role} />
+          ) : (
+            <LearnerArea tab={shown} openId={openId} onOpen={openModule} />
+          )}
+        </section>
       </div>
     </main>
   );

@@ -1,0 +1,316 @@
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { AuthContext } from '@/context/AuthContextValue';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Button } from '@/components/common/Button';
+import { ChecklistSelect } from '@/components/common/ChecklistSelect';
+import { FieldShell } from '@/components/common/FieldShell';
+import { IconButton } from '@/components/common/IconButton';
+import { SectionLabel } from '@/components/common/SectionLabel';
+import { Spinner } from '@/components/common/Spinner';
+import { StaffEmailInput } from '@/components/common/StaffEmailInput';
+import { fieldClass } from '@/components/common/fieldStyles';
+import { logError } from '@/utils/logError';
+import type { LearningConfig } from '@/config/professionalLearning';
+import type { LearningModule } from '@/config/professionalLearningModules';
+import {
+  dateText,
+  dueAtFromDate,
+  type LearningAssignment,
+} from '@/config/professionalLearningDelivery';
+import {
+  addAssignment,
+  removeAssignment,
+  watchModuleAssignments,
+} from '../data/learningDelivery';
+
+const FULL_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_PEOPLE = 200;
+
+const toggleId = (list: string[], id: string, on: boolean) =>
+  on ? [...list.filter((x) => x !== id), id] : list.filter((x) => x !== id);
+
+interface Props {
+  module: LearningModule;
+  config: LearningConfig;
+  onClose: () => void;
+}
+
+/** Required assignments for one published module (L13): by position, building, or person, with an optional due date. */
+export const ModuleAssignments: React.FC<Props> = ({
+  module,
+  config,
+  onClose,
+}) => {
+  const auth = useContext(AuthContext);
+  const orgId = auth?.orgId ?? null;
+  const buildings = useMemo(() => auth?.orgBuildings ?? [], [auth]);
+  const [list, setList] = useState<LearningAssignment[] | null>(null);
+  const [positionIds, setPositionIds] = useState<string[]>([]);
+  const [buildingIds, setBuildingIds] = useState<string[]>([]);
+  const [emails, setEmails] = useState<string[]>([]);
+  const [draft, setDraft] = useState('');
+  const [due, setDue] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(
+    () =>
+      watchModuleAssignments(module, setList, (err) => {
+        logError('ProfessionalLearning assignments', err);
+        setList([]);
+        setError("The assignments couldn't load.");
+      }),
+    [module]
+  );
+
+  const listed = useMemo(() => new Set(emails), [emails]);
+  const addPerson = (raw: string) => {
+    const email = raw.trim().toLowerCase();
+    if (!FULL_EMAIL.test(email) || emails.length >= MAX_PEOPLE) return false;
+    setEmails((prev) => (prev.includes(email) ? prev : [...prev, email]));
+    return true;
+  };
+
+  const nothing =
+    positionIds.length === 0 && buildingIds.length === 0 && emails.length === 0;
+
+  const assign = async () => {
+    if (nothing) {
+      setError('Select positions, buildings or people first.');
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await addAssignment({
+        moduleId: module.id,
+        ownerEmail: module.ownerEmail,
+        positionIds,
+        buildingIds,
+        emails,
+        dueAt: dueAtFromDate(due),
+        createdAt: Date.now(),
+      });
+      setPositionIds([]);
+      setBuildingIds([]);
+      setEmails([]);
+      setDue('');
+    } catch (err) {
+      logError('ProfessionalLearning assign', err, { moduleId: module.id });
+      setError("The module couldn't be assigned. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    setError(null);
+    try {
+      await removeAssignment(id);
+    } catch (err) {
+      logError('ProfessionalLearning remove assignment', err, { id });
+      setError("The assignment couldn't be removed. Try again.");
+    }
+  };
+
+  const positionName = (id: string) =>
+    config.positions.find((p) => p.id === id)?.name ?? 'Removed position';
+  const buildingName = (id: string) =>
+    buildings.find((b) => b.id === id)?.name ?? 'Removed building';
+  const summary = (a: LearningAssignment) =>
+    [
+      a.positionIds.map(positionName).join(', '),
+      a.buildingIds.map(buildingName).join(', '),
+      a.emails.join(', '),
+      a.dueAt !== null ? `Due ${dateText(a.dueAt)}` : 'No due date',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex items-center gap-3">
+        <Button
+          variant="quiet"
+          textCase="sentence"
+          icon={<ArrowLeft className="h-4 w-4" />}
+          onClick={onClose}
+          {...tourAttr('learning.assign-back')}
+        >
+          Modules
+        </Button>
+        <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
+          Assign {module.title || 'Untitled module'}
+        </h2>
+      </div>
+
+      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
+        <SectionLabel>New assignment</SectionLabel>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FieldShell label="Positions">
+            <ChecklistSelect
+              className="w-full"
+              label="Positions"
+              options={config.positions.map((p) => ({
+                id: p.id,
+                label: p.name,
+              }))}
+              selected={positionIds}
+              onToggle={(id, on) =>
+                setPositionIds((prev) => toggleId(prev, id, on))
+              }
+              emptyText={
+                buildingIds.length > 0 ? 'All positions' : 'No positions'
+              }
+              anchor={tourAttr('learning.assign-positions')}
+            />
+          </FieldShell>
+          <FieldShell label="Buildings">
+            <ChecklistSelect
+              className="w-full"
+              label="Buildings"
+              options={buildings.map((b) => ({ id: b.id, label: b.name }))}
+              selected={buildingIds}
+              onToggle={(id, on) =>
+                setBuildingIds((prev) => toggleId(prev, id, on))
+              }
+              emptyText={
+                positionIds.length > 0 ? 'All buildings' : 'No buildings'
+              }
+              anchor={tourAttr('learning.assign-buildings')}
+            />
+          </FieldShell>
+        </div>
+        <FieldShell label="People">
+          <div className="flex flex-col gap-2">
+            {emails.map((email) => (
+              <div
+                key={email}
+                className="flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-1.5"
+              >
+                <span className="min-w-0 flex-1 truncate text-sm text-slate-700">
+                  {email}
+                </span>
+                <IconButton
+                  icon={<Trash2 className="h-4 w-4" />}
+                  label={`Remove ${email}`}
+                  variant="danger-hover"
+                  size="sm"
+                  onClick={() =>
+                    setEmails((prev) => prev.filter((e) => e !== email))
+                  }
+                  {...tourFieldAttr(
+                    'learning.assign-person-remove',
+                    'learning',
+                    email
+                  )}
+                />
+              </div>
+            ))}
+            <div className="flex gap-2">
+              <StaffEmailInput
+                wrapperClassName="relative min-w-0 flex-1"
+                orgId={orgId}
+                exclude={listed}
+                value={draft}
+                onValueChange={setDraft}
+                onPick={(email) => {
+                  if (addPerson(email)) setDraft('');
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && addPerson(draft)) setDraft('');
+                }}
+                placeholder="name@school.org"
+                aria-label="Add a person by email"
+                className={fieldClass()}
+                {...tourAttr('learning.assign-person')}
+              />
+              <IconButton
+                icon={<Plus className="h-4 w-4" />}
+                label="Add person"
+                variant="ghost"
+                onClick={() => {
+                  if (addPerson(draft)) setDraft('');
+                }}
+                {...tourAttr('learning.assign-person-add')}
+              />
+            </div>
+          </div>
+        </FieldShell>
+        <div className="grid items-end gap-4 sm:grid-cols-2">
+          <FieldShell label="Due date">
+            <input
+              type="date"
+              value={due}
+              onChange={(e) => setDue(e.target.value)}
+              aria-label="Due date"
+              className={fieldClass()}
+              {...tourAttr('learning.assign-due')}
+            />
+          </FieldShell>
+          <div className="flex justify-end">
+            <Button
+              textCase="sentence"
+              isLoading={busy}
+              disabled={busy}
+              onClick={() => void assign()}
+              {...tourAttr('learning.assign-save')}
+            >
+              Assign
+            </Button>
+          </div>
+        </div>
+        {error && (
+          <p
+            role="alert"
+            className="text-sm font-medium text-brand-red-primary"
+          >
+            {error}
+          </p>
+        )}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <SectionLabel>Assigned</SectionLabel>
+        {list === null ? (
+          <div className="flex justify-center py-8">
+            <Spinner />
+          </div>
+        ) : list.length === 0 ? (
+          <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+            <p className="text-base font-semibold text-slate-900">
+              Not assigned yet
+            </p>
+            <p className="text-sm text-slate-600">
+              Select who needs this module, then select Assign.
+            </p>
+          </div>
+        ) : (
+          <ul className="flex flex-col divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white">
+            {[...list]
+              .sort((a, b) => b.createdAt - a.createdAt)
+              .map((a) => (
+                <li key={a.id} className="flex items-center gap-3 px-4 py-3">
+                  <span className="min-w-0 flex-1 text-sm text-slate-700">
+                    {summary(a)}
+                  </span>
+                  <IconButton
+                    icon={<Trash2 className="h-4 w-4" />}
+                    label="Remove assignment"
+                    variant="danger-hover"
+                    onClick={() => void remove(a.id)}
+                    {...tourFieldAttr(
+                      'learning.assign-remove',
+                      'learning',
+                      a.id
+                    )}
+                  />
+                </li>
+              ))}
+          </ul>
+        )}
+      </section>
+    </div>
+  );
+};

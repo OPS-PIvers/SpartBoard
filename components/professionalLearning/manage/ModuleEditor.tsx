@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Plus } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
+import { Checkbox } from '@/components/common/Checkbox';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { SectionLabel } from '@/components/common/SectionLabel';
@@ -150,6 +151,31 @@ export const ModuleEditor: React.FC<Props> = ({
           {error}
         </p>
       )}
+
+      <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
+        <SectionLabel>Publishing</SectionLabel>
+        <div className="grid items-end gap-4 sm:grid-cols-2">
+          <FieldShell label="Status">
+            <Select
+              value={m.status}
+              onChange={(status) => set({ status })}
+              options={[
+                { value: 'draft' as const, label: 'Draft' },
+                { value: 'published' as const, label: 'Published' },
+              ]}
+              aria-label="Status"
+              anchor={tourAttr('learning.module-status')}
+            />
+          </FieldShell>
+          <Checkbox
+            checked={m.catalog}
+            onChange={(catalog) => set({ catalog })}
+            label="Show in the Catalog"
+            className="py-2"
+            anchor={tourAttr('learning.module-catalog')}
+          />
+        </div>
+      </section>
 
       <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5">
         <SectionLabel>Details</SectionLabel>

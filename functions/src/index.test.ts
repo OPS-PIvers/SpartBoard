@@ -3959,6 +3959,8 @@ describe('index barrel — deployed export set', () => {
     'releasePaperResponseV1',
     // Individual assignment targeting (M17 A2 / A2b)
     'setAssignmentTargetsV1',
+    // Professional Learning progress
+    'plProgressV1',
     // Quiz passwords
     'setQuizPasswordsV1',
     'unlockQuizWithPasswordV1',
