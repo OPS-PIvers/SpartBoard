@@ -1,6 +1,6 @@
 # Professional Learning: staff PD, CEUs and relicensure in SpartBoard
 
-Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 PRs 1 to 4 are built. Backlog entry: AB-579.
+Approved by Paul 2026-12-17 (grilling session, cloud). Phase 1 is built (PRs 1 to 5). The pilot waits on PT-471. Phase 2 is not yet sliced.
 
 ## Problem
 
@@ -160,6 +160,7 @@ Choices made while building, which change the sketch above:
 - **B13 (PR 3c).** Guided Learning, Mini App and Flashcards Parts get staff sessions the same way. The gradebook skips these kinds' ordinary sessions, so a Submit requirement reads each kind's own field: Guided Learning's finish time, or a Mini App or Flashcards submission time. A Flashcards Part with Must submit opens as a self-rated Check; otherwise it opens as Study. Changing that requirement makes a new session. Each Part's entry in `pl_sessions` is written with its session, so a failed save leaves nothing unlisted; two saves at the same moment can still make a spare session that staff never see.
 - **B14 (PR 4, server).** The Part that finishes a module writes its `pl_records` doc and its `pl_certificates/{code}` doc in the same transaction as the progress, so each completion makes exactly one of each. The code is 12 letters from an alphabet without 0, O, 1, I, L or U. The participant is the staff member's Google name. The sponsor is the module's author name; the author's job title waits until member records hold one. The record's score is the mean of the module's scored Parts.
 - **B15 (PR 4, screens).** The Completed tab lists the person's records, not their progress, so a module that is edited or unpublished later still shows as it was. Each row has Certificate, which prints through `printHtmlDocument`, and Copy for Keep Certified, which copies the upload fields one per line. The certificate shows the code but no QR yet, because the check page comes in Phase 3.
+- **B16 (PR 5).** Assign to staff has no target list: any district staff member with the link joins. So a teacher's new staff session becomes a one-part module, `pl_modules/staff-<kind>-<sessionId>`, published but not in the Catalog, owned by the teacher and marked `staffLink` so any district staff member may take it. Its one Part points at that same session, so the assign dialog and the players are unchanged. The Part asks for a submission where the session takes one, and otherwise for opening it. A trigger on each kind's response docs records the Part once a staff member's work is in (a quiz once it is submitted), for any session a module owns, so the record and certificate land on the Completed tab without a visit to the module page. Student responses carry no `staffEmail` and return before any read. The teacher can open the module in Manage to add hours and a category, or assign it with a due date.
 
 ## Phases
 

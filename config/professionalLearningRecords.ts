@@ -75,7 +75,7 @@ export function keepCertifiedText(r: LearningRecord): string {
     ['Provider', r.provider],
     ['Start date', dateText(r.startedAt)],
     ['End date', dateText(r.completedAt)],
-    ['Clock hours', String(r.hours)],
+    ['Clock hours', r.hours > 0 ? String(r.hours) : ''],
     ['Category', categoryText(r.category)],
     ['Topics', topicsText(r.topics)],
     ['Objective', r.objective],
@@ -141,7 +141,7 @@ export function certificateDocument(r: LearningRecord): {
   const e = escapeHtml;
   const facts: [string, string][] = [
     ['Date completed', dateText(r.completedAt)],
-    ['Clock hours', String(r.hours)],
+    ['Clock hours', r.hours > 0 ? String(r.hours) : ''],
     ['Category', categoryText(r.category)],
   ];
   const factHtml = facts

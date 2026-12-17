@@ -81,6 +81,7 @@ describe('CompletedList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Certificate/ }));
     expect(printHtmlDocument).toHaveBeenCalledTimes(1);
+    expect(printHtmlDocument.mock.calls[0][0]).toHaveProperty('beforePrint');
   });
 
   it('says so when copying fails', async () => {

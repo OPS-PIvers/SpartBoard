@@ -12,6 +12,8 @@ export interface PlModule {
   catalog: boolean;
   parts: PlPart[];
   version: number;
+  /** A one-part module made from an Assign to staff link (L30): any district staff may take it. */
+  staffLink?: boolean;
 }
 
 export interface PlAssignment {
@@ -104,6 +106,7 @@ export function readModule(data: unknown): PlModule | null {
     catalog: d.catalog === true,
     parts,
     version: typeof d.version === 'number' ? d.version : 1,
+    ...(d.staffLink === true ? { staffLink: true } : {}),
   };
 }
 
@@ -343,5 +346,117 @@ export function completionDocs(
       certificateCode: code,
     },
     certificate: { ...shared, code },
+  };
+}
+
+/** Where each kind's staff session names the Library item it came from. */
+export const SOURCE_ID_FIELDS: Record<string, string> = {
+  quiz: 'quizId',
+  'video-activity': 'activityId',
+  'guided-learning': 'setId',
+  'mini-app': 'appId',
+  flashcards: 'setId',
+};
+
+export const FOLD_PART_ID = 'activity';
+export const foldModuleId = (kind: string, sessionId: string): string =>
+  `staff-${kind}-${sessionId}`;
+
+/** Whether a module's pl_sessions doc (functions-only) is the fold's own, so an editor can't set staffLink to skip assignments. */
+export function isFoldedModule(moduleId: string, sessions: unknown): boolean {
+  const rec = (v: unknown): Record<string, unknown> =>
+    v && typeof v === 'object' ? { ...v } : {};
+  const e = rec(rec(rec(sessions).parts)[FOLD_PART_ID]);
+  return (
+    typeof e.kind === 'string' &&
+    typeof e.sessionId === 'string' &&
+    foldModuleId(e.kind, e.sessionId) === moduleId
+  );
+}
+
+/** The requirement an Assign to staff session already implies: a submission where it takes one, else opening it. */
+function foldRequirement(kind: string, s: Record<string, unknown>): string {
+  if (kind === 'guided-learning') {
+    return s.assignmentMode === 'submissions' ? 'submit' : 'view';
+  }
+  if (kind === 'mini-app')
+    return s.submissionsEnabled === true ? 'submit' : 'view';
+  if (kind === 'flashcards') return s.kind === 'check' ? 'submit' : 'view';
+  return 'submit';
+}
+
+/** The one-part module and its session entry for a teacher's Assign to staff session, or null when it isn't one (L30). */
+export function foldSession(
+  kind: string,
+  sessionId: string,
+  session: unknown,
+  owner: { email: string; name: string },
+  now: number
+): {
+  moduleId: string;
+  module: Record<string, unknown>;
+  entry: Record<string, unknown>;
+} | null {
+  if (!session || typeof session !== 'object') return null;
+  const s: Record<string, unknown> = { ...session };
+  const field = SOURCE_ID_FIELDS[kind];
+  const itemId = field && typeof s[field] === 'string' ? s[field] : '';
+  if (
+    s.audience !== 'staff' ||
+    !itemId ||
+    !owner.email ||
+    (typeof s.teacherUid === 'string' && s.teacherUid.startsWith('pl:'))
+  ) {
+    return null;
+  }
+  const title =
+    [s.title, s.quizTitle, s.activityTitle, s.appTitle, s.assignmentName]
+      .find((t): t is string => typeof t === 'string' && t.trim() !== '')
+      ?.trim()
+      .slice(0, 200) ?? 'Untitled activity';
+  const part: PlPart = {
+    id: FOLD_PART_ID,
+    kind,
+    itemId,
+    requirement: { kind: foldRequirement(kind, s), minPercent: 0 },
+  };
+  return {
+    moduleId: foldModuleId(kind, sessionId),
+    module: {
+      ownerEmail: owner.email.toLowerCase(),
+      ownerName: owner.name,
+      title,
+      objective: '',
+      hours: 0,
+      category: '',
+      topics: [],
+      format: 'online',
+      parts: [
+        {
+          id: part.id,
+          kind,
+          itemId,
+          title,
+          requirement:
+            part.requirement.kind === 'submit'
+              ? { kind: 'submit' }
+              : { kind: 'view' },
+        },
+      ],
+      status: 'published',
+      catalog: false,
+      staffLink: true,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+    entry: {
+      kind,
+      itemId,
+      sessionId,
+      variant: sessionVariant(part),
+      ...(typeof s.code === 'string' ? { code: s.code } : {}),
+      at: now,
+    },
   };
 }
