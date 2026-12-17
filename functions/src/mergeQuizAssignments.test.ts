@@ -129,6 +129,7 @@ function seed(): Record<string, StubData> {
     lastSessionId: 'a2',
   };
   out['gradebook_marks/a2__u3'] = {
+    ownerUid: 't1',
     sessionId: 'a2',
     studentUid: 'u3',
     comment: 'ok',
@@ -771,7 +772,11 @@ describe('applyMerge', () => {
     };
     data['quiz_sessions/a2/seats/ipad'] = { responseKey: 'pin-p1-42' };
     data['quiz_attempt_ledger/a2__ipad'] = { completedAttempts: 1, by: '42' };
-    data['gradebook_marks/a2__ipad'] = { sessionId: 'a2', comment: '42' };
+    data['gradebook_marks/a2__ipad'] = {
+      ownerUid: 't1',
+      sessionId: 'a2',
+      comment: '42',
+    };
     const env = setup(data);
     await applyMerge(env.deps, teacher, {
       assignmentIds: ['a1', 'a2'],
@@ -785,6 +790,46 @@ describe('applyMerge', () => {
     });
     expect(env.stub.get('quiz_attempt_ledger/a1__ipad')?.by).toBe('43');
     expect(env.stub.get('gradebook_marks/a1__ipad')?.comment).toBe('43');
+    // The moved student's own sign-in docs leave with the source.
+    expect(env.stub.has('quiz_attempt_ledger/a2__ipad')).toBe(false);
+    expect(env.stub.has('gradebook_marks/a2__ipad')).toBe(false);
+  });
+
+  it("replaces a dropped row's sign-in docs with the first moved row on that device", async () => {
+    const data = seed();
+    data['quiz_sessions/a1/responses/pin-p1-42'] = {
+      ...pinRow('ipad', 'c1', '42', T + 100),
+      classPeriod: 'P1',
+    };
+    data['quiz_sessions/a1'].periodNames = ['P1'];
+    data['quiz_attempt_ledger/a1__ipad'] = { completedAttempts: 5 };
+    data['gradebook_marks/a1__ipad'] = { sessionId: 'a1', comment: 'old' };
+    for (const pin of ['42', '43'])
+      data[`quiz_sessions/a2/responses/pin-period_1-${pin}`] = {
+        ...pinRow('ipad', 'c1', pin, T + 700),
+        classPeriod: 'Period 1',
+      };
+    data['quiz_attempt_ledger/a2__ipad'] = { completedAttempts: 1 };
+    data['gradebook_marks/a2__ipad'] = {
+      ownerUid: 't1',
+      sessionId: 'a2',
+      comment: 'new',
+    };
+    const env = setup(data);
+    await applyMerge(env.deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1', 'pin-p1-42': 'a2' },
+    });
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-p1-42')).toBe(true);
+    expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-43')).toBe(
+      true
+    );
+    expect(env.stub.get('quiz_attempt_ledger/a1__ipad')).toMatchObject({
+      completedAttempts: 1,
+      lastSessionId: 'a1',
+    });
+    expect(env.stub.get('gradebook_marks/a1__ipad')?.comment).toBe('new');
   });
 
   it('creates the shared sign-in docs once when only moved rows share a device', async () => {
@@ -845,6 +890,119 @@ describe('applyMerge', () => {
     );
     expect(stub.has('users/t1/quiz_assignments/a2')).toBe(false);
     expect(stub.has('quiz_sessions/a2')).toBe(false);
+  });
+
+  it("never deletes another teacher's mark, column or PLC entry in a sweep", async () => {
+    const data = seed();
+    for (const id of ['x8', 'x9'])
+      data[`users/t1/quiz_assignments/${id}`] = {
+        mergedInto: 'a1',
+        plc: { id: 'plcV' },
+      };
+    data['quiz_sessions/x9'] = { teacherUid: 't2', code: 'CODEx9' };
+    data['quiz_join_codes/CODEx9/sessions/x9'] = { sessionId: 'x9' };
+    const victim: string[] = [];
+    for (const id of ['x8', 'x9']) {
+      const owned = { ownerUid: 't2', sessionId: id };
+      data[`gradebook_marks/${id}__s1`] = owned;
+      data[`gradebook_columns/${id}`] = owned;
+      data[`plcs/plcV/assignment_index/${id}`] = owned;
+      victim.push(
+        `gradebook_marks/${id}__s1`,
+        `gradebook_columns/${id}`,
+        `plcs/plcV/assignment_index/${id}`
+      );
+    }
+    victim.push('quiz_sessions/x9', 'quiz_join_codes/CODEx9/sessions/x9');
+    const { stub, deps } = setup(data);
+    await expect(
+      previewMerge(deps, teacher, { assignmentIds: ['a1', 'x9'] })
+    ).resolves.toMatchObject({ ok: false, block: 'not-found' });
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'x8'],
+        targetId: 'a1',
+        keep: {},
+      })
+    ).rejects.toMatchObject({ code: 'failed-precondition' });
+    for (const path of victim) expect(stub.has(path)).toBe(true);
+    expect(stub.has('users/t1/quiz_assignments/x8')).toBe(false);
+    expect(stub.has('users/t1/quiz_assignments/x9')).toBe(false);
+  });
+
+  it("never deletes another teacher's data named in the kept assignment's merge history", async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a1'].mergedFrom = [
+      { id: 'x9' },
+      { id: '../x' },
+    ];
+    data['users/t1/quiz_assignments/x9'] = {
+      mergedInto: 'a1',
+      plc: { id: 'plcV' },
+    };
+    data['quiz_sessions/x9'] = { teacherUid: 't2' };
+    const owned = { ownerUid: 't2', sessionId: 'x9' };
+    data['gradebook_marks/x9__s1'] = owned;
+    data['gradebook_columns/x9'] = owned;
+    data['plcs/plcV/assignment_index/x9'] = owned;
+    const { stub, deps } = setup(data);
+    await applyMerge(deps, teacher, {
+      assignmentIds: ['a1', 'a2'],
+      targetId: 'a1',
+      keep: { u2: 'a1' },
+    });
+    for (const path of [
+      'quiz_sessions/x9',
+      'gradebook_marks/x9__s1',
+      'gradebook_columns/x9',
+      'plcs/plcV/assignment_index/x9',
+    ])
+      expect(stub.has(path)).toBe(true);
+  });
+
+  it('stops before removing a source when another run took over the lock', async () => {
+    const env = setup();
+    const copy = env.deps.copyPrefix;
+    env.deps.copyPrefix = async (from, to) => {
+      await env.stub.db
+        .doc('users/t1/quiz_assignments/a2')
+        .update({ mergeLock: { until: T + 99_999_999, token: 'retry' } });
+      return copy(from, to);
+    };
+    await expect(
+      applyMerge(env.deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ code: 'aborted' });
+    expect(env.stub.has('quiz_sessions/a2')).toBe(true);
+    expect(env.stub.get('users/t1/quiz_assignments/a2')?.mergeLock).toEqual({
+      until: T + 99_999_999,
+      token: 'retry',
+    });
+    expect(env.stub.get('users/t1/quiz_assignments/a1')).not.toHaveProperty(
+      'mergeLock'
+    );
+  });
+
+  it('says merging now, without sweeping, while a merge holds a marked source', async () => {
+    const data = seed();
+    data['users/t1/quiz_assignments/a1'].mergeLock = {
+      until: T + 60_000,
+      token: 'run1',
+    };
+    data['users/t1/quiz_assignments/a2'].mergedInto = 'a1';
+    const { stub, deps } = setup(data);
+    await expect(
+      applyMerge(deps, teacher, {
+        assignmentIds: ['a1', 'a2'],
+        targetId: 'a1',
+        keep: { u2: 'a1' },
+      })
+    ).rejects.toMatchObject({ code: 'aborted' });
+    expect(stub.has('users/t1/quiz_assignments/a2')).toBe(true);
+    expect(stub.has('quiz_sessions/a2')).toBe(true);
   });
 
   it('asks the teacher to pick when two classes share a response key', async () => {
@@ -999,8 +1157,8 @@ describe('applyMerge', () => {
     const data = withA3();
     data['users/t1/quiz_assignments/a2'].mergedInto = 'a1';
     data['users/t1/quiz_assignments/a2'].plc = { id: 'plc1' };
-    data['plcs/plc1/assignment_index/a2'] = { sessionId: 'a2' };
-    data['gradebook_columns/a2'] = { sessionId: 'a2' };
+    data['plcs/plc1/assignment_index/a2'] = { sessionId: 'a2', ownerUid: 't1' };
+    data['gradebook_columns/a2'] = { sessionId: 'a2', ownerUid: 't1' };
     const { stub, deps } = setup(data);
     await expect(
       previewMerge(deps, teacher, { assignmentIds: ['a1', 'a2', 'a3'] })

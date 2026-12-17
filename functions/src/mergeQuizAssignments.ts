@@ -2,6 +2,7 @@
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import * as logger from 'firebase-functions/logger';
+import { randomUUID } from 'node:crypto';
 import './functionsInit';
 import { ALLOWED_ORIGINS, encodeResponseKeySegment } from './classlinkShared';
 import { assertViewAsAllowed, readViewAsClaim } from './viewAsGuard';
@@ -747,7 +748,7 @@ async function moveResponse(
   target: Loaded,
   key: string,
   dest: Rename | undefined,
-  shared: boolean
+  mode: 'replace' | 'create'
 ): Promise<void> {
   const { db } = deps;
   const destKey = dest?.key ?? key;
@@ -814,7 +815,8 @@ async function moveResponse(
   await toRef.set(dest ? { ...moved, classPeriod: dest.period } : moved);
 
   if (!studentUid) return;
-  // Per sign-in docs another kept row shares are only ever created, never replaced or removed.
+  // In create mode another kept row owns the sign-in, so its docs are only ever created.
+  const shared = mode === 'create';
   const taken = async (ref: DocRef) => shared && (await ref.get()).exists;
   const served = await db
     .collection(STUDENT_VERSIONS_COLLECTION)
@@ -900,13 +902,15 @@ async function movePointers(
 /** Deletes what points at a merged-away session: its join code entry, PLC index, ledgers, marks and column. */
 async function removeLinks(
   deps: MergeDeps,
+  ownerUid: string,
   id: string,
-  session: Doc,
+  session: Doc | null,
   assignment: Doc,
   studentUids: readonly string[]
 ): Promise<void> {
   const { db } = deps;
-  const code = str(session.code);
+  const mine = (d: Doc | undefined) => d?.ownerUid === ownerUid;
+  const code = str(session?.code);
   if (code)
     await db
       .collection('quiz_join_codes')
@@ -914,21 +918,26 @@ async function removeLinks(
       .collection('sessions')
       .doc(id)
       .delete();
-  const plcId = str(session.plcId) || str(rec(assignment.plc).id);
-  if (plcId)
-    await db
+  // Only the caller's own session names a PLC, and only the caller's own index row goes.
+  const plcId = session
+    ? str(session.plcId) || str(rec(assignment.plc).id)
+    : '';
+  if (ID_RE.test(plcId)) {
+    const index = db
       .collection('plcs')
       .doc(plcId)
       .collection('assignment_index')
-      .doc(id)
-      .delete();
+      .doc(id);
+    if (mine((await index.get()).data())) await index.delete();
+  }
   for (const uid of new Set(studentUids.filter(Boolean)))
     await db.collection(LEDGER).doc(`${id}__${uid}`).delete();
   for (const m of (
     await db.collection(MARKS).where('sessionId', '==', id).get()
   ).docs)
-    await deps.deleteTree(m.ref);
-  await db.collection(COLUMNS).doc(id).delete();
+    if (mine(m.data())) await deps.deleteTree(m.ref);
+  const column = db.collection(COLUMNS).doc(id);
+  if (mine((await column.get()).data())) await column.delete();
 }
 
 async function removeSource(
@@ -940,6 +949,7 @@ async function removeSource(
   await source.assignmentRef.update({ mergedInto: targetId });
   await removeLinks(
     deps,
+    str(source.session.teacherUid),
     source.id,
     source.session,
     source.assignment,
@@ -953,31 +963,59 @@ async function removeSource(
 const assignmentsOf = (deps: MergeDeps, uid: string) =>
   deps.db.collection('users').doc(uid).collection('quiz_assignments');
 
-/** Marks every picked assignment as merging, so a second merge can't run alongside; returns the release. */
+const lockUntil = (v: unknown): number =>
+  typeof v === 'number' ? v : num(rec(v).until);
+
+interface Lock {
+  release: () => Promise<void>;
+  /** Throws when another run took over any of these assignments. */
+  held: (ids: readonly string[]) => Promise<void>;
+}
+
+/** Marks every picked assignment as merging, so a second merge can't run alongside. */
 async function takeLock(
   deps: MergeDeps,
   uid: string,
   ids: readonly string[]
-): Promise<() => Promise<void>> {
-  const refs = ids.map((id) => assignmentsOf(deps, uid).doc(id));
+): Promise<Lock> {
+  const refOf = (id: string) => assignmentsOf(deps, uid).doc(id);
+  const refs = ids.map(refOf);
   const now = deps.now();
+  const token = randomUUID();
   await deps.db.runTransaction(async (tx) => {
     const snaps = await tx.getAll(...refs);
+    if (snaps.some((s) => lockUntil(s.data()?.mergeLock) > now))
+      throw new HttpsError('aborted', 'These assignments are merging now.');
     if (snaps.some((s) => !s.exists || str(s.data()?.mergedInto)))
       throw new HttpsError('failed-precondition', 'not-found');
-    if (snaps.some((s) => num(s.data()?.mergeLock) > now))
-      throw new HttpsError('aborted', 'These assignments are merging now.');
-    for (const ref of refs) tx.update(ref, { mergeLock: now + MERGE_LOCK_MS });
+    for (const ref of refs)
+      tx.update(ref, { mergeLock: { until: now + MERGE_LOCK_MS, token } });
   });
-  return async () => {
-    // A merged-away assignment is gone, so its update fails and is skipped.
-    await Promise.all(
-      refs.map((ref) =>
-        ref
-          .update({ mergeLock: admin.firestore.FieldValue.delete() })
-          .catch(() => undefined)
-      )
-    );
+  const ours = (d: Doc | undefined) => rec(d?.mergeLock).token === token;
+  return {
+    release: async () => {
+      // Only this run's lock goes; a merged-away assignment is already gone.
+      await Promise.all(
+        refs.map((ref) =>
+          deps.db
+            .runTransaction(async (tx) => {
+              if (ours((await tx.get(ref)).data()))
+                tx.update(ref, {
+                  mergeLock: admin.firestore.FieldValue.delete(),
+                });
+            })
+            .catch(() => undefined)
+        )
+      );
+    },
+    held: async (some) => {
+      const snaps = await Promise.all(some.map((id) => refOf(id).get()));
+      if (!snaps.every((s) => ours(s.data())))
+        throw new HttpsError(
+          'aborted',
+          'These assignments changed. Try again.'
+        );
+    },
   };
 }
 
@@ -994,14 +1032,19 @@ async function sweepOrphans(
     if (assignment && !str(assignment.mergedInto)) continue;
     const sessionRef = db.collection(SESSIONS).doc(id);
     const data = (await sessionRef.get()).data();
-    const session = data && data.teacherUid === uid ? data : undefined;
+    // Another teacher's session under this id is theirs: only the caller's own row goes.
+    if (data && data.teacherUid !== uid) {
+      if (assignment) await deps.deleteTree(assignmentRef);
+      continue;
+    }
+    const session = data ?? null;
     if (!session && !assignment) continue;
     const uids = session
       ? (await sessionRef.collection('responses').get()).docs.map((d) =>
           str(d.data()?.studentUid)
         )
       : [];
-    await removeLinks(deps, id, session ?? {}, assignment ?? {}, uids);
+    await removeLinks(deps, uid, id, session, assignment ?? {}, uids);
     if (session) await deps.deleteTree(sessionRef);
     if (assignment) await deps.deleteTree(assignmentRef);
   }
@@ -1040,20 +1083,20 @@ export async function applyMerge(
 ): Promise<MergeApplied> {
   const { uid, ids } = authorize(caller, raw);
   // A retry after a stopped merge finds a source gone, so it finishes that removal.
-  const release = await takeLock(deps, uid, ids).catch(async (err: unknown) => {
+  const lock = await takeLock(deps, uid, ids).catch(async (err: unknown) => {
     if (err instanceof HttpsError && err.message === 'not-found')
       await sweepOrphans(deps, uid, ids).catch(() => undefined);
     throw err;
   });
   try {
-    return await runMerge(deps, uid, ids, raw);
+    return await runMerge(deps, uid, ids, raw, lock.held);
   } catch (err) {
     await sweepOrphans(deps, uid, ids).catch((e: unknown) =>
       logger.warn('mergeQuizAssignments: sweep failed', { error: String(e) })
     );
     throw err;
   } finally {
-    await release();
+    await lock.release();
   }
 }
 
@@ -1061,7 +1104,8 @@ async function runMerge(
   deps: MergeDeps,
   uid: string,
   ids: readonly string[],
-  raw: Doc
+  raw: Doc,
+  held: Lock['held']
 ): Promise<MergeApplied> {
   const all = await loadIds(deps, uid, ids);
   if (!Array.isArray(all))
@@ -1083,7 +1127,7 @@ async function runMerge(
         ? (target.assignment.mergedFrom as unknown[])
         : []
       ).map((m) => rec(m).id)
-    ).filter((id) => !byId.has(id))
+    ).filter((id) => ID_RE.test(id) && !byId.has(id))
   );
 
   // Which assignment each student's result comes from, by response key.
@@ -1177,19 +1221,37 @@ async function runMerge(
   const uidCount = new Map<string, number>();
   for (const u of finalUid.values())
     if (u) uidCount.set(u, (uidCount.get(u) ?? 0) + 1);
-  const isShared = ([key, a]: [string, Loaded]) =>
-    (uidCount.get(str(a.responses.get(key)?.studentUid)) ?? 0) > 1;
-  const move = ([key, a]: [string, Loaded], shared: boolean) =>
-    moveResponse(deps, a, target, key, destOf.get(key), shared);
+  const uidOf = ([key, a]: [string, Loaded]) =>
+    str(a.responses.get(key)?.studentUid);
+  const isShared = (m: [string, Loaded]) => (uidCount.get(uidOf(m)) ?? 0) > 1;
+  // A sign-in a kept target row still holds is that row's.
+  const movedTo = new Set(moves.map(([key]) => destOf.get(key)?.key ?? key));
+  const heldByTarget = new Set(
+    [...target.responses]
+      .filter(([key]) => !drop.includes(key) && !movedTo.has(key))
+      .map(([, r]) => str(r.studentUid))
+  );
+  const move = ([key, a]: [string, Loaded], mode: 'replace' | 'create') =>
+    moveResponse(deps, a, target, key, destOf.get(key), mode);
   await inPool(
     moves.filter((m) => !isShared(m)),
     POOL,
-    (m) => move(m, false)
+    (m) => move(m, 'replace')
   );
-  // One at a time, so the first row's per sign-in docs are the ones kept.
-  for (const m of moves.filter(isShared)) await move(m, true);
+  // One at a time: the first moved row replaces a dropped row's docs, later ones only create.
+  const seen = new Set<string>();
+  const shared = moves.filter(isShared);
+  if (shared.length > 0) await held(ids);
+  for (const m of shared) {
+    const u = uidOf(m);
+    await move(m, heldByTarget.has(u) || seen.has(u) ? 'create' : 'replace');
+    seen.add(u);
+  }
   for (const s of sources) await movePointers(deps, s, target, keepTargetFor);
-  for (const s of sources) await removeSource(deps, s, target.id);
+  for (const s of sources) {
+    await held([target.id, s.id]);
+    await removeSource(deps, s, target.id);
+  }
 
   logger.info('mergeQuizAssignments: merged', {
     targetId: target.id,
