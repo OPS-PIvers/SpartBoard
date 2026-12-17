@@ -453,6 +453,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 import { unlockedAfterClose } from '@/utils/quizTeacherSubmit';
+import { closeWithPass } from '@/utils/periodAccess';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 
 // How long a turn-in waits for recordings still uploading before it goes ahead.
@@ -2009,12 +2010,11 @@ const QuizJoinFlow: React.FC<{
               override={myOverride}
               drawIds={drawIds}
               fullscreenRequired={protections.fullscreen && !isViewOnly}
-              effectiveCloseAt={
-                // On a per-student run the student's own pass, moved or let in from the monitor, is their close.
-                (session.studentTimes === true && authedUid
-                  ? session.studentAccess?.[authedUid]
-                  : undefined) ?? myEffectiveWindow.closeAt
-              }
+              effectiveCloseAt={closeWithPass(
+                session,
+                authedUid,
+                myEffectiveWindow.closeAt
+              )}
               readAloudRequested={
                 isStudentRole &&
                 (myOverride?.readAloud === true ||

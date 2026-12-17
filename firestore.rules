@@ -440,6 +440,10 @@ service cloud.firestore {
               afterOpen(pa[classId]) && beforeClose(pa[classId]));
     }
     // One student's pass past their period's state, until a time; "Schedule" also sets when it starts, with the window grace.
+    // A teacher's Let in pass keeps this student's run open past the close, until the run ends.
+    function runPassOpen(s, u) {
+      return s.get('status', '') != 'ended' && studentLetInU(s, u);
+    }
     function studentLetInU(s, u) {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
              s.get('studentAccessFrom', {}).get(u, 0) <= request.time.toMillis() + 120000;
@@ -3684,8 +3688,8 @@ service cloud.firestore {
           passesStudentClassGateList(sessionClassIds(), sessionData()) &&
           // Block submissions on view-only sessions (mode is frozen at creation)
           sessionMode() == 'submissions' &&
-          // Block joins after the assignment's close time (M17) or the run's end.
-          runOpen(sessionData()) &&
+          // Block joins after the assignment's close time (M17) or the run's end, unless the teacher let this student in.
+          (runOpen(sessionData()) || runPassOpen(sessionData(), u)) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(sessionData()) &&
           periodJoinOk(sessionData(), incoming()) && notAbsent(sessionData(), u) && claimClassOk(incoming()) &&
@@ -3707,7 +3711,7 @@ service cloud.firestore {
            passesStudentClassGateIds(s.get('classIds', [])) &&
            // Student writes stop at the session close time (M17) or the run's end.
            // The teacher branch below is unaffected — grading continues after close.
-           (runOpen(s) ||
+           (runOpen(s) || runPassOpen(s, u) ||
             k.hasOnly(['resultsTabWarnings', 'resultsLockedOut', 'resultsLockedOutAt']) ||
             existing().get('unlocked', false) == true) &&
            // Pause is enforced here for every session, and per period where set.
@@ -4604,7 +4608,7 @@ service cloud.firestore {
           // Block submissions on view-only sessions (mode is frozen at creation)
           vaS().get('mode', 'submissions') == 'submissions' &&
           // Block joins after the assignment's close time (M17) or the run's end.
-          runOpen(vaS()) &&
+          (runOpen(vaS()) || runPassOpen(vaS(), u)) &&
           // Block joins before the assignment's open time (M17).
           afterOpen(vaS()) &&
           periodJoinOk(vaS(), incoming()) && notAbsent(vaS(), u) && claimClassOk(incoming()) &&
@@ -4637,7 +4641,7 @@ service cloud.firestore {
               (runOpen(vaS()) ||
                (existing().get('completedAt', null) == null &&
                 changedOnly(['completedAt', 'completedAttempts', 'unlocked'])))) ||
-             existing().get('unlocked', false) == true) &&
+             existing().get('unlocked', false) == true || runPassOpen(vaS(), u)) &&
             // A closed or paused period freezes answering and finishing.
             (!changed(['answers', 'completedAt', 'completedAttempts']) ||
              periodOpen(vaS(), existing().get('classId', null)) ||

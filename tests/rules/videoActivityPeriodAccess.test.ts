@@ -671,3 +671,76 @@ describe('Close and Reopen a class (ASSIGNED_TAB D24)', () => {
     await assertFails(updateDoc(doc(db, ASSIGNMENT), closeRow));
   });
 });
+
+describe('Let in after the activity and its class closed (Unlock)', () => {
+  const S = 'va-after-close';
+  const YESTERDAY = Date.now() - 24 * 60 * 60 * 1000;
+  const resp = () =>
+    doc(asStudent(), `video_activity_sessions/${S}/responses/${STUDENT_UID}`);
+  const writeAnswer = () => updateDoc(resp(), { answers: [answer] });
+
+  async function closedYesterday(extra = {}): Promise<void> {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      closeAt: YESTERDAY,
+      periodAccess: {
+        [CLASS_A]: period({
+          openAt: YESTERDAY - 3_600_000,
+          closeAt: YESTERDAY,
+        }),
+        [CLASS_B]: period({
+          openAt: YESTERDAY - 3_600_000,
+          closeAt: YESTERDAY,
+        }),
+      },
+      ...extra,
+    });
+  }
+
+  it('takes answers from an unlocked or still-working student with a pass', async () => {
+    await closedYesterday({ studentAccess: { [STUDENT_UID]: FUTURE } });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      unlocked: true,
+    });
+    await assertSucceeds(getDoc(resp()));
+    await assertSucceeds(writeAnswer());
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+    });
+    await assertSucceeds(writeAnswer());
+  });
+
+  it('lets a student who never started join on a pass, and only them', async () => {
+    await closedYesterday({ studentAccess: { [OTHER_UID]: FUTURE } });
+    await assertFails(
+      setDoc(resp(), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+    await closedYesterday({ studentAccess: { [STUDENT_UID]: FUTURE } });
+    await assertSucceeds(
+      setDoc(resp(), joinDoc(STUDENT_UID, { classId: CLASS_A }))
+    );
+  });
+
+  it('still refuses an unlocked student with no pass, or on an ended run', async () => {
+    await closedYesterday();
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+      unlocked: true,
+    });
+    await assertFails(writeAnswer());
+    await closedYesterday({
+      studentAccess: { [STUDENT_UID]: FUTURE },
+      status: 'ended',
+      endedAt: YESTERDAY,
+    });
+    await seedResponse(S, STUDENT_UID, {
+      studentUid: STUDENT_UID,
+      classId: CLASS_A,
+    });
+    await assertFails(writeAnswer());
+  });
+});

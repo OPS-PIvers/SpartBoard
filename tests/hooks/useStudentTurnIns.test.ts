@@ -93,3 +93,27 @@ describe('useStudentTurnIns writing', () => {
     });
   });
 });
+
+describe('useStudentTurnIns reopened', () => {
+  it('keeps any unfinished teacher Unlock or Reopen open, and not a finished one', async () => {
+    const docs: Record<string, Record<string, unknown>> = {
+      q1: { status: 'in-progress', unlocked: true },
+      q2: { status: 'in-progress', unlocked: true, unlockKind: 'reopen' },
+      q3: { status: 'completed', unlocked: true },
+      q4: { status: 'in-progress' },
+    };
+    readMock.mockImplementation((a: { sessionId: string }) =>
+      Promise.resolve(docs[a.sessionId])
+    );
+    const list = [make('q1'), make('q2'), make('q3'), make('q4')];
+    const { result } = renderHook(() => useStudentTurnIns(list, 'uid-1'));
+    await waitFor(() =>
+      expect(Object.keys(result.current.checks)).toHaveLength(4)
+    );
+    const reopened = (id: string) => result.current.checks[id]?.reopened;
+    expect(reopened('quiz:q1')).toBe(true);
+    expect(reopened('quiz:q2')).toBe(true);
+    expect(reopened('quiz:q3')).toBe(false);
+    expect(reopened('quiz:q4')).toBe(false);
+  });
+});
