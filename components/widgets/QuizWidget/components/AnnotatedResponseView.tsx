@@ -45,14 +45,14 @@ import type {
 } from '@/types';
 import { RubricStrandChips, RubricStrandPills } from './RubricStrandChips';
 import {
-  CommentBankNoteButton,
-  CommentBankPanel,
+  CommentBankInline,
   CommentBankPills,
   SaveToBankButton,
 } from './CommentBankControls';
 import { useCommentBankContext } from '@/hooks/useCommentBank';
 import { bankTogglePatch, toggleBankTag } from '@/utils/commentBank';
 import { CopyTextButton } from './CopyTextButton';
+const BANK_COMPACT = true;
 import { tourFieldAttr, tourTypeAttr } from '@/config/tourAnchors';
 import {
   toggleStrandTag,
@@ -958,7 +958,6 @@ const AnchoredAnnotationEditor: React.FC<{
   const [editing, setEditing] = useState(
     () => !startInView || isPending || !annotation?.comment?.trim()
   );
-  const [bankOpen, setBankOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   // Real panel height, so the popover sits fully above or below the text.
   const [panelH, setPanelH] = useState(0);
@@ -972,7 +971,7 @@ const AnchoredAnnotationEditor: React.FC<{
     ro.observe(el);
     if (el.firstElementChild) ro.observe(el.firstElementChild);
     return () => ro.disconnect();
-  }, [editing, bankOpen]);
+  }, [editing]);
   const { win: view } = usePortalRoot();
   const shell = {
     label: 'Edit annotation',
@@ -1046,20 +1045,12 @@ const AnchoredAnnotationEditor: React.FC<{
           }
         }}
         autoFocusNote
-        noteCorner={
-          <CommentBankNoteButton
+        belowNote={
+          <CommentBankInline
             value={isPending ? undefined : annotation.bankComments}
-            onOpen={() => setBankOpen(true)}
+            onToggle={toggleBank}
+            compact={BANK_COMPACT}
           />
-        }
-        panel={
-          bankOpen ? (
-            <CommentBankPanel
-              value={isPending ? undefined : annotation.bankComments}
-              onToggle={toggleBank}
-              onBack={() => setBankOpen(false)}
-            />
-          ) : undefined
         }
         onDelete={isPending ? undefined : onDelete}
         onClose={onClose}

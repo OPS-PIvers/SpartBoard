@@ -53,6 +53,8 @@ export interface AnnotationEditorProps extends ShellProps {
   tools?: React.ReactNode;
   /** Shown between the colors and the note, such as rubric categories. */
   beforeNote?: React.ReactNode;
+  /** Shown right under the note box, such as the Comment bank list. */
+  belowNote?: React.ReactNode;
   /** Shown under the note, such as Add to response. */
   footer?: React.ReactNode;
   /** A small control in the note box's bottom-right corner, such as the Comment bank +. */
@@ -141,6 +143,7 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
       onClose,
       tools,
       beforeNote,
+      belowNote,
       footer,
       noteCorner,
       panel,
@@ -231,6 +234,9 @@ export const AnnotationPopover: React.FC<AnnotationPopoverProps> = (props) => {
             <div className="absolute right-3.5 bottom-3.5">{noteCorner}</div>
           )}
         </div>
+        {belowNote && (
+          <div className="border-t border-slate-100">{belowNote}</div>
+        )}
         {footer && (
           <div className="border-t border-slate-100 px-3 py-2">{footer}</div>
         )}

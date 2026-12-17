@@ -155,6 +155,40 @@ export const CommentBankNoteButton: React.FC<{
   );
 };
 
+/** The Comment bank listed under a highlight's note, one click per comment. Renders nothing while the bank is empty. */
+export const CommentBankInline: React.FC<{
+  value: CommentBankTag[] | undefined;
+  onToggle: (item: CommentBankItem) => void;
+  compact?: boolean;
+}> = ({ value, onToggle, compact = false }) => {
+  const { t } = useTranslation();
+  const api = useCommentBankContext();
+  if (!api || api.loading) return null;
+  const tags = value ?? [];
+  if (api.bank.items.length === 0 && tags.length === 0) return null;
+  const label = t('commentBank.title', 'Comment bank');
+  const known = new Map(api.bank.items.map((it) => [it.id, it]));
+  const extra = tags
+    .filter((tag) => !known.has(tag.itemId))
+    .map((tag) => ({ id: tag.itemId, name: tag.name }));
+  return (
+    <div className="flex flex-col px-1.5 pt-1.5">
+      <p className="px-2.5 pb-0.5 text-xs font-bold text-slate-500">{label}</p>
+      <CommentBankList
+        bank={api.bank}
+        selected={new Set(tags.map((tag) => tag.itemId))}
+        extra={extra}
+        label={label}
+        searchAnchor={tourTypeAttr('quiz-grading.bank-search', 'quiz')}
+        compact={compact}
+        maxHeightClass={compact ? 'max-h-40' : 'max-h-48'}
+        onPick={(it) => onToggle(known.get(it.id) ?? it)}
+        {...bankEdits(api)}
+      />
+    </div>
+  );
+};
+
 /** The Comment bank in place of a highlight's editor, with a back arrow. Picking a comment toggles it and goes back. */
 export const CommentBankPanel: React.FC<{
   value: CommentBankTag[] | undefined;

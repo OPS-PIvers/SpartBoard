@@ -77,6 +77,10 @@ export const CommentBankList: React.FC<{
   /** Edits a comment in the bank; adds a pencil to each row. */
   onEdit?: (id: string, patch: Partial<Omit<CommentBankItem, 'id'>>) => void;
   onRemove?: (id: string) => void;
+  /** One line per row (color and name), for lists that stay open. */
+  compact?: boolean;
+  /** Height cap of the scrolling rows. */
+  maxHeightClass?: string;
 }> = ({
   bank,
   selected,
@@ -87,6 +91,8 @@ export const CommentBankList: React.FC<{
   autoFocus = false,
   onEdit,
   onRemove,
+  compact = false,
+  maxHeightClass = 'max-h-72',
 }) => {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
@@ -142,7 +148,7 @@ export const CommentBankList: React.FC<{
           >
             {it.name}
           </span>
-          {it.text && it.text !== it.name && (
+          {!compact && it.text && it.text !== it.name && (
             <span className="block truncate text-xs text-slate-500">
               {it.text}
             </span>
@@ -260,7 +266,7 @@ export const CommentBankList: React.FC<{
       <MenuPanel
         look="plain"
         aria-label={label}
-        className="scroll-inset flex max-h-72 min-h-0 flex-col overflow-y-auto pb-1"
+        className={`scroll-inset flex ${maxHeightClass} min-h-0 flex-col overflow-y-auto pb-1`}
       >
         {sections.length === 0 && noMatches}
         {sections.map(({ group, items }, i) => (
