@@ -5,6 +5,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { TalkingToolDiscourseEditor } from '@/components/admin/TalkingToolDiscourseEditor';
 import { BuildingTalkingToolContent } from '@/types';
 
+vi.mock('@/hooks/useGooglePicker', () => ({
+  useGooglePicker: () => ({ openPicker: vi.fn(), isConnected: true }),
+}));
+vi.mock('@/hooks/useGoogleDrive', () => ({
+  useGoogleDrive: () => ({ getDriveFileAsBlob: vi.fn() }),
+}));
+
 let resolveUpload: (url: string) => void = () => undefined;
 vi.mock('@/hooks/useStorage', () => ({
   useStorage: () => ({
@@ -41,16 +48,18 @@ describe('TalkingToolDiscourseEditor', () => {
     const input = document.querySelector(
       'input[type="file"]'
     ) as HTMLInputElement;
-    await act(async () => {
+    await act(() => {
       fireEvent.change(input, { target: { files: [file] } });
+      return Promise.resolve();
     });
 
     fireEvent.change(screen.getByDisplayValue('I agree because'), {
       target: { value: 'I agree because of the text' },
     });
 
-    await act(async () => {
+    await act(() => {
       resolveUpload('https://example.test/agree.png');
+      return Promise.resolve();
     });
 
     const saved = JSON.parse(

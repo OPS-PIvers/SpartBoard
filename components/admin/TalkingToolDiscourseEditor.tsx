@@ -1,7 +1,8 @@
-import React, { useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { ChevronDown, ChevronUp, ImagePlus, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
+import { ImagePicker } from '@/components/common/imagePicker/ImagePicker';
 import { SettingsLabel } from '@/components/common/SettingsLabel';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SCHUMANN_DISCOURSE_SEED } from '@/config/talkingToolData';
@@ -51,15 +52,8 @@ const DiscourseSetForm: React.FC<
   Props & { content: BuildingTalkingToolContent }
 > = ({ content, onChange }) => {
   const { uploadAdminWorkSymbol } = useStorage();
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const pendingPick = useRef<{
-    kind: 'signal' | 'starter';
-    id: string;
-  } | null>(null);
 
-  // An upload can finish after other edits, so it reads the newest set and handler.
+  // A picture can finish uploading after other edits, so it reads the newest set and handler.
   const latest = useRef({ content, onChange });
   useLayoutEffect(() => {
     latest.current = { content, onChange };
@@ -70,82 +64,64 @@ const DiscourseSetForm: React.FC<
   const setSignals = (signals: BuildingTalkingToolContent['signals']) =>
     onChange({ ...content, signals });
 
-  const pickImage = (kind: 'signal' | 'starter', id: string) => {
-    pendingPick.current = { kind, id };
-    fileRef.current?.click();
-  };
-
-  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    const pick = pendingPick.current;
-    e.target.value = '';
-    if (!file || !pick) return;
-    const signalId = pick.id;
-    setError(null);
-    setUploadingId(signalId);
-    try {
-      const imageUrl = await uploadAdminWorkSymbol(file);
-      const { content: now, onChange: emit } = latest.current;
-      if (pick.kind === 'signal') {
-        emit({
-          ...now,
-          signals: now.signals.map((s) =>
-            s.id === signalId ? { ...s, imageUrl } : s
-          ),
-        });
-      } else {
-        emit({
-          ...now,
-          starters: now.starters.map((s) =>
-            s.id === signalId ? { ...s, imageUrl } : s
-          ),
-        });
-      }
-    } catch {
-      setError('That picture did not upload. Try again.');
-    } finally {
-      setUploadingId(null);
+  const setImage = (
+    kind: 'signal' | 'starter',
+    id: string,
+    imageUrl: string
+  ) => {
+    const { content: now, onChange: emit } = latest.current;
+    if (kind === 'signal') {
+      emit({
+        ...now,
+        signals: now.signals.map((s) => (s.id === id ? { ...s, imageUrl } : s)),
+      });
+    } else {
+      emit({
+        ...now,
+        starters: now.starters.map((s) =>
+          s.id === id ? { ...s, imageUrl } : s
+        ),
+      });
     }
   };
 
+  const pictureButton = (
+    kind: 'signal' | 'starter',
+    id: string,
+    label: string,
+    imageUrl: string | undefined,
+    sizeClass: string
+  ) => (
+    <ImagePicker
+      layout="button"
+      label={label}
+      tourScope={{ type: WIDGET, field: `${kind}-image-${id}` }}
+      upload={(file) => uploadAdminWorkSymbol(file)}
+      onChange={(url) => setImage(kind, id, url)}
+      buttonClassName={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-brand-blue-light`}
+      buttonContent={() =>
+        imageUrl ? (
+          <img src={imageUrl} alt="" className="h-full w-full object-contain" />
+        ) : (
+          <ImagePlus className="w-4 h-4" aria-hidden="true" />
+        )
+      }
+    />
+  );
+
   return (
     <div className="space-y-5">
-      {/* no-tour-anchor: hidden file input, opened by the picture buttons */}
-      <input
-        ref={fileRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={(e) => void onFile(e)}
-      />
-
       <div className="space-y-2">
         <SettingsLabel as="span">Signal cards</SettingsLabel>
         {content.signals.map((signal, i) => (
           <div key={signal.id} className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => pickImage('signal', signal.id)}
-              disabled={uploadingId === signal.id}
-              {...tourFieldAttr(
-                'admin.widget-config.field',
-                WIDGET,
-                `signal-image-${signal.id}`
-              )}
-              className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-brand-blue-light"
-              aria-label={`Choose a picture for ${signal.label || 'this signal'}`}
-              title="Choose a picture"
-            >
-              {signal.imageUrl ? (
-                <img
-                  src={signal.imageUrl}
-                  alt=""
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <ImagePlus className="w-5 h-5" aria-hidden="true" />
-              )}
-            </button>
+            {pictureButton(
+              'signal',
+              signal.id,
+              `Choose a picture for ${signal.label || 'this signal'}`,
+              signal.imageUrl,
+              'h-12 w-12'
+            )}
             <TextField
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
@@ -229,29 +205,13 @@ const DiscourseSetForm: React.FC<
         <SettingsLabel as="span">Sentence starters</SettingsLabel>
         {content.starters.map((starter, i) => (
           <div key={starter.id} className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => pickImage('starter', starter.id)}
-              disabled={uploadingId === starter.id}
-              {...tourFieldAttr(
-                'admin.widget-config.field',
-                WIDGET,
-                `starter-image-${starter.id}`
-              )}
-              className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white text-slate-400 hover:border-brand-blue-light"
-              aria-label="Choose a picture for this starter"
-              title="Choose a picture"
-            >
-              {starter.imageUrl ? (
-                <img
-                  src={starter.imageUrl}
-                  alt=""
-                  className="h-full w-full object-contain"
-                />
-              ) : (
-                <ImagePlus className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
+            {pictureButton(
+              'starter',
+              starter.id,
+              'Choose a picture for this starter',
+              starter.imageUrl,
+              'h-10 w-10'
+            )}
             <TextField
               anchor={tourFieldAttr(
                 'admin.widget-config.field',
@@ -330,12 +290,6 @@ const DiscourseSetForm: React.FC<
           <Plus className="w-3.5 h-3.5" /> Add starter
         </Button>
       </div>
-
-      {error && (
-        <p role="alert" className="text-xs font-bold text-red-600">
-          {error}
-        </p>
-      )}
 
       <Button
         type="button"
