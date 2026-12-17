@@ -74643,8 +74643,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   },
   {
     "id": "talking-tool.view",
-    "label": "Starters, Signals or Both button in Student Discourse",
+    "label": "Show or hide Starters or Signals button in Student Discourse",
     "scope": "field",
+    "requires": "widget-selected",
     "routes": [
       {
         "surface": "widgets.talking-tool.face",

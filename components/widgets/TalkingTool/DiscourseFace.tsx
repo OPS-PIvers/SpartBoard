@@ -1,13 +1,18 @@
-import React from 'react';
-import { Hand } from 'lucide-react';
+import React, { useLayoutEffect, useState } from 'react';
+import { Hand, Plus, X } from 'lucide-react';
 import {
   BuildingTalkingToolContent,
   TalkingToolConfig,
   TalkingToolView,
   WidgetData,
 } from '@/types';
-import { useDashboardActions } from '@/context/dashboardCanvasStore';
-import { SegmentedControl } from '@/components/common/SegmentedControl';
+import {
+  useDashboardActions,
+  useIsActiveBoardReadOnly,
+  useIsWidgetSelected,
+} from '@/context/dashboardCanvasStore';
+import { Button } from '@/components/common/Button';
+import { FloatingControls } from '@/components/widgets/NeedDoPutThen/redesign/FloatingControls';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
 interface DiscourseFaceProps {
@@ -16,11 +21,12 @@ interface DiscourseFaceProps {
   surfaceBg: string;
 }
 
-const VIEW_OPTIONS: { value: TalkingToolView; label: string }[] = [
-  { value: 'both', label: 'Both' },
-  { value: 'starters', label: 'Starters' },
-  { value: 'signals', label: 'Signals' },
-];
+type SectionId = 'starters' | 'signals';
+
+const TITLES: Record<SectionId, string> = {
+  starters: 'Sentence starters',
+  signals: 'Silent signals',
+};
 
 // A run of underscores becomes one clean blank to write on.
 const withBlanks = (text: string): React.ReactNode[] =>
@@ -39,12 +45,97 @@ const withBlanks = (text: string): React.ReactNode[] =>
       )
     );
 
+const useSize = () => {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [el]);
+  return [setEl, size] as const;
+};
+
+/** The largest text size, in px, at which the list fits its box with no scrolling. */
+const useFitFont = (
+  box: HTMLElement | null,
+  list: HTMLElement | null,
+  size: { w: number; h: number },
+  key: string
+) => {
+  const [px, setPx] = useState(16);
+  useLayoutEffect(() => {
+    if (!box || !list || size.w === 0 || size.h === 0) return;
+    let lo = 8;
+    let hi = Math.max(lo, Math.min(size.h * 0.3, 96));
+    const fits = (n: number) => {
+      list.style.fontSize = `${n}px`;
+      return (
+        list.offsetHeight <= box.clientHeight &&
+        list.scrollWidth <= box.clientWidth
+      );
+    };
+    if (fits(hi)) lo = hi;
+    while (hi - lo > 0.5 && lo !== hi) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) lo = mid;
+      else hi = mid;
+    }
+    list.style.fontSize = `${lo}px`;
+    setPx(lo);
+  }, [box, list, size.w, size.h, key]);
+  return px;
+};
+
+const Section: React.FC<{
+  id: SectionId;
+  widget: WidgetData;
+  canClose: boolean;
+  editing: boolean;
+  onClose: () => void;
+  style?: React.CSSProperties;
+  children: React.ReactNode;
+}> = ({ id, widget, canClose, editing, onClose, style, children }) => (
+  <section className="flex min-h-0 min-w-0 flex-col" style={style}>
+    <div
+      className="flex shrink-0 items-center justify-between"
+      style={{ gap: '1cqmin', marginBottom: '1.5cqmin' }}
+    >
+      <h3
+        className="m-0 font-black uppercase tracking-wide text-slate-500"
+        style={{ fontSize: 'max(11px, 2.6cqmin)' }}
+      >
+        {TITLES[id]}
+      </h3>
+      {editing && canClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          {...tourFieldAttr('talking-tool.view', widget.type, `hide-${id}`)}
+          aria-label={`Hide ${TITLES[id].toLowerCase()}`}
+          title={`Hide ${TITLES[id].toLowerCase()}`}
+          className="touch-target-expand rounded-md p-1 text-slate-400 hover:bg-slate-900/5 hover:text-slate-700 [-webkit-tap-highlight-color:transparent]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+    {children}
+  </section>
+);
+
 export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
   widget,
   content,
   surfaceBg,
 }) => {
   const { updateWidget } = useDashboardActions();
+  const isSelected = useIsWidgetSelected(widget.id);
+  const readOnly = useIsActiveBoardReadOnly();
+  const editing = isSelected && !readOnly;
   const { starters, signals } = content;
   const config = widget.config as TalkingToolConfig;
 
@@ -54,105 +145,174 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
     : (config.discourseView ?? 'both');
   const showSignals = signals.length > 0 && view !== 'starters';
   const showStarters = starters.length > 0 && view !== 'signals';
+  const both = showSignals && showStarters;
+  const hidden: SectionId[] = canToggle
+    ? [
+        ...(showStarters ? [] : (['starters'] as const)),
+        ...(showSignals ? [] : (['signals'] as const)),
+      ]
+    : [];
   const reserveIcon = starters.some((s) => s.imageUrl);
+
+  const setView = (next: TalkingToolView) =>
+    updateWidget(widget.id, { config: { ...config, discourseView: next } });
+
+  const [setRoot, size] = useSize();
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [list, setList] = useState<HTMLUListElement | null>(null);
+  const fitKey = `${starters.map((s) => s.text).join('|')}#${reserveIcon}#${showSignals}`;
+  const fontPx = useFitFont(box, list, size, fitKey);
+
+  // Side by side when wide, stacked when tall.
+  const wide = size.w >= size.h * 0.9;
+  const signalsDir: 'row' | 'column' = both
+    ? wide
+      ? 'column'
+      : 'row'
+    : wide
+      ? 'row'
+      : 'column';
 
   return (
     <div
-      className="flex h-full w-full select-none flex-col overflow-y-auto custom-scrollbar rounded-(--window-radius,0px)"
-      style={{
-        backgroundColor: surfaceBg,
-        padding: '4cqmin',
-        gap: '4cqmin',
-        fontSize: 'calc(4cqmin * var(--widget-text-scale, 1))',
-      }}
+      className="flex h-full w-full select-none overflow-hidden rounded-(--window-radius,0px)"
+      style={{ backgroundColor: surfaceBg }}
     >
-      {canToggle && (
-        <SegmentedControl
-          value={view}
-          onChange={(next) =>
-            updateWidget(widget.id, {
-              config: { ...config, discourseView: next },
-            })
-          }
-          options={VIEW_OPTIONS.map((o) => ({
-            ...o,
-            anchor: tourFieldAttr('talking-tool.view', widget.type, o.value),
-          }))}
-          ariaLabel="Show"
-          role="radiogroup"
-          size="touch"
-          className="shrink-0 self-center"
-        />
-      )}
-
-      {showSignals && (
-        <div
-          className="grid shrink-0"
-          style={{
-            gridTemplateColumns: `repeat(${Math.min(signals.length, 4)}, minmax(0, 1fr))`,
-            gap: '3cqmin',
-          }}
-        >
-          {signals.map((signal) => (
-            <figure
-              key={signal.id}
-              className="m-0 flex flex-col items-center rounded-2xl border border-slate-200 bg-white shadow-xs"
-              style={{ padding: '2.5cqmin', gap: '1.5cqmin' }}
+      <div
+        ref={setRoot}
+        className="flex min-h-0 min-w-0 flex-1"
+        style={{
+          flexDirection: wide ? 'row' : 'column',
+          // Clear of the window's 16px inner drag strips.
+          padding: 'max(2.5cqmin, 17px)',
+          gap: '3cqmin',
+        }}
+      >
+        {showSignals && (
+          <Section
+            id="signals"
+            widget={widget}
+            canClose={both}
+            editing={editing}
+            onClose={() => setView('starters')}
+            style={{
+              flex: showStarters ? (wide ? '0 0 38%' : '0 0 40%') : '1 1 0',
+            }}
+          >
+            <div
+              className="flex min-h-0 flex-1"
+              style={{ flexDirection: signalsDir, gap: '2cqmin' }}
             >
-              <div
-                className="flex w-full items-center justify-center"
-                style={{ height: '22cqmin' }}
-              >
-                {signal.imageUrl ? (
-                  <img
-                    src={signal.imageUrl}
-                    alt=""
-                    className="max-h-full max-w-full object-contain"
-                    draggable={false}
-                  />
-                ) : (
-                  <Hand
-                    aria-hidden="true"
-                    className="text-slate-400"
-                    style={{ width: '14cqmin', height: '14cqmin' }}
-                  />
-                )}
-              </div>
-              <figcaption className="text-center font-black leading-tight text-slate-700">
-                {signal.label}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      )}
-
-      {showStarters && (
-        <ul className="flex flex-col" style={{ gap: '2cqmin' }}>
-          {starters.map((starter) => (
-            <li
-              key={starter.id}
-              className="flex items-center rounded-r-lg border-l-4 border-brand-blue-primary bg-slate-50 font-medium leading-relaxed text-slate-700 shadow-xs"
-              style={{ padding: '1.5cqmin 3cqmin', gap: '3cqmin' }}
-            >
-              {reserveIcon && (
-                <span
-                  className="flex shrink-0 items-center justify-center"
-                  style={{ width: '9cqmin', height: '9cqmin' }}
+              {signals.map((signal) => (
+                <figure
+                  key={signal.id}
+                  className="m-0 flex min-h-0 min-w-0 flex-1 flex-col items-center rounded-2xl border border-slate-200 bg-white shadow-xs"
+                  style={{ padding: '1.5cqmin', gap: '1cqmin' }}
                 >
-                  {starter.imageUrl && (
-                    <img
-                      src={starter.imageUrl}
-                      alt=""
-                      className="max-h-full max-w-full object-contain"
-                      draggable={false}
-                    />
-                  )}
-                </span>
-              )}
-              <span>{withBlanks(starter.text)}</span>
-            </li>
-          ))}
-        </ul>
+                  <div className="flex min-h-0 w-full flex-1 items-center justify-center">
+                    {signal.imageUrl ? (
+                      <img
+                        src={signal.imageUrl}
+                        alt=""
+                        className="max-h-full max-w-full object-contain"
+                        draggable={false}
+                      />
+                    ) : (
+                      <Hand
+                        aria-hidden="true"
+                        className="text-slate-400"
+                        style={{ width: '40%', height: '40%' }}
+                      />
+                    )}
+                  </div>
+                  <figcaption
+                    className="shrink-0 text-center font-black leading-tight text-slate-700"
+                    style={{
+                      fontSize:
+                        'calc(max(12px, 3.6cqmin) * min(var(--widget-text-scale, 1), 1))',
+                    }}
+                  >
+                    {signal.label}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
+          </Section>
+        )}
+
+        {showStarters && (
+          <Section
+            id="starters"
+            widget={widget}
+            canClose={both}
+            editing={editing}
+            onClose={() => setView('signals')}
+            style={{ flex: '1 1 0' }}
+          >
+            <div ref={setBox} className="min-h-0 flex-1 overflow-hidden">
+              <ul
+                ref={setList}
+                className="m-0 flex w-full list-none flex-col p-0"
+                style={{
+                  fontSize: `calc(${fontPx}px * min(var(--widget-text-scale, 1), 1))`,
+                  gap: '0.4em',
+                }}
+              >
+                {starters.map((starter) => (
+                  <li
+                    key={starter.id}
+                    className="flex items-center rounded-r-lg border-l-4 border-brand-blue-primary bg-slate-50 font-medium leading-snug text-slate-700 shadow-xs"
+                    style={{ padding: '0.3em 0.6em', gap: '0.6em' }}
+                  >
+                    {reserveIcon && (
+                      <span
+                        className="flex shrink-0 items-center justify-center"
+                        style={{ width: '1.8em', height: '1.8em' }}
+                      >
+                        {starter.imageUrl && (
+                          <img
+                            src={starter.imageUrl}
+                            alt=""
+                            className="max-h-full max-w-full object-contain"
+                            draggable={false}
+                          />
+                        )}
+                      </span>
+                    )}
+                    <span className="min-w-0">{withBlanks(starter.text)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Section>
+        )}
+      </div>
+
+      {editing && hidden.length > 0 && (
+        <FloatingControls widgetId={widget.id} side="right">
+          <div className="flex flex-col items-start gap-1.5">
+            {hidden.map((id) => (
+              <Button
+                key={id}
+                type="button"
+                {...tourFieldAttr(
+                  'talking-tool.view',
+                  widget.type,
+                  `show-${id}`
+                )}
+                onClick={() => setView('both')}
+                aria-label={`Show ${TITLES[id].toLowerCase()}`}
+                variant="outline"
+                textCase="sentence"
+                shape="xl"
+                className="h-9 whitespace-nowrap backdrop-blur [-webkit-tap-highlight-color:transparent]"
+              >
+                <Plus className="h-4 w-4" />
+                {id === 'starters' ? 'Starters' : 'Signals'}
+              </Button>
+            ))}
+          </div>
+        </FloatingControls>
       )}
     </div>
   );

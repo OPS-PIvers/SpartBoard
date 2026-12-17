@@ -17501,8 +17501,9 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'talking-tool.view': {
-    label: 'Starters, Signals or Both button in Student Discourse',
+    label: 'Show or hide Starters or Signals button in Student Discourse',
     perField: true,
+    requires: 'widget-selected',
   },
   'work-symbols.symbol': {
     label: 'Symbol button in Work Symbols',
