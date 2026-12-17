@@ -132,7 +132,21 @@ export function assignmentReaches(
 }
 
 /** A Catalog module's audience fields only narrow the list; empty means everyone (L13). */
-export function catalogFits(m: LearningModule, me: LearnerFacts): boolean {
+/** The fields the Catalog reads; modules and paths both have them. */
+export type CatalogItem = Pick<
+  LearningModule,
+  | 'title'
+  | 'objective'
+  | 'tags'
+  | 'category'
+  | 'topics'
+  | 'hours'
+  | 'updatedAt'
+  | 'positionIds'
+  | 'buildingLevels'
+>;
+
+export function catalogFits(m: CatalogItem, me: LearnerFacts): boolean {
   const positionOk =
     m.positionIds.length === 0 || m.positionIds.includes(me.positionId);
   const levelOk =
@@ -204,10 +218,10 @@ export const EMPTY_FILTERS: CatalogFilters = {
 };
 
 /** Searches title, objective and tags, filters by the module fields (L10) and sorts. */
-export function filterCatalog(
-  modules: readonly LearningModule[],
+export function filterCatalog<T extends CatalogItem>(
+  modules: readonly T[],
   f: CatalogFilters
-): LearningModule[] {
+): T[] {
   const q = f.search.trim().toLowerCase();
   const out = modules.filter(
     (m) =>
@@ -219,10 +233,7 @@ export function filterCatalog(
       (!f.topic || m.topics.some((t) => t === f.topic)) &&
       (!f.tag || m.tags.includes(f.tag))
   );
-  const by: Record<
-    CatalogSort,
-    (a: LearningModule, b: LearningModule) => number
-  > = {
+  const by: Record<CatalogSort, (a: T, b: T) => number> = {
     title: (a, b) => a.title.localeCompare(b.title),
     hours: (a, b) => b.hours - a.hours || a.title.localeCompare(b.title),
     newest: (a, b) => b.updatedAt - a.updatedAt,

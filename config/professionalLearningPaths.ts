@@ -6,6 +6,10 @@ import {
   parseModule,
   type LearningModule,
 } from '@/config/professionalLearningModules';
+import type {
+  LearnerState,
+  LearningProgress,
+} from '@/config/professionalLearningDelivery';
 
 /** Paths share pl_modules with modules, marked by this type (B17). */
 export const PATH_TYPE = 'path';
@@ -379,6 +383,61 @@ export function walkPath(
     node = following;
   }
   return { route, finished: false };
+}
+
+/** What one module's progress tells the walk. */
+export function moduleFacts(p: LearningProgress | undefined): WalkModuleFacts {
+  const scores: Record<string, number> = {};
+  for (const [partId, done] of Object.entries(p?.parts ?? {})) {
+    if (typeof done.score === 'number') scores[partId] = done.score;
+  }
+  return { completed: p?.state === 'completed', scores };
+}
+
+/** How the learner map draws each node: their route, what can still come, and what their route passed by. */
+export type PathNodeState = 'done' | 'current' | 'ahead' | 'off-route';
+
+export function pathNodeStates(
+  nodes: readonly PathNode[],
+  walk: PathWalk,
+  me: WalkLearnerFacts
+): Map<string, PathNodeState> {
+  const out = new Map<string, PathNodeState>();
+  for (const r of walk.route) out.set(r.nodeId, r.done ? 'done' : 'current');
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const open = walk.finished ? undefined : walk.route.at(-1);
+  // Position and level routes are already decided; only a score can still go either way.
+  const queue = open ? [open.nodeId] : [];
+  const seen = new Set<string>();
+  while (queue.length > 0) {
+    const node = byId.get(queue.shift() ?? '');
+    if (!node || seen.has(node.id)) continue;
+    seen.add(node.id);
+    if (!out.has(node.id)) out.set(node.id, 'ahead');
+    const next =
+      node.next.kind === 'position' || node.next.kind === 'level'
+        ? [nextTarget(node.next, {}, me)]
+        : nextTargets(node.next);
+    for (const t of next) if (t) queue.push(t);
+  }
+  for (const n of nodes) if (!out.has(n.id)) out.set(n.id, 'off-route');
+  return out;
+}
+
+/** A path's state for the learner (L13): completed only once its record is written. */
+export function pathState(
+  path: LearningPath,
+  progress: ReadonlyMap<string, LearningProgress>,
+  dueAt: number | null,
+  now: number
+): LearnerState {
+  const own = progress.get(path.id);
+  if (own?.state === 'completed') return 'completed';
+  const started = path.nodes.some(
+    (n) => Object.keys(progress.get(n.moduleId)?.parts ?? {}).length > 0
+  );
+  if (dueAt !== null && now > dueAt) return 'overdue';
+  return started ? 'in-progress' : 'not-started';
 }
 
 /** One outgoing route of a node as the map shows it; an empty label is the only way on. */

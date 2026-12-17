@@ -12629,6 +12629,33 @@ export const TOUR_ANCHORS = {
     label: 'Back button that leaves an open module on Professional Learning',
     panel: true,
   },
+  'learning.path-open': {
+    label:
+      'A path in a Required, Catalog or Completed list on Professional Learning',
+    perField: true,
+    panel: true,
+  },
+  'learning.path-close': {
+    label: 'Back button that leaves an open path on Professional Learning',
+    panel: true,
+  },
+  'learning.path-open-next': {
+    label:
+      'Open button for the next module on an open path on Professional Learning',
+    panel: true,
+  },
+  'learning.path-map-module': {
+    label:
+      "A module's card on the map of an open path on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.path-retry': {
+    label:
+      'Try again button when a finished path record fails on Professional Learning',
+    panel: true,
+    persists: true,
+  },
   'learning.part-open-link': {
     label:
       "A Link Part's Open link button in an open module on Professional Learning",

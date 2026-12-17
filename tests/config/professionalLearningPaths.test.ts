@@ -13,6 +13,9 @@ import {
   pathProblems,
   retarget,
   mapRows,
+  moduleFacts,
+  pathNodeStates,
+  pathState,
   routeHours,
   routeLines,
   walkPath,
@@ -321,5 +324,97 @@ describe('route helpers', () => {
       max: 3.5,
     });
     expect(routeHours([], () => 1)).toEqual({ min: 0, max: 0 });
+  });
+});
+
+describe('learner path helpers', () => {
+  const nodes: PathNode[] = [
+    { id: 'a', moduleId: 'm1', next: { kind: 'go', to: 'b' } },
+    {
+      id: 'b',
+      moduleId: 'm2',
+      next: {
+        kind: 'score',
+        partId: 'q',
+        minPercent: 80,
+        pass: 'd',
+        otherwise: 'c',
+      },
+    },
+    { id: 'c', moduleId: 'm3', next: { kind: 'go', to: 'd' } },
+    { id: 'd', moduleId: 'm4', next: { kind: 'go', to: FINISH } },
+  ];
+  const path: LearningPath = { ...newPath('p1', 'a@x', 'A', 1), nodes };
+  const done = (score?: number) => ({
+    moduleId: '',
+    state: 'completed' as const,
+    parts: { q: score === undefined ? { at: 1 } : { at: 1, score } },
+    startedAt: 1,
+    completedAt: 1,
+  });
+
+  it('reads module progress for the walk', () => {
+    expect(moduleFacts(done(90))).toEqual({
+      completed: true,
+      scores: { q: 90 },
+    });
+    expect(moduleFacts(undefined)).toEqual({ completed: false, scores: {} });
+  });
+
+  const me = { positionId: '', buildingLevels: [] };
+
+  it('marks the route, what can still come and what was passed by', () => {
+    const open = walkPath(
+      nodes,
+      (id) => moduleFacts(id === 'm1' ? done() : undefined),
+      {
+        positionId: '',
+        buildingLevels: [],
+      }
+    );
+    expect(Object.fromEntries(pathNodeStates(nodes, open, me))).toEqual({
+      a: 'done',
+      b: 'current',
+      c: 'ahead',
+      d: 'ahead',
+    });
+    const passed = walkPath(
+      nodes,
+      (id) => moduleFacts(id === 'm3' ? undefined : done(95)),
+      { positionId: '', buildingLevels: [] }
+    );
+    expect(passed.finished).toBe(true);
+    expect(pathNodeStates(nodes, passed, me).get('c')).toBe('off-route');
+  });
+
+  it('is completed only once the path has its own record', () => {
+    const started = new Map([['m1', done()]]);
+    expect(pathState(path, new Map(), null, 5)).toBe('not-started');
+    expect(pathState(path, started, null, 5)).toBe('in-progress');
+    expect(pathState(path, started, 4, 5)).toBe('overdue');
+    expect(pathState(path, new Map([['p1', done()]]), 4, 5)).toBe('completed');
+  });
+
+  it('shows only the decided branch of a position route as ahead', () => {
+    const branching: PathNode[] = [
+      {
+        id: 'a',
+        moduleId: 'm1',
+        next: {
+          kind: 'position',
+          branches: [{ ids: ['para'], to: 'b' }],
+          otherwise: 'c',
+        },
+      },
+      { id: 'b', moduleId: 'm2', next: { kind: 'go', to: FINISH } },
+      { id: 'c', moduleId: 'm3', next: { kind: 'go', to: FINISH } },
+    ];
+    const walk = walkPath(branching, () => undefined, me);
+    const para = { positionId: 'para', buildingLevels: [] };
+    expect(Object.fromEntries(pathNodeStates(branching, walk, para))).toEqual({
+      a: 'current',
+      b: 'ahead',
+      c: 'off-route',
+    });
   });
 });

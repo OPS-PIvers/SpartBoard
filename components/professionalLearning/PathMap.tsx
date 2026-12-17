@@ -18,17 +18,15 @@ import {
   routeLines,
   type PathNextKind,
   type PathNode,
+  type PathNodeState,
 } from '@/config/professionalLearningPaths';
 import { hoursText } from '@/config/professionalLearningDelivery';
-
-/** How a learner stands on one module of the path; the editor's map shows none. */
-export type MapNodeState = 'done' | 'current' | 'ahead' | 'off-route';
 
 interface Props {
   nodes: readonly PathNode[];
   modules: ReadonlyMap<string, LearningModule>;
   positionName: (id: string) => string;
-  stateOf?: (nodeId: string) => MapNodeState;
+  stateOf?: (nodeId: string) => PathNodeState;
   /** A short warning shown on a module's card. */
   issueOf?: (node: PathNode) => string;
   selectedId?: string;
@@ -56,7 +54,7 @@ const KIND: Record<
   level: { Icon: School, label: 'Routes by building level' },
 };
 
-const CARD_STATE: Record<MapNodeState | 'plain', string> = {
+const CARD_STATE: Record<PathNodeState | 'plain', string> = {
   plain: 'border-slate-200',
   done: 'border-emerald-300 bg-emerald-50',
   current: 'border-brand-blue-primary ring-2 ring-brand-blue-primary/20',
