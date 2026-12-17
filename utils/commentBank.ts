@@ -371,22 +371,19 @@ export function noteBankQuery(
   return rest.replace(/\s+/g, ' ').trim();
 }
 
-/** A note without its search words: only the text of its tagged comments, in note order. */
-export function noteWithoutQuery(
-  note: string,
-  tags: CommentBankTag[] | undefined,
-  bank: CommentBank
-): string {
-  const found: { at: number; text: string }[] = [];
-  for (const tag of tags ?? []) {
-    const text = bank.items.find((it) => it.id === tag.itemId)?.text?.trim();
-    const at = text ? note.indexOf(text) : -1;
-    if (text && at >= 0) found.push({ at, text });
+/** Longest typed text treated as a search rather than a note to keep. */
+const SEARCH_WORDS_MAX = 3;
+
+/** A note without its search words, when the typed words look like a search (a few words); longer typed text is kept. */
+export function noteWithoutQuery(note: string, query: string): string {
+  const words = query.split(/\s+/).filter(Boolean);
+  if (!words.length || words.length > SEARCH_WORDS_MAX) return note;
+  let out = note;
+  for (const w of words) {
+    const at = out.lastIndexOf(w);
+    if (at >= 0) out = out.slice(0, at) + ' ' + out.slice(at + w.length);
   }
-  return found
-    .sort((a, b) => a.at - b.at)
-    .map((f) => f.text)
-    .join(' ');
+  return out.replace(/\s+/g, ' ').trim();
 }
 
 /** The first comment the typed words find that isn't tagged yet, most used first. */

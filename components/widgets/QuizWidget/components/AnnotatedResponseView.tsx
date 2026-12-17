@@ -953,8 +953,7 @@ const AnchoredAnnotationEditor: React.FC<{
     if (!bankApi) return;
     const adding = !tags?.some((tag) => tag.itemId === item.id);
     // Words typed to find the comment give way to its text.
-    const base =
-      adding && bankQuery ? noteWithoutQuery(note, tags, bankApi.bank) : note;
+    const base = adding && bankQuery ? noteWithoutQuery(note, bankQuery) : note;
     if (adding) bankApi.update((bank) => bumpBankUse(bank, item.id));
     if (isPending) {
       onPendingBank(item, base);

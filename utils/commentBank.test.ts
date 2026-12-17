@@ -228,12 +228,15 @@ describe('most used and note search', () => {
     expect(noteBankQuery('word', undefined, bank)).toBe('word');
   });
 
-  it('drops search words wherever they sit, keeping tagged text', () => {
-    const tags = [{ itemId: 'a', name: 'Passive voice' }];
-    expect(noteWithoutQuery('wo  Try active voice. rd', tags, bank)).toBe(
+  it('drops a short search, wherever it sits, and keeps longer typed notes', () => {
+    expect(noteWithoutQuery('Try  active voice. clar', 'clar')).toBe(
       'Try active voice.'
     );
-    expect(noteWithoutQuery('word', undefined, bank)).toBe('');
+    expect(noteWithoutQuery('wo Try active voice. rd', 'wo rd')).toBe(
+      'Try active voice.'
+    );
+    const typed = 'Nice thesis, but cite your source';
+    expect(noteWithoutQuery(typed, typed)).toBe(typed);
   });
 
   it('finds the most used untagged match', () => {
