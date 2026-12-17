@@ -95,7 +95,7 @@ export function proveRenamed(before, after, map) {
   const jar = findEmulatorJar();
   if (!jar) {
     throw new Error(
-      'cannot prove minified rules: needs `java` (JDK 21) and the Firestore emulator jar ' +
+      'cannot prove minified rules: needs `java` (JDK 25) and the Firestore emulator jar ' +
         '(`pnpm exec firebase setup:emulators:firestore`). Set RULES_MINIFY=0 to release unminified.'
     );
   }
