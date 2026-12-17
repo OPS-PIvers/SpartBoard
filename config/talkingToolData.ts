@@ -55,7 +55,9 @@ export const resolveBuildingContent = (
   );
   for (const id of selectedBuildings) {
     const set = byCanonical.get(canonicalBuildingId(id));
-    if (set && (set.starters.length > 0 || set.signals.length > 0)) return set;
+    const starters = set?.starters ?? [];
+    const signals = set?.signals ?? [];
+    if (starters.length > 0 || signals.length > 0) return { starters, signals };
   }
   return null;
 };

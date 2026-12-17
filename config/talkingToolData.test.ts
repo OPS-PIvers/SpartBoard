@@ -46,3 +46,15 @@ describe('resolveBuildingContent', () => {
     ).toBeNull();
   });
 });
+
+describe('resolveBuildingContent with a partial set', () => {
+  it('treats a missing array as empty instead of throwing', () => {
+    const partial = {
+      schumann: { starters: [{ id: 'a', text: 'Hi' }] },
+    } as unknown as Parameters<typeof resolveBuildingContent>[0];
+    expect(resolveBuildingContent(partial, ['schumann'])).toEqual({
+      starters: [{ id: 'a', text: 'Hi' }],
+      signals: [],
+    });
+  });
+});
