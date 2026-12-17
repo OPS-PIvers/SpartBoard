@@ -57,6 +57,7 @@ import {
   passwordMatches,
   planPasswordChange,
   PASSWORD_TRY_LIMIT,
+  SESSION_TRY_LIMIT,
   type StoredQuizPasswords,
 } from './quizPasswords';
 
@@ -299,6 +300,7 @@ describe('handleSetQuizPasswords', () => {
 });
 
 describe('handleUnlockQuiz', () => {
+  const STUDENT = { studentRole: true };
   const seed = (): Record<string, Doc> => ({
     [SESSION]: {
       teacherUid: 't1',
@@ -313,7 +315,7 @@ describe('handleUnlockQuiz', () => {
     const res = await handleUnlockQuiz(
       makeDb(docs),
       'b',
-      {},
+      STUDENT,
       {
         sessionId: 's1',
         password: 'CLASS',
@@ -329,7 +331,7 @@ describe('handleUnlockQuiz', () => {
     const res = await handleUnlockQuiz(
       makeDb(docs),
       'a',
-      {},
+      STUDENT,
       {
         sessionId: 's1',
         password: 'class',
@@ -341,7 +343,7 @@ describe('handleUnlockQuiz', () => {
     const own = await handleUnlockQuiz(
       makeDb(docs),
       'a',
-      {},
+      STUDENT,
       {
         sessionId: 's1',
         password: 'own',
@@ -358,7 +360,7 @@ describe('handleUnlockQuiz', () => {
       await handleUnlockQuiz(
         db,
         'b',
-        {},
+        STUDENT,
         { sessionId: 's1', password: 'no' },
         1000
       );
@@ -366,7 +368,7 @@ describe('handleUnlockQuiz', () => {
     const res = await handleUnlockQuiz(
       db,
       'b',
-      {},
+      STUDENT,
       {
         sessionId: 's1',
         password: 'class',
@@ -378,7 +380,7 @@ describe('handleUnlockQuiz', () => {
     const later = await handleUnlockQuiz(
       db,
       'b',
-      {},
+      STUDENT,
       {
         sessionId: 's1',
         password: 'class',
@@ -400,5 +402,38 @@ describe('handleUnlockQuiz', () => {
         0
       )
     ).rejects.toThrow();
+  });
+
+  it('refuses a caller without a student token', async () => {
+    await expect(
+      handleUnlockQuiz(
+        makeDb(seed()),
+        'b',
+        {},
+        { sessionId: 's1', password: 'class' },
+        0
+      )
+    ).rejects.toThrow();
+  });
+
+  it('stops every guess once the whole quiz has too many wrong ones', async () => {
+    const docs = seed();
+    const db = makeDb(docs);
+    for (let i = 0; i < SESSION_TRY_LIMIT; i++)
+      await handleUnlockQuiz(
+        db,
+        `u${i}`,
+        STUDENT,
+        { sessionId: 's1', password: 'no' },
+        1000
+      );
+    const res = await handleUnlockQuiz(
+      db,
+      'b',
+      STUDENT,
+      { sessionId: 's1', password: 'class' },
+      2000
+    );
+    expect(res).toEqual({ ok: false, waitMinutes: 15 });
   });
 });

@@ -1,4 +1,5 @@
 // Quiz passwords: a class password and per-student ones, kept where students can't read them and checked here.
+import { needsPassword } from './quizPasswordGate';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
@@ -19,6 +20,9 @@ export const MAX_STUDENT_PASSWORDS = 200;
 export const PASSWORD_TRY_LIMIT = 10;
 export const PASSWORD_TRY_WINDOW_MS = 15 * 60 * 1000;
 const PASSWORD_TRIES = 'password_tries';
+/** Wrong tries for the whole quiz, so new accounts can't guess the class password forever. */
+export const SESSION_TRY_LIMIT = 150;
+const SESSION_TRIES_DOC = '_session';
 const MAX_ID_LENGTH = 200;
 
 /** The owner-only doc beside the answer key: `users/{teacher}/quiz_assignments/{session}/key/passwords`. */
@@ -88,16 +92,6 @@ export function expectedPassword(
   uid: string
 ): string | null {
   return stored.byUid[uid] ?? stored.everyone;
-}
-
-/** Mirrors `pwOk` in firestore.rules: does this student still have to enter a password? */
-export function needsPassword(
-  session: Record<string, unknown>,
-  uid: string
-): boolean {
-  const required =
-    session.passwordAll === true || uid in asRecord(session.passwordStudents);
-  return required && !(uid in asRecord(session.passwordPassed));
 }
 
 export interface SetQuizPasswordsInput {
@@ -299,6 +293,20 @@ export async function handleSetQuizPasswords(
   return { ok: true };
 }
 
+/** The live 15-minute try window from a tries doc, or a fresh one. */
+function triesWindow(
+  data: Record<string, unknown> | undefined,
+  now: number
+): { count: number; windowStart: number } {
+  const start = data?.windowStart;
+  if (typeof start === 'number' && now - start < PASSWORD_TRY_WINDOW_MS)
+    return { count: Number(data?.count) || 0, windowStart: start };
+  return { count: 0, windowStart: now };
+}
+
+const waitMinutes = (windowStart: number, now: number): number =>
+  Math.max(1, Math.ceil((windowStart + PASSWORD_TRY_WINDOW_MS - now) / 60000));
+
 export async function handleUnlockQuiz(
   db: Firestore,
   callerUid: string | null,
@@ -315,6 +323,11 @@ export async function handleUnlockQuiz(
   const sessionSnap = await sessionRef.get();
   if (!sessionSnap.exists) throw new HttpsError('not-found', 'Quiz not found.');
   const session = sessionSnap.data() ?? {};
+  if (claims.studentRole !== true && claims.pinLogin !== true)
+    throw new HttpsError(
+      'permission-denied',
+      'Only students enter a password.'
+    );
   if (!studentTokenReachesSession(claims, r.sessionId, session, now))
     throw new HttpsError('permission-denied', 'This quiz is not for you.');
   if (!needsPassword(session, callerUid)) return { ok: true };
@@ -323,21 +336,22 @@ export async function handleUnlockQuiz(
     throw new HttpsError('failed-precondition', 'Quiz has no teacher.');
 
   const triesRef = sessionRef.collection(PASSWORD_TRIES).doc(callerUid);
+  const allTriesRef = sessionRef
+    .collection(PASSWORD_TRIES)
+    .doc(SESSION_TRIES_DOC);
   const keyRef = db.doc(passwordsDocPath(teacherUid, r.sessionId));
   return db.runTransaction(async (tx) => {
-    const [triesSnap, keySnap] = await Promise.all([
+    const [triesSnap, allTriesSnap, keySnap] = await Promise.all([
       tx.get(triesRef),
+      tx.get(allTriesRef),
       tx.get(keyRef),
     ]);
-    const windowStart: unknown = triesSnap.get('windowStart');
-    const inWindow =
-      typeof windowStart === 'number' &&
-      now - windowStart < PASSWORD_TRY_WINDOW_MS;
-    const count = inWindow ? Number(triesSnap.get('count')) || 0 : 0;
-    if (count >= PASSWORD_TRY_LIMIT) {
-      const waitMs = (windowStart as number) + PASSWORD_TRY_WINDOW_MS - now;
-      return { ok: false, waitMinutes: Math.max(1, Math.ceil(waitMs / 60000)) };
-    }
+    const mine = triesWindow(triesSnap.data(), now);
+    const all = triesWindow(allTriesSnap.data(), now);
+    if (mine.count >= PASSWORD_TRY_LIMIT)
+      return { ok: false, waitMinutes: waitMinutes(mine.windowStart, now) };
+    if (all.count >= SESSION_TRY_LIMIT)
+      return { ok: false, waitMinutes: waitMinutes(all.windowStart, now) };
     const expected = expectedPassword(
       readStoredPasswords(keySnap.data()),
       callerUid
@@ -351,16 +365,11 @@ export async function handleUnlockQuiz(
       if (triesSnap.exists) tx.delete(triesRef);
       return { ok: true };
     }
-    const nextCount = count + 1;
-    tx.set(triesRef, {
-      count: nextCount,
-      windowStart: inWindow ? windowStart : now,
-    });
+    const nextCount = mine.count + 1;
+    tx.set(triesRef, { count: nextCount, windowStart: mine.windowStart });
+    tx.set(allTriesRef, { count: all.count + 1, windowStart: all.windowStart });
     if (nextCount >= PASSWORD_TRY_LIMIT)
-      return {
-        ok: false,
-        waitMinutes: Math.ceil(PASSWORD_TRY_WINDOW_MS / 60000),
-      };
+      return { ok: false, waitMinutes: waitMinutes(mine.windowStart, now) };
     return { ok: false };
   });
 }
@@ -424,3 +433,5 @@ export const unlockQuizWithPasswordV1 = onCall(
     );
   }
 );
+
+export { needsPassword };

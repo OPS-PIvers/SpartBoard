@@ -7206,12 +7206,26 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "assign-password.toggle",
     "label": "Require a password switch in the Assign dialog",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.class",
     "label": "Class password box in the Assign dialog",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.student",
@@ -7220,7 +7234,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "key_pattern": "assign#row-[1-9]\\d*",
     "key_hint": "assign#row-1 for the first row",
     "row_wildcard": true,
-    "row_list": "assign-password-students"
+    "row_list": "assign-password-students",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.remove",
@@ -7229,18 +7250,39 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "key_pattern": "assign#row-[1-9]\\d*",
     "key_hint": "assign#row-1 for the first row",
     "row_wildcard": true,
-    "row_list": "assign-password-remove"
+    "row_list": "assign-password-remove",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.add-student",
     "label": "Add a student password button in the Assign dialog",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.search",
     "label": "Search box in the Assign dialog student password menu",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-password.pick",
@@ -7250,7 +7292,14 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "key_pattern": "assign#row-[1-9]\\d*",
     "key_hint": "assign#row-1 for the first row",
     "row_wildcard": true,
-    "row_list": "assign-password-pick"
+    "row_list": "assign-password-pick",
+    "routes": [
+      {
+        "surface": "library.assign-stepper",
+        "kind": "shared",
+        "path": []
+      }
+    ]
   },
   {
     "id": "assign-students.option",
@@ -93303,13 +93352,29 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.quiz.password",
     "label": "Password box when a quiz needs a password",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
   },
   {
     "id": "student.quiz.password-submit",
     "label": "Continue button when a quiz needs a password",
     "scope": "board",
-    "persists": true
+    "persists": true,
+    "routes": [
+      {
+        "surface": "student-quiz.page",
+        "kind": "page",
+        "url": "/quiz",
+        "path": []
+      }
+    ]
   },
   {
     "id": "student.quiz.raise-hand",
@@ -94685,7 +94750,22 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "quiz-student-time.password",
     "label": "Password box in the schedule one student dialog",
     "scope": "board",
-    "panel": true
+    "panel": true,
+    "routes": [
+      {
+        "surface": "quiz.monitor",
+        "kind": "panel",
+        "path": [
+          "library-shell.tab:quiz#active",
+          "library-shell.archive-primary-action:quiz#row-1"
+        ],
+        "needs": [
+          "widget-on-stage",
+          "library-item",
+          "live-session"
+        ]
+      }
+    ]
   },
   {
     "id": "quiz-student-time.save",
