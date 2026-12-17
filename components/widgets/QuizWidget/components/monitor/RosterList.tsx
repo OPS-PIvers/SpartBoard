@@ -235,7 +235,7 @@ const RowMenu: React.FC<{
     ? null
     : canReopen
       ? 'reopen'
-      : locked && onUnlockAttempt
+      : locked && tabLocked && onUnlockAttempt
         ? 'unlock'
         : onLetIn &&
             r.studentUid &&

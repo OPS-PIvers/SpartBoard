@@ -603,6 +603,32 @@ describe('runFinalizeIdleQuizAttempts - ended sessions', () => {
     );
   });
 
+  it('waits for an unlocked attempt in a closed class while its pass runs', async () => {
+    const seedClosed = (until: number) =>
+      makeStubDb({
+        responses: [
+          {
+            id: 'letin',
+            sid: 'sess1',
+            data: stale({ unlocked: true, studentUid: 'u1', classId: 'c1' }),
+          },
+        ],
+        sessions: {
+          sess1: {
+            createdAt: T - 2 * IDLE_MS,
+            status: 'active',
+            periodAccess: { c1: { state: 'closed', closedAt: T - IDLE_MS } },
+            studentAccess: { u1: until },
+          },
+        },
+      });
+    const passing = seedClosed(T + IDLE_MS);
+    expect((await runFinalizeIdleQuizAttempts(passing.db, T)).finalized).toBe(
+      0
+    );
+    expect(passing.responses[0].data.status).toBe('in-progress');
+  });
+
   it('keeps skipping a paused session even after an earlier End', async () => {
     const { db } = seed({ status: 'paused', endedAt: null });
     const result = await runFinalizeIdleQuizAttempts(db, T);
