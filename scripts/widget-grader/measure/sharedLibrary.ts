@@ -9,6 +9,7 @@ const ACCOUNT_LIBRARY_COLLECTIONS = new Set([
   'flashcard_sets',
   'writing_assignments',
   'writing_assignment_records',
+  'miniapps',
 ]);
 
 // Widget type mapped to the fixed row wording its library list shows.
@@ -17,6 +18,7 @@ const LIBRARY_ROW_WORDS: Record<string, string[]> = {
   writing: ['Ungraded', 'points', 'Updated', 'Assign'],
   'video-activity': ['Updated', 'Assign'],
   'guided-learning': ['steps', 'Updated', 'Structured', 'Play', 'Assign'],
+  miniApp: ['Assign'],
 };
 
 /** Titles and row wording of fixture docs in a per-account library collection. */

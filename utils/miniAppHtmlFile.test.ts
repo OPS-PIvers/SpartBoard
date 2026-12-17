@@ -35,7 +35,7 @@ describe('storeMiniAppHtml', () => {
     expect(d.uploadFile).not.toHaveBeenCalled();
   });
 
-  it('moves big HTML to a link-shared Drive file ', async () => {
+  it('moves big HTML to a link-shared Drive file', async () => {
     const d = drive();
     const out = await storeMiniAppHtml(
       { title: 'Escape', html: big },
