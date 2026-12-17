@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { Hand, Plus, X } from 'lucide-react';
 import {
   BuildingTalkingToolContent,
@@ -12,6 +12,7 @@ import {
   useIsWidgetSelected,
 } from '@/context/dashboardCanvasStore';
 import { Button } from '@/components/common/Button';
+import { IconButton } from '@/components/common/IconButton';
 import { FloatingControls } from '@/components/widgets/NeedDoPutThen/redesign/FloatingControls';
 import { tourFieldAttr } from '@/config/tourAnchors';
 
@@ -60,33 +61,37 @@ const useSize = () => {
 };
 
 /** The largest text size, in px, at which the list fits its box with no scrolling. */
+const fitFontPx = (box: HTMLElement, list: HTMLElement) => {
+  const fits = (n: number) => {
+    list.style.fontSize = `${n}px`;
+    return (
+      list.offsetHeight <= box.clientHeight &&
+      list.scrollWidth <= box.clientWidth
+    );
+  };
+  let lo = 8;
+  let hi = Math.max(lo, Math.min(box.clientHeight * 0.3, 96));
+  if (fits(hi)) return hi;
+  while (hi - lo > 0.5) {
+    const mid = (lo + hi) / 2;
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
+};
+
 const useFitFont = (
   box: HTMLElement | null,
   list: HTMLElement | null,
-  size: { w: number; h: number },
   key: string
 ) => {
   const [px, setPx] = useState(16);
-  useLayoutEffect(() => {
-    if (!box || !list || size.w === 0 || size.h === 0) return;
-    let lo = 8;
-    let hi = Math.max(lo, Math.min(size.h * 0.3, 96));
-    const fits = (n: number) => {
-      list.style.fontSize = `${n}px`;
-      return (
-        list.offsetHeight <= box.clientHeight &&
-        list.scrollWidth <= box.clientWidth
-      );
-    };
-    if (fits(hi)) lo = hi;
-    while (hi - lo > 0.5 && lo !== hi) {
-      const mid = (lo + hi) / 2;
-      if (fits(mid)) lo = mid;
-      else hi = mid;
-    }
-    list.style.fontSize = `${lo}px`;
-    setPx(lo);
-  }, [box, list, size.w, size.h, key]);
+  useEffect(() => {
+    if (!box || !list) return;
+    const observer = new ResizeObserver(() => setPx(fitFontPx(box, list)));
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [box, list, key]);
   return px;
 };
 
@@ -105,22 +110,26 @@ const Section: React.FC<{
       style={{ gap: '1cqmin', marginBottom: '1.5cqmin' }}
     >
       <h3
+        // allow-uppercase-label: sized from the window, which SectionLabel cannot do
         className="m-0 font-black uppercase tracking-wide text-slate-500"
-        style={{ fontSize: 'max(11px, 2.6cqmin)' }}
+        style={{
+          fontSize:
+            'calc(max(11px, 2.6cqmin) * min(var(--widget-text-scale, 1), 1))',
+        }}
       >
         {TITLES[id]}
       </h3>
       {editing && canClose && (
-        <button
-          type="button"
+        <IconButton
           onClick={onClose}
           {...tourFieldAttr('talking-tool.view', widget.type, `hide-${id}`)}
-          aria-label={`Hide ${TITLES[id].toLowerCase()}`}
+          label={`Hide ${TITLES[id].toLowerCase()}`}
           title={`Hide ${TITLES[id].toLowerCase()}`}
-          className="touch-target-expand rounded-md p-1 text-slate-400 hover:bg-slate-900/5 hover:text-slate-700 [-webkit-tap-highlight-color:transparent]"
-        >
-          <X className="h-4 w-4" />
-        </button>
+          icon={<X className="h-4 w-4" />}
+          variant="ghost"
+          size="xs"
+          shape="rounded"
+        />
       )}
     </div>
     {children}
@@ -161,7 +170,7 @@ export const DiscourseFace: React.FC<DiscourseFaceProps> = ({
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [list, setList] = useState<HTMLUListElement | null>(null);
   const fitKey = `${starters.map((s) => s.text).join('|')}#${reserveIcon}#${showSignals}`;
-  const fontPx = useFitFont(box, list, size, fitKey);
+  const fontPx = useFitFont(box, list, fitKey);
 
   // Side by side when wide, stacked when tall.
   const wide = size.w >= size.h * 0.9;
