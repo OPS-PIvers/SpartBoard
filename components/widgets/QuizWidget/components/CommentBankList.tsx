@@ -1,6 +1,6 @@
 // The Comment bank's searchable list, shared by the highlight picker and the feedback +.
 
-import React, { use, useState } from 'react';
+import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { CommentBank, CommentBankItem } from '@/types';
@@ -9,7 +9,6 @@ import { SearchField } from '@/components/common/SearchField';
 import { LIST_GROUP_HEADING } from '@/components/common/ChecklistSelect';
 import { ANNOTATION_SWATCH_CLS } from '@/utils/annotationColors';
 import { groupedBankItems } from '@/utils/commentBank';
-import { CommentBankLookContext } from './commentBankLook';
 
 export type BankRowItem = Pick<
   CommentBankItem,
@@ -71,21 +70,14 @@ export const CommentBankList: React.FC<{
   autoFocus = false,
 }) => {
   const { t } = useTranslation();
-  const look = use(CommentBankLookContext);
   const [search, setSearch] = useState('');
-  const [groupId, setGroupId] = useState<string | null>(null);
   const q = search.trim().toLowerCase();
   const total = bank.items.length + extra.length;
   const allSections = [
     ...groupedBankItems(bank),
     ...(extra.length ? [{ group: null, items: extra }] : []),
   ];
-  const showGroups = look === 'groups' && bank.groups.length > 0;
   const sections = allSections
-    .filter(
-      ({ group }) =>
-        !showGroups || q || groupId === null || group?.id === groupId
-    )
     .map(({ group, items }) => ({
       group,
       items: items.filter((it) => matches(it, q)),
@@ -116,21 +108,6 @@ export const CommentBankList: React.FC<{
       title: it.text ?? it.name,
       onClick: () => onPick(it),
     };
-    if (look === 'chips')
-      return (
-        <button
-          key={it.id}
-          {...common}
-          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${
-            on
-              ? 'border-slate-800 bg-slate-800 font-semibold text-white'
-              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-400'
-          }`}
-        >
-          <BankColorDot color={it.color} className="h-2.5 w-2.5" />
-          <span className="truncate">{it.name}</span>
-        </button>
-      );
     return (
       <button
         key={it.id}
@@ -146,7 +123,7 @@ export const CommentBankList: React.FC<{
           >
             {it.name}
           </span>
-          {look === 'list' && it.text && it.text !== it.name && (
+          {it.text && it.text !== it.name && (
             <span className="block truncate text-xs text-slate-500">
               {it.text}
             </span>
@@ -187,38 +164,6 @@ export const CommentBankList: React.FC<{
           />
         </div>
       )}
-      {showGroups && !q && (
-        <div
-          role="tablist"
-          aria-label={t('commentBank.groups', 'Groups')}
-          className="flex shrink-0 flex-wrap gap-1 px-1 pb-1.5"
-        >
-          {[{ id: null, name: t('commentBank.all', 'All') }, ...bank.groups]
-            .filter(
-              (g) =>
-                g.id === null || bank.items.some((it) => it.groupId === g.id)
-            )
-            .map((g) => {
-              const on = groupId === g.id;
-              return (
-                <button
-                  key={g.id ?? 'all'}
-                  type="button"
-                  role="tab"
-                  aria-selected={on}
-                  onClick={() => setGroupId(g.id)}
-                  className={`rounded-md px-2 py-0.5 text-xs font-bold ${
-                    on
-                      ? 'bg-slate-800 text-white'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
-                >
-                  {g.name}
-                </button>
-              );
-            })}
-        </div>
-      )}
       <div
         role="menu"
         aria-label={label}
@@ -227,14 +172,8 @@ export const CommentBankList: React.FC<{
         {sections.length === 0 && noMatches}
         {sections.map(({ group, items }) => (
           <div key={group?.id ?? 'loose'} className="flex flex-col">
-            {group && !(showGroups && groupId) && heading(group.name)}
-            {look === 'chips' ? (
-              <div className="flex flex-wrap gap-1.5 px-2 pb-1.5 pt-0.5">
-                {items.map(row)}
-              </div>
-            ) : (
-              items.map(row)
-            )}
+            {group && heading(group.name)}
+            {items.map(row)}
           </div>
         ))}
       </div>

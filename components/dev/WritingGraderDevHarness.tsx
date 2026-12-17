@@ -1,4 +1,4 @@
-// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0][&bank=1|empty|large][&look=list|chips|groups]`: Writing results, grader and feedback on fixtures.
+// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0][&bank=1|empty|large]`: Writing results, grader and feedback on fixtures.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -20,10 +20,6 @@ import { DialogContainer } from '@/components/common/DialogContainer';
 import { WritingResultsView } from '@/components/widgets/Writing/components/results/WritingResultsView';
 import { CommentBankContext } from '@/hooks/useCommentBank';
 import { useFixtureCommentBank } from './commentBankFixture';
-import {
-  CommentBankLookContext,
-  type CommentBankLook,
-} from '@/components/widgets/QuizWidget/components/commentBankLook';
 import { WritingGrader } from '@/components/widgets/Writing/components/results/WritingGrader';
 import {
   WritingReturnedFeedbackView,
@@ -481,9 +477,6 @@ export const WritingGraderDevHarness: React.FC<{
     bankParam === 'large'
   );
   const commentBank = bankParam && !flagsOff ? fixtureBank : null;
-  const lookParam = params.get('look');
-  const bankLook: CommentBankLook =
-    lookParam === 'chips' || lookParam === 'groups' ? lookParam : 'list';
   const auth = useMemo<AuthContextType>(
     () => ({
       ...mockAuth,
@@ -658,24 +651,22 @@ export const WritingGraderDevHarness: React.FC<{
           </div>
           {view === 'grader' && (
             <CommentBankContext value={commentBank}>
-              <CommentBankLookContext value={bankLook}>
-                <WritingGrader
-                  session={session}
-                  rows={gradable}
-                  initialUid="u1"
-                  draftsByStudent={draftsByStudent}
-                  teacherUid="t"
-                  onSaveFeedback={() => Promise.resolve({ counts: true })}
-                  onReturn={() => Promise.resolve()}
-                  onClose={noop}
-                  recordFixture={() => RECORD}
-                  nameOf={(uid) => {
-                    const n = NAMES.find(([u]) => u === uid);
-                    return n ? `${n[2]}, ${n[1]}` : '';
-                  }}
-                  peerNotesFixture={(uid) => (uid === 'u1' ? PEER_NOTES : [])}
-                />
-              </CommentBankLookContext>
+              <WritingGrader
+                session={session}
+                rows={gradable}
+                initialUid="u1"
+                draftsByStudent={draftsByStudent}
+                teacherUid="t"
+                onSaveFeedback={() => Promise.resolve({ counts: true })}
+                onReturn={() => Promise.resolve()}
+                onClose={noop}
+                recordFixture={() => RECORD}
+                nameOf={(uid) => {
+                  const n = NAMES.find(([u]) => u === uid);
+                  return n ? `${n[2]}, ${n[1]}` : '';
+                }}
+                peerNotesFixture={(uid) => (uid === 'u1' ? PEER_NOTES : [])}
+              />
             </CommentBankContext>
           )}
           {view === 'builder' && (
