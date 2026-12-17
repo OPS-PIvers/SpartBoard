@@ -2,7 +2,10 @@ import React from 'react';
 import { render, act } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BoardBackgroundVideo } from './BoardBackgroundVideo';
-import { buildBackgroundVideoSrc } from '@/utils/youtube';
+import {
+  buildBackgroundVideoSrc,
+  getBackgroundVideoFrame,
+} from '@/utils/youtube';
 
 type StateHandler = (event: { data: number }) => void;
 
@@ -25,6 +28,31 @@ describe('buildBackgroundVideoSrc', () => {
     );
     expect(src.searchParams.get('loop')).toBe('1');
     expect(src.searchParams.get('playlist')).toBe('abcdefghijk');
+  });
+});
+
+describe('getBackgroundVideoFrame', () => {
+  it('leaves screens that already get 1080p alone', () => {
+    expect(getBackgroundVideoFrame(1920, 1080, 1)).toEqual({
+      width: 1920,
+      height: 1080,
+      scale: 1,
+    });
+    expect(getBackgroundVideoFrame(1536, 864, 1.25).scale).toBe(1);
+  });
+
+  it('enlarges a small screen to 1080p screen pixels and scales it back to cover', () => {
+    const frame = getBackgroundVideoFrame(1366, 768, 1);
+    expect(frame.width).toBeCloseTo(1920);
+    expect(frame.height).toBeCloseTo(1080);
+    expect(frame.width * frame.scale).toBeCloseTo(1366);
+  });
+
+  it('covers a tall window by height', () => {
+    const frame = getBackgroundVideoFrame(800, 900, 1);
+    expect(frame.width * frame.scale).toBeCloseTo(1600);
+    expect(frame.height * frame.scale).toBeCloseTo(900);
+    expect(frame.width).toBeCloseTo(1920);
   });
 });
 
