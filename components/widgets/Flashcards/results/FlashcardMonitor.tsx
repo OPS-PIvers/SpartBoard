@@ -38,6 +38,7 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { FlashcardCheckRoster } from './FlashcardCheckRoster';
 import { MonitorHeader } from '@/components/widgets/QuizWidget/components/monitor/MonitorHeader';
 import {
+  type FlashcardRowAction,
   FLASHCARD_TOOLBAR_ANCHORS,
   cardLabel,
   flashcardMenuItems,
@@ -73,7 +74,7 @@ interface FlashcardMonitorProps {
   /** Unlock results for a student locked out of them. */
   unlockFor?: (studentUid: string) => (() => void) | undefined;
   /** Unlock attempt for a submitted student who has none left. */
-  unlockAttemptFor?: (studentUid: string) => (() => void) | undefined;
+  unlockAttemptFor?: (studentUid: string) => FlashcardRowAction | undefined;
   /** Lowers a raised hand. */
   onClearHand?: (studentUid: string) => void;
   onResolveFlag: (
@@ -81,7 +82,7 @@ interface FlashcardMonitorProps {
     cardId: string,
     accept: boolean
   ) => Promise<void>;
-  letInFor: (studentUid: string) => (() => void) | undefined;
+  letInFor: (studentUid: string) => FlashcardRowAction | undefined;
   /** Confirms, then ends the assignment for every class; `onConfirmed` fires once the teacher agrees. */
   onEnd?: (onConfirmed: () => void) => Promise<void>;
   /** Class picker row, or null with a single class. */

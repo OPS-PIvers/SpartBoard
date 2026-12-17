@@ -68,17 +68,20 @@ export const orderFlashcardRoster = <T extends FlashcardRosterStudent>(
     : ordered;
 };
 
+/** A row action that may carry its own label (Unlock, Unsubmit, Reopen or Let in now). */
+export type FlashcardRowAction = (() => void) & { label?: string };
+
 /** Let in now, Unlock attempt, Unlock results and Remove student, as in the Quiz monitor's student menu. */
 export const flashcardMenuItems = (
-  letIn: (() => void) | undefined,
+  letIn: FlashcardRowAction | undefined,
   onRemove: () => void,
   unlockResults?: () => void,
-  unlockAttempt?: () => void
+  unlockAttempt?: FlashcardRowAction
 ): RosterMenuItem[] => [
   ...(letIn
     ? [
         {
-          label: 'Let in now',
+          label: letIn.label ?? 'Let in now',
           closes: true,
           tour: tourFieldAttr(
             'flashcards.student-menu-item',
@@ -92,7 +95,7 @@ export const flashcardMenuItems = (
   ...(unlockAttempt
     ? [
         {
-          label: 'Unlock attempt',
+          label: unlockAttempt.label ?? 'Unlock attempt',
           tour: tourFieldAttr(
             'flashcards.student-menu-item',
             'flashcards',

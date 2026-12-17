@@ -16,6 +16,7 @@ import {
   RosterToolbar,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import {
+  type FlashcardRowAction,
   FLASHCARD_TOOLBAR_ANCHORS,
   flashcardMenuItems,
   orderFlashcardRoster,
@@ -44,11 +45,11 @@ export const FlashcardCheckRoster: React.FC<{
   sortNameFor?: (studentUid: string) => string | undefined;
   prefs: MonitorRosterPrefs;
   onUpdatePrefs: (updates: Partial<MonitorRosterPrefs>) => void;
-  letInFor: (studentUid: string) => (() => void) | undefined;
+  letInFor: (studentUid: string) => FlashcardRowAction | undefined;
   onRemove: (studentUid: string) => void;
   /** Unlock results for a student locked out of them; undefined hides the item. */
   unlockFor?: (studentUid: string) => (() => void) | undefined;
-  unlockAttemptFor?: (studentUid: string) => (() => void) | undefined;
+  unlockAttemptFor?: (studentUid: string) => FlashcardRowAction | undefined;
   /** Lowers a raised hand; undefined hides Clear. */
   onClearHand?: (studentUid: string) => void;
   /** Flagged answers a student has, so anchor numbering is worked out up front. */
