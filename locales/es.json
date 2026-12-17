@@ -2947,6 +2947,8 @@
         "highlightCount_other": "{{count}} resaltados",
         "noteCount_one": "{{count}} nota",
         "noteCount_other": "{{count}} notas",
+        "commentCount_one": "{{count}} comentario",
+        "commentCount_other": "{{count}} comentarios",
         "jumpToSuffix": " como evidencia de {{name}}"
       },
       "rubricOverrideNote": "Rúbrica alternativa para este estudiante",

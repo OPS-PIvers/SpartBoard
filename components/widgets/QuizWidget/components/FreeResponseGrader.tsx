@@ -49,6 +49,8 @@ import {
   MousePointerClick,
   PanelLeftClose,
   PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   Pencil,
   PenTool,
   Plus,
@@ -492,6 +494,24 @@ const writeRailCollapsed = (collapsed: boolean): void => {
   }
 };
 
+const SCORE_COLLAPSED_KEY = 'spart:freeResponseGrader:scoreCollapsed';
+
+const readScoreCollapsed = (): boolean => {
+  try {
+    return window.localStorage.getItem(SCORE_COLLAPSED_KEY) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const writeScoreCollapsed = (collapsed: boolean): void => {
+  try {
+    window.localStorage.setItem(SCORE_COLLAPSED_KEY, collapsed ? '1' : '0');
+  } catch {
+    // Storage blocked; the panel just won't remember.
+  }
+};
+
 const PAPER_CHIP: Record<Exclude<PaperPrivateStatus, 'done'>, string> = {
   pending: 'bg-slate-200 text-slate-700',
   failed: 'bg-brand-red-lighter/50 text-brand-red-dark',
@@ -875,6 +895,12 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     : false;
   const [railCollapsedPref, setRailCollapsedPref] = useState(readRailCollapsed);
   const railCollapsed = railCollapsedPref;
+  const [scoreCollapsed, setScoreCollapsed] = useState(readScoreCollapsed);
+  const toggleScore = () => {
+    const next = !scoreCollapsed;
+    setScoreCollapsed(next);
+    writeScoreCollapsed(next);
+  };
   const [paneWidths, setPaneWidths] = useState(readPaneWidths);
   const paneWidthsRef = useRef(paneWidths);
   useLayoutEffect(() => {
@@ -967,6 +993,18 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     (key: string, params?: Record<string, unknown>) =>
       t(`quizMediaResponse.grading.${key}`, params),
     [t]
+  );
+  const scoreCollapseButton = (
+    <IconButton
+      icon={<PanelRightClose aria-hidden className="h-4 w-4" />}
+      label={tg('collapseScore')}
+      variant="muted"
+      size="xs"
+      shape="tight"
+      onClick={toggleScore}
+      {...tourTypeAttr('quiz-grading.score-collapse', 'quiz')}
+      aria-expanded
+    />
   );
 
   const showClassFilter = !!onClassFilterChange && classOptions.length > 1;
@@ -1672,6 +1710,15 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
     for (const a of draftAnnotations)
       for (const tag of a.rubricCriteria ?? [])
         counts[tag.criterionId] = (counts[tag.criterionId] ?? 0) + 1;
+    return counts;
+  }, [draftAnnotations]);
+  const tagCommentCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const a of draftAnnotations) {
+      if (!a.comment?.trim() && !a.bankComments?.length) continue;
+      for (const tag of a.rubricCriteria ?? [])
+        counts[tag.criterionId] = (counts[tag.criterionId] ?? 0) + 1;
+    }
     return counts;
   }, [draftAnnotations]);
 
@@ -2695,9 +2742,11 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                 ? `clamp(${MIN_PANE_PX}px, ${paneWidths.list}px, 45%)`
                 : 'minmax(180px, 1fr)'
           } 0px minmax(0, 2.4fr) 0px ${
-            paneWidths.score !== null
-              ? `clamp(${MIN_PANE_PX}px, ${paneWidths.score}px, 60%)`
-              : 'minmax(0, 1.2fr)'
+            scoreCollapsed
+              ? '3rem'
+              : paneWidths.score !== null
+                ? `clamp(${MIN_PANE_PX}px, ${paneWidths.score}px, 60%)`
+                : 'minmax(0, 1.2fr)'
           }`,
         }}
       >
@@ -3404,30 +3453,65 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
         </section>
 
         {/* Right rail — rubric, score, comment, takes or highlights. */}
-        {/* no-tour-anchor: a drag handle between panes, not a step a tour points at */}
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={tg('resizeScore')}
-          tabIndex={0}
-          onPointerDown={(e) => startPaneDrag(e, 'score')}
-          onPointerMove={movePaneDrag}
-          onPointerUp={endPaneDrag}
-          onPointerCancel={endPaneDrag}
-          onDoubleClick={() => resetPane('score')}
-          onKeyDown={(e) => paneKeyDown(e, 'score')}
-          className="group relative z-20 -mx-1.5 w-3 cursor-col-resize touch-none select-none focus-visible:outline-none"
-        >
-          <span
-            aria-hidden
-            className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 touch:group-active:bg-brand-blue-primary touch:group-focus-visible:bg-brand-blue-primary group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
-          />
-        </div>
+        {scoreCollapsed ? (
+          <>
+            <div aria-hidden />
+            <div className="flex flex-col items-center gap-2 border-l border-slate-200 bg-white py-2">
+              <IconButton
+                icon={<PanelRightOpen aria-hidden className="h-4 w-4" />}
+                label={tg('expandScore')}
+                variant="muted"
+                size="xs"
+                shape="tight"
+                onClick={toggleScore}
+                {...tourTypeAttr('quiz-grading.score-expand', 'quiz')}
+                aria-expanded={false}
+              />
+              {target && showPoints && (
+                <p
+                  title={`${pointsInput || '0'} / ${maxPoints}`}
+                  className="text-center text-xs font-bold leading-tight text-slate-600 tabular-nums"
+                >
+                  <span className="block text-sm text-emerald-800">
+                    {pointsInput || '0'}
+                  </span>
+                  <span className="block text-slate-400">/{maxPoints}</span>
+                </p>
+              )}
+            </div>
+          </>
+        ) : (
+          /* no-tour-anchor: a drag handle between panes, not a step a tour points at */
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label={tg('resizeScore')}
+            tabIndex={0}
+            onPointerDown={(e) => startPaneDrag(e, 'score')}
+            onPointerMove={movePaneDrag}
+            onPointerUp={endPaneDrag}
+            onPointerCancel={endPaneDrag}
+            onDoubleClick={() => resetPane('score')}
+            onKeyDown={(e) => paneKeyDown(e, 'score')}
+            className="group relative z-20 -mx-1.5 w-3 cursor-col-resize touch-none select-none focus-visible:outline-none"
+          >
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-transparent transition-colors touch:bg-slate-300 touch:group-active:bg-brand-blue-primary touch:group-focus-visible:bg-brand-blue-primary group-hover:bg-brand-blue-primary/40 group-focus-visible:bg-brand-blue-primary group-active:bg-brand-blue-primary"
+            />
+          </div>
+        )}
 
+        {/* Hidden, not unmounted, so unsaved rubric picks survive a collapse. */}
         <aside
           ref={railRef}
-          className="flex flex-col gap-5 overflow-y-auto border-l border-slate-200 bg-white p-5"
+          className={`flex-col gap-5 overflow-y-auto border-l border-slate-200 bg-white p-5 ${
+            scoreCollapsed ? 'hidden' : 'flex'
+          }`}
         >
+          {!(target && showPoints) && (
+            <div className="-mb-3 flex justify-end">{scoreCollapseButton}</div>
+          )}
           {target && showPoints && (
             <div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -3482,6 +3566,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                     )
                   )}
                 </div>
+                <div className="ml-auto">{scoreCollapseButton}</div>
               </div>
               {pointsOutOfRange && (
                 <p className="mt-1.5 text-xs font-bold text-brand-red-dark">
@@ -3509,6 +3594,7 @@ const FreeResponseGraderBody: React.FC<FreeResponseGraderProps> = ({
                           : undefined
                       }
                       tagCounts={tagCounts}
+                      tagCommentCounts={tagCommentCounts}
                       onJumpToTagged={handleJumpToTagged}
                       tagCountKind={isMedia ? 'note' : 'highlight'}
                       onSaveRubric={onSaveRubric}

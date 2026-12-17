@@ -49,6 +49,8 @@ export interface RubricScoringPanelProps {
   overrideNote?: string;
   /** Highlights tagged as evidence, per criterion id. Projects passes none. */
   tagCounts?: Record<string, number>;
+  /** How many of those tagged highlights carry a comment, per criterion id. */
+  tagCommentCounts?: Record<string, number>;
   /** Cycles the grader through that strand's tagged passages, in text order. */
   onJumpToTagged?: (criterionId: string) => void;
   /** Whether the tagged evidence is text highlights or audio timestamp notes. */
@@ -106,6 +108,7 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
   onChange,
   overrideNote,
   tagCounts,
+  tagCommentCounts,
   onJumpToTagged,
   tagCountKind = 'highlight',
   onSaveRubric,
@@ -356,6 +359,21 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
               : 'quizMediaResponse.grading.rubricTags.highlightCount',
             { count: tagCount }
           );
+          const tagCommentCount =
+            tagCountKind === 'highlight'
+              ? (tagCommentCounts?.[criterion.id] ?? 0)
+              : 0;
+          const tagLabel =
+            tagCommentCount > 0
+              ? `${countLabel} · ${t(
+                  'quizMediaResponse.grading.rubricTags.commentCount',
+                  { count: tagCommentCount }
+                )}`
+              : countLabel;
+          const criterionMax = Math.max(
+            0,
+            ...criterion.levels.map((l) => l.points)
+          );
           return (
             <fieldset
               key={criterion.id}
@@ -417,6 +435,9 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
                 {selected && (
                   <span className="shrink-0 py-1.5 pl-1 text-sm font-bold tabular-nums text-brand-blue-primary">
                     {selected.points}
+                    <span className="font-semibold text-slate-500">
+                      /{criterionMax}
+                    </span>
                   </span>
                 )}
               </div>
@@ -436,13 +457,13 @@ export const RubricGradingPanel: React.FC<RubricScoringPanelProps> = ({
                     'quiz',
                     criterion.id
                   )}
-                  aria-label={`${countLabel}${t(
+                  aria-label={`${tagLabel}${t(
                     'quizMediaResponse.grading.rubricTags.jumpToSuffix',
                     { name: criterion.name }
                   )}`}
                   className="ml-5 mt-0.5 rounded-sm text-xs font-bold text-brand-blue-primary underline underline-offset-2 transition-colors hover:text-brand-blue-dark focus-visible:outline-2 focus-visible:outline-offset-1"
                 >
-                  {countLabel}
+                  {tagLabel}
                 </button>
               )}
 
