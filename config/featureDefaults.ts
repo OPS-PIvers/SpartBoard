@@ -1629,6 +1629,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L31): the page, its Manage tab and the admin tab.
+  'professional-learning': {
+    label: 'Professional Learning',
+    icon: GraduationCap,
+    description:
+      'Staff take professional learning modules, track their progress and print certificates.',
+    stage: 'preview',
+    afterLaunch: 'keep',
+    category: 'groups',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'universal-import': {
     label: 'Import anything',
     icon: Download,

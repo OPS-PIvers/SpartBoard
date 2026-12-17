@@ -12025,6 +12025,81 @@ export const TOUR_ANCHORS = {
     persists: true,
     panel: true,
   },
+  'admin.org.edit-user-position': {
+    label: 'Position picker in the Edit user dialog in Admin Settings',
+    panel: true,
+  },
+  'learning.tab-required': {
+    label: 'Required tab on the Professional Learning page',
+  },
+  'learning.tab-catalog': {
+    label: 'Catalog tab on the Professional Learning page',
+  },
+  'learning.tab-completed': {
+    label: 'Completed tab on the Professional Learning page',
+  },
+  'admin.learning.role-email': {
+    label:
+      'Staff email box for Authors and managers in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.role-new': {
+    label:
+      'Role picker for a new Author or Manager in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.role-add': {
+    label:
+      'Add button for Authors and managers in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.role': {
+    label: "A person's role in Admin Settings > Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.role-remove': {
+    label:
+      'Remove button on an Author or Manager in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'admin.learning.position-name': {
+    label: 'New position box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.position-add': {
+    label: 'Add position button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.position': {
+    label: "A position's name in Admin Settings > Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'admin.learning.position-remove': {
+    label: 'Remove position button in Admin Settings > Professional Learning',
+    perField: true,
+    panel: true,
+    persists: true,
+    destructive: true,
+  },
+  'admin.learning.positions-csv': {
+    label:
+      'Email and position list box in Admin Settings > Professional Learning',
+    panel: true,
+  },
+  'admin.learning.positions-apply': {
+    label: 'Set positions button in Admin Settings > Professional Learning',
+    panel: true,
+    persists: true,
+  },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',
     panel: true,
@@ -16186,6 +16261,10 @@ export const TOUR_ANCHORS = {
   'sidebar.library': { label: 'Library item in the menu', panel: true },
   'sidebar.analysis': { label: 'Analysis item in the menu', panel: true },
   'sidebar.caseload': { label: 'Caseload item in the menu', panel: true },
+  'sidebar.professional-learning': {
+    label: 'Professional Learning item in the menu',
+    panel: true,
+  },
   'sidebar.student-supports': {
     label: 'Student supports item in the menu',
     panel: true,

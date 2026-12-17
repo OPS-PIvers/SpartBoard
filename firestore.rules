@@ -1329,6 +1329,17 @@ service cloud.firestore {
       allow get: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
     }
 
+    // Professional Learning Authors and Managers (PROFESSIONAL_LEARNING.md L17): site admins keep the list; a person reads only their own doc.
+    match /pl_roles/{email} {
+      allow get: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
+      allow read, write: if isSiteAdmin();
+    }
+    // Professional Learning positions and tags (L10, L18): district staff read them; site admins write them.
+    match /pl_config/{configId} {
+      allow get: if isDistrictStaff() || isAdmin();
+      allow write: if isSiteAdmin();
+    }
+
     // FreshService article records (WEB_TOUR_AUTHORS.md L2): the function writes them, the Web tours list reads them.
     // freshservice_articles: rules are in the shared match /{coll}/{collDocId} under its parent path.
 

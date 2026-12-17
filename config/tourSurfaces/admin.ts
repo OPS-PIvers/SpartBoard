@@ -905,6 +905,15 @@ export const SURFACES: TourSurfaceMap = {
     opensWith: 'admin.settings.tab:admin#support-staff',
     needs: ['admin'],
   },
+  'admin.professional-learning': {
+    label: 'Admin Settings > Professional Learning',
+    kind: 'panel',
+    files: [
+      'components/admin/ProfessionalLearning/ProfessionalLearningAdminPanel.tsx',
+    ],
+    opensWith: 'admin.settings.tab:admin#professional-learning',
+    needs: ['admin'],
+  },
   'admin.sub-presets': {
     label: 'Admin Settings > Sub Presets',
     kind: 'panel',

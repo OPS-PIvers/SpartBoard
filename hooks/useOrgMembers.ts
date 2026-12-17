@@ -129,6 +129,7 @@ const toUserRecord = (
     email: m.email,
     role: m.roleId,
     buildingIds: m.buildingIds ?? [],
+    ...(m.positionId ? { positionId: m.positionId } : {}),
     status: m.status,
     lastActive,
     invitedAt: m.invitedAt,

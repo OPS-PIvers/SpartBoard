@@ -73,6 +73,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'managed-profile-check',
   'require-school-profile',
   'staff-audience',
+  'professional-learning',
   'universal-import',
   'import-extension-send',
   'import-board-drop',
