@@ -417,7 +417,7 @@ export function buildResultsSheetData<
       return cols;
     });
 
-    // Ungraded answers leave both totals until graded, like every results chart.
+    // Ungraded answers count as 0 of the full total until graded, like every results view.
     const isAwaiting = (q: (typeof questions)[number]) =>
       grades.get(q.id)?.state === 'awaiting-grade' ||
       (paperWritten.has(q.id) &&
@@ -435,8 +435,9 @@ export function buildResultsSheetData<
       const grade = grades.get(q.id);
       return grade && !isAwaiting(q) ? sum + grade.pointsEarned : sum;
     }, 0);
-    const rowMax =
-      rowMaxPoints(r) -
+    const rowMax = rowMaxPoints(r);
+    const gradedMax =
+      rowMax -
       questions.reduce(
         (sum, q) =>
           isAwaiting(q) && !r.grading?.[q.id]?.excused
@@ -447,7 +448,7 @@ export function buildResultsSheetData<
     const scoreDisplay =
       r.status !== 'completed'
         ? ''
-        : rowMax > 0
+        : gradedMax > 0
           ? `${Math.round((earnedPoints / rowMax) * 100)}%${awaitingGrade ? ' (provisional)' : ''}`
           : awaitingGrade
             ? 'Ungraded'
