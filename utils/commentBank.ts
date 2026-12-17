@@ -383,7 +383,10 @@ export function noteWithoutQuery(note: string, query: string): string {
     const at = out.lastIndexOf(w);
     if (at >= 0) out = out.slice(0, at) + ' ' + out.slice(at + w.length);
   }
-  return out.replace(/\s+/g, ' ').trim();
+  return out
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/[ \t]+$/gm, '')
+    .trim();
 }
 
 /** The first comment the typed words find that isn't tagged yet, most used first. */

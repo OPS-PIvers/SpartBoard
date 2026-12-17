@@ -235,6 +235,9 @@ describe('most used and note search', () => {
     expect(noteWithoutQuery('wo Try active voice. rd', 'wo rd')).toBe(
       'Try active voice.'
     );
+    expect(noteWithoutQuery('First line.\nSecond line. ev', 'ev')).toBe(
+      'First line.\nSecond line.'
+    );
     const typed = 'Nice thesis, but cite your source';
     expect(noteWithoutQuery(typed, typed)).toBe(typed);
   });
