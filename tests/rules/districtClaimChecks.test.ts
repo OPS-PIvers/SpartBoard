@@ -463,6 +463,8 @@ describe('admins keep district-wide docs in their own district', () => {
 
   it("SECURITY: a second district's admin lists only its own district's tours, and Orono still lists unfiltered (AB-526)", async () => {
     const D2_SYNCED_ADMIN = 'da@district2.example.org';
+    // An Orono-claim admin off the Orono domain fails isDistrictStaff(), so it lists through adminDistrictDoc({}).
+    const ORONO_NON_STAFF_ADMIN = 'oronoadmin@partner.example.org';
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       const db = ctx.firestore();
       await setDoc(doc(db, `admins/${D2_SYNCED_ADMIN}`), {
@@ -474,6 +476,11 @@ describe('admins keep district-wide docs in their own district', () => {
         doc(db, `organizations/${D2}/members/${D2_SYNCED_ADMIN}`),
         member(D2, D2_SYNCED_ADMIN, 'domain_admin')
       );
+      await setDoc(doc(db, `admins/${ORONO_NON_STAFF_ADMIN}`), {
+        source: 'organizationMembersSync',
+        orgId: ORONO,
+        roleId: 'domain_admin',
+      });
       await setDoc(doc(db, 'building_guided_learning_tours/orono-tour'), {
         sets: [],
       });
@@ -490,6 +497,9 @@ describe('admins keep district-wide docs in their own district', () => {
     await assertSucceeds(getDocs(query(tours(d2), where('orgId', '==', D2))));
     await assertSucceeds(getDocs(tours(admin())));
     await assertSucceeds(getDocs(tours(as('da', ORONO_DOMAIN_ADMIN))));
+    await assertSucceeds(
+      getDocs(tours(as('o-da', ORONO_NON_STAFF_ADMIN, claim(ORONO))))
+    );
   });
 
   it("a second district's admin reads a missing building guide in a save's transaction; its teacher can't", async () => {
