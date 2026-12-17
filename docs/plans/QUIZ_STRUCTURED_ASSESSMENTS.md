@@ -74,7 +74,7 @@ Reference example: Grade 4, Module 1, Reading Comprehension Assessment 1, which 
 - **D6.** PLC math (`plcAssessmentMath.ts`, `recomputePlcAssessments.ts`) applies overrides to auto-scored types, not just free-response.
 - **D7.** Saving a key change on a quiz that has submissions warns "This changes scores for N submitted students." Scores stay computed when results are read, and per-student overrides still win. Keeping the old scores (a key snapshot per session) is out of scope.
 - _Amended 2026-11-28 (PR1 built with `QUIZ_ROSTER_GRADING_AND_REOPEN.md` slice 2):_
-  - D3: the scoring change ships unflagged, but the grader controls sit behind that plan's `quiz-roster-grading` preview flag (D16 there, decided later), because they are a new teacher-visible control.
+  - D3: the scoring change ships unflagged, and the grader controls shipped behind that plan's `quiz-roster-grading` preview flag (D16 there), retired 2026-12-17 now that they are public.
   - D4–D6 built as that plan's slice 2 describes. The "Overridden" mark shows in Results and its drill-down. Exports, print and the student's published view still show only the final score.
   - D7 was already met by the editor's banner on an assigned quiz ("Editing it changes their scores"). The editor autosaves, so no separate save-time warning was added.
 

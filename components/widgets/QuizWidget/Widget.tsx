@@ -4064,7 +4064,7 @@ const TeacherQuizWidget: React.FC<{
           onAllowAnyBrowser={allowAnyBrowserForStudent}
           onRevealAnswer={revealAnswer}
           onHideAnswer={hideAnswer}
-          {...gradeFlow.monitor(loadedQuizData)}
+          {...gradeFlow.monitor}
           onBack={() => {
             // Navigate back to the In Progress tab without ending the quiz.
             // The assignment stays active/paused — students are unaffected.
