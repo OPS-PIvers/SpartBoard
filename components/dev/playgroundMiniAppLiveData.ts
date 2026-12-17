@@ -344,8 +344,8 @@ export const miniAppLiveData = (): LiveData => {
       rosterOf(ROSTER_P1, PERIOD_1, PERIOD_1_STUDENTS),
       rosterOf(ROSTER_P3, PERIOD_3, PERIOD_3_STUDENTS),
     ],
-    // Monitor and Results, and the assignment page that holds them, are admin previews.
-    features: ['mini-app-results', 'assignment-page'],
+    // The assignment page that holds Monitor and Results is an admin preview.
+    features: ['assignment-page'],
     // A running app hides the widget's buttons, so the widget starts on its library.
     config: { activeApp: null },
   };

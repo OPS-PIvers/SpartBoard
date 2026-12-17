@@ -62,7 +62,6 @@ const IN_DRIVE_ERROR =
 
 const appPath = (uid: string, id: string) => `users/${uid}/${COLLECTION}/${id}`;
 const keyPath = (uid: string, id: string) => `users/${uid}/mini_app_keys/${id}`;
-const RESULTS_FEATURE_ID = 'mini-app-results';
 
 const manifestSchema = z
   .object({
@@ -121,19 +120,15 @@ const resultsFields = {
 type MiniAppManifest = z.infer<typeof manifestSchema>;
 type MiniAppAnswerKey = z.infer<typeof answerKeySchema>;
 
-/** Server twin of miniAppResultsOn: the preview flag AND Mini App submissions in Organization settings. */
+/** Server twin of miniAppResultsOn: Mini App submissions on in Organization settings. */
 export async function miniAppResultsOn(ctx: ToolContext): Promise<boolean> {
-  const { isGlobalFeatureGranted } = await import('../featureGrant');
-  const [granted, modes] = await Promise.all([
-    isGlobalFeatureGranted(ctx.db, RESULTS_FEATURE_ID, ctx.email, ctx.uid),
-    ctx.db.doc('global_permissions/assignment-modes').get(),
-  ]);
+  const modes = await ctx.db.doc('global_permissions/assignment-modes').get();
   const config: unknown = modes.get('config');
   const mode =
     config && typeof config === 'object'
       ? (config as Record<string, unknown>).miniApp
       : undefined;
-  return granted && mode !== 'view-only';
+  return mode !== 'view-only';
 }
 
 async function readKey(

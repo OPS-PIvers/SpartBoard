@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   MINI_APP_INLINE_MAX_BYTES,
   MINI_APP_NEEDS_DRIVE_MESSAGE,
-  MINI_APP_TOO_BIG_MESSAGE,
   isDriveHtml,
   loadMiniAppHtml,
   miniAppSize,
@@ -20,7 +19,6 @@ const drive = () => {
 };
 
 const big = 'x'.repeat(MINI_APP_INLINE_MAX_BYTES + 1);
-const huge = 'x'.repeat(1_048_577);
 
 describe('storeMiniAppHtml', () => {
   it('keeps small HTML inline and drops an old Drive file', async () => {
@@ -31,17 +29,17 @@ describe('storeMiniAppHtml', () => {
         html: '<p>hi</p>',
         htmlFile: { driveFileId: 'old', bytes: 5 },
       },
-      { largeFilesOn: true, drive: d }
+      { drive: d }
     );
     expect(out).toEqual({ title: 'A', html: '<p>hi</p>' });
     expect(d.uploadFile).not.toHaveBeenCalled();
   });
 
-  it('moves big HTML to a link-shared Drive file when the flag is on', async () => {
+  it('moves big HTML to a link-shared Drive file', async () => {
     const d = drive();
     const out = await storeMiniAppHtml(
       { title: 'Escape', html: big },
-      { largeFilesOn: true, drive: d }
+      { drive: d }
     );
     expect(out).toEqual({
       title: 'Escape',
@@ -65,30 +63,13 @@ describe('storeMiniAppHtml', () => {
       html: '',
       htmlFile: { driveFileId: 'f', bytes: 2_000_000 },
     };
-    expect(await storeMiniAppHtml(app, { largeFilesOn: true, drive: d })).toBe(
-      app
-    );
-    expect(d.uploadFile).not.toHaveBeenCalled();
-  });
-
-  it('with the flag off saves inline as before, and names the limit only past 1 MiB', async () => {
-    const d = drive();
-    const ctx = { largeFilesOn: false, drive: d };
-    expect((await storeMiniAppHtml({ title: 'A', html: big }, ctx)).html).toBe(
-      big
-    );
-    await expect(
-      storeMiniAppHtml({ title: 'A', html: huge }, ctx)
-    ).rejects.toThrow(MINI_APP_TOO_BIG_MESSAGE);
+    expect(await storeMiniAppHtml(app, { drive: d })).toBe(app);
     expect(d.uploadFile).not.toHaveBeenCalled();
   });
 
   it('asks for Drive when a big app has no Drive connection', async () => {
     await expect(
-      storeMiniAppHtml(
-        { title: 'A', html: big },
-        { largeFilesOn: true, drive: null }
-      )
+      storeMiniAppHtml({ title: 'A', html: big }, { drive: null })
     ).rejects.toThrow(MINI_APP_NEEDS_DRIVE_MESSAGE);
   });
 });

@@ -1,8 +1,6 @@
 // Registry of every global feature: runtime defaults plus its admin row (docs/plans/shipped/ADMIN_ACCESS_PAGES.md D5).
 import type React from 'react';
 import {
-  CopyPlus,
-  Save,
   CircleDot,
   Clock,
   ClipboardList,
@@ -1060,20 +1058,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Roster grading: change any score, grade students with no work (QUIZ_ROSTER_GRADING_AND_REOPEN.md D16).
-  'quiz-roster-grading': {
-    label: 'Quiz roster grading',
-    icon: ClipboardCheck,
-    description: 'Change the score on any question.',
-    stage: 'preview',
-    afterLaunch: 'keep',
-    widget: 'quiz',
-    modalLabel: 'Roster grading',
-    group: 'assigning',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
 
   // Gradebook route and its data layer (docs/plans/shipped/GRADEBOOK.md D5).
   gradebook: {
@@ -1392,49 +1376,12 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
-  // Who gets Mini App submissions; Assignment modes must also allow them.
-  'mini-app-results': {
-    label: 'Mini App submissions',
-    icon: ListChecks,
-    description:
-      'Lets these teachers collect Mini App submissions. Needs Submissions in Assignment modes.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'miniApp',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
   // Per-student Show, Hide and Follow class on Mini App results.
   'mini-app-student-results': {
     label: 'Mini App results per student',
     icon: ListChecks,
     description:
       "Teachers show or hide one student's Mini App results apart from the class.",
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'miniApp',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'mini-app-paste-save': {
-    label: 'Mini App paste saves and action bar',
-    icon: Save,
-    description:
-      'Pasted HTML is saved to the Mini Apps library. A running app shows Library, Assign and more in a bar inside the widget.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'miniApp',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'mini-app-large-files': {
-    label: 'Mini Apps over 1 MB',
-    icon: Save,
-    description:
-      "Mini Apps over 1 MB are saved to the teacher's Google Drive. Students load them from there.",
     stage: 'preview',
     afterLaunch: 'retire',
     widget: 'miniApp',
@@ -1453,18 +1400,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     widget: 'quiz',
     modalLabel: 'Dropdown and drag blanks',
     group: 'questions',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  // Lunch Count redesign. Admin-only until Paul has used it in prod.
-  'lunch-count-redesign': {
-    label: 'Lunch Count redesign',
-    icon: Utensils,
-    description: 'Big counts, layouts for every size and clearer empty states.',
-    stage: 'preview',
-    afterLaunch: 'retire',
-    widget: 'lunchCount',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,
@@ -2014,26 +1949,6 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     stage: 'preview',
     afterLaunch: 'keep',
     category: 'students',
-    defaultAccessLevel: 'admin',
-    defaultEnabled: true,
-    missingDocPublic: false,
-  },
-  'assign-live-choice': {
-    label: 'Assign: edit a live assignment',
-    icon: CopyPlus,
-    description:
-      'When an item is already live for a class, an alert before Assign offers to edit that assignment or assign a new copy.',
-    previewWidgets: [
-      'quiz',
-      'video-activity',
-      'guided-learning',
-      'miniApp',
-      'flashcards',
-      'activity-wall',
-      'writing',
-    ],
-    stage: 'preview',
-    afterLaunch: 'retire',
     defaultAccessLevel: 'admin',
     defaultEnabled: true,
     missingDocPublic: false,

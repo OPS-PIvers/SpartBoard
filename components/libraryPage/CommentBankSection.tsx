@@ -3,7 +3,6 @@ import React, { useState } from 'react';
 import {
   ArrowDown,
   ArrowUp,
-  Check,
   FolderPlus,
   MessageSquare,
   Plus,
@@ -13,7 +12,6 @@ import {
   COMMENT_BANK_MAX_GROUPS,
   COMMENT_BANK_MAX_ITEMS,
   COMMENT_BANK_NAME_MAX,
-  COMMENT_BANK_TEXT_MAX,
   type CommentBankGroup,
   type CommentBankItem,
 } from '@/types';
@@ -32,24 +30,25 @@ import {
   renameBankGroup,
   updateBankItem,
 } from '@/utils/commentBank';
-import {
-  ANNOTATION_COLORS,
-  ANNOTATION_SWATCH_CLS,
-} from '@/utils/annotationColors';
+import { ANNOTATION_SWATCH_CLS } from '@/utils/annotationColors';
 import { Button } from '@/components/common/Button';
 import { IconButton } from '@/components/common/IconButton';
 import { SearchField } from '@/components/common/SearchField';
-import { Select } from '@/components/common/Select';
-import { TextAreaField, TextField } from '@/components/common/TextField';
+import { TextField } from '@/components/common/TextField';
 import { Spinner } from '@/components/common/Spinner';
-import { SectionLabel } from '@/components/common/SectionLabel';
+import {
+  CommentBankItemFields,
+  type CommentBankFieldAnchors,
+} from '@/components/common/commentBank/CommentBankItemFields';
 
-const COLOR_NAMES = {
-  yellow: 'Yellow',
-  green: 'Green',
-  pink: 'Pink',
-  blue: 'Blue',
-} as const;
+const LIBRARY_FIELD_ANCHORS: CommentBankFieldAnchors = {
+  name: (k) => tourFieldAttr('library-page.bank-item-name', 'library-page', k),
+  text: (k) => tourFieldAttr('library-page.bank-item-text', 'library-page', k),
+  color: (k) =>
+    tourFieldAttr('library-page.bank-item-color', 'library-page', k),
+  group: (k) =>
+    tourFieldAttr('library-page.bank-item-group', 'library-page', k),
+};
 
 /** `source` replaces the live bank, for the dev page. */
 export const CommentBankSection: React.FC<{ source?: CommentBankApi }> = ({
@@ -327,8 +326,6 @@ const ItemRow: React.FC<{
   isLast,
   onRemove,
 }) => {
-  const [name, setName] = useState(item.name);
-  const [text, setText] = useState(item.text ?? '');
   return (
     <div
       className={`rounded-xl border bg-white transition-colors ${
@@ -404,125 +401,14 @@ const ItemRow: React.FC<{
         />
       </div>
       {open && (
-        <div className="flex flex-col gap-3 border-t border-slate-100 px-3 pt-3 pb-3">
-          <TextField
-            anchor={tourFieldAttr(
-              'library-page.bank-item-name',
-              'library-page',
-              rowKey
-            )}
-            label="Name"
-            size="sm"
-            value={name}
-            maxLength={COMMENT_BANK_NAME_MAX}
-            onChange={setName}
-            onBlur={() =>
-              name.trim() ? onChange({ name }) : setName(item.name)
-            }
+        <div className="border-t border-slate-100 px-3 pt-3 pb-3">
+          <CommentBankItemFields
+            item={item}
+            groups={groups}
+            onChange={onChange}
+            anchors={LIBRARY_FIELD_ANCHORS}
+            rowKey={rowKey}
           />
-          <TextAreaField
-            anchor={tourFieldAttr(
-              'library-page.bank-item-text',
-              'library-page',
-              rowKey
-            )}
-            label="Comment"
-            placeholder="Added to the highlight's note"
-            size="sm"
-            rows={3}
-            resize="none"
-            value={text}
-            maxLength={COMMENT_BANK_TEXT_MAX}
-            onChange={setText}
-            onBlur={() => onChange({ text: text.trim() || undefined })}
-          />
-          <div className="flex flex-wrap items-end gap-4">
-            <div
-              role="group"
-              aria-label="Highlight color"
-              className="flex flex-col gap-1.5"
-            >
-              <SectionLabel
-                as="span"
-                size="xs"
-                weight="semibold"
-                tracking="wide"
-                tone="strong"
-                space="none"
-              >
-                Highlight color
-              </SectionLabel>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  {...tourFieldAttr(
-                    'library-page.bank-item-color',
-                    'library-page',
-                    'none'
-                  )}
-                  aria-pressed={!item.color}
-                  aria-label="No color"
-                  title="No color"
-                  onClick={() => onChange({ color: undefined })}
-                  className={`relative touch-target-expand flex h-7 w-7 items-center justify-center rounded-full bg-white ${
-                    !item.color
-                      ? 'ring-2 ring-slate-800'
-                      : 'ring-1 ring-slate-300'
-                  }`}
-                >
-                  {!item.color && (
-                    <Check className="h-3.5 w-3.5 text-slate-700" aria-hidden />
-                  )}
-                </button>
-                {ANNOTATION_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    {...tourFieldAttr(
-                      'library-page.bank-item-color',
-                      'library-page',
-                      c
-                    )}
-                    aria-pressed={item.color === c}
-                    aria-label={COLOR_NAMES[c]}
-                    title={COLOR_NAMES[c]}
-                    onClick={() => onChange({ color: c })}
-                    className={`relative touch-target-expand flex h-7 w-7 items-center justify-center rounded-full ${ANNOTATION_SWATCH_CLS[c]} ${
-                      item.color === c
-                        ? 'ring-2 ring-slate-800'
-                        : 'ring-1 ring-black/15'
-                    }`}
-                  >
-                    {item.color === c && (
-                      <Check
-                        className="h-3.5 w-3.5 text-slate-900"
-                        aria-hidden
-                      />
-                    )}
-                  </button>
-                ))}
-              </div>
-            </div>
-            {groups.length > 0 && (
-              <Select
-                anchor={tourFieldAttr(
-                  'library-page.bank-item-group',
-                  'library-page',
-                  rowKey
-                )}
-                label="Group"
-                size="sm"
-                value={item.groupId ?? ''}
-                onChange={(groupId) =>
-                  onChange({ groupId: groupId || undefined })
-                }
-                options={[
-                  { value: '', label: 'No group' },
-                  ...groups.map((g) => ({ value: g.id, label: g.name })),
-                ]}
-              />
-            )}
-          </div>
         </div>
       )}
     </div>

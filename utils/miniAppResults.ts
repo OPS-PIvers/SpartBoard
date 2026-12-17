@@ -4,19 +4,15 @@ import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
 import type {
   AssignmentMode,
-  GlobalFeature,
   MiniAppAnswerKey,
   PublishedMiniAppResult,
   QuizScoreVisibility,
 } from '@/types';
 import { logError } from '@/utils/logError';
 
-/** Results v2 needs the preview flag AND Mini App submissions on in Organization settings. */
-export const miniAppResultsOn = (
-  canAccessFeature: (id: GlobalFeature) => boolean,
-  assignmentMode: AssignmentMode
-): boolean =>
-  assignmentMode === 'submissions' && canAccessFeature('mini-app-results');
+/** Results v2 needs Mini App submissions on in Organization settings. */
+export const miniAppResultsOn = (assignmentMode: AssignmentMode): boolean =>
+  assignmentMode === 'submissions';
 
 export interface MiniAppResultsChoice {
   attemptLimit: number | null;

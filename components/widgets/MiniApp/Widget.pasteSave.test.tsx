@@ -76,14 +76,12 @@ const clearedUnsaved = () =>
   );
 
 function mockHooks({
-  flagOn,
   library = [],
   loaded = true,
 }: {
-  flagOn: boolean;
   library?: MiniAppItem[];
   loaded?: boolean;
-}) {
+} = {}) {
   vi.clearAllMocks();
   updateWidget = vi.fn();
   addToast = vi.fn();
@@ -98,7 +96,7 @@ function mockHooks({
   vi.mocked(useAuth).mockReturnValue({
     user: { uid: 'teacher-1' },
     getAssignmentMode: () => 'submissions',
-    canAccessFeature: (id: string) => flagOn && id === 'mini-app-paste-save',
+    canAccessFeature: () => false,
   } as unknown as ReturnType<typeof useAuth>);
   vi.mocked(useSavedWidgets).mockReturnValue({
     saveSavedWidget: vi.fn(),
@@ -134,13 +132,10 @@ function mockHooks({
 }
 
 describe('MiniAppWidget pasted app saving', () => {
-  beforeEach(() => mockHooks({ flagOn: true }));
+  beforeEach(() => mockHooks());
 
   it('saves a pasted app to the library once, at the top', async () => {
-    mockHooks({
-      flagOn: true,
-      library: [{ ...pasted, id: 'old', order: 3 }],
-    });
+    mockHooks({ library: [{ ...pasted, id: 'old', order: 3 }] });
     const { rerender } = render(<MiniAppWidget widget={widget(true)} />);
     rerender(<MiniAppWidget widget={widget(true)} />);
 
@@ -158,23 +153,16 @@ describe('MiniAppWidget pasted app saving', () => {
   });
 
   it('waits for the library to load before saving', () => {
-    mockHooks({ flagOn: true, loaded: false });
+    mockHooks({ loaded: false });
     render(<MiniAppWidget widget={widget(true)} />);
     expect(setDoc).not.toHaveBeenCalled();
   });
 
   it('only clears the unsaved mark when the library already has the app', async () => {
-    mockHooks({ flagOn: true, library: [pasted] });
+    mockHooks({ library: [pasted] });
     render(<MiniAppWidget widget={widget(true)} />);
     await waitFor(() => expect(clearedUnsaved()).toBe(true));
     expect(setDoc).not.toHaveBeenCalled();
-  });
-
-  it('leaves pasted apps unsaved with the flag off', () => {
-    mockHooks({ flagOn: false });
-    render(<MiniAppWidget widget={widget(true)} />);
-    expect(setDoc).not.toHaveBeenCalled();
-    expect(screen.queryByText('Library')).toBeNull();
   });
 
   it('shows Library and Assign inside the widget without selecting it', () => {

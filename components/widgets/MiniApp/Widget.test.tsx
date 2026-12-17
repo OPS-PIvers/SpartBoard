@@ -113,13 +113,23 @@ function mockHooks() {
   });
 }
 
+const appFrame = () => {
+  const frame = screen
+    .getAllByTitle('Fractions Practice')
+    .find((el) => el.tagName === 'IFRAME');
+  if (!frame) throw new Error('No app iframe rendered');
+  return frame;
+};
+const assignButton = () => screen.queryByRole('button', { name: /^assign$/i });
+const openMore = () => fireEvent.click(screen.getByLabelText('More actions'));
+
 describe('MiniAppWidget — runtime iframe sandbox', () => {
   beforeEach(mockHooks);
 
   it('never grants allow-same-origin to untrusted srcDoc app content', () => {
     render(<MiniAppWidget widget={widget} />);
 
-    const frame = screen.getByTitle('Fractions Practice');
+    const frame = appFrame();
     const sandbox = frame.getAttribute('sandbox') ?? '';
     const tokens = sandbox.split(/\s+/).filter(Boolean);
 
@@ -152,7 +162,6 @@ describe('MiniAppWidget — inside a sub share', () => {
           load: () => Promise.resolve(null),
         })}
       >
-        {/* The toolbar only renders once it finds its widget's chrome. */}
         <div data-widget-id="widget-1">{children}</div>
       </SubShareContentContext.Provider>
     );
@@ -177,7 +186,7 @@ describe('MiniAppWidget — inside a sub share', () => {
       </InShare>
     );
 
-    expect(screen.getByTitle('Fractions Practice')).toBeInTheDocument();
+    expect(appFrame()).toBeInTheDocument();
   });
 
   it('offers no way back to a library', () => {
@@ -199,10 +208,8 @@ describe('MiniAppWidget — inside a sub share', () => {
       </InShare>
     );
 
-    expect(
-      screen.queryByTitle('Assign (copy student link)')
-    ).not.toBeInTheDocument();
-    expect(screen.queryByTitle('View assignments')).not.toBeInTheDocument();
+    expect(assignButton()).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('More actions')).not.toBeInTheDocument();
   });
 
   it('shows an empty state, not the substitute’s own library', () => {
@@ -252,7 +259,7 @@ describe('MiniAppWidget — on the teacher’s own board', () => {
     );
 
     expect(screen.getByTitle('Back to library')).toBeInTheDocument();
-    expect(screen.getByTitle('Assign (copy student link)')).toBeInTheDocument();
+    expect(assignButton()).toBeInTheDocument();
   });
 });
 
@@ -286,13 +293,15 @@ describe('MiniAppWidget — view-only Mini Apps', () => {
 
   it('keeps older submissions assignments reachable but offers no new Assign', () => {
     renderViewOnly([{ id: 's1', appId: activeApp.id, mode: 'submissions' }]);
-    expect(screen.queryByTitle('Assign (copy student link)')).toBeNull();
+    expect(assignButton()).toBeNull();
+    openMore();
     expect(screen.getByTitle('View assignments')).toBeInTheDocument();
   });
 
   it('shows neither when the app has only view-only shares', () => {
     renderViewOnly([{ id: 's1', appId: activeApp.id, mode: 'view-only' }]);
-    expect(screen.queryByTitle('Assign (copy student link)')).toBeNull();
+    expect(assignButton()).toBeNull();
+    openMore();
     expect(screen.queryByTitle('View assignments')).toBeNull();
   });
 });
@@ -321,7 +330,7 @@ describe('MiniAppWidget — QR Share with Connections', () => {
     vi.mocked(useAuth).mockReturnValue({
       user: { uid: 'teacher-1' },
       getAssignmentMode: () => 'submissions',
-      canAccessFeature: (id: string) => id !== 'mini-app-paste-save',
+      canAccessFeature: () => true,
     } as unknown as ReturnType<typeof useAuth>);
     vi.mocked(useMiniAppSessionTeacher).mockReturnValue({
       ...vi.mocked(useMiniAppSessionTeacher)(),
@@ -337,7 +346,8 @@ describe('MiniAppWidget — QR Share with Connections', () => {
 
   it('adds a QR that Follows the app', async () => {
     const dash = setUp([]);
-    fireEvent.click(screen.getByTitle(/Share via QR/));
+    openMore();
+    fireEvent.click(screen.getByTitle('Share with QR code'));
     await waitFor(() => expect(dash.addWidget).toHaveBeenCalled());
     const [type, overrides] = dash.addWidget.mock.lastCall as [
       string,
@@ -371,7 +381,8 @@ describe('MiniAppWidget — QR Share with Connections', () => {
         <MiniAppWidget widget={widget} />
       </div>
     );
-    fireEvent.click(screen.getByTitle(/Share via QR/));
+    openMore();
+    fireEvent.click(screen.getByTitle('Share with QR code'));
     unmount();
     resolveSession('session-9');
     await waitFor(() => expect(dash.addWidget).toHaveBeenCalled());
@@ -384,7 +395,8 @@ describe('MiniAppWidget — QR Share with Connections', () => {
       [{ id: 'c1', kind: 'follow', leaderId: 'widget-1', followerId: 'qr-1' }],
       [qr]
     );
-    fireEvent.click(screen.getByTitle(/Share via QR/));
+    openMore();
+    fireEvent.click(screen.getByTitle('Share with QR code'));
     await waitFor(() =>
       expect(dash.updateWidget).toHaveBeenCalledWith('qr-1', {
         config: {

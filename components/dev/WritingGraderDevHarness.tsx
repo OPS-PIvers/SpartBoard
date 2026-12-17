@@ -1,4 +1,4 @@
-// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0][&bank=1|empty]`: Writing results, grader and feedback on fixtures.
+// `/writing-grader-dev?view=results|grader|student|table|builder[&structure=1][&scoreonly=1]&grading=points|rubric|dreamhome|dbq|ungraded[&rubric=dbq|dreamhome|proficiency][&flags=off][&order=low-first][&jump=1][&opennext=0][&bank=1|empty|large]`: Writing results, grader and feedback on fixtures.
 import { AssignmentPageViews } from '@/components/common/library/assigned/AssignmentPageViews';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -140,6 +140,21 @@ const DBQ = {
         level('so0', 'Not yet', 0),
       ],
     },
+    {
+      id: 'outside',
+      name: 'D. Outside evidence',
+      levels: [level('out1', 'Earned', 1), level('out0', 'Not yet', 0)],
+    },
+    {
+      id: 'thesis',
+      name: 'E. Thesis and claim',
+      levels: [level('th1', 'Earned', 1), level('th0', 'Not yet', 0)],
+    },
+    {
+      id: 'reasoning',
+      name: 'F. Analysis and reasoning',
+      levels: [level('re1', 'Earned', 1), level('re0', 'Not yet', 0)],
+    },
   ],
 } as unknown as Rubric;
 
@@ -272,6 +287,7 @@ const GRADINGS: Record<string, WritingGrading> = {
     rubricId: 'r-dream',
     rubricSnapshot: DREAM_HOME,
   },
+  dbq: { mode: 'rubric', rubricId: 'r-dbq', rubricSnapshot: DBQ },
   ungraded: { mode: 'ungraded' },
 };
 
@@ -394,6 +410,7 @@ const draft = (
               to: 69,
               comment: 'Strong first line.',
               highlightColor: 'green',
+              rubricCriteria: [{ criterionId: 'ideas', name: 'Ideas' }],
               authorUid: 't',
               createdAt: T0,
             },
@@ -472,7 +489,10 @@ export const WritingGraderDevHarness: React.FC<{
   );
   const flagsOff = params.get('flags') === 'off';
   const bankParam = params.get('bank');
-  const fixtureBank = useFixtureCommentBank(bankParam === 'empty');
+  const fixtureBank = useFixtureCommentBank(
+    bankParam === 'empty',
+    bankParam === 'large'
+  );
   const commentBank = bankParam && !flagsOff ? fixtureBank : null;
   const auth = useMemo<AuthContextType>(
     () => ({

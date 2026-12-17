@@ -242,7 +242,7 @@ import {
   type GetPaperWrittenCropResponse,
   type PaperWrittenActions,
 } from '@/utils/paperCropFetch';
-import { isPaperFibOwed, isPaperWrittenAnswer } from '@/utils/paperWritten';
+import { isPaperWrittenAnswer } from '@/utils/paperWritten';
 import { usePaperPrivateAnswers } from '@/hooks/usePaperPrivateAnswers';
 import { requestAndExchangeAuthCode } from '@/utils/googleOAuthRefresh';
 import { deleteField, doc, updateDoc, FieldPath } from 'firebase/firestore';
@@ -905,21 +905,6 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       resolveResponseExportName(response, exportPinToName, byStudentUid),
     [exportPinToName, byStudentUid]
   );
-
-  // Whether the underlying quiz contains any manual-grade question
-  // types. Used to surface the "Grade Written" entry-point only when
-  // it's actually useful.
-  const hasWrittenQuestions = useMemo(
-    () =>
-      quiz.questions.some((q) => isFreeResponseType(q.type)) ||
-      rawResponses.some((r) => r.answers?.some((a) => isPaperFibOwed(a))),
-    [quiz.questions, rawResponses]
-  );
-  // D16: the grader also lists auto-scored answers, so any score can be overridden.
-  // Scanned sheets in the grader also let a paper score be checked and changed.
-  const overrideAutoScores =
-    canAccessFeature('quiz-roster-grading') ||
-    rawResponses.some((r) => !!r.paperPages?.length);
 
   // Hidden, not disabled, when the fail-closed gate is off or the session was
   // assigned by a client that never enabled media responses.
@@ -1661,8 +1646,8 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
       canOpenGrader &&
       (isFreeResponseType(question.type)
         ? showMediaGrading || !question.recording
-        : overrideAutoScores && !question.recording),
-    [canOpenGrader, showMediaGrading, overrideAutoScores]
+        : !question.recording),
+    [canOpenGrader, showMediaGrading]
   );
   const openGrader = useCallback(
     (target?: GraderTarget) => {
@@ -3024,7 +3009,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
             padding: 'min(10px, 2.5cqmin) min(12px, 3cqmin)',
           }}
         >
-          {(hasWrittenQuestions || overrideAutoScores) && !isReview && (
+          {!isReview && (
             <button
               onClick={() => openGrader()}
               {...tourTypeAttr('quiz-grading.open', 'quiz')}
@@ -3387,7 +3372,7 @@ const QuizResultsContent: React.FC<QuizResultsProps> = ({
           onSaveGrade={saveGraderGrade}
           onSaveBackTranslation={saveBackTranslation}
           onClearGrade={clearGraderGrade}
-          overrideAutoScores={overrideAutoScores}
+          overrideAutoScores
           fibGrading={fibGrading}
           overridesBySourcedId={overridesBySourcedId}
           targetRefKeyByStudentUid={targetRefKeyByStudentUid}

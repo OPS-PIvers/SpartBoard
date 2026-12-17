@@ -78,7 +78,7 @@ export function useMiniAppAssignFlow({
   const assignPeriodCtx = useAssignPeriodAccess(updateRoster);
   const assignmentMode: AssignmentMode = getAssignmentMode('miniApp');
   const stepperOn = assignmentMode === 'submissions';
-  const resultsOn = miniAppResultsOn(canAccessFeature, assignmentMode);
+  const resultsOn = miniAppResultsOn(assignmentMode);
   const {
     assignments,
     createAssignment,

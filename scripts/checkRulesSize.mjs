@@ -147,7 +147,7 @@ if (compiled !== null) {
 
 if (compiled === null) {
   const why =
-    'compiled rules size not measured: needs `java` (JDK 21) and the ' +
+    'compiled rules size not measured: needs `java` (JDK 25) and the ' +
     'Firestore emulator jar (`pnpm exec firebase setup:emulators:firestore`).';
   if (process.env.CI) {
     console.error(`\n${why}\n`);

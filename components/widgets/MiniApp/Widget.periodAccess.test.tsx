@@ -114,8 +114,9 @@ function setup(rosterIds: string[]) {
       <MiniAppWidget widget={widget} />
     </div>
   );
-  fireEvent.click(screen.getByTitle('Assign (copy student link)'));
   fireEvent.click(screen.getByRole('button', { name: /^assign$/i }));
+  const confirm = screen.getAllByRole('button', { name: /^assign$/i });
+  fireEvent.click(confirm[confirm.length - 1]);
 }
 
 beforeEach(() => {

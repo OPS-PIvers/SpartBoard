@@ -98,27 +98,16 @@ describe('parseAssignmentModesConfig', () => {
 });
 
 describe('resolveAssignmentMode', () => {
-  it('gives Mini App submissions only to teachers with the preview', () => {
-    const config = { miniApp: 'submissions', quiz: 'submissions' };
-    expect(resolveAssignmentMode(config, 'miniApp', true)).toBe('submissions');
-    expect(resolveAssignmentMode(config, 'miniApp', false)).toBe('view-only');
-    expect(resolveAssignmentMode({}, 'miniApp', false)).toBe('view-only');
+  it('reads each widget from the config and defaults to submissions', () => {
+    const config = { miniApp: 'submissions', quiz: 'view-only' };
+    expect(resolveAssignmentMode(config, 'miniApp')).toBe('submissions');
+    expect(resolveAssignmentMode(config, 'quiz')).toBe('view-only');
+    expect(resolveAssignmentMode({}, 'miniApp')).toBe('submissions');
   });
 
-  it('keeps Mini Apps view-only app-wide even with the preview', () => {
-    expect(
-      resolveAssignmentMode({ miniApp: 'view-only' }, 'miniApp', true)
-    ).toBe('view-only');
-  });
-
-  it('leaves the other widgets alone', () => {
-    expect(resolveAssignmentMode({}, 'quiz', false)).toBe('submissions');
-    expect(
-      resolveAssignmentMode(
-        { guidedLearning: 'view-only' },
-        'guidedLearning',
-        true
-      )
-    ).toBe('view-only');
+  it('keeps Mini Apps view-only when the config says so', () => {
+    expect(resolveAssignmentMode({ miniApp: 'view-only' }, 'miniApp')).toBe(
+      'view-only'
+    );
   });
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
   ClipboardCheck,
   Eye,
@@ -96,9 +96,38 @@ const SMALL: React.CSSProperties = {
 // Name and buttons on one line, the meter on its own line under them at every size.
 const GRID =
   "grid items-center [grid-template-areas:'name_btn'_'bar_bar'] [grid-template-columns:minmax(0,1fr)_auto]";
-// Narrow rows show the icon alone; the words stay for screen readers and the tooltip.
-const WORDS =
-  '[text-box:trim-both_cap_alphabetic] [@container_arow_(max-width:760px)]:sr-only';
+const WORDS = '[text-box:trim-both_cap_alphabetic]';
+const NAME_GAP = 'min(8px, 1.8cqmin)';
+const COL_GAP = 'min(12px, 2.6cqmin)';
+const TITLE: React.CSSProperties = {
+  fontSize: 'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
+  lineHeight: 1.3,
+};
+
+/** True when the class name and pill would not fit on one line beside the labeled buttons. */
+const useIconOnly = (
+  row: React.RefObject<HTMLDivElement | null>,
+  probe: React.RefObject<HTMLDivElement | null>,
+  measured: boolean
+): boolean => {
+  const [iconOnly, setIconOnly] = useState(false);
+  useLayoutEffect(() => {
+    const rowEl = row.current;
+    const probeEl = probe.current;
+    if (!rowEl || !probeEl) return;
+    const check = () => {
+      const [name, gap, btns] = Array.from(probeEl.children) as HTMLElement[];
+      const need = name.offsetWidth + gap.offsetWidth + btns.offsetWidth;
+      setIconOnly(need > rowEl.clientWidth);
+    };
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(rowEl);
+    ro.observe(probeEl);
+    return () => ro.disconnect();
+  }, [row, probe, measured]);
+  return iconOnly;
+};
 const ICON: React.CSSProperties = {
   width: 'min(13px, 3.5cqmin)',
   height: 'min(13px, 3.5cqmin)',
@@ -168,7 +197,7 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
           ];
   return (
     <span className="flex flex-col" style={{ gap: 'min(4px, 1cqmin)' }}>
-      {/* Open bars fill from the right so each color sits over its label. */}
+      {/* Submitted is always green; open bars fill from the right under their labels. */}
       <span
         aria-hidden="true"
         className={`flex overflow-hidden ${p.closed ? '' : 'justify-end'} rounded-full bg-slate-200`}
@@ -181,7 +210,7 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
           />
         )}
         <span
-          className={p.closed ? 'bg-slate-400' : 'bg-emerald-500'}
+          className="bg-emerald-500"
           style={{ width: pct(p.submitted, whole) }}
         />
       </span>
@@ -212,6 +241,9 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   tourWidgetType,
 }) => {
   const rowKey = `row-${tourIndex + 1}`;
+  const grid = useRef<HTMLDivElement>(null);
+  const probe = useRef<HTMLDivElement>(null);
+  const iconOnly = useIconOnly(grid, probe, !single);
   // Tapping the row opens the class's work; it never opens, pauses or reopens a class.
   const tap =
     single ??
@@ -237,27 +269,59 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
           className="absolute inset-0 cursor-pointer disabled:cursor-default"
         />
       )}
+      {!single && (
+        // Unseen copy of the name and the labeled buttons, measured to decide when the words must go.
+        <div
+          aria-hidden="true"
+          inert
+          className="invisible pointer-events-none absolute inset-0 overflow-hidden"
+        >
+          <div
+            ref={probe}
+            className="flex w-max items-center whitespace-nowrap"
+          >
+            <span
+              className="flex items-center font-bold"
+              style={{ ...TITLE, gap: NAME_GAP }}
+            >
+              {title}
+              {pill && <Pill pill={pill} />}
+            </span>
+            <span style={{ width: COL_GAP }} />
+            <span className="flex" style={{ gap: 'min(6px, 1.4cqmin)' }}>
+              {actions.map((a) =>
+                a ? (
+                  <SlotButton
+                    key={a.kind}
+                    action={a}
+                    title={title}
+                    busy={busy}
+                    iconOnly={false}
+                  />
+                ) : null
+              )}
+            </span>
+          </div>
+        </div>
+      )}
       <div
+        ref={grid}
         className={GRID}
         style={{
-          columnGap: 'min(12px, 2.6cqmin)',
+          columnGap: COL_GAP,
           rowGap: 'min(6px, 1.4cqmin)',
         }}
       >
         <span
           className="flex min-w-0 flex-wrap items-center [grid-area:name]"
           style={{
-            columnGap: 'min(8px, 1.8cqmin)',
+            columnGap: NAME_GAP,
             rowGap: 'min(2px, 0.5cqmin)',
           }}
         >
           <span
             className={`font-bold text-slate-800 [overflow-wrap:anywhere] ${tap ? 'group-hover:text-brand-blue-primary' : ''}`}
-            style={{
-              fontSize:
-                'calc(min(14px, 4.2cqmin) * var(--widget-text-scale, 1))',
-              lineHeight: 1.3,
-            }}
+            style={TITLE}
           >
             {title}
           </span>
@@ -311,6 +375,7 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
                   action={a}
                   title={title}
                   busy={busy}
+                  iconOnly={iconOnly}
                   anchor={anchorFor(a.kind, tourWidgetType, rowKey)}
                 />
               ) : null
@@ -326,8 +391,9 @@ const SlotButton: React.FC<{
   action: RowAction;
   title: string;
   busy: boolean;
-  anchor: ReturnType<typeof tourFieldAttr>;
-}> = ({ action, title, busy, anchor }) => {
+  iconOnly: boolean;
+  anchor?: ReturnType<typeof tourFieldAttr>;
+}> = ({ action, title, busy, iconOnly, anchor }) => {
   const { icon: Icon, variant } = LOOK[action.kind];
   return (
     <Button
@@ -341,14 +407,16 @@ const SlotButton: React.FC<{
       textCase="sentence"
       size="sm"
       icon={<Icon aria-hidden="true" strokeWidth={2.25} style={ICON} />}
-      className="whitespace-nowrap [@container_arow_(max-width:760px)]:!px-[min(5px,1.2cqmin)]"
+      className="whitespace-nowrap"
       style={{
         ...SMALL,
         gap: 'min(5px, 1.2cqmin)',
-        padding: 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
+        padding: iconOnly
+          ? 'min(5px, 1.2cqmin)'
+          : 'min(5px, 1.2cqmin) min(8px, 1.8cqmin)',
       }}
     >
-      <span className={WORDS}>{action.label}</span>
+      <span className={iconOnly ? 'sr-only' : WORDS}>{action.label}</span>
     </Button>
   );
 };
