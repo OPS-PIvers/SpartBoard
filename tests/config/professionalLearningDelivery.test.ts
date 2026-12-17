@@ -8,6 +8,10 @@ import {
   parseAssignment,
   parseProgress,
   partStates,
+  parsePartSessions,
+  partNeedsWork,
+  partSessionUrl,
+  partsNeedingSessions,
   EMPTY_FILTERS,
   type LearnerFacts,
 } from '@/config/professionalLearningDelivery';
@@ -127,5 +131,52 @@ describe('filterCatalog', () => {
     expect(
       filterCatalog(mods, { ...EMPTY_FILTERS, sort: 'hours' }).map((m) => m.id)
     ).toEqual(['b', 'a']);
+  });
+});
+
+describe('part sessions', () => {
+  const quiz = {
+    id: 'p1',
+    kind: 'quiz' as const,
+    title: '',
+    itemId: 'q1',
+    requirement: { kind: 'score' as const, minPercent: 80 },
+  };
+  const video = {
+    id: 'p2',
+    kind: 'video-activity' as const,
+    title: '',
+    itemId: 'v1',
+    requirement: { kind: 'view' as const },
+  };
+  const sessions = parsePartSessions({
+    parts: {
+      p1: { kind: 'quiz', itemId: 'q1', sessionId: 's1', code: 'AB 12' },
+      p2: { kind: 'video-activity', itemId: 'old', sessionId: 's2' },
+      p3: { kind: 'quiz' },
+    },
+  });
+
+  it('reads sessions and builds each activity link', () => {
+    expect([...sessions.keys()]).toEqual(['p1', 'p2']);
+    expect(partSessionUrl(quiz, sessions.get('p1'), 'https://x')).toBe(
+      'https://x/quiz?code=AB%2012'
+    );
+    expect(partSessionUrl(video, sessions.get('p2'), 'https://x')).toBeNull();
+    expect(
+      partSessionUrl(
+        video,
+        { kind: 'video-activity', itemId: 'v1', sessionId: 's2', code: null },
+        'https://x'
+      )
+    ).toBe('https://x/activity/s2');
+  });
+
+  it('finds activity Parts that need a session', () => {
+    expect(
+      partsNeedingSessions([quiz, video], sessions).map((p) => p.id)
+    ).toEqual(['p2']);
+    expect(partNeedsWork(quiz)).toBe(true);
+    expect(partNeedsWork(video)).toBe(false);
   });
 });

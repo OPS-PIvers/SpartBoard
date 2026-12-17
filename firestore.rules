@@ -1367,6 +1367,10 @@ service cloud.firestore {
     match /pl_progress/{email}/items/{moduleId} {
       allow read: if signedIn() && emailVerified() && tok().get('email', '').lower() == email;
     }
+    // Staff sessions per activity Part (B11): plPublishModuleV1 is the only writer.
+    match /pl_sessions/{moduleId} {
+      allow read: if isDistrictStaff();
+    }
     function plEditor(owner) {
       return isSiteAdmin() || (isDistrictStaff() && plSees(owner));
     }

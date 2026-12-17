@@ -33,6 +33,7 @@ import {
 import { saveModule } from '../data/learningModules';
 import { PartEditor } from './PartEditor';
 import { PART_ICONS } from './partIcons';
+import { usePartSessions } from './usePartSessions';
 
 /** Adds or drops one of the allowed ids; anything else leaves the list as it is. */
 const toggle = <T extends string>(
@@ -69,6 +70,7 @@ export const ModuleEditor: React.FC<Props> = ({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
+  const publishSessions = usePartSessions();
   const problems = moduleProblems(m);
   const set = (patch: Partial<LearningModule>) =>
     setM((prev) => ({ ...prev, ...patch }));
@@ -86,16 +88,33 @@ export const ModuleEditor: React.FC<Props> = ({
     if (problems.length > 0) return;
     setSaving(true);
     setError(null);
+    const saved = {
+      ...m,
+      version: isNew ? 1 : m.version + 1,
+      updatedAt: Date.now(),
+    };
     try {
-      await saveModule({
-        ...m,
-        version: isNew ? 1 : m.version + 1,
-        updatedAt: Date.now(),
-      });
-      onClose();
+      await saveModule(saved);
     } catch (err) {
       logError('ProfessionalLearning save module', err, { moduleId: m.id });
       setError("The module couldn't be saved. Try again.");
+      setSaving(false);
+      return;
+    }
+    try {
+      await publishSessions(saved);
+      onClose();
+    } catch (err) {
+      logError('ProfessionalLearning publish activities', err, {
+        moduleId: m.id,
+      });
+      // The doc is saved now, so the next Save must not reuse the old version.
+      setM(saved);
+      setError(
+        err instanceof Error && err.message === 'activity-missing'
+          ? 'The module was saved. One of its activities isn’t in your Library.'
+          : 'The module was saved. Staff can’t open its activities yet. Save again.'
+      );
       setSaving(false);
     }
   };

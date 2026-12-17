@@ -12424,6 +12424,20 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'learning.part-open-activity': {
+    label:
+      "An activity Part's Open activity button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
+  'learning.part-check': {
+    label:
+      "An activity Part's Check my work button in an open module on Professional Learning",
+    perField: true,
+    panel: true,
+    persists: true,
+  },
   'admin.support-staff.staff-email': {
     label: 'Staff member box in Admin Settings > Support staff',
     panel: true,

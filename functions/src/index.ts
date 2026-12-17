@@ -152,6 +152,7 @@ export { sweepProjectUploadArchives } from './sweepProjectUploadArchives';
 export { setAssignmentTargetsV1 } from './setAssignmentTargets';
 // Professional Learning: the one writer of staff progress.
 export { plProgressV1 } from './plProgress';
+export { plPublishModuleV1 } from './plSessions';
 // Paper answer sheets: the one server-side writer of scanned responses.
 export {
   importPaperResponsesV1,

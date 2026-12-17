@@ -51682,6 +51682,36 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.part-open-activity",
+    "label": "An activity Part's Open activity button in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-check",
+    "label": "An activity Part's Check my work button in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "admin.support-staff.staff-email",
     "label": "Staff member box in Admin Settings > Support staff",
     "scope": "board",

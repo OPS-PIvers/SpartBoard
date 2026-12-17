@@ -3961,6 +3961,7 @@ describe('index barrel — deployed export set', () => {
     'setAssignmentTargetsV1',
     // Professional Learning progress
     'plProgressV1',
+    'plPublishModuleV1',
     // Quiz passwords
     'setQuizPasswordsV1',
     'unlockQuizWithPasswordV1',

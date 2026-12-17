@@ -3,7 +3,8 @@
 export interface PlPart {
   id: string;
   kind: string;
-  requirement: { kind: string };
+  itemId: string;
+  requirement: { kind: string; minPercent: number };
 }
 
 export interface PlModule {
@@ -29,6 +30,14 @@ export interface PlMember {
 export interface PlPartDone {
   at: number;
   text?: string;
+  /** The activity's percent when the Part was checked against it. */
+  score?: number;
+}
+
+/** What the learner's activity response shows: whether it was submitted, and its percent once scored. */
+export interface ActivityResult {
+  submitted: boolean;
+  pct: number | null;
 }
 
 export interface PlProgress {
@@ -42,8 +51,12 @@ export interface PlProgress {
   completedAt: number | null;
 }
 
-/** Parts a learner finishes on the Professional Learning page; activity Parts come with their sessions. */
+/** Parts a learner finishes on the Professional Learning page. */
 export const SELF_SERVE_KINDS: readonly string[] = ['link', 'reflection'];
+/** Activity Parts with a staff session, checked against the learner's response (PR 3b). */
+export const SESSION_KINDS: readonly string[] = ['quiz', 'video-activity'];
+/** Requirements that need the learner's response, not just opening the Part. */
+export const CHECKED_REQUIREMENTS: readonly string[] = ['submit', 'score'];
 export const MAX_REFLECTION = 5000;
 
 const strings = (v: unknown): string[] =>
@@ -65,8 +78,10 @@ export function readModule(data: unknown): PlModule | null {
       parts.push({
         id: p.id,
         kind: p.kind,
+        itemId: typeof p.itemId === 'string' ? p.itemId : '',
         requirement: {
           kind: typeof req.kind === 'string' ? req.kind : 'none',
+          minPercent: typeof req.minPercent === 'number' ? req.minPercent : 0,
         },
       });
     }
@@ -109,7 +124,10 @@ export type CompleteError =
   | 'not-self-serve'
   | 'locked'
   | 'text-required'
-  | 'already-completed';
+  | 'already-completed'
+  | 'not-submitted'
+  | 'score-pending'
+  | 'score-low';
 
 /** The progress after a learner finishes one Part, or why they can't. */
 export function completePart(
@@ -121,14 +139,23 @@ export function completePart(
     text: string;
     assignmentId: string | null;
   },
-  now: number
+  now: number,
+  result: ActivityResult | null = null
 ): PlProgress | CompleteError {
   if (module.status !== 'published') return 'not-available';
   const index = module.parts.findIndex((p) => p.id === input.partId);
   if (index < 0) return 'not-found';
   if (prior?.state === 'completed') return 'already-completed';
   const part = module.parts[index];
-  if (!SELF_SERVE_KINDS.includes(part.kind)) return 'not-self-serve';
+  const checked =
+    SESSION_KINDS.includes(part.kind) &&
+    CHECKED_REQUIREMENTS.includes(part.requirement.kind);
+  if (
+    !SELF_SERVE_KINDS.includes(part.kind) &&
+    !SESSION_KINDS.includes(part.kind)
+  ) {
+    return 'not-self-serve';
+  }
   const done = prior?.parts ?? {};
   const gated = module.parts
     .slice(0, index)
@@ -136,11 +163,21 @@ export function completePart(
   if (gated) return 'locked';
   const text = input.text.trim().slice(0, MAX_REFLECTION);
   if (part.kind === 'reflection' && !text) return 'text-required';
+  if (checked) {
+    if (!result?.submitted) return 'not-submitted';
+    if (part.requirement.kind === 'score') {
+      if (result.pct === null) return 'score-pending';
+      if (result.pct < part.requirement.minPercent) return 'score-low';
+    }
+  }
 
-  const parts: Record<string, PlPartDone> = {
-    ...done,
-    [part.id]: part.kind === 'reflection' ? { at: now, text } : { at: now },
-  };
+  const entry: PlPartDone =
+    part.kind === 'reflection'
+      ? { at: now, text }
+      : result?.pct != null
+        ? { at: now, score: result.pct }
+        : { at: now };
+  const parts: Record<string, PlPartDone> = { ...done, [part.id]: entry };
   const finished = module.parts.every((p) => parts[p.id]);
   return {
     moduleId: input.moduleId,
@@ -166,8 +203,11 @@ export function readProgress(data: unknown): PlProgress | null {
       if (!raw || typeof raw !== 'object') continue;
       const p: Record<string, unknown> = { ...raw };
       if (typeof p.at !== 'number') continue;
-      parts[id] =
-        typeof p.text === 'string' ? { at: p.at, text: p.text } : { at: p.at };
+      parts[id] = {
+        at: p.at,
+        ...(typeof p.text === 'string' ? { text: p.text } : {}),
+        ...(typeof p.score === 'number' ? { score: p.score } : {}),
+      };
     }
   }
   const num = (v: unknown, fallback: number) =>
