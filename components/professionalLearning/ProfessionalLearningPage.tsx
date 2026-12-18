@@ -23,6 +23,7 @@ import { PathView } from './learn/PathView';
 import { Spinner } from '@/components/common/Spinner';
 import { learnerCycle } from '@/config/professionalLearningDelivery';
 import { RETURN_PART_PARAM } from '@/config/professionalLearning';
+import { moduleReachesLearner } from '@/config/professionalLearningPaths';
 
 type LearningTab =
   'required' | 'catalog' | 'completed' | 'manage' | 'paths' | 'reports';
@@ -136,6 +137,18 @@ const LearnerArea: React.FC<{
   const open = opened.moduleId ? data.modules.get(opened.moduleId) : undefined;
   const openModule = (moduleId: string) => onOpen({ moduleId, pathId: null });
   const openPath = (pathId: string) => onOpen({ moduleId: null, pathId });
+  if (open && !moduleReachesLearner(open, data.mine, data.paths.values())) {
+    return (
+      <div className="flex flex-col items-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+        <p className="text-base font-semibold text-slate-900">
+          This module isn&apos;t assigned to you
+        </p>
+        <p className="text-sm text-slate-600">
+          Ask the person who shared it to assign it to you.
+        </p>
+      </div>
+    );
+  }
   if (open) {
     const cycle = learnerCycle(
       data.mine,

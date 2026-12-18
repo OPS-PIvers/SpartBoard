@@ -8,6 +8,7 @@ import {
 } from '@/config/professionalLearningModules';
 import type {
   LearnerState,
+  LearningAssignment,
   LearningProgress,
 } from '@/config/professionalLearningDelivery';
 
@@ -787,4 +788,24 @@ export function routeHours(
   return nodes.length > 0
     ? from(nodes[0], new Set([nodes[0].id]))
     : { min: 0, max: 0 };
+}
+
+/** Whether a learner can record work on a module, as plProgressV1 checks: Catalog, assigned, an Assign to staff module, or in a path that reaches them. */
+export function moduleReachesLearner(
+  module: Pick<LearningModule, 'id' | 'catalog'>,
+  mine: readonly Pick<LearningAssignment, 'moduleId'>[],
+  paths: Iterable<Pick<LearningPath, 'id' | 'catalog' | 'nodes'>>
+): boolean {
+  if (module.catalog || module.id.startsWith('staff-')) return true;
+  const assigned = new Set(mine.map((a) => a.moduleId));
+  if (assigned.has(module.id)) return true;
+  for (const p of paths) {
+    if (
+      (p.catalog || assigned.has(p.id)) &&
+      p.nodes.some((n) => n.moduleId === module.id)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
