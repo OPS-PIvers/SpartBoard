@@ -10,6 +10,7 @@
     "pnpm": ">=10.0.0"
   },
   "scripts": {
+    "preinstall": "node -e \"if(!(process.env.npm_config_user_agent||'').startsWith('pnpm/')){console.error('This repo uses pnpm only. Run: pnpm run install:all');process.exit(1)}\"",
     "dev": "node scripts/generate-version.js && vite",
     "dev:prod": "node scripts/generate-version.js && vite --mode prod-local",
     "dev:verify": "node scripts/serve-verify.mjs",

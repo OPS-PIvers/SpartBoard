@@ -1,4 +1,5 @@
 import React, {
+  useContext,
   useEffect,
   useEffectEvent,
   useRef,
@@ -11,7 +12,10 @@ import {
   useGlobalStyle,
   useDashboardActions,
   useDashboardCanvasSelector,
+  useDashboardCanvasStateGetter,
 } from '@/context/dashboardCanvasStore';
+import { AuthContext } from '@/context/AuthContextValue';
+import { renameTeam } from './renameTeam';
 import {
   WidgetData,
   ScoreboardConfig,
@@ -56,7 +60,7 @@ const DEFAULT_TEAMS: ScoreboardTeam[] = [
 export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
 }) => {
-  const { updateWidget } = useDashboardActions();
+  const { updateWidget, updateDashboard } = useDashboardActions();
   const globalStyle = useGlobalStyle();
   const config = widget.config as ScoreboardConfig;
   const { t } = useTranslation();
@@ -268,6 +272,31 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
     (teamId: string, sign: 1 | -1) => setKeypad({ teamId, sign }),
     []
   );
+
+  const faceEditOn = !!useContext(AuthContext)?.canAccessFeature(
+    'scoreboard-face-edit'
+  );
+  const getCanvasState = useDashboardCanvasStateGetter();
+  const handleRename = useCallback(
+    (teamId: string, name: string) => {
+      const current = configRef.current;
+      if (!Array.isArray(current.teams)) return;
+      const renamed = renameTeam(
+        current.teams,
+        getCanvasState().activeDashboard?.sharedGroups,
+        teamId,
+        name
+      );
+      if (renamed.sharedGroups) {
+        updateDashboard({ sharedGroups: renamed.sharedGroups });
+      }
+      const nextConfig = { ...current, teams: renamed.teams };
+      configRef.current = nextConfig;
+      updateWidget(widget.id, { config: nextConfig });
+    },
+    [widget.id, updateWidget, updateDashboard, getCanvasState]
+  );
+  const onRename = faceEditOn && !isLive ? handleRename : undefined;
   const keypadTeam = keypad
     ? teams.find((team) => team.id === keypad.teamId)
     : undefined;
@@ -405,6 +434,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   leader={leaders.get(team.id) ?? null}
                   showLeader={teams.length > 1}
                   onOpenKeypad={onOpenKeypad}
+                  onRename={onRename}
                 />
               ))}
             </div>
@@ -429,6 +459,7 @@ export const ScoreboardWidget: React.FC<{ widget: WidgetData }> = ({
                   quickAmounts={quickAmounts}
                   leader={leaders.get(team.id) ?? null}
                   onOpenKeypad={onOpenKeypad}
+                  onRename={onRename}
                 />
               ))}
             </div>

@@ -51,6 +51,7 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'google-tasks-sync',
   'plc-goal-coach',
   'embed-reload',
+  'scoreboard-face-edit',
   'mini-app-student-results',
   'mini-app-ai-graded',
   'quiz-stimulus-quotes',

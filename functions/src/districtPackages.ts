@@ -105,6 +105,7 @@ export const FEATURE_PACKAGES: Readonly<Record<string, PackageSlot>> = {
   'clock-analog-face': 'basic',
   'student-discourse': 'basic',
   'dice-modes': 'basic',
+  'scoreboard-face-edit': 'basic',
   'widget-links': 'basic',
   'embed-reload': 'basic',
   'need-do-put-then-redesign': 'basic',

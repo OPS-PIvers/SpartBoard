@@ -6,6 +6,7 @@ import type { LeaderMark } from '../points';
 import { formatScoreDelta } from '../history';
 import { ScoreHoldButton } from './ScoreHoldButton';
 import { ScoreTapTarget } from './ScoreAmountMenu';
+import { TeamNameFace } from './TeamNameFace';
 import { useCountUp } from '../useCountUp';
 
 import {
@@ -32,6 +33,7 @@ export const ScoreboardRowItem = React.memo(
     quickAmounts = DEFAULT_QUICK,
     leader = null,
     onOpenKeypad,
+    onRename,
   }: {
     team: ScoreboardTeam;
     rank: number;
@@ -42,6 +44,8 @@ export const ScoreboardRowItem = React.memo(
     quickAmounts?: readonly number[];
     leader?: LeaderMark;
     onOpenKeypad: (teamId: string, sign: 1 | -1) => void;
+    /** Present when a click on the name renames the team. */
+    onRename?: (teamId: string, name: string) => void;
   }) => {
     const { t } = useTranslation();
     const holdFor = (sign: 1 | -1) => () => onOpenKeypad(team.id, sign);
@@ -77,14 +81,18 @@ export const ScoreboardRowItem = React.memo(
         </span>
 
         {/* Name */}
-        <span
-          className={`flex-1 font-bold text-white min-w-0 line-clamp-2 wrap-break-word leading-tight`}
+        <TeamNameFace
+          name={team.name}
+          onRename={onRename && ((name) => onRename(team.id, name))}
+          fieldKey={fieldKey}
+          widgetId={widgetId}
+          className="flex-1 font-bold text-white text-left min-w-0 line-clamp-2 wrap-break-word leading-tight"
           style={{
             fontSize: 'calc(min(13px, 4cqmin) * var(--widget-text-scale, 1))',
           }}
         >
           {team.name}
-        </span>
+        </TeamNameFace>
 
         {leader && (
           <span
@@ -233,6 +241,7 @@ export const ScoreboardRowItem = React.memo(
     return (
       prevProps.onUpdateScore === nextProps.onUpdateScore &&
       prevProps.onOpenKeypad === nextProps.onOpenKeypad &&
+      prevProps.onRename === nextProps.onRename &&
       prevProps.rank === nextProps.rank &&
       prevProps.widgetId === nextProps.widgetId &&
       prevProps.team.id === nextProps.team.id &&
