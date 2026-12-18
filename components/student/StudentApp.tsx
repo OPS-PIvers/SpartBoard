@@ -133,8 +133,8 @@ const StudentAppInner: React.FC = () => {
   // Wait for auth to initialize before showing lobby
   if (view.kind === 'initializing') {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="text-white">Initializing...</div>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-slate-700">Initializing...</div>
       </div>
     );
   }

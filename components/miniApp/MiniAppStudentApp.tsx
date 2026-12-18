@@ -996,8 +996,8 @@ export const AppViewer: React.FC<{
   }
 
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-slate-900 flex flex-col">
-      <MiniAppHtmlGate state={appHtml} tone="dark">
+    <div className="relative h-screen w-screen overflow-hidden bg-white flex flex-col">
+      <MiniAppHtmlGate state={appHtml}>
         {() => (
           <iframe
             ref={iframeRef}
@@ -1034,7 +1034,7 @@ export const AppViewer: React.FC<{
           onClick={() => void markDone()}
           disabled={status.kind === 'submitting'}
           aria-label="Mark this assignment as done"
-          className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/90 text-white text-xs font-semibold hover:bg-slate-700 border border-slate-600/50 shadow-lg backdrop-blur-xs transition-all disabled:opacity-50 select-none"
+          className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:bg-slate-50 border border-slate-200 shadow-lg transition-all disabled:opacity-50 select-none"
         >
           {status.kind === 'submitting' ? (
             <>
@@ -1043,7 +1043,7 @@ export const AppViewer: React.FC<{
             </>
           ) : (
             <>
-              <Flag className="w-3.5 h-3.5 text-emerald-400" />
+              <Flag className="w-3.5 h-3.5 text-emerald-600" />
               I&apos;m Done
             </>
           )}
@@ -1074,7 +1074,10 @@ const SubmissionStatusOverlay: React.FC<{
 
   if (status.kind === 'submitting') {
     return (
-      <div className={`${base} bg-slate-800 text-white`} role="status">
+      <div
+        className={`${base} bg-white text-slate-900 border border-slate-200`}
+        role="status"
+      >
         <Spinner size="sm" />
         Saving your answer…
       </div>
@@ -1116,34 +1119,34 @@ const SubmissionStatusOverlay: React.FC<{
 // ─── Supporting screens ────────────────────────────────────────────────────────
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
-  <PageLoader tone="dark" label={message} className="bg-slate-900" />
+  <PageLoader label={message} className="bg-slate-50" />
 );
 
 const ErrorScreen: React.FC<{ message: string }> = ({ message }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
-    <AlertCircle className="w-12 h-12 text-red-400" />
-    <h1 className="text-white text-xl font-bold">Something went wrong</h1>
-    <p className="text-white/60 max-w-sm">{message}</p>
+  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-8 text-center">
+    <AlertCircle className="w-12 h-12 text-red-600" />
+    <h1 className="text-slate-900 text-xl font-bold">Something went wrong</h1>
+    <p className="text-slate-600 max-w-sm">{message}</p>
   </div>
 );
 
 const TurnedInScreen: React.FC<{ session: MiniAppSession }> = ({ session }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
-    <CheckCircle2 className="w-10 h-10 text-emerald-400" />
-    <h1 className="text-white text-xl font-bold">Submitted</h1>
-    <p className="text-white/60 max-w-sm">{session.appTitle}</p>
+  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-8 text-center">
+    <CheckCircle2 className="w-10 h-10 text-emerald-600" />
+    <h1 className="text-slate-900 text-xl font-bold">Submitted</h1>
+    <p className="text-slate-600 max-w-sm">{session.appTitle}</p>
     <BackToModuleLink session={session} className={BACK_TO_MODULE_CLASS} />
   </div>
 );
 
 const EndedScreen: React.FC<{ appTitle: string }> = ({ appTitle }) => (
-  <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-8 text-center">
-    <div className="w-16 h-16 rounded-2xl bg-slate-700 flex items-center justify-center mb-2">
-      <Box className="w-8 h-8 text-slate-400" />
+  <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-8 text-center">
+    <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mb-2">
+      <Box className="w-8 h-8 text-slate-500" />
     </div>
-    <CheckCircle2 className="w-8 h-8 text-emerald-400" />
-    <h1 className="text-white text-xl font-bold">Session Ended</h1>
-    <p className="text-white/60 max-w-sm">
+    <CheckCircle2 className="w-8 h-8 text-emerald-600" />
+    <h1 className="text-slate-900 text-xl font-bold">Session Ended</h1>
+    <p className="text-slate-600 max-w-sm">
       The &ldquo;{appTitle}&rdquo; assignment has been closed by your teacher.
     </p>
   </div>

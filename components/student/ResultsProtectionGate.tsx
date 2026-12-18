@@ -16,7 +16,6 @@ interface ResultsProtectionGateProps {
   tabWarnings: number;
   lockedOut: boolean;
   pin?: string;
-  light?: boolean;
   /** Where the locked screen sends the student; no link when unset. */
   backHref?: string;
   /** The results open only in a school Chrome profile (resultsRequireSchoolProfile). */
@@ -34,7 +33,6 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
   tabWarnings,
   lockedOut,
   pin,
-  light = false,
   backHref,
   schoolProfile = false,
   guards = true,
@@ -58,22 +56,16 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
 
   if (tabWarningEnabled && lockedOut) {
     return (
-      <div
-        className={`h-screen h-dvh overflow-y-auto ${light ? 'bg-slate-50' : 'bg-slate-950'}`}
-      >
+      <div className={`h-screen h-dvh overflow-y-auto ${'bg-slate-50'}`}>
         <div className="min-h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
           <ShieldAlert
             className="h-12 w-12 text-amber-500"
             aria-hidden="true"
           />
-          <h1
-            className={`text-2xl font-black ${light ? 'text-slate-900' : 'text-white'}`}
-          >
+          <h1 className={`text-2xl font-black ${'text-slate-900'}`}>
             Results locked
           </h1>
-          <p
-            className={`max-w-sm text-sm ${light ? 'text-slate-600' : 'text-slate-300'}`}
-          >
+          <p className={`max-w-sm text-sm ${'text-slate-600'}`}>
             You left the results page too many times, so it&rsquo;s locked. Ask
             your teacher to unlock your results.
           </p>
@@ -105,7 +97,7 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
         <ResultsWatermark
           studentName={studentName}
           publishedAt={publishedAt ?? mountedAt}
-          light={light}
+          light
         />
       )}
       <ResultsTabWarningModal
