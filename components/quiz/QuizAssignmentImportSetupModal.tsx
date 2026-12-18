@@ -115,7 +115,7 @@ export const QuizAssignmentImportSetupModal: React.FC<
       customHeader={
         <div className="flex items-start justify-between gap-3 px-5 py-3.5 bg-brand-blue-primary text-white rounded-t-2xl">
           <div className="flex items-start gap-3">
-            <div className="shrink-0 w-9 h-9 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center">
+            <div className="shrink-0 w-9 h-9 rounded-lg bg-brand-blue-lighter text-brand-blue-primary flex items-center justify-center">
               <ClipboardList className="w-5 h-5" />
             </div>
             <div>
@@ -151,7 +151,7 @@ export const QuizAssignmentImportSetupModal: React.FC<
               {...tourTypeAttr('quiz-import.setup-edit-all-settings', 'quiz')}
               onClick={handleEditAllSettings}
               disabled={saving}
-              className="text-xs font-medium text-indigo-600 hover:text-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="text-xs font-medium text-brand-blue-primary hover:text-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {t('quizAssignmentImportSetupModal.editAllSettings', {
                 defaultValue: 'Edit all settings…',

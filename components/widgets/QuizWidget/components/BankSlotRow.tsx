@@ -179,7 +179,7 @@ export const BankSlotDetail: React.FC<BankSlotDetailProps> = ({
           block={false}
           className="flex items-center gap-1.5"
         >
-          <Shuffle className="w-3.5 h-3.5 text-indigo-500" aria-hidden />
+          <Shuffle className="w-3.5 h-3.5 text-brand-blue-primary" aria-hidden />
           Random from bank
         </SectionLabel>
         <h4 className="text-base font-bold text-slate-900 truncate mt-0.5">

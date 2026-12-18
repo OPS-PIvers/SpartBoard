@@ -2086,8 +2086,8 @@ const WaitingRoom: React.FC<{
   const { t } = useTranslation();
   return (
     <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-16 h-16 bg-violet-600/20 border border-violet-500/30 rounded-2xl flex items-center justify-center mb-6 animate-pulse">
-        <ClipboardList className="w-8 h-8 text-violet-400" />
+      <div className="w-16 h-16 bg-brand-blue-light/40 border border-brand-blue-lighter/30 rounded-2xl flex items-center justify-center mb-6 animate-pulse">
+        <ClipboardList className="w-8 h-8 text-brand-blue-lighter" />
       </div>
       <h1 className="text-2xl font-black text-white mb-2">
         {localizedQuizTitle(session, locale)}
@@ -4508,13 +4508,13 @@ export const ActiveQuiz: React.FC<{
     : 'bg-slate-900';
   const headingText = light ? 'text-slate-900' : 'text-white';
   const progressTrack = light ? 'bg-slate-200' : 'bg-slate-800';
-  const progressFill = light ? 'bg-brand-blue-primary' : 'bg-violet-500';
+  const progressFill = light ? 'bg-brand-blue-primary' : 'bg-brand-blue-light';
   const unlockedBannerCls = light
     ? 'bg-amber-50 border-amber-200 text-amber-800'
     : 'bg-amber-500/20 border-amber-500/40 text-amber-200';
   const mcSelectedCls = light
     ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary'
-    : 'border-violet-500 bg-violet-500/20 text-white';
+    : 'border-brand-blue-lighter bg-brand-blue-light/40 text-white';
   const mcCrossedOutCls = light
     ? 'border-slate-300 bg-slate-200 text-slate-500 hover:border-slate-400'
     : 'border-slate-800 bg-slate-900 text-slate-500 hover:border-slate-600';
@@ -4559,7 +4559,7 @@ export const ActiveQuiz: React.FC<{
       : null;
   const fibInputCls = light
     ? 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-brand-blue-light'
-    : 'bg-slate-800 border-slate-700 text-white focus:border-violet-500';
+    : 'bg-slate-800 border-slate-700 text-white focus:border-brand-blue-lighter';
   const editorFallbackCls = light
     ? 'bg-white border-slate-200'
     : 'bg-slate-800 border-slate-700';
@@ -4570,22 +4570,22 @@ export const ActiveQuiz: React.FC<{
       : currentQuestion.type === 'FIB'
         ? 'bg-amber-100 text-amber-700'
         : currentQuestion.type === 'Matching'
-          ? 'bg-purple-100 text-purple-700'
+          ? 'bg-orange-100 text-orange-700'
           : currentQuestion.type === 'Ordering'
             ? 'bg-teal-100 text-teal-700'
             : currentQuestion.type === 'MA'
-              ? 'bg-indigo-100 text-indigo-700'
+              ? 'bg-emerald-100 text-emerald-700'
               : 'bg-rose-100 text-rose-700'
     : currentQuestion.type === 'MC'
       ? 'bg-blue-500/20 text-blue-400'
       : currentQuestion.type === 'FIB'
         ? 'bg-amber-500/20 text-amber-400'
         : currentQuestion.type === 'Matching'
-          ? 'bg-purple-500/20 text-purple-400'
+          ? 'bg-orange-500/20 text-orange-400'
           : currentQuestion.type === 'Ordering'
             ? 'bg-teal-500/20 text-teal-400'
             : currentQuestion.type === 'MA'
-              ? 'bg-indigo-500/20 text-indigo-400'
+              ? 'bg-emerald-500/20 text-emerald-400'
               : 'bg-rose-500/20 text-rose-400';
 
   const isReviewLocked = (id: string): boolean =>
@@ -5661,7 +5661,7 @@ export const ActiveQuiz: React.FC<{
                                 void handleSubmit(submittableAnswer)
                               }
                               disabled={!submittableAnswer || submitting}
-                              className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                              className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-light disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
                             >
                               {submitting ? (
                                 <Spinner size="md" />
@@ -5890,7 +5890,7 @@ export const ActiveQuiz: React.FC<{
                             !cleanBlankAnswer(submittableAnswer ?? '') ||
                             submitting
                           }
-                          className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                          className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-light disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
                         >
                           {submitting ? (
                             <Spinner size="md" />
@@ -6189,7 +6189,7 @@ export const ActiveQuiz: React.FC<{
                                   ? 'word-limit-status'
                                   : undefined
                               }
-                              className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                              className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-light disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
                             >
                               {submitting ? (
                                 <Spinner size="md" />
@@ -6421,7 +6421,7 @@ const StructuredQuestionInput: React.FC<{
             className={`w-full py-4 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-all ${
               isStudentPaced
                 ? 'bg-brand-blue-primary hover:bg-brand-blue-dark font-black shadow-lg active:scale-95'
-                : 'bg-violet-600 hover:bg-violet-500'
+                : 'bg-brand-blue-primary hover:bg-brand-blue-light'
             }`}
           >
             {submitting ? (
@@ -8182,12 +8182,12 @@ export const WrittenAnswerReview: React.FC<{
               className={`rounded-lg border px-3 py-2.5 ${
                 light
                   ? 'border-brand-blue-primary/20 bg-brand-blue-lighter'
-                  : 'border-violet-400/40 bg-violet-500/10'
+                  : 'border-brand-blue-lighter/40 bg-brand-blue-light/20'
               }`}
             >
               <p
                 className={`text-[10px] font-black uppercase tracking-wider mb-1 ${
-                  light ? 'text-brand-blue-primary' : 'text-violet-300'
+                  light ? 'text-brand-blue-primary' : 'text-brand-blue-lighter'
                 }`}
               >
                 {t('quizStudent.written.teacherComment')}
