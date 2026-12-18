@@ -1,10 +1,4 @@
-import React, {
-  useEffect,
-  useEffectEvent,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 const SAVE_DELAY_MS = 500;
 
@@ -31,8 +25,13 @@ export const TeamNameInput: React.FC<
     pendingRef.current = null;
     if (next !== null) onUpdateRef.current(next);
   };
-  const flushOnUnmount = useEffectEvent(flush);
-  useEffect(() => () => flushOnUnmount(), []);
+  // No save on unmount: the closure may predate a deleted team or a board switch.
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    },
+    []
+  );
 
   return (
     <input

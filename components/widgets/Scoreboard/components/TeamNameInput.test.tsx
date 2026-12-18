@@ -103,4 +103,23 @@ describe('TeamNameInput', () => {
     });
     expect(onUpdate).toHaveBeenCalledTimes(1);
   });
+
+  it('drops a pending save when the box unmounts', () => {
+    const onUpdate = vi.fn();
+    const { unmount } = render(
+      <TeamNameInput
+        aria-label="Team name"
+        value="Team 1"
+        onUpdate={onUpdate}
+      />
+    );
+    const input = screen.getByLabelText('Team name');
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: 'Eag' } });
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(onUpdate).not.toHaveBeenCalled();
+  });
 });
