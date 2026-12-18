@@ -19,8 +19,8 @@ export const AI_LIST_PRICES: Readonly<
   'claude-sonnet-5-5': { input: 2, output: 10 },
   'claude-haiku-5-5': { input: 0.1, output: 0.5 },
   'claude-fable-5-1': { input: 10, output: 50 },
-  // 3.8 and 3.7 Flash: introductory rate through Dec 31 2026; $1.50 / $7.50 from Jan 1 2027.
   'gemini-helium': { input: 1.5, output: 7.5 },
+  // 3.8 and 3.7 Flash: introductory rate through Dec 31 2026; $1.50 / $7.50 from Jan 1 2027.
   'gemini-3.8-flash': { input: 0.75, output: 3.75 },
   'gemini-3.7-flash': { input: 0.75, output: 3.75 },
   'gemini-2.5-flash': { input: 0.3, output: 2.5 },
