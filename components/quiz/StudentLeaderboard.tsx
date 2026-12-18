@@ -84,7 +84,7 @@ export const StudentLeaderboard: React.FC<StudentLeaderboardProps> = ({
                   isMine
                     ? light
                       ? 'bg-brand-blue-lighter border-brand-blue-primary/40'
-                      : 'bg-violet-500/15 border-violet-400/60'
+                      : 'bg-brand-blue-light/30 border-brand-blue-lighter/60'
                     : light
                       ? 'bg-slate-50 border-slate-200'
                       : 'bg-slate-900/70 border-slate-700'

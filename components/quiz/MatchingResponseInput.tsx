@@ -94,10 +94,10 @@ const DraggableChip: React.FC<DraggableChipProps> = ({
           : selected
             ? light
               ? 'bg-brand-blue-primary border-brand-blue-light text-white shadow-xs ring-2 ring-brand-blue-light/40'
-              : 'bg-violet-500 border-violet-400 text-white shadow-lg ring-2 ring-violet-300'
+              : 'bg-brand-blue-light border-brand-blue-lighter text-white shadow-lg ring-2 ring-brand-blue-lighter'
             : light
               ? 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50 hover:border-brand-blue-light/60'
-              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-violet-500/60'
+              : 'bg-slate-700 border-slate-600 text-white hover:bg-slate-600 hover:border-brand-blue-lighter/60'
       } ${disabled ? 'cursor-default opacity-60' : 'cursor-grab active:cursor-grabbing'}`}
       {...listeners}
       {...attributes}
@@ -187,11 +187,11 @@ const DropZone: React.FC<DropZoneProps> = ({
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter text-brand-blue-primary'
-            : 'border-violet-400 bg-violet-500/20 text-white'
+            : 'border-brand-blue-lighter bg-brand-blue-light/40 text-white'
           : filledLabel
             ? light
               ? 'border-brand-blue-primary/40 bg-brand-blue-lighter text-slate-900 border-solid'
-              : 'border-violet-500/40 bg-violet-500/10 text-white border-solid'
+              : 'border-brand-blue-lighter/40 bg-brand-blue-light/20 text-white border-solid'
             : light
               ? 'border-slate-300 bg-slate-50 text-slate-500'
               : 'border-slate-600 bg-slate-800/40 text-slate-500'
@@ -625,7 +625,7 @@ const BankDropZone: React.FC<{
         isOver
           ? light
             ? 'border-brand-blue-light bg-brand-blue-lighter'
-            : 'border-violet-400 bg-violet-500/10'
+            : 'border-brand-blue-lighter bg-brand-blue-light/20'
           : light
             ? 'border-slate-300 bg-slate-50'
             : 'border-slate-700 bg-slate-900/40'

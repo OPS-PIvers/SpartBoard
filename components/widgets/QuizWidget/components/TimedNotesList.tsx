@@ -52,7 +52,7 @@ export const TimedNotesList: React.FC<TimedNotesListProps> = ({
           key={a.id}
           className={`rounded-lg border p-2 transition-colors ${
             a.id === activeId
-              ? 'border-violet-400 bg-violet-50'
+              ? 'border-brand-blue-primary bg-brand-blue-lighter'
               : 'border-slate-200 bg-slate-50'
           }`}
         >

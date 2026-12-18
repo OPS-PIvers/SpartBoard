@@ -600,7 +600,8 @@ export const LibraryShell: React.FC<LibraryShellProps> = ({
         >
           <div
             ref={setScrollEl}
-            className="flex-1 min-w-0 overflow-y-auto"
+            // The Assigned split scrolls its list and detail panes on their own, so this box stops scrolling.
+            className="flex-1 min-w-0 overflow-y-auto [&:has(>[data-assigned-split])]:flex [&:has(>[data-assigned-split])]:flex-col [&:has(>[data-assigned-split])]:overflow-hidden"
             style={{
               paddingInline: 'min(16px, 3.5cqmin)',
               paddingBlock: 'min(14px, 3cqmin)',

@@ -810,7 +810,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
             pointer?.override
           )
         }
-        light
       >
         <div className="h-screen h-dvh overflow-y-auto bg-linear-to-b from-white to-slate-100">
           <div className="min-h-full flex flex-col items-center justify-center p-4">

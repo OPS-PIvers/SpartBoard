@@ -145,7 +145,7 @@ const getEntryId = (e: QuizOrderEntry) => e.id;
 const TYPE_BADGE: Record<QuizQuestionType, string> = {
   MC: 'bg-blue-100 text-blue-700',
   FIB: 'bg-amber-100 text-amber-800',
-  Matching: 'bg-purple-100 text-purple-700',
+  Matching: 'bg-orange-100 text-orange-700',
   Ordering: 'bg-teal-100 text-teal-700',
   MA: 'bg-emerald-100 text-emerald-700',
   'free-response': 'bg-rose-100 text-rose-700',
@@ -334,7 +334,7 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
           <SectionLabel as="h4" size="xs" tracking="wider" space="none">
             Questions ({questions.length})
             {bankSlots.length > 0 && (
-              <span className="ml-1.5 normal-case tracking-normal font-semibold text-indigo-600">
+              <span className="ml-1.5 normal-case tracking-normal font-semibold text-brand-blue-primary">
                 + {bankSlots.length} bank{' '}
                 {bankSlots.length === 1 ? 'draw' : 'draws'}
               </span>

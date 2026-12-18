@@ -86,7 +86,7 @@ const Row: React.FC<{
       className={`relative flex items-center gap-2 rounded-xl ${isDragging ? 'z-10' : ''} ${highlighted ? READ_ALOUD_HIGHLIGHT_CLASS : ''}`}
     >
       <span
-        className={`font-black text-sm w-6 shrink-0 text-center ${light ? 'text-brand-blue-primary' : 'text-violet-400'}`}
+        className={`font-black text-sm w-6 shrink-0 text-center ${light ? 'text-brand-blue-primary' : 'text-brand-blue-lighter'}`}
       >
         {position + 1}.
       </span>
@@ -95,7 +95,7 @@ const Row: React.FC<{
           isDragging
             ? light
               ? 'bg-white border-brand-blue-light shadow-lg ring-2 ring-brand-blue-light/40 text-slate-700'
-              : 'bg-slate-600 border-violet-400 shadow-lg text-white'
+              : 'bg-slate-600 border-brand-blue-lighter shadow-lg text-white'
             : light
               ? 'bg-white border-slate-300 text-slate-700'
               : 'bg-slate-700 border-slate-600 text-white'

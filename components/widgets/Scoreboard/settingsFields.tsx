@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
 import { ImportClassSelect } from '@/components/common/ImportClassSelect';
 import { useImportClass } from '@/components/common/useImportClass';
@@ -9,7 +9,6 @@ import {
   RandomConfig,
   RandomGroup,
 } from '@/types';
-import { useDebounce } from '@/hooks/useDebounce';
 import {
   Plus,
   Trash2,
@@ -37,42 +36,10 @@ import { groupMakerGroups } from '@/utils/rosterGroups';
 import { appendScoreHistory } from './history';
 import { randomizerGroups } from './groupTeams';
 import { Checkbox } from '@/components/common/Checkbox';
+import { TeamNameInput } from './components/TeamNameInput';
+import { renameTeam } from './renameTeam';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
-
-const TeamNameInput: React.FC<
-  {
-    value: string;
-    onUpdate: (val: string) => void;
-    placeholder?: string;
-    className?: string;
-  } & React.InputHTMLAttributes<HTMLInputElement>
-> = ({ value, onUpdate, placeholder, className, ...rest }) => {
-  const [localValue, setLocalValue] = React.useState(value);
-  const [prevValue, setPrevValue] = React.useState(value);
-  const debouncedValue = useDebounce(localValue, 500);
-
-  if (value !== prevValue) {
-    setPrevValue(value);
-    setLocalValue(value);
-  }
-
-  useEffect(() => {
-    if (debouncedValue !== value) {
-      onUpdate(debouncedValue);
-    }
-  }, [debouncedValue, value, onUpdate]);
-
-  return (
-    <input
-      value={localValue}
-      onChange={(e) => setLocalValue(e.target.value)}
-      className={className}
-      placeholder={placeholder}
-      {...rest}
-    />
-  );
-};
 
 export const ScoreboardSettings: React.FC<{
   widget: WidgetData;
@@ -323,29 +290,11 @@ export const ScoreboardSettings: React.FC<{
   };
 
   const updateTeamName = (id: string, name: string) => {
-    const team = teams.find((t) => t.id === id);
-    if (team?.linkedGroupId) {
-      const sharedGroups = activeDashboard?.sharedGroups ?? [];
-      const existing = sharedGroups.find((g) => g.id === team.linkedGroupId);
-
-      let newSharedGroups;
-      if (existing) {
-        newSharedGroups = sharedGroups.map((g) =>
-          g.id === team.linkedGroupId ? { ...g, name } : g
-        );
-      } else {
-        newSharedGroups = [...sharedGroups, { id: team.linkedGroupId, name }];
-      }
-
-      updateDashboard({ sharedGroups: newSharedGroups });
+    const renamed = renameTeam(teams, activeDashboard?.sharedGroups, id, name);
+    if (renamed.sharedGroups) {
+      updateDashboard({ sharedGroups: renamed.sharedGroups });
     }
-
-    updateWidget(widget.id, {
-      config: {
-        ...config,
-        teams: teams.map((t) => (t.id === id ? { ...t, name } : t)),
-      },
-    });
+    updateWidget(widget.id, { config: { ...config, teams: renamed.teams } });
   };
 
   const handleReset = () => {
@@ -617,7 +566,7 @@ export const ScoreboardSettings: React.FC<{
               <TeamNameInput
                 value={team.name}
                 onUpdate={(val) => updateTeamName(team.id, val)}
-                className="flex-1 text-xs font-bold text-slate-700 bg-transparent outline-hidden"
+                className="flex-1 font-bold"
                 placeholder={t('widgetSettings.scoreboard.teamNamePlaceholder')}
                 {...tourFieldAttr(
                   'widget-settings.scoreboard.team-name',

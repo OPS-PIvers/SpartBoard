@@ -312,53 +312,61 @@ export function AssignedSplit<T extends SplitItem>({
     );
 
   return (
-    <div className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col">
-      <aside
-        className="flex w-[min(280px,34cqw)] shrink-0 flex-col overflow-y-auto border-r border-slate-200 [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0"
-        style={{
-          gap: 'min(6px, 1.4cqmin)',
-          padding: 'min(10px, 2.2cqmin)',
-        }}
-      >
-        {switcher}
-        {view === 'quiz' && (
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            placeholder={searchPlaceholder}
-            anchor={tourTypeAttr(
-              'library-shell.assigned-search',
-              tourWidgetType
-            )}
-            size="scaled"
-          />
-        )}
-        {view === 'quiz' && (
-          <FilterSelect
-            active={show !== 'all'}
-            value={show}
-            onChange={(e) =>
-              setShow(
-                SHOW_OPTIONS.find(([v]) => v === e.target.value)?.[0] ?? 'all'
-              )
-            }
-            aria-label="Show"
-            {...tourTypeAttr(
-              'library-shell.assigned-filter-status',
-              tourWidgetType
-            )}
-          >
-            {SHOW_OPTIONS.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </FilterSelect>
-        )}
-        <div className={NARROW_ONLY}>{narrowPick}</div>
+    <div
+      data-assigned-split=""
+      className="flex min-h-0 flex-1 [@container(max-width:640px)]:flex-col"
+    >
+      <aside className="flex w-[min(280px,34cqw)] shrink-0 flex-col border-r border-slate-200 [@container(max-width:640px)]:max-h-[50%] [@container(max-width:640px)]:w-auto [@container(max-width:640px)]:overflow-y-auto [@container(max-width:640px)]:border-b [@container(max-width:640px)]:border-r-0">
         <div
-          className={`flex flex-col ${NARROW_HIDE}`}
-          style={{ gap: 'min(6px, 1.4cqmin)' }}
+          className="flex shrink-0 flex-col"
+          style={{
+            gap: 'min(6px, 1.4cqmin)',
+            padding: 'min(10px, 2.2cqmin)',
+          }}
+        >
+          {switcher}
+          {view === 'quiz' && (
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder={searchPlaceholder}
+              anchor={tourTypeAttr(
+                'library-shell.assigned-search',
+                tourWidgetType
+              )}
+              size="scaled"
+            />
+          )}
+          {view === 'quiz' && (
+            <FilterSelect
+              active={show !== 'all'}
+              value={show}
+              onChange={(e) =>
+                setShow(
+                  SHOW_OPTIONS.find(([v]) => v === e.target.value)?.[0] ?? 'all'
+                )
+              }
+              aria-label="Show"
+              {...tourTypeAttr(
+                'library-shell.assigned-filter-status',
+                tourWidgetType
+              )}
+            >
+              {SHOW_OPTIONS.map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </FilterSelect>
+          )}
+          <div className={NARROW_ONLY}>{narrowPick}</div>
+        </div>
+        <div
+          className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${NARROW_HIDE}`}
+          style={{
+            gap: 'min(6px, 1.4cqmin)',
+            padding: '2px min(10px, 2.2cqmin) min(10px, 2.2cqmin)',
+          }}
         >
           {rail}
         </div>

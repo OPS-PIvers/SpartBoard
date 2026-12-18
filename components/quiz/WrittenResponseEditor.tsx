@@ -813,7 +813,7 @@ const WrittenResponseEditorInner: React.FC<
                   : 'border-slate-700 text-slate-400 cursor-not-allowed'
                 : light
                   ? 'border-slate-300 text-slate-900 focus:outline-hidden focus:border-brand-blue-light focus-visible:ring-2 focus-visible:ring-brand-blue-light'
-                  : 'border-slate-700 text-white focus:outline-hidden focus:border-violet-500 focus-visible:ring-2 focus-visible:ring-violet-400'
+                  : 'border-slate-700 text-white focus:outline-hidden focus:border-brand-blue-lighter focus-visible:ring-2 focus-visible:ring-brand-blue-lighter'
           } rounded-b-2xl text-base leading-relaxed overflow-y-auto [&_[data-math]]:inline-block [&_[data-math]]:px-1.5 [&_[data-math]]:mx-0.5 [&_[data-math]]:rounded [&_[data-math]]:align-middle [&_[data-math]]:cursor-pointer ${
             light
               ? '[&_[data-math]]:bg-slate-100 [&_[data-math]]:text-slate-900'
@@ -847,7 +847,7 @@ const WrittenResponseEditorInner: React.FC<
             className={`absolute bottom-1.5 right-2 flex items-center justify-center w-7 h-5 rounded cursor-ns-resize touch-none focus-visible:outline-hidden focus-visible:ring-2 ${
               light
                 ? 'text-slate-400 hover:text-slate-600 hover:bg-slate-100 focus-visible:ring-brand-blue-light'
-                : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/70 focus-visible:ring-violet-400'
+                : 'text-slate-500 hover:text-slate-300 hover:bg-slate-700/70 focus-visible:ring-brand-blue-lighter'
             }`}
           >
             <GripHorizontal className="w-4 h-4" />
@@ -910,7 +910,7 @@ const ToolbarButton: React.FC<{
     className={`p-1.5 rounded focus-visible:outline-hidden focus-visible:ring-2 disabled:opacity-40 disabled:cursor-not-allowed transition-colors ${
       light
         ? 'text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-brand-blue-light'
-        : 'text-slate-300 hover:bg-slate-700 hover:text-white focus-visible:ring-violet-400'
+        : 'text-slate-300 hover:bg-slate-700 hover:text-white focus-visible:ring-brand-blue-lighter'
     }`}
   >
     {children}

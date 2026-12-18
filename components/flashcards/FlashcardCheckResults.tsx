@@ -139,7 +139,6 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
       responseDocPath={progressDocPath}
       tabWarnings={progress.resultsTabWarnings ?? 0}
       lockedOut={progress.resultsLockedOut === true}
-      light
       backHref="/my-assignments"
       schoolProfile={schoolProfile}
     >
