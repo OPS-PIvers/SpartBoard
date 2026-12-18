@@ -789,11 +789,15 @@ describe('FreeResponseGrader rubric strand tags', () => {
         .map((el) => el.closest('button'))
         .find((b): b is HTMLButtonElement => b !== null);
     fireEvent.click(link);
-    await waitFor(() => expect(railItem('alpha')).toHaveClass('bg-brand-blue-lighter'));
+    await waitFor(() =>
+      expect(railItem('alpha')).toHaveClass('bg-brand-blue-lighter')
+    );
     expect(railItem('beta')).not.toHaveClass('bg-brand-blue-lighter');
 
     fireEvent.click(link);
-    await waitFor(() => expect(railItem('beta')).toHaveClass('bg-brand-blue-lighter'));
+    await waitFor(() =>
+      expect(railItem('beta')).toHaveClass('bg-brand-blue-lighter')
+    );
     expect(railItem('alpha')).not.toHaveClass('bg-brand-blue-lighter');
   });
 
@@ -829,7 +833,9 @@ describe('FreeResponseGrader rubric strand tags', () => {
       })
     );
     fireEvent.click(jumpLink());
-    await waitFor(() => expect(railItem('beta')).toHaveClass('bg-brand-blue-lighter'));
+    await waitFor(() =>
+      expect(railItem('beta')).toHaveClass('bg-brand-blue-lighter')
+    );
 
     fireEvent.click(screen.getByRole('button', { name: /^Grace Hopper/ }));
 
@@ -840,7 +846,9 @@ describe('FreeResponseGrader rubric strand tags', () => {
         name: /highlights? as evidence for thesis/i,
       })
     );
-    await waitFor(() => expect(railItem('alpha')).toHaveClass('bg-brand-blue-lighter'));
+    await waitFor(() =>
+      expect(railItem('alpha')).toHaveClass('bg-brand-blue-lighter')
+    );
     expect(railItem('gamma')).not.toHaveClass('bg-brand-blue-lighter');
   });
 

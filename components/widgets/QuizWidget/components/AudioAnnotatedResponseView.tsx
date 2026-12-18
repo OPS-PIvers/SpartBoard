@@ -296,7 +296,9 @@ export const AudioAnnotatedResponseView: React.FC<
                   <span
                     key={a.id}
                     className={`absolute top-0 h-2 w-1 rounded-full ${
-                      a.id === activeId ? 'bg-brand-blue-primary' : 'bg-amber-500'
+                      a.id === activeId
+                        ? 'bg-brand-blue-primary'
+                        : 'bg-amber-500'
                     }`}
                     style={{
                       left: `${Math.min(100, (a.from / totalMs) * 100)}%`,
