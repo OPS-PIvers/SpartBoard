@@ -12173,6 +12173,9 @@ export const TOUR_ANCHORS = {
     label: 'Position picker in the Edit user dialog in Admin Settings',
     panel: true,
   },
+  'learning.back': {
+    label: 'Back to board button on the Professional Learning page',
+  },
   'learning.tab-required': {
     label: 'Required tab on the Professional Learning page',
   },
@@ -12820,6 +12823,14 @@ export const TOUR_ANCHORS = {
     label:
       'A module in a Required, Catalog or Completed list on Professional Learning',
     perField: true,
+    panel: true,
+  },
+  'learning.module-copy-link': {
+    label: 'Copy link button on a published module row in the Manage tab',
+    panel: true,
+  },
+  'learning.path-copy-link': {
+    label: 'Copy link button on a published path row in the Manage tab',
     panel: true,
   },
   'learning.module-close': {

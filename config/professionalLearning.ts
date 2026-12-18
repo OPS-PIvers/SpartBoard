@@ -19,6 +19,31 @@ export function readCertificateCode(raw: string): string {
   return CODE_PATTERN.test(code) ? code : '';
 }
 
+/** A share link that opens one module or path on Professional Learning, after sign-in when needed. */
+export const learningItemUrl = (
+  origin: string,
+  kind: 'module' | 'path',
+  id: string
+): string =>
+  `${origin}${PROFESSIONAL_LEARNING_PATH}?${kind}=${encodeURIComponent(id)}`;
+
+/** The URL param that marks the Part a learner just came back from. */
+export const RETURN_PART_PARAM = 'part';
+
+/** Where an activity opened from a module goes back to: that module with its Part marked, or null outside Professional Learning. */
+export const learningReturnHref = (
+  session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined
+): string | null => {
+  const moduleId = session?.plModuleId;
+  if (typeof moduleId !== 'string' || !moduleId) return null;
+  const partId = session?.plPartId;
+  const part =
+    typeof partId === 'string' && partId
+      ? `&${RETURN_PART_PARAM}=${encodeURIComponent(partId)}`
+      : '';
+  return `${learningItemUrl('', 'module', moduleId)}${part}`;
+};
+
 /** Where an Event code's QR leads: the module on Professional Learning, with the code filled in (L9). */
 export const eventCodeUrl = (
   origin: string,

@@ -23,6 +23,7 @@ import { ModuleAssignments } from './ModuleAssignments';
 import { ModuleEditor } from './ModuleEditor';
 import { ModuleReport } from './ModuleReport';
 import { EventCodes } from './EventCodes';
+import { CopyLinkButton } from './CopyLinkButton';
 import { PathReport } from './PathReport';
 import { PathEditor } from './PathEditor';
 
@@ -258,6 +259,14 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     />
                   )}
                 {m.status === 'published' && (
+                  <CopyLinkButton
+                    kind="module"
+                    id={m.id}
+                    title={m.title || 'Untitled module'}
+                    onFail={setRemoveError}
+                  />
+                )}
+                {m.status === 'published' && (
                   <IconButton
                     icon={<BarChart3 className="h-4 w-4" />}
                     label={`Report for ${m.title || 'Untitled module'}`}
@@ -342,6 +351,14 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     {meta.join(' · ')}
                   </span>
                 </button>
+                {path.status === 'published' && (
+                  <CopyLinkButton
+                    kind="path"
+                    id={path.id}
+                    title={title}
+                    onFail={setRemoveError}
+                  />
+                )}
                 {path.status === 'published' && (
                   <IconButton
                     icon={<BarChart3 className="h-4 w-4" />}

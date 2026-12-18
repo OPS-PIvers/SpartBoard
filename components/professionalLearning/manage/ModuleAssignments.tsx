@@ -81,8 +81,14 @@ export const ModuleAssignments: React.FC<Props> = ({
     return true;
   };
 
+  // An email typed but not yet added with Enter or + still counts.
+  const typed = draft.trim().toLowerCase();
+  const people =
+    typed && FULL_EMAIL.test(typed) && !emails.includes(typed)
+      ? [...emails, typed]
+      : emails;
   const nothing =
-    positionIds.length === 0 && buildingIds.length === 0 && emails.length === 0;
+    positionIds.length === 0 && buildingIds.length === 0 && people.length === 0;
 
   const repeatRule = (): AssignmentRepeat | null => {
     if (repeat === 'yearly') {
@@ -94,6 +100,10 @@ export const ModuleAssignments: React.FC<Props> = ({
   };
 
   const assign = async () => {
+    if (typed && !FULL_EMAIL.test(typed)) {
+      setError('Enter a full email address.');
+      return;
+    }
     if (nothing) {
       setError('Select positions, buildings or people first.');
       return;
@@ -111,7 +121,7 @@ export const ModuleAssignments: React.FC<Props> = ({
         ownerEmail: module.ownerEmail,
         positionIds,
         buildingIds,
-        emails,
+        emails: people.slice(0, MAX_PEOPLE),
         dueAt: dueAtFromDate(due),
         createdAt: Date.now(),
         ...(rule ? { repeat: rule } : {}),
@@ -119,6 +129,7 @@ export const ModuleAssignments: React.FC<Props> = ({
       setPositionIds([]);
       setBuildingIds([]);
       setEmails([]);
+      setDraft('');
       setDue('');
       setRepeat('none');
       setReopens('');

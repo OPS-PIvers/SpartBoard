@@ -218,7 +218,9 @@ import {
   type RevealedExplanations,
   type RevealedRubricExamples,
   type RevealedRubrics,
+  type AudienceSessionFields,
 } from '@/types';
+import { learningReturnHref } from '@/config/professionalLearning';
 import {
   countCommittedTakes,
   isRecordingSlotClosed,
@@ -6072,7 +6074,7 @@ export const ActiveQuiz: React.FC<{
                           submitted &&
                           currentIndex >= effectiveTotalQuestions - 1 &&
                           (!reviewOn || quizDone) ? (
-                            <QuizCompleteCard />
+                            <QuizCompleteCard session={session} />
                           ) : (
                             <>
                               {saveError && (
@@ -6192,6 +6194,7 @@ export const ActiveQuiz: React.FC<{
                           </>
                         ) : (
                           <WrittenSubmittedCard
+                            session={session}
                             isWaiting={
                               currentIndex < effectiveTotalQuestions - 1
                             }
@@ -6480,9 +6483,10 @@ const SaveErrorBanner: React.FC<{ message: string }> = ({ message }) => (
 // assignments" CTA is what stops students from feeling stranded on the
 // submitted screen with no way out.
 
-const WrittenSubmittedCard: React.FC<{ isWaiting: boolean }> = ({
-  isWaiting,
-}) => {
+const WrittenSubmittedCard: React.FC<{
+  session: AudienceSessionFields;
+  isWaiting: boolean;
+}> = ({ session, isWaiting }) => {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
@@ -6491,17 +6495,19 @@ const WrittenSubmittedCard: React.FC<{ isWaiting: boolean }> = ({
           ? t('quizStudent.common.waitingForTeacher')
           : t('quizStudent.common.responseSubmitted')}
       </SuccessPill>
-      {!isWaiting && <ReturnToAssignmentsButton />}
+      {!isWaiting && <ReturnToAssignmentsButton session={session} />}
     </div>
   );
 };
 
-const QuizCompleteCard: React.FC = () => {
+const QuizCompleteCard: React.FC<{ session: AudienceSessionFields }> = ({
+  session,
+}) => {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
       <SuccessPill light>{t('quizStudent.common.quizComplete')}</SuccessPill>
-      <ReturnToAssignmentsButton />
+      <ReturnToAssignmentsButton session={session} />
     </div>
   );
 };
@@ -6514,15 +6520,17 @@ const QuizCompleteCard: React.FC = () => {
  * edge-to-edge.
  */
 const ReturnToAssignmentsButton: React.FC<{
+  session: AudienceSessionFields;
   variant?: 'card' | 'standalone';
-}> = ({ variant = 'card' }) => {
+}> = ({ session, variant = 'card' }) => {
   const { t } = useTranslation();
+  const moduleHref = learningReturnHref(session);
   return (
     <button
       {...tourAttr('student.quiz.back-to-list')}
       type="button"
       onClick={() => {
-        window.location.assign('/my-assignments');
+        window.location.assign(moduleHref ?? '/my-assignments');
       }}
       className={
         variant === 'standalone'
@@ -6530,7 +6538,9 @@ const ReturnToAssignmentsButton: React.FC<{
           : 'w-full py-3 bg-brand-blue-primary hover:bg-brand-blue-dark text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors shadow-xs shadow-brand-blue-primary/20'
       }
     >
-      {t('quizStudent.common.backToAssignments')}{' '}
+      {moduleHref
+        ? t('quizStudent.common.backToModule')
+        : t('quizStudent.common.backToAssignments')}{' '}
       <ArrowRight className="w-4 h-4" />
     </button>
   );
@@ -8437,7 +8447,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
       */}
         {!pin && !hideReturnButton && (
           <div className="mt-6">
-            <ReturnToAssignmentsButton variant="standalone" />
+            <ReturnToAssignmentsButton session={session} variant="standalone" />
           </div>
         )}
       </div>

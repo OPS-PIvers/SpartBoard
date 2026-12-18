@@ -2319,6 +2319,7 @@
       "quizComplete": "Quiz terminé !",
       "responseSubmitted": "Réponse envoyée. Ton enseignant va la corriger.",
       "backToAssignments": "Retour à mes devoirs",
+      "backToModule": "Retour au module",
       "pin": "PIN"
     },
     "join": {

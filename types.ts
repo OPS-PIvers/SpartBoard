@@ -5910,6 +5910,10 @@ export type AssignmentAudience = 'students' | 'staff';
 /** Frozen on a session and its assignment doc at assign time. */
 export interface AudienceSessionFields {
   audience?: AssignmentAudience;
+  /** A Professional Learning Part's session: the module it belongs to. */
+  plModuleId?: string;
+  /** A Professional Learning Part's session: the Part it serves. */
+  plPartId?: string;
 }
 
 /** A Staff-audience joiner's identity, copied from their ID token; the rules check both. */

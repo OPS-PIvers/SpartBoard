@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { tourAttr } from '@/config/tourAnchors';
-import { headerBar } from '@/components/common/lightChrome';
-import { EditorTabs, type EditorTab } from '@/components/common/EditorTabs';
+import {
+  Award,
+  BarChart3,
+  BookOpen,
+  GraduationCap,
+  ListChecks,
+  PencilRuler,
+} from 'lucide-react';
+import { tourAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import { PageHeader } from '@/components/common/PageHeader';
+import { PageNavButton, PageNavRail } from '@/components/common/PageNavRail';
 import { useLearningRole } from './useLearningRole';
 import { DistrictReport } from './manage/DistrictReport';
 import { ManageModules } from './manage/ManageModules';
@@ -13,35 +21,49 @@ import { ModuleView } from './learn/ModuleView';
 import { PathView } from './learn/PathView';
 import { Spinner } from '@/components/common/Spinner';
 import { learnerCycle } from '@/config/professionalLearningDelivery';
+import { RETURN_PART_PARAM } from '@/config/professionalLearning';
 
 type LearningTab = 'required' | 'catalog' | 'completed' | 'manage' | 'reports';
-const TABS: readonly EditorTab<LearningTab>[] = [
+
+interface LearningSection {
+  key: LearningTab;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  anchor: TourAnchorAttrs;
+}
+
+const TABS: readonly LearningSection[] = [
   {
     key: 'required',
     label: 'Required',
+    icon: ListChecks,
     anchor: tourAttr('learning.tab-required'),
   },
   {
     key: 'catalog',
     label: 'Catalog',
+    icon: BookOpen,
     anchor: tourAttr('learning.tab-catalog'),
   },
   {
     key: 'completed',
     label: 'Completed',
+    icon: Award,
     anchor: tourAttr('learning.tab-completed'),
   },
 ];
 
-const MANAGE_TAB: EditorTab<LearningTab> = {
+const MANAGE_TAB: LearningSection = {
   key: 'manage',
   label: 'Manage',
+  icon: PencilRuler,
   anchor: tourAttr('learning.tab-manage'),
 };
 
-const REPORTS_TAB: EditorTab<LearningTab> = {
+const REPORTS_TAB: LearningSection = {
   key: 'reports',
   label: 'Reports',
+  icon: BarChart3,
   anchor: tourAttr('learning.tab-reports'),
 };
 
@@ -136,22 +158,38 @@ const LearnerArea: React.FC<{
       />
     );
   }
-  return tab === 'required' ? (
-    <RequiredList
-      data={data}
-      now={now}
-      onOpen={openModule}
-      onOpenPath={openPath}
-    />
-  ) : tab === 'catalog' ? (
-    <CatalogList
-      data={data}
-      now={now}
-      onOpen={openModule}
-      onOpenPath={openPath}
-    />
-  ) : (
-    <CompletedList data={data} onOpen={openModule} onOpenPath={openPath} />
+  // A shared link to a module or path that's unpublished or gone.
+  const missing =
+    opened.moduleId || opened.pathId ? (
+      <p role="status" className="text-sm font-medium text-slate-700">
+        {opened.moduleId
+          ? 'This module isn’t available.'
+          : 'This path isn’t available.'}
+      </p>
+    ) : null;
+  const list =
+    tab === 'required' ? (
+      <RequiredList
+        data={data}
+        now={now}
+        onOpen={openModule}
+        onOpenPath={openPath}
+      />
+    ) : tab === 'catalog' ? (
+      <CatalogList
+        data={data}
+        now={now}
+        onOpen={openModule}
+        onOpenPath={openPath}
+      />
+    ) : (
+      <CompletedList data={data} onOpen={openModule} onOpenPath={openPath} />
+    );
+  return (
+    <div className="flex flex-col gap-4">
+      {missing}
+      {list}
+    </div>
   );
 };
 
@@ -182,6 +220,7 @@ export const ProfessionalLearningPage: React.FC = () => {
       if (id) url.searchParams.set(name, id);
       else url.searchParams.delete(name);
     }
+    url.searchParams.delete(RETURN_PART_PARAM);
     window.history.pushState(null, '', url);
     setOpened(next);
   };
@@ -194,35 +233,44 @@ export const ProfessionalLearningPage: React.FC = () => {
   };
 
   return (
-    <main className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
-      <header className={headerBar}>
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-4 py-4 sm:px-6">
-          <h1 className="text-lg font-bold">Professional Learning</h1>
-        </div>
-      </header>
-      <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-6 sm:px-6">
-        <EditorTabs
-          tabs={tabs}
-          value={shown}
-          onChange={changeTab}
-          variant="underline"
-          ariaLabel="Professional Learning"
-        />
-        <section
-          role="tabpanel"
-          aria-label={tabs.find((t) => t.key === shown)?.label}
-        >
-          {shown === 'reports' ? (
-            <DistrictReport
-              scope={role === 'manager' ? 'district' : 'building'}
+    <div className="flex h-screen h-dvh flex-col overscroll-none bg-slate-50">
+      <PageHeader
+        title="Professional Learning"
+        icon={GraduationCap}
+        onBack={() => window.location.assign('/')}
+        backLabel="Back to board"
+        anchor={tourAttr('learning.back')}
+      />
+      <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+        <PageNavRail label="Professional Learning sections">
+          {tabs.map((t) => (
+            <PageNavButton
+              key={t.key}
+              label={t.label}
+              icon={t.icon}
+              selected={shown === t.key}
+              onClick={() => changeTab(t.key)}
+              anchor={t.anchor}
             />
-          ) : shown === 'manage' ? (
-            role && <ManageModules role={role} />
-          ) : (
-            <LearnerArea tab={shown} opened={opened} onOpen={open} />
-          )}
-        </section>
+          ))}
+        </PageNavRail>
+        <main
+          aria-label={tabs.find((t) => t.key === shown)?.label}
+          className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-24"
+        >
+          <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-6 sm:px-6">
+            {shown === 'reports' ? (
+              <DistrictReport
+                scope={role === 'manager' ? 'district' : 'building'}
+              />
+            ) : shown === 'manage' ? (
+              role && <ManageModules role={role} />
+            ) : (
+              <LearnerArea tab={shown} opened={opened} onOpen={open} />
+            )}
+          </div>
+        </main>
       </div>
-    </main>
+    </div>
   );
 };

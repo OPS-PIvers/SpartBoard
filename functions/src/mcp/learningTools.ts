@@ -61,6 +61,8 @@ const MAX_LIST = 200;
 const WHERE = 'SpartBoard > Professional Learning > Manage';
 const CHECK =
   'It is saved as a draft. The author checks it, publishes it and assigns it in SpartBoard.';
+const NO_FREE_RESPONSE =
+  'No one grades staff answers, so a quiz or video activity made for a Part has no free_response questions unless the author asks for them.';
 
 interface Access {
   flag: boolean;
@@ -698,7 +700,7 @@ export function registerLearningTools(
     'create_learning_module',
     {
       title: 'Create a Professional Learning module',
-      description: `Creates a draft staff learning module made of Parts. ${CHECK}`,
+      description: `Creates a draft staff learning module made of Parts. ${CHECK} ${NO_FREE_RESPONSE}`,
       inputSchema: moduleSchema,
       annotations: CREATES,
     },

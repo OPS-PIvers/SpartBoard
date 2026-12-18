@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
@@ -25,6 +25,7 @@ import {
   type PartSession,
   type PartState,
 } from '@/config/professionalLearningDelivery';
+import { RETURN_PART_PARAM } from '@/config/professionalLearning';
 import { completePart, watchPartSessions } from '../data/learningDelivery';
 import { PART_ICONS } from '../manage/partIcons';
 import { StateBadge } from './ModuleRow';
@@ -60,7 +61,13 @@ interface PartProps {
   author: string;
   /** Where an activity Part opens, or null when it has none yet. */
   activityUrl: string | null;
+  /** The learner just came back to this Part from its activity. */
+  returned: boolean;
 }
+
+/** The Part a learner came back from, marked by the activity's Back to module link. */
+const returnedPartFromUrl = (): string =>
+  new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
 /** A code from a presenter's QR link, for the Event Part it opens. */
 const codeFromUrl = (): string =>
@@ -91,6 +98,7 @@ const PartRow: React.FC<PartProps> = ({
   attempts,
   author,
   activityUrl,
+  returned,
 }) => {
   const [text, setText] = useState('');
   const [code, setCode] = useState(() =>
@@ -137,6 +145,26 @@ const PartRow: React.FC<PartProps> = ({
     else void finish();
   };
 
+  // Back to module from the activity lands here: show this Part, then check the work once its activity loads.
+  const rowRef = useRef<HTMLLIElement>(null);
+  const returnChecked = useRef(false);
+  useEffect(() => {
+    if (returned) rowRef.current?.scrollIntoView({ block: 'center' });
+  }, [returned]);
+  const checkReturned = useEffectEvent(() => {
+    if (returnChecked.current) return;
+    returnChecked.current = true;
+    if (state === 'open' && partNeedsWork(part) && !attempts?.stuck) {
+      void finish();
+    }
+  });
+  const ready = returned && activity && !!activityUrl;
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(checkReturned, 0);
+    return () => window.clearTimeout(timer);
+  }, [ready]);
+
   // Coming back from the activity tab checks the work once.
   const checkOnReturn = useEffectEvent(() => {
     setAwaitingReturn(false);
@@ -149,7 +177,14 @@ const PartRow: React.FC<PartProps> = ({
   }, [awaitingReturn, state]);
 
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4">
+    <li
+      ref={rowRef}
+      className={`flex flex-col gap-3 rounded-xl border bg-white p-4 ${
+        returned
+          ? 'border-brand-blue-primary ring-2 ring-brand-blue-primary/20'
+          : 'border-slate-200'
+      }`}
+    >
       <div className="flex items-center gap-3">
         <span
           aria-hidden
@@ -367,6 +402,7 @@ export const ModuleParts: React.FC<
   Props & { sessions: Map<string, PartSession> }
 > = ({ module, progress, dueAt, now, onClose, sessions }) => {
   const states = partStates(module.parts, progress);
+  const [returnedPart] = useState(returnedPartFromUrl);
   const format = MODULE_FORMATS.find((f) => f.id === module.format)?.label;
   return (
     <div className="flex flex-col gap-6">
@@ -422,6 +458,7 @@ export const ModuleParts: React.FC<
               sessions.get(part.id),
               window.location.origin
             )}
+            returned={part.id === returnedPart}
           />
         ))}
       </ol>
