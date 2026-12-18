@@ -9884,6 +9884,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "assign-results-protection.fullscreen",
+    "label": "Require fullscreen checkbox in the Publish scores window",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "library.publish-scores",
+        "kind": "shared",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "view-only-share.close",
     "label": "Close button in the Share link window",
     "scope": "board",

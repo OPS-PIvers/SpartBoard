@@ -15,9 +15,9 @@ export const QUESTION_TYPE_HELP: Record<MiniAppQuestionType, string> = {
 const CLASSROOM_RULES = `## Classroom rules
 - One self-contained HTML file: inline CSS and JS, no server, no logins. It runs in a sandboxed frame on a classroom board and on student devices, so it must be readable from across a room and work by touch.
 - Never ask for a student's name or email; SpartBoard knows who submitted, and name or email fields are dropped.
-- The app is anything a teacher wants: a game, a simulation, a model with sliders, a quiz. Not every app collects results.
+- The app is anything a teacher wants: a game, a simulation, a model with sliders, a quiz. Not every app collects results.`;
 
-## Build it in the chat first
+const CHAT_RULES = `## Build it in the chat first
 - Write the whole app as an HTML artifact in the chat so the teacher can try it, and change it there until they are happy. Save only when they say to.
 - Put \`preview_script\` from get_mini_app_spec first inside \`<head>\`. Outside SpartBoard it shows the Submit button and stands in for SpartBoard, so the teacher can try submitting; it shows what would be sent and saves nothing.
 - Save the HTML exactly as the teacher tried it, preview script included. SpartBoard removes the script when it saves the app; add it back after get_mini_app before showing an edit in the chat.`;
@@ -26,6 +26,8 @@ const CLASSROOM_RULES = `## Classroom rules
 export const MINI_APP_BASIC_SPEC = `# SpartBoard Mini App spec
 
 ${CLASSROOM_RULES}
+
+${CHAT_RULES}
 
 ## Optional Submit button
 An app can offer a Submit button that sends whatever the activity produced to the teacher.
@@ -42,12 +44,8 @@ window.addEventListener('message', (e) => {
 - Timed apps read \`payload.timeMultiplier\` from the same message: a number multiplies the time, 'unlimited' means no time limit. Apply it silently and never show it.
 - Leave \`collects_results\`, \`manifest\` and \`answer_key\` out; results scoring is not turned on for this teacher.`;
 
-/** For teachers with Mini App results on (flag and Mini App submissions). */
-export const MINI_APP_RESULTS_SPEC = `# SpartBoard Mini App spec
-
-${CLASSROOM_RULES}
-
-## Does the app collect results?
+// The results protocol both creation paths share: the connector spec and the widget's AI generator.
+const RESULTS_PROTOCOL = `## Does the app collect results?
 Set \`collects_results\` to true only when the teacher wants to see how students did. Timers, randomizers, simulations meant for exploring and display tools leave it false and need no Submit button. An app that collects results can still be a simulation or a game: it sends whatever it measured.
 
 ## The SpartBoard helper
@@ -101,6 +99,35 @@ document.getElementById('send').addEventListener('click', () => {
 \`\`\`
 Manifest: \`{ questions: [{ id: 'q1', type: 'numeric', prompt: 'What is 3/4 of 20?' }, { id: 'q2', type: 'tf', prompt: '2/4 equals 1/2' }] }\`
 Answer key: \`{ questions: { q1: { correct: 15 }, q2: { correct: true } } }\``;
+
+/** For teachers with Mini App results on (flag and Mini App submissions). */
+export const MINI_APP_RESULTS_SPEC = `# SpartBoard Mini App spec
+
+${CLASSROOM_RULES}
+
+${CHAT_RULES}
+
+${RESULTS_PROTOCOL}`;
+
+/** The widget's AI generator for teachers with results on: same rules, answered as JSON with the key apart. */
+export const MINI_APP_GENERATOR_RESULTS_PROMPT = `You are an expert frontend developer. Build a SpartBoard Mini App from the teacher's request inside <user_request> tags.
+
+${CLASSROOM_RULES}
+- You may load Tailwind from its CDN (<script src="https://cdn.tailwindcss.com"></script>); nothing else external.
+
+${RESULTS_PROTOCOL}
+
+## Grade what can be graded
+- When the app asks students questions with right answers (quizzes, practice, games with answers), set \`collects_results\` to true and give every such question a manifest entry and an answer key entry, using the closest type: \`mc\`, \`multi\`, \`tf\`, \`numeric\`, \`short\` or \`order\`.
+- Open-ended questions with no single right answer (explain, describe, draw) are \`other\` questions with no key entry; send the student's answer as the item's \`answer\` and leave \`correct\` out, so the teacher reads it.
+- Choice text for \`multi\` and \`order\` questions and accepted \`short\` answers never contain a comma. Write numbers without commas (1000).
+- The item \`answer\` must be in the key's form: the exact choice text for \`mc\` and \`multi\`, true or false for \`tf\`, a number for \`numeric\`, the items in order for \`order\`.
+- Never put correct answers, explanations of the answers or right/wrong checks in the HTML for keyed questions. Show the student only what \`SpartBoard.submit\` sends back.
+
+## What to return
+JSON only, no other text:
+\`{ "title": "...", "html": "...", "collects_results": true, "manifest": { "questions": [...] }, "answer_key": { "questions": { ... } } }\`
+When \`collects_results\` is false, leave \`manifest\` and \`answer_key\` out.`;
 
 /** The block copied into the claude-skills repo's references/mini-apps.md. */
 export const skillReferenceMarkdown = (): string =>

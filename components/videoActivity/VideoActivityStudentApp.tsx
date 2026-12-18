@@ -89,7 +89,10 @@ import { syncServerTime } from '@/utils/serverTime';
 import { isAnonymousJoinBlocked } from '@/utils/anonymousJoin';
 import { AnonymousJoinBlockedScreen } from '@/components/common/AnonymousJoinBlockedScreen';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
-import { effectivePageProtections } from '@/utils/pageProtections';
+import {
+  effectivePageProtections,
+  resultsRequireSchoolProfile,
+} from '@/utils/pageProtections';
 import {
   StudentPeriodLockedScreen,
   StudentPeriodPicker,
@@ -933,6 +936,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     return (
       <ResultsProtectionGate
         protection={showScore ? published.protection : undefined}
+        guards={!isViewOnly}
         publishedAt={published.publishedAt}
         responseDocPath={
           session && responseDocId
@@ -943,6 +947,13 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         lockedOut={myResponse?.resultsLockedOut === true}
         backHref={isStudentRole ? '/my-assignments' : undefined}
         pin={myResponse?.pin}
+        schoolProfile={
+          showScore &&
+          resultsRequireSchoolProfile(
+            session?.sessionOptions ?? {},
+            pointer?.override
+          )
+        }
         light
       >
         <div className="h-screen h-dvh overflow-y-auto bg-linear-to-b from-white to-slate-100">

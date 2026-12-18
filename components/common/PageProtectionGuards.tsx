@@ -19,6 +19,7 @@ import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
 import { SchoolProfileCard } from '@/components/common/SchoolProfileCard';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import type { PageProtections } from '@/utils/pageProtections';
+import type { ResultsProtection } from '@/types';
 import {
   clearPopOutPending,
   getHandOffState,
@@ -92,6 +93,8 @@ const PopOutCover: React.FC = () => {
   );
 };
 
+let fullscreenHolds = 0;
+
 /** Covers the page until the student is in fullscreen; skipped where fullscreen isn't available. */
 export const FullscreenCover: React.FC<{ required: boolean }> = ({
   required,
@@ -106,12 +109,19 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
   // The tab warning's button can also open fullscreen, so watch for it instead of the Start click.
   if (required && isFullscreen && !started) setStarted(true);
 
-  // Leave the page fullscreen once it's no longer required (submitted, ended).
+  // Leave the page fullscreen once nothing requires it (submitted, ended); results that also require it keep it.
   useEffect(() => {
     if (!required) return;
+    fullscreenHolds += 1;
     return () => {
-      if (document.fullscreenElement === document.documentElement)
-        document.exitFullscreen().catch(() => undefined);
+      fullscreenHolds -= 1;
+      queueMicrotask(() => {
+        if (
+          fullscreenHolds === 0 &&
+          document.fullscreenElement === document.documentElement
+        )
+          document.exitFullscreen().catch(() => undefined);
+      });
     };
   }, [required]);
 
@@ -136,12 +146,12 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
         id="fullscreen-cover-title"
         className="text-2xl font-black text-slate-800"
       >
-        {started ? 'Return to fullscreen' : 'This activity uses fullscreen'}
+        {started ? 'Return to fullscreen' : 'This page requires fullscreen'}
       </h2>
       <p className="max-w-sm text-sm text-slate-600">
         {started
-          ? 'Your teacher asked for fullscreen during this activity.'
-          : 'Select Start to open it in fullscreen.'}
+          ? 'Your teacher asked for fullscreen on this page.'
+          : 'Select Open to view it in fullscreen.'}
       </p>
       {failed && (
         <p className="text-sm font-semibold text-brand-red-primary">
@@ -156,7 +166,7 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
         size="lg"
         shape="xl"
       >
-        {started ? 'Return to fullscreen' : 'Start'}
+        {started ? 'Return to fullscreen' : 'Open'}
       </Button>
     </div>
   );
@@ -223,3 +233,14 @@ export const PageProtectionGuards: React.FC<{
     </>
   );
 };
+
+/** Fullscreen and school profile covers for a published results page. */
+export const ResultsPageGuards: React.FC<{
+  protection: ResultsProtection | undefined;
+  schoolProfile: boolean;
+}> = ({ protection, schoolProfile }) => (
+  <>
+    <FullscreenCover required={protection?.fullscreenRequired === true} />
+    <SchoolProfileCover required={schoolProfile} />
+  </>
+);

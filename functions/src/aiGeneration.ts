@@ -12,6 +12,12 @@ import {
   buildMiniAppEditPrompt,
   readMiniAppEditHtml,
 } from './miniAppEditPrompt';
+import { MINI_APP_GENERATOR_RESULTS_PROMPT } from './miniAppSpec';
+import {
+  miniAppEditResultsBlock,
+  readGeneratedMiniAppResults,
+  readMiniAppResultsRequest,
+} from './miniAppGenerateResults';
 import { parseGeminiJson } from './parseGeminiJson';
 import { missingDocAccess } from './featureMissingDoc';
 import { isExcludedFrom } from './permissionExclusion';
@@ -74,6 +80,8 @@ interface AIData {
   source?: string;
   /** `mini-app` only: the current code, which turns the request into an edit of it. */
   html?: string;
+  /** `mini-app` only: build a graded app (true), or for an edit the editor's current questions and key. */
+  results?: unknown;
   /** `dashboard-layout` only: answer with a board template instead of 12x12 grid cells. */
   layoutMode?: 'templates';
   /** `dashboard-layout` template mode only: widget types the teacher can use. */
@@ -996,12 +1004,34 @@ export const generateWithAI = onCall(
               maxInputChars
             )
           : null;
+      const miniAppResults =
+        genType === 'mini-app'
+          ? readMiniAppResultsRequest(data?.results)
+          : null;
+      const miniAppResultsBlock =
+        miniAppResults && miniAppEditHtml
+          ? miniAppEditResultsBlock(miniAppResults)
+          : undefined;
+      if (
+        miniAppResultsBlock &&
+        miniAppResultsBlock.length +
+          (miniAppEditHtml?.length ?? 0) +
+          String(data?.prompt ?? '').length >
+          maxInputChars
+      ) {
+        throw new HttpsError(
+          'invalid-argument',
+          `The app is too large to edit with AI (${maxInputChars.toLocaleString('en-US')} characters at most, with the instruction).`
+        );
+      }
       const promptMap: Record<
         string,
         () => { systemPrompt: string; userPrompt: string }
       > = {
         'mini-app': () => ({
-          systemPrompt: `
+          systemPrompt: miniAppResults
+            ? MINI_APP_GENERATOR_RESULTS_PROMPT
+            : `
 You are an expert frontend developer. Create a single-file HTML/JS mini-app based on the user's request provided within <user_request> tags.
 
 Output requirements:
@@ -1274,7 +1304,8 @@ Output JSON ONLY in this exact shape:
         ? buildMiniAppEditPrompt(
             promptDataFn().systemPrompt,
             miniAppEditHtml,
-            sanitizedUserInput
+            sanitizedUserInput,
+            miniAppResultsBlock
           )
         : promptDataFn();
 
@@ -1360,6 +1391,20 @@ Output JSON ONLY in this exact shape:
         return {
           title: typeof parsed.title === 'string' ? parsed.title.trim() : '',
           cards,
+          _modelConfigUsedFallback: geminiConfig.usedFallback,
+        };
+      }
+
+      if (genType === 'mini-app' && miniAppResults) {
+        const html = typeof parsed.html === 'string' ? parsed.html : '';
+        return {
+          title: typeof parsed.title === 'string' ? parsed.title : '',
+          html,
+          results: readGeneratedMiniAppResults(
+            parsed,
+            html,
+            miniAppEditHtml ? miniAppResults : null
+          ),
           _modelConfigUsedFallback: geminiConfig.usedFallback,
         };
       }

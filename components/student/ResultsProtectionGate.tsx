@@ -5,6 +5,7 @@ import { useResultsTabWarnings } from '@/hooks/useResultsTabWarnings';
 import { ResultsWatermark } from '@/components/quiz/ResultsWatermark';
 import { ResultsTabWarningModal } from '@/components/quiz/ResultsTabWarningModal';
 import { useWatermarkStudentName } from './useWatermarkStudentName';
+import { ResultsPageGuards } from '@/components/common/PageProtectionGuards';
 
 interface ResultsProtectionGateProps {
   protection: ResultsProtection | undefined;
@@ -18,6 +19,10 @@ interface ResultsProtectionGateProps {
   light?: boolean;
   /** Where the locked screen sends the student; no link when unset. */
   backHref?: string;
+  /** The results open only in a school Chrome profile (resultsRequireSchoolProfile). */
+  schoolProfile?: boolean;
+  /** False skips the fullscreen and school profile covers (view-only sessions). */
+  guards?: boolean;
   children: React.ReactNode;
 }
 
@@ -31,6 +36,8 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
   pin,
   light = false,
   backHref,
+  schoolProfile = false,
+  guards = true,
   children,
 }) => {
   const [mountedAt] = useState(() => Date.now());
@@ -88,6 +95,12 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
 
   return (
     <>
+      {guards && (
+        <ResultsPageGuards
+          protection={protection}
+          schoolProfile={schoolProfile}
+        />
+      )}
       {protection?.watermarkEnabled === true && (
         <ResultsWatermark
           studentName={studentName}

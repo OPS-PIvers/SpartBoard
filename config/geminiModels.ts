@@ -1,8 +1,8 @@
 // Keep in sync with DEFAULT_ADVANCED_MODEL / DEFAULT_STANDARD_MODEL in functions/src/aiModelConfig.ts; the AI tab writes to global_permissions/gemini-functions.
 export const KNOWN_GEMINI_MODELS = [
   {
-    value: 'gemini-4-hydrogen',
-    label: 'Gemini 4 Hydrogen',
+    value: 'gemini-helium',
+    label: 'Gemini Helium',
     tier: 'advanced',
   },
   {
@@ -45,6 +45,11 @@ export const AUDIO_ONLY_GEMINI_MODELS = [
 
 // Taken off the picker; a saved pick runs the replacement. Mirrors RETIRED_GEMINI_REPLACEMENTS in functions/src/shared.ts.
 export const RETIRED_GEMINI_MODELS = [
+  {
+    value: 'gemini-4-hydrogen',
+    label: 'Gemini 4 Hydrogen',
+    replacement: 'gemini-helium',
+  },
   {
     value: 'gemini-4-argon',
     label: 'Gemini 4 Argon',

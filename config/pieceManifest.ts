@@ -1338,6 +1338,7 @@ export const PIECE_EXEMPTIONS: Readonly<Record<string, string>> = {
   PresentWindow: 'Opens a second window.',
   PreviewOptInList: 'Reads preview access.',
   PromptText: 'Quiz prompt renderer; use Math text.',
+  ResultsPageGuards: 'Student page guard.',
   RosterGroupMenuItems: 'Reads the teacher rosters.',
   RosterGroupSelect: 'Reads the teacher rosters.',
   ScalableWidget: 'Widget scaling wrapper.',
