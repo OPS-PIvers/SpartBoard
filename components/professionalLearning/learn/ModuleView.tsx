@@ -548,6 +548,11 @@ export const ModuleParts: React.FC<
         type="button"
         disabled={locked}
         aria-current={isSelected ? 'step' : undefined}
+        aria-label={
+          it.n > 0
+            ? `Part ${it.n}: ${it.title}${it.state === 'done' ? ', done' : locked ? ', locked' : ''}`
+            : it.title
+        }
         onClick={() => setSelected(it.id)}
         className={`flex w-full items-center gap-3 text-left transition-colors [-webkit-tap-highlight-color:transparent] ${
           compact ? 'rounded-lg px-3 py-2' : 'px-4 py-3'
@@ -565,7 +570,6 @@ export const ModuleParts: React.FC<
           <span
             className={`text-sm font-semibold break-words ${compact ? 'whitespace-nowrap' : ''}`}
           >
-            {it.n > 0 && <span className="sr-only">{`Part ${it.n}: `}</span>}
             {it.title}
           </span>
           {it.sub && !compact && (
