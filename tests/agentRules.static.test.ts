@@ -8,7 +8,7 @@ import { WIDGET_DEFAULTS } from '@/config/widgetDefaults';
 import { WIDGET_GRADE_LEVELS } from '@/config/widgetGradeLevels';
 import { TOOLS } from '@/config/tools';
 import { WIDGET_COMPONENTS } from '@/components/widgets/WidgetRegistry';
-import { readFragments, loadChangelog } from '../scripts/changelogFragments';
+import { readFragments, loadChangelog } from '@/scripts/changelogFragments';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
@@ -38,7 +38,7 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
   });
 
   it('has no @ts-ignore or @ts-nocheck outside generated files', () => {
-    let hits = '';
+    let hits: string;
     try {
       hits = execFileSync(
         'git',
@@ -53,7 +53,8 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
         ],
         { cwd: root, encoding: 'utf8' }
       );
-    } catch {
+    } catch (err) {
+      if ((err as { status?: number }).status !== 1) throw err;
       hits = '';
     }
     const files = hits
