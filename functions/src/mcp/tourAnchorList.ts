@@ -51818,6 +51818,21 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.report-remind",
+    "label": "Email a reminder button on a module report on Professional Learning, shown when assigned staff have not finished",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.assign-repeat",
     "label": "Repeat select for a new module assignment on Professional Learning",
     "scope": "board",

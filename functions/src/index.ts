@@ -158,6 +158,11 @@ export { plDistrictReportV1 } from './plDistrict';
 export { plEventCodesV1 } from './plEvents';
 export { plGrantAttemptV1 } from './plAttempts';
 export {
+  plAssignedEmails,
+  plLearningReminders,
+  plRemindNotFinishedV1,
+} from './plReminders';
+export {
   plFoldQuizSession,
   plFoldVideoSession,
   plFoldGuidedSession,
