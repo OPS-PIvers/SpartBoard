@@ -99,6 +99,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'magic-layout',
   'managed-profile-check',
   'mini-app-ai',
+  'mini-app-ai-graded',
   'mini-app-student-results',
   'modification-levels',
   'music-my-songs',

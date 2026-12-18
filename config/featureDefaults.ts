@@ -1416,6 +1416,19 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  // The Mini App AI generator writes questions and an answer key so submissions are graded.
+  'mini-app-ai-graded': {
+    label: 'Mini Apps: AI answer keys',
+    icon: Sparkles,
+    description:
+      'Mini Apps drafted with AI include an answer key. Student answers are graded.',
+    stage: 'preview',
+    afterLaunch: 'retire',
+    widget: 'miniApp',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   // Dropdown and Drag blank types.
   'quiz-blank-types': {
     label: 'Fill in the blank: dropdown and drag',

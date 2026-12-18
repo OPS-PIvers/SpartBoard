@@ -12648,6 +12648,8 @@ export type GlobalFeature =
   | 'embed-reload'
   /** Mini App results: Show, Hide or Follow class for one student on the results page (AB-520). */
   | 'mini-app-student-results'
+  /** Mini Apps: AI builds graded apps, with questions and an answer key, for teachers with Mini App submissions. */
+  | 'mini-app-ai-graded'
   /** Fill in the blank: Dropdown and Drag blank types beside Typed (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6). */
   | 'quiz-blank-types'
   /** Need Do Put Then redesign: toggled columns, inline editing, Materials sync. */
