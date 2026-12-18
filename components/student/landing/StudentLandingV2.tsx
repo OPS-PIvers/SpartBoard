@@ -23,6 +23,7 @@ import { readStudentResponseDoc } from '@/utils/studentResponseDoc';
 import { resolveStudentOpenHref } from '@/utils/studentOpenHref';
 import { ClassPageAgenda } from './ClassPageAgenda';
 import { StudentLandingLayout } from './StudentLandingLayout';
+import type { ResultsLayout } from './resultsContext';
 import { useSchoolProfileGate } from '@/hooks/useSchoolProfileGate';
 import { SchoolProfileNote } from './SchoolProfileNote';
 import {
@@ -45,6 +46,8 @@ interface StudentLandingV2Props {
   tab: LandingTab;
   onTabChange: (tab: LandingTab) => void;
   gradesEnabled: boolean;
+  /** Published results on the Overview and Up next rows (flag student-results-overview). */
+  results?: ResultsLayout;
   onSignOut: () => void;
   notice?: React.ReactNode;
   /** The student's district claim, for the Class page query; null for a PIN sign-in. */
@@ -68,6 +71,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
   tab,
   onTabChange,
   gradesEnabled,
+  results,
   onSignOut,
   notice,
   orgId = null,
@@ -169,6 +173,7 @@ export const StudentLandingV2: React.FC<StudentLandingV2Props> = ({
         onTabChange={onTabChange}
         gradesEnabled={gradesOn}
         grades={gradesOn ? grades : undefined}
+        results={results}
         firstName={firstName}
         pseudonymUid={pseudonymUid}
         onSignOut={onSignOut}

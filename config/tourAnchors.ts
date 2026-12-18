@@ -1054,6 +1054,9 @@ export const TOUR_ANCHORS = {
   'student.assignments.see-all-resources': {
     label: 'See all resources link on the Overview',
   },
+  'student.assignments.see-all-results': {
+    label: 'See all results link on the Overview',
+  },
   'student.assignments.live-join': {
     label: 'Join button on a live assignment banner',
     perField: true,

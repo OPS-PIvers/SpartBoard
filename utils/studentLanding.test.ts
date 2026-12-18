@@ -5,6 +5,9 @@ import type { StudentGradeRow } from '@/utils/gradebook/studentGrades';
 import {
   classListLine,
   completedItems,
+  completedWithRetakes,
+  hasResultsReady,
+  recentResults,
   gradebookItems,
   landingRowState,
   partitionLanding,
@@ -664,5 +667,77 @@ describe('attempts left (retake rows)', () => {
     expect(
       upNextRows(p.work, NOW).shown.map((r) => r.assignment.sessionId)
     ).toEqual(['o', 'r']);
+  });
+});
+
+describe('published results shortcuts', () => {
+  const retake = a({
+    sessionId: 'r',
+    gradingState: 'graded',
+    attemptLimit: null,
+    dueAt: NOW + 2 * DAY,
+  });
+  const done = a({
+    sessionId: 'd',
+    gradingState: 'graded',
+    channel: 'ended',
+    endedAt: NOW - DAY,
+    resultsAt: NOW - DAY,
+  });
+  const old = a({
+    sessionId: 'o',
+    gradingState: 'graded',
+    channel: 'ended',
+    endedAt: NOW - 30 * DAY,
+    resultsAt: NOW - 20 * DAY,
+  });
+  const hidden = a({ sessionId: 'h', channel: 'ended', endedAt: NOW - DAY });
+  const checks: TurnInMap = {
+    ...checked(retake, 'turned-in'),
+    ...checked(done, 'turned-in'),
+    ...checked(old, 'turned-in'),
+    ...checked(hidden, 'turned-in'),
+  };
+  const p = partitionLanding([retake, done, old, hidden], checks, NOW);
+
+  it('lists recent published results, newest first, with work that has attempts left', () => {
+    expect(p.work.map((r) => r.state)).toEqual(['retake']);
+    expect(
+      recentResults(p, checks, NOW).map((r) => r.assignment.sessionId)
+    ).toEqual(['r', 'd']);
+    expect(
+      recentResults(p, checks, NOW, false).map((r) => r.assignment.sessionId)
+    ).toEqual(['d']);
+  });
+
+  it('never offers results the student is locked out of, or Writing not yet returned', () => {
+    const locked: TurnInMap = {
+      ...checks,
+      [done.compositeId]: { ...checks[done.compositeId], lockedOut: true },
+    };
+    const doneRow = p.done.find((r) => r.assignment.sessionId === 'd');
+    if (!doneRow) throw new Error('missing done row');
+    expect(hasResultsReady(doneRow, checks, NOW)).toBe(true);
+    expect(hasResultsReady(doneRow, locked, NOW)).toBe(false);
+    const writing = {
+      assignment: a({ kind: 'writing', compositeId: 'writing:w' }),
+      state: 'turned-in' as const,
+    };
+    const wChecks: TurnInMap = {
+      'writing:w': {
+        turnIn: 'turned-in',
+        lockedOut: false,
+        resultsOverride: null,
+      },
+    };
+    expect(hasResultsReady(writing, wChecks, NOW)).toBe(false);
+    wChecks['writing:w'] = { ...wChecks['writing:w'], returned: true };
+    expect(hasResultsReady(writing, wChecks, NOW)).toBe(true);
+  });
+
+  it('puts work with attempts left on the Completed tab', () => {
+    expect(
+      completedWithRetakes(p).map((r) => r.assignment.sessionId)
+    ).toContain('r');
   });
 });

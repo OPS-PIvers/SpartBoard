@@ -3,6 +3,7 @@
 import React from 'react';
 import { StudentLandingSample } from '@/components/student/landing/StudentLandingSample';
 import type { LandingTab } from '@/components/student/landing/types';
+import type { ResultsLayout } from '@/components/student/landing/resultsContext';
 import { fixtureClassTop } from './classPageAgendaFixtures';
 
 const readParam = (key: string): string | null =>
@@ -17,5 +18,7 @@ export const StudentLandingDevHarness: React.FC = () => (
     classTopFor={readParam('agenda') === '1' ? fixtureClassTop : undefined}
     outsideClassesDemo={readParam('outside') === '1'}
     retakes={readParam('retake') !== null}
+    resultsDemo={readParam('demo') === 'results'}
+    results={(readParam('results') as ResultsLayout | null) ?? undefined}
   />
 );

@@ -235,6 +235,7 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
     'student.assignments.see-resources': ['student-assignments.page'],
     'student.assignments.see-all': ['student-assignments.page'],
     'student.assignments.see-all-resources': ['student-assignments.page'],
+    'student.assignments.see-all-results': ['student-assignments.page'],
     'student.assignments.live-join': ['student-assignments.page'],
     'student.assignments.work-row': ['student-assignments.page'],
     'student.assignments.resource-row': ['student-assignments.page'],

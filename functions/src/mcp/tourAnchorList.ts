@@ -4481,6 +4481,11 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "student.assignments.see-all-results",
+    "label": "See all results link on the Overview",
+    "scope": "board"
+  },
+  {
     "id": "student.assignments.live-join",
     "label": "Join button on a live assignment banner",
     "scope": "field",

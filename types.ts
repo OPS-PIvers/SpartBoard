@@ -12719,6 +12719,8 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
+  /** Student Overview shows published results, and Up next rows say View results. */
+  | 'student-results-overview'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */

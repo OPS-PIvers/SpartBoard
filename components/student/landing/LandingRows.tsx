@@ -1,5 +1,10 @@
 import React, { useContext } from 'react';
-import { Lock, MessageSquareText, RotateCcw } from 'lucide-react';
+import {
+  ClipboardCheck,
+  Lock,
+  MessageSquareText,
+  RotateCcw,
+} from 'lucide-react';
 import {
   KIND_CONFIG,
   type AssignmentSummary,
@@ -32,6 +37,7 @@ import {
 } from '@/utils/gradebook/studentGrades';
 import type { LandingClass } from './types';
 import { LandingRowExtrasContext } from './rowExtras';
+import { LandingResultsContext } from './resultsContext';
 import {
   SchoolProfileBlockedContext,
   needsSchoolProfile,
@@ -112,14 +118,27 @@ const LockMark: React.FC = () => (
 );
 
 /** The row's call to action; the whole row is the link, so this is not its own control. */
-const OpenLabel: React.FC<{ retake?: boolean }> = ({ retake = false }) =>
-  retake ? (
+const OpenLabel: React.FC<{ action?: 'open' | 'retake' | 'results' }> = ({
+  action = 'open',
+}) =>
+  action === 'retake' ? (
     <span
       aria-hidden="true"
       className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-brand-blue-primary bg-white px-3 py-1.5 text-xs font-semibold text-brand-blue-primary transition group-hover:bg-brand-blue-lighter"
     >
       <RotateCcw className="hidden h-3.5 w-3.5 sm:block" strokeWidth={2.5} />
       New attempt
+    </span>
+  ) : action === 'results' ? (
+    <span
+      aria-hidden="true"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-brand-blue-dark"
+    >
+      <ClipboardCheck
+        className="hidden h-3.5 w-3.5 sm:block"
+        strokeWidth={2.5}
+      />
+      View results
     </span>
   ) : (
     <span
@@ -167,10 +186,10 @@ const OpenRow: React.FC<{
   available?: boolean;
   /** Live mark beside the Open button. */
   live?: boolean;
-  /** New attempt in place of Open, for submitted work with attempts left. */
-  retake?: boolean;
+  /** New attempt or View results in place of Open, for submitted work with attempts left. */
+  action?: 'open' | 'retake' | 'results';
   tour?: TourAnchorAttrs;
-}> = ({ href, children, available = true, live = false, retake, tour }) => (
+}> = ({ href, children, available = true, live = false, action, tour }) => (
   <a
     href={href}
     {...tour}
@@ -178,7 +197,7 @@ const OpenRow: React.FC<{
   >
     {children}
     {live && <LiveMark />}
-    {available ? <OpenLabel retake={retake} /> : <LockMark />}
+    {available ? <OpenLabel action={action} /> : <LockMark />}
   </a>
 );
 
@@ -322,6 +341,9 @@ export const WorkRow: React.FC<WorkRowProps> = ({
           : null;
   const live = workAvailability(row, nowMs, pseudonymUid) === 'live';
   const extras = useContext(LandingRowExtrasContext)?.(a.compositeId);
+  const results = useContext(LandingResultsContext);
+  const showResults =
+    row.state === 'retake' && !!results?.row && results.ready(row);
   const tour = tourFieldAttr(
     'student.assignments.work-row',
     'student-assignments',
@@ -370,7 +392,9 @@ export const WorkRow: React.FC<WorkRowProps> = ({
     <OpenRow
       href={a.openHref}
       live={live}
-      retake={row.state === 'retake'}
+      action={
+        showResults ? 'results' : row.state === 'retake' ? 'retake' : 'open'
+      }
       tour={tour}
     >
       {body}
@@ -460,6 +484,8 @@ interface DoneRowProps {
   onLockedClick: (a: AssignmentSummary) => void;
   /** Opens a graded session that is no longer in the student's list. */
   onOpenGradeOnly: (item: DoneItem) => void;
+  /** Overview rows name their class. */
+  cls?: LandingClass;
 }
 
 const GradeScore: React.FC<{ grade: StudentGradeRow | undefined }> = ({
@@ -593,6 +619,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
   teachers,
   onLockedClick,
   onOpenGradeOnly,
+  cls,
 }) => {
   const { showAlert } = useDialog();
   const a = item.row?.assignment;
@@ -603,11 +630,27 @@ export const DoneRow: React.FC<DoneRowProps> = ({
       <KindIcon kind={item.kind} />
       <span className="min-w-0 flex-1">
         <Title muted={item.missing}>{item.title}</Title>
-        <span className="mt-0.5 block truncate text-xs text-slate-500">
-          {a ? kindLabel(a) : KIND_CONFIG[item.kind].label}
-          {item.when !== undefined &&
-            ` · ${item.missing ? 'closed' : 'due'} ${fmtDay(item.when)}`}
-        </span>
+        {cls ? (
+          <span className="mt-0.5 flex flex-col items-start gap-y-0.5 text-xs text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-1.5">
+            <ClassMark cls={cls} />
+            <RowDot />
+            <span>{a ? kindLabel(a) : KIND_CONFIG[item.kind].label}</span>
+            {item.when !== undefined && (
+              <>
+                <RowDot />
+                <span>
+                  {item.missing ? 'Closed' : 'Due'} {fmtDay(item.when)}
+                </span>
+              </>
+            )}
+          </span>
+        ) : (
+          <span className="mt-0.5 block truncate text-xs text-slate-500">
+            {a ? kindLabel(a) : KIND_CONFIG[item.kind].label}
+            {item.when !== undefined &&
+              ` · ${item.missing ? 'closed' : 'due'} ${fmtDay(item.when)}`}
+          </span>
+        )}
         {comment && (
           <span className="mt-1 flex items-start gap-1.5 text-xs text-slate-600">
             <MessageSquareText

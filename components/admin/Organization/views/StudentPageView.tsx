@@ -7,7 +7,10 @@ import { StudentLandingSample } from '@/components/student/landing/StudentLandin
 import { useAuth } from '@/context/useAuth';
 
 // The access flags that change the student page; each row is the same control as on Access > Previews.
-const STUDENT_PAGE_FEATURES: GlobalFeature[] = ['student-gradebook'];
+const STUDENT_PAGE_FEATURES: GlobalFeature[] = [
+  'student-gradebook',
+  'student-results-overview',
+];
 
 // Rows in the sample are links to fixture sessions; keep the admin on this page.
 const blockLinks = (e: React.MouseEvent) => {
@@ -19,6 +22,9 @@ export const StudentPageView: React.FC = () => {
   // Only /admins can write global_permissions; hide controls rules would deny.
   const { isAdmin } = useAuth();
   const gradesEnabled = editor.getPermission('student-gradebook').enabled;
+  const resultsEnabled = editor.getPermission(
+    'student-results-overview'
+  ).enabled;
 
   return (
     <div className="pb-6">
@@ -40,10 +46,12 @@ export const StudentPageView: React.FC = () => {
         className="mt-5 h-[640px] overflow-hidden rounded-lg border border-slate-200"
       >
         <StudentLandingSample
-          key={gradesEnabled ? 'grades' : 'completed'}
+          key={`${gradesEnabled ? 'grades' : 'completed'}-${resultsEnabled}`}
           gradesEnabled={gradesEnabled}
-          initialClassId="eng"
+          initialClassId={resultsEnabled ? null : 'eng'}
           embedded
+          retakes={resultsEnabled}
+          results={resultsEnabled ? 'both' : undefined}
         />
       </div>
     </div>

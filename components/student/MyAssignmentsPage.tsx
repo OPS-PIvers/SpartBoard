@@ -19,7 +19,10 @@ import { useStudentTurnIns } from '@/hooks/useStudentTurnIns';
 import { useCourseLinkClass } from '@/hooks/useCourseLinkClass';
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { StudentPageShell } from './StudentPageShell';
-import { useStudentGradebookEnabled } from '@/hooks/useStudentGrades';
+import {
+  useStudentFeatureOpen,
+  useStudentGradebookEnabled,
+} from '@/hooks/useStudentGrades';
 import {
   myAssignmentsPath,
   parseMyAssignmentsPath,
@@ -80,6 +83,7 @@ const MyAssignmentsPage: React.FC = () => {
 
   // Rules deny grade reads to a PIN sign-in token.
   const gradesEnabled = useStudentGradebookEnabled() && !pinLogin;
+  const resultsOpen = useStudentFeatureOpen('student-results-overview');
 
   // Active class selection — null = "All classes" overview.
   const [activeClassId, setActiveClassId] = useState<string | null>(
@@ -253,6 +257,7 @@ const MyAssignmentsPage: React.FC = () => {
       tab={landingTab}
       onTabChange={handleLandingTabChange}
       gradesEnabled={gradesEnabled}
+      results={resultsOpen ? 'both' : undefined}
       onSignOut={handleDone}
       orgId={pinLogin ? null : orgId}
       notice={

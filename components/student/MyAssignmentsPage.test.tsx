@@ -28,6 +28,7 @@ vi.mock('@/hooks/useStudentTurnIns', () => ({
     recheck: vi.fn(),
     settled: turnIns.settled,
   }),
+  areResultsShared: () => false,
 }));
 
 const stableAssignments: never[] = [];
