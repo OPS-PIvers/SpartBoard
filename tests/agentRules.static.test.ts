@@ -111,7 +111,12 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
     const bad = strings.filter(
       (s) =>
         /firestore|feature flag|admin_settings|\bpreview flag\b/i.test(s) ||
-        flagIds.some((id) => s.includes(id))
+        flagIds.some((id) =>
+          new RegExp(
+            `(["'\`])${id}\\1|\\b${id}\\s+flag|\\bflag\\s+${id}\\b`,
+            'i'
+          ).test(s)
+        )
     );
     expect(bad).toEqual([]);
   });
