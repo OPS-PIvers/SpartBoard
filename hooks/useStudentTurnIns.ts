@@ -19,6 +19,8 @@ export interface TurnInCheck {
   reopened?: boolean;
   /** Writing the teacher returned (D12); shown as Returned rather than Turned in. */
   returned?: boolean;
+  /** Writing: when the teacher returned it. */
+  returnedAt?: number;
   lockedOut: boolean;
   resultsOverride: QuizResultsOverride | null;
   /** Attempts submitted so far, for work the student can submit more than once. */
@@ -78,12 +80,21 @@ function toCheck(
       data?.unlocked === true &&
       ((a.kind === 'quiz' && data.status !== 'completed') ||
         (a.kind === 'video-activity' && data.completedAt == null)),
-    ...(a.kind === 'writing' ? { returned: data?.status === 'returned' } : {}),
+    ...(a.kind === 'writing'
+      ? {
+          returned: data?.status === 'returned',
+          ...(typeof data?.returnedAt === 'number'
+            ? { returnedAt: data.returnedAt }
+            : {}),
+        }
+      : {}),
     ...attemptFields(a, data),
     lockedOut: overridable && data?.resultsLockedOut === true,
-    resultsOverride: overridable
-      ? ((data?.resultsOverride as QuizResultsOverride | undefined) ?? null)
-      : null,
+    // Writing keeps its own override so the landing page can tell a hidden copy from a shown one.
+    resultsOverride:
+      overridable || (a.kind === 'writing' && !!data)
+        ? ((data?.resultsOverride as QuizResultsOverride | undefined) ?? null)
+        : null,
   };
 }
 

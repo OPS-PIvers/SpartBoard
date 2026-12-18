@@ -128,6 +128,7 @@ import {
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { quizAttemptsLeft } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
+import * as rl from '@/utils/quizResultsLink';
 import {
   classPauses,
   resolveAttemptDeadline,
@@ -797,6 +798,12 @@ const QuizJoinFlow: React.FC<{
         } catch {
           // Ignore — proceed to join.
         }
+        if (rl.isQuizResultsLink(location.search))
+          return await rl.reviewQuizResults(
+            () => subscribeForReview(urlCode, urlTeacher),
+            dispatchFlow,
+            t('quizStudent.join.loadFailed')
+          );
         await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
         dispatchFlow({ type: 'joined' });
       } catch (err) {
@@ -1835,7 +1842,7 @@ const QuizJoinFlow: React.FC<{
             <AttemptsLeftNote
               left={left}
               dark={!isBrandSubmitScreen(session, pin)}
-              onTryAgain={embedded ? undefined : () => window.location.reload()}
+              onTryAgain={embedded ? undefined : rl.startNewQuizAttempt}
             />
           );
         const marksCleanup = (

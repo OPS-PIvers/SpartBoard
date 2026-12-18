@@ -174,6 +174,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'student-gradebook',
   'student-let-in',
   'student-live-tours',
+  'student-results-overview',
   'substitute-sharing',
   'support-notes',
   'support-staff',

@@ -92,6 +92,78 @@ const RETAKE_FIXTURES: Fixture[] = [
   },
 ];
 
+/** A short list where the only Up next row is a submitted quiz with results published, on the dev harness. */
+const RESULTS_FIXTURES: Fixture[] = [
+  {
+    id: 'x1',
+    cls: 'bio',
+    kind: 'quiz',
+    title: 'Chemical reactions and gases test',
+    turnIn: 'turned-in',
+    dueAt: at(5),
+    graded: true,
+    attempts: { limit: null, used: 1 },
+  },
+  {
+    id: 'x2',
+    cls: 'eng',
+    kind: 'video-activity',
+    title: 'Steinbeck and the Dust Bowl',
+    turnIn: 'not-started',
+    dueAt: at(3),
+  },
+  {
+    id: 'x3',
+    cls: 'eng',
+    kind: 'quiz',
+    title: 'Ch. 1-2 reading quiz',
+    turnIn: 'turned-in',
+    dueAt: at(-3),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x4',
+    cls: 'alg',
+    kind: 'flashcards',
+    flashcardKind: 'check',
+    title: 'Formula check',
+    turnIn: 'turned-in',
+    dueAt: at(-5),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x5',
+    cls: 'bio',
+    kind: 'guided-learning',
+    title: 'Cell organelles walkthrough',
+    turnIn: 'turned-in',
+    dueAt: at(-6),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x6',
+    cls: 'his',
+    kind: 'quiz',
+    title: 'Ancient Greece quiz',
+    turnIn: 'turned-in',
+    dueAt: at(-9),
+    ended: true,
+    graded: true,
+  },
+  {
+    id: 'x7',
+    cls: 'his',
+    kind: 'video-activity',
+    title: 'The fall of Rome',
+    turnIn: 'turned-in',
+    dueAt: at(-2),
+    ended: true,
+  },
+];
+
 function fixtures(inClass: boolean): Fixture[] {
   return [
     inClass
@@ -504,6 +576,10 @@ interface StudentLandingSampleProps {
   outsideClassesDemo?: boolean;
   /** Adds work with attempts left, placed as given, on the dev harness only. */
   retakes?: boolean;
+  /** Published results on the Overview and Up next rows. */
+  results?: boolean;
+  /** Only work that shows where results appear, on the dev harness only. */
+  resultsDemo?: boolean;
 }
 
 export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
@@ -515,6 +591,8 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
   classTopFor,
   outsideClassesDemo,
   retakes = false,
+  results,
+  resultsDemo = false,
 }) => {
   const nowMs = inClass ? IN_CLASS : AFTER_SCHOOL;
   const [selected, setSelected] = useState<string | null>(
@@ -522,7 +600,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
   );
   const [tab, setTab] = useState<LandingTab>(initialTab);
   const { assignments, checks } = useMemo(() => {
-    const list = fixtures(inClass);
+    const list = resultsDemo ? [...RESULTS_FIXTURES] : fixtures(inClass);
     if (outsideClassesDemo)
       list.push({
         id: 'h9',
@@ -544,7 +622,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
       }
     }
     return { assignments: list.map((f) => toSummary(f, nowMs)), checks: map };
-  }, [inClass, nowMs, outsideClassesDemo, retakes]);
+  }, [inClass, nowMs, outsideClassesDemo, retakes, resultsDemo]);
   const partition = useMemo(
     () => partitionLanding(assignments, checks, nowMs, 'dev-student'),
     [assignments, checks, nowMs]
@@ -594,6 +672,7 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
       onOpenGradeOnly={() => undefined}
       embedded={embedded}
       classTop={selected && classTopFor ? classTopFor(selected) : undefined}
+      results={results}
     />
   );
 };

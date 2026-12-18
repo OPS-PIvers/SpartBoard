@@ -116,6 +116,8 @@ export interface AssignmentSummary {
    * doesn't promise a score is waiting.
    */
   gradingState: 'not-graded' | 'graded';
+  /** When the teacher published results, if the session records it. */
+  resultsAt?: number;
   /** True when the session used per-student targeting (M17 spec §2a). */
   individualTargeting?: boolean;
   /** Window/due fields, session-level; pointer-fan-out values win when present (M17 C1). */
@@ -559,6 +561,10 @@ export function buildAssignmentSummary(
     createdAt: typeof createdAtRaw === 'number' ? createdAtRaw : undefined,
     endedAt: typeof endedAtRaw === 'number' ? endedAtRaw : undefined,
     gradingState: config.gradingStateFrom(data),
+    resultsAt:
+      typeof record.scorePublishedAt === 'number'
+        ? record.scorePublishedAt
+        : undefined,
     individualTargeting:
       record.individualTargeting === true || narrowedForStudent
         ? true
