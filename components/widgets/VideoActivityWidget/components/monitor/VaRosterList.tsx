@@ -19,6 +19,7 @@ import { needsLetInToResume } from '@/utils/perClassConversion';
 import {
   STUDENT_ROW_ACTION_LABEL,
   doorClosedFor,
+  doorNote,
   studentRowAction,
   type StudentRowAction,
 } from '@/utils/studentRowAction';
@@ -29,6 +30,7 @@ import {
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
 import {
+  RosterDoorNote,
   RosterPauseButton,
   RosterRow,
   RosterRowMenu,
@@ -365,6 +367,15 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 }
               />
             )}
+            {onRowAction &&
+              (() => {
+                const act = rowAction(s, session, now, !!onLetIn, !!onUnlock);
+                const note =
+                  act === 'let-in' || act === 'reopen'
+                    ? doorNote({ ...session }, r.studentUid, r.classId, now)
+                    : null;
+                return note ? <RosterDoorNote text={note} /> : null;
+              })()}
             <RosterRowMenu
               ariaLabel={`Actions for ${s.name}`}
               triggerAnchor={tourFieldAttr(

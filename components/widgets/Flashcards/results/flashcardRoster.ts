@@ -69,7 +69,11 @@ export const orderFlashcardRoster = <T extends FlashcardRosterStudent>(
 };
 
 /** A row action that may carry its own label (Unlock, Unsubmit, Reopen or Let in now). */
-export type FlashcardRowAction = (() => void) & { label?: string };
+export type FlashcardRowAction = (() => void) & {
+  label?: string;
+  /** Why the student can't get in, e.g. "Class paused". */
+  note?: string;
+};
 
 /** Let in now, Unlock attempt, Unlock results and Remove student, as in the Quiz monitor's student menu. */
 export const flashcardMenuItems = (

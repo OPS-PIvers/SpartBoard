@@ -354,21 +354,40 @@ export const StudentActionMenu: React.FC<{
   onAction: (action: StudentRowAction) => void;
   triggerAnchor: TourAnchorAttrs;
   itemAnchor: TourAnchorAttrs;
-}> = ({ name, action, onAction, triggerAnchor, itemAnchor }) =>
+  /** Why the student can't get in, beside Reopen or Let in now. */
+  note?: string | null;
+}> = ({ name, action, onAction, triggerAnchor, itemAnchor, note }) =>
   action ? (
-    <RosterRowMenu
-      ariaLabel={`Actions for ${name}`}
-      triggerAnchor={triggerAnchor}
-      items={[
-        {
-          label: STUDENT_ROW_ACTION_LABEL[action],
-          tour: itemAnchor,
-          closes: true,
-          onClick: () => onAction(action),
-        },
-      ]}
-    />
+    <>
+      {note && (action === 'let-in' || action === 'reopen') && (
+        <RosterDoorNote text={note} />
+      )}
+      <RosterRowMenu
+        ariaLabel={`Actions for ${name}`}
+        triggerAnchor={triggerAnchor}
+        items={[
+          {
+            label: STUDENT_ROW_ACTION_LABEL[action],
+            tour: itemAnchor,
+            closes: true,
+            onClick: () => onAction(action),
+          },
+        ]}
+      />
+    </>
   ) : null;
+
+/** A short gray reason a student can't get in right now, e.g. "Class paused". */
+export const RosterDoorNote: React.FC<{ text: string }> = ({ text }) => (
+  <span
+    className="shrink-0 font-sans text-brand-gray-primary"
+    style={{
+      fontSize: 'calc(min(11px, 3.8cqmin) * var(--widget-text-scale, 1))',
+    }}
+  >
+    {text}
+  </span>
+);
 
 /** One-tap Pause or Resume for one student, beside the row's other buttons. */
 export const RosterPauseButton: React.FC<{

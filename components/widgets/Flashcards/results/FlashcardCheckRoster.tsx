@@ -13,6 +13,7 @@ import {
   RosterOnQuestion,
   RosterRow,
   RosterPauseButton,
+  RosterDoorNote,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -205,6 +206,9 @@ export const FlashcardCheckRoster: React.FC<{
                       )
                 }
               />
+            )}
+            {letInFor(s.studentUid)?.note && (
+              <RosterDoorNote text={letInFor(s.studentUid)?.note ?? ''} />
             )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}

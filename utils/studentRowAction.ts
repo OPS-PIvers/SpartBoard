@@ -54,3 +54,25 @@ export function doorClosedFor(
     (typeof row?.closeAt === 'number' && row.closeAt <= now)
   );
 }
+
+/** Why a student can't get in, shown beside Reopen or Let in now; null when they can or Pause already says it. */
+export function doorNote(
+  session: Record<string, unknown>,
+  uid: string | null,
+  classId: string | null | undefined,
+  now: number
+): string | null {
+  const { door, reason } = studentAccess({
+    session,
+    uid,
+    classKeys: classId ? [classId] : [],
+    now,
+  });
+  if (door === 'open' || reason === 'student-paused') return null;
+  if (reason === 'absent') return 'Marked absent';
+  const ofClass = reason.startsWith('class-');
+  if (door === 'paused') return ofClass ? 'Class paused' : 'Paused';
+  if (door === 'closed' && doorClosedFor(session, uid, classId, now))
+    return ofClass ? 'Class closed' : 'Closed';
+  return ofClass ? 'Class not open yet' : 'Not open yet';
+}

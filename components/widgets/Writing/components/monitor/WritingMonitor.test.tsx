@@ -145,6 +145,7 @@ describe('WritingMonitorView row actions', () => {
       true
     );
     fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
+    expect(screen.getByText('Class paused')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Actions for/ }));
     fireEvent.click(screen.getByRole('menuitem', { name: /Let in now/ }));
     expect(onRowAction).toHaveBeenCalledWith(

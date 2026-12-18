@@ -64,6 +64,7 @@ import {
 } from '@/utils/perClassConversion';
 import {
   doorClosedFor,
+  doorNote,
   studentRowAction,
   type StudentRowAction,
 } from '@/utils/studentRowAction';
@@ -628,7 +629,10 @@ const WritingRosterList: React.FC<{
   /** Pause or Resume one student still writing. */
   onPause?: (row: WritingMonitorRow, paused: boolean) => void;
   onRowAction?: (row: WritingMonitorRow, action: StudentRowAction) => void;
-  actionFor: (row: WritingMonitorRow) => StudentRowAction | null;
+  actionFor: (row: WritingMonitorRow) => {
+    action: StudentRowAction | null;
+    note: string | null;
+  };
   showWordCounts: boolean;
 }> = ({
   session,
@@ -738,7 +742,8 @@ const WritingRosterList: React.FC<{
             {onRowAction && (
               <StudentActionMenu
                 name={row.name}
-                action={actionFor(row)}
+                action={actionFor(row).action}
+                note={actionFor(row).note}
                 onAction={(action) => onRowAction(row, action)}
                 triggerAnchor={tourFieldAttr(
                   'assignment-monitor.row-actions',
@@ -766,8 +771,9 @@ const writingRowAction = (
   now: number,
   canLetIn: boolean,
   shownClassId: string
-): StudentRowAction | null => {
-  if (!session || session.status === 'ended') return null;
+): { action: StudentRowAction | null; note: string | null } => {
+  if (!session || session.status === 'ended')
+    return { action: null, note: null };
   const submitted = row.status === 'turned-in' || row.status === 'returned';
   // Without a known class a not-started row can't say whether its class is shut.
   const classId = row.response?.classId ?? (shownClassId || null);
@@ -775,7 +781,7 @@ const writingRowAction = (
     !submitted &&
     !!classId &&
     needsLetInToResume(session, classId, row.key, now);
-  return studentRowAction({
+  const action = studentRowAction({
     submitted,
     focusLocked: false,
     doorShut,
@@ -785,4 +791,8 @@ const writingRowAction = (
     canUnsubmit: true,
     canLetIn,
   });
+  return {
+    action,
+    note: doorShut ? doorNote({ ...session }, row.key, classId, now) : null,
+  };
 };

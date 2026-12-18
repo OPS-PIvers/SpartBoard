@@ -3,6 +3,7 @@ import React, { useMemo, useState } from 'react';
 import {
   STUDENT_ROW_ACTION_LABEL,
   doorClosedFor,
+  doorNote,
 } from '@/utils/studentRowAction';
 import type { FlashcardRowAction } from './flashcardRoster';
 import { BarChart3 } from 'lucide-react';
@@ -139,8 +140,14 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
       )
     )
       return undefined;
+    const note = rowActionOn
+      ? doorNote({ ...session }, studentUid, result.classId, periodNow)
+      : null;
     return labelled(
-      () => void runPeriod(() => periodActions.letIn(studentUid)),
+      Object.assign(
+        () => void runPeriod(() => periodActions.letIn(studentUid)),
+        note ? { note } : {}
+      ),
       rowActionOn
         ? STUDENT_ROW_ACTION_LABEL[
             doorClosedFor({ ...session }, studentUid, result.classId, periodNow)

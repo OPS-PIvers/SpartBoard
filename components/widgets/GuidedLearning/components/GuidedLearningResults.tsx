@@ -7,7 +7,11 @@ import {
   needsLetInToResume,
   resumePassUntil,
 } from '@/utils/perClassConversion';
-import { doorClosedFor, studentRowAction } from '@/utils/studentRowAction';
+import {
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+} from '@/utils/studentRowAction';
 import { getServerNow } from '@/utils/serverTime';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { staffResultsLabel } from '@/utils/staffAudience';
@@ -390,18 +394,22 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     completed: boolean,
     now: number
   ) => {
-    if (!pauseOn || !perPeriod || !periodSession || completed) return null;
+    if (!pauseOn || !perPeriod || !periodSession || completed)
+      return { action: null, note: null };
     const s = { ...periodSession, closeAt: sessionOwner?.closeAt ?? null };
     const doorShut = needsLetInToResume(s, classId, uid, now);
-    return studentRowAction({
-      submitted: false,
-      focusLocked: false,
-      doorShut,
-      doorClosed: doorShut && doorClosedFor({ ...s }, uid, classId, now),
-      canUnlock: false,
-      canUnsubmit: false,
-      canLetIn: true,
-    });
+    return {
+      action: studentRowAction({
+        submitted: false,
+        focusLocked: false,
+        doorShut,
+        doorClosed: doorShut && doorClosedFor({ ...s }, uid, classId, now),
+        canUnlock: false,
+        canUnsubmit: false,
+        canLetIn: true,
+      }),
+      note: doorShut ? doorNote({ ...s }, uid, classId, now) : null,
+    };
   };
   const showStudentProgress = !viewOnly;
   const progressByUid = useGuidedLearningStudentProgress(
@@ -813,7 +821,7 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                 )}
               <StudentActionMenu
                 name={row.name}
-                action={glRowAction(
+                {...glRowAction(
                   r.studentAnonymousId,
                   r.classId ?? null,
                   typeof r.completedAt === 'number',

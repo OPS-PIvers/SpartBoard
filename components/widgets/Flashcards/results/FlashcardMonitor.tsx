@@ -31,6 +31,7 @@ import { relativeTime } from './resultsFormat';
 import { STUCK_THRESHOLD_MS } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {
   RosterPauseButton,
+  RosterDoorNote,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -383,6 +384,9 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                       )
                 }
               />
+            )}
+            {letInFor(row.studentUid)?.note && (
+              <RosterDoorNote text={letInFor(row.studentUid)?.note ?? ''} />
             )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}

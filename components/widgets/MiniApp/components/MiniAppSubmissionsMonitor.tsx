@@ -34,7 +34,11 @@ import {
 import { isPausedAlone } from '@/hooks/useStudentPause';
 import { useServerNow } from '@/hooks/useServerNow';
 import { needsLetInToResume } from '@/utils/perClassConversion';
-import { doorClosedFor, studentRowAction } from '@/utils/studentRowAction';
+import {
+  doorClosedFor,
+  doorNote,
+  studentRowAction,
+} from '@/utils/studentRowAction';
 import {
   ItemDetailView,
   ItemResultsList,
@@ -168,6 +172,11 @@ export const MiniAppSubmissionsMonitor: React.FC<{
       <StudentActionMenu
         name={name}
         action={action}
+        note={
+          action && shownClassId
+            ? doorNote({ ...session }, uid, shownClassId, now)
+            : null
+        }
         onAction={() => onLetIn(uid)}
         triggerAnchor={tourFieldAttr(
           'assignment-monitor.row-actions',

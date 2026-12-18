@@ -30,6 +30,7 @@ import { pendingPasses, studentSetTime } from '@/utils/periodAccess';
 import {
   STUDENT_ROW_ACTION_LABEL,
   doorClosedFor,
+  doorNote,
   studentRowAction,
 } from '@/utils/studentRowAction';
 import { getServerNow } from '@/utils/serverTime';
@@ -59,6 +60,7 @@ import {
   RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
+  RosterDoorNote,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -374,17 +376,24 @@ const RowMenu: React.FC<{
       onClick: () => onRemove(student.key),
     });
 
+  const note =
+    onLetInNow && (action === 'let-in' || action === 'reopen')
+      ? doorNote({ ...session }, r.studentUid, r.classId, now)
+      : null;
   return (
-    <RosterRowMenu
-      ariaLabel={`Actions for ${student.name}`}
-      triggerAnchor={tourFieldAttr(
-        'quiz-monitor.roster-row-actions',
-        'quiz',
-        `row-${tourRow}`
-      )}
-      items={items}
-      supportMark={r.supportAction}
-    />
+    <>
+      {note && <RosterDoorNote text={note} />}
+      <RosterRowMenu
+        ariaLabel={`Actions for ${student.name}`}
+        triggerAnchor={tourFieldAttr(
+          'quiz-monitor.roster-row-actions',
+          'quiz',
+          `row-${tourRow}`
+        )}
+        items={items}
+        supportMark={r.supportAction}
+      />
+    </>
   );
 };
 
