@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { OverflowMenu } from '@/components/common/OverflowMenu';
@@ -123,15 +123,6 @@ export const ModuleEditor: React.FC<Props> = ({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.module-back')}
-        >
-          Modules
-        </Button>
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           {m.title || (isNew ? 'New module' : 'Untitled module')}
         </h2>

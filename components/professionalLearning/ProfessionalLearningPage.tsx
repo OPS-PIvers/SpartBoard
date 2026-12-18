@@ -13,7 +13,7 @@ import { PageHeader } from '@/components/common/PageHeader';
 import { PageNavButton, PageNavRail } from '@/components/common/PageNavRail';
 import { useLearningRole } from './useLearningRole';
 import { DistrictReport } from './manage/DistrictReport';
-import { ManageModules } from './manage/ManageModules';
+import { ManageModules, type ManageView } from './manage/ManageModules';
 import { useLearnerData, type LearnerData } from './useLearnerData';
 import { RequiredList } from './learn/RequiredList';
 import { CatalogList } from './learn/CatalogList';
@@ -221,6 +221,7 @@ const LearnerArea: React.FC<{
 export const ProfessionalLearningPage: React.FC = () => {
   const [tab, setTab] = useState<LearningTab>('required');
   const [opened, setOpened] = useState<Opened>(openedFromUrl);
+  const [manageView, setManageView] = useState<ManageView>(null);
   const { role, buildingAdmin } = useLearningRole();
   const tabs = [
     ...TABS,
@@ -258,16 +259,38 @@ export const ProfessionalLearningPage: React.FC = () => {
     if (opened.moduleId || opened.pathId) {
       open({ moduleId: null, pathId: null });
     }
+    setManageView(null);
     setTab(next);
   };
+
+  const managing = shown === 'manage' || shown === 'paths';
+  const listLabel = tabs.find((t) => t.key === shown)?.label ?? 'list';
+  // One back arrow: up one level from anything open, else to the board.
+  const back =
+    managing && manageView
+      ? { label: `Back to ${listLabel}`, go: () => setManageView(null) }
+      : !managing && shown !== 'reports' && opened.moduleId && opened.pathId
+        ? {
+            label: 'Back to path',
+            go: () => open({ moduleId: null, pathId: opened.pathId }),
+          }
+        : !managing && shown !== 'reports' && (opened.moduleId || opened.pathId)
+          ? {
+              label: `Back to ${listLabel}`,
+              go: () => open({ moduleId: null, pathId: null }),
+            }
+          : {
+              label: 'Back to board',
+              go: () => window.location.assign('/'),
+            };
 
   return (
     <div className="flex h-screen h-dvh flex-col overscroll-none bg-slate-50">
       <PageHeader
         title="Professional Learning"
         icon={GraduationCap}
-        onBack={() => window.location.assign('/')}
-        backLabel="Back to board"
+        onBack={back.go}
+        backLabel={back.label}
         anchor={tourAttr('learning.back')}
       />
       <div className="group/pl flex min-h-0 flex-1 flex-col md:flex-row">
@@ -298,6 +321,8 @@ export const ProfessionalLearningPage: React.FC = () => {
               role && (
                 <ManageModules
                   key={shown}
+                  view={manageView}
+                  setView={setManageView}
                   role={role}
                   show={shown === 'paths' ? 'path' : 'module'}
                 />

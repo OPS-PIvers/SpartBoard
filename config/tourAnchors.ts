@@ -12293,11 +12293,6 @@ export const TOUR_ANCHORS = {
     persists: true,
     destructive: true,
   },
-  'learning.module-back': {
-    label:
-      'Modules button that leaves the module editor on Professional Learning',
-    panel: true,
-  },
   'learning.module-save': {
     label: 'Save button in the module editor on Professional Learning',
     panel: true,
@@ -12513,10 +12508,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'learning.event-codes-back': {
-    label: 'Back button on the Event codes screen on Professional Learning',
-    panel: true,
-  },
   'learning.event-codes-part': {
     label:
       'Event select on the Event codes screen, for a module with more than one Event Part',
@@ -12539,11 +12530,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
-  'learning.report-back': {
-    label:
-      'Back button (Modules or Paths) that leaves a module or path report on Professional Learning',
-    panel: true,
-  },
   'learning.report-export': {
     label:
       'Export to Sheets button on a module or path report on Professional Learning',
@@ -12563,11 +12549,6 @@ export const TOUR_ANCHORS = {
   'learning.report-open': {
     label:
       'Open sheet link on a module or path report on Professional Learning',
-    panel: true,
-  },
-  'learning.assign-back': {
-    label:
-      'Modules button that leaves the Assign view on Professional Learning',
     panel: true,
   },
   'learning.assign-positions': {
@@ -12632,10 +12613,6 @@ export const TOUR_ANCHORS = {
     perField: true,
     persists: true,
     destructive: true,
-  },
-  'learning.path-back': {
-    label: 'Paths button that leaves the path editor on Professional Learning',
-    panel: true,
   },
   'learning.path-save': {
     label: 'Save button in the path editor on Professional Learning',
@@ -12908,18 +12885,10 @@ export const TOUR_ANCHORS = {
     label: 'Copy link button on a published path row in the Paths tab',
     panel: true,
   },
-  'learning.module-close': {
-    label: 'Back button that leaves an open module on Professional Learning',
-    panel: true,
-  },
   'learning.path-open': {
     label:
       'A path in a Required, Catalog or Completed list on Professional Learning',
     perField: true,
-    panel: true,
-  },
-  'learning.path-close': {
-    label: 'Back button that leaves an open path on Professional Learning',
     panel: true,
   },
   'learning.path-open-next': {

@@ -210,7 +210,6 @@ const StudentAppInner: React.FC = () => {
       className={`h-screen w-screen overflow-hidden relative transition-all duration-1000 ${backgroundClasses}`}
       style={backgroundStyles}
     >
-      <div className="absolute top-0 left-0 right-0 h-1 bg-indigo-500 z-header" />
       <button
         onClick={() => void leaveSession()}
         className="absolute top-4 right-4 z-header px-3 py-1.5 bg-black/30 hover:bg-red-500/40 text-white/70 hover:text-white border border-white/20 hover:border-red-500/20 rounded-lg text-xxs font-black uppercase tracking-widest backdrop-blur-md transition-all"

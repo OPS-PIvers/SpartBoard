@@ -997,7 +997,6 @@ export const AppViewer: React.FC<{
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-slate-900 flex flex-col">
-      <div className="absolute top-0 left-0 right-0 h-1 bg-indigo-500 z-10" />
       <MiniAppHtmlGate state={appHtml} tone="dark">
         {() => (
           <iframe

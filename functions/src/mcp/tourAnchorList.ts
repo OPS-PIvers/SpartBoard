@@ -51548,20 +51548,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.module-back",
-    "label": "Modules button that leaves the module editor on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.module-save",
     "label": "Save button in the module editor on Professional Learning",
     "scope": "board",
@@ -52156,20 +52142,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.event-codes-back",
-    "label": "Back button on the Event codes screen on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.event-codes-part",
     "label": "Event select on the Event codes screen, for a module with more than one Event Part",
     "scope": "board",
@@ -52227,20 +52199,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.report-back",
-    "label": "Back button (Modules or Paths) that leaves a module or path report on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.report-export",
     "label": "Export to Sheets button on a module or path report on Professional Learning",
     "scope": "board",
@@ -52285,20 +52243,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "learning.report-open",
     "label": "Open sheet link on a module or path report on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "learning.assign-back",
-    "label": "Modules button that leaves the Assign view on Professional Learning",
     "scope": "board",
     "panel": true,
     "routes": [
@@ -52474,20 +52418,6 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "panel": true,
     "destructive": true,
     "persists": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "learning.path-back",
-    "label": "Paths button that leaves the path editor on Professional Learning",
-    "scope": "board",
-    "panel": true,
     "routes": [
       {
         "surface": "board.professional-learning",
@@ -53314,37 +53244,9 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
-    "id": "learning.module-close",
-    "label": "Back button that leaves an open module on Professional Learning",
-    "scope": "board",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
     "id": "learning.path-open",
     "label": "A path in a Required, Catalog or Completed list on Professional Learning",
     "scope": "field",
-    "panel": true,
-    "routes": [
-      {
-        "surface": "board.professional-learning",
-        "kind": "page",
-        "url": "/learning",
-        "path": []
-      }
-    ]
-  },
-  {
-    "id": "learning.path-close",
-    "label": "Back button that leaves an open path on Professional Learning",
-    "scope": "board",
     "panel": true,
     "routes": [
       {

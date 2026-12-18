@@ -1,12 +1,5 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  ExternalLink,
-  Info,
-  Lock,
-} from 'lucide-react';
+import { ArrowRight, Check, ExternalLink, Info, Lock } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { Spinner } from '@/components/common/Spinner';
@@ -479,7 +472,6 @@ export const ModuleParts: React.FC<
   progress,
   dueAt,
   now,
-  onClose,
   sessions,
   sessionsReady = true,
   layout = 'rail',
@@ -667,18 +659,6 @@ export const ModuleParts: React.FC<
     overview
   );
 
-  const back = (
-    <Button
-      variant="quiet"
-      textCase="sentence"
-      icon={<ArrowLeft className="h-4 w-4" />}
-      onClick={onClose}
-      {...tourAttr('learning.module-close')}
-    >
-      Back
-    </Button>
-  );
-
   if (layout === 'steps') {
     return (
       <div
@@ -687,7 +667,6 @@ export const ModuleParts: React.FC<
       >
         <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-4 py-3">
           <div className="flex flex-wrap items-center gap-3">
-            {back}
             <p className="min-w-0 flex-1 text-sm font-semibold break-words text-slate-900">
               {module.title || 'Untitled module'}
             </p>
@@ -718,7 +697,6 @@ export const ModuleParts: React.FC<
         className="flex shrink-0 flex-col border-b border-slate-200 bg-white md:w-72 md:border-r md:border-b-0"
       >
         <div className="flex flex-col gap-2 border-b border-slate-200 px-4 py-3">
-          <div>{back}</div>
           <p className="text-sm font-bold break-words text-slate-900">
             {module.title || 'Untitled module'}
           </p>

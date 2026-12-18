@@ -1,5 +1,5 @@
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
@@ -49,7 +49,6 @@ export const ModuleAssignments: React.FC<Props> = ({
   module,
   kind = 'module',
   config,
-  onClose,
 }) => {
   const auth = useContext(AuthContext);
   const orgId = auth?.orgId ?? null;
@@ -180,15 +179,6 @@ export const ModuleAssignments: React.FC<Props> = ({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.assign-back')}
-        >
-          {kind === 'path' ? 'Paths' : 'Modules'}
-        </Button>
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           Assign{' '}
           {module.title ||
