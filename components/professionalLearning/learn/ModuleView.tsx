@@ -168,9 +168,15 @@ const PartPanel: React.FC<PartProps> = ({
     return () => window.clearTimeout(timer);
   }, [playable, part.id]);
 
+  const frameRef = useRef<HTMLIFrameElement>(null);
   // The activity's own Continue button, inside the page, checks the work.
   const onContinue = useEffectEvent((e: MessageEvent) => {
-    if (e.origin !== window.location.origin) return;
+    if (
+      e.origin !== window.location.origin ||
+      e.source !== frameRef.current?.contentWindow
+    ) {
+      return;
+    }
     const data: unknown = e.data;
     if (
       !data ||
@@ -229,7 +235,7 @@ const PartPanel: React.FC<PartProps> = ({
     .join(' ');
 
   return (
-    <div className="flex min-h-full flex-col">
+    <div className="flex flex-1 flex-col">
       <header className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-slate-200 bg-white px-6 py-4">
         <div className="flex min-w-60 flex-1 flex-col gap-1">
           <p className="text-xs font-semibold text-slate-500">
@@ -283,6 +289,7 @@ const PartPanel: React.FC<PartProps> = ({
       </header>
       {playable && activityUrl && (
         <iframe
+          ref={frameRef}
           key={activityUrl}
           title={part.title || PART_KIND_LABELS[part.kind]}
           src={activityUrl}
@@ -666,7 +673,7 @@ export const ModuleParts: React.FC<
             ))}
           </ol>
         </div>
-        <div className="flex-1 bg-slate-50">{panel}</div>
+        <div className="flex flex-1 flex-col bg-slate-50">{panel}</div>
       </div>
     );
   }
@@ -695,7 +702,7 @@ export const ModuleParts: React.FC<
           ))}
         </ol>
       </nav>
-      <div className="min-w-0 flex-1 bg-slate-50">{panel}</div>
+      <div className="flex min-w-0 flex-1 flex-col bg-slate-50">{panel}</div>
     </div>
   );
 };
