@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Library items share one Duplicate runner (useLibraryDuplicate) and one copy title (suggestDuplicateTitle).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX =
@@ -48,7 +47,6 @@ describe('library duplicate path', () => {
 });
 
 describe('library delete path', () => {
-  // Writing's assigned-record delete is an assignment, not a library item.
   const CONFIRM_CALLERS = new Set([
     'components/common/library/useLibraryDelete.ts',
     'components/widgets/Writing/components/WritingManager.tsx',

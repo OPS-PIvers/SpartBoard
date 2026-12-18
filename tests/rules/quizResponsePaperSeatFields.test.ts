@@ -1,6 +1,3 @@
-// Rules tests: archive state and the paper seat on a quiz response are server-written only.
-// Requires a running Firestore emulator (pnpm run test:rules).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

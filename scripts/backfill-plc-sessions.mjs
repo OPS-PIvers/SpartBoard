@@ -100,8 +100,6 @@ async function loadPlcSyncGroups() {
   return { groups, groupByTitle };
 }
 
-// Members usually assign their own copy, so each copy carries its own sync
-// group. Pool by title: the PLC library group wins, else the largest run.
 function assignPoolKeys(rows, groupByTitle) {
   const byTitle = new Map();
   for (const r of rows) {

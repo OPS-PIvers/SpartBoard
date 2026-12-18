@@ -5,7 +5,6 @@ import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
 import { Dashboard } from '@/types';
 
-// Mock dependencies
 const mockUser = {
   uid: 'test-user',
   displayName: 'Test User',
@@ -53,14 +52,9 @@ type SubscribeCallback = (
   hasPendingWrites: boolean
 ) => void;
 
-// Mutable seed for the initial dashboards-list snapshot. Tests that need
-// the provider to start with a pre-existing linked board override this in
-// their setup before render. Default = empty list so legacy tests are
-// unaffected.
 let initialDashboardsSeed: Dashboard[] = [];
 
 const mockSubscribeToDashboards = vi.fn((cb: SubscribeCallback) => {
-  // Immediate callback with the seeded list to simulate loaded state
   cb(initialDashboardsSeed, false);
   return () => {
     // no-op
@@ -133,12 +127,6 @@ vi.mock('@/hooks/useSharedCollection', () => ({
 }));
 
 vi.mock('firebase/firestore', async (importOriginal) => {
-  // Real module reference so any unmocked Firestore function (e.g. helpers
-  // imported transitively by deeper modules) still resolves to its real
-  // implementation. We override only the functions DashboardContext calls
-  // directly outside the useFirestore abstraction — primarily the
-  // dock-hydration path that reads userProfile via doc()/getDoc() and
-  // persists via setDoc().
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   return {
     ...actual,
@@ -238,8 +226,6 @@ describe('Synced board concurrent edits', () => {
     linkedShareHostUid: 'host-a',
   });
 
-  // Two open tabs echoed every applied snapshot back as a write, so they kept
-  // rewriting the board at each other and a fresh local edit was overwritten.
   it('does not write a received snapshot back to the share', async () => {
     const used = widget('w1', { lastUse: { uid: 'test-user', at: 5 } });
     const linked = linkedBoard([used]);
@@ -270,7 +256,6 @@ describe('Synced board concurrent edits', () => {
     await waitFor(() => expect(board()?.widgets).toHaveLength(2));
     const clockId = board()?.widgets.find((w) => w.type === 'clock')?.id;
 
-    // The colleague's move was written before they saw the clock.
     act(() => {
       emit?.({
         ...linked,
@@ -333,7 +318,6 @@ describe('Synced board concurrent edits', () => {
     act(() => {
       ctx?.updateWidget('w1', { z: 1 });
     });
-    // The echo of the first write lands after the change back.
     act(() => {
       emit?.({
         ...linked,

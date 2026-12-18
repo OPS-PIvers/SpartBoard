@@ -19,9 +19,6 @@ describe('studentClassColors', () => {
     });
 
     it('spreads many distinct classIds across at least half the palette', () => {
-      // Synthetic but realistic-looking sourcedIds. The hash should land
-      // somewhere in the palette for each, and across enough inputs we
-      // should see meaningful spread (not collapse to one or two buckets).
       const ids = Array.from(
         { length: 200 },
         (_, i) => `roster-${i}-period-${i % 7}`

@@ -3,7 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import { onSnapshot } from 'firebase/firestore';
 import { usePlcs } from '@/hooks/usePlcs';
 
-// Under auth bypass usePlcs stays empty unless the browser-test emulators are on.
 const flags = vi.hoisted(() => ({
   isAuthBypass: false,
   isEmulatorBackend: false,

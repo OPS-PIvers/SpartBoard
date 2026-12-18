@@ -19,7 +19,6 @@ describe('ScaledEmptyState', () => {
   it('renders without subtitle when not provided', () => {
     render(<ScaledEmptyState icon={Clock} title="Empty" />);
     expect(screen.getByText('Empty')).toBeInTheDocument();
-    // Only the title paragraph should exist in the text container
     const title = screen.getByText('Empty');
     expect(title.parentElement?.children).toHaveLength(1);
   });
@@ -41,13 +40,10 @@ describe('ScaledEmptyState', () => {
     );
     const outer = container.firstChild as HTMLElement;
     expect(outer).toHaveClass('text-white/50');
-    // Should still have the base layout classes
     expect(outer).toHaveClass('flex', 'flex-col', 'items-center');
   });
 
   it('uses contrast-safe default color classes when no overrides provided', () => {
-    // Defaults must clear WCAG AA on the dark dashboard surface (slate-900):
-    // slate-200 (~14.5:1) for the title, slate-300 (~12:1) for the subtitle.
     render(<ScaledEmptyState icon={Clock} title="Title" subtitle="Subtitle" />);
     const title = screen.getByText('Title');
     expect(title).toHaveClass('text-slate-200');
@@ -64,7 +60,6 @@ describe('ScaledEmptyState', () => {
         iconClassName="text-red-500"
       />
     );
-    // The icon wrapper is the first child of the outer div
     const iconWrapper = container.firstChild?.firstChild as HTMLElement;
     expect(iconWrapper).toHaveClass('text-red-500');
     expect(iconWrapper).not.toHaveClass('text-slate-300');

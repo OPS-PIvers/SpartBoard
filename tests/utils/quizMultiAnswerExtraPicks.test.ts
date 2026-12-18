@@ -6,7 +6,6 @@ import { questionForResponse } from '@/utils/quizCalcResponse';
 import type { QuizQuestion, QuizResponse } from '@/types';
 
 const norm = (s: string) => s.trim().toLowerCase();
-// 3 right (A, B, C) of 6 options.
 const score = (answer: string, key = 'A|B|C', wrong = ['D', 'E', 'F']) =>
   scoreMultiAnswer(key, wrong, answer, norm, true).fraction;
 

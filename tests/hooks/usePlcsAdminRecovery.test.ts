@@ -1,4 +1,3 @@
-// Admin recovery on usePlcs: adminReassignLead is one plcMembershipV1 call; the server checks admin and org.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { usePlcs } from '@/hooks/usePlcs';

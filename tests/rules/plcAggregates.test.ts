@@ -1,21 +1,3 @@
-// Firestore security-rules regression for the
-// `/plcs/{plcId}/aggregates/{aggregateId}` match block (Decisions 6.0 + 3.3,
-// PRD §3.6 / §4). These docs are the anonymized, PII-free per-assessment
-// rollups that PLC members read in Shared Data + Meeting Mode. The rules carry
-// two load-bearing invariants:
-//   - membership-gated reads — any current PLC member can read an aggregate
-//     (the whole point of the shared view), gated via BOTH the canonical
-//     `members` map (Decision 1.2) AND the denormalized `memberUids` index so
-//     a PLC carrying only one shape still authorizes its members.
-//   - SERVER-ONLY writes — `allow create, update, delete: if false`. The
-//     aggregation pipeline (`aggregatePlcAssessment`, Wave 3) and the one-shot
-//     `migratePlcs` skeleton seed write via the Admin SDK, which bypasses
-//     rules. NO client may forge or tamper with an aggregate, which is what
-//     keeps the raw-contribution PII boundary intact (a member can't fabricate
-//     an aggregate that smuggles named rows).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -29,8 +11,6 @@ import { setDoc, getDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
 
 const PROJECT_ID = 'spartboard-plc-aggregates';
 const PLC_ID = 'plc-aggregates-test';
-// A PLC that carries ONLY the canonical members map (no memberUids index),
-// used to prove the map-key read gate works on a fully-migrated doc.
 const MAP_ONLY_PLC_ID = 'plc-aggregates-map-only';
 const ASSESSMENT_ID = 'assessment-x';
 const MEMBER_A_UID = 'member-a-uid';
@@ -90,7 +70,6 @@ afterAll(async () => {
 beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
-    // Legacy-array-shaped PLC (memberUids index present).
     await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
       name: 'Test PLC',
       leadUid: MEMBER_A_UID,
@@ -102,15 +81,11 @@ beforeEach(async () => {
       createdAt: 1,
       updatedAt: 1,
     });
-    // Seed an aggregate via the Admin-SDK-equivalent (rules disabled) — this
-    // is how the server pipeline writes them.
     await setDoc(
       doc(ctx.firestore(), `plcs/${PLC_ID}/aggregates/${ASSESSMENT_ID}`),
       validAggregate()
     );
 
-    // Map-only PLC: canonical members map, NO memberUids index. Member A is a
-    // map-key member; Member B is not in this PLC.
     await setDoc(doc(ctx.firestore(), `plcs/${MAP_ONLY_PLC_ID}`), {
       name: 'Map-Only PLC',
       leadUid: MEMBER_A_UID,
@@ -202,8 +177,6 @@ describe('plcs/{plcId}/aggregates — writes are server-only', () => {
   });
 
   it('the lead CANNOT create an aggregate (server-only — even the owner)', async () => {
-    // Member A is the lead; the server-only rule denies even the lead so the
-    // PII boundary can't be bypassed by the most-privileged member.
     await assertFails(
       setDoc(
         doc(asMemberA(), `plcs/${PLC_ID}/aggregates/forged`),

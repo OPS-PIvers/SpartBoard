@@ -37,7 +37,6 @@ describe('connector board backgrounds copy', () => {
     expect(copy.DEFAULT_BOARD_BACKGROUND).toBe(source.DEFAULT_BOARD_BACKGROUND);
   });
 
-  // The server stamps configVersion 0 on widgets it writes (functions/src/mcp/boardWrite.ts).
   it('has no widget config migrations the server would need to stamp', () => {
     expect(WIDGET_CONFIG_MIGRATIONS).toEqual({});
   });

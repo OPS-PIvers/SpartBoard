@@ -1,6 +1,3 @@
-// A blank retake the server dropped (discardedAttempts) still counts against the quiz attempt cap.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

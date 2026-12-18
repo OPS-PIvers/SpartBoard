@@ -1,5 +1,3 @@
-// Lazy chunk size per widget from the grader build's Vite manifest (R3).
-
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -19,7 +17,6 @@ export function loadManifest(repoRoot: string): Manifest | null {
     : null;
 }
 
-/** Bytes of the entry module's own chunk and CSS; null when the build has no chunk for it. */
 export function chunkBytes(
   manifest: Manifest,
   entry: string,

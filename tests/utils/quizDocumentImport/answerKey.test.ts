@@ -1,11 +1,3 @@
-/**
- * The answer-key block (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D2).
- *
- * A key entry is written exactly like a numbered question whose text is a
- * single letter, so the risk runs both ways: miss the key and every question
- * needs an answer typed in, mistake a question for the key and real questions
- * vanish from the import. Both directions are covered here.
- */
 import { describe, it, expect } from 'vitest';
 import { findAnswerKey } from '@/utils/quizDocumentImport/answerKey';
 import { parseQuestionLines } from '@/utils/quizDocumentImport/parseQuestions';
@@ -48,7 +40,6 @@ describe('findAnswerKey', () => {
 1. B`)
     );
     expect(answerByNumber.get(1)).toBe('B');
-    // The heading is withheld from the question parser too.
     expect([...keyLineIndexes].sort()).toEqual([0, 1]);
   });
 
@@ -268,7 +259,6 @@ PTS: 1`;
     ]);
     expect(questions[3].type).toBe('FIB');
     expect(questions[5].type).toBe('free-response');
-    // The repeated title and "Answer Section" don't trail onto question 6.
     expect(questions[5].text).toBe('Explain why food chains are short.');
   });
 

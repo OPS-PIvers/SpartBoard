@@ -78,7 +78,6 @@ describe('StudentAnswerLine', () => {
 
   it('labels a missing answer', () => {
     renderLine({ ...written, answerText: '', mark: 'noAnswer' });
-    // Once as the mark, once in the answer field.
     expect(screen.getAllByText('No answer')).toHaveLength(2);
   });
 

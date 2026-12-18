@@ -1,7 +1,3 @@
-/**
- * D12 read-aloud text row in the stimulus manager: extract, edit flips the
- * source to `edited`, clear removes both fields, and gating hides the row.
- */
 import React, { useEffect, useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';

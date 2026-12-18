@@ -1,12 +1,3 @@
-// Firestore security-rules regression for the `/synced_quizzes/{groupId}`
-// match block introduced with synced PLC sharing. The rules carry several
-// non-obvious invariants — version monotonicity, immutable participants
-// from clients, closed-list, field-surface lockdown — and a single CEL
-// edit can silently break any of them. This test pins each one.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -27,10 +18,6 @@ import {
 } from 'firebase/firestore';
 import { seedDistrictStaff } from './districtStaffSeed';
 
-// ---------------------------------------------------------------------------
-// Constants
-// ---------------------------------------------------------------------------
-
 const PROJECT_ID = 'spartboard-synced-quizzes';
 const GROUP_ID = 'group-rules-test';
 const TEACHER_A_UID = 'teacher-a-uid';
@@ -45,7 +32,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Every synced group writer is district staff (security #12); a cleared emulator needs the member docs again.
 const reseedStaff = () =>
   testEnv.withSecurityRulesDisabled((ctx) =>
     seedDistrictStaff(ctx.firestore(), [STAFF_PEER_EMAIL, TEACHER_A_EMAIL])
@@ -59,7 +45,6 @@ const asTeacherA = () =>
     })
     .firestore();
 
-// A PLC peer who has not joined the group yet: verified district staff.
 const asStaffPeer = () =>
   testEnv
     .authenticatedContext('staff-peer-uid', {
@@ -123,7 +108,6 @@ beforeEach(async () => {
 
 describe('synced_quizzes — read', () => {
   it('participants and staff peers can `get` it; a non-staff outsider cannot', async () => {
-    // It holds the answer key; the full persona matrix is in syncedContentReads.test.ts.
     await assertSucceeds(
       getDoc(doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`))
     );
@@ -136,9 +120,6 @@ describe('synced_quizzes — read', () => {
   });
 
   it('listing is closed for any authenticated user', async () => {
-    // Without `allow list: false`, anyone could enumerate every synced
-    // group's title + questions, defeating the unguessable-id assumption
-    // that gates `get`.
     await assertFails(
       getDocs(collection(asNonParticipant(), 'synced_quizzes'))
     );
@@ -167,8 +148,6 @@ describe('synced_quizzes — paperSheetStimuli', () => {
   });
 
   it('rejects a non-list in the field', async () => {
-    // The print path iterates it; a map or a string would throw for every
-    // peer who pulled the group, not just the writer.
     await assertFails(
       updateDoc(doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`), {
         version: 2,
@@ -191,8 +170,6 @@ describe('synced_quizzes — paperSheetStimuli', () => {
   });
 
   it('a peer can read a group carrying it, which is how their sheet prints', async () => {
-    // Writes alone would not prove the field is reachable: a teammate who
-    // never published it still has to get it back off the canonical doc.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
         doc(ctx.firestore(), `synced_quizzes/${GROUP_ID}`),
@@ -346,9 +323,6 @@ describe('synced_quizzes — update (content publish)', () => {
   });
 
   it('non-participant CANNOT publish even with a valid version bump', async () => {
-    // The participant gate is the only thing keeping random authenticated
-    // users from rewriting peers' quizzes. This is the core security
-    // invariant of the whole feature.
     await assertFails(
       updateDoc(doc(asNonParticipant(), `synced_quizzes/${GROUP_ID}`), {
         version: 2,
@@ -372,8 +346,6 @@ describe('synced_quizzes — update (content publish)', () => {
   });
 
   it('rejects a multi-step version increment (jumping past peers)', async () => {
-    // version + 2 means the caller skipped a peer's edit; the
-    // transaction's serializability invariant requires +1 only.
     await assertFails(
       updateDoc(doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`), {
         version: 3,
@@ -385,10 +357,6 @@ describe('synced_quizzes — update (content publish)', () => {
   });
 
   it('rejects mutating the participants map from a client', async () => {
-    // Membership writes are funneled through Cloud Functions so the
-    // client rule can stay simple. Allowing self-add here would let any
-    // caller squat on a known groupId by adding themselves as a
-    // participant and bypassing the join function.
     await assertFails(
       updateDoc(doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`), {
         version: 2,
@@ -404,9 +372,6 @@ describe('synced_quizzes — update (content publish)', () => {
   });
 
   it('rejects updates that introduce extra top-level fields', async () => {
-    // The keys().hasOnly() lockdown prevents a malicious client from
-    // smuggling fields onto the doc that downstream consumers might
-    // trust (e.g. a fake `notifications` array or a `priority` flag).
     await assertFails(
       updateDoc(doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`), {
         version: 2,
@@ -419,9 +384,6 @@ describe('synced_quizzes — update (content publish)', () => {
   });
 
   it('rejects spoofing updatedBy to another participant', async () => {
-    // updatedBy must equal request.auth.uid so attribution can't be
-    // forged — important once the Part-2 notification system uses
-    // updatedBy to route alerts.
     await assertFails(
       updateDoc(doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`), {
         version: 2,
@@ -435,8 +397,6 @@ describe('synced_quizzes — update (content publish)', () => {
 
 describe('synced_quizzes — create (initial group seed)', () => {
   beforeEach(async () => {
-    // Don't pre-seed the group for create tests; we want to cover the
-    // first write specifically.
     await testEnv.clearFirestore();
     await reseedStaff();
   });
@@ -453,8 +413,6 @@ describe('synced_quizzes — create (initial group seed)', () => {
   });
 
   it('rejects creating a group that includes a non-self participant', async () => {
-    // Without this, any authed user could squat on a UUID by seeding it
-    // with someone else's uid in `participants`.
     await assertFails(
       setDoc(
         doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`),
@@ -469,7 +427,6 @@ describe('synced_quizzes — create (initial group seed)', () => {
   });
 
   it('rejects creating a group with version != 1', async () => {
-    // The monotonic version invariant relies on the doc starting at 1.
     await assertFails(
       setDoc(
         doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`),
@@ -494,8 +451,6 @@ describe('synced_quizzes — create (initial group seed)', () => {
   });
 
   it('rejects creating with a negative joinedAt timestamp', async () => {
-    // joinedAt is a Date.now() result — always non-negative. A negative
-    // value is either a bug or a forged client.
     await assertFails(
       setDoc(
         doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`),
@@ -618,8 +573,6 @@ describe('synced_quizzes — translations payload (PLC translation sync)', () =>
 
 describe('synced_quizzes — delete', () => {
   it('client-side delete is denied universally', async () => {
-    // Orphan groups are kept on purpose so a stale share URL still
-    // resolves to a bootstrap snapshot rather than 404.
     await assertFails(
       deleteDoc(doc(asTeacherA(), `synced_quizzes/${GROUP_ID}`))
     );

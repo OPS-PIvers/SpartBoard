@@ -1,11 +1,3 @@
-/**
- * The Common Cartridge reader. An LMS export is the one source that records
- * which choice is correct, so what these guard hardest is that the answer key
- * survives the trip — and that a question whose answer cannot be represented
- * comes in blank with a note rather than with a guess a student would be
- * marked wrong on.
- */
-
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import { readCartridge } from '@/utils/quizDocumentImport/cartridgeReader';
@@ -147,7 +139,6 @@ describe('readCartridge', () => {
       await oneQuiz(mcItem({ many: true })),
       'fallback'
     );
-    // Picking one would mark students wrong on the others.
     expect(quiz.questions[0].correctAnswer).toBe('');
     expect(quiz.questions[0].warnings.join(' ')).toMatch(
       /more than one correct answer/i
@@ -181,7 +172,6 @@ describe('readCartridge', () => {
     const q = quiz.questions[0];
     expect(q.type).toBe('Matching');
     expect(q.text).toBe('Match the country to its capital.');
-    // The prompt's own term must not swallow its choice list.
     expect(q.correctAnswer).toBe('France:Paris|Italy:Rome');
   });
 
@@ -258,14 +248,12 @@ describe('readCartridge — pictures', () => {
     expect(quiz.images).toHaveLength(1);
     expect(quiz.images[0].contentType).toBe('image/png');
     expect(quiz.questions[0].imageIds).toEqual([quiz.images[0].id]);
-    // The `<img>` must not leave its markup in the stem.
     expect(quiz.questions[0].text).toBe('Name this shape.');
   });
 
   it('does not throw the import away over an undecodable picture path', async () => {
     const file = await cartridge({
       'imsmanifest.xml': MANIFEST,
-      // A stray `%` makes decodeURIComponent throw; the read must survive it.
       'quiz1/assessment_qti.xml': assessment(
         'T',
         imageItem('media/100%25 scale%.png')
@@ -463,10 +451,6 @@ describe('readCartridge — pictures', () => {
   });
 });
 
-/**
- * Schoology writes no `question_type` at all: a Common Cartridge states the
- * type as a `cc_profile`. These items are shaped after a real export.
- */
 describe('readCartridge — a cc_profile instead of question_type', () => {
   const ccItem = (profile: string, body: string): string => `
     <item ident="9">

@@ -12,7 +12,6 @@ vi.mock('@/context/useDashboard', () => ({
     rosters: [],
   }),
 }));
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
@@ -26,12 +25,9 @@ vi.mock('@/context/useAuth', () => ({
     googleAccessToken: null,
     user: { uid: 'teacher-1', email: 'teacher@orono.k12.mn.us' },
     orgId: null,
-    // The grade-push button is additionally gated on the admin-managed
-    // `google-classroom` feature doc; default-allow in this suite.
     canAccessFeature: (id: string) => id !== 'gradebook',
   }),
 }));
-// Auto-confirm the "Push grades?" dialog so the handler proceeds.
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({ showConfirm: vi.fn().mockResolvedValue(true) }),
 }));
@@ -61,7 +57,6 @@ vi.mock('@/utils/quizDriveService', async (importOriginal) => {
   return { ...actual, QuizDriveService: MockQuizDriveService };
 });
 
-// The two seams under test: the GIS token popup and the CF callable wrapper.
 const mockToken = vi.fn();
 vi.mock('@/components/classroomAddon/gisOAuth', () => ({
   requestClassroomTeacherToken: (...args: unknown[]): Promise<string> =>
@@ -117,7 +112,6 @@ const gameState = (points: number, firstTry: Record<string, boolean>) => ({
   last: null,
 });
 
-// Still in progress: the game clock ran out without the teacher pressing End.
 const responses = [
   {
     studentUid: 'uid-a',

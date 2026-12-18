@@ -1,10 +1,3 @@
-// Firestore security-rules tests for the student right-click and Grammarly switches:
-//   /admin_settings/student_grammarly — any authed user reads it (every student page reads it); only an admin flips it.
-//   /admin_settings/student_context_menu — retired switch: only an admin reads or writes it.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

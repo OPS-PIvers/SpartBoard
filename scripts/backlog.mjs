@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// The agent backlog and Paul's to-do, one file per item under backlog/ (see AGENT_BACKLOG.md).
-// Usage: pnpm backlog print [agent|paul] [--out FILE] | next AB|PT | check [--changed FILE] | stats
 
 import { execFileSync } from 'node:child_process';
 import {

@@ -1,4 +1,3 @@
-// AB-469: a refused submit re-syncs the clock and retries once.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   act,

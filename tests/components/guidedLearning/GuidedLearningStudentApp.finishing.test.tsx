@@ -1,4 +1,3 @@
-// P8-3: reaching the end shows a Submit card; submitting early or with unanswered questions asks first.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   act,
@@ -176,7 +175,6 @@ describe('GuidedLearningStudentApp finishing', () => {
     answer('q2');
     reachEnd();
     expect(screen.getByRole('dialog')).toHaveTextContent("You're finished");
-    // "I'm Done" stays visible alongside the card.
     expect(screen.getByRole('button', { name: /I.m Done/ })).toBeVisible();
 
     fireEvent.click(screen.getByRole('button', { name: 'Submit' }));

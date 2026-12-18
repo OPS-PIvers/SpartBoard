@@ -1,12 +1,3 @@
-/**
- * PlcRubricLibraryBody — M12 Phase 3-I.
- *
- * Covers the four library actions against mocked Firestore hooks:
- * list rendering (title / criteria count / max points / attribution),
- * share-to-PLC via the picker, import-to-personal-library (fresh id +
- * stripped attribution), and unshare gating on the non-viewer role.
- */
-
 import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
@@ -146,7 +137,6 @@ describe('PlcRubricLibraryBody', () => {
     renderSubject();
     expect(screen.getByText('Lab Report Rubric')).toBeInTheDocument();
     expect(screen.getByText('2 criteria')).toBeInTheDocument();
-    // rubricMaxPoints: max(1,4) + max(0,2) = 6.
     expect(screen.getByText('6 pts')).toBeInTheDocument();
     expect(screen.getByText(/shared by Mrs\. Smith/)).toBeInTheDocument();
   });
@@ -194,7 +184,6 @@ describe('PlcRubricLibraryBody', () => {
   });
 
   it('keys the already-shared badge on rubric id, not on a shared title', async () => {
-    // Same title, different rubric — must still be shareable.
     personalRubrics = [{ ...personalRubric, title: plcEntry.title }];
     renderSubject();
     fireEvent.click(screen.getByRole('button', { name: /Share a rubric/i }));
@@ -280,7 +269,6 @@ describe('PlcRubricLibraryBody', () => {
     expect(saved.id).not.toBe(plcEntry.id);
     expect(saved.createdAt).toBeGreaterThan(plcEntry.createdAt);
     expect(saved.updatedAt).toBe(saved.createdAt);
-    // Attribution never travels into the personal copy.
     expect(saved.sharedBy).toBeUndefined();
     expect(saved.sharedByName).toBeUndefined();
     expect(saved.sharedAt).toBeUndefined();
@@ -318,7 +306,6 @@ describe('PlcRubricLibraryBody', () => {
     expect(
       screen.queryByRole('button', { name: /Unshare Lab Report Rubric/i })
     ).toBeNull();
-    // Viewers can still copy a shared rubric into their own library.
     expect(
       screen.getByRole('button', { name: /Add to my library/i })
     ).toBeInTheDocument();

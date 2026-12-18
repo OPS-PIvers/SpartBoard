@@ -56,7 +56,6 @@ describe('WIDGET_ENVELOPES', () => {
   it('does not default below the min size', () => {
     for (const type of ALL_TYPES) {
       const { min, default: d } = envelopeSizes(type);
-      // traffic is intentionally narrower than the generic floor
       if (type === 'traffic') continue;
       expect(d.w).toBeGreaterThanOrEqual(min.w);
       expect(d.h).toBeGreaterThanOrEqual(min.h);

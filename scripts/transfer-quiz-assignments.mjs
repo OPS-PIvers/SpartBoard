@@ -45,22 +45,34 @@ if (!fromEmail || !toEmail || fromEmail === toEmail) {
 }
 
 if (project === 'dev') {
-  initializeApp({ credential: applicationDefault(), projectId: 'spartboard-dev' });
+  initializeApp({
+    credential: applicationDefault(),
+    projectId: 'spartboard-dev',
+  });
 } else {
   const fromEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
   const keyPath = join(__dirname, 'service-account-key.json');
   if (!fromEnv && !existsSync(keyPath)) {
-    console.error('No credentials: set FIREBASE_SERVICE_ACCOUNT or add scripts/service-account-key.json');
+    console.error(
+      'No credentials: set FIREBASE_SERVICE_ACCOUNT or add scripts/service-account-key.json'
+    );
     process.exit(1);
   }
-  initializeApp({ credential: cert(fromEnv ? JSON.parse(fromEnv) : JSON.parse(readFileSync(keyPath, 'utf8'))) });
+  initializeApp({
+    credential: cert(
+      fromEnv ? JSON.parse(fromEnv) : JSON.parse(readFileSync(keyPath, 'utf8'))
+    ),
+  });
 }
 
 const db = getFirestore();
 const auth = getAuth();
 const now = Date.now();
 
-const [fromUser, toUser] = await Promise.all([auth.getUserByEmail(fromEmail), auth.getUserByEmail(toEmail)]);
+const [fromUser, toUser] = await Promise.all([
+  auth.getUserByEmail(fromEmail),
+  auth.getUserByEmail(toEmail),
+]);
 const SRC = fromUser.uid;
 const DST = toUser.uid;
 
@@ -77,7 +89,10 @@ const report = {
 };
 
 const outDir = join(__dirname, 'output');
-const outPath = join(outDir, `transfer-quiz-assignments-${apply ? 'apply' : 'dry-run'}-${now}.json`);
+const outPath = join(
+  outDir,
+  `transfer-quiz-assignments-${apply ? 'apply' : 'dry-run'}-${now}.json`
+);
 /** Writes the report and backup so far; runs before every commit. */
 function save() {
   mkdirSync(outDir, { recursive: true });
@@ -86,7 +101,8 @@ function save() {
 
 /** Keep a copy of a doc as it was before this run touched it. */
 function backup(snap) {
-  if (snap.exists && !(snap.ref.path in report.backup)) report.backup[snap.ref.path] = snap.data();
+  if (snap.exists && !(snap.ref.path in report.backup))
+    report.backup[snap.ref.path] = snap.data();
 }
 
 async function readAll(col) {
@@ -94,21 +110,29 @@ async function readAll(col) {
 }
 
 for (const col of ['gradebook_marks', 'gradebook_columns']) {
-  const n = (await db.collection(col).where('ownerUid', '==', SRC).count().get()).data().count;
+  const n = (
+    await db.collection(col).where('ownerUid', '==', SRC).count().get()
+  ).data().count;
   if (n > 0) {
-    console.error(`${fromEmail} has ${n} ${col} docs. This script does not move gradebook data. Stopping.`);
+    console.error(
+      `${fromEmail} has ${n} ${col} docs. This script does not move gradebook data. Stopping.`
+    );
     process.exit(1);
   }
 }
 
-const srcQuizzes = new Map((await readAll(`users/${SRC}/quizzes`)).map((d) => [d.id, d.data()]));
+const srcQuizzes = new Map(
+  (await readAll(`users/${SRC}/quizzes`)).map((d) => [d.id, d.data()])
+);
 const dstQuizByGroup = new Map();
 for (const d of await readAll(`users/${DST}/quizzes`)) {
   const groupId = d.data().sync?.groupId;
   if (groupId) dstQuizByGroup.set(groupId, { id: d.id, ...d.data() });
 }
 
-const srcRosters = new Map((await readAll(`users/${SRC}/rosters`)).map((d) => [d.id, d.data()]));
+const srcRosters = new Map(
+  (await readAll(`users/${SRC}/rosters`)).map((d) => [d.id, d.data()])
+);
 const dstRosterByClass = new Map();
 for (const d of await readAll(`users/${DST}/rosters`)) {
   const classId = d.data().classlinkClassId;
@@ -120,17 +144,28 @@ function mapRosterId(rosterId) {
   return classId ? dstRosterByClass.get(classId)?.id : undefined;
 }
 
-const dstAssignments = new Map((await readAll(`users/${DST}/quiz_assignments`)).map((d) => [d.id, d.data()]));
+const dstAssignments = new Map(
+  (await readAll(`users/${DST}/quiz_assignments`)).map((d) => [d.id, d.data()])
+);
 const assignments = await readAll(`users/${SRC}/quiz_assignments`);
 const movedSessionIds = new Set();
-const srcLedger = (await db.collection('quiz_attempt_ledger').where('teacherUid', '==', SRC).get()).docs;
+const srcLedger = (
+  await db
+    .collection('quiz_attempt_ledger')
+    .where('teacherUid', '==', SRC)
+    .get()
+).docs;
 
 /** Copy every subcollection doc under `from` to the same relative path under `to`. */
 async function copyTree(from, to, writes) {
   for (const col of await from.listCollections()) {
     for (const d of (await col.get()).docs) {
       backup(d);
-      writes.push({ op: 'set', ref: to.collection(col.id).doc(d.id), data: d.data() });
+      writes.push({
+        op: 'set',
+        ref: to.collection(col.id).doc(d.id),
+        data: d.data(),
+      });
       await copyTree(d.ref, to.collection(col.id).doc(d.id), writes);
     }
   }
@@ -149,7 +184,11 @@ async function commit(writes) {
 
 for (const doc of assignments) {
   const a = doc.data();
-  const row = { id: doc.id, title: a.quizTitle ?? null, created: new Date(a.createdAt).toISOString().slice(0, 10) };
+  const row = {
+    id: doc.id,
+    title: a.quizTitle ?? null,
+    created: new Date(a.createdAt).toISOString().slice(0, 10),
+  };
   const problems = [];
   if (skipIds.has(doc.id)) problems.push('left in place by --skip');
 
@@ -157,27 +196,42 @@ for (const doc of assignments) {
   const sessionSnap = await sessionRef.get();
   const session = sessionSnap.data();
   if (!sessionSnap.exists) problems.push('no live session doc');
-  else if (session.teacherUid !== SRC && session.teacherUid !== DST) problems.push('session is owned by someone else');
-  if (session && session.status !== 'ended') problems.push(`session is still ${session.status}`);
+  else if (session.teacherUid !== SRC && session.teacherUid !== DST)
+    problems.push('session is owned by someone else');
+  if (session && session.status !== 'ended')
+    problems.push(`session is still ${session.status}`);
   if (a.status === 'active') problems.push('assignment is still active');
-  // A copy this script wrote from the same source is a partial run to finish, not a clash.
   const existingCopy = dstAssignments.get(doc.id);
   const resumed = existingCopy?.transferredFrom?.uid === SRC;
-  if (existingCopy && !resumed) problems.push('receiving teacher already has an assignment with this id');
-  if (a.frozenDriveFileId || a.resolvedDriveFileId) problems.push('has a frozen quiz copy in the source Drive');
-  if (Object.keys(a).some((k) => k.toLowerCase().includes('paper'))) problems.push('has paper answer sheet data');
+  if (existingCopy && !resumed)
+    problems.push('receiving teacher already has an assignment with this id');
+  if (a.frozenDriveFileId || a.resolvedDriveFileId)
+    problems.push('has a frozen quiz copy in the source Drive');
+  if (Object.keys(a).some((k) => k.toLowerCase().includes('paper')))
+    problems.push('has paper answer sheet data');
 
-  const groupId = a.sync?.groupId ?? srcQuizzes.get(a.quizId)?.sync?.groupId ?? session?.syncGroupId;
+  const groupId =
+    a.sync?.groupId ??
+    srcQuizzes.get(a.quizId)?.sync?.groupId ??
+    session?.syncGroupId;
   const dstQuiz = groupId ? dstQuizByGroup.get(groupId) : undefined;
-  if (!dstQuiz) problems.push('receiving teacher does not have this quiz through a shared PLC sync group');
+  if (!dstQuiz)
+    problems.push(
+      'receiving teacher does not have this quiz through a shared PLC sync group'
+    );
 
   const rosterIds = a.rosterIds ?? [];
   const mappedRosterIds = rosterIds.map(mapRosterId);
-  if (mappedRosterIds.some((id) => !id)) problems.push('receiving teacher has no roster for one of the classes');
+  if (mappedRosterIds.some((id) => !id))
+    problems.push('receiving teacher has no roster for one of the classes');
 
-  const responses = sessionSnap.exists ? (await sessionRef.collection('responses').get()).docs : [];
+  const responses = sessionSnap.exists
+    ? (await sessionRef.collection('responses').get()).docs
+    : [];
   row.responses = responses.length;
-  row.graded = responses.filter((r) => r.data().grading && Object.keys(r.data().grading).length > 0).length;
+  row.graded = responses.filter(
+    (r) => r.data().grading && Object.keys(r.data().grading).length > 0
+  ).length;
 
   if (problems.length > 0) {
     report.skipped.push({ ...row, problems });
@@ -190,7 +244,9 @@ for (const doc of assignments) {
     Object.fromEntries(
       Object.entries(periodAccess).map(([classId, v]) => [
         classId,
-        v && v.rosterId ? { ...v, rosterId: mapRosterId(v.rosterId) ?? v.rosterId } : v,
+        v && v.rosterId
+          ? { ...v, rosterId: mapRosterId(v.rosterId) ?? v.rosterId }
+          : v,
       ])
     );
 
@@ -205,7 +261,6 @@ for (const doc of assignments) {
     transferredFrom: stamp,
     updatedAt: now,
   };
-  // The export sheet lives in the source teacher's Drive.
   delete newAssignment.exportUrl;
   delete newAssignment.exportedResponseIds;
   delete newAssignment.exportedAttempts;
@@ -214,8 +269,12 @@ for (const doc of assignments) {
     teacherUid: DST,
     quizId: dstQuiz.id,
     transferredFrom: stamp,
-    ...(session.rosterIds ? { rosterIds: session.rosterIds.map((id) => mapRosterId(id) ?? id) } : {}),
-    ...(session.periodAccess ? { periodAccess: remapAccess(session.periodAccess) } : {}),
+    ...(session.rosterIds
+      ? { rosterIds: session.rosterIds.map((id) => mapRosterId(id) ?? id) }
+      : {}),
+    ...(session.periodAccess
+      ? { periodAccess: remapAccess(session.periodAccess) }
+      : {}),
   };
 
   const before = [];
@@ -236,9 +295,13 @@ for (const doc of assignments) {
   }
 
   let pointers = 0;
-  const studentUids = [...new Set(responses.map((r) => r.data().studentUid).filter(Boolean))];
+  const studentUids = [
+    ...new Set(responses.map((r) => r.data().studentUid).filter(Boolean)),
+  ];
   for (let i = 0; i < studentUids.length; i += 100) {
-    const refs = studentUids.slice(i, i + 100).map((uid) => db.doc(`student_assignments/${uid}/items/${doc.id}`));
+    const refs = studentUids
+      .slice(i, i + 100)
+      .map((uid) => db.doc(`student_assignments/${uid}/items/${doc.id}`));
     for (const p of await db.getAll(...refs)) {
       if (p.exists && p.data().teacherUid === SRC) {
         backup(p);
@@ -250,14 +313,23 @@ for (const doc of assignments) {
 
   const keySnap = await doc.ref.collection('key').doc('answers').get();
   const syncedSnap = await db.doc(`synced_quizzes/${groupId}`).get();
-  const syncedIds = new Set((syncedSnap.data()?.questions ?? []).map((q) => q.id));
+  const syncedIds = new Set(
+    (syncedSnap.data()?.questions ?? []).map((q) => q.id)
+  );
   const keyIds = (keySnap.data()?.questions ?? []).map((q) => q.id);
-  const gradedIds = new Set(responses.flatMap((r) => Object.keys(r.data().grading ?? {})));
-  const unknownQuestionIds = [...new Set([...keyIds, ...gradedIds])].filter((id) => !syncedIds.has(id));
+  const gradedIds = new Set(
+    responses.flatMap((r) => Object.keys(r.data().grading ?? {}))
+  );
+  const unknownQuestionIds = [...new Set([...keyIds, ...gradedIds])].filter(
+    (id) => !syncedIds.has(id)
+  );
 
   Object.assign(row, {
     quiz: `${a.quizId} -> ${dstQuiz.id}`,
-    rosters: rosterIds.map((id) =>`${srcRosters.get(id)?.name} -> ${dstRosterByClass.get(srcRosters.get(id)?.classlinkClassId)?.name}`),
+    rosters: rosterIds.map(
+      (id) =>
+        `${srcRosters.get(id)?.name} -> ${dstRosterByClass.get(srcRosters.get(id)?.classlinkClassId)?.name}`
+    ),
     answerKey: keySnap.exists,
     assignmentSubDocs: subDocs,
     ledgerRows: ledger.length,
@@ -277,8 +349,9 @@ for (const doc of assignments) {
   report.moved.push(row);
 }
 
-// Join codes follow their sessions; a code with a session that did not move stays put.
-for (const code of (await db.collection('quiz_join_codes').where('teacherUid', '==', SRC).get()).docs) {
+for (const code of (
+  await db.collection('quiz_join_codes').where('teacherUid', '==', SRC).get()
+).docs) {
   const pointers = (await code.ref.collection('sessions').get()).docs;
   const moving = pointers.filter((p) => movedSessionIds.has(p.id));
   const allMove = pointers.length > 0 && moving.length === pointers.length;
@@ -294,12 +367,21 @@ for (const code of (await db.collection('quiz_join_codes').where('teacherUid', '
     save();
     await commit(writes);
   }
-  report.joinCodes.push({ code: code.id, sessions: pointers.length, sessionsMoved: moving.length, ownerMoved: allMove });
+  report.joinCodes.push({
+    code: code.id,
+    sessions: pointers.length,
+    sessionsMoved: moving.length,
+    ownerMoved: allMove,
+  });
 }
 
 save();
 
 const { backup: saved, ...summary } = report;
 console.log(JSON.stringify(summary, null, 2));
-console.log(`\n${apply ? 'APPLIED' : 'DRY RUN, nothing written'}: ${report.moved.length} to move, ${report.skipped.length} skipped.`);
-console.log(`Backup of ${Object.keys(saved).length} docs and full report: ${outPath}`);
+console.log(
+  `\n${apply ? 'APPLIED' : 'DRY RUN, nothing written'}: ${report.moved.length} to move, ${report.skipped.length} skipped.`
+);
+console.log(
+  `Backup of ${Object.keys(saved).length} docs and full report: ${outPath}`
+);

@@ -22,15 +22,7 @@ describe('Modal Component', () => {
   });
 
   afterEach(() => {
-    // Run RTL cleanup first so unmounting the Modal component decrements
-    // openModalCount. Then restore body overflow. This ordering ensures the
-    // singleton counter and scroll-lock are both back at baseline before the
-    // next test runs.
     cleanup();
-    // Delete any shadowed instance property so JSDOM falls back to the native
-    // prototype getter/setter, then reset to baseline. This guarantees a test
-    // that intercepts overflow (see scroll-lock test below) cannot leak a dummy
-    // accessor into subsequent tests.
     delete (document.body.style as { overflow?: string }).overflow;
     document.body.style.overflow = '';
   });
@@ -56,7 +48,6 @@ describe('Modal Component', () => {
 
   it('calls onClose when clicking the backdrop', () => {
     render(<Modal {...defaultProps} />);
-    // The backdrop is the outer div with role="dialog"
     const dialog = screen.getByRole('dialog');
     fireEvent.click(dialog);
     expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
@@ -78,17 +69,12 @@ describe('Modal Component', () => {
     expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
   });
 
-  // Regression: a click fires on the nearest common ancestor of the pointerdown
-  // and pointerup targets, so selecting text inside the modal and releasing over
-  // the backdrop produced a click ON the backdrop — closing the modal and
-  // discarding everything the user had typed.
   it('does not call onClose when a drag starts inside the content and ends on the backdrop', () => {
     render(<Modal {...defaultProps} />);
     const dialog = screen.getByRole('dialog');
     const content = screen.getByText('Modal Content');
     fireEvent.pointerDown(content);
     fireEvent.pointerUp(dialog);
-    // The browser dispatches the click on the common ancestor: the backdrop.
     fireEvent.click(dialog);
     expect(defaultProps.onClose).not.toHaveBeenCalled();
   });
@@ -134,7 +120,6 @@ describe('Modal Component', () => {
     const stopImmediatePropagationMock = vi.fn();
     render(<Modal {...defaultProps} captureEscape={true} />);
 
-    // We dispatch a custom KeyboardEvent to mock stopImmediatePropagation
     const event = new KeyboardEvent('keydown', { key: 'Escape' });
     event.stopImmediatePropagation = stopImmediatePropagationMock;
 
@@ -152,7 +137,6 @@ describe('Modal Component', () => {
       />
     );
     expect(screen.getByTestId('custom-header')).toBeInTheDocument();
-    // Default header title should not be rendered
     expect(screen.queryByText('Test Modal')).not.toBeInTheDocument();
   });
 
@@ -163,10 +147,8 @@ describe('Modal Component', () => {
 
   it('renders bare variant correctly', () => {
     render(<Modal {...defaultProps} variant="bare" />);
-    // In bare variant, the default header (with title and close button) is not rendered
     expect(screen.queryByText('Test Modal')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Close')).not.toBeInTheDocument();
-    // But children are still rendered
     expect(screen.getByText('Modal Content')).toBeInTheDocument();
   });
 
@@ -182,11 +164,9 @@ describe('Modal Component', () => {
     expect(document.body.style.overflow).toBe('hidden');
 
     unmount2();
-    // Still one modal open
     expect(document.body.style.overflow).toBe('hidden');
 
     unmount1();
-    // No modals open
     expect(document.body.style.overflow).toBe('');
   });
 
@@ -214,26 +194,7 @@ describe('Modal Component', () => {
     expect(dialog).toHaveAttribute('aria-label', 'Test Modal');
   });
 
-  // Regression: onClose in the useEffect deps array causes the effect to re-run
-  // on every parent render that creates a new inline onClose reference. Each
-  // re-run triggers decrementOpenModalCount() (cleanup) + incrementOpenModalCount()
-  // (setup), which briefly drops the count to 0 and sets body overflow to 'unset',
-  // breaking the scroll-lock while the modal is still open.
-  //
-  // Root cause: useEffect(() => { ... }, [isOpen, onClose, captureEscape]) —
-  // onClose in deps means every new function reference triggers cleanup + re-run.
-  //
-  // Fix: move onClose into a ref (same pattern as SettingsPanel.tsx) and remove
-  // it from the deps array. Only isOpen and captureEscape need to be deps.
-  //
-  // How we detect this in JSDOM: because act() runs effects synchronously,
-  // the intermediate count-0 state is invisible after act() completes. Instead
-  // we intercept every write to document.body.style.overflow and record the
-  // values. With the bug: each of 3 re-renders produces 'unset' + 'hidden'
-  // (cleanup releases lock, setup re-acquires it) → 6 entries total. With the
-  // fix: no intermediate writes → 0 entries.
   it('does not re-run scroll-lock logic when parent re-renders with a new onClose reference', () => {
-    // Intercept document.body.style.overflow assignments.
     const overflowWrites: string[] = [];
     let currentOverflow = '';
     Object.defineProperty(document.body.style, 'overflow', {
@@ -245,10 +206,9 @@ describe('Modal Component', () => {
       configurable: true,
     });
 
-    // Parent component: new inline onClose reference on every render.
     const ParentWithInlineOnClose = () => {
       const [_counter, setCounter] = useState(0);
-      const onClose = () => setCounter(0); // new fn reference each render
+      const onClose = () => setCounter(0);
       return (
         <div>
           <button
@@ -265,12 +225,9 @@ describe('Modal Component', () => {
     };
 
     const { unmount } = render(<ParentWithInlineOnClose />);
-    // After mount the effect should have set overflow once ('hidden').
     expect(overflowWrites).toEqual(['hidden']);
-    // Clear so only re-render-caused writes are captured.
     overflowWrites.length = 0;
 
-    // Trigger 3 parent re-renders, each producing a new onClose reference.
     act(() => {
       fireEvent.click(screen.getByTestId('trigger-rerender'));
     });
@@ -281,22 +238,12 @@ describe('Modal Component', () => {
       fireEvent.click(screen.getByTestId('trigger-rerender'));
     });
 
-    // With the bug: each re-render fires cleanup (sets 'unset') then re-runs
-    // setup (sets 'hidden'). Three re-renders → ['unset','hidden', ...] (6).
-    // With the fix: no overflow changes during re-renders → [].
     const midRenderWrites = overflowWrites.slice();
 
-    // Restore the native property by deleting the shadowed instance accessor.
-    // Re-defining a dummy getter/setter here would leave a closure-bound
-    // accessor in place that never updates the real DOM style, breaking any
-    // later test that reads/writes document.body.style.overflow.
     delete (document.body.style as { overflow?: string }).overflow;
 
-    // Final cleanup.
     unmount();
 
-    // KEY ASSERTION: No overflow mutations should happen between initial mount
-    // and final unmount. Any entry here means the effect re-ran on a re-render.
     expect(midRenderWrites).toHaveLength(0);
   });
 

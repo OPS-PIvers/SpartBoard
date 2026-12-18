@@ -15,7 +15,6 @@ const firebaseJson = JSON.parse(
 ) as { hosting: { headers: HeaderRule[] } };
 const rules = firebaseJson.hosting.headers;
 
-// Hosting's own glob matcher, from the superstatic package firebase-tools serves with.
 const requireFromTools = createRequire(
   createRequire(join(repoRoot, 'package.json')).resolve(
     'firebase-tools/package.json'
@@ -30,7 +29,6 @@ const patterns = createRequire(
   ) => boolean;
 };
 
-// Every matching rule applies in file order and a later rule replaces the same key, as on the live site.
 const headersFor = (path: string): Map<string, string> => {
   const out = new Map<string, string>();
   for (const rule of rules) {

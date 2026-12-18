@@ -1,15 +1,3 @@
-/**
- * Unit coverage for the pure logic behind `usePlcComments` (Decision 2.6,
- * §3.5) — the mention→activity fan-out, the comment parser, mention resolution,
- * and the @mention candidate filter. The Firestore-listener + write side of the
- * hook is exercised by the emulator rules suite (`tests/rules/plcComments.test.ts`);
- * this file pins the non-trivial pure logic without an emulator.
- *
- * The headline behavior (acceptance criterion): a comment with @mentions fans
- * out to ONE general `comment_added` activity event PLUS one per mentioned uid,
- * so each mentioned member's unread (T3) increments.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   buildCommentActivityEvents,
@@ -23,10 +11,6 @@ import {
   type MentionCandidate,
 } from '@/components/plc/comments/mentionUtils';
 import type { PlcMember } from '@/types';
-
-// ---------------------------------------------------------------------------
-// buildCommentActivityEvents — the mention → activity fan-out
-// ---------------------------------------------------------------------------
 
 describe('buildCommentActivityEvents', () => {
   const base = {
@@ -52,7 +36,6 @@ describe('buildCommentActivityEvents', () => {
       ...base,
       mentions: ['m1', 'm2'],
     });
-    // 1 general + 2 mention events.
     expect(events).toHaveLength(3);
     const general = events.filter(
       (e) => e.targetType === COMMENT_ACTIVITY_TARGET_TYPE
@@ -62,8 +45,6 @@ describe('buildCommentActivityEvents', () => {
     );
     expect(general).toHaveLength(1);
     expect(mentions).toHaveLength(2);
-    // Each mention event carries the mentioned uid as targetId and the thread
-    // id as targetTitle, and is typed comment_added (so T3 unread picks it up).
     expect(mentions.map((e) => e.targetId).sort()).toEqual(['m1', 'm2']);
     for (const e of mentions) {
       expect(e.type).toBe('comment_added');
@@ -106,10 +87,6 @@ describe('buildCommentActivityEvents', () => {
     expect(mentions.map((e) => e.targetId)).toEqual(['m2']);
   });
 });
-
-// ---------------------------------------------------------------------------
-// parseComment
-// ---------------------------------------------------------------------------
 
 describe('parseComment', () => {
   const valid = () => ({
@@ -163,10 +140,6 @@ describe('parseComment', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// resolveMentions — only keep mentions whose @token survives in the body
-// ---------------------------------------------------------------------------
-
 describe('resolveMentions', () => {
   const candidate = (uid: string, displayName: string): MentionCandidate => ({
     uid,
@@ -196,10 +169,6 @@ describe('resolveMentions', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// filterMentionCandidates — the @mention autocomplete matcher
-// ---------------------------------------------------------------------------
-
 describe('filterMentionCandidates', () => {
   const member = (
     uid: string,
@@ -228,7 +197,6 @@ describe('filterMentionCandidates', () => {
   });
 
   it('ranks prefix matches before substring matches', () => {
-    // "sa" prefixes Sam + Sandra; "smith" is a substring of Bob Smith.
     const out = filterMentionCandidates(members, 'sa', null);
     expect(out.map((c) => c.uid)).toEqual(['u1', 'u2']);
   });

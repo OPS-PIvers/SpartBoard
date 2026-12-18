@@ -3,7 +3,6 @@ import { resolve } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { AI_FEATURE_LABELS } from '@/components/admin/Analytics/aiFeatureLabels';
 
-// Read straight from the server source so the two lists can't drift.
 const readServerFeatureIds = (): string[] => {
   const source = readFileSync(
     resolve(__dirname, '../../../../functions/src/adminAnalyticsCompute.ts'),

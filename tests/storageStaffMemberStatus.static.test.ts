@@ -1,6 +1,3 @@
-// Storage districtStaffMember(): only an `active` or `invited` non-student member counts as staff.
-// The emulator cannot resolve storage's firestore.get() member lookup, so the status gate is pinned by source.
-
 import { readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -18,7 +15,6 @@ const functionBody = (name: string): string =>
     rules
   )?.[1] ?? '';
 
-// Evaluates the rule's `status in [...]` clause for a member doc status (a missing field defaults to active).
 const statusAdmitted = (body: string, status: string | undefined): boolean => {
   const list = /member\.data\.get\('status', 'active'\) in \[([^\]]*)\]/.exec(
     body

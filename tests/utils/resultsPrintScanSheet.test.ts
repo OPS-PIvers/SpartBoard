@@ -88,7 +88,6 @@ describe('results print on kept scan pages', () => {
     );
     expect(scanPages(html)).toEqual([1]);
     expect(redrawnPages(html)).toBe(1);
-    // The redrawn page stays the second one, and the set still counts two pages for duplex.
     expect(html.indexOf('data-scan-page="1"')).toBeLessThan(
       html.indexOf('<div class="sheet">')
     );
@@ -113,7 +112,6 @@ describe('results print on kept scan pages', () => {
     const html = buildResultsPrintHtml(job, sheet('graded-copy'));
     expect(scanPages(html)).toEqual([1, 3]);
     expect(redrawnPages(html)).toBe(0);
-    // The second kept page carries w2's box: its points sit beside it.
     const second = html.slice(html.indexOf('data-scan-page="3"'));
     expect(second).toContain('2/4');
     expect(second).toContain('Name each step.');
@@ -148,7 +146,6 @@ describe('results print on kept scan pages', () => {
       full.indexOf('<div class="sheet">')
     );
     expect(page1).not.toContain('4/4');
-    // The comment is feedback, so it still prints.
     expect(page1).toContain('Good start. Say where the energy goes.');
   });
 

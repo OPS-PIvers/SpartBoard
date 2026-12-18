@@ -16,7 +16,6 @@ import { mockStageLayout, rect } from '@/tests/utils/mockStageLayout';
 import { manualFrames } from '@/tests/utils/manualFrames';
 import { GuidedLearningStudio } from '@/components/widgets/GuidedLearning/components/studio/GuidedLearningStudio';
 
-// The classic editor on editorPerf.test.tsx's gl.* scenarios with these stable mocks: commits, median ms of 3 runs.
 const CLASSIC = {
   mount: { commits: 3, ms: 68.5 },
   type25: { commits: 26, ms: 155.7 },
@@ -26,7 +25,6 @@ const CLASSIC = {
 
 const stageRenders = vi.hoisted(() => ({ count: 0 }));
 
-// Stable like the real hooks, so memoized panes are measured fairly.
 const hooks = vi.hoisted(() => ({
   auth: {
     user: { uid: 'perf-user', displayName: 'Perf Teacher' },
@@ -108,7 +106,6 @@ function createRecorder() {
   };
 }
 
-// Lets async work commit inside the current scenario window.
 async function settle(ms = 50): Promise<void> {
   await act(async () => {
     await new Promise((r) => setTimeout(r, ms));
@@ -117,7 +114,6 @@ async function settle(ms = 50): Promise<void> {
 
 const TYPED_TEXT = 'abcdefghijklmnopqrstuvwxy';
 
-// The editorPerf.test.tsx fixture: 15 slides, 30 text-popover steps.
 function buildSet(): GuidedLearningSet {
   const imageUrls = Array.from(
     { length: 15 },
@@ -146,7 +142,6 @@ function buildSet(): GuidedLearningSet {
   };
 }
 
-// The stage is 720×520 at the origin showing a same-aspect image, so 1% = 7.2px × 5.2px.
 const at = (xPct: number, yPct: number) => ({
   clientX: xPct * 7.2,
   clientY: yPct * 5.2,
@@ -160,7 +155,6 @@ function mountStudio(
   const handle = mockStageLayout({
     container: { w: 720, h: 520 },
     image: { w: 1440, h: 1040 },
-    // Keeps the callout clear of the region so the drag moves the region.
     rectFor: (el) =>
       el.hasAttribute('data-gl-callout') ? rect(600, 400, 100, 60) : null,
   });
@@ -215,7 +209,6 @@ describe('Guided Learning Studio performance', () => {
         screen.getByRole('button', { name: new RegExp(`^Slide ${n},`) })
       );
     }
-    // Outlasts the stage's 500ms slide transition so its last commit always lands here.
     await settle(600);
     const switch10 = rec.record('studio.switchSlide10');
 
@@ -233,7 +226,6 @@ describe('Guided Learning Studio performance', () => {
     ).toHaveLength(31);
     expect(mount.commits).toBeLessThanOrEqual(CLASSIC.mount.commits);
     expect(type25.commits).toBeLessThanOrEqual(CLASSIC.type25.commits);
-    // The stage commits again as each slide's media mounts, and twice as the transition ends.
     expect(switch10.commits).toBeLessThanOrEqual(
       CLASSIC.switchSlide10.commits * 2 + 2
     );
@@ -266,7 +258,6 @@ describe('Guided Learning Studio performance', () => {
     const layer = screen.getByTestId('gl-studio-edit-layer');
     fireEvent.pointerDown(layer, { button: 0, pointerId: 1, ...at(30, 30) });
 
-    // Two pointer moves land in each frame, as on a 120Hz pointer and 60Hz display.
     const frames = manualFrames();
     rec.start();
     const perFrame: number[] = [];
@@ -297,7 +288,6 @@ describe('Guided Learning Studio performance', () => {
 
     expect(perFrame).toHaveLength(30);
     expect(Math.max(...perFrame)).toBeLessThanOrEqual(1);
-    // One commit per frame, plus the release and the autosave status it flips.
     expect(drag.commits).toBeLessThanOrEqual(33);
 
     const left = () => screen.getByTestId('gl-studio-selection').style.left;

@@ -1,4 +1,3 @@
-/** Assigned tab slice 3: the monitor acts on the picked class; Close all leaves the footer. */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type {
@@ -10,7 +9,6 @@ import type {
   QuizSession,
 } from '@/types';
 
-// ─── Mocks ──────────────────────────────────────────────────────────────────
 const addToast = vi.fn();
 const setAbsentStudents = vi.fn().mockResolvedValue(undefined);
 const showConfirm = vi.fn().mockResolvedValue(false);
@@ -23,9 +21,6 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast, setAbsentStudents }),
 }));
 
-// `useDialog` is globally stubbed in tests/setup.ts but its showConfirm
-// resolves true by default, which would fire the END handler on first click.
-// Override locally with a resolve-false stub so END is inert unless armed.
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showConfirm,
@@ -54,9 +49,6 @@ vi.mock('@/utils/quizAudio', () => ({
   playQuizCompleteCelebration: vi.fn(),
 }));
 
-// firebase/firestore is real in this repo but db/auth from `@/config/firebase`
-// are globally stubbed in tests/setup.ts. Mock the primitives the monitor
-// calls so the leaderboard broadcast effect is observable without a backend.
 const leaderboardBatch = vi.hoisted(() => {
   const batch = {
     update: vi.fn((..._args: unknown[]) => batch),
@@ -86,8 +78,6 @@ vi.mock('@/hooks/useQuizClassActions', () => ({
 }));
 
 import { MonitorShell } from '@/components/widgets/QuizWidget/components/monitor/MonitorShell';
-
-// ─── Fixture helpers ────────────────────────────────────────────────────────
 
 function makeQuizData(): QuizData {
   return {

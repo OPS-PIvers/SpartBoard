@@ -178,9 +178,6 @@ function computeDefaultDockTools(
 
   const permByType = new Map(featurePermissions.map((p) => [p.widgetType, p]));
 
-  // No building selected → "show all content": return all accessible
-  // tools from the TOOLS list. Widgets without a permission record are
-  // public by default.
   if (selectedBuildings.length === 0) {
     return allToolTypes.filter((type) => {
       const perm = permByType.get(type);
@@ -341,9 +338,6 @@ async function main() {
   let writeSuccesses = 0;
 
   for (const profileDoc of profiles.docs) {
-    // Only target the canonical `userProfile/profile` doc — there are
-    // other docs in the userProfile subcollection we don't want to
-    // touch.
     if (profileDoc.id !== 'profile') {
       skippedNotProfileDoc++;
       continue;
@@ -358,7 +352,6 @@ async function main() {
       continue;
     }
 
-    // Path is /users/{uid}/userProfile/profile — extract uid.
     const pathParts = profileDoc.ref.path.split('/');
     const usersIdx = pathParts.indexOf('users');
     if (usersIdx < 0 || pathParts.length < usersIdx + 2) {
@@ -370,8 +363,6 @@ async function main() {
     }
     const uid = pathParts[usersIdx + 1];
 
-    // Look up the user's email to evaluate beta-access permissions, and
-    // their admin status to evaluate admin-tier widgets.
     let userEmail = '';
     let isAdmin = false;
     try {
@@ -379,9 +370,6 @@ async function main() {
       userEmail = (userRecord.email ?? '').toLowerCase();
       isAdmin = adminEmails.has(userEmail);
     } catch (err) {
-      // User may have been deleted but their profile lingers — fall
-      // back to public-only widget defaults (no email = no beta, no
-      // admin).
       if (args.verbose) {
         console.warn(
           `  WARN: getUser(${uid}) failed (${err.code ?? err.message}), proceeding with no email/admin`

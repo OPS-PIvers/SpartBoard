@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Caseload and Edit Class must show one accommodations editor; see components/classes/AccommodationsPanel.tsx.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (f: string) => readFileSync(resolve(repoRoot, f), 'utf8');
 

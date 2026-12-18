@@ -33,7 +33,6 @@ describe('overviewMetrics', () => {
   });
 
   it('averages school days per week and keeps the closing MAU', () => {
-    // 2026-09-13 is a Sunday.
     const weeks = toWeekly(
       series('2026-09-13', [1, 10, 20, 30, 40, 50, 2, 99])
     );

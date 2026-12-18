@@ -2,15 +2,6 @@ import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 
-// Regression guard: activity.buildings loaded from Firestore may still hold a
-// legacy long-form building id (e.g. "orono-high-school") from before the
-// Organization Buildings panel switched to short canonical ids ("high").
-// Toggling a building must canonicalize before comparing/writing, mirroring
-// the fix already applied to AnalyticsManager's userList.buildings and
-// the old setup wizard's selectedBuildings via config/buildings.ts's
-// canonicalizeBuildingIds — otherwise the UI can never fully unassign a
-// legacy-tagged building (see toggleBuilding in the component under test).
-
 const dashboardStub = vi.hoisted(() => ({
   addToast: () => undefined,
   removeToast: () => undefined,
@@ -35,7 +26,6 @@ const legacyActivity = {
   title: 'Legacy Assigned Activity',
   questionCount: 5,
   youtubeUrl: 'https://youtu.be/legacy',
-  // Stored before the short-id migration — should resolve to canonical "high".
   buildings: ['orono-high-school'],
 };
 

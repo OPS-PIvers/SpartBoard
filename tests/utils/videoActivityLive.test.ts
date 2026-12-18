@@ -49,7 +49,6 @@ describe('videoActivityLive', () => {
       questions
     );
     expect(scored.map((x) => x.id)).toEqual(['q1', 'q3']);
-    // Asked-but-missed q3 scores 0; skipped q2 is not in the denominator.
     expect(
       computeVideoActivityScorePct(scored, [{ questionId: 'q1', answer: 'A' }])
     ).toBe(50);
@@ -281,7 +280,6 @@ describe('whoHasntAnswered', () => {
       ['r1'],
       [
         { studentUid: 'u-ada', answers: [{ questionId: 'q1' }] },
-        // Joined but never answered: still owes the make-up.
         { studentUid: 'u-bo', answers: [] },
         { studentUid: 'anon', pin: '03', answers: [{ questionId: 'q1' }] },
       ],
@@ -339,7 +337,6 @@ describe('whoHasntAnswered', () => {
       new Map()
     );
     expect(refs).toEqual([{ kind: 'classlink', sourcedId: 'sid-alice' }]);
-    // A former-PIN answer joined after the re-roll doesn't count for the student.
     const late = makeUpTargetStudents(
       [linked],
       ['r1'],

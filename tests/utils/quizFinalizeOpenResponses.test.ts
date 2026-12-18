@@ -230,7 +230,6 @@ describe('finalizeClassQuizResponses', () => {
     await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
     store.docs[S] = session({ state: 'closed' });
     await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
-    // Close, Reopen, Close: the first timer is stale and leaves the second Close its own grace.
     store.docs[S] = session({ state: 'closed', closedAt: CLOSED_AT + 100 });
     await finalizeClassQuizResponses('s1', 'p1', CLOSED_AT, NOW);
     expect(store.updates).toHaveLength(0);

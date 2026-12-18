@@ -4,10 +4,6 @@ import type { User } from 'firebase/auth';
 import { useRosters } from '@/hooks/useRosters';
 import type { Student } from '@/types';
 
-// VITE_AUTH_BYPASS swaps every Firestore/Drive path for an in-memory store.
-// The real updateRoster prunes dangling group/override entries on any of the
-// three roster-file fields; these tests pin the mock store to that same
-// contract so the two can't drift.
 vi.mock('@/config/firebase', () => ({
   db: { __mock: 'db' },
   functions: { __mock: 'functions' },
@@ -44,7 +40,6 @@ const student = (overrides: Partial<Student> = {}): Student => ({
   ...overrides,
 });
 
-/** Seeds a roster with two students, a group, and per-student overrides. */
 const seedRoster = async () => {
   const { result } = renderHook(() => useRosters(mockUser));
   let id = '';
@@ -63,8 +58,6 @@ const seedRoster = async () => {
       },
     });
   });
-  // The mock store is a process-wide singleton, so assert on this roster by
-  // id rather than on the collection length.
   await waitFor(() =>
     expect(result.current.rosters.find((r) => r.id === id)).toBeDefined()
   );
@@ -96,8 +89,6 @@ describe('useRosters — auth-bypass mock store', () => {
   it('prunes on a defaultOverridesByStudentId-only write, matching the real path', async () => {
     const { result, id } = await seedRoster();
 
-    // No `students` and no `groups` in this write — the real updateRoster
-    // still prunes here, so bypass mode must too.
     await act(async () => {
       await result.current.updateRoster(id, {
         defaultOverridesByStudentId: {

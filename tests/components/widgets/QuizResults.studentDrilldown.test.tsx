@@ -13,14 +13,12 @@ vi.mock('@/context/useDashboard', () => ({
   }),
 }));
 const features = vi.hoisted(() => new Set<string>());
-// The quiz final-score overlay reads Firestore; these tests don't cover it.
 vi.mock('@/hooks/gradebook/useFinalScoreOverlay', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/hooks/gradebook/useFinalScoreOverlay')
   >()),
   useFinalScoreOverlay: () => null,
 }));
-// A student's earlier attempts come from Firestore; these tests have none.
 vi.mock('@/hooks/useQuizResponseAttempts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/hooks/useQuizResponseAttempts')>()),
   useQuizResponseAttempts: () => null,
@@ -118,7 +116,6 @@ const response = (pin: string, q1: string): QuizResponse =>
     ],
   }) as unknown as QuizResponse;
 
-// PIN 2222 answers correctly, so it sorts first on the Students screen.
 const responses = [response('1111', 'Rome'), response('2222', 'Paris')];
 
 const session = {
@@ -214,7 +211,6 @@ describe('QuizResults — student drill-down', () => {
       questionId: 'w1',
       responseKey: 'pin-p1-1111',
     });
-    // Auto-graded lines are not buttons.
     expect(
       screen.queryByRole('button', { name: /Capital of France/ })
     ).toBeNull();
@@ -229,7 +225,6 @@ describe('QuizResults — student drill-down', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^students/i }));
     expect(screen.queryByText(/PIN \d{4}/)).toBeNull();
-    // Sorted by score, 2222 is listed first but keeps its name-order number.
     const labels = screen
       .getAllByRole('button', { name: /^Student \d$/ })
       .map((b) => b.textContent);

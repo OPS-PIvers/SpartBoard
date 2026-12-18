@@ -1,15 +1,3 @@
-// Firestore security-rules coverage for the Padlet-lite Activity Wall rebuild
-// (plan item P1-4): submission create gating (guests, closed wall, per-student
-// cap, submission types), student self-edit/delete toggles, the archive-field
-// update whitelist, and the teacher-minted gallery short link.
-//
-// Backward compatibility is the load-bearing case here: the deployed client
-// mirrors sessions WITHOUT a `layout` field and posts submissions with no
-// `type`/`authorUid`, so every new gate is opt-in on `layout` existing.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -64,8 +52,6 @@ const asStudent = (uid = STUDENT_UID) =>
     })
     .firestore();
 
-// A signed-in Google user with no studentRole claim (e.g. a teacher opening a
-// colleague's wall link, or a staff member).
 const asSignedInNonStudent = (uid = NON_STUDENT_UID) =>
   testEnv
     .authenticatedContext(uid, {
@@ -779,7 +765,6 @@ describe('activity wall submissions — owner update whitelist', () => {
     );
   });
 
-  // The archive bookkeeping is server-written (DQKHu): no client, owner or admin, sets it.
   it('teacher never writes the archive bookkeeping', async () => {
     for (const [field, value] of [
       ['archivedAt', 1_800_100],

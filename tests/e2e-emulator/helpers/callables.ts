@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { plcContentWriteV1 } from '@/functions/src/plcContentWrites';
 
-// The emulators run no Functions, so each callable the specs reach runs its real handler here against the Firestore emulator.
 const CALLABLES = { plcContentWriteV1 } as const;
 
 const ORIGIN = 'https://us-central1-demo-spartboard-e2e.cloudfunctions.net';
@@ -16,7 +15,6 @@ const CORS = {
   'access-control-allow-headers': '*',
 };
 
-// Auth emulator ID tokens are unsigned JWTs, so the claims are read straight from the payload; null when absent or without a uid.
 const claimsOf = (
   header: string | undefined
 ): Record<string, unknown> | null => {
@@ -49,7 +47,6 @@ export const serveCallables = async (page: Page): Promise<void> => {
         });
         await route.fulfill({ headers: CORS, json: { result } });
       } catch (err) {
-        // Duck-typed: the handler's HttpsError comes from functions/node_modules, not the root copy.
         const e = err as Partial<HttpsWireError>;
         const wire =
           typeof e.toJSON === 'function' && e.httpErrorCode

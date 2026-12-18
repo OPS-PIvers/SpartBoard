@@ -1,28 +1,9 @@
-/**
- * Parity test for the Wave-1 PLC routing + error namespaces.
- *
- *   - `plcRoute.*` (T4): the `/plc...` route surfaces — loading / not-found
- *     cards (PlcRouteHost) and the index-hub copy.
- *   - `plc.errors.*` (T2): the membership-mutation error strings thrown by
- *     `usePlcs` (setMemberRole / transferLead / removeMember / leavePlc /
- *     createPlc / renamePlc) and routed through the i18next singleton.
- *
- * Both namespaces were added to EN during Wave 1 and translated into DE/ES/FR.
- * This test pins that every EN key is present in all three non-English locales
- * (and not silently dropped), so no language falls back to English for the
- * route shell or the membership error toasts.
- *
- * Loads each locale JSON directly (not via i18next) so it catches key-presence
- * issues before the i18next runtime swallows them.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-/** Keys within the `plcRoute` namespace (T4 routing surfaces). */
 const REQUIRED_PLC_ROUTE_KEYS = [
   'loading',
   'notFoundTitle',
@@ -36,7 +17,6 @@ const REQUIRED_PLC_ROUTE_KEYS = [
   'memberCount_other',
 ] as const;
 
-/** Keys within the `plc.errors` namespace (T2 membership-mutation errors). */
 const REQUIRED_PLC_ERROR_KEYS = [
   'notSignedIn',
   'nameRequired',
@@ -51,8 +31,6 @@ const REQUIRED_PLC_ERROR_KEYS = [
 ] as const;
 
 type LocaleFile = typeof en;
-
-// ─── EN baseline ────────────────────────────────────────────────────────────
 
 describe('EN locale — plcRoute / plc.errors baseline', () => {
   it('has a plcRoute section with all required keys', () => {
@@ -74,8 +52,6 @@ describe('EN locale — plcRoute / plc.errors baseline', () => {
     }
   });
 });
-
-// ─── DE / ES / FR parity ────────────────────────────────────────────────────
 
 describe.each([
   { code: 'de', locale: de as unknown as LocaleFile },
@@ -119,8 +95,6 @@ describe.each([
         string,
         string
       >;
-      // At least one substantive string must differ from EN — a wholesale copy
-      // of the EN block would mean the namespace was never actually translated.
       const differing = REQUIRED_PLC_ROUTE_KEYS.filter(
         (k) => typeof ns[k] === 'string' && ns[k] !== enNs[k]
       );

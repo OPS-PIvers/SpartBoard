@@ -1,20 +1,3 @@
-/**
- * Tests for PlcAssignmentsInProgressSubTab — Task 11.
- *
- * Covers:
- *   1. Owner rows show Monitor + Results buttons; no "Assign to my classes".
- *   2. Non-owner rows with a matching template show "Assign to my classes";
- *      no Monitor/Results.
- *   3. Clicking Monitor opens PlcAssignmentSessionModal with view=monitor.
- *   4. Clicking Results opens PlcAssignmentSessionModal with view=results.
- *   5. Clicking "Assign to my classes" opens the PlcAssignmentImportModal.
- *   6. Picking "sync" in the modal opens the assign stepper; submitting it
- *      calls callJoinPlcAssignmentSyncGroup and createAssignment.
- *   7. Owner video-activity rows ALSO show Monitor/Results, and opening one
- *      threads kind='video-activity' into the session modal.
- *   8. Non-owner rows with no matching template hide "Assign to my classes".
- */
-
 import React from 'react';
 import {
   render,
@@ -32,9 +15,6 @@ import { PlcAssignmentsInProgressSubTab } from '@/components/plc/tabs/PlcAssignm
 import * as syncedQuizGroupsMod from '@/hooks/useSyncedQuizGroups';
 import type { ClassRoster, Plc, PlcAssignmentIndexEntry } from '@/types';
 
-// ---------------------------------------------------------------------------
-// i18n stub
-// ---------------------------------------------------------------------------
 beforeAll(() => {
   void i18n.use(initReactI18next).init({
     lng: 'en',
@@ -43,10 +23,6 @@ beforeAll(() => {
     interpolation: { escapeValue: false },
   });
 });
-
-// ---------------------------------------------------------------------------
-// Module mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({
@@ -67,9 +43,6 @@ vi.mock('@/context/useDashboard', () => ({
   }),
 }));
 
-// Stub the session modal — the subtab test only verifies that the right
-// view + assignmentId are handed to it. Its own data/rendering is covered
-// by the QuizWidget monitor/results suites.
 vi.mock('@/components/plc/assignments/PlcAssignmentSessionModal', () => ({
   PlcAssignmentSessionModal: ({
     assignmentId,
@@ -90,7 +63,6 @@ vi.mock('@/components/plc/assignments/PlcAssignmentSessionModal', () => ({
   ),
 }));
 
-// Two entries: owner-1 owns entry-1, peer-2 owns entry-2.
 const ownerEntry: PlcAssignmentIndexEntry = {
   id: 'entry-1',
   kind: 'quiz',
@@ -127,8 +99,6 @@ const videoEntry: PlcAssignmentIndexEntry = {
   createdAt: 3_000_000,
 };
 
-// Mutable so individual tests (e.g. the kindFilter cases) can swap the
-// dataset the hook returns. Reset to the default mixed set in beforeEach.
 const DEFAULT_INDEX_ENTRIES: PlcAssignmentIndexEntry[] = [
   ownerEntry,
   peerEntry,
@@ -144,7 +114,6 @@ vi.mock('@/hooks/usePlcAssignmentIndex', () => ({
   }),
 }));
 
-// Template for peer entry only (owner-1's entries don't need import).
 vi.mock('@/hooks/usePlcAssignments', () => ({
   usePlcAssignments: () => ({
     templates: [
@@ -268,20 +237,12 @@ vi.mock('@/hooks/useSyncedQuizGroups', () => ({
   callLeaveSyncedQuizGroup: vi.fn().mockResolvedValue(undefined),
 }));
 
-// ---------------------------------------------------------------------------
-// Fixture data
-// ---------------------------------------------------------------------------
-
 const plc = {
   id: 'plc-1',
   name: 'Test PLC',
   leadUid: 'owner-1',
   memberUids: ['owner-1', 'peer-2'],
 } as unknown as Plc;
-
-// ---------------------------------------------------------------------------
-// Render helper
-// ---------------------------------------------------------------------------
 
 const renderSubject = (
   props: Partial<
@@ -294,11 +255,6 @@ const renderSubject = (
     </I18nextProvider>
   );
 
-/**
- * Identity-based row lookup: find the row container by its (unique) title
- * text rather than relying on render order. Returns a scope you can run
- * `within(...)` queries against — robust to entry reordering.
- */
 const rowForTitle = (title: string): HTMLElement => {
   const titleEl = screen.getByText(title);
   const row = titleEl.closest<HTMLElement>('div.flex.items-center.gap-3');
@@ -307,10 +263,6 @@ const rowForTitle = (title: string): HTMLElement => {
   }
   return row;
 };
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('PlcAssignmentsInProgressSubTab', () => {
   beforeEach(() => {
@@ -323,23 +275,18 @@ describe('PlcAssignmentsInProgressSubTab', () => {
     renderSubject();
     const monitorBtns = screen.getAllByTestId('row-action-monitor');
     const resultsBtns = screen.getAllByTestId('row-action-results');
-    // Both owned entries get Monitor/Results: entry-1 (quiz) and entry-3
-    // (video-activity). The peer-owned entry-2 does not.
     expect(monitorBtns).toHaveLength(2);
     expect(resultsBtns).toHaveLength(2);
   });
 
   it('renders Monitor/Results on video-activity owner rows', () => {
     renderSubject();
-    // entry-3 is an owned video-activity — Monitor/Results now work for it
-    // too (both owned rows surface the buttons).
     const monitorBtns = screen.getAllByTestId('row-action-monitor');
     expect(monitorBtns).toHaveLength(2);
   });
 
   it('does NOT render "Assign to my classes" on owner rows', () => {
     renderSubject();
-    // Only entry-2 (peer-2 owned) should show "Assign to my classes".
     const assignBtns = screen.getAllByTestId('row-action-assign-to-my-classes');
     expect(assignBtns).toHaveLength(1);
   });
@@ -354,8 +301,6 @@ describe('PlcAssignmentsInProgressSubTab', () => {
   it('clicking Monitor opens the session modal with view=monitor (quiz)', () => {
     renderSubject();
 
-    // Select the Monitor button within the quiz row (entry-1) by its title,
-    // so this stays correct regardless of entry render order.
     const quizRow = rowForTitle(ownerEntry.title);
     fireEvent.click(within(quizRow).getByTestId('row-action-monitor'));
 
@@ -380,7 +325,6 @@ describe('PlcAssignmentsInProgressSubTab', () => {
   it('clicking Monitor on a video-activity row threads kind=video-activity', () => {
     renderSubject();
 
-    // Select within the video-activity row (entry-3) by its title.
     const videoRow = rowForTitle(videoEntry.title);
     fireEvent.click(within(videoRow).getByTestId('row-action-monitor'));
 
@@ -393,7 +337,6 @@ describe('PlcAssignmentsInProgressSubTab', () => {
   it('clicking "Assign to my classes" opens the import modal', () => {
     renderSubject();
     fireEvent.click(screen.getByTestId('row-action-assign-to-my-classes'));
-    // PlcAssignmentImportModal renders options — look for "Make a copy" text.
     expect(screen.getByText(/Make a copy/i)).toBeInTheDocument();
   });
 
@@ -459,7 +402,6 @@ describe('PlcAssignmentsInProgressSubTab', () => {
       sessionMode: 'student',
       attemptLimit: 2,
     });
-    // Pulled again at submit, so the copy carries what the author published since.
     expect(pull).toHaveBeenCalledTimes(2);
     expect(saveQuiz).toHaveBeenCalledWith(
       expect.anything(),
@@ -496,12 +438,7 @@ describe('PlcAssignmentsInProgressSubTab', () => {
     expect(screen.queryByText(/Make a copy/i)).not.toBeInTheDocument();
   });
 
-  // -------------------------------------------------------------------------
-  // kindFilter prop (C3)
-  // -------------------------------------------------------------------------
   describe('kindFilter', () => {
-    // A mixed set with both quiz and video-activity rows, all in progress
-    // (active/paused), so the only thing that scopes them is the kindFilter.
     const quizActive: PlcAssignmentIndexEntry = {
       ...ownerEntry,
       id: 'k-quiz-1',

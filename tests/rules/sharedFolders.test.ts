@@ -1,5 +1,3 @@
-// Folder links: a staff author writes the folder tree once; reads are covered in shareDocReads.test.ts.
-// Requires the Firestore emulator: pnpm run test:rules
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

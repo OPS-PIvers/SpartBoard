@@ -162,7 +162,6 @@ describe('LtiDeepLinkPicker — assign stepper step bodies', () => {
       expect(screen.getByRole('region', { name })).toBeTruthy();
     expect(screen.queryByLabelText(/due date \(optional\)/i)).toBeNull();
     expect(screen.queryByText('Manual')).toBeNull();
-    // Schedule starts off, so no unsaved window or late-work switch shows.
     expect(screen.queryByText('Opens')).toBeNull();
     expect(
       screen.queryByRole('switch', { name: 'Allow submissions after close' })
@@ -181,7 +180,6 @@ describe('LtiDeepLinkPicker — assign stepper step bodies', () => {
     const options = call[2] as Record<string, unknown>;
     expect(settings.sessionMode).toBe('student');
     expect(settings.sessionOptions.shuffleQuestions).toBe(true);
-    // An untouched When sets no window, so nothing closes tonight.
     expect(options.openAt).toBeNull();
     expect(options.closeAt).toBeNull();
     expect(settings.dueAt).toBeUndefined();

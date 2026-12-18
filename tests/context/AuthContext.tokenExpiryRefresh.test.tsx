@@ -8,15 +8,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 
-/**
- * Locks the background Drive-token lifecycle in AuthContext. The per-minute
- * expiry check used to CLEAR an expired token and then stop (no expiry key →
- * early return), so a laptop that slept through the refresh window woke to a
- * permanent "Drive Disconnected" banner. It must now refresh on expiry, keep
- * retrying on a backoff while disconnected, and re-check on focus/wake.
- * Mocks mirror tests/context/AuthContext.gisRefreshErrors.test.tsx.
- */
-
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 vi.mock('@/utils/googleOAuthRefresh', () => ({
@@ -106,8 +97,6 @@ function buildFakeUser(email: string): User {
   };
 }
 
-// GIS stub whose outcome is decided per call so a test can fail the
-// pre-expiry attempts and succeed only afterwards.
 const requestAccessToken = vi.fn();
 function stubGis(shouldSucceed: () => boolean): void {
   requestAccessToken.mockReset();
@@ -188,8 +177,6 @@ describe('AuthContext — Drive token expiry lifecycle', () => {
   it('refreshes after expiry instead of clearing the token for good', async () => {
     const expiresAt = Date.now() + 2 * HOUR;
     seedToken(2 * HOUR);
-    // Every pre-expiry attempt fails (e.g. flaky network); the first attempt
-    // after expiry succeeds.
     stubGis(() => Date.now() > expiresAt);
     await mountSignedIn();
     expect(getCtx().googleAccessToken).toBe('stored-token');
@@ -215,7 +202,6 @@ describe('AuthContext — Drive token expiry lifecycle', () => {
   it('keeps retrying on a backoff while disconnected', async () => {
     stubGis(() => false);
     await mountSignedIn();
-    // Startup GIS poll fires the first attempt.
     await advance(MINUTE);
     const afterFirstMinute = requestAccessToken.mock.calls.length;
     expect(afterFirstMinute).toBeGreaterThanOrEqual(1);
@@ -233,7 +219,6 @@ describe('AuthContext — Drive token expiry lifecycle', () => {
     await mountSignedIn();
     expect(requestAccessToken).not.toHaveBeenCalled();
 
-    // A sleeping laptop advances the clock without firing any timers.
     vi.setSystemTime(Date.now() + 3 * HOUR);
     await act(async () => {
       window.dispatchEvent(new Event('focus'));

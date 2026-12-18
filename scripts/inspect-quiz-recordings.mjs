@@ -116,7 +116,6 @@ async function main() {
     }
     for (const u of users.docs) {
       console.log(`Teacher ${u.data().email} uid=${u.id}`);
-      // Never prints the token: only whether one is stored, when and for which scopes.
       const auth = (
         await db.doc(`users/${u.id}/private/googleAuth`).get()
       ).data();

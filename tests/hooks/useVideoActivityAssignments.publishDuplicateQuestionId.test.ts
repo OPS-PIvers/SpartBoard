@@ -1,5 +1,3 @@
-// Regression: a duplicated question id used to grade last-wins instead of the first-wins semantics every other path in this codebase uses.
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -54,7 +52,6 @@ const mockGetDocs = getDocs as Mock;
 const TEACHER_UID = 'teacher-1';
 const ASSIGNMENT_ID = 'assign-va-dup-qid-1';
 
-// q0 appears twice with differing correctAnswer/points (Drive-sync race) — the FIRST occurrence is what session creation served.
 const activityData = {
   id: 'act-dup-qid-1',
   title: 'Duplicate Question Id Test Activity',
@@ -118,7 +115,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores duplicate ques
   });
 
   it('grades against the FIRST occurrence of a duplicated question id, not the last', async () => {
-    // Student answered q0 'a' (correct vs. the served first occurrence) and q1 wrong — first-wins scores 50, last-wins scores 0.
     const refStudent = { id: 'r-dup-qid' };
     mockGetDocs.mockResolvedValueOnce({
       docs: [
@@ -156,7 +152,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores duplicate ques
       answers: Array<{ questionId: string; isCorrect: boolean }>;
     };
 
-    // Bug grades this 0 (duplicate's correctAnswer 'b'); fix grades it 50 (served version's correctAnswer 'a').
     expect(patch.score).toBe(50);
     const q0Answer = patch.answers.find((a) => a.questionId === 'q0');
     expect(q0Answer?.isCorrect).toBe(true);
@@ -224,7 +219,6 @@ describe('useVideoActivityAssignments — publishAssignmentScores duplicate ques
             (patch as { revealedAnswers?: unknown }).revealedAnswers
         )
         .filter((v) => v !== undefined);
-      // Only the session write touches it, to clear an older publish's key.
       expect(written).toEqual([{ __deleteFieldSentinel: true }]);
     }
   );

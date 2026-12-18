@@ -1,8 +1,3 @@
-/**
- * Unit tests for the merged Assessments list selectors — statuses (incl. the
- * schema-1 fallback), library-only rows, filter chip, search, and sort order.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   aggregateStatus,

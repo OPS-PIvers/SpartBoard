@@ -1,14 +1,3 @@
-// Firestore security-rules tests for the M17 session-level `openAt` gate on
-// response CREATE. Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-//
-// Contract (mirrors the `closeAt` gate in assignmentCloseWindow.test.ts, but
-// inverted and create-only): each assignment kind enforces
-// `openAt == null || request.time.toMillis() >= openAt - grace` on the STUDENT
-// CREATE branch. Updates are deliberately NOT gated — an attempt that legitimately
-// started must never be bricked by a teacher pushing openAt later. Every pre-M17
-// session (no `openAt` field) behaves exactly as before.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -28,8 +17,8 @@ const CLASS_A = 'class-A';
 const TEACHER_UID = 'teacher-uid-1';
 const STUDENT_UID = 'student-a-uid';
 
-const PAST = 1_000_000_000_000; // 2001 — safely behind request.time
-const FUTURE = 4_000_000_000_000; // 2096 — safely ahead of request.time
+const PAST = 1_000_000_000_000;
+const FUTURE = 4_000_000_000_000;
 
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
@@ -47,7 +36,6 @@ const asStudent = () =>
     })
     .firestore();
 
-/** openAt omitted entirely for SESSION_NO_OPEN — the legacy/pre-M17 shape. */
 function openAtFor(sessionId: string): Record<string, number> {
   if (sessionId === SESSION_ALREADY_OPEN) return { openAt: PAST };
   if (sessionId === SESSION_NOT_YET_OPEN) return { openAt: FUTURE };
@@ -76,10 +64,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await testEnv?.cleanup();
 });
-
-// ---------------------------------------------------------------------------
-// Quiz
-// ---------------------------------------------------------------------------
 
 describe('quiz_sessions/responses — session openAt gate', () => {
   const respPath = (session: string) =>
@@ -129,7 +113,6 @@ describe('quiz_sessions/responses — session openAt gate', () => {
 
   it('create succeeds inside the open grace window', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
-      // Opens 5s from now — inside the 120s grace.
       await setDoc(doc(ctx.firestore(), `quiz_sessions/session-open-grace`), {
         teacherUid: TEACHER_UID,
         classId: CLASS_A,
@@ -156,10 +139,6 @@ describe('quiz_sessions/responses — session openAt gate', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Video activity
-// ---------------------------------------------------------------------------
 
 describe('video_activity_sessions/responses — session openAt gate', () => {
   const respPath = (session: string) =>
@@ -225,10 +204,6 @@ describe('video_activity_sessions/responses — session openAt gate', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Guided learning
-// ---------------------------------------------------------------------------
 
 describe('guided_learning_sessions/responses — session openAt gate', () => {
   const respPath = (session: string) =>
@@ -297,10 +272,6 @@ describe('guided_learning_sessions/responses — session openAt gate', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Mini-app
-// ---------------------------------------------------------------------------
 
 describe('mini_app_sessions/submissions — session openAt gate', () => {
   const subPath = (session: string) =>

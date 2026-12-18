@@ -1,5 +1,3 @@
-// Judge prompt: the rubric's descriptors, script measurements, screenshots and Paul's calibration examples for one widget.
-
 import type { Criterion, CriterionId, Level, Rubric } from '../types.ts';
 import type { CalibrationExample } from '../grading/apply.ts';
 import {
@@ -16,13 +14,10 @@ export interface JudgePromptOptions {
   rubric: Rubric;
   widget: WidgetInput;
   examples: CalibrationExample[];
-  /** Widgets whose Paul scores the judge must not see (held-out widgets in the judge test). */
   exclude?: string[];
-  /** Limit to these criteria; defaults to every Judge or Script + Judge criterion. */
   criteria?: CriterionId[];
 }
 
-/** Criteria the judge scores for this widget, with the levels each one allows. */
 export function judgedCriteria(
   rubric: Rubric,
   widget: WidgetInput,

@@ -1,28 +1,3 @@
-// Firestore security rules regression coverage for the VIEWER write-gate
-// (Decision 3.2 — read-only `viewer` role; §3.2 / §4 rules discipline; Wave 4
-// task W4-T1). The `plcCanEditContent(plcId)` helper threads through the
-// create / update / delete branches of every member-writable PLC content
-// subcollection so a `viewer` is denied content writes while reads stay open.
-//
-// This suite pins, for EACH content subcollection
-// (assessments · meetings · quizzes · video_activities · assignments · notes ·
-//  docs · comments):
-//
-//   - a viewer CAN read,
-//   - a viewer is DENIED create / update / delete,
-//   - non-viewer members and the lead are refused create too (server-only),
-//     and keep only the direct writes still in rules: a folder move on
-//     assessments and quizzes, action items on docs, hard delete of meetings
-//     and notes.
-//
-// `todos` is legacy and server-only; it gets its own describe block below.
-//
-// Plus the viewer-writable carve-outs the task preserves:
-//   - a viewer CAN write their OWN presence doc,
-//   - a viewer CAN write their OWN `/users/{uid}/plc_state` unread cursor.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -106,10 +81,6 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await testEnv.clearFirestore();
-  // PLC carrying a populated `members` map (Decision 1.2) with a VIEWER entry,
-  // so the role-aware `plcCanEditContent` gate is exercised. All four uids sit
-  // in the denormalized memberUids index too, proving the viewer denial comes
-  // from the MAP role (not from membership).
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
       name: 'Viewer Test PLC',
@@ -135,31 +106,20 @@ beforeEach(async () => {
 
 type Db = ReturnType<typeof asMember>;
 
-// Seed an existing doc (rules-disabled) so update/delete have a target.
 const seed = async (path: string, data: Record<string, unknown>) => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), path), data);
   });
 };
 
-// ===========================================================================
-// Per-collection content fixtures + the read / write matrix
-// ===========================================================================
-
 interface ContentCase {
   name: string;
   path: (id: string) => string;
   doc: (id: string, creatorUid: string) => Record<string, unknown>;
-  // A minimal update patch that satisfies the immutability pins (re-stamps the
-  // mutable fields). Soft-delete via deletedAt where the schema supports it.
   patch: () => Record<string, unknown>;
-  // Comments are soft-delete-only — hard deleteDoc is denied for everyone, so a
-  // member "deletes" by writing a deletedAt tombstone instead.
   softDeleteOnly?: boolean;
-  // The patch is a direct write that stays in rules; `refusedPatch` is an edit that no longer is.
   directPatch?: boolean;
   refusedPatch?: Record<string, unknown>;
-  // Hard delete stays in rules for meetings and notes (the shared delete rule).
   hardDelete?: boolean;
 }
 
@@ -267,9 +227,6 @@ const cases: ContentCase[] = [
       lastEditedBy: creator,
       lastEditedAt: 1000,
     }),
-    // No `version` on the seed → the rollout branch (both absent) keeps it
-    // editable without a version bump; re-stamp lastEditedBy to the editor
-    // (the update rule requires lastEditedBy == request.auth.uid).
     patch: () => ({
       body: 'edited body',
       lastEditedBy: MEMBER_UID,
@@ -293,10 +250,6 @@ const cases: ContentCase[] = [
     directPatch: true,
     refusedPatch: { title: 'Doc (edited)', updatedAt: 2000 },
   },
-  // `todos` is legacy (create denied, update accepts ONLY `deletedAt`) and is
-  // exercised separately below rather than through this generic read/write
-  // matrix, since the matrix assumes create succeeds and patch() is a normal
-  // field update.
   {
     name: 'comments',
     path: (id) => `plcs/${PLC_ID}/comments/${id}`,
@@ -397,10 +350,6 @@ for (const c of cases) {
   });
 }
 
-// ===========================================================================
-// plcs/{plcId}/todos — legacy collection (create denied, update deletedAt-only)
-// ===========================================================================
-
 describe('plcs/{plcId}/todos — viewer write-gate (legacy, writes server-only)', () => {
   const todoDoc = (id: string, creator: string) => ({
     id,
@@ -467,10 +416,6 @@ describe('plcs/{plcId}/todos — viewer write-gate (legacy, writes server-only)'
     });
   });
 });
-
-// ===========================================================================
-// Viewer-writable carve-outs (task: do NOT gate these)
-// ===========================================================================
 
 describe('viewer-writable carve-outs', () => {
   it('a viewer CAN write their OWN presence doc', async () => {

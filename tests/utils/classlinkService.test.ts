@@ -60,10 +60,9 @@ describe('ClassLinkService', () => {
     );
     expect(mockHttpsCallable).toHaveBeenCalledTimes(1);
 
-    // Call again within TTL, should return cached data and not call httpsCallable
     const cachedResult = await classLinkService.getRosters();
     expect(cachedResult).toEqual(mockClassLinkData);
-    expect(mockHttpsCallable).toHaveBeenCalledTimes(1); // Still 1
+    expect(mockHttpsCallable).toHaveBeenCalledTimes(1);
   });
 
   it('fetches rosters and ignores cache if forceRefresh is true', async () => {
@@ -77,7 +76,6 @@ describe('ClassLinkService', () => {
     await classLinkService.getRosters();
     expect(mockHttpsCallable).toHaveBeenCalledTimes(1);
 
-    // Call again with forceRefresh = true
     await classLinkService.getRosters(true);
     expect(mockHttpsCallable).toHaveBeenCalledTimes(2);
   });
@@ -93,10 +91,8 @@ describe('ClassLinkService', () => {
     await classLinkService.getRosters();
     expect(mockHttpsCallable).toHaveBeenCalledTimes(1);
 
-    // Advance time by 6 minutes (TTL is 5 minutes)
     vi.advanceTimersByTime(6 * 60 * 1000);
 
-    // Call again, should refetch
     await classLinkService.getRosters();
     expect(mockHttpsCallable).toHaveBeenCalledTimes(2);
   });

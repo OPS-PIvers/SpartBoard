@@ -1,18 +1,3 @@
-/**
- * Coverage for the "published results on a still-active session" gate in
- * QuizStudentApp (QuizJoinFlow). A Google Classroom attachment runs self-paced,
- * so the session never transitions to 'ended' — without this gate a completed
- * student is stranded on the "waiting for the teacher to end the quiz" screen
- * and can never see a score the teacher already published.
- *
- * The gate (paraphrased): when status==='active' && myResponse is completed (or
- * at the attempt cap), render PublishedScoreReview iff the teacher has published
- * (scoreVisibility !== 'none') AND the response is actually completed; otherwise
- * fall back to QuizSubmittedWaitScreen.
- *
- * Discriminators: PublishedScoreReview renders <h1>Your Results</h1>;
- * QuizSubmittedWaitScreen renders <h1>Quiz Submitted!</h1>.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
@@ -32,9 +17,6 @@ const {
     displayName: string | null;
     getIdTokenResult: () => Promise<{ claims: Record<string, unknown> }>;
   };
-  // Real-ish sentinel classes so QuizStudentApp's `err instanceof …` branch
-  // in the SSO auto-join catch can discriminate (the mock module below would
-  // otherwise leave these `undefined`, throwing on `instanceof`).
   class SessionEndedError extends Error {
     constructor() {
       super('This quiz session has already ended.');
@@ -64,7 +46,6 @@ const {
   };
 });
 
-// M17 C3 — no per-student pointer in these tests (untargeted assignment).
 vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
   useQuizRecordingNoticeSettings: () => ({
     settings: { enabled: true },
@@ -72,7 +53,6 @@ vi.mock('@/hooks/useQuizRecordingNoticeSettings', () => ({
   }),
 }));
 
-// The pre-quiz mic check has its own suite; these tests start past it.
 vi.mock('@/components/quiz/recording/MicrophoneGate', async () => {
   const { useEffect } = await import('react');
   return {
@@ -193,7 +173,6 @@ describe('QuizStudentApp — published results on an active (self-paced) session
   });
 
   it('does not call a recorded answer "no response"', async () => {
-    // The take IS the answer; the text slot is empty by design.
     hookState.session = buildSession({
       scoreVisibility: 'score-and-responses',
       mediaResponseEnabled: true,
@@ -346,7 +325,6 @@ describe('QuizStudentApp — published results on an active (self-paced) session
   });
 
   it('keeps a completed student on the submitted-wait screen until scores are published', async () => {
-    // scoreVisibility absent (defaults to 'none') → not yet published.
     hookState.session = buildSession();
     hookState.myResponse = buildResponse({ status: 'completed' });
 
@@ -357,8 +335,6 @@ describe('QuizStudentApp — published results on an active (self-paced) session
   });
 
   it('does NOT show results for an at-cap response that is not actually completed (even if published)', async () => {
-    // atCap (1/1 attempts) but the response status is still 'joined' — the gate
-    // must require status==='completed' to reveal the published review.
     hookState.session = buildSession({
       scoreVisibility: 'score-only',
       attemptLimit: 1,
@@ -375,11 +351,6 @@ describe('QuizStudentApp — published results on an active (self-paced) session
   });
 
   it('shows published results when SSO auto-join hits the attempt cap on a still-active session', async () => {
-    // The Classroom case: the student already completed (attemptLimit 1, at
-    // cap) and the teacher published while the session is still 'active'.
-    // joinQuizSession rejects with AttemptLimitReachedError; the auto-join must
-    // fall back to read-only review so the student reaches PublishedScoreReview
-    // — NOT the generic "attempt limit reached" error screen.
     hookState.session = buildSession({
       scoreVisibility: 'score-only',
       attemptLimit: 1,
@@ -397,10 +368,6 @@ describe('QuizStudentApp — published results on an active (self-paced) session
   });
 
   it('labels the results watermark with watermarkNameOverride (nameless Classroom SSO session)', async () => {
-    // The Classroom studentRole session has no displayName, so the add-on
-    // passes the roster/userinfo name down. The override must win over the
-    // auth displayName ("Test Student" from beforeEach) so the watermark
-    // identifies the actual student.
     hookState.session = buildSession({
       scoreVisibility: 'score-only',
       scorePublishedAt: 1717200000000,
@@ -415,15 +382,11 @@ describe('QuizStudentApp — published results on an active (self-paced) session
     render(<QuizStudentApp embedded watermarkNameOverride="Ada Lovelace" />);
 
     expect(await screen.findByText('Your Results')).toBeInTheDocument();
-    // Watermark label is `${name} • ${timestamp}` in an SVG <text> node.
     expect(screen.getByText(/Ada Lovelace/)).toBeInTheDocument();
     expect(screen.queryByText(/Test Student/)).not.toBeInTheDocument();
   });
 
   it('shows an in-iframe lockout screen (no /my-assignments redirect) when embedded', async () => {
-    // A locked-out student inside the Classroom iframe must see an in-iframe
-    // "Results locked" message — NOT a redirect to the standalone
-    // /my-assignments page, which the partitioned iframe can't host.
     hookState.session = buildSession({
       scoreVisibility: 'score-only',
       protection: {
@@ -446,8 +409,6 @@ describe('QuizStudentApp — published results on an active (self-paced) session
   });
 });
 
-// Brief 3.6 — playback exists only on the published-results screen, and the
-// score is marked provisional while a recording still owes a grade.
 describe('QuizStudentApp — recorded-answer playback on published results', () => {
   const RECORDING_RESPONSE: Partial<QuizResponse> = {
     status: 'completed',
@@ -499,7 +460,6 @@ describe('QuizStudentApp — recorded-answer playback on published results', () 
     expect(
       screen.getByRole('button', { name: 'Play your recording' })
     ).toBeInTheDocument();
-    // Lazy by design: nothing is fetched until the student presses play.
     expect(screen.queryByRole('progressbar')).toBeNull();
   });
 
@@ -546,7 +506,6 @@ describe('QuizStudentApp — recorded-answer playback on published results', () 
     expect(screen.queryByText(/^Provisional\b/)).toBeNull();
   });
 
-  // INT-B1: the archive map is authoritative; a swept-up take is a real take.
   it('still offers playback for a take the client marked failed', async () => {
     hookState.session = buildSession({
       scoreVisibility: 'score-and-responses',
@@ -572,7 +531,6 @@ describe('QuizStudentApp — recorded-answer playback on published results', () 
     ).toBeInTheDocument();
   });
 
-  // INT-B8: the no-score branch was the last hard-coded English string here.
   it('renders the score-pending copy through i18n when no score exists', async () => {
     hookState.session = buildSession({
       scoreVisibility: 'score-only',
@@ -643,7 +601,6 @@ describe('QuizStudentApp — choose-N section with an extra written answer', () 
       { questionId: 'w1', answer: 'First essay', answeredAt: 3 },
       { questionId: 'w2', answer: 'Second essay', answeredAt: 4 },
     ];
-    // Attempt 1 picked w2 (graded); the live attempt 2 picked w1, which is also the default.
     hookState.myResponse = {
       ...buildResponse({
         score: 100,

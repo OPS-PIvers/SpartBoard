@@ -1,4 +1,3 @@
-// Escape on a portalled RowMenu/CellPopover/LocalModal must not also close the whole Admin Settings panel underneath it.
 import React, { useRef } from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
@@ -10,10 +9,6 @@ import {
 
 afterEach(cleanup);
 
-// Mirrors AdminSettings.tsx's own Escape handler: a plain bubble-phase
-// `document` listener, registered before the panel under test ever opens
-// its popover/menu/modal — exactly like AdminSettings mounts before the
-// user can click into an Organization view.
 function installParentEscapeHandler() {
   const onParentClose = vi.fn();
   const handler = (e: KeyboardEvent) => {
@@ -41,9 +36,6 @@ describe('Organization primitives — Escape does not leak to an outer document-
       pressEscape();
 
       expect(onParentClose).not.toHaveBeenCalled();
-      // RowMenu has no onClose callback (it closes via internal setOpen
-      // state), so the DOM is the only observable proof the capture handler
-      // actually closed it rather than just swallowing the keydown.
       expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     } finally {
       uninstall();

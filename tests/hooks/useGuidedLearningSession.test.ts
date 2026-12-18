@@ -114,8 +114,6 @@ describe('toPublicStep', () => {
   });
 });
 
-// ─── Helper to build a minimal matching step ──────────────────────────────────
-
 function matchingStep(
   pairs: { left: string; right: string }[]
 ): GuidedLearningStep {
@@ -162,9 +160,6 @@ describe('isAnswerCorrect — matching', () => {
   });
 
   it('returns false when all correct pairs are present but extra wrong pairs are also submitted', () => {
-    // Regression: before the fix, submitting every correct pair plus one wrong
-    // pair passed the `every` check because it only tested the answer-key side.
-    // The length guard makes this fail correctly.
     expect(
       isAnswerCorrect(matchingStep(PAIRS), [
         'France:Paris',
@@ -180,14 +175,11 @@ describe('isAnswerCorrect — matching', () => {
 
   it('returns false when matchingPairs is missing', () => {
     const step = matchingStep([]);
-    // Remove the matchingPairs field to simulate a legacy/malformed question.
     const q = step.question;
     if (q) delete q.matchingPairs;
     expect(isAnswerCorrect(step, [])).toBe(false);
   });
 });
-
-// ─── dedupeStepsById ─────────────────────────────────────────────────────────
 
 function mcQuestionStep(
   id: string,

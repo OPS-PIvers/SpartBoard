@@ -1,34 +1,8 @@
-/**
- * Regression test for missing sidebar.header.* and whatsNew locale keys in
- * non-English locales.
- *
- * Two separate features were shipped with English strings but their i18n keys
- * were never propagated to DE, ES, or FR:
- *
- * 1. sidebar.header.{live,more,moreWidgets,openTools,createFolder} — five new
- *    Dock/sidebar UI labels added to Dock.tsx and Sidebar.tsx.  The keys were
- *    appended to the EN sidebar.header object but the non-English locale files
- *    were not updated, so all three languages silently render the raw key path
- *    string (e.g. "sidebar.header.live") on screen.
- *
- * 2. whatsNew.* (13 keys) — the entire WhatsNew namespace was added to EN
- *    (WhatsNewModal.tsx) but was never added to DE, ES, or FR.  The component
- *    uses i18next defaultValue fallbacks, which masks the gap at runtime but
- *    still means non-English users always see English strings in the modal.
- *
- * This test loads locale JSON directly (not via i18next) so key-presence issues
- * are caught before the i18next runtime silently swallows them.
- */
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
-
-// ---------------------------------------------------------------------------
-// sidebar.header keys added alongside new Dock/sidebar UI features
-// ---------------------------------------------------------------------------
 
 const NEW_SIDEBAR_HEADER_KEYS = [
   'live',
@@ -65,10 +39,6 @@ describe.each([
     }
   });
 });
-
-// ---------------------------------------------------------------------------
-// whatsNew namespace — added for the What's New modal feature
-// ---------------------------------------------------------------------------
 
 const REQUIRED_WHATS_NEW_KEYS = [
   'title',

@@ -1,6 +1,3 @@
-// E2 Help index: which widgets have a visible Help Center item, and which of those is a live tour. Read-only.
-// node scripts/widget-grader/helpIndex.ts --project prod|dev [--out scripts/widget-grader/out/help-index.json]
-
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

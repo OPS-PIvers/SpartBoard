@@ -1,9 +1,3 @@
-// Firestore rules tests for quiz Stop checkpoints (`partsDone`, `partHeld` on
-// response docs, `partsOpen` on the session).
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

@@ -1,4 +1,3 @@
-// Mini App student view lifecycle: end, reconnect, saves, turn-in and exclusion, pinned before the reducer refactor.
 import '@testing-library/jest-dom';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -184,7 +183,6 @@ describe('session lifecycle', () => {
     emitSession(session());
     await settle();
     expect(document.querySelector('iframe')).not.toBeNull();
-    // A fresh view re-reads the submission doc; none exists here, so I'm Done returns.
     expect(
       screen.getByLabelText('Mark this assignment as done')
     ).toBeInTheDocument();
@@ -280,7 +278,6 @@ describe('saves', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       "Couldn't save your answer."
     );
-    // Failure leaves I'm Done available.
     expect(
       screen.getByLabelText('Mark this assignment as done')
     ).toBeInTheDocument();

@@ -1,29 +1,8 @@
-/**
- * Regression test for the normalizeSession field-stripping bug in
- * `hooks/useMiniAppSession.ts`.
- *
- * Root cause: the internal `normalizeSession` returned a hand-enumerated
- * literal that silently dropped every optional field on `MiniAppSession`
- * not explicitly listed. Fields like `classIds`, `rosterIds`, `endedAt`,
- * `mode`, `ltiAttachment`, `sessionOptions`, etc. were all stripped whenever
- * `onSnapshot` refreshed the teacher's session list.
- *
- * Note: the original conditional guards for `submissionsEnabled`, `mode`,
- * `classIds`, `rosterIds`, and `endedAt` are INTENTIONAL and preserved in
- * the fix. `submissionsEnabled: false` is correctly omitted — consumers
- * check `=== true` for enabled, treating absent/undefined as not-enabled.
- *
- * Fix: extracted to `utils/miniAppNormalize.ts` as `normalizeMiniAppSession`.
- * Uses destructuring + `...restData` spread to preserve all unlisted optional
- * fields while keeping the original normalization guards for known fields.
- */
-
 import { describe, it, expect } from 'vitest';
 import { normalizeMiniAppSession } from '@/utils/miniAppNormalize';
 
 const SESSION_ID = 'session-abc';
 
-/** Minimal required fields that normalizeMiniAppSession must default. */
 const MINIMAL_INPUT = {
   appId: 'app-1',
   appTitle: 'My App',
@@ -34,11 +13,8 @@ const MINIMAL_INPUT = {
   createdAt: 1_700_000_000_000,
 };
 
-// ─── field-stripping regression ───────────────────────────────────────────────
-
 describe('normalizeMiniAppSession — optional field preservation', () => {
   it('preserves classIds when all entries are valid strings (the primary regression)', () => {
-    // Old code dropped classIds entirely — they were not in the literal return.
     const result = normalizeMiniAppSession(SESSION_ID, {
       ...MINIMAL_INPUT,
       classIds: ['class-a', 'class-b'],
@@ -86,8 +62,6 @@ describe('normalizeMiniAppSession — optional field preservation', () => {
     expect(result.endedAt).toBe(1_700_000_001_000);
   });
 });
-
-// ─── required field normalization ─────────────────────────────────────────────
 
 describe('normalizeMiniAppSession — required field defaults', () => {
   it('sets id from sessionId argument (overrides any id in data)', () => {

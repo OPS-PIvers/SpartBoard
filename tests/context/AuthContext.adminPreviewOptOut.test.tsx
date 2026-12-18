@@ -32,8 +32,6 @@ vi.mock('firebase/firestore', () => ({
   getDoc: vi.fn(),
   setDoc: vi.fn().mockResolvedValue(undefined),
   onSnapshot: vi.fn(() => () => undefined),
-  // Silences "No 'X' export defined on the firebase/firestore mock" stderr
-  // noise from the returning-user probe at AuthContext.tsx:~1217.
   getDocs: vi.fn().mockResolvedValue({ empty: true, docs: [] }),
   query: vi.fn((c: unknown) => c),
   limit: vi.fn(() => undefined),
@@ -134,7 +132,6 @@ function deliverPermissions(
       (onNext as unknown as (s: unknown) => void)({ data: () => grants });
       return () => undefined;
     }
-    // Admins read the originals; everyone else the stripped mirror.
     const stripped = path === 'global_permissions_public';
     if (stripped || path === 'global_permissions') {
       const snapshot = {

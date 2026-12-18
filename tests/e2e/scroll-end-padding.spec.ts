@@ -12,13 +12,11 @@ const openBoard = async (page: Page): Promise<void> => {
   await dismissWelcomeToast(page);
 };
 
-// Visits every tab in the dialog's rail and measures each scroller at its end.
 const checkEveryTab = async (
   page: Page,
   dialog: Locator,
   surface: string
 ): Promise<void> => {
-  // A short viewport makes most panels overflow, so every tab's end padding is measured.
   await page.setViewportSize({ width: 1280, height: 480 });
   const tabs = dialog.getByRole('tablist').first().getByRole('tab');
   const count = await tabs.count();
@@ -29,7 +27,6 @@ const checkEveryTab = async (
       (await tab.getAttribute('title')) ?? (await tab.innerText()).trim();
     await tab.click();
     await expect(tab).toHaveAttribute('aria-selected', 'true');
-    // Let lazy data and loading states settle before measuring.
     await page.waitForTimeout(400);
     await expectScrollEndPadding(dialog, `${surface} > ${name}`);
     await expectNoSideScroll(dialog, `${surface} > ${name}`);
@@ -43,11 +40,9 @@ test('every Admin Settings tab keeps padding under its last row', async ({
   await page.getByRole('button', { name: 'Admin Settings' }).click();
   const dialog = page.getByRole('dialog', { name: /admin settings/i });
   await expect(dialog).toBeVisible();
-  // Wait for the tab list to settle before measuring every tab.
   await expect(
     dialog.getByRole('tab', { name: 'Team type defaults' })
   ).toBeVisible();
-  // Admin preview flags pass for the mock admin, so flagged tabs are measured too.
   await expect(
     dialog.getByRole('tab', { name: 'District library' })
   ).toBeVisible();
@@ -124,7 +119,6 @@ for (const view of LIBRARY_VIEWS) {
       await expectScrollEndPadding(body, `${view} library > ${name}`);
       await expectNoSideScroll(body, `${view} library > ${name}`);
     }
-    // An open preview pane must not pin the list to the panel height.
     const firstTab = count > 0 ? tabs.first() : null;
     if (firstTab) await firstTab.click();
     const firstCard = page
@@ -139,7 +133,6 @@ for (const view of LIBRARY_VIEWS) {
   });
 }
 
-// Student landing v2 (fixture page): the class view at Chromebook width, then at phone width with the bottom tab bar.
 for (const [label, width] of [
   ['Chromebook', 1366],
   ['phone', 390],

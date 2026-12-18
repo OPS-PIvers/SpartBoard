@@ -3,8 +3,6 @@ import { renderHook, waitFor } from '@testing-library/react';
 import * as firestore from 'firebase/firestore';
 import { useStudentAssignments } from '@/hooks/useStudentAssignments';
 
-// A class narrowed to picked students after the class took the quiz must not hide it from students who submitted.
-
 vi.mock('firebase/firestore', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/firestore')>(
@@ -67,7 +65,6 @@ function rig(collections: Docs, docsByPath: Record<string, unknown>) {
   }) as unknown as typeof firestore.getDoc);
 }
 
-// Shape of Sarah Cole's Week 4 quiz: two classes, P7 later narrowed to one picked student.
 const narrowedSession = {
   quizTitle: 'Novel Study Week 4',
   classIds: ['p4', 'p7'],

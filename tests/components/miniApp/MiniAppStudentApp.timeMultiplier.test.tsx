@@ -143,8 +143,6 @@ describe('MiniAppStudentApp timeMultiplier handshake (M17 C3)', () => {
             status: 'active',
             createdAt: 0,
             submissionsEnabled: true,
-            // Mini-app's archive-row assignment id is a distinct UUID from
-            // the session id — the pointer doc must be keyed by this field.
             assignmentId: 'archive-assignment-1',
           }),
         });
@@ -173,7 +171,6 @@ describe('MiniAppStudentApp timeMultiplier handshake (M17 C3)', () => {
       (call) => call[1] === 'student_assignments'
     );
     expect(pointerCall).toBeDefined();
-    // (db, 'student_assignments', uid, 'items', pointerId)
     expect(pointerCall?.[4]).toBe('archive-assignment-1');
   });
 

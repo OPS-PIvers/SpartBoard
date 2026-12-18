@@ -2,19 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { migrateQuizMetadataShape } from '@/utils/quizSyncMigration';
 import type { QuizMetadata } from '@/types';
 
-/**
- * `migrateQuizMetadataShape` folds the two legacy flat fields
- * (`syncGroupId` + `lastSyncedVersion`) into the canonical
- * `sync: { groupId, lastSyncedVersion }` sub-object so every read site
- * sees one shape. The four documented branches are:
- *   1. well-formed `sync` → pass through unchanged
- *   2. malformed `sync` → strip linkage (treat as unsynced)
- *   3. both legacy fields populated → build `sync`, drop legacy fields
- *   4. otherwise → no `sync` linkage
- */
-
-// The function accepts `unknown`; build minimal raw docs and cast at the
-// call boundary the same way real read sites hand Firestore data in.
 type RawDoc = Record<string, unknown>;
 const migrate = (raw: RawDoc): QuizMetadata => migrateQuizMetadataShape(raw);
 
@@ -32,8 +19,6 @@ describe('migrateQuizMetadataShape', () => {
     });
 
     it('accepts lastSyncedVersion of 0 (numeric, not falsy-rejected)', () => {
-      // 0 is a valid version; the guard checks `typeof === 'number'`, not
-      // truthiness, so version 0 must survive.
       const result = migrate({
         id: 'q1',
         sync: { groupId: 'grp-1', lastSyncedVersion: 0 },
@@ -81,7 +66,6 @@ describe('migrateQuizMetadataShape', () => {
         groupId: 'grp-legacy',
         lastSyncedVersion: 7,
       });
-      // Legacy fields must not leak through onto the canonical shape.
       expect(result).not.toHaveProperty('syncGroupId');
       expect(result).not.toHaveProperty('lastSyncedVersion');
     });
@@ -99,8 +83,6 @@ describe('migrateQuizMetadataShape', () => {
     });
 
     it('a well-formed sync sub-object wins over legacy fields', () => {
-      // When both the canonical object and the legacy fields are present,
-      // the sub-object branch returns first — legacy fields are dropped.
       const result = migrate({
         id: 'q1',
         sync: { groupId: 'grp-new', lastSyncedVersion: 9 },

@@ -1,9 +1,3 @@
-// Results protection on Video Activity and Guided Learning responses: a student
-// may only raise their own tab-warning count and lock; the teacher unlocks.
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

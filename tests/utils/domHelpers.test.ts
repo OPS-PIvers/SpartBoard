@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { isEscapeFromWidgetInput } from '@/utils/domHelpers';
 
-/** Dispatch a real keydown event and capture it at document level. */
 function fireKey(target: HTMLElement, key: string): boolean {
   let result = false;
   const capture = (e: KeyboardEvent) => {
@@ -77,10 +76,6 @@ describe('isEscapeFromWidgetInput', () => {
   });
 
   it('returns false for an INPUT inside data-draggable-window when key is Enter', () => {
-    // isEscapeFromWidgetInput must only block Escape — not Enter — even for
-    // text inputs in DraggableWindows. If it returns true for Enter, then
-    // DialogContainer's Enter-to-confirm handler is silently dropped whenever
-    // focus is inside a widget input when the dialog appears.
     const input = document.createElement('input');
     const container = inWindow(input);
     expect(fireKey(input, 'Enter')).toBe(false);

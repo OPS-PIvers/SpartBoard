@@ -1,12 +1,3 @@
-// Firestore rules regression coverage for the PLC *root doc* (`plcs/{plcId}`).
-// Reads: members and same-org admins read it; a uid keyed only in the members
-// map, or a non-member, cannot. Writes: every client create, update and delete
-// of the root is refused, because plcSettingsV1 and plcMembershipV1 (Admin SDK)
-// do them now: settings, features, cadence, norming labels, layout, calendar,
-// shared sheet URL, membership changes, orgId/buildingId backfill, dissolve.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -53,8 +44,6 @@ const asNonMember = () =>
   testEnv
     .authenticatedContext(NON_MEMBER_UID, { email: NON_MEMBER_EMAIL })
     .firestore();
-// isAcceptingPlcInvite requires email_verified: true (F-EV1) — a verified
-// context for the legitimate accept-invite path.
 const asNonMemberVerified = () =>
   testEnv
     .authenticatedContext(NON_MEMBER_UID, {
@@ -80,10 +69,6 @@ afterAll(async () => {
   await testEnv?.cleanup();
 });
 
-// The base root doc mirrors the shape the existing PLC suites seed:
-// leadUid + memberUids + memberEmails (+ name / createdAt / updatedAt).
-// Member A is the lead; A and B are members; the non-member is not yet in.
-// PLC create needs district staff: a verified district address with an active member doc.
 const staffDb = (uid: string) =>
   testEnv
     .authenticatedContext(uid, {
@@ -124,9 +109,6 @@ beforeEach(async () => {
   });
 });
 
-// Helper: seed a pending invitation doc keyed `<plcId>_<emailLower>` so the
-// isAcceptingPlcInvite get() lookup resolves. The accept rule only reads
-// `status`, so the rest of the invite shape is illustrative.
 const seedPendingInvite = async (emailLower: string, status = 'pending') => {
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(
@@ -143,13 +125,7 @@ const seedPendingInvite = async (emailLower: string, status = 'pending') => {
   });
 };
 
-// ---------------------------------------------------------------------------
-// Reads
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId} — read gate', () => {
-  // A members-map-only PLC (empty memberUids): the map entry alone grants no read,
-  // because removed members keep theirs; memberUids is the membership gate.
   const seedMapOnly = async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), `plcs/${PLC_ID}`), {
@@ -218,10 +194,6 @@ describe('plcs/{plcId} — read gate', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// Create: refused (plcSettingsV1 creates the root)
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId} — create refused', () => {
   const rootFor = (uid: string, email: string, extra = {}) => ({
     name: 'New PLC',
@@ -289,10 +261,6 @@ describe('plcs/{plcId} — create refused', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Update and delete: refused (plcSettingsV1 and plcMembershipV1 do them)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId} — update refused', () => {
   const ref = (db: ReturnType<typeof asMemberA>) => doc(db, `plcs/${PLC_ID}`);

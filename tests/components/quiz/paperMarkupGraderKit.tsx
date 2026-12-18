@@ -16,10 +16,7 @@ import type {
   WrittenAnswerGrade,
 } from '@/types';
 
-// Shared fixtures for the markup tests that drive the real grader.
-
 export const BOX = { x: 38, y: 70, w: 140, h: 64 };
-/** Drawn at 5 px per millimetre: client x = (mm - 36) * 5. */
 export const px = (mmX: number, mmY: number) => ({
   clientX: (mmX - 36) * 5,
   clientY: (mmY - 68) * 5,
@@ -46,7 +43,6 @@ const CANVAS = {
   y: 0,
 };
 
-/** Gives the markup canvas a size and the image its natural size; call from beforeAll. */
 export function installMarkupGeometry() {
   Object.defineProperty(HTMLImageElement.prototype, 'naturalWidth', {
     configurable: true,
@@ -156,7 +152,6 @@ export const scored = (
 
 export type PresetWrite = [WidgetType, Partial<WidgetConfig>];
 
-/** A profile that holds `savedWidgetPresets` in state and records every write to it. */
 // eslint-disable-next-line react-refresh/only-export-components -- test helper module
 const Profile: React.FC<{
   markup: boolean;

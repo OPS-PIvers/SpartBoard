@@ -3,13 +3,11 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, relative, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when code turns HTML into plain text by hand instead of with richTextToPlainText.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const FIX =
   'Show or export rich text (a student answer above all) as plain text with richTextToPlainText from utils/richTextPlainText.ts. It decodes every entity, not just &nbsp;, and keeps line breaks and lists. For a quiz answer, use formatQuizAnswerText.';
 
-// Existing hand-rolled converters, each kept for a reason.
 const ALLOWED: Record<string, string> = {
   'utils/richTextPlainText.ts': 'the shared helper',
   'utils/writtenAnnotations.ts':

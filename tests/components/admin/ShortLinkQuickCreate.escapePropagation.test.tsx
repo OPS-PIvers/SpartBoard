@@ -1,5 +1,3 @@
-// Regression test: ShortLinkQuickCreate's Escape handler must stop propagation so it doesn't also reach DashboardView's window-level handler.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 

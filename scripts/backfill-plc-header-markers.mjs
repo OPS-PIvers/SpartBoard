@@ -1,5 +1,3 @@
-// One-off (AB-333): write PLC header detach markers for groups left before #6408 from their per-uid detach records; dry run unless --apply.
-
 import { initializeApp, applicationDefault, cert } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
 import { readFileSync } from 'fs';
@@ -86,7 +84,6 @@ async function headersFor(db, groupCollection, groupId, uids) {
   const out = [];
   for (const uid of uids) {
     for (const coll of GROUPS[groupCollection]) {
-      // sharedBy + syncGroupId matches the existing composite indexes.
       const snap = await db
         .collectionGroup(coll)
         .where('sharedBy', '==', uid)
@@ -159,7 +156,6 @@ async function main() {
     return;
   }
   for (const w of writes) {
-    // create() fails on an existing marker, so a concurrent leave is never overwritten.
     await w.ref.collection('plcDetached').doc(w.id).create(w.data);
   }
   console.log(`Wrote ${writes.length} markers.`);

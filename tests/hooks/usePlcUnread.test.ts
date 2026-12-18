@@ -1,15 +1,3 @@
-/**
- * Unit coverage for the pure unread-count derivation behind `usePlcUnread`
- * (Decision 2.2, §3.4). `deriveUnreadCount` is the testable core of the hook:
- * it counts activity events whose `createdAt` is strictly after the member's
- * `lastSeenAt` cursor.
- *
- * The Firestore-listener side of the hook (cursor + activity subscriptions) is
- * exercised by the emulator rules suites (`plcUnreadState.test.ts`,
- * `plcActivity.test.ts`); this file pins the count math + the parser so a
- * regression in the badge number is caught without an emulator.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   deriveUnreadCount,
@@ -36,14 +24,11 @@ function event(
 describe('deriveUnreadCount', () => {
   it('counts only events strictly newer than the cursor', () => {
     const activity = [event('a', 300), event('b', 200), event('c', 100)];
-    // Cursor at 150 → only the 300 and 200 events are unread.
     expect(deriveUnreadCount(activity, 150)).toBe(2);
   });
 
   it('treats an event exactly at the cursor as already seen (strict >)', () => {
     const activity = [event('a', 300), event('b', 200), event('c', 100)];
-    // Cursor at 200: the 200 event is exactly at the cursor (seen), 100 is
-    // below (seen), only 300 is strictly newer.
     expect(deriveUnreadCount(activity, 200)).toBe(1);
   });
 
@@ -59,8 +44,6 @@ describe('deriveUnreadCount', () => {
 
   it('markSeen-to-now semantics: a cursor past every event zeroes the count', () => {
     const activity = [event('a', 300), event('b', 200), event('c', 100)];
-    // markSeen() writes serverTimestamp(); once resolved the cursor is >= the
-    // newest loaded event, so the badge clears.
     expect(deriveUnreadCount(activity, 300)).toBe(0);
     expect(deriveUnreadCount(activity, Number.MAX_SAFE_INTEGER)).toBe(0);
   });
@@ -72,16 +55,11 @@ describe('deriveUnreadCount', () => {
   });
 
   it('does not count events with an unresolved (0ms) pending timestamp', () => {
-    // A freshly written local event whose serverTimestamp hasn't resolved
-    // parses to createdAt: 0 — it must not inflate the badge for an existing
-    // cursor (> 0). With a null cursor it still counts (member never visited).
     const activity = [event('pending', 0), event('old', 50)];
     expect(deriveUnreadCount(activity, 100)).toBe(0);
-    expect(deriveUnreadCount(activity, 40)).toBe(1); // only the 50ms event
+    expect(deriveUnreadCount(activity, 40)).toBe(1);
   });
 
-  // Per-mention events are private notifications for the mentioned member only —
-  // counting them for everyone is the "per-event spam" Decision 2.3 forbids.
   it('excludes per-mention events addressed to OTHER members from the badge', () => {
     const mention = (id: string, createdAt: number, mentionedUid: string) =>
       event(id, createdAt, {
@@ -98,13 +76,8 @@ describe('deriveUnreadCount', () => {
       mention('m-other', 300, 'someone-else'),
       mention('m-me', 300, 'me'),
     ];
-    // As "me": the general comment counts once + my own mention counts; the
-    // mention addressed to someone else is excluded → 2, NOT 3.
     expect(deriveUnreadCount(activity, 150, 'me')).toBe(2);
-    // As "someone-else": general + their mention → 2.
     expect(deriveUnreadCount(activity, 150, 'someone-else')).toBe(2);
-    // Signed-out (null uid): every mention is foreign → only the general
-    // comment counts → 1.
     expect(deriveUnreadCount(activity, 150, null)).toBe(1);
   });
 
@@ -117,7 +90,6 @@ describe('deriveUnreadCount', () => {
         targetId: 'someone-else',
       }),
     ];
-    // null cursor counts everything EXCEPT the foreign mention → 1.
     expect(deriveUnreadCount(activity, null, 'me')).toBe(1);
   });
 });
@@ -191,7 +163,6 @@ describe('parseActivity', () => {
     expect(
       parseActivity('doc-5', {
         type: 'note_created',
-        // actorUid missing
         actorName: 'X',
         createdAt: 1,
       })

@@ -1,8 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 
-// EditorModalShell calls these hooks unconditionally. Stub them so the
-// grader can render outside a full provider tree.
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: vi.fn() }),
 }));
@@ -109,8 +107,6 @@ describe('FreeResponseGrader — annotations + snapshot', () => {
     const onSaveGrade = vi
       .fn<(rk: string, qid: string, g: WrittenAnswerGrade) => Promise<void>>()
       .mockResolvedValue(undefined);
-    // Note the live answer is DIFFERENT from the snapshot — this is
-    // exactly the case where Phase 2 must not re-snapshot.
     render(
       <FreeResponseGrader
         quiz={quiz}
@@ -133,10 +129,7 @@ describe('FreeResponseGrader — annotations + snapshot', () => {
     expect(onSaveGrade).toHaveBeenCalledTimes(1);
     const [, , grade] = onSaveGrade.mock.calls[0];
     expect(grade.pointsAwarded).toBe(9);
-    // Snapshot must remain frozen at the original value, NOT re-snapshot
-    // the student's edited answer.
     expect(grade.gradingSnapshot).toBe('<p>FROZEN SNAPSHOT</p>');
-    // Annotations carry over unchanged (we didn't edit them in the UI).
     expect(grade.annotations).toEqual(existing.annotations);
   });
 

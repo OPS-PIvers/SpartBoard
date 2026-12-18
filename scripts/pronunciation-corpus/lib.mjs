@@ -1,4 +1,3 @@
-// Shared helpers for the Speak corpus scripts (docs/multilingual-pronunciation-engine.md §8).
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -23,12 +22,15 @@ export const VOICE_REFS_PATH = path.join(FIXTURE_DIR, 'voice-refs.json');
 export const CORPUS_SETS = ['main', 'heldout'];
 
 export function corpusSet(name = 'main') {
-  if (!CORPUS_SETS.includes(name)) throw new Error(`Unknown corpus set ${name}`);
+  if (!CORPUS_SETS.includes(name))
+    throw new Error(`Unknown corpus set ${name}`);
   const dir = name === 'main' ? FIXTURE_DIR : path.join(FIXTURE_DIR, name);
   return {
     name,
     wordsPath:
-      name === 'main' ? WORDS_PATH : path.join(SCRIPT_DIR, `words.${name}.json`),
+      name === 'main'
+        ? WORDS_PATH
+        : path.join(SCRIPT_DIR, `words.${name}.json`),
     dir,
     manifestPath: path.join(dir, 'manifest.json'),
     clipsDir: path.join(dir, 'clips'),
@@ -36,7 +38,6 @@ export function corpusSet(name = 'main') {
   };
 }
 
-// Wikimedia's User-Agent policy asks for a tool name and a contact.
 export const USER_AGENT =
   'SpartBoardCorpusFetch/1.0 (https://github.com/OPS-PIvers/SpartBoard; paul.ivers@orono.k12.mn.us) node-fetch';
 

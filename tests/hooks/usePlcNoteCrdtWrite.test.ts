@@ -1,12 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-/**
- * The versioned write is what replaced the conflict toast. Under the CRDT every
- * writer is trying to write content that has already converged, so losing the
- * `new == old + 1` race is no longer a lost edit — it just means re-reading and
- * writing the same bytes against the fresh version.
- */
-
 const getDocMock = vi.fn<(ref: unknown) => Promise<unknown>>();
 interface Call {
   plcId: string;
@@ -85,7 +78,6 @@ describe('writeVersionedNoteFields', () => {
     await writeVersionedNoteFields('p1', 'n1', 'me', () => ({ body: 'hello' }));
 
     expect(callMock).toHaveBeenCalledTimes(2);
-    // The retry is built from the version it re-read, not the stale one.
     expect(fieldsOf(1)).toMatchObject({ version: 8 });
   });
 

@@ -12,12 +12,10 @@ describe('blobToBase64', () => {
 
     const result = await blobToBase64(blob);
 
-    // "Hello, world!" in base64 is "SGVsbG8sIHdvcmxkIQ=="
     expect(result).toBe(window.btoa(text));
   });
 
   it('converts an image blob to base64 and strips prefix', async () => {
-    // A tiny 1x1 transparent pixel PNG
     const base64Png =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
     const binaryString = window.atob(base64Png);
@@ -33,7 +31,7 @@ describe('blobToBase64', () => {
 
   it('handles blobs with no media type', async () => {
     const text = 'No type';
-    const blob = new Blob([text]); // No type provided
+    const blob = new Blob([text]);
 
     const result = await blobToBase64(blob);
 

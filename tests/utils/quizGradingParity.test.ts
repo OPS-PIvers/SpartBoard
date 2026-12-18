@@ -341,7 +341,6 @@ describe('quiz grading: client gradeAnswer and server gradeGroupAnswer agree', (
   });
 
   describe('question with no answer key', () => {
-    // Documented divergence: the server reports no-key; the client has no such state. Points match.
     it('both award zero points', () => {
       const q: Case['q'] = {
         type: 'MC',

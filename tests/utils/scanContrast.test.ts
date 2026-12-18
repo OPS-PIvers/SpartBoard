@@ -4,7 +4,6 @@ import { enhanceScanContrast } from '@/utils/scanContrast';
 const W = 120;
 const H = 60;
 
-// Grey, unevenly lit paper with one faint pencil stroke across the middle rows.
 function scan(paperAt: (x: number) => number, inkShare: number) {
   const data = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) {

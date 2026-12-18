@@ -1,7 +1,3 @@
-// Security batch 2H: building sets (tour samples and question keys) read for staff only.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -127,7 +123,6 @@ const modeTour = {
   mode: 'tour',
 };
 
-// A personal set moved to the Help Center keeps its question keys.
 const helpCenterCopy = {
   id: 'help-keys',
   title: 'Moved lesson',

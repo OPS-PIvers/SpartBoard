@@ -47,7 +47,6 @@ describe('FolderTree drag state', () => {
     });
     expect(screen.getByText('Folder a').closest('.opacity-50')).not.toBeNull();
 
-    // Sibling deleted remotely: A is no longer reorderable, so dragend has no handler.
     rerender(renderTree([folder('a', 0)]));
     expect(screen.getByText('Folder a').closest('.opacity-50')).toBeNull();
   });

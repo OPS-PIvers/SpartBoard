@@ -13,12 +13,7 @@ test.describe('Collections — FAB + Breadcrumb + app-open', () => {
   test('breadcrumb chip shows the active Collection and Board name', async ({
     page,
   }) => {
-    // After creating a second board the new board becomes active. The
-    // BoardBreadcrumb pill (transient — fades after 3s) should appear
-    // briefly with "All Boards" + the new Board's name. Playwright's
-    // auto-wait catches it during the display window.
     await page.getByTitle('Open Menu').click();
-    // "Boards & Collections" opens the BoardsModal directly.
     await page
       .locator('nav button')
       .filter({ hasText: /Boards/i })
@@ -28,14 +23,8 @@ test.describe('Collections — FAB + Breadcrumb + app-open', () => {
     const prompt = page.getByRole('dialog', { name: /new board/i });
     await prompt.getByRole('textbox').fill('Breadcrumb E2E');
     await prompt.getByRole('button', { name: /^create$/i }).click();
-    // Dismiss via Escape — a success toast may overlap the Close button in
-    // the top-right corner, making a pointer click unreliable.
     await page.keyboard.press('Escape');
 
-    // After closing the modal, BoardNavFab should be visible (2 boards
-    // exist at root). The transient breadcrumb chip ("No Collection › <name>"
-    // — see boardBreadcrumb.root i18n key) should appear briefly within
-    // its 3s display window; Playwright's auto-wait catches it.
     const chip = page
       .locator('button')
       .filter({ hasText: /No Folder/i })
@@ -46,34 +35,21 @@ test.describe('Collections — FAB + Breadcrumb + app-open', () => {
   test('FAB Collections button opens the Collection switcher', async ({
     page,
   }) => {
-    // Create 2 Collections + 2 Boards inside the second one. Then verify
-    // the FAB exposes a dedicated [Collections] button that opens
-    // CollectionSwitcherMenu directly. The button renders whenever any
-    // Collection exists (collections.length >= 1) — two Collections here
-    // exercise the menu rendering a list rather than a single entry.
     await page.getByTitle('Open Menu').click();
-    // "Boards & Collections" opens the BoardsModal directly.
     await page
       .locator('nav button')
       .filter({ hasText: /Boards/i })
       .click();
     const modal = page.getByRole('dialog', { name: /boards/i });
 
-    // Collection 1. Note: BoardsModal auto-opens the CollectionColorPicker
-    // immediately after each successful create so the teacher can pick a
-    // color in-flow — dismiss it with Escape before moving on. Without
-    // this dismissal the picker overlays the modal and blocks every
-    // subsequent click.
     await modal.getByRole('button', { name: /new folder/i }).click();
     await modal.getByPlaceholder('New folder name').fill('Coll One');
     await modal.getByPlaceholder('New folder name').press('Enter');
 
-    // Collection 2 — the [Collections] FAB button only shows at >= 2.
     await modal.getByRole('button', { name: /new folder/i }).click();
     await modal.getByPlaceholder('New folder name').fill('Coll Two');
     await modal.getByPlaceholder('New folder name').press('Enter');
 
-    // Open Coll Two and add 2 boards so we land inside it after closing.
     await modal.getByText('Coll Two').first().click();
     for (const name of ['FAB-A', 'FAB-B']) {
       await modal.getByRole('button', { name: /new board/i }).click();
@@ -82,14 +58,11 @@ test.describe('Collections — FAB + Breadcrumb + app-open', () => {
       await bPrompt.getByRole('button', { name: /^create$/i }).click();
     }
 
-    // Dismiss the modal.
     await page.keyboard.press('Escape');
     await expect(modal).not.toBeVisible({ timeout: 5000 });
 
-    // The FAB row should expose a dedicated Collections button (Folder icon).
     await page.getByLabel('Select folder').click();
 
-    // Clicking it opens CollectionSwitcherMenu listing "No Collection" + both collections.
     await expect(
       page.getByRole('menuitem', { name: /no folder/i })
     ).toBeVisible({ timeout: 5000 });

@@ -1,13 +1,3 @@
-// Firestore security-rules regression for the learning-targets feature
-// (docs/plans/shipped/QUIZ_QUESTION_BANKS_AND_LEARNING_TARGETS.md §5):
-//   - /standards_catalog/{id}: any authed read, admin-only write
-//   - /plcs/{plcId}/meta/learningTargets: member reads, non-viewer writes,
-//     schema lock-down, 1,000-target cap, masteryCutoffs range, no delete
-//   - /users/{uid}/userProfile/learningTargets: owner-only (existing rule)
-//   - /admin_settings/subjects: any authed read, admin-only write
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

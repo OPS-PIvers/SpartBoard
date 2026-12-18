@@ -1,15 +1,7 @@
-// DE locale used two different words for the identical "meeting agenda" concept in the PLC
-// feature: plcDashboard.notes.meeting.agenda (Wave 2, #510e534) kept the English loanword
-// "Agenda", while plcDashboard.meeting.record.agenda (Wave 3, #eb38a69) correctly used the
-// established formal German term "Tagesordnung" — the two keys were translated independently
-// in separate feature waves and drifted. ES and FR are each internally consistent across both
-// keys (ES: "Agenda"/"Agenda", FR: "Ordre du jour"/"Ordre du jour"); only DE split.
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';
 
-/** Dotted path walker — returns the leaf string or undefined. */
 function getLeaf(root: unknown, path: string): string | undefined {
   let node: unknown = root;
   for (const segment of path.split('.')) {

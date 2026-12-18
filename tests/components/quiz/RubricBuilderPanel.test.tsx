@@ -1,8 +1,3 @@
-/**
- * RubricBuilderPanel — guards against destructive loads silently discarding
- * a teacher's in-progress draft (library pick, Import, criterion delete).
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   render,
@@ -81,7 +76,6 @@ const open = (existingSnapshot?: Rubric) =>
     />
   );
 
-// A titled rubric shows its title as text; the pencil swaps in the field.
 const titleInput = () => {
   const rename = screen.queryByRole('button', { name: 'Rename rubric' });
   if (rename) fireEvent.click(rename);
@@ -105,7 +99,6 @@ const importDialog = () => {
   return screen.getByRole('dialog', { name: 'Import Rubric' });
 };
 
-// jsdom's File has no .text(); stub it so the wizard's reader path works.
 const importCsv = () => {
   const dialog = importDialog();
   const file = new File([CSV], 'rubric.csv', { type: 'text/csv' });

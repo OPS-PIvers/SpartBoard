@@ -1,5 +1,3 @@
-// pnpm run grader:measure [--type clock,poll] [--fixtures typical] [--run-id name] [--workers 3] [--shard 1/4] [--gates-only] [--check-baseline] [--write-baseline]
-
 import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
@@ -112,7 +110,6 @@ if (process.env.GITHUB_STEP_SUMMARY)
   appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
 
 if (flag('write-baseline')) {
-  // Widgets left out of this run keep their baseline entries.
   const kept = Object.entries(baseline.failures)
     .filter(([type]) => !measured.includes(type))
     .flatMap(([type, gates]) =>

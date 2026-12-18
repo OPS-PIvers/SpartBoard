@@ -1,5 +1,3 @@
-// Support staff collections are function-only (docs/plans/SUPPORT_STAFF.md S21): no client reads or writes. Run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -86,7 +84,6 @@ describe('support staff collections', () => {
   }
 });
 
-// S10 org setting: admins read it; only the district callable or a super admin writes it.
 describe('admin_settings/support_staff', () => {
   const asAdmin = (uid: string, email: string) =>
     testEnv

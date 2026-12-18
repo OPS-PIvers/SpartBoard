@@ -9,14 +9,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 
-// These tests drive the membership onSnapshot ERROR callback directly to assert
-// the error-type-aware recovery in AuthContext:
-//  - permission-denied  → CLEAR org/role/building (revoked member, Finding 4)
-//  - transient AFTER a real org resolved → PRESERVE last-known (paying org)
-//  - transient on FIRST load (never resolved) → CLEAR (no stale state, Finding 3)
-// Orono is unaffected throughout (tier derives 'internal' from the email domain
-// regardless of orgId), so all cases here use an external (paying-org) email.
-
 vi.mock('firebase/auth', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/auth')>('firebase/auth');
@@ -29,9 +21,6 @@ vi.mock('firebase/auth', async () => {
   };
 });
 
-// Resolve the org callable to a concrete org so `subscribeToMembership` runs
-// against `organizations/<orgId>/members/<email>` and we can target its
-// onSnapshot callbacks.
 let httpsCallableImpl: () => Promise<{ data: { orgId: string | null } }> = () =>
   Promise.resolve({ data: { orgId: 'acme' } });
 vi.mock('firebase/functions', () => ({
@@ -106,7 +95,6 @@ type DocSnap = Awaited<ReturnType<typeof firestore.getDoc>>;
 const EXTERNAL_EMAIL = 'teacher@example.com';
 const MEMBER_PATH = `organizations/acme/members/${EXTERNAL_EMAIL}`;
 
-// Captured member-doc onSnapshot callbacks so a test can fire success/error.
 let memberOnNext: ((snap: unknown) => void) | null = null;
 let memberOnError: ((err: unknown) => void) | null = null;
 
@@ -119,7 +107,6 @@ function setupGetDoc(): void {
         data: () => ({ selectedBuildings: [] }),
       } as unknown as DocSnap);
     }
-    // Not admin.
     return Promise.resolve({
       exists: () => false,
       data: () => undefined,
@@ -181,7 +168,6 @@ async function mount(): Promise<void> {
     listener(user);
   });
 
-  // Wait for the membership subscription to be wired (callable resolved).
   await waitFor(() => {
     expect(memberOnError).not.toBeNull();
   });
@@ -235,8 +221,7 @@ describe('AuthContext — membership onSnapshot error recovery', () => {
       expect(getCtx().orgId).toBe('acme');
     });
 
-    fireError('unavailable'); // transient, not permission-denied
-    // State must be preserved — give the listener a tick and assert no change.
+    fireError('unavailable');
     await new Promise((r) => setTimeout(r, 10));
     expect(getCtx().orgId).toBe('acme');
     expect(getCtx().roleId).toBe('teacher');
@@ -246,7 +231,6 @@ describe('AuthContext — membership onSnapshot error recovery', () => {
 
   it('transient error on FIRST load (never resolved) CLEARS rather than preserving stale state', async () => {
     await mount();
-    // No success snapshot delivered yet — first load.
     fireError('unavailable');
     await waitFor(() => {
       expect(getCtx().orgId).toBeNull();
@@ -259,8 +243,6 @@ describe('AuthContext — membership onSnapshot error recovery', () => {
   it('always marks membership resolved on error so consumers do not stall', async () => {
     await mount();
     fireError('permission-denied');
-    // userTier resolving to 'free' (not the in-flight default) proves
-    // membershipResolved flipped true. External email + cleared org → free.
     await waitFor(() => {
       expect(getCtx().userTier).toBe('free');
     });

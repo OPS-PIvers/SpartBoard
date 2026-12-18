@@ -1,9 +1,3 @@
-/**
- * The onSnapshot merge while this tab has its own writes pending (D25): the
- * local board still wins, except for widgets another device has moved to a
- * higher version and widgets another device added.
- */
-
 import React, { useEffect } from 'react';
 import { render, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -11,17 +5,8 @@ import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
-
-// Mutable so a test can flip the phone-remote toggle off.
 const authState = { remoteControlEnabled: true };
 
-// Stable singleton — a fresh object per render would churn the `user`
-// dependency on the dashboards-subscription effect and reset `loading` to
-// true on every commit, trapping any effect gated on `!loading` (e.g. the
-// autosave effect), even between renders that changed nothing relevant.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -53,9 +38,6 @@ let capturedSnapshotCb: SnapshotCb | null = null;
 
 const mockSaveDashboard = vi.fn().mockResolvedValue(Date.now());
 
-// Stable singleton objects — a fresh object (or fresh vi.fn() inside one) per
-// render churns the mount effect's `subscribeToDashboards`/`saveDashboard`
-// deps, re-triggering `setLoading(true)` on every commit (see authMock above).
 const firestoreMock = {
   saveDashboard: mockSaveDashboard,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -129,12 +111,6 @@ vi.mock('@/hooks/useSharedCollection', () => ({
 }));
 
 vi.mock('firebase/firestore', async (importOriginal) => {
-  // Real module reference so any unmocked Firestore function (e.g. helpers
-  // imported transitively by deeper modules) still resolves to its real
-  // implementation. We override only the functions DashboardContext calls
-  // directly outside the useFirestore abstraction — primarily the
-  // dock-hydration path that reads userProfile via doc()/getDoc() and
-  // persists via setDoc().
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   return {
     ...actual,
@@ -158,10 +134,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ---------------------------------------------------------------------------
-// Test consumer — exposes context values outside React tree
-// ---------------------------------------------------------------------------
-
 interface ContextSnapshot {
   dashboards: Dashboard[];
   activeDashboard: Dashboard | null;
@@ -172,15 +144,10 @@ interface ContextSnapshot {
   updateDashboard: ReturnType<typeof useDashboard>['updateDashboard'];
 }
 
-/**
- * Renders inside DashboardProvider and writes the latest context values into
- * a plain-object ref after each commit (via useEffect), which tests can read.
- */
 const TestConsumer: React.FC<{
   stateRef: { current: ContextSnapshot | null };
 }> = ({ stateRef }) => {
   const ctx = useDashboard();
-  // Write to the ref AFTER render (in an effect) to satisfy react-hooks/refs.
   useEffect(() => {
     stateRef.current = {
       dashboards: ctx.dashboards,
@@ -205,11 +172,6 @@ function setup() {
   return stateRef;
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-/** A minimal WidgetData stub. */
 function makeWidget(id: string, configValue: unknown): WidgetData {
   return {
     id,
@@ -224,7 +186,6 @@ function makeWidget(id: string, configValue: unknown): WidgetData {
   };
 }
 
-/** Build a minimal dashboard with the given widgets. */
 function makeDashboard(widgets: WidgetData[]): Dashboard {
   return {
     id: 'dash-1',
@@ -236,9 +197,6 @@ function makeDashboard(widgets: WidgetData[]): Dashboard {
   };
 }
 
-/**
- * Simulate a Firestore snapshot arriving and wait for the React tree to settle.
- */
 async function pushSnapshot(
   dashboards: Dashboard[],
   hasPendingWrites = false,
@@ -259,10 +217,6 @@ async function pushSnapshot(
   });
 }
 
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
-
 const textOf = (w: WidgetData | undefined) =>
   (w?.config as { text?: unknown } | undefined)?.text;
 
@@ -278,7 +232,6 @@ async function setupBoard(widgets: WidgetData[]) {
   await waitFor(() =>
     expect(stateRef.current?.activeDashboard?.id).toBe('dash-1')
   );
-  // The second snapshot initialises the saved baseline.
   await pushSnapshot([initial]);
   return stateRef;
 }
@@ -334,7 +287,6 @@ describe('DashboardContext merge with pending writes', () => {
     await editLocally(stateRef, 'wA', { text: 'local-A' });
     expect(widgetById(stateRef, 'wA')?.version).toBe(2);
 
-    // Same version as the local edit: an echo or a concurrent edit, never newer.
     await pushSnapshot(
       [
         {
@@ -415,7 +367,6 @@ describe('DashboardContext merge with pending writes', () => {
       await Promise.resolve();
     });
 
-    // The server dropped wB and still has wC, at a newer version.
     await pushSnapshot(
       [
         {
@@ -477,7 +428,6 @@ describe('DashboardContext merge with pending writes', () => {
     expect(widgetById(stateRef, 'wGone')).toBeUndefined();
   });
 
-  // Adds wX, holds its save open, deletes wX, then delivers a snapshot that already has wX.
   async function deleteWhileAddSaves() {
     const stateRef = await setupBoard([
       { ...makeWidget('wA', 'A0'), version: 1 },
@@ -529,7 +479,6 @@ describe('DashboardContext merge with pending writes', () => {
       await Promise.resolve();
     });
     expect(widgetById(stateRef, 'wX')).toBeUndefined();
-    // The delete's save carries wX in its baseline, so the server drops it too.
     await waitFor(() => expect(mockSaveDashboard).toHaveBeenCalledTimes(2));
     const [saved, saveBaseline] = mockSaveDashboard.mock.calls[1] as [
       Dashboard,
@@ -566,7 +515,6 @@ describe('DashboardContext merge with pending writes', () => {
       widgets: [makeWidget('wA', 'A0'), makeWidget('wB', 'B0')],
     }));
 
-    // Reconnected: the server still has wB (deleted offline here) and another device's new widget.
     await pushSnapshot(
       [
         {

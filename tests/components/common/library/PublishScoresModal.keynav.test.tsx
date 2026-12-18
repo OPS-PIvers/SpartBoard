@@ -1,4 +1,3 @@
-// Regression test: the score-visibility radiogroup must support roving-tabindex arrow-key nav.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PublishScoresModal } from '@/components/common/library/PublishScoresModal';
@@ -39,8 +38,6 @@ describe('PublishScoresModal — score visibility radiogroup keyboard nav', () =
     expect(radios[0]).toHaveAttribute('aria-checked', 'false');
   });
 
-  // Regression: this group renders as a vertical stack (space-y-2), so Down
-  // is the key a user actually reaches for — not just Right.
   it('ArrowDown moves focus and selection to the next radio', () => {
     renderModal();
     const radios = screen.getAllByRole('radio');
@@ -97,8 +94,6 @@ describe('PublishScoresModal — score visibility radiogroup keyboard nav', () =
     expect(radios[radios.length - 1]).toHaveAttribute('aria-checked', 'true');
   });
 
-  // Regression: arrow keys must not change selection while a publish is in
-  // flight — the same guard the `disabled` attribute gives the click path.
   it('does nothing while submitting', () => {
     render(
       <PublishScoresModal

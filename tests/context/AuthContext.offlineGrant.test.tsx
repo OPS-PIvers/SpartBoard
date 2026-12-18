@@ -12,13 +12,6 @@ import {
   requestAndExchangeAuthCode,
 } from '@/utils/googleOAuthRefresh';
 
-/**
- * Locks the offline-grant probe and capture. Only 1.8% of prod users had a
- * server-side refresh token (measured 2026-09-15) because the code flow ran
- * only AFTER a Drive failure; these paths surface it proactively instead.
- * Mocks mirror tests/context/AuthContext.tokenExpiryRefresh.test.tsx.
- */
-
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
 vi.mock('@/utils/googleOAuthRefresh', () => ({
@@ -27,9 +20,6 @@ vi.mock('@/utils/googleOAuthRefresh', () => ({
   revokeBackendRefreshToken: vi.fn().mockResolvedValue(undefined),
 }));
 
-// The returning-user Drive probe builds a real GoogleDriveService whose unmocked
-// fetch 401s on CI, driving refreshGoogleToken — which mints tokens mid-test and
-// overwrites the very storage these assertions read.
 vi.mock('@/utils/googleDriveService', () => ({
   GoogleDriveService: class {
     hasExistingAppFolder = () => Promise.resolve(false);
@@ -142,17 +132,11 @@ async function mountSignedIn(): Promise<void> {
   });
 }
 
-// A token comfortably inside its window, so the background refresh effects
-// return early and the only backend call is the grant probe.
 function seedLiveToken(): void {
   localStorage.setItem(TOKEN_KEY, 'stored-token');
   localStorage.setItem(EXPIRY_KEY, String(Date.now() + 2 * HOUR));
 }
 
-// A GIS stub that SUCCEEDS. Without a working initTokenClient the refresh
-// chain treats GIS as unavailable and falls through to its backend leg — the
-// same callable the probe uses — so any ambient refresh would be indistinguish-
-// able from a probe and the call counts below would be meaningless.
 function stubWorkingGis(): void {
   const initTokenClient = vi.fn(
     (config: {
@@ -207,7 +191,6 @@ describe('AuthContext — offline grant probe', () => {
     expect(sessionStorage.getItem(PROBED_KEY)).toMatch(/:present$/);
   });
 
-  // The once-per-session flag used to lose the card for the rest of the session after a reload.
   it('keeps a missing answer across a reload without probing again', async () => {
     vi.mocked(refreshAccessTokenViaBackend).mockResolvedValue({
       status: 'needs-consent',
@@ -252,8 +235,6 @@ describe('AuthContext — offline grant probe', () => {
     expect(getCtx().offlineGrantMissing).toBe(false);
   });
 
-  // A network blip must not prompt for consent — teachers who learn to dismiss
-  // this card will dismiss it when it finally matters.
   it('does not flag on a transient backend error', async () => {
     vi.mocked(refreshAccessTokenViaBackend).mockResolvedValue({
       status: 'error',
@@ -265,14 +246,7 @@ describe('AuthContext — offline grant probe', () => {
     expect(getCtx().offlineGrantMissing).toBe(false);
   });
 
-  // While Drive is disconnected, DriveDisconnectBanner owns the recovery and
-  // its reconnect already routes through the code flow. The card must stay
-  // down even though the backend would report a missing grant — asserted on
-  // the flag rather than call counts, since a disconnected app legitimately
-  // calls the same backend leg trying to recover a token.
   it('keeps the card down while Drive is disconnected', async () => {
-    // GIS declines too, so nothing can mint a token mid-test and flip the
-    // precondition the probe depends on.
     vi.stubGlobal('google', {
       accounts: {
         oauth2: {
@@ -471,9 +445,6 @@ describe('AuthContext — captureOfflineGrant', () => {
     expect(localStorage.getItem(TOKEN_KEY)).toBe('granted-token');
   });
 
-  // Google withholds the refresh leg on a re-authorization. The access token is
-  // still usable, but the grant did NOT land — reporting success would leave
-  // the teacher believing they were covered.
   it('reports failure when Google withholds the refresh token', async () => {
     vi.mocked(requestAndExchangeAuthCode).mockResolvedValue({
       kind: 'success',

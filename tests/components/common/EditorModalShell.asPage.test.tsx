@@ -31,13 +31,11 @@ describe('EditorModalShell as a page', () => {
     const back = screen.getByRole('button', { name: 'Back to Writing' });
     expect(back.getAttribute('data-tour')).toContain('editor.back');
     fireEvent.click(back);
-    // A dirty draft still asks before it is thrown away.
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(showConfirm).toHaveBeenCalledTimes(1);
   });
 
   it('closes on browser back, and stays open when the teacher keeps editing', async () => {
-    // Let the first test's page entry go, then start from a plain entry.
     await new Promise((r) => setTimeout(r, 20));
     window.history.replaceState(null, '');
     const onClose = vi.fn();
@@ -60,7 +58,6 @@ describe('EditorModalShell as a page', () => {
     showConfirm.mockResolvedValueOnce(false);
     window.history.back();
     await waitFor(() => expect(showConfirm).toHaveBeenCalledTimes(1));
-    // Keep editing puts the page's history entry back.
     await waitFor(() =>
       expect(window.history.state).toMatchObject({ libraryItem: true })
     );

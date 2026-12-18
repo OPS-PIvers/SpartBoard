@@ -1,29 +1,3 @@
-/**
- * Render tests for PlcIndexHub — the `/plc` landing hub (Wave 1, T5).
- *
- * Two sections:
- *   1. "Your PLCs" — the user's own PLCs (from the `plcs` prop).
- *   2. "PLCs in my building" — the discovery directory (from
- *      `usePlcBuildingDirectory`, mocked here).
- *
- * Mocking:
- *   - react-i18next (t returns defaultValue with {{count}}/{{email}}
- *     interpolation + plural selection so the member-count + hint copy is
- *     assertable).
- *   - @/hooks/usePlcBuildingDirectory (controllable directory state).
- *   - @/utils/plcPath (spaNavigate observable; buildPlcPath stays real).
- *
- * Coverage:
- *   (1) "Your PLCs" lists the user's PLCs + Lead badge on the led one.
- *   (2) Clicking a PLC navigates (spaNavigate) to /plc/:id.
- *   (3) Empty "Your PLCs" shows the empty state.
- *   (4) The directory section lists discoverable PLCs with member counts.
- *   (5) The directory excludes nothing extra (it renders what the hook returns).
- *   (6) Empty directory shows its empty notice.
- *   (7) No-org shows the "directory unavailable" notice + no listener UI.
- *   (8) The join hint shows the user's email.
- */
-
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -31,8 +5,6 @@ import { PlcIndexHub } from '@/components/plc/PlcIndexHub';
 import type { Plc } from '@/types';
 import type { PlcDirectoryEntry } from '@/hooks/usePlcBuildingDirectory';
 
-// --- i18n: t returns defaultValue, interpolating {{count}} + {{email}} and
-// selecting the plural form (defaultValue_other) when count !== 1. ---
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (
@@ -67,7 +39,6 @@ vi.mock('@/context/useAuth', () => ({
   }),
 }));
 
-// --- spaNavigate observed; buildPlcPath stays real. ---
 const mockSpaNavigate = vi.fn<(path: string) => void>();
 vi.mock('@/utils/plcPath', async () => {
   const actual =
@@ -78,7 +49,6 @@ vi.mock('@/utils/plcPath', async () => {
   };
 });
 
-// --- directory hook mocked; each test sets the returned value. ---
 vi.mock('@/hooks/usePlcBuildingDirectory', () => ({
   usePlcBuildingDirectory: vi.fn(),
 }));
@@ -97,7 +67,6 @@ const setDirectory = (override: {
     entries: override.entries ?? [],
     loading: override.loading ?? false,
     error: override.error ?? null,
-    // Use `in` so an explicit `orgId: null` is honored (not coalesced away).
     orgId: 'orgId' in override ? (override.orgId ?? null) : 'org-1',
     buildingId:
       'buildingId' in override ? (override.buildingId ?? null) : 'bldg-1',
@@ -156,9 +125,7 @@ describe('PlcIndexHub — Your PLCs section', () => {
 
     expect(screen.getByText('Led Team')).toBeInTheDocument();
     expect(screen.getByText('Member Team')).toBeInTheDocument();
-    // Exactly one Lead badge (on the led team).
     expect(screen.getAllByText('Lead')).toHaveLength(1);
-    // Member counts render per PLC.
     expect(screen.getByText(/2 Members/)).toBeInTheDocument();
     expect(screen.getByText(/3 Members/)).toBeInTheDocument();
   });
@@ -209,7 +176,6 @@ describe('PlcIndexHub — PLCs in my building directory', () => {
     expect(screen.getByText('Teams in my building')).toBeInTheDocument();
     expect(screen.getByText('Neighbor Science')).toBeInTheDocument();
     expect(screen.getByText('4 members')).toBeInTheDocument();
-    // The join hint surfaces the user's email as a tooltip.
     expect(
       screen.getByTitle(`Ask a member to invite ${USER_EMAIL}.`)
     ).toHaveTextContent('Ask to join');
@@ -229,7 +195,6 @@ describe('PlcIndexHub — PLCs in my building directory', () => {
     expect(
       screen.getByText('Building directory unavailable')
     ).toBeInTheDocument();
-    // No directory rows render.
     expect(screen.queryByText('Ask to join')).not.toBeInTheDocument();
   });
 

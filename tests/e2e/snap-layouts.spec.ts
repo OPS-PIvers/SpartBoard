@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test';
 
 test('Snap Layouts verification', async ({ page }) => {
-  // Set a standard viewport to make mathematical assertions predictable
   await page.setViewportSize({ width: 1280, height: 720 });
 
   await test.step('Navigating to dashboard', async () => {
-    // Navigate with auth bypass to skip login in CI
     await page.goto('/?auth_bypass=true');
     await page.waitForSelector('#dashboard-root', { timeout: 30000 });
   });
@@ -17,19 +15,16 @@ test('Snap Layouts verification', async ({ page }) => {
     const noteButton = page.locator('button[data-tool-id="text"]');
     const openToolsButton = page.getByTitle('Open Tools');
 
-    // Ensure dock is expanded to see tool icons
     if (await openToolsButton.isVisible()) {
       await openToolsButton.click();
     }
 
     await expect(noteButton).toBeVisible();
 
-    // Using evaluate for initial creation due to dnd-kit restrictions
     await noteButton.evaluate((el) => (el as HTMLElement).click());
 
     await expect(widget).toBeVisible({ timeout: 10000 });
 
-    // Position widget lower
     await widget.evaluate((el) => {
       el.style.left = '400px';
       el.style.top = '400px';
@@ -39,10 +34,8 @@ test('Snap Layouts verification', async ({ page }) => {
   const snapLayoutButton = page.locator('button[aria-label="Snap Layout"]');
 
   await test.step('Open Snap Layout menu', async () => {
-    // Use evaluate for consistent tool selection in headless mode
     await dragSurface.evaluate((el) => (el as HTMLElement).click());
 
-    // Expand toolbar if it's collapsed to reveal snap button
     const expandButton = page.locator('button[aria-label="Expand Toolbar"]');
     if (await expandButton.isVisible()) {
       await expandButton.click();
@@ -59,7 +52,6 @@ test('Snap Layouts verification', async ({ page }) => {
     );
     await firstLayoutZone.evaluate((el) => (el as HTMLElement).click());
 
-    // Verify widget position/size reaches expected bounds
     await expect(async () => {
       const box = await widget.boundingBox();
       if (!box) throw new Error('Bounding box not found');
@@ -69,7 +61,6 @@ test('Snap Layouts verification', async ({ page }) => {
   });
 
   await test.step('Snap to Bottom half', async () => {
-    // Show tools again
     await dragSurface.evaluate((el) => (el as HTMLElement).click());
     await expect(snapLayoutButton).toBeVisible();
     await snapLayoutButton.evaluate((el) => (el as HTMLElement).click());
@@ -79,14 +70,11 @@ test('Snap Layouts verification', async ({ page }) => {
     );
     await bottomZone.evaluate((el) => (el as HTMLElement).click());
 
-    // Verify widget position/size reaches expected bounds.
-    // calculateSnapBounds uses safeHeight = viewportH - PADDING*2 with no dock
-    // subtraction — the dock floats above widgets rather than reserving space.
     await expect(async () => {
       const box = await widget.boundingBox();
       if (!box) throw new Error('Bounding box not found');
 
-      const safeHeight = 720 - 32; // viewportHeight - PADDING * 2
+      const safeHeight = 720 - 32;
       const expectedY = Math.round(16 + 0.5 * safeHeight + 6);
       const expectedH = Math.round(0.5 * safeHeight - 6);
 
@@ -99,8 +87,6 @@ test('Snap Layouts verification', async ({ page }) => {
     const boxCurrent = await widget.boundingBox();
     if (!boxCurrent) throw new Error('Widget bounding box not found');
 
-    // Start from the widget's invisible left grab zone so the drag is not
-    // blocked by the Note widget's editable content area.
     await page.mouse.move(
       boxCurrent.x - 5,
       boxCurrent.y + boxCurrent.height / 2

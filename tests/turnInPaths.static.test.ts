@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when a turn-in path decides who stays open at a Close on its own instead of calling staysOpenAtClose (AB-388).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const TURN_IN_WRITE =

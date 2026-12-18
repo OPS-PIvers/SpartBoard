@@ -1,4 +1,3 @@
-// The gl-author examples must pass the skill's validator and the app's own importer.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';

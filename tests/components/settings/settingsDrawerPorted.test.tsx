@@ -1,7 +1,3 @@
-// Ports the old floating panel's behaviours the drawer answers differently
-// (§3 items 2, 6 and 8, §4.5): the drawer is non-modal, never re-selects a side
-// on a board pan, and hands the Escape-after-close signal to DraggableWindow.
-
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
@@ -64,10 +60,6 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-// ---------------------------------------------------------------------------
-// Non-modal: no click-outside close (SettingsPanel closes; the drawer must not)
-// ---------------------------------------------------------------------------
-
 const renderDrawer = (onClose: () => void) =>
   render(
     <SettingsDrawer
@@ -91,8 +83,6 @@ describe('SettingsDrawer is non-modal (§3 item 11)', () => {
     const view = renderDrawer(onClose1);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
-    // The panel re-armed a 50ms timer on every onClose identity change; the
-    // drawer has no click-outside listener at all, so identity cannot matter.
     view.rerender(
       <SettingsDrawer
         widget={widget}
@@ -122,7 +112,6 @@ describe('SettingsDrawer is non-modal (§3 item 11)', () => {
     const onClose = vi.fn();
     renderDrawer(onClose);
 
-    // Stand in for DialogContainer's portaled overlay + its confirm button.
     const overlay = document.createElement('div');
     overlay.setAttribute('data-settings-exclude', '');
     const confirm = document.createElement('button');
@@ -136,10 +125,6 @@ describe('SettingsDrawer is non-modal (§3 item 11)', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });
-
-// ---------------------------------------------------------------------------
-// board-pan: the panel re-measured; the drawer must NOT re-select a side
-// ---------------------------------------------------------------------------
 
 const FALLBACK: SettingsDrawerPlacement = {
   placement: 'right',
@@ -182,7 +167,6 @@ describe('SettingsDrawer placement ignores board-pan (§3 item 8)', () => {
     );
     expect(latest.placement).toBe('left');
 
-    // A pan moves the widget to the far left; a re-measure would flip the side.
     rect = { left: 40, top: 100, width: 340, height: 200 };
     act(() => {
       window.dispatchEvent(new CustomEvent('board-pan'));
@@ -197,10 +181,6 @@ describe('SettingsDrawer placement ignores board-pan (§3 item 8)', () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Escape after a drawer close (§4.5)
-// ---------------------------------------------------------------------------
 
 const updateWidget = vi.fn();
 
@@ -252,7 +232,6 @@ describe('Escape after a settings close reads settingsCloseSignal (§4.5)', () =
 
   it('does nothing after the drawer closed', () => {
     renderWindow();
-    // The host writes the shared signal from its own close handler.
     markSettingsJustClosed('w1');
     pressEscape();
     expect(updateWidget).not.toHaveBeenCalled();
@@ -264,10 +243,6 @@ describe('Escape after a settings close reads settingsCloseSignal (§4.5)', () =
     expect(updateWidget).toHaveBeenCalledWith('w1', { flipped: false });
   });
 });
-
-// ---------------------------------------------------------------------------
-// The close signal is module-level (§4.5) — it must not leak across widgets.
-// ---------------------------------------------------------------------------
 
 describe('settingsCloseSignal is scoped per widget (cross-widget isolation)', () => {
   beforeEach(() => {
@@ -296,11 +271,8 @@ describe('settingsCloseSignal is scoped per widget (cross-widget isolation)', ()
       </DashboardContext.Provider>
     );
 
-    // w1's drawer closes — writes the shared signal.
     markSettingsJustClosed('w1');
 
-    // Escape now targets w2 (e.g. the teacher just brought it to front).
-    // w1's just-closed settings must not suppress w2's own Escape action.
     act(() => {
       window.dispatchEvent(
         new CustomEvent('widget-keyboard-action', {

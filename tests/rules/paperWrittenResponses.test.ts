@@ -1,11 +1,3 @@
-// Rules for handwritten paper answers (docs/plans/shipped/QUIZ_PAPER_HANDWRITTEN_RESPONSES.md §3.5):
-//   - quiz_sessions/{sid}/responses/{key}/paperPrivate/{qid}: session teacher reads, server writes.
-//   - users/{uid}/paper_transcription_jobs/{id}: owner reads, server writes.
-//   - Storage paper_written_crops/{uid}/... and paper_pages/{uid}/...: owning teacher creates once, nobody reads.
-//
-// Requires the Firestore and Storage emulators. Invoke via:
-//   pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -98,7 +90,6 @@ const asAnon = (uid = ANON_UID) =>
     firebase: { sign_in_provider: 'anonymous' },
   });
 const asUnauth = () => testEnv.unauthenticatedContext();
-// A verified district Google account with no staff member doc (a student signed in through the teacher flow).
 const asNonStaff = () =>
   testEnv.authenticatedContext(
     TEACHER_UID,
@@ -148,7 +139,6 @@ const upload = (
   size = 64
 ) => uploadBytes(ref(ctx.storage(), path), bytes(size), { contentType });
 
-// The Storage emulator cannot resolve the staff member lookup, so a token flag stands in for it; the real check is pinned by source below.
 const STAFF_GATE = '(ownDistrictStaff() || isAdmin())';
 function emulatorStorageRules(): string {
   const rules = readFileSync(STORAGE_RULES, 'utf8');
@@ -364,7 +354,6 @@ describe('Storage paper_written_crops', () => {
   });
 });
 
-// Kept scanned pages (docs/plans/shipped/QUIZ_PAPER_KEPT_PAGES.md §3.1) mirror the crop contract.
 const pagePath = (uid = TEACHER_UID, page = 1) =>
   `paper_pages/${uid}/${SCAN_ID}/3/${page}.webp`;
 

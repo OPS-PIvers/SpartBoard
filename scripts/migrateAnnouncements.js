@@ -95,9 +95,6 @@ async function main() {
     const id = docSnap.id;
     const data = docSnap.data();
     try {
-      // Only stamp docs MISSING orgId. A doc that already has any orgId value
-      // (including a future non-'orono' org) is left exactly as-is so this
-      // backfill stays idempotent and never reassigns tenancy.
       const existing = data.orgId;
       if (typeof existing === 'string' && existing.length > 0) {
         report.alreadyScoped.push({ id, orgId: existing });
@@ -137,9 +134,6 @@ async function main() {
     }, ${report.alreadyScoped.length} already scoped, ${report.errors.length} errors.`
   );
 
-  // Exit non-zero on errors so a partially-failed backfill isn't mistaken for
-  // success by a `&&`-chained shell or CI step. The report file is still
-  // written, so the operator can diff and re-run (the script is idempotent).
   if (report.errors.length > 0) {
     console.error(
       `\nFAILED: ${report.errors.length} error(s) — see report at ${outPath}.`

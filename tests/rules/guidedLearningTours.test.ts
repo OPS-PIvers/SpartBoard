@@ -1,8 +1,3 @@
-// Firestore security-rules regression for `/building_guided_learning_tours/{setId}` (P7-3):
-// staff read published tours, only admins publish, students read only tours published for them, signed-out users read nothing.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -109,12 +104,10 @@ describe('building_guided_learning_tours reads', () => {
   it('lets teachers and admins read a tour and the _meta marker', async () => {
     await assertSucceeds(getDoc(doc(asTeacher(), `${TOURS}/s1`)));
     await assertSucceeds(getDoc(doc(asTeacher(), `${TOURS}/_meta`)));
-    // Only district staff list (CHROME_EXTENSION.md T6).
     await assertSucceeds(getDocs(collection(asTeacher(), TOURS)));
     await assertSucceeds(getDoc(doc(asAdmin(), `${TOURS}/s1`)));
   });
 
-  // Students share the district domain; a published tour can carry sample answers.
   it('denies a district Google account with no staff member doc, but not a missing tour', async () => {
     const kid = testEnv
       .authenticatedContext('domain-kid-uid', {

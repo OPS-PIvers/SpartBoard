@@ -3,7 +3,6 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when OCR or background removal could fetch runtime code from a public CDN, or Hosting stops reporting script and worker sources.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_ROOTS = new Set([
   'node_modules',
@@ -92,7 +91,6 @@ describe('self-hosted OCR and background removal', () => {
       expect(report?.value, source).toMatch(/script-src [^;]*'self'/);
       expect(report?.value, source).toMatch(/worker-src [^;]*'self'/);
       expect(report?.value, source).not.toMatch(/jsdelivr|staticimgly|unpkg/);
-      // Enforcing script-src would blank mini apps and code embeds that load CDN scripts in srcdoc frames.
       const enforced = route?.headers.find(
         (h) => h.key === 'Content-Security-Policy'
       );

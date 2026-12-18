@@ -4,7 +4,6 @@ import de from '@/locales/de.json';
 import es from '@/locales/es.json';
 import fr from '@/locales/fr.json';
 
-// Keys QuestionsScreen (QuizResults.tsx) calls without a defaultValue.
 const REQUIRED_KEYS = ['gradedOf', 'notGradedYet', 'barLabel'] as const;
 
 const locales = { en, de, es, fr } as const;

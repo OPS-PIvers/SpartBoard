@@ -7,7 +7,6 @@ const roster = (id: string, ltiContextId?: string): ClassRoster =>
 
 describe('syncRosterMirrorsBatch', () => {
   it('never clears a roster linked in the same batch', async () => {
-    // r-a moves from T to S, and r-b takes T in the same batch.
     const update = vi.fn().mockResolvedValue(undefined);
     await syncRosterMirrorsBatch(
       [roster('r-a', 'T'), roster('r-b'), roster('r-c', 'old')],

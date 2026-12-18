@@ -13,7 +13,6 @@ import {
 } from '@/context/DashboardContextValue';
 import { Dashboard, WidgetData, GlobalStyle } from '@/types';
 
-// Mock child components to simplify testing
 vi.mock('@/hooks/useImportConversionSettings', async () => {
   const { normalizeImportConversionSettings } =
     await import('@/config/importConversion');
@@ -300,9 +299,6 @@ describe('Global Escape Interaction', () => {
       </DashboardContext.Provider>
     );
 
-    // A widget portal that carries no data-widget-id (e.g. the Note's
-    // formatting toolbar) still resolves to the top-most widget — that
-    // fallback is deliberate. Only focus OUTSIDE every widget is a no-op.
     const portal = document.createElement('div');
     portal.setAttribute('data-widget-portal', '');
     const portalButton = document.createElement('button');
@@ -314,7 +310,6 @@ describe('Global Escape Interaction', () => {
       fireEvent.keyDown(window, { key: 'Escape' });
     });
 
-    // Should target w2 (z=10)
     expect(dispatchSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         type: 'widget-keyboard-action',
@@ -364,10 +359,6 @@ describe('Global Escape Interaction', () => {
     expect(mockUpdateWidget).toHaveBeenCalledWith('w1', { minimized: true });
   });
 
-  // Regression: teachers reported Notes vanishing mid-lesson. The first
-  // Escape blurs the editor to <body>; the second used to fall through to the
-  // top-most widget — which bringToFront makes the very Note they were typing
-  // in — and minimize it to opacity 0. Neither press may target a widget now.
   it('does not dispatch a widget action on either Escape after an input was blurred', () => {
     const widgets: WidgetData[] = [
       {
@@ -406,13 +397,11 @@ describe('Global Escape Interaction', () => {
       fireEvent.keyDown(window, { key: 'Escape' });
     });
 
-    // Input should be blurred, but event should NOT be dispatched yet
     expect(document.activeElement).not.toBe(input);
     expect(dispatchSpy).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'widget-escape-press' })
     );
 
-    // Second press: focus is on <body>, so no widget is targeted either.
     act(() => {
       fireEvent.keyDown(window, { key: 'Escape' });
     });
@@ -421,17 +410,6 @@ describe('Global Escape Interaction', () => {
     );
   });
 
-  /**
-   * Regression: the global Delete key handler in DashboardView called
-   * e.preventDefault() before checking whether the active element was an
-   * input/textarea/contentEditable. This silently swallowed Delete keystrokes
-   * in any text field on the board (widget settings inputs, title editors, etc.),
-   * because the window-level native listener fired even when the user was typing.
-   *
-   * Fix: added an `isTypingField` guard that returns early (without preventDefault)
-   * when Delete is pressed while a form field has focus, matching the pattern
-   * already used for the Escape key handler above it.
-   */
   it('does not call preventDefault when Delete is pressed while a text input is focused', () => {
     const dashboard = createMockDashboard([]);
 
@@ -453,7 +431,6 @@ describe('Global Escape Interaction', () => {
     input.focus();
     expect(document.activeElement).toBe(input);
 
-    // Fire Delete from the window (as the global keydown handler receives it).
     const deleteEvent = new KeyboardEvent('keydown', {
       key: 'Delete',
       bubbles: true,
@@ -463,8 +440,6 @@ describe('Global Escape Interaction', () => {
       window.dispatchEvent(deleteEvent);
     });
 
-    // The global handler must NOT call preventDefault while an input is focused —
-    // doing so blocks the browser from deleting the character the user intended.
     expect(deleteEvent.defaultPrevented).toBe(false);
   });
 
@@ -498,7 +473,6 @@ describe('Global Escape Interaction', () => {
       </DashboardContext.Provider>
     );
 
-    // No input focused — focus is on document.body.
     expect(document.activeElement).toBe(document.body);
 
     const deleteEvent = new KeyboardEvent('keydown', {
@@ -510,31 +484,13 @@ describe('Global Escape Interaction', () => {
       window.dispatchEvent(deleteEvent);
     });
 
-    // The handler still prevents default (browser may otherwise navigate back).
     expect(deleteEvent.defaultPrevented).toBe(true);
 
-    // But with focus on <body> it must NOT target the top-most widget — that
-    // fallback silently opened the close-confirm on whatever the teacher had
-    // most recently clicked, and deleted it outright for accounts that turned
-    // close confirmation off.
     expect(dispatchSpy).not.toHaveBeenCalledWith(
       expect.objectContaining({ type: 'widget-keyboard-action' })
     );
   });
 
-  /**
-   * Regression: the global Alt+ArrowLeft / Alt+ArrowRight board-navigation
-   * shortcuts called e.preventDefault() before checking whether a text field
-   * was focused. Alt+Arrow is the standard macOS / Linux shortcut for
-   * word-by-word cursor navigation inside text inputs. When a teacher pressed
-   * Alt+ArrowLeft to move the cursor back one word in a widget settings input,
-   * the global handler swallowed the event and switched to the previous board
-   * instead of performing text navigation.
-   *
-   * Fix: added an `isTypingField` guard (matching the Escape / Delete handlers)
-   * that returns early — without calling preventDefault — when either
-   * Alt+ArrowLeft or Alt+ArrowRight is fired while a form field has focus.
-   */
   it('does not call preventDefault on Alt+ArrowLeft when a text input is focused', () => {
     const dashboard = createMockDashboard([]);
     const mockDashboards: Dashboard[] = [
@@ -575,9 +531,7 @@ describe('Global Escape Interaction', () => {
       window.dispatchEvent(altLeftEvent);
     });
 
-    // Must NOT preventDefault (would block word-navigation in the input).
     expect(altLeftEvent.defaultPrevented).toBe(false);
-    // Must NOT navigate to a different board.
     expect(mockLoadDashboard).not.toHaveBeenCalled();
   });
 
@@ -621,9 +575,7 @@ describe('Global Escape Interaction', () => {
       window.dispatchEvent(altRightEvent);
     });
 
-    // Must NOT preventDefault (would block word-navigation in the input).
     expect(altRightEvent.defaultPrevented).toBe(false);
-    // Must NOT navigate to a different board.
     expect(mockLoadDashboard).not.toHaveBeenCalled();
   });
 
@@ -651,7 +603,6 @@ describe('Global Escape Interaction', () => {
       </DashboardContext.Provider>
     );
 
-    // No input focused.
     expect(document.activeElement).toBe(document.body);
 
     const altLeftEvent = new KeyboardEvent('keydown', {
@@ -664,7 +615,6 @@ describe('Global Escape Interaction', () => {
       window.dispatchEvent(altLeftEvent);
     });
 
-    // Should prevent default and navigate to the previous board.
     expect(altLeftEvent.defaultPrevented).toBe(true);
     expect(mockLoadDashboard).toHaveBeenCalledWith('dash-a');
   });
@@ -700,7 +650,6 @@ describe('Global Escape Interaction', () => {
       window.dispatchEvent(altPEvent);
     });
 
-    // Must NOT preventDefault (let the browser handle the key in the textarea).
     expect(altPEvent.defaultPrevented).toBe(false);
   });
 });

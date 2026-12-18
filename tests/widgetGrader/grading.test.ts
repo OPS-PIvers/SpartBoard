@@ -559,7 +559,6 @@ describe('platform scorecard', () => {
   });
 });
 
-// The grading page with an in-memory db: click through, then write the rows back into a scorecard.
 describe('grading page click-through', () => {
   const page = readFileSync(
     join(repoRoot, '.claude/skills/grade-widget/page/index.html'),

@@ -1,9 +1,3 @@
-/**
- * Regression tests for a science test that read badly without AI: cropped and
- * captioned figures, a ruled table, a labelled reaction arrow, subscripts,
- * two-column matching and questions answered with a letter off a diagram.
- * Fixtures are synthetic and copy only the layout.
- */
 import { describe, it, expect } from 'vitest';
 import {
   groupItemsIntoLines,
@@ -24,7 +18,6 @@ import {
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import type { DocLine } from '@/utils/quizDocumentImport/types';
 
-/** A fragment at (x, y) set in `size` points, `width` points wide. */
 const item = (
   str: string,
   x: number,
@@ -457,7 +450,6 @@ describe('matching and letter answers', () => {
       )
     );
     expect(questions[0].type).toBe('MC');
-    // Both read off one picture, so both get every letter the key uses.
     expect(questions[0].options.map((o) => o.text)).toEqual([
       'A',
       'B',

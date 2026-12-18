@@ -3,7 +3,6 @@ import { readFileSync, readdirSync, statSync } from 'fs';
 import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Confirms go through useDialog() and centered dialogs through components/common/Modal.tsx.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const ROOTS = ['components', 'context', 'hooks', 'utils', 'config'];
 
@@ -17,16 +16,13 @@ const listFiles = (dir: string): string[] =>
 const files = ROOTS.flatMap(listFiles).map((f) => f.replace(/\\/g, '/'));
 const read = (file: string) => readFileSync(join(repoRoot, file), 'utf8');
 
-// TourEditorPanel falls back to the browser confirm when it runs outside DialogProvider.
 const BROWSER_DIALOG_ALLOWED = new Set([
   'components/tours/editor/TourEditorPanel.tsx',
 ]);
-// The shared shells themselves.
 const OVERLAY_SHELLS = new Set([
   'components/common/Modal.tsx',
   'components/common/DialogContainer.tsx',
 ]);
-// Full-screen screens that are not dialogs, with how many each builds.
 const FULL_SCREEN_OVERLAYS: Record<string, { count: number; why: string }> = {
   'components/common/PageProtectionGuards.tsx': {
     count: 2,
@@ -67,7 +63,6 @@ const FULL_SCREEN_OVERLAYS: Record<string, { count: number; why: string }> = {
   },
 };
 
-/** Counts string literals that build a full-viewport centered overlay. */
 export const countCenteredOverlays = (source: string): number => {
   let count = 0;
   const re = /fixed inset-0/g;

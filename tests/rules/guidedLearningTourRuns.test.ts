@@ -1,8 +1,3 @@
-// Firestore security-rules regression for `/building_guided_learning_tours/{setId}/runs/{uid}` (P7-6):
-// each teacher writes only their own run doc and cannot read any; admins read; students and signed-out users get nothing.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

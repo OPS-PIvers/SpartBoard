@@ -1,9 +1,3 @@
-/**
- * Unit tests for sharedDataSelectors — pure aggregate view-model helpers.
- * No React, no Firebase. All assertions use real fixture objects that
- * match the shapes emitted by usePlcAggregate / usePlcAssessments.
- */
-
 import { describe, it, expect } from 'vitest';
 import {
   weakestQuestions,
@@ -11,10 +5,6 @@ import {
   collectUnitLabels,
 } from '@/components/plc/sharedData/sharedDataSelectors';
 import type { PlcAssessmentAggregate, PlcCommonAssessment } from '@/types';
-
-// ---------------------------------------------------------------------------
-// AGGREGATE-DRIVEN selectors (Wave 3)
-// ---------------------------------------------------------------------------
 
 function makeAggregate(
   overrides: Partial<PlcAssessmentAggregate> = {}
@@ -107,7 +97,6 @@ describe('buildAssessmentCards', () => {
     expect(cards[0].teamAveragePercent).toBe(72);
     expect(cards[0].teacherCount).toBe(2);
     expect(cards[0].studentCount).toBe(40);
-    // Weakest question first.
     expect(cards[0].weakestQuestions[0].questionId).toBe('q2');
   });
 
@@ -136,9 +125,7 @@ describe('buildAssessmentCards', () => {
   it('marks an undesignated card and uses the weakest-question text as the title fallback', () => {
     const cards = buildAssessmentCards([makeAggregate()], [], members);
     expect(cards[0].isDesignated).toBe(false);
-    // Title falls back to the weakest question text.
     expect(cards[0].title).toBe('Hard');
-    // syncGroupId falls back to the aggregate id for designation.
     expect(cards[0].syncGroupId).toBe('sync-1');
   });
 
@@ -148,7 +135,6 @@ describe('buildAssessmentCards', () => {
     expect(ran).toHaveLength(3);
     expect(cards[0].ranCount).toBe(2);
     expect(cards[0].expectedCount).toBe(3);
-    // Carol has not run it.
     const carol = ran.find((w) => w.teacherUid === 'uid-carol');
     expect(carol?.hasRun).toBe(false);
   });

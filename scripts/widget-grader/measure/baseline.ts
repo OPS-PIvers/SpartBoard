@@ -1,12 +1,8 @@
-// Gate baseline (docs/widget-rubric/gate-baseline.json): known gate failures CI tolerates until they are fixed.
-
 import type { GateId, Measurement } from '../types';
 
 export interface GateBaseline {
-  /** Run id of the sweep that produced it. */
   runId: string;
   generatedAt: string;
-  /** Widget type to its failing gates. */
   failures: Record<string, GateId[]>;
 }
 
@@ -17,9 +13,7 @@ export interface GateFailure {
 }
 
 export interface BaselineComparison {
-  /** Failing now, not in the baseline: these fail CI and open the nightly issue. */
   added: GateFailure[];
-  /** In the baseline, passing now: the baseline should shrink. */
   fixed: { type: string; gate: GateId }[];
 }
 
@@ -55,7 +49,6 @@ export function buildBaseline(
   return { runId, generatedAt: now.toISOString(), failures: sorted };
 }
 
-/** Compares only the widgets that were measured; a widget left out of the run keeps its baseline. */
 export function compareBaseline(
   baseline: GateBaseline,
   failures: GateFailure[],

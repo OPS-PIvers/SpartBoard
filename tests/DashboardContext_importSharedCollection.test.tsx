@@ -5,27 +5,6 @@ import { DashboardProvider } from '@/context/DashboardContext';
 import { useDashboard } from '@/context/useDashboard';
 import type { Dashboard, SharedCollection } from '@/types';
 
-/**
- * importSharedCollection rollback + partial-failure pinning.
- *
- * The path under test (`DashboardContext.importSharedCollection`) is the
- * most complex new mutation in the Collections feature: it creates a
- * recipient Collection, then fans out N `createNewDashboard` calls in a
- * `Promise.allSettled`, then decides whether to (a) return the first
- * fulfilled board id, (b) surface a "X imported, Y failed" toast, or
- * (c) roll back the empty Collection via `deleteCollection(id,
- * 'delete-all')` when every board failed. These tests pin each branch so
- * a future refactor can't silently regress the rollback / partial-success
- * accounting (the consequence would be orphan empty Collections in
- * recipients' sidebars or a stale "Imported" toast claiming success).
- *
- * The test drives `importSharedCollection` through the real provider with
- * mocked seams: `saveDashboard` (selectively rejects to simulate per-board
- * failure), `useSharedCollection.loadSharedCollection` (returns a copy
- * share), `loadSharedCollectionBoards` (returns N board snapshots), and
- * `useCollections.{createCollection, deleteCollection}` (track calls).
- */
-
 const mockUser = {
   uid: 'recipient-uid',
   displayName: 'Recipient',
@@ -87,7 +66,6 @@ vi.mock('@/hooks/useRosters', () => ({
   }),
 }));
 
-// Module-scoped collection mocks so individual tests can assert calls.
 const mockCreateCollection = vi.fn().mockResolvedValue('new-collection-id');
 const mockDeleteCollection = vi.fn().mockResolvedValue(undefined);
 const mockReorderSiblings = vi.fn().mockResolvedValue(undefined);
@@ -109,9 +87,6 @@ vi.mock('@/hooks/useCollections', () => ({
   }),
 }));
 
-// Module-scoped shared-collection mocks. Defaults satisfy the
-// "valid copy share with three boards" happy-path scenario; individual
-// tests override before render.
 const mockLoadSharedCollection = vi.fn();
 const mockLoadSharedCollectionBoards = vi.fn();
 
@@ -125,9 +100,6 @@ vi.mock('@/hooks/useSharedCollection', () => ({
 }));
 
 vi.mock('firebase/firestore', async (importOriginal) => {
-  // Mirror the seam-shape from DashboardContext_sharing.test.tsx — we only
-  // override the top-level functions DashboardContext touches directly
-  // outside the useFirestore abstraction.
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   return {
     ...actual,
@@ -176,11 +148,6 @@ function makeCopyMeta(boardIds: string[]): SharedCollection {
   };
 }
 
-/**
- * Render the provider with a probe that captures `importSharedCollection`
- * so each test can invoke it directly. We block the share-URL auto-flow
- * by resetting pathname before render.
- */
 function renderWithCaptured(): {
   callImport: () => Promise<{
     collectionId: string;
@@ -210,7 +177,6 @@ function renderWithCaptured(): {
 describe('DashboardContext.importSharedCollection — rollback + partial-failure', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Re-seed defaults that vi.clearAllMocks blew away.
     mockSaveDashboard.mockResolvedValue(undefined);
     mockCreateCollection.mockResolvedValue('new-collection-id');
     mockDeleteCollection.mockResolvedValue(undefined);
@@ -218,13 +184,10 @@ describe('DashboardContext.importSharedCollection — rollback + partial-failure
       cb([], false);
       return () => undefined;
     });
-    // Quiet the share-URL auto-flow: this test invokes importSharedCollection
-    // directly through the probe.
     window.history.pushState({}, '', '/');
   });
 
   it('rolls back the new Collection by id when EVERY board fails', async () => {
-    // Three boards in the share, saveDashboard rejects for all of them.
     const boards = [
       makeBoard('b1', 'Board One'),
       makeBoard('b2', 'Board Two'),
@@ -244,13 +207,10 @@ describe('DashboardContext.importSharedCollection — rollback + partial-failure
       expect(result).toBeDefined();
     });
 
-    // Returned null because no boards landed.
     expect(result).toBeNull();
-    // Cleanup deletes the new Collection's doc directly, not through stale collections state.
     expect(mockBatchDelete).toHaveBeenCalledWith({
       __path: 'users/recipient-uid/collections/new-collection-id',
     });
-    // createCollection was called exactly once (the Phase 1 write).
     expect(mockCreateCollection).toHaveBeenCalledTimes(1);
   });
 
@@ -266,8 +226,6 @@ describe('DashboardContext.importSharedCollection — rollback + partial-failure
     });
     mockLoadSharedCollectionBoards.mockResolvedValue(boards);
 
-    // saveDashboard succeeds for the first call, rejects for the rest.
-    // The hook iterates in board-id order, so b1 lands and b2/b3 don't.
     mockSaveDashboard
       .mockResolvedValueOnce(undefined)
       .mockRejectedValue(new Error('Firestore write rejected'));
@@ -279,14 +237,10 @@ describe('DashboardContext.importSharedCollection — rollback + partial-failure
       expect(result).toBeDefined();
     });
 
-    // Result is non-null because b1 landed.
     expect(result).not.toBeNull();
     expect(result?.collectionId).toBe('new-collection-id');
     expect(typeof result?.firstBoardId).toBe('string');
-    // CRITICAL: no rollback on partial success — the user keeps the
-    // boards that did import, and the Collection stays.
     expect(mockBatchDelete).not.toHaveBeenCalled();
-    // saveDashboard called 3 times (one per board, regardless of outcome).
     expect(mockSaveDashboard).toHaveBeenCalledTimes(3);
   });
 
@@ -347,8 +301,6 @@ describe('DashboardContext.importSharedCollection — rollback + partial-failure
   });
 
   it('returns null without creating a Collection when share is substitute-mode', async () => {
-    // Substitute shares are view-only and cannot be imported — the path
-    // should bail before Phase 1 creates anything.
     mockLoadSharedCollection.mockResolvedValue({
       ok: true,
       meta: {
@@ -369,8 +321,6 @@ describe('DashboardContext.importSharedCollection — rollback + partial-failure
     expect(result).toBeNull();
     expect(mockCreateCollection).not.toHaveBeenCalled();
     expect(mockDeleteCollection).not.toHaveBeenCalled();
-    // We also did not call loadSharedCollectionBoards — substitute bail
-    // happens immediately after the metadata check.
     expect(mockLoadSharedCollectionBoards).not.toHaveBeenCalled();
   });
 

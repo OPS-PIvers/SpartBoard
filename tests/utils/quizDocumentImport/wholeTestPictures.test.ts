@@ -1,8 +1,3 @@
-/**
- * A biology test that read almost right without AI: a diagram printed above
- * question 1 "for the entire test", and a fill-in blank drawn as a line.
- * Fixtures are synthetic and copy only the layout.
- */
 import { describe, it, expect } from 'vitest';
 import {
   layoutPage,

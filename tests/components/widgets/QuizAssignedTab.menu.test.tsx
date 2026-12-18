@@ -80,7 +80,6 @@ const item = (id: string, label: string, destructive = false) => ({
   ...(destructive ? { destructive } : {}),
 });
 
-/** The legacy builder's flat items for a row, as QuizManager hands them over. */
 function legacyMenu(a: QuizAssignment, pickStudents: () => void) {
   const out: LibraryMenuAction[] = [];
   if (a.status !== 'inactive') {

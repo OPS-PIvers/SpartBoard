@@ -4,7 +4,6 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
-// Fails when client code creates a Video Activity session doc outside the shared builder.
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BUILDER = 'utils/videoActivitySessionDoc.ts';
 
@@ -20,7 +19,6 @@ const sourceFiles = (): string[] =>
     .split('\n')
     .filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f));
 
-// Names bound to the VA sessions collection in a file, plus the literal itself.
 const collectionRefs = (src: string): string[] => {
   const names = [
     ...src.matchAll(/const\s+(\w+)\s*=\s*['"]video_activity_sessions['"]/g),
@@ -34,7 +32,6 @@ const collectionRefs = (src: string): string[] => {
   return [`['"]video_activity_sessions['"]`, ...names];
 };
 
-// A set() of the session doc itself: doc(db, <collection>, <id>) with nothing after the id.
 const rootSessionSets = (src: string): number =>
   collectionRefs(src).reduce((n, ref) => {
     const re = new RegExp(

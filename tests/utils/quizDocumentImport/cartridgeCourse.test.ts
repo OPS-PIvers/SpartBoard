@@ -1,5 +1,3 @@
-// Pages, files, links and discussion prompts out of a Schoology course export (IMPORT.md D19).
-
 import { describe, it, expect } from 'vitest';
 import JSZip from 'jszip';
 import {

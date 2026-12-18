@@ -1,5 +1,3 @@
-// Writes grades back into scorecards: Paul's clicks from the artifact db (R2, R27) and script/judge scores where Paul has none.
-
 import type {
   CriterionId,
   CriterionScore,
@@ -39,7 +37,6 @@ export interface ApplyResult {
   examples: CalibrationExample[];
   rewrites: RewriteCandidate[];
   exemplars: Exemplars;
-  /** Card ids with a row that matched no card, or a level the criterion does not define. */
   rejected: string[];
 }
 
@@ -71,7 +68,6 @@ const candidates = (
   ...(card.judge ? { judge: card.judge.score } : {}),
 });
 
-/** Records gates and N/A by rule for every widget in the deck. */
 function recordDeckFacts(
   deck: GradingDeck,
   cards: Record<string, Scorecard>,
@@ -109,7 +105,6 @@ const touch = (sc: Scorecard, deck: GradingDeck, now: string) => {
   sc.stale = false;
 };
 
-/** Paul's grades win (R2); every one becomes a calibration example, and a 2+ gap with the judge is a rewrite candidate. */
 export function applyPaulGrades(
   deck: GradingDeck,
   rows: GradeRow[],
@@ -186,7 +181,6 @@ export function applyPaulGrades(
   };
 }
 
-/** Script or judge scores for criteria Paul has not graded; a script level wins over the judge where both exist. */
 export function applyAutomaticScores(
   deck: GradingDeck,
   scorecards: Record<string, Scorecard>,
@@ -203,7 +197,6 @@ export function applyAutomaticScores(
     ));
     const prior = sc.criteria[card.criterionId];
     if (prior?.source === 'paul' && !prior.stale) {
-      // Paul's score stands; the new automatic levels still feed `loop.ts compare --auto`.
       sc.criteria[card.criterionId] = {
         ...prior,
         candidates: candidates(card, prior),

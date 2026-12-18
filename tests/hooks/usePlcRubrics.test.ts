@@ -1,10 +1,3 @@
-/**
- * Tests for the PLC rubric library (M12 Phase 3-I): the snapshot parser's
- * malformed-doc defense, the attribution strip used by import-from-PLC, and
- * the three share paths (create / revive a tombstone / already shared) whose
- * write payloads must stay inside what `/plcs/{plcId}/rubrics` rules allow.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import {
   deleteField,
@@ -215,7 +208,6 @@ describe('writePlcRubricEntry', () => {
     expect(payload.createdAt).toBe(100);
     expect(payload.sharedAt).toBe(payload.updatedAt);
     expect(payload.description).toBe('Shared scoring guide');
-    // Rules reject unknown keys and Firestore rejects undefined values.
     expect(Object.keys(payload).sort()).toEqual([
       'createdAt',
       'criteria',
@@ -267,7 +259,6 @@ describe('writePlcRubricEntry', () => {
       Record<string, unknown>,
     ];
     expect(ref).toBe(DOC_PATH);
-    // Rules freeze identity + attribution after create — none may be written.
     expect(Object.keys(payload).sort()).toEqual([
       'criteria',
       'deletedAt',

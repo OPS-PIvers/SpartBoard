@@ -1,12 +1,3 @@
-// Firestore security rules regression coverage for `plcs/{plcId}/comments`.
-// Pins the Wave-2 comment invariants (Decision 2.6, §3.5):
-//   - Any current PLC member can read comments.
-//   - Create and update are server-only (plcNotesWriteV1): clients are refused.
-//   - Hard delete is server-only (GC).
-//   - Non-members cannot read or write.
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -102,10 +93,6 @@ const seedComment = async (overrides: Record<string, unknown> = {}) => {
   });
 };
 
-// ---------------------------------------------------------------------------
-// Read
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/comments — read', () => {
   beforeEach(() => seedComment());
 
@@ -121,10 +108,6 @@ describe('plcs/{plcId}/comments — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// Create and update: refused for clients (plcNotesWriteV1 writes them)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/comments — client writes refused', () => {
   const commentRef = (db: ReturnType<typeof asAuthor>) =>
@@ -161,10 +144,6 @@ describe('plcs/{plcId}/comments — client writes refused', () => {
     });
   });
 });
-
-// ---------------------------------------------------------------------------
-// Hard delete — never allowed (server-only; clients soft-delete)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/comments — hard delete denied', () => {
   beforeEach(() => seedComment());

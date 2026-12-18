@@ -23,7 +23,6 @@ const CRITERIA: CriterionId[] = [
   'R5',
 ];
 
-/** Markdown table: one row per widget, gate pass/fail and the level each criterion's script implies. */
 export function summaryTable(byWidget: Record<string, Measurement[]>): string {
   const head = ['Widget', ...GATES, ...CRITERIA];
   const rows = [
@@ -54,7 +53,6 @@ export function summaryTable(byWidget: Record<string, Measurement[]>): string {
   return rows.join('\n');
 }
 
-/** One line per failing gate with where it failed and the first offenders. */
 export function gateFailures(
   byWidget: Record<string, Measurement[]>
 ): string[] {

@@ -1,11 +1,3 @@
-/**
- * PLC translation transport (plan §11 PR5): the group doc carries whole
- * sidecars, loaded from the owner's Drive at publish time. A locale whose
- * sidecar fails to load is omitted — syncing content never fails over it.
- *
- * Mocking mirrors useSyncedQuizGroups.test.ts.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import * as firestore from 'firebase/firestore';
 import {
@@ -133,7 +125,6 @@ describe('loadTranslationsForSync', () => {
   });
 
   it('measures UTF-8 bytes, not UTF-16 units, for non-Latin text', async () => {
-    // 300k CJK chars ≈ 900 KB of UTF-8 but only 300k String.length units.
     const cjk: QuizTranslation = {
       ...sidecar('zh'),
       questions: { q1: { text: '\u6f22'.repeat(300_000) } },

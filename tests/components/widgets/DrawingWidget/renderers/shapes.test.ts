@@ -135,7 +135,6 @@ describe('renderEllipse', () => {
     renderEllipse(ctx as unknown as CanvasRenderingContext2D, ellipseObj());
     expect(ctx.save).toHaveBeenCalledTimes(1);
     expect(ctx.restore).toHaveBeenCalledTimes(1);
-    // center = (10 + 50, 20 + 25), radii = (50, 25)
     expect(ctx.ellipse).toHaveBeenCalledWith(60, 45, 50, 25, 0, 0, Math.PI * 2);
     expect(ctx.stroke).toHaveBeenCalled();
     expect(ctx.fill).not.toHaveBeenCalled();
@@ -170,35 +169,27 @@ describe('renderArrow', () => {
     renderArrow(ctx as unknown as CanvasRenderingContext2D, arrowObj());
     expect(ctx.save).toHaveBeenCalledTimes(1);
     expect(ctx.restore).toHaveBeenCalledTimes(1);
-    // First subpath: shaft.
     expect(ctx.moveTo).toHaveBeenNthCalledWith(1, 0, 0);
     expect(ctx.lineTo).toHaveBeenNthCalledWith(1, 100, 0);
     expect(ctx.stroke).toHaveBeenCalledTimes(1);
-    // Second subpath: head triangle.
     expect(ctx.moveTo).toHaveBeenNthCalledWith(2, 100, 0);
-    // Two lineTo calls form the head wings; one closePath + fill closes it.
     expect(ctx.lineTo).toHaveBeenCalledTimes(3);
     expect(ctx.closePath).toHaveBeenCalledTimes(1);
     expect(ctx.fill).toHaveBeenCalledTimes(1);
   });
 
   it('head length scales with strokeWidth (min 12, else 3x stroke)', () => {
-    // With strokeWidth=2, headLen = max(12, 6) = 12.
     const ctx = makeMockCtx();
     renderArrow(
       ctx as unknown as CanvasRenderingContext2D,
       arrowObj({ x1: 0, y1: 0, x2: 100, y2: 0, strokeWidth: 2 })
     );
-    // Wing y-coords for horizontal arrow are ±headLen*sin(wingAngle).
-    // Wing angle = Math.PI/6 (30°) per the Phase 2 design plan.
     const headLen = 12;
     const wingAngle = Math.PI / 6;
     const wingY = headLen * Math.sin(wingAngle);
     const wingX = 100 - headLen * Math.cos(wingAngle);
     const left = ctx.lineTo.mock.calls[1];
     const right = ctx.lineTo.mock.calls[2];
-    // For a horizontal arrow (angle=0): the "left" wing has y = +headLen*sin(wingAngle),
-    // since leftY = y2 - headLen*sin(0 - wingAngle) = +headLen*sin(wingAngle).
     expect(left[0]).toBeCloseTo(wingX, 5);
     expect(left[1]).toBeCloseTo(wingY, 5);
     expect(right[0]).toBeCloseTo(wingX, 5);

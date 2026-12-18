@@ -1,11 +1,3 @@
-// Firestore security-rules tests for quiz attempt history (docs/plans/shipped/QUIZ_ATTEMPT_HISTORY.md).
-// Requires a running Firestore emulator; invoke via `pnpm run test:rules`.
-//
-// Contract: attempt copies and attempt scores are server-written. The session
-// teacher, admins and the session's sub monitor read them; the student who made
-// the attempts, other teachers and other students read nothing. The only client
-// write is the session teacher or an admin grading an earlier (closed) attempt's copy.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

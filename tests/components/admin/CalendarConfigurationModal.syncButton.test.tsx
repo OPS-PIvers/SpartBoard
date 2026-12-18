@@ -1,15 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, act, waitFor } from '@testing-library/react';
 
-// Regression guard for Finding 6: the "Sync All Now" button must be disabled
-// until the silent connection probe resolves to a REAL connection (true).
-// While the probe is pending (null, ~200ms on open) or has resolved to "not
-// connected" (false), clicking would fire an interactive ensureGoogleScope and
-// pop an unexpected OAuth dialog, so the button stays disabled. The separate
-// "Reconnect Google" affordance (gated on === false) handles consent.
-
-// `ensureGoogleScope` is driven by a deferred promise so the test controls
-// exactly when the probe resolves (and to what).
 let resolveProbe: (token: string | null) => void = () => undefined;
 const ensureGoogleScopeMock = vi.fn(
   () =>
@@ -63,8 +54,6 @@ beforeEach(() => {
 describe('CalendarConfigurationModal — Sync All Now gating', () => {
   it('is disabled while the connection probe is pending (null)', async () => {
     render(<CalendarConfigurationModal isOpen onClose={() => undefined} />);
-    // Let the initial config fetch settle so the proxy section renders, but do
-    // NOT resolve the probe — isCalendarConnected stays null.
     await waitFor(() => expect(getSyncButton()).toBeInTheDocument());
     expect(getSyncButton()).toBeDisabled();
   });
@@ -74,12 +63,11 @@ describe('CalendarConfigurationModal — Sync All Now gating', () => {
     await waitFor(() => expect(getSyncButton()).toBeInTheDocument());
 
     await act(async () => {
-      resolveProbe(null); // silent miss → not connected
+      resolveProbe(null);
       await Promise.resolve();
     });
 
     expect(getSyncButton()).toBeDisabled();
-    // The Reconnect affordance must appear for the disconnected case.
     expect(screen.getByText(/Reconnect Google/i)).toBeInTheDocument();
   });
 
@@ -88,12 +76,11 @@ describe('CalendarConfigurationModal — Sync All Now gating', () => {
     await waitFor(() => expect(getSyncButton()).toBeInTheDocument());
 
     await act(async () => {
-      resolveProbe('tok'); // connected
+      resolveProbe('tok');
       await Promise.resolve();
     });
 
     await waitFor(() => expect(getSyncButton()).toBeEnabled());
-    // No Reconnect affordance when connected.
     expect(screen.queryByText(/Reconnect Google/i)).not.toBeInTheDocument();
   });
 });

@@ -65,7 +65,6 @@ const link = (extra: Partial<LinkedCollection> = {}): LinkedCollection => ({
   ...extra,
 });
 
-// Recipient's copy: root "week" imported from L1, sub-collection "mon" mirrors section S-mon.
 const root = col('week', null, {
   name: 'Week',
   linkedCollectionId: 'L1',
@@ -253,7 +252,6 @@ describe('planRemoteSync', () => {
       collections: [root, mon],
       dashboards: [
         board('a', 'week', live('s1')),
-        // An ended copy doesn't count as having the board.
         board('c', 'week', { ...live('s3'), linkedShareEnded: true }),
       ],
     });

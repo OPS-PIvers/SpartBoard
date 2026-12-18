@@ -1,4 +1,3 @@
-// Staff wording (`staffCopy`) replaces student wording on staff activity pages, key for key.
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import de from '@/locales/de.json';

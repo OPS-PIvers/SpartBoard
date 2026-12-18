@@ -42,7 +42,6 @@ function drive(
   };
 }
 
-// jsdom's Blob has no text(); read it the way the roster suite does.
 function bodyOf(blob: Blob): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -82,8 +81,6 @@ describe('parseSubShareNames', () => {
     expect(parseSubShareNames(JSON.parse(JSON.stringify(file)))).toEqual(file);
   });
 
-  // A sub whose file is missing, stale or half-written should still get the
-  // board, as they do on a share with no names at all.
   it.each([null, 'nonsense', 42, {}, { boards: 'nope' }])(
     'reads %s as no names rather than throwing',
     (body) => {
@@ -162,7 +159,6 @@ describe('writeSubShareNamesFile', () => {
     expect(write?.driveGrants).toEqual([]);
   });
 
-  // Nothing to grant on, so the caller must not stamp a file id on the share.
   it('reports nothing when the upload fails', async () => {
     const d = drive({
       uploadFile: vi.fn().mockRejectedValue(new Error('drive down')),
@@ -190,8 +186,6 @@ describe('writeSubShareNamesFile', () => {
   });
 });
 
-// A Next Up queue is a list of student names, so it travels in the names file
-// rather than in the share's broadly readable content (plan §3.4).
 describe('withSubShareQueues', () => {
   const queueBoard = (id: string, config: Record<string, unknown>): Dashboard =>
     ({
@@ -264,7 +258,6 @@ describe('withSubShareQueues', () => {
     expect(names.boards).toEqual({});
   });
 
-  // The sub gets the board with an empty queue, and the teacher is told which.
   it('names the queue it could not read', async () => {
     const board = queueBoard('b1', live('queue-file'));
 
@@ -290,8 +283,6 @@ describe('withSubShareQueues', () => {
     expect(unreadable).toEqual(['Next Up "Help Queue" on b1']);
   });
 
-  // Two sessions can carry the same name, and the teacher's warning should not
-  // say it twice.
   it('names an unreadable queue once however many share its label', async () => {
     const boards = [
       {
@@ -400,8 +391,6 @@ describe('driveQueueReader', () => {
   });
 });
 
-// A wall post is a student's own words and name, so it travels in the names
-// file too, and only the wall's definition goes in the share's content.
 describe('withSubShareWallPosts', () => {
   const wallBoard = (id: string, activityId: string | null): Dashboard =>
     ({

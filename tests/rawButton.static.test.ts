@@ -4,11 +4,9 @@ import { join, relative, resolve, dirname, sep } from 'path';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
-// Fails on a new raw <button> that copies a Button or AiActionButton look (shared-components slice 7).
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE_PATH = join(repoRoot, 'tests/fixtures/rawButtonBaseline.json');
 const SKIP_DIRS = ['components/dev', 'components/legal'];
-// The shared buttons and the controls that own their own pressed look.
 const ALLOWED = new Set([
   'components/common/Button.tsx',
   'components/common/IconButton.tsx',
@@ -77,7 +75,6 @@ const LOOKS: [string, (cls: string, iconOnly: boolean) => boolean][] = [
   ],
 ];
 
-// Selectable rows, tabs, toggles and tiles are not buttons in this sense.
 const NOT_A_BUTTON =
   /\b(w-full\s[^"]*text-left|text-left\s[^"]*w-full|aspect-)/;
 const TOGGLE_ATTRS = new Set([
@@ -104,7 +101,6 @@ const sourceFiles = (): string[] => {
   return out;
 };
 
-// Static class text of an expression; null when a conditional picks the look.
 const classText = (
   node: ts.Node,
   consts: Map<string, ts.Expression>,

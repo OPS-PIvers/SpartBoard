@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-// Runs only the checks a change needs, against origin/dev-paul. Usage: pnpm check:changed [--plan] [--no-lint] [--base=<ref>]
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +12,6 @@ const guardTests = () => [
     .map((f) => `tests/${f}`),
   'tests/copyGuard.test.ts',
 ];
-// Tests that read package.json or the lockfile, which vitest related can't trace.
 const PIN_TESTS = [
   'tests/components/landing/landingIcons.test.tsx',
   'tests/hostingFramingHeaders.test.ts',
@@ -58,7 +56,6 @@ export function planChecks(
   const ext = files.filter((f) => f.startsWith('extension/') && CODE.test(f));
   const pretty = files.filter((f) => PRETTIER.test(f));
   const any = (re) => files.some((f) => re.test(f));
-  // A deleted or renamed-away code file can break its importers, which only a type-check finds.
   const gone = deleted.filter((f) => CODE.test(f));
   const goneIn = (dir) => gone.some((f) => f.startsWith(dir));
   const goneApp = gone.some(
@@ -117,7 +114,6 @@ export function planChecks(
       name: 'unit tests (related)',
       cmd: pnpm('exec', 'vitest', 'related', '--run', ...related),
     });
-  // Some guards scan functions/, extension/ and storage.rules too.
   if (
     app.length ||
     fns.length ||

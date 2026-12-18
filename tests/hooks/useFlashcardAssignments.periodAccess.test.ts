@@ -1,5 +1,3 @@
-// Per-period Flashcards assignments: the cards move to content/cards in the create batch,
-// and a delete removes that doc on its own before the session, since no rule can reach it after.
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {

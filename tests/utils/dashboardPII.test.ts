@@ -88,7 +88,6 @@ describe('dashboardPII utilities', () => {
         },
       });
 
-      // Ensure safe widgets are not included
       expect(supplement['widget-2']).toBeUndefined();
     });
   });
@@ -109,15 +108,11 @@ describe('dashboardPII utilities', () => {
         layout: 'grid',
       });
 
-      // Original should remain unchanged
       expect(mockDashboard.widgets[0].config).toHaveProperty('firstNames');
     });
   });
 
   describe('RandomWidget lastResult (picked names) is treated as PII', () => {
-    // lastResult holds the picked name / shuffle order / groups — the same
-    // roster names as `remainingStudents` (both are written together from one
-    // roster partition), so it must be scrubbed from Firestore alongside it.
     const randomDashboard = {
       id: 'rand-dash',
       name: 'Random Dashboard',
@@ -445,7 +440,6 @@ describe('lunch report notes', () => {
       notes: 'board notes',
       extraPizza: 0,
     });
-    // This device never loaded the laptop's notes.
     const local = withConfig({
       ...both,
       lastSubmittedDetails: {

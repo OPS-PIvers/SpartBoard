@@ -1,9 +1,3 @@
-/**
- * Layouts found by reading a folder of real teacher tests against the reader:
- * choices typed along one line, a choice list shared by several questions,
- * true/false statements, a page header under the last choice, choices
- * wrapped in two columns, and a number printed alone beside its picture.
- */
 import { describe, it, expect } from 'vitest';
 import { parseDocument } from '@/utils/quizDocumentImport/parseQuestions';
 import {
@@ -16,7 +10,6 @@ import type { DocLine } from '@/utils/quizDocumentImport/types';
 const plain = (text: string): DocLine[] =>
   text.split('\n').map((line) => ({ text: line }));
 
-/** A PDF line: one segment per `[text, x]`, on `page` at baseline `y`. */
 const pdf = (
   page: number,
   y: number,

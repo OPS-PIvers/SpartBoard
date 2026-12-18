@@ -104,7 +104,6 @@ describe('ActiveClassChip — group submenu', () => {
   it('stays a plain class switcher when no groupSelection is passed', () => {
     mockUseDashboard({ rosters: [rosterWithGroup()] });
     render(<ActiveClassChip rosterId="r1" onSelectRoster={vi.fn()} />);
-    // One roster and no group picker ⇒ the static, non-interactive chip.
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 
@@ -180,7 +179,6 @@ describe('ActiveClassChip — group submenu', () => {
         groupSelection={{ selectedGroupId: 'g1', onSelectGroup: vi.fn() }}
       />
     );
-    // No groups left ⇒ nothing to pick, so the chip is static again.
     expect(screen.getByText('Sample 3')).toBeInTheDocument();
   });
 

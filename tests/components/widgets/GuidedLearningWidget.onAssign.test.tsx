@@ -1,12 +1,3 @@
-/**
- * M17 §5 B3 — GuidedLearningWidget's real assign wiring (`performAssign`).
- * Mirrors the VideoActivityWidget onAssign fix (origin/m17/b3-va,
- * commit 45ad9a1c): the CF is called ONLY when `targetMode === 'students'`
- * — a class-wide assignment, even with a Schedule window set, must make
- * zero `setAssignmentTargetsV1` calls, since window fields already land
- * on the session/assignment docs via `createSession`/`createAssignment`.
- */
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   render,
@@ -158,9 +149,6 @@ vi.mock('@/hooks/useFolders', () => ({
   useFolders: () => ({ folders: [], moveItem: vi.fn() }),
 }));
 
-// Stub the manager UI down to a single "Assign" button — this test targets
-// the widget's own onAssign wiring (CF gating), not the manager's list/menu
-// chrome, which has its own dedicated tests.
 vi.mock(
   '@/components/widgets/GuidedLearning/components/GuidedLearningManager',
   () => ({
@@ -228,7 +216,6 @@ describe('GuidedLearningWidget onAssign — class-wide flow', () => {
 
     await waitFor(() => expect(createSession).toHaveBeenCalledOnce());
     expect(httpsCallable).not.toHaveBeenCalled();
-    // Window still reaches the assignment doc through the normal path.
     expect(createAssignment).toHaveBeenCalledWith(
       expect.objectContaining({ openAt: expect.any(Number) })
     );
@@ -238,7 +225,6 @@ describe('GuidedLearningWidget onAssign — class-wide flow', () => {
 describe('GuidedLearningWidget onAssign — individual targeting', () => {
   it('calls setAssignmentTargetsV1 when targetMode is students', async () => {
     mockCallable.mockResolvedValue({ data: { skipped: [] } });
-    // Period 1's roster carries a standing accommodation (M17 class mode).
     const dialog = await openAssignModal({
       lastRosterIdsBySetId: { 'gl-1': ['roster-1'] },
     });

@@ -1,48 +1,3 @@
-/**
- * Page-load performance baseline harness for the SpartBoard SPA.
- *
- * For every route that App.tsx mounts (keyed by `window.location.pathname`),
- * this harness mounts that route's REAL top-level entry component in isolation
- * inside a <React.Profiler>, with all Firebase / network / session
- * dependencies mocked so the component renders its real UI tree synchronously
- * (no perpetual loaders, no network). For each route it records:
- *
- *   - commits        — Profiler commit count for a single cold mount
- *                      (deterministic run-to-run)
- *   - medianMountMs  — median summed actualDuration across iterations 2..7
- *                      (iteration 1 is discarded as warm-up)
- *   - runsMs         — the raw per-iteration durations (all 7)
- *
- * Results are written to tests/perf/results/page-load-baseline.json — but only
- * when WRITE_PERF_BASELINE is set, so a normal run doesn't dirty git status
- * with the committed reference snapshot (see the afterAll guard). The test
- * asserts only that metrics were produced — NO duration thresholds, so this
- * can never be flaky on slow CI machines. (Read the committed JSON to evaluate
- * the <50ms-per-page goal.)
- *
- * Excluded from the default `pnpm test` suite (vitest.config.ts); run on demand
- * via `pnpm test:perf`, or `WRITE_PERF_BASELINE=1 pnpm test:perf` to also
- * regenerate the committed baseline.
- *
- * Mocking strategy (mirrors editorPerf.test.tsx / dashboardPerf.test.tsx and
- * the neighboring component tests, e.g. tests/components/quiz/
- * QuizStudentApp.selfPaced.test.tsx):
- *   - @/config/firebase + @/context/useDialog: already mocked globally in
- *     tests/setup.ts.
- *   - firebase/auth: signInAnonymously / onAuthStateChanged / signOut stubbed
- *     so the student apps' anonymous-auth bootstrap reaches `authReady`.
- *   - firebase/firestore: onSnapshot fires its callback once with a
- *     non-existent doc snapshot (then a no-op unsubscribe) and getDoc/getDocs
- *     resolve empty — so firestore-driven routes leave their loading spinner
- *     and render their real (empty / not-found) UI tree.
- *   - Per-route data/session hooks: stubbed to a stable "loaded, minimal"
- *     state so the component renders real UI, not a loader.
- *   - @/utils/youtube loadYouTubeApi: invokes its callback (no network), as in
- *     editorPerf.
- *   - ResizeObserver / getBoundingClientRect / naturalWidth|Height: stubbed so
- *     any canvas-geometry component computes a real footprint in jsdom.
- */
-
 import React, { Profiler } from 'react';
 import type { ComponentType, ProfilerOnRenderCallback } from 'react';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -50,22 +5,12 @@ import { join, resolve } from 'node:path';
 import { act, render } from '@testing-library/react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-// ─── Mocks: firebase/auth ────────────────────────────────────────────────────
-
-// Hoisted so the vi.mock factories (which are lifted to the top of the module)
-// can reference these stable fixtures without a TDZ error.
 const { fakeUser, emptyDocSnap, emptyQuerySnap } = vi.hoisted(() => ({
-  // A stable fake "signed-in" user so the student apps' anonymous-auth
-  // bootstrap (auth.authStateReady() → signInAnonymously) resolves and reaches
-  // authReady.
   fakeUser: {
     uid: 'perf-anon-user',
     isAnonymous: true,
     getIdTokenResult: () => Promise.resolve({ claims: {} }),
   },
-  // A non-existent document snapshot. Firestore-driven routes that wait on a
-  // snapshot leave their loading state and render their real "not found /
-  // empty" UI tree once this is delivered.
   emptyDocSnap: {
     exists: () => false,
     data: () => undefined,
@@ -79,11 +24,6 @@ const { fakeUser, emptyDocSnap, emptyQuerySnap } = vi.hoisted(() => ({
   },
 }));
 
-// Override the global @/config/firebase mock (tests/setup.ts) so the shared
-// `auth` object's methods behave: onAuthStateChanged must fire the listener and
-// return a real unsubscribe function (the global mock returns a bare vi.fn()
-// whose result is undefined, which breaks consumers that call the unsubscribe —
-// e.g. ActivityWallGalleryView's useAnonymousFirebaseUser).
 vi.mock('@/config/firebase', () => {
   const auth = {
     currentUser: fakeUser,
@@ -110,8 +50,6 @@ vi.mock('@/config/firebase', () => {
 
 vi.mock('firebase/auth', () => ({
   signInAnonymously: vi.fn().mockResolvedValue({ user: fakeUser }),
-  // onAuthStateChanged fires the listener synchronously with the fake user and
-  // returns a no-op unsubscribe (matches the global firebase mock's auth shape).
   onAuthStateChanged: vi.fn(
     (_auth: unknown, cb: (u: typeof fakeUser) => void) => {
       cb(fakeUser);
@@ -122,11 +60,6 @@ vi.mock('firebase/auth', () => ({
   signInWithCustomToken: vi.fn().mockResolvedValue({ user: fakeUser }),
 }));
 
-// ─── Mocks: firebase/firestore ───────────────────────────────────────────────
-
-// Partial mock: spread the real module so any unmocked Firestore export still
-// resolves, then override the transport functions so routes never hit the
-// network and leave their loading state on mount.
 vi.mock('firebase/firestore', async (importOriginal) => {
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   return {
@@ -137,13 +70,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     where: vi.fn(() => ({})),
     orderBy: vi.fn(() => ({})),
     limit: vi.fn(() => ({})),
-    // onSnapshot fires once with an empty snapshot, then returns a no-op
-    // unsubscribe. Firestore has several overloads — the onNext callback can be
-    // the 2nd, 3rd, or 4th argument depending on whether a reference/query,
-    // options object, and/or error callback are passed. Find the first function
-    // argument (the onNext callback) rather than assuming a fixed position, so
-    // every overload resolves and no component is left in a perpetual loading
-    // state.
     onSnapshot: vi.fn((...args: unknown[]) => {
       const cb = args.find(
         (arg): arg is (snap: unknown) => void => typeof arg === 'function'
@@ -170,17 +96,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   };
 });
 
-// ─── Mocks: auth/context hooks ───────────────────────────────────────────────
-
-// One stable value object — the real AuthContext memoizes its value and the
-// callbacks are useCallbacks, so a fresh object per call would churn identity
-// and cause extra commits (e.g. DashboardView reads canAccessFeature in
-// useLiveSession's deps). `user` stays null (what the student/anonymous routes
-// expect; DashboardView's mount render never dereferences user.uid — the hooks
-// that take user?.uid are all mocked). The added fields below
-// (featurePermissions / dockPosition / selectedBuildings / userGradeLevels /
-// …) are the extra auth surface that Dock and Sidebar destructure, so the
-// signed-in teacher route mounts cleanly. Non-teacher routes ignore them.
 const { dashboardViewAuthValue } = vi.hoisted(() => ({
   dashboardViewAuthValue: {
     user: null,
@@ -195,7 +110,6 @@ const { dashboardViewAuthValue } = vi.hoisted(() => ({
     signOut: vi.fn(),
     canAccessWidget: () => true,
     canAccessFeature: () => false,
-    // Extra surface read by Dock / Sidebar so they mount cleanly.
     featurePermissions: [] as unknown[],
     globalPermissions: [] as unknown[],
     selectedBuildings: [] as string[],
@@ -215,17 +129,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => dashboardViewAuthValue,
 }));
 
-// Teacher-home dashboard context. We mock the `useDashboard()` hook directly
-// (rather than booting the real DashboardProvider + all its Firestore
-// subscription machinery) so DashboardView mounts with a stable, empty board.
-// The SAME value is ALSO supplied through the real `DashboardContext.Provider`
-// in the route's mount wrapper, because the canvas hot-slice hooks
-// (useDashboardActions / useDashboardCanvasSelector / useIsActiveBoardReadOnly,
-// used by BoardCanvas) fall back to reading the legacy DashboardContext via
-// React 19's `use()` when no DashboardCanvasStoreContext is mounted (see
-// context/dashboardCanvasStore.ts). With an empty widgets array no Draggable
-// Window shells mount, so this exercises the real shell (Sidebar, Dock, empty
-// BoardCanvas) — the teacher page-load skeleton — not loaded board content.
 const { dashboardValue } = vi.hoisted(() => {
   const noop = (): void => undefined;
   const asyncNoop = (): Promise<void> => Promise.resolve();
@@ -237,9 +140,6 @@ const { dashboardValue } = vi.hoisted(() => {
     createdAt: 1000,
     updatedAt: 1000,
   };
-  // A permissive stub: every field DashboardView / Sidebar / Dock destructure,
-  // plus the action/selection surface BoardCanvas reads via the legacy
-  // fallback. Cast to the context type at the wrapper; mocks return `unknown`.
   const dashboardValue = {
     driveService: null,
     collectionsApi: {
@@ -383,8 +283,6 @@ vi.mock('@/context/useStudentAuth', () => ({
   }),
 }));
 
-// ─── Mocks: per-route data/session hooks ─────────────────────────────────────
-
 vi.mock('@/utils/shortLinks', () => ({
   resolveShortLink: vi.fn().mockResolvedValue(null),
   recordShortLinkClick: vi.fn().mockResolvedValue(undefined),
@@ -494,19 +392,6 @@ vi.mock('@/hooks/usePlcInvitations', () => ({
   }),
 }));
 
-// ─── Mocks: teacher-home (DashboardView) hooks ───────────────────────────────
-//
-// The signed-in teacher route mounts the REAL DashboardView shell (Sidebar +
-// Dock + empty BoardCanvas). DashboardView and its direct children (Sidebar,
-// Dock) call ~15 Firebase-touching hooks on mount; we stub each to a stable,
-// network-free "loaded, empty" value so the shell renders synchronously with
-// no perpetual loader. This mirrors dashboardPerf.test.tsx's stubbing of the
-// canvas machinery, extended to the wider shell. WidgetRegistry / WidgetLayout
-// are stubbed below so widget internals never dominate (the board is empty
-// anyway, so no shells mount). useLiveSession, firebase/firestore, useAuth, and
-// useDialog are already mocked above / in tests/setup.ts.
-
-// Tool-visibility context (Dock): empty dock so no widgets render.
 vi.mock('@/context/useToolVisibility', () => ({
   useToolVisibility: () => ({
     visibleTools: [],
@@ -645,9 +530,6 @@ vi.mock('@/hooks/useImageUpload', () => ({
   }),
 }));
 
-// Partial mock: keep the real named exports Sidebar imports
-// (readLastSeenVersion / WHATSNEW_* — localStorage-only, no network) and stub
-// only the hook so its fetch('/changelog.json') never fires.
 vi.mock('@/hooks/useChangelog', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useChangelog')>();
   return {
@@ -674,8 +556,6 @@ vi.mock('@/hooks/useScreenshot', () => ({
   }),
 }));
 
-// Stub widget bodies + scaling config so the (empty) board's machinery never
-// pulls in real widget internals (mirrors dashboardPerf.test.tsx).
 vi.mock('@/components/widgets/WidgetLayout', async () => {
   const ReactActual = await import('react');
   const Stub = ({ widget }: { widget: { id: string; type: string } }) =>
@@ -705,8 +585,6 @@ vi.mock('@/utils/youtube', async () => {
   };
 });
 
-// ─── jsdom environment stubs ─────────────────────────────────────────────────
-
 class ResizeObserverMock {
   observe = () => undefined;
   unobserve = () => undefined;
@@ -723,8 +601,6 @@ const originalGetBoundingClientRectDescriptor = Object.getOwnPropertyDescriptor(
 
 beforeAll(() => {
   vi.stubGlobal('ResizeObserver', ResizeObserverMock);
-  // jsdom does not implement matchMedia; MyAssignmentsPage (and other UI that
-  // checks reduced-motion / breakpoints) reads it on mount.
   vi.stubGlobal(
     'matchMedia',
     vi.fn((query: string) => ({
@@ -775,8 +651,6 @@ afterAll(() => {
   }
 });
 
-// ─── Lazy entry-component imports (named exports, mirroring App.tsx) ──────────
-
 import { ShortLinkRedirect } from '@/components/common/ShortLinkRedirect';
 import { SpotifyCallback } from '@/components/spotify/SpotifyCallback';
 import { ConverterPage } from '@/components/converter/ConverterPage';
@@ -805,9 +679,6 @@ import { MobileRemoteView } from '@/components/remote/MobileRemoteView';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import type { DashboardContextValue } from '@/context/DashboardContextValue';
 
-// Teacher-home mount wrapper: render the REAL DashboardView shell inside the
-// legacy DashboardContext.Provider so the canvas hot-slice hooks resolve via
-// their `use(DashboardContext)` fallback (see the dashboardValue mock above).
 const SignedInTeacherHome: React.FC<Record<string, never>> = () => (
   <DashboardContext.Provider
     value={dashboardValue as unknown as DashboardContextValue}
@@ -816,20 +687,12 @@ const SignedInTeacherHome: React.FC<Record<string, never>> = () => (
   </DashboardContext.Provider>
 );
 
-// ─── Profiler recorder ───────────────────────────────────────────────────────
-
 interface PageMetric {
   route: string;
   component: string;
   commits?: number;
   medianMountMs?: number;
   runsMs?: number[];
-  // First-commit (time-to-first-paint) duration. medianMountMs SUMS every
-  // commit in the mount + settle window, so deferring work (React.lazy /
-  // Suspense) does NOT lower it — the deferred commit still lands inside the
-  // window. firstCommitMedianMs isolates the FIRST synchronous commit (what
-  // the user sees painted first), which a lazy-split DOES lower. Recorded as
-  // the median first-commit duration across iterations 2..7.
   firstCommitMedianMs?: number;
   firstCommitsMs?: number[];
   error?: string;
@@ -837,18 +700,6 @@ interface PageMetric {
 
 const metrics: PageMetric[] = [];
 
-/**
- * Flush async work scheduled on mount (auth bootstraps, snapshot deliveries,
- * the fake YouTube onReady, promise chains) so commit attribution is identical
- * run-to-run. Real timers are in effect, so a short delay drains them.
- */
-/**
- * Per-iteration settle window (ms). Defaults to 50ms — enough slack for async
- * mount work (auth bootstraps, snapshot deliveries, promise chains) to drain
- * before the next iteration, so the deterministic Profiler commit count can't
- * vary if work bleeds across iterations on a loaded machine. Override via the
- * SETTLE_MS env var (e.g. `SETTLE_MS=100`) on a slower runner.
- */
 const SETTLE_MS = Number(process.env.SETTLE_MS) || 50;
 
 async function settle(): Promise<void> {
@@ -869,18 +720,11 @@ interface RouteSpec {
   route: string;
   component: string;
   Component: ComponentType<Record<string, never>>;
-  /** Path to push before mounting (for pathname/search-driven routes). */
   url?: string;
 }
 
 const ITERATIONS = 7;
 
-/**
- * Mount the route's entry component ITERATIONS times inside a <Profiler>,
- * unmounting between each. The first iteration is discarded as warm-up;
- * medianMountMs is the median summed actualDuration of iterations 2..ITERATIONS.
- * `commits` is the commit count from a single representative (final) mount.
- */
 async function measureRoute(spec: RouteSpec): Promise<void> {
   const { route, component, Component, url } = spec;
   try {
@@ -903,16 +747,12 @@ async function measureRoute(spec: RouteSpec): Promise<void> {
         _phase,
         actualDuration
       ) => {
-        // Capture only the FIRST commit's duration (time-to-first-paint).
         if (commits === 0) firstCommitDuration = actualDuration;
         commits += 1;
         duration += actualDuration;
       };
 
       let unmount: () => void = () => undefined;
-      // Guarantee unmount even if render/settle throws, so a failure in one
-      // iteration can't leave a component mounted in jsdom and pollute later
-      // iterations (or other tests in the file).
       try {
         act(() => {
           const result = render(
@@ -934,7 +774,6 @@ async function measureRoute(spec: RouteSpec): Promise<void> {
       lastCommits = commits;
     }
 
-    // Discard iteration 1 (warm-up); median over the rest.
     const measured = runsMs.slice(1);
     const measuredFirst = firstCommitsMs.slice(1);
     metrics.push({
@@ -954,8 +793,6 @@ async function measureRoute(spec: RouteSpec): Promise<void> {
     });
   }
 }
-
-// ─── Route table ─────────────────────────────────────────────────────────────
 
 const ROUTES: RouteSpec[] = [
   {
@@ -1103,19 +940,12 @@ const ROUTES: RouteSpec[] = [
     url: '/',
   },
   {
-    // Signed-in /remote (App.tsx → AuthenticatedApp isRemote → MobileRemoteView).
-    // Reads the same mocked useDashboard/useAuth as the teacher home; with an
-    // empty board it renders the remote shell and no RemoteWidgetCard rows.
-    // useRemoteConnection is self-contained (browser online/offline only, no
-    // network), so it runs unmocked.
     route: '/remote (signed-in)',
     component: 'MobileRemoteView',
     Component: MobileRemoteView as ComponentType<Record<string, never>>,
     url: '/remote',
   },
 ];
-
-// ─── Tests ───────────────────────────────────────────────────────────────────
 
 describe('page-load performance baseline', () => {
   for (const spec of ROUTES) {
@@ -1125,11 +955,6 @@ describe('page-load performance baseline', () => {
         (x) => x.route === spec.route && x.component === spec.component
       );
       expect(m).toBeDefined();
-      // Fail the test if a component couldn't mount. The catch in measureRoute
-      // still records the message into the JSON (afterAll writes it even when a
-      // test fails) so you can see WHICH route broke and why — but a harness
-      // that hides render errors behind a green run is useless as a regression
-      // guard, so the assertion must fail loudly when error is set.
       expect(m?.error).toBeUndefined();
       expect(m?.commits).toBeGreaterThan(0);
       expect(m?.runsMs).toHaveLength(ITERATIONS);
@@ -1140,20 +965,10 @@ describe('page-load performance baseline', () => {
   }
 });
 
-// ─── Results file ────────────────────────────────────────────────────────────
-
 afterAll(() => {
-  // The baseline JSON is a committed reference snapshot. Rewriting it on every
-  // run dirties git status with a fresh `generatedAt` + machine-dependent ms
-  // values, so the write is opt-in: a plain `pnpm test:perf` only asserts the
-  // metrics, and you regenerate the committed reference deliberately with
-  // `WRITE_PERF_BASELINE=1 pnpm test:perf`.
   if (!process.env.WRITE_PERF_BASELINE) return;
-  // Vitest serves test modules over a non-file URL, so import.meta.url can't be
-  // used for paths — resolve from the repo root (vitest's cwd) instead.
   const resultsDir = resolve(process.cwd(), 'tests/perf/results');
   mkdirSync(resultsDir, { recursive: true });
-  // Preserve the route-table order in the output regardless of test ordering.
   const ordered = ROUTES.map(
     (spec) =>
       metrics.find(

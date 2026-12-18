@@ -1,5 +1,3 @@
-// Per-period GL sessions: the student is seated on Start, sees a locked card (no slides) until
-// their period opens or they are let in, and a paused overlay if it closes mid-activity.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   act,
@@ -50,7 +48,6 @@ vi.mock('firebase/firestore', () => ({
   addDoc: vi.fn(() => Promise.resolve()),
   collection: vi.fn(),
   doc: vi.fn(),
-  // No saved response: the student app waits for this first snapshot before showing the player.
   onSnapshot: vi.fn(
     (_ref: unknown, next: (snap: { exists: () => boolean }) => void) => {
       next({ exists: () => false });

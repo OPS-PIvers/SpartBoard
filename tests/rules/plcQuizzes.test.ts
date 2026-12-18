@@ -1,16 +1,3 @@
-// Firestore security-rules regression for the
-// `/plcs/{plcId}/quizzes/{plcQuizId}` match block introduced with Phase 2
-// of the PLC Dashboard (PLC Quiz Library). The rules carry the same
-// invariants as Phase 1's assignment_index plus a few PLC-Library-specific
-// ones:
-//   - membership-gated reads
-//   - clients cannot create, edit or delete an entry (plcContentWriteV1 does)
-//   - the two direct writes left are a folder move (`folderId`, optional
-//     `updatedAt`) and a list-order change (`order`) by an editor
-//
-// Requires a running Firestore emulator — invoke via
-// `pnpm run test:rules` (see vitest.rules.config.ts).
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -99,10 +86,6 @@ beforeEach(async () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// read
-// ---------------------------------------------------------------------------
-
 describe('plcs/{plcId}/quizzes — read', () => {
   beforeEach(async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
@@ -125,10 +108,6 @@ describe('plcs/{plcId}/quizzes — read', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// create: refused for clients (plcContentWriteV1 writes it)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/quizzes — create refused', () => {
   it('a member can no longer create an entry, with or without run-settings', async () => {
@@ -156,10 +135,6 @@ describe('plcs/{plcId}/quizzes — create refused', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// update — immutability of identity + attribution fields
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/quizzes — update', () => {
   beforeEach(async () => {
@@ -259,10 +234,6 @@ describe('plcs/{plcId}/quizzes — update', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// delete: refused for clients (plcContentWriteV1 writes it)
-// ---------------------------------------------------------------------------
 
 describe('plcs/{plcId}/quizzes — delete refused', () => {
   beforeEach(async () => {

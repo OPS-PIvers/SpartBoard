@@ -1,4 +1,3 @@
-// A rescore reveals only what the teacher published, never verdicts or key fields a student planted (security PD2S, TkJFTZ).
 import { describe, it, expect, vi } from 'vitest';
 import type { QuizData, QuizResponse } from '@/types';
 

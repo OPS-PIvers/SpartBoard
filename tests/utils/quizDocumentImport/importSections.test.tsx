@@ -1,4 +1,3 @@
-/** Printed headings become quiz sections (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md E16). */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import {
@@ -77,7 +76,6 @@ describe('extractedToQuizData with sections', () => {
     );
     const frozen = sessionSectionsFor(quiz);
     expect(frozen.map((s) => s.questionIds.length)).toEqual([2, 3, 1]);
-    // The section shows the directions, so the stem no longer repeats them.
     expect(quiz.questions[5].text).toBe('Graph the data.');
   });
 
@@ -123,7 +121,6 @@ describe('review with sections', () => {
       'Multiple Choice',
       'Short Answer',
     ]);
-    // Ticked back on, it returns to its own section.
     fireEvent.click(screen.getByLabelText('Create question 6'));
     expect(sessionSectionsFor(latest()).at(-1)?.title).toBe('Graphing');
   });

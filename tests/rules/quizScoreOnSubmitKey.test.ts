@@ -1,6 +1,3 @@
-// Rules for the score-on-submit answer key under users/{uid}/quiz_assignments/{id}/key.
-// Requires a running Firestore emulator. Invoke via: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -1,7 +1,3 @@
-// Regression test: the bulk "Move" picker used the unanchored `absolute z-50`
-// fallback, so it stacked inside the bar and the grid rows painted over it.
-// Anchoring it portals the card to <body> above every row.
-
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';

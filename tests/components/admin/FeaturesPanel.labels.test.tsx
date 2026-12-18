@@ -1,5 +1,3 @@
-// Pins each feature's Enabled and Daily limit toggles to an accessible name.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 
@@ -45,7 +43,6 @@ import { FeaturesPanel } from '@/components/admin/access/FeaturesPanel';
 afterEach(cleanup);
 
 describe('FeaturesPanel — label associations', () => {
-  // Toggle renders visible "ON"/"OFF" text, so assert the aria-label attribute itself.
   it('leaves no switch without an aria-label, collapsed or expanded', async () => {
     render(<FeaturesPanel />);
 

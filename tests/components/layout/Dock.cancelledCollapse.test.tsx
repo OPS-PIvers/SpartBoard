@@ -1,4 +1,3 @@
-// Regression: a drag-to-collapse cancelled by sideways motion left the dock offset and faded.
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -30,9 +29,6 @@ vi.mock('@/utils/widgetDragFlag', () => ({
   endWidgetDrag: vi.fn(),
 }));
 
-// A thin stand-in that exposes the live isEditMode prop via a data attribute
-// (instead of a module-level mutable variable) so the test can both drive
-// onEnterEditMode/onClose and assert on isEditMode purely through the DOM.
 vi.mock('@/components/layout/dock/WidgetLibrary', () => {
   const WidgetLibraryMock = React.forwardRef<
     HTMLDivElement,

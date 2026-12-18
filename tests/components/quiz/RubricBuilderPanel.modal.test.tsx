@@ -1,4 +1,3 @@
-// The builder opens as the full rubric modal.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import type { Rubric } from '@/types';

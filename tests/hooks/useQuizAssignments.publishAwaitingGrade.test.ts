@@ -1,10 +1,3 @@
-/**
- * M12 3-G: publishAssignmentScores must NOT publish a score for a response
- * that is still owed a teacher grade. Before `GradeResult.state`, an ungraded
- * essay counted as 0 in the grading loop, so publishing froze a deflated
- * percentage the student saw as their real grade.
- */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import {
@@ -74,7 +67,6 @@ const mockGetDocs = getDocs as Mock;
 const TEACHER_UID = 'teacher-1';
 const ASSIGNMENT_ID = 'assign-awaiting-1';
 
-// One auto-graded MC (1 pt) plus one essay carrying a 2-criterion rubric (6 pts).
 const quizData = {
   id: 'quiz-awaiting-1',
   title: 'Mixed Quiz',
@@ -145,7 +137,6 @@ describe('useQuizAssignments — publishAssignmentScores omits awaiting-grade sc
       update: batchUpdate,
       commit: batchCommit,
     });
-    // Assignment doc read by publishAssignmentScores for `overridesByStudentUid`.
     (getDoc as Mock).mockResolvedValue({ data: () => ({}) });
   });
 
@@ -173,8 +164,6 @@ describe('useQuizAssignments — publishAssignmentScores omits awaiting-grade sc
         { questionId: 'e1', answer: 'my essay', answeredAt: 2 },
       ],
     });
-    // Without the fix this published `score: 14` (1 of 7 pts) — a real-looking
-    // grade for work the teacher never read.
     expect(patch.score).toEqual({ __deleteFieldSentinel: true });
   });
 
@@ -216,7 +205,6 @@ describe('useQuizAssignments — publishAssignmentScores omits awaiting-grade sc
         },
       },
     });
-    // 1 (MC) + 6 (essay) of 7 → 100.
     expect(patch.score).toBe(100);
   });
 
@@ -228,7 +216,6 @@ describe('useQuizAssignments — publishAssignmentScores omits awaiting-grade sc
         { questionId: 'e1', answer: '', answeredAt: 2 },
       ],
     });
-    // 1 of 7 → 14. A blank essay is not owed a grade.
     expect(patch.score).toBe(14);
   });
 });

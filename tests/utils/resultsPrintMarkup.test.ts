@@ -330,7 +330,6 @@ describe('markup on the redrawn sheet', () => {
     expect(wrap?.querySelector('img.wr-crop')?.getAttribute('src')).toBe(
       TINY_PNG
     );
-    // Same aspect as the crop, left and top on the box, never past it.
     const w = px(wrap, 'width');
     const h = px(wrap, 'height');
     expect(px(wrap, 'left')).toBeCloseTo(box.x, 2);
@@ -380,7 +379,6 @@ describe('markup on the redrawn sheet', () => {
     );
     expect(lines).toBeLessThanOrEqual(6);
     expect(px(strip, 'height')).toBeCloseTo(lines * 3.6 + 0.9, 2);
-    // Every pin is still on the crop, even where its comment is cut.
     expect(root.querySelectorAll('.wr-mk svg text')).toHaveLength(30);
   });
 
@@ -398,7 +396,6 @@ describe('markup on the redrawn sheet', () => {
     expect(root.querySelector('.wr-comment')?.textContent).toMatch(
       /\+\d+ more, see the report$/
     );
-    // The report, in the same print, lists all 30.
     const report = root.querySelector('[data-student="paper-1"].stu');
     expect(report?.querySelectorAll('ol.notes li')).toHaveLength(30);
   });

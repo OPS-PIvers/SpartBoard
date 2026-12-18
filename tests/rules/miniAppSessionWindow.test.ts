@@ -1,8 +1,3 @@
-// Firestore rules regression: the Assignments hub's Close now and Edit window
-// write openAt/closeAt/dueAt onto a mini_app_sessions doc (widget state audit
-// MA-1). Only the session teacher may; students still read and are gated by it.
-// Run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';

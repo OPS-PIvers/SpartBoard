@@ -13,12 +13,10 @@ describe('randomHelpers', () => {
   const originalMathRandom = Math.random;
 
   beforeEach(() => {
-    // Reset vi mocks
     vi.restoreAllMocks();
   });
 
   afterEach(() => {
-    // Restore original globals safely using the descriptor
     if (originalCryptoDescriptor) {
       Object.defineProperty(globalThis, 'crypto', originalCryptoDescriptor);
     } else {
@@ -39,11 +37,10 @@ describe('randomHelpers', () => {
       const mockGetRandomValues = vi
         .fn()
         .mockImplementation((array: Uint32Array) => {
-          array[0] = 42; // arbitrary number
+          array[0] = 42;
           return array;
         });
 
-      // Mock globalThis.crypto
       Object.defineProperty(globalThis, 'crypto', {
         value: {
           getRandomValues: mockGetRandomValues,
@@ -58,7 +55,6 @@ describe('randomHelpers', () => {
     });
 
     it('falls back to Math.random() if crypto API is not available', () => {
-      // Remove crypto from globalThis
       Object.defineProperty(globalThis, 'crypto', {
         value: undefined,
         configurable: true,
@@ -70,7 +66,6 @@ describe('randomHelpers', () => {
       const max = 10;
       const result = getRandomInt(max);
 
-      // Math.floor(0.5 * 10) === 5
       expect(result).toBe(5);
       expect(mockMathRandom).toHaveBeenCalled();
     });
@@ -80,8 +75,6 @@ describe('randomHelpers', () => {
       const UINT32_MAX = 0xffffffff;
       const limit = Math.floor((UINT32_MAX + 1) / max) * max - 1;
 
-      // First call returns a value > limit (forcing rejection)
-      // Second call returns a valid value <= limit
       const mockGetRandomValues = vi
         .fn()
         .mockImplementationOnce((array: Uint32Array) => {
@@ -150,7 +143,7 @@ describe('randomHelpers', () => {
       const result = generateSecureSessionCode();
 
       expect(mockRandomUUID).toHaveBeenCalled();
-      expect(result).toBe('123456'); // substring(0, 6) and uppercase
+      expect(result).toBe('123456');
       expect(result.length).toBe(6);
     });
 
@@ -160,17 +153,12 @@ describe('randomHelpers', () => {
         configurable: true,
       });
 
-      // Math.random().toString(36) example: "0.1234abcd..."
-      // We want substring(2, 8) to be "1234ab"
-      // Let's mock Math.random to return something predictable in base 36
       const mockMathRandom = vi.fn().mockReturnValue(0.123456789);
       Math.random = mockMathRandom;
 
       const result = generateSecureSessionCode();
 
       expect(mockMathRandom).toHaveBeenCalled();
-      // 0.123456789.toString(36) evaluates to '0.4fzzzxj...'
-      // taking substring(2, 8) yields '4fzzzx', which when uppercased is '4FZZZX'
       expect(result).toBe('4FZZZX');
     });
 
@@ -180,7 +168,6 @@ describe('randomHelpers', () => {
         configurable: true,
       });
 
-      // 0.toString(36) is "0"
       const mockMathRandom = vi.fn().mockReturnValue(0);
       Math.random = mockMathRandom;
 

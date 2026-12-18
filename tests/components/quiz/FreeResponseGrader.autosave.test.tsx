@@ -216,7 +216,6 @@ describe('FreeResponseGrader — auto-save', () => {
     );
     await flush();
     expect(onSave).toHaveBeenCalledTimes(1);
-    // Navigation works while the queue is still retrying.
     fireEvent.click(screen.getByRole('button', { name: /^Next ungraded/i }));
     expect(screen.getByText('Student 2 of 2')).toBeTruthy();
     for (const delay of DEFAULT_GRADE_WRITE_BACKOFF_MS) {

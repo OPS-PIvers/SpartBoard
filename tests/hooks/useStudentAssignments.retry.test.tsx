@@ -46,7 +46,6 @@ const FLASHCARD = {
   },
 };
 
-/** Fails the first `failures` flashcard listeners, then delivers the doc. */
 function failFlashcardsTimes(failures: number): { calls: () => number } {
   let flashcardCalls = 0;
   vi.mocked(firestore.onSnapshot).mockImplementation(((
@@ -127,7 +126,6 @@ describe('useStudentAssignments — failed listener retry', () => {
       vi.advanceTimersByTime(10 * 60_000);
     });
 
-    // Active + ended listeners, each tried once plus once per delay.
     expect(afterAll).toBe(2 * (LISTENER_RETRY_DELAYS_MS.length + 1));
     expect(calls()).toBe(afterAll);
     expect(result.current.hasErrors).toBe(true);

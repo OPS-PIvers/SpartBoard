@@ -1,6 +1,3 @@
-// Pins each building's dock-default Toggle to an accessible name; without a
-// label prop every building's switch shares the same unnamed role="switch".
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 
@@ -36,9 +33,6 @@ describe('DockDefaultsPanel — label associations', () => {
       <DockDefaultsPanel config={{ dockDefaults: {} }} onChange={vi.fn()} />
     );
 
-    // Toggle renders visible "ON"/"OFF" text inside the button, so a bare
-    // toHaveAccessibleName() would pass via that text-content fallback even
-    // with no aria-label at all — assert the attribute itself instead.
     for (const el of screen.getAllByRole('switch')) {
       expect(el).toHaveAttribute('aria-label');
     }

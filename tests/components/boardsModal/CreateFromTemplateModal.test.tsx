@@ -88,8 +88,6 @@ beforeEach(() => {
   setCollectionDefaultBoard.mockClear();
   deleteCollection.mockClear();
   addToast.mockClear();
-  // Reset any per-test mockRejectedValue overrides so tests don't bleed into
-  // each other.
   createNewDashboard.mockResolvedValue('new-board-id');
 });
 
@@ -174,7 +172,6 @@ describe('CreateFromTemplateModal', () => {
       expect(deleteCollection).toHaveBeenCalledWith('new-coll-id', 'delete-all')
     );
     expect(setCollectionDefaultBoard).not.toHaveBeenCalled();
-    // onClose must NOT be called — modal stays open so user can retry
     expect(onClose).not.toHaveBeenCalled();
   });
 

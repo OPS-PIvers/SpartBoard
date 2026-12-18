@@ -1,5 +1,3 @@
-// Per-widget roll-up: render records in, Measurement[] with implied levels out.
-
 import type {
   CriterionId,
   FixtureName,
@@ -26,12 +24,10 @@ export interface RenderRecord {
   g2?: Check;
   g3: Check;
   metrics?: RenderMetrics;
-  /** Gaps under the last item of each panel-sized scroller (tests/e2e/helpers/scrollEndPadding.ts). */
   scrollEndGaps?: number[];
   screenshot?: string;
 }
 
-// Primary content that grows less than this between sizes is "staying at its default size".
 const NO_GROWTH = 1.15;
 const SPARSE_FRACTION = 0.5;
 const DEAD_BAND = 0.6;
@@ -39,7 +35,6 @@ const SCROLL_END_GAP_PX = 12;
 
 const round = (n: number): number => Math.round(n * 100) / 100;
 
-// Smallest positive value, or -1 when there is none.
 const smallest = (values: number[]): number => {
   const positive = values.filter((v) => v > 0);
   return positive.length ? round(Math.min(...positive)) : -1;

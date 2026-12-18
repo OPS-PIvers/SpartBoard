@@ -24,15 +24,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const VOWEL_HEADS = new Set([
   ...'aeiouy',
   ...'æɑɐɒɔəɘɛɜɞɤɨɪɯɵøœɶʊʉʌʏ',
-  // Vowels a textbook IPA list omits but this vocabulary actually uses. Every
-  // one was found by auditing the heads of the tokens the rule REJECTED,
-  // rather than by trusting the list — and two of them are load-bearing for
-  // English:
-  //   ɚ  r-coloured schwa — `better`, `water`, `teacher`
-  //   ᵻ  espeak's reduced high vowel — `roses`, `wanted`
-  //   ä  centralized [a]      ũ  nasalized [u]
-  // Dropping ɚ and ᵻ costs those words a syllable outright, which shifts
-  // every stress index after it.
   ...'ɚᵻäũ',
 ]);
 
@@ -94,6 +85,10 @@ writeFileSync(
 console.log(`vocab tokens          : ${Object.keys(vocab).length}`);
 console.log(`sound tokens          : ${tokens.length}`);
 console.log(`vowel-headed          : ${vowelHeaded.length}`);
-console.log(`syllabic consonants   : ${syllabic.length} (${syllabic.join(' ')})`);
-console.log(`glide-initial         : ${glideInitial.length} (${glideInitial.join(' ')})`);
+console.log(
+  `syllabic consonants   : ${syllabic.length} (${syllabic.join(' ')})`
+);
+console.log(
+  `glide-initial         : ${glideInitial.length} (${glideInitial.join(' ')})`
+);
 console.log(`nucleus tokens (total): ${nuclei.length}`);

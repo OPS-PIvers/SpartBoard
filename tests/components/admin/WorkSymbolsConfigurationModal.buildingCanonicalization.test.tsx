@@ -3,24 +3,12 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
 import type { FeaturePermission } from '@/types';
 
-// Regression guard: symbol.buildings loaded from Firestore may still hold a
-// legacy long-form building id (e.g. "orono-high-school") from before the
-// Organization Buildings panel switched to short canonical ids ("high").
-// Comparing it directly against useAdminBuildings()'s canonical building.id
-// means a legacy entry never matches, so re-toggling a legacy-assigned
-// building adds a duplicate canonical id instead of removing it.
-
-// Hoisted, referentially-stable mock values: an inline factory returning a
-// fresh object/array per render would change a useCallback/useEffect
-// dependency on every commit and spin it into an infinite re-render loop
-// (see AnnouncementsWidget.labels.test.tsx for the same guard).
 const mockAddToast = vi.fn();
 const mockStorage = {
   uploadAdminWorkSymbol: vi.fn(),
   deleteFile: vi.fn(),
   deleteAdminAsset: vi.fn(),
 };
-// More than one building so the per-symbol building-toggle UI renders.
 const mockBuildings = [
   { id: 'high', name: 'Orono High School', gradeLabel: '9-12' },
   { id: 'middle', name: 'Orono Middle School', gradeLabel: '6-8' },
@@ -59,7 +47,6 @@ const permission: FeaturePermission = {
         id: 'sym1',
         title: 'Legacy Assigned Symbol',
         imageUrl: 'https://example.com/sym.png',
-        // Stored before the short-id migration — should resolve to canonical "high".
         buildings: ['orono-high-school'],
       },
     ],

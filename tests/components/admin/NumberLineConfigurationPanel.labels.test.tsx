@@ -1,6 +1,3 @@
-// Pins the "Show Arrows on Ends" Toggle's accessible name; without a label
-// prop the switch is unnamed for screen readers.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 

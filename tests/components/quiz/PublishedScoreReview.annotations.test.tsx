@@ -1,15 +1,3 @@
-/**
- * Phase 2 — student-facing review surface for written-response questions.
- *
- * `PublishedScoreReview` itself is private to QuizStudentApp.tsx (the
- * full screen wires Firestore listeners + auth + URL params); the
- * essential per-question rendering lives in `WrittenAnswerReview`,
- * which is exported for direct testing. The branch logic in
- * PublishedScoreReview ("written types → WrittenAnswerReview; auto-
- * graded types → plain text") is exercised at the parent level via
- * QuizStudentApp E2E.
- */
-
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { WrittenAnswerReview } from '@/components/quiz/QuizStudentApp';
@@ -96,8 +84,6 @@ describe('WrittenAnswerReview', () => {
     expect(screen.getByText('thesis')).toBeInTheDocument();
   });
 
-  // INT-B5: audio timeline comments share the `annotations` field but index
-  // milliseconds into a take. Anchoring them here highlights arbitrary text.
   it('skips annotations tagged as millisecond offsets', () => {
     const grade: WrittenAnswerGrade = {
       pointsAwarded: 3,

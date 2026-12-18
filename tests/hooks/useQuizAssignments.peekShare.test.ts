@@ -1,5 +1,3 @@
-/** Peeking a synced share offers Synced only while its author is still in the group. */
-
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { doc, getDoc, onSnapshot } from 'firebase/firestore';

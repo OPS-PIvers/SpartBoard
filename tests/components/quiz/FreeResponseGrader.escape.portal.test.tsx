@@ -65,8 +65,6 @@ describe('FreeResponseGrader — Escape with widget portal', () => {
       />
     );
 
-    // Simulate a nested portal dialog (e.g. ConfirmDialog) opening inside
-    // the grader — Escape from its elements must not propagate to onClose.
     const portalRoot = document.createElement('div');
     portalRoot.setAttribute('data-widget-portal', '');
     const inner = document.createElement('button');

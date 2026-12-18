@@ -1,5 +1,3 @@
-// Planning a bulk bank import: duplicates, empty banks, and folder reuse.
-
 import { describe, it, expect, vi } from 'vitest';
 import type { LibraryFolder, QuestionBankMetadata } from '@/types';
 import type { CartridgeBank } from '@/utils/quizDocumentImport';

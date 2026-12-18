@@ -6,7 +6,6 @@ import { useDashboard } from '@/context/useDashboard';
 import { getDoc, updateDoc } from 'firebase/firestore';
 import { Dashboard } from '@/types';
 
-// Mock dependencies
 const mockUser = {
   uid: 'test-user',
   displayName: 'Test User',
@@ -54,14 +53,9 @@ type SubscribeCallback = (
   hasPendingWrites: boolean
 ) => void;
 
-// Mutable seed for the initial dashboards-list snapshot. Tests that need
-// the provider to start with a pre-existing linked board override this in
-// their setup before render. Default = empty list so legacy tests are
-// unaffected.
 let initialDashboardsSeed: Dashboard[] = [];
 
 const mockSubscribeToDashboards = vi.fn((cb: SubscribeCallback) => {
-  // Immediate callback with the seeded list to simulate loaded state
   cb(initialDashboardsSeed, false);
   return () => {
     // no-op
@@ -146,12 +140,6 @@ vi.mock('@/hooks/useSharedCollection', () => ({
 }));
 
 vi.mock('firebase/firestore', async (importOriginal) => {
-  // Real module reference so any unmocked Firestore function (e.g. helpers
-  // imported transitively by deeper modules) still resolves to its real
-  // implementation. We override only the functions DashboardContext calls
-  // directly outside the useFirestore abstraction — primarily the
-  // dock-hydration path that reads userProfile via doc()/getDoc() and
-  // persists via setDoc().
   const actual = await importOriginal<typeof import('firebase/firestore')>();
   return {
     ...actual,
@@ -183,17 +171,14 @@ describe('DashboardContext Sharing Logic', () => {
     vi.clearAllMocks();
     initialDashboardsSeed = [];
 
-    // Simulate visiting the share URL by updating the history state
     window.history.pushState({}, '', '/share/test-share-id');
 
-    // Mock history.replaceState
     replaceStateMock = vi.fn();
     window.history.replaceState =
       replaceStateMock as typeof window.history.replaceState;
   });
 
   afterEach(() => {
-    // Restore original pathname after each test
     window.history.pushState({}, '', originalPathname);
   });
 
@@ -225,7 +210,6 @@ describe('DashboardContext Sharing Logic', () => {
       </DashboardProvider>
     );
 
-    // Verify loadSharedDashboard is called
     await waitFor(
       () => {
         expect(mockLoadSharedDashboard).toHaveBeenCalledWith('test-share-id');
@@ -233,16 +217,13 @@ describe('DashboardContext Sharing Logic', () => {
       { timeout: 2000 }
     );
 
-    // The picker should be open (pendingShareImport set with the snapshot).
     await waitFor(() => {
       expect(capturedPendingImport).not.toBeNull();
       expect(capturedPendingImport?.shareId).toBe('test-share-id');
       expect(capturedPendingImport?.preview?.name).toBe('Shared Board');
-      // Firestore-style id (no `drive-` prefix) → all 3 modes available.
       expect(capturedPendingImport?.driveBacked).toBe(false);
     });
 
-    // No auto-import: saveDashboard is NOT called for a shared board copy.
     const sharedSave = (
       mockSaveDashboard.mock.calls as Array<[Dashboard]>
     ).find((c) => /Shared Board/.test(c[0].name));
@@ -287,12 +268,9 @@ describe('DashboardContext Sharing Logic', () => {
     );
     expect(copySave).toBeDefined();
     expect(copySave?.[0].id).not.toBe('original-id');
-    // Copy mode does NOT establish a live link.
     expect(copySave?.[0].linkedShareId).toBeUndefined();
     expect(copySave?.[0].linkedShareRole).toBeUndefined();
-    // Copy mode never joins participants.
     expect(mockJoinSharedBoard).not.toHaveBeenCalled();
-    // URL cleanup runs.
     await waitFor(() => {
       expect(replaceStateMock).toHaveBeenCalledWith(null, '', '/');
     });
@@ -475,7 +453,6 @@ describe('DashboardContext Sharing Logic', () => {
     const saved = (mockSaveDashboard.mock.calls as Array<[Dashboard]>).find(
       (c) => c[0].name === 'Shared Board (Synced)'
     );
-    // The name comes from the host's account, never the share doc.
     expect(saved?.[0].linkedShareHostName).toBe('Ms. Lee');
   });
 
@@ -560,26 +537,12 @@ describe('DashboardContext Sharing Logic', () => {
     );
   });
 
-  // ───────────────────────────────────────────────────────────────────────
-  // Live-share lifecycle: detach during debounce + host-side stopSharing.
-  //
-  // Both paths share a failure mode: the 500ms mirror debounce can fire
-  // AFTER the user already detached, which would write a stale snapshot
-  // into /shared_boards/{shareId} (or worse, a snapshot for a doc that no
-  // longer exists / a participant that no longer has write access). The
-  // mirror effect is supposed to cancel those pending timers when a
-  // shareId leaves the live linked-set; these tests pin that behavior.
-  // ───────────────────────────────────────────────────────────────────────
   describe('mirror cancellation on detach', () => {
     beforeEach(() => {
-      // No share URL for these tests — they exercise the linked-board
-      // lifecycle, not the import flow.
       window.history.pushState({}, '', '/');
     });
 
     it('host stopSharingDashboard cancels a pending mirror write within the 500ms debounce window', async () => {
-      // Seed a Synced board this user owns. The mirror effect is meant
-      // to push edits to /shared_boards/{shareId} on a 500ms debounce.
       const linkedDashboard: Dashboard = {
         id: 'local-dash-1',
         name: 'My Linked Board',
@@ -629,17 +592,12 @@ describe('DashboardContext Sharing Logic', () => {
           </DashboardProvider>
         );
 
-        // Wait for the provider to settle and capture handles.
         await vi.waitFor(() => {
           expect(stop).not.toBeNull();
           expect(update).not.toBeNull();
           expect(load).not.toBeNull();
         });
 
-        // The seeded board has an initial mirror write queued by the
-        // first effect pass (because lastMirroredRef has no entry yet).
-        // Activate it so updateWidget targets it, then trigger an edit
-        // to refresh the debounce window.
         act(() => {
           if (load) load('local-dash-1');
         });
@@ -647,21 +605,16 @@ describe('DashboardContext Sharing Logic', () => {
           if (update) update('w1', { x: 50 });
         });
 
-        // BEFORE 500ms elapses, the host stops sharing.
         await act(async () => {
           if (stop) await stop('local-dash-1');
         });
 
-        // Now advance past the debounce window. The cancellation logic
-        // should have cleared the pending timer, so no mirror write
-        // fires for the detached share.
         mockMirrorSharedBoard.mockClear();
         await act(async () => {
           await vi.advanceTimersByTimeAsync(1000);
         });
 
         expect(mockMirrorSharedBoard).not.toHaveBeenCalled();
-        // Host detach also tears down the shared doc.
         expect(mockStopSharingBoard).toHaveBeenCalledWith('test-share-id');
       } finally {
         vi.useRealTimers();
@@ -669,8 +622,6 @@ describe('DashboardContext Sharing Logic', () => {
     });
 
     it('host stopSharingDashboard clears linkedShareId on the local board', async () => {
-      // After stop-sharing, the local copy keeps its content but loses
-      // the live-share link metadata so banner / mirror effects detach.
       const linkedDashboard: Dashboard = {
         id: 'local-dash-2',
         name: 'My Linked Board',
@@ -715,10 +666,7 @@ describe('DashboardContext Sharing Logic', () => {
         expect(observed?.linkedShareId).toBeUndefined();
         expect(observed?.linkedShareRole).toBeUndefined();
       });
-      // The shared doc was deleted on the firestore side.
       expect(mockStopSharingBoard).toHaveBeenCalledWith('test-share-id');
-      // Only the link bookkeeping is written back. A whole-document save would
-      // blind-overwrite a board this device may not have the latest copy of.
       const detachedUpdate = vi
         .mocked(updateDoc)
         .mock.calls.find((c) =>
@@ -739,10 +687,6 @@ describe('DashboardContext Sharing Logic', () => {
     });
 
     it('shareDashboard writes only the link fields, not the whole board', async () => {
-      // BoardsModal shares any row, so the target need not be the active
-      // board — and a non-active board has no save baseline, so a whole
-      // document write would blind-overwrite its widgets. Seed a second,
-      // active board so `otherBoard` is genuinely non-active here.
       const activeBoard: Dashboard = {
         id: 'active-board',
         name: 'Active Board',
@@ -784,7 +728,6 @@ describe('DashboardContext Sharing Logic', () => {
         if (share) await share(otherBoard, 'synced');
       });
 
-      // No whole-document save was triggered for the non-active board.
       expect(mockSaveDashboard).not.toHaveBeenCalled();
 
       const linkUpdate = vi
@@ -813,7 +756,6 @@ describe('DashboardContext Sharing Logic', () => {
     });
 
     it('guest stopSharingDashboard calls leaveSharedBoard, not stopSharingBoard', async () => {
-      // Guests can leave but cannot tear down the host's shared doc.
       const linkedDashboard: Dashboard = {
         id: 'guest-dash',
         name: 'Joined Board',
@@ -851,7 +793,6 @@ describe('DashboardContext Sharing Logic', () => {
 
       expect(mockLeaveSharedBoard).toHaveBeenCalledWith('test-share-id');
       expect(mockStopSharingBoard).not.toHaveBeenCalled();
-      // The board's members stop reading the leaving teacher's walls.
       expect(mockCloseWallsToBoard).toHaveBeenCalledWith(
         'test-user',
         'test-share-id',
@@ -860,10 +801,6 @@ describe('DashboardContext Sharing Logic', () => {
     });
   });
 
-  // ───────────────────────────────────────────────────────────────────────
-  // Host-picks-mode flow: the share doc carries `intendedMode`; the
-  // recipient uses it to skip the 3-option picker and to drive the import.
-  // ───────────────────────────────────────────────────────────────────────
   describe('intendedMode propagation', () => {
     it('pendingShareImport carries intendedMode when the share doc has one', async () => {
       const sharedDashboard = {
@@ -900,18 +837,12 @@ describe('DashboardContext Sharing Logic', () => {
     });
   });
 
-  // ───────────────────────────────────────────────────────────────────────
-  // View-Only is ephemeral: when the host stops sharing OR the viewer
-  // chooses to leave, the local copy is removed (not just marked ended).
-  // ───────────────────────────────────────────────────────────────────────
   describe('view-only deletion lifecycle', () => {
     beforeEach(() => {
       window.history.pushState({}, '', '/');
     });
 
     it('viewer is detached from the dashboards list when host stops sharing', async () => {
-      // Capture the subscribe callback so we can simulate `remote === null`
-      // (host deletion).
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
       mockSubscribeToSharedBoard.mockImplementation(
         (_id: string, cb: (remote: Dashboard | null) => void) => {
@@ -961,7 +892,6 @@ describe('DashboardContext Sharing Logic', () => {
       });
 
       mockDeleteDashboard.mockClear();
-      // Simulate the host deleting their share doc — subscribe fires null.
       act(() => {
         if (subscribeCb) subscribeCb(null);
       });
@@ -1024,7 +954,6 @@ describe('DashboardContext Sharing Logic', () => {
         expect(board?.linkedShareEnded).toBe(true);
       });
       expect(mockDeleteDashboard).not.toHaveBeenCalled();
-      // The ended share stops listing the collaborator's walls, once the server confirms it is gone.
       await waitFor(() =>
         expect(mockCloseWallsToBoard).toHaveBeenCalledWith(
           'test-user',
@@ -1221,7 +1150,6 @@ describe('DashboardContext Sharing Logic', () => {
         await waitFor(() =>
           expect(mockFetchShareHost).toHaveBeenCalledTimes(1)
         );
-        // Snapshots during the wait don't ask again, and never reset the count.
         for (let i = 1; i < 5; i++) emit(snapshot(i));
         await act(async () => {
           await Promise.resolve();
@@ -1612,16 +1540,11 @@ describe('DashboardContext Sharing Logic', () => {
         if (stop) await stop('view-board');
       });
 
-      // Viewer leave should call leaveSharedBoard AND deleteDashboard.
       expect(mockLeaveSharedBoard).toHaveBeenCalledWith('share-vo');
       expect(mockDeleteDashboard).toHaveBeenCalledWith('view-board');
     });
   });
 
-  // ───────────────────────────────────────────────────────────────────────
-  // Annotation overlay sync — bidirectional. Per-author Undo: a user's
-  // Undo only removes their own most recent stroke, not the other side's.
-  // ───────────────────────────────────────────────────────────────────────
   describe('annotation sync', () => {
     beforeEach(() => {
       window.history.pushState({}, '', '/');
@@ -1699,7 +1622,6 @@ describe('DashboardContext Sharing Logic', () => {
         expect(load).not.toBeNull();
       });
 
-      // Activate the linked board so undo targets it.
       act(() => {
         if (load) load('sync-board');
       });
@@ -1709,8 +1631,6 @@ describe('DashboardContext Sharing Logic', () => {
 
       await waitFor(() => {
         const objects = captured?.annotationOverlay?.objects ?? [];
-        // Only the local user's stroke ('a2') should be removed; both
-        // 'other-user' strokes remain.
         const ids = objects.map((o) => o.id);
         expect(ids).toEqual(['a1', 'a3']);
       });
@@ -1754,9 +1674,6 @@ describe('DashboardContext Sharing Logic', () => {
 
       await waitFor(() => expect(subscribeCb).not.toBeNull());
 
-      // Host pushes a stroke; viewer should receive it via the subscribe
-      // path. updatedBy is set to a different uid so the echo filter
-      // doesn't suppress it.
       const remote = {
         ...linked,
         annotationOverlay: {
@@ -1911,10 +1828,6 @@ describe('DashboardContext Sharing Logic', () => {
       }
     );
 
-    // Regression: the subscribe path took `remote.annotationOverlay` whole,
-    // replacing the local objects array. Two teachers annotating the same
-    // Synced board therefore destroyed each other's strokes on every mirror
-    // round-trip: whoever wrote last won the entire layer.
     it('REGRESSION: two co-annotating teachers keep both sets of strokes', async () => {
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
       mockSubscribeToSharedBoard.mockImplementation(
@@ -1978,7 +1891,6 @@ describe('DashboardContext Sharing Logic', () => {
       act(() => {
         if (load) load('co-board');
       });
-      // Teacher A (this client) draws.
       act(() => {
         if (add) add(stroke('mine', 'test-user'));
       });
@@ -1989,8 +1901,6 @@ describe('DashboardContext Sharing Logic', () => {
         expect(ids).toContain('mine');
       });
 
-      // Teacher B's mirror lands. Their doc never saw 'mine', so a wholesale
-      // replace would erase it.
       act(() => {
         if (subscribeCb)
           subscribeCb({
@@ -2077,7 +1987,6 @@ describe('DashboardContext Sharing Logic', () => {
       act(() => {
         if (load) load('co-board');
       });
-      // Teacher A (this client) draws.
       act(() => {
         if (add) add(stroke('mine', 'test-user'));
       });
@@ -2088,7 +1997,6 @@ describe('DashboardContext Sharing Logic', () => {
         expect(ids).toContain('mine');
       });
 
-      // The share refuses our write; that refused payload must not become the merge baseline.
       await waitFor(() => expect(mockMirrorSharedBoard).toHaveBeenCalled(), {
         timeout: 2000,
       });
@@ -2185,7 +2093,6 @@ describe('DashboardContext Sharing Logic', () => {
       act(() => {
         if (load) load('co-board');
       });
-      // Teacher A (this client) draws.
       act(() => {
         if (add) add(stroke('mine', 'test-user'));
       });
@@ -2196,7 +2103,6 @@ describe('DashboardContext Sharing Logic', () => {
         expect(ids).toContain('mine');
       });
 
-      // The write is still in flight when the peer's snapshot lands.
       await waitFor(() => expect(mockMirrorSharedBoard).toHaveBeenCalled(), {
         timeout: 2000,
       });
@@ -2318,7 +2224,6 @@ describe('DashboardContext Sharing Logic', () => {
         await waitFor(() => expect(mockMirrorSharedBoard).toHaveBeenCalled(), {
           timeout: 2000,
         });
-        // The queued write shows up in the local snapshot before the server answers.
         act(() => {
           emit?.(inkOf([stroke('mine', 'test-user')], 'test-user'), {
             pending: true,
@@ -2343,7 +2248,6 @@ describe('DashboardContext Sharing Logic', () => {
           );
           await Promise.resolve();
         });
-        // Firestore rolls the local snapshot back to the server's copy.
         s.emit(inkOf([], 'other-user'));
         await new Promise((r) => setTimeout(r, 50));
         expect(s.ids()).toEqual(['mine']);
@@ -2357,7 +2261,6 @@ describe('DashboardContext Sharing Logic', () => {
         });
         await new Promise((r) => setTimeout(r, 800));
         expect(mockMirrorSharedBoard).toHaveBeenCalledTimes(1);
-        // A peer erasing the accepted stroke is a remote delete, not our add.
         s.emit(inkOf([], 'other-user'));
         await waitFor(() => expect(s.ids()).toEqual([]));
       });
@@ -2426,7 +2329,6 @@ describe('DashboardContext Sharing Logic', () => {
       act(() => {
         if (load) load('co-board');
       });
-      // A peer's stroke arrives first, then this client draws.
       act(() => {
         if (subscribeCb)
           subscribeCb({
@@ -2458,7 +2360,6 @@ describe('DashboardContext Sharing Logic', () => {
         expect(ids).toContain('mine');
       });
 
-      // The share refuses our write, then the peer erases their stroke.
       await waitFor(() => expect(mockMirrorSharedBoard).toHaveBeenCalled(), {
         timeout: 2000,
       });
@@ -2485,9 +2386,6 @@ describe('DashboardContext Sharing Logic', () => {
       });
     });
 
-    // Regression: with no mirrored payload yet (fresh mount after a reload)
-    // the merge baseline was empty, so persisted local ink counted as a
-    // local add and survived — a peer's clear was undone for everyone.
     it('REGRESSION: fresh mount adopts a remote clear of persisted ink', async () => {
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
       mockSubscribeToSharedBoard.mockImplementation(
@@ -2540,7 +2438,6 @@ describe('DashboardContext Sharing Logic', () => {
 
       await waitFor(() => expect(subscribeCb).not.toBeNull());
 
-      // Peer cleared the layer.
       act(() => {
         if (subscribeCb)
           subscribeCb({
@@ -2554,7 +2451,6 @@ describe('DashboardContext Sharing Logic', () => {
         expect(captured?.annotationOverlay?.objects ?? []).toEqual([]);
       });
 
-      // And the stale ink is never pushed back to the share.
       await act(async () => {
         await new Promise((r) => setTimeout(r, 800));
       });
@@ -2565,9 +2461,6 @@ describe('DashboardContext Sharing Logic', () => {
       expect(mirroredInk.map((o) => o.id)).not.toContain('persisted');
     });
 
-    // Regression: the mirror apply swapped in the remote widgets without
-    // clearing the board's undo stack (unlike the Firestore snapshot path),
-    // so the host's next Ctrl+Z deleted a co-teacher's widgets.
     it('REGRESSION: a remote widget change invalidates the local undo stack', async () => {
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
       mockSubscribeToSharedBoard.mockImplementation(
@@ -2636,7 +2529,6 @@ describe('DashboardContext Sharing Logic', () => {
       });
       await waitFor(() => expect(canUndo).toBe(true));
 
-      // A co-teacher removes the widget; the mirror applies their widgets.
       act(() => {
         if (subscribeCb)
           subscribeCb({
@@ -2649,9 +2541,6 @@ describe('DashboardContext Sharing Logic', () => {
       await waitFor(() => expect(canUndo).toBe(false));
     });
 
-    // Regression: the invalidation compared the remote widgets (PII-scrubbed
-    // and key-sorted by Firestore) against the local ones (PII merged back
-    // in), so every snapshot of a roster-bearing board wiped the undo stack.
     it('REGRESSION: a PII-only difference does not wipe the undo stack', async () => {
       let subscribeCb: ((remote: Dashboard | null) => void) | null = null;
       mockSubscribeToSharedBoard.mockImplementation(
@@ -2722,8 +2611,6 @@ describe('DashboardContext Sharing Logic', () => {
       });
       await waitFor(() => expect(canUndo).toBe(true));
 
-      // What Firestore would echo back: the same widgets with the roster
-      // stripped and every key re-ordered.
       const localWidgets = (active as Dashboard | null)?.widgets ?? [];
       expect(localWidgets).toHaveLength(1);
       const remoteWidgets = localWidgets.map((w) => {
@@ -2748,9 +2635,6 @@ describe('DashboardContext Sharing Logic', () => {
       expect(canUndo).toBe(true);
     });
   });
-  // A re-push re-derives the roster list from the boards as they stand now, so
-  // an empty list means "no board needs a roster any more" and has to reach
-  // Firestore as a clear, or the sub keeps a class list the teacher removed.
   describe('sub share roster clearing', () => {
     const boardFor = (id: string): Dashboard => ({
       id,
@@ -2811,9 +2695,6 @@ describe('DashboardContext Sharing Logic', () => {
       expect(input.sharedRosters).toEqual([]);
     });
 
-    // No grant resolved here (no named subs), so the caller's list stands
-    // rather than being narrowed away — a Drive outage must not rewrite the
-    // share's rosters.
     it('a roster that resolved no grant still stands', async () => {
       const input = await callUpdate([
         { id: 'r1', name: 'Period 1', driveFileId: 'file-1' },

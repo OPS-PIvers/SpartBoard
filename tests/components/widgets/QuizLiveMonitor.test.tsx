@@ -1,15 +1,3 @@
-/**
- * Smoke-level coverage for the rebuilt QuizLiveMonitor (calm default face):
- * projector safety (scores off by default, on-demand join code), status
- * buckets with inline roster expansion, needs-help pinning (raised hand +
- * stuck heuristic), toolbar toggle/sort/filter persistence via widget
- * config, the period-filter vs leaderboard-broadcast invariant, and the live
- * correct-answer lock. Present mode is covered in QuizPresentMode.test.tsx.
- *
- * Heavy mocking style mirrors `QuizResults.regenerate.test.tsx`: every
- * hook the component reaches into is stubbed at module-scope so the
- * test stays self-contained.
- */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
   render,
@@ -29,7 +17,6 @@ import type {
   QuizSession,
 } from '@/types';
 
-// ─── Mocks ──────────────────────────────────────────────────────────────────
 const addToast = vi.fn();
 const setAbsentStudents = vi.fn().mockResolvedValue(undefined);
 const showConfirm = vi.fn().mockResolvedValue(false);
@@ -42,9 +29,6 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast, setAbsentStudents }),
 }));
 
-// `useDialog` is globally stubbed in tests/setup.ts but its showConfirm
-// resolves true by default, which would fire the END handler on first click.
-// Override locally with a resolve-false stub so END is inert unless armed.
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({
     showConfirm,
@@ -73,9 +57,6 @@ vi.mock('@/utils/quizAudio', () => ({
   playQuizCompleteCelebration: vi.fn(),
 }));
 
-// firebase/firestore is real in this repo but db/auth from `@/config/firebase`
-// are globally stubbed in tests/setup.ts. Mock the primitives the monitor
-// calls so the leaderboard broadcast effect is observable without a backend.
 const leaderboardBatch = vi.hoisted(() => {
   const batch = {
     update: vi.fn((..._args: unknown[]) => batch),
@@ -101,7 +82,6 @@ vi.mock('firebase/firestore', () => ({
 import { MonitorShell as QuizLiveMonitor } from '@/components/widgets/QuizWidget/components/monitor/MonitorShell';
 import { QuestionDetail } from '@/components/widgets/QuizWidget/components/monitor/QuestionResults';
 
-// ─── Fixture helpers ────────────────────────────────────────────────────────
 function fakeTimestamp(ms: number): import('firebase/firestore').Timestamp {
   return {
     toMillis: () => ms,
@@ -202,9 +182,7 @@ interface RenderOpts {
   onClearHand?: (key: string) => Promise<void>;
   assessmentOnly?: boolean;
   hideLiveScoreboard?: boolean;
-  /** Features the signed-in teacher can use; no provider when absent. */
   features?: string[];
-  /** The signed-in teacher's uid, for owner-only menu items. */
   userUid?: string;
   onReleasePaperRow?: (key: string) => Promise<void>;
   onUnlockStudent?: (key: string) => Promise<void>;
@@ -375,7 +353,6 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(within(counts).getByText('Not started')).toBeInTheDocument();
     expect(within(counts).getByText('In progress')).toBeInTheDocument();
     expect(within(counts).getByText('Done')).toBeInTheDocument();
-    // Names show by default with only their status; details wait for a tapped count.
     const names = screen.getByLabelText('Students');
     expect(within(names).getByText(/PIN 1111/)).toBeInTheDocument();
     expect(within(names).getByText(/PIN 2222/)).toBeInTheDocument();
@@ -493,9 +470,7 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       onUpdateConfig,
       config: { monitorFilterBy: 'low' },
       responses: [
-        // 100% — filtered out by 'low'.
         makeResponse({ pin: '1111', classPeriod: 'Period 1' }),
-        // 0% — wrong answer, passes 'low'.
         makeResponse({
           pin: '2222',
           classPeriod: 'Period 1',
@@ -584,7 +559,6 @@ describe('QuizLiveMonitor (rebuilt)', () => {
           makeResponse({ pin: '2222', classPeriod: 'P2' }),
         ],
       });
-      // The class picker opens on All classes, then narrows to one period.
       fireEvent.change(screen.getByRole('combobox', { name: 'Class' }), {
         target: { value: 'P1' },
       });
@@ -656,7 +630,6 @@ describe('QuizLiveMonitor (rebuilt)', () => {
     expect(
       screen.getByRole('option', { name: 'Period 3 · Closed' })
     ).toBeInTheDocument();
-    // No close time, so there is nothing to extend.
     expect(
       screen.queryByRole('button', { name: 'More time for Period 1' })
     ).not.toBeInTheDocument();
@@ -756,7 +729,6 @@ describe('QuizLiveMonitor (rebuilt)', () => {
       expect(
         screen.queryByRole('menuitem', { name: 'Let student rejoin' })
       ).not.toBeInTheDocument();
-      // It was the row's only action, so no menu is left.
       expect(
         screen.queryByRole('button', { name: /^Actions for/ })
       ).not.toBeInTheDocument();

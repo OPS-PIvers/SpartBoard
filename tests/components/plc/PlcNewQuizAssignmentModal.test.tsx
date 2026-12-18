@@ -1,16 +1,3 @@
-/**
- * Tests for PlcNewQuizAssignmentModal on the Quiz assign stepper.
- *
- * Mocking strategy:
- *   - useQuiz: quizzes list with one item carrying a behavior.
- *     loadQuizData returns a fake QuizData.
- *   - useQuizAssignments: createAssignment spy.
- *   - useAuth, useDashboard: stubs.
- *   - Heavy side-effects (Drive sheet, syncedQuizGroups, attachSyncLinkage)
- *     mocked.
- *   - PlcSharePickerModal mocked as a sentinel that immediately calls onPick.
- */
-
 import {
   render,
   screen,
@@ -23,10 +10,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { PlcNewQuizAssignmentModal } from '@/components/plc/PlcNewQuizAssignmentModal';
 import type { Plc, ClassRoster, QuizMetadata } from '@/types';
 import { SAMPLE_ROSTERS } from '@/components/common/library/assignStepper/assignStepperTestRosters';
-
-// ---------------------------------------------------------------------------
-// Mocks
-// ---------------------------------------------------------------------------
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -185,8 +168,6 @@ vi.mock('@/utils/logError', () => ({
   logError: vi.fn(),
 }));
 
-// Mock PlcSharePickerModal so the "pick" step is skipped — it immediately
-// calls onPick with the first quiz's id so we always land in the configure step.
 vi.mock('@/components/plc/PlcSharePickerModal', () => ({
   PlcSharePickerModal: vi.fn(
     ({
@@ -207,10 +188,6 @@ vi.mock('@/components/plc/PlcSharePickerModal', () => ({
   ),
 }));
 
-// ---------------------------------------------------------------------------
-// Fixtures
-// ---------------------------------------------------------------------------
-
 const fakePlc: Plc = {
   id: 'plc-42',
   name: 'Grade 6 Science',
@@ -224,10 +201,6 @@ const fakePlc: Plc = {
   createdAt: 1000,
   updatedAt: 2000,
 };
-
-// ---------------------------------------------------------------------------
-// Helper: render and advance past the picker step
-// ---------------------------------------------------------------------------
 
 async function renderAndPickQuiz(props?: {
   onCreated?: (info: { assignmentId: string; quizTitle: string }) => void;
@@ -244,20 +217,14 @@ async function renderAndPickQuiz(props?: {
     />
   );
 
-  // Click the picker sentinel to advance to configure step.
   fireEvent.click(screen.getByTestId('pick-quiz-btn'));
 
-  // Give React a tick to update state.
   await act(async () => {
     await Promise.resolve();
   });
 
   return { onClose };
 }
-
-// ---------------------------------------------------------------------------
-// Tests
-// ---------------------------------------------------------------------------
 
 describe('PlcNewQuizAssignmentModal on the Quiz stepper (D21)', () => {
   beforeEach(() => {
@@ -288,7 +255,6 @@ describe('PlcNewQuizAssignmentModal on the Quiz stepper (D21)', () => {
     expect(stepperProps?.sharing).toBeUndefined();
     expect(stepperProps?.modifications).toBeUndefined();
     expect(stepperProps?.title).toBe('Cell Division');
-    // No bell periods, so Quiz falls back to Scheduled (D6).
     expect((stepperProps?.when as { mode: string }).mode).toBe('scheduled');
   });
 
@@ -314,9 +280,7 @@ describe('PlcNewQuizAssignmentModal on the Quiz stepper (D21)', () => {
     expect(mockSaveLastUsed).toHaveBeenCalledWith(
       expect.objectContaining({ sessionMode: 'student', attemptLimit: 3 })
     );
-    // Whole classes need no per-student fan-out.
     expect(mockSetAssignmentTargets).not.toHaveBeenCalled();
-    // Every class gets its own gate, so it starts active.
     expect(mockAddToast).toHaveBeenCalledWith(
       '"{{title}}" created and shared with this group.',
       'success'

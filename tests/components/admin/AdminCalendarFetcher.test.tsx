@@ -2,17 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, act } from '@testing-library/react';
 import type { CalendarGlobalConfig, FeaturePermission } from '@/types';
 
-// Regression guard for Finding 2: the hourly interval effect must be set up
-// exactly ONCE and must NOT be torn down / recreated when `ensureGoogleScope`'s
-// identity changes (it's a useCallback whose deps include the Google token, so
-// it churns on every ~50-min proactive token refresh). Listing it as a
-// dependency reset the 1-hour timer before it ever fired, so the central
-// calendar sync never ran. The fix reads it through a ref instead.
-
 const ensureGoogleScopeMock = vi.fn(() => Promise.resolve('tok-initial'));
 
-// A mutable auth value so we can change `ensureGoogleScope`'s identity between
-// renders (simulating a token refresh) and assert the interval is stable.
 const authValue: {
   user: { email: string };
   isAdmin: boolean;
@@ -29,12 +20,7 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: () => authValue,
 }));
 
-// Return a STABLE array reference so a re-render doesn't churn the interval
-// effect via its `BUILDINGS` dependency (that would be a test artifact, not the
-// behavior under test).
 const STABLE_BUILDINGS = [{ id: 'b1', name: 'Building One' }];
-// Mutable so a single test can swap in a legacy-id building list without
-// disturbing the stable-reference guarantee the other tests rely on.
 let currentBuildings: { id: string; name: string }[] = STABLE_BUILDINGS;
 vi.mock('@/hooks/useAdminBuildings', () => ({
   useAdminBuildings: () => currentBuildings,
@@ -46,7 +32,6 @@ const setDocMock = vi.fn<(...args: unknown[]) => Promise<void>>(() =>
   Promise.resolve()
 );
 const DELETE_SENTINEL = { __delete: true };
-// Live doc seen by the transaction read; defaults to the calendar permission config.
 const liveDocMock = vi.fn<() => unknown>();
 vi.mock('firebase/firestore', () => ({
   doc: vi.fn(() => ({})),
@@ -78,8 +63,6 @@ const calendarConfig: CalendarGlobalConfig = {
   blockedDates: [],
   updateFrequencyHours: 4,
   buildingDefaults: {
-    // No calendar IDs configured, so a sync cycle does no Firestore writes —
-    // we only care that the interval is created and stable here.
     b1: { buildingId: 'b1', events: [], googleCalendarIds: [] },
   },
 };
@@ -123,22 +106,13 @@ describe('AdminCalendarFetcher — stable hourly interval', () => {
 
     const { rerender } = render(<AdminCalendarFetcher />);
 
-    // Let the silent probe effect resolve the calendar token so the interval
-    // effect runs and an interval is registered.
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
     });
 
-    // Baseline cleanups so far (StrictMode mount/unmount double-invoke etc.).
     const clearsAfterMount = clearIntervalSpy.mock.calls.length;
 
-    // Simulate a token refresh: ensureGoogleScope gets a NEW IDENTITY but the
-    // SAME token VALUE, so `calendarToken` (the interval effect's real dep) is
-    // unchanged. Before the fix, ensureGoogleScope was in the interval effect's
-    // dep array, so this identity churn alone tore the interval down + recreated
-    // it (clearInterval), resetting the 1-hour timer. After the fix it's read
-    // through a ref and is NOT a dependency, so no teardown happens.
     const refreshedSameToken = vi.fn(() => Promise.resolve('tok-initial'));
     authValue.ensureGoogleScope = refreshedSameToken;
     rerender(<AdminCalendarFetcher />);
@@ -146,7 +120,6 @@ describe('AdminCalendarFetcher — stable hourly interval', () => {
       await Promise.resolve();
     });
 
-    // No additional clearInterval from the identity change → interval is stable.
     expect(clearIntervalSpy.mock.calls.length).toBe(clearsAfterMount);
 
     clearIntervalSpy.mockRestore();
@@ -159,10 +132,6 @@ describe('AdminCalendarFetcher — stable hourly interval', () => {
       await Promise.resolve();
     });
 
-    // Swap in a refreshed callback identity (same token value so the interval
-    // effect itself does not re-run), mimicking a token refresh. A re-render is
-    // required so the render-body ref assignment picks up the new identity —
-    // in production AuthContext re-renders consumers when the token changes.
     const refreshed = vi.fn(() => Promise.resolve('tok-initial'));
     authValue.ensureGoogleScope = refreshed;
     rerender(<AdminCalendarFetcher />);
@@ -170,22 +139,17 @@ describe('AdminCalendarFetcher — stable hourly interval', () => {
       await Promise.resolve();
     });
 
-    // Advance one hour to fire the interval's fetchAll.
     await act(async () => {
       vi.advanceTimersByTime(60 * 60 * 1000);
       await Promise.resolve();
     });
 
-    // The fresh callback must have been invoked by the interval cycle, proving
-    // the ref delivers the latest ensureGoogleScope rather than a stale closure.
     expect(refreshed).toHaveBeenCalledWith('calendar.readonly');
   });
 });
 
 describe('AdminCalendarFetcher — legacy building id canonicalization', () => {
   it('reads and writes buildingDefaults under the canonical building id, not a legacy raw id', async () => {
-    // useAdminBuildings() can hand back a legacy long-form id for an
-    // org whose building doc predates the short-id migration.
     currentBuildings = [
       { id: 'schumann-elementary', name: 'Schumann Elementary' },
     ];
@@ -194,8 +158,6 @@ describe('AdminCalendarFetcher — legacy building id canonicalization', () => {
       blockedDates: [],
       updateFrequencyHours: 4,
       buildingDefaults: {
-        // Saved canonically ('schumann'), keyed off the id BEFORE the org's
-        // building doc resolved to the legacy long-form id.
         schumann: {
           buildingId: 'schumann',
           events: [],
@@ -212,8 +174,6 @@ describe('AdminCalendarFetcher — legacy building id canonicalization', () => {
 
     render(<AdminCalendarFetcher />);
 
-    // Let the silent token probe resolve, then let the initial fetchAll()
-    // (which awaits ensureGoogleScope + getEvents) settle.
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
@@ -221,9 +181,6 @@ describe('AdminCalendarFetcher — legacy building id canonicalization', () => {
       await Promise.resolve();
     });
 
-    // If the lookup missed (raw-id bug), googleCalendarIds would read as
-    // empty under the raw 'schumann-elementary' key and getEvents/setDoc
-    // would never fire.
     expect(getEventsMock).toHaveBeenCalledWith(
       'cal-1@group.calendar.google.com',
       expect.any(String),

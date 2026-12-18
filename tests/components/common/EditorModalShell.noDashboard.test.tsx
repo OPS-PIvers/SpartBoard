@@ -2,9 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { EditorModalShell } from '@/components/common/EditorModalShell';
 
-// REGRESSION: LMS iframes (Schoology, Classroom add-on) mount editors with no
-// DashboardProvider; the shell must not throw, and save errors must still surface.
-
 const showAlert = vi.fn((_message: string) => Promise.resolve());
 vi.mock('@/context/useDialog', () => ({
   useDialog: () => ({

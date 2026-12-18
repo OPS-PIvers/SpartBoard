@@ -1,4 +1,3 @@
-// Counts unused-code errors (TS6133, TS6192, TS6196, TS6198) per folder and never fails the build.
 import { spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 

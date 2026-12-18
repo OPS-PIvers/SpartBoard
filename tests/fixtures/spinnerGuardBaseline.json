@@ -27,7 +27,7 @@
   "components/widgets/LunchCount/redesign/RedesignedLunchCount.tsx": 1,
   "components/widgets/MusicWidget/Widget.tsx": 1,
   "components/widgets/QuizWidget/components/AudioAnnotatedResponseView.tsx": 1,
-  "components/widgets/QuizWidget/components/QuizManager.tsx": 2,
+  "components/widgets/QuizWidget/components/QuizManager.tsx": 1,
   "components/widgets/QuizWidget/components/WhiteboardAnnotatedResponseView.tsx": 1,
   "components/widgets/QuizWidget/components/results/ResultsSheetButton.tsx": 1,
   "components/widgets/QuizWidget/components/results/UploadStudentAudioButton.tsx": 1,

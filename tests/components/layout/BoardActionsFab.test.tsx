@@ -43,9 +43,6 @@ describe('BoardActionsFab', () => {
   it('shows the reset FAB when zoomed in', () => {
     setupContexts(2);
     render(<BoardActionsFab onOpenHelp={noop} />);
-    // Two affordances exist when zoomed: the inline reset FAB and the
-    // in-popup reset button. Only the inline one is visible without opening
-    // the popup, but `getAllBy` is the safe way to assert presence.
     expect(screen.getAllByLabelText('Reset to 100%').length).toBeGreaterThan(0);
   });
 
@@ -97,14 +94,6 @@ describe('BoardActionsFab', () => {
     expect(root?.className).not.toContain('left-14');
   });
 
-  // Regression test: the zoom popup lives outside any `.widget`
-  // DraggableWindow. Pressing Escape while a preset chip (not the range
-  // input) has focus previously bubbled the keydown past the popup, all the
-  // way to DashboardView's global window-level Escape handler — which finds
-  // no typing field and no `.widget` ancestor for the focused chip, so it
-  // falls back to minimizing the topmost widget on the board. Simulates that
-  // window-level listener directly rather than mounting the full
-  // DashboardView, mirroring the pattern in ToolDockItem.test.tsx (#2266).
   it('does not leak the Escape keydown to window-level listeners when a preset chip has focus', () => {
     setupContexts(2);
     render(<BoardActionsFab onOpenHelp={noop} />);
@@ -129,10 +118,6 @@ describe('BoardActionsFab', () => {
       .getByLabelText('Zoom level')
       .closest('[data-screenshot="exclude"]') as HTMLElement;
 
-  // The dead pointer target had no visible affordance, so a click over the
-  // FAB just drew an ink dot and read as a broken control. aria-disabled on a
-  // generic div is ignored and pointer-events:none leaves the buttons
-  // keyboard-operable, so the container is marked inert instead.
   it('marks the FAB inert and fades it while a drawing tool is armed', () => {
     mockedUseDashboard.mockReturnValue({
       zoom: 1,
@@ -161,8 +146,6 @@ describe('BoardActionsFab', () => {
     expect(root.className).not.toContain('opacity-40');
   });
 
-  // Regression: the ink layer sits above the fixed chrome, so the FAB has to
-  // outrank it or Select mode leaves the zoom controls unclickable.
   it('REGRESSION: the FAB outranks the ink layer while annotating', () => {
     mockedUseDashboard.mockReturnValue({
       zoom: 1,

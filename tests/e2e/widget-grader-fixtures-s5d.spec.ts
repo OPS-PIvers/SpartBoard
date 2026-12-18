@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test';
 
-// S5d fixture batch; kept apart from the pattern spec so parallel batches don't collide.
 const WIDGETS = [
   'activity-wall',
   'blooms-detail',

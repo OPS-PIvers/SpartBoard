@@ -1,8 +1,3 @@
-// Regression test for: closing the Widget Library while in edit mode left
-// the Dock stuck in edit mode (jiggling items, no visible way out) because
-// WidgetLibrary's onClose prop only reset showMoreMenu/showLibrary, never
-// isEditMode. Fix: a shared closeLibraryAndEditMode callback resets all
-// three together, reused by both click-outside and the library's onClose.
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -34,9 +29,6 @@ vi.mock('@/utils/widgetDragFlag', () => ({
   endWidgetDrag: vi.fn(),
 }));
 
-// A thin stand-in that exposes the live isEditMode prop via a data attribute
-// (instead of a module-level mutable variable) so the test can both drive
-// onEnterEditMode/onClose and assert on isEditMode purely through the DOM.
 vi.mock('@/components/layout/dock/WidgetLibrary', () => {
   const WidgetLibraryMock = React.forwardRef<
     HTMLDivElement,
@@ -274,11 +266,9 @@ describe('Dock – closing the Widget Library also exits edit mode', () => {
     render(<Dock />);
     expandDock();
 
-    // Open the library via the "More" button (browse mode, isEditMode=false).
     fireEvent.click(screen.getByTitle('sidebar.header.moreWidgets'));
     expect(screen.getByTestId('widget-library')).toBeInTheDocument();
 
-    // Long-press-equivalent: enter edit mode from inside the library.
     fireEvent.click(screen.getByTestId('library-enter-edit-mode'));
     expect(screen.getByTestId('widget-library')).toHaveAttribute(
       'data-editmode',
@@ -289,14 +279,9 @@ describe('Dock – closing the Widget Library also exits edit mode', () => {
       'true'
     );
 
-    // Close the library via its own close (X) button.
     fireEvent.click(screen.getByTestId('library-close'));
 
-    // The library itself must be gone...
     expect(screen.queryByTestId('widget-library')).not.toBeInTheDocument();
-    // ...and edit mode must NOT still be active on the dock items left behind.
-    // BUG (before fix): onClose only reset showMoreMenu/showLibrary, so
-    // isEditMode stayed true and the dock item still reported edit mode.
     expect(screen.getByTestId('dock-item-clock')).toHaveAttribute(
       'data-editmode',
       'false'

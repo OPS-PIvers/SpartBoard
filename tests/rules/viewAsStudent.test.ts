@@ -1,8 +1,3 @@
-// Rules for super admin "View as student" (docs/plans/shipped/ADMIN_VIEW_AS.md D15).
-// A preview token is signed in as the student with a read-only `viewAs` claim:
-// it reads the student's own work and can never join, answer or post. PIN and
-// SSO students without the claim keep their write paths. Run via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -115,7 +110,6 @@ const pinResponse = (uid: string) => ({
   pin: '01',
   classPeriod: 'period_1',
 });
-// Each join carries only its own kind's fields (both create rules allowlist join keys).
 const joinFor = (coll: string, r: Record<string, unknown>) =>
   coll === 'video_activity_sessions'
     ? Object.fromEntries(Object.entries(r).filter(([k]) => k !== 'status'))

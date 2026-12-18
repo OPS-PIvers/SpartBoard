@@ -1,13 +1,3 @@
-// Firestore security-rules tests for the plc_invitations email length bound (F24).
-//
-// Requires a running Firestore emulator. Invoke via:
-//   pnpm run test:rules
-// which wraps this file in `firebase emulators:exec --only firestore`.
-//
-// Covers the `request.resource.data.inviteeEmailLower.size() <= 255` bound on
-// the lead create/update rule: a normal-length invite still succeeds, while a
-// pathologically oversized email is rejected on both create and update.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -24,11 +14,9 @@ const PLC_ID = 'plc-1';
 const LEAD_UID = 'lead-uid';
 const LEAD_EMAIL = 'lead@orono.k12.mn.us';
 
-// Deterministic invite doc id format mirrors plcInviteDocId() in firestore.rules.
 const inviteDocId = (plcId: string, emailLower: string) =>
   `${plcId}_${emailLower}`;
 
-// ESM-safe path resolution — the repo is `"type": "module"`.
 const RULES_PATH = fileURLToPath(
   new URL('../../firestore.rules', import.meta.url)
 );
@@ -56,7 +44,6 @@ beforeEach(async () => {
   await testEnv.clearFirestore();
   await testEnv.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    // PLC root doc: the create/update rule requires leadUid == caller uid.
     await setDoc(doc(db, `plcs/${PLC_ID}`), {
       id: PLC_ID,
       name: 'Math PLC',
@@ -92,10 +79,8 @@ describe('plc_invitations — invitee email length bound (F24)', () => {
   });
 
   it('lead can create an invite at the 255-char boundary', async () => {
-    // Build a syntactically-shaped email exactly 255 chars long.
     const local = 'a'.repeat(255 - '@orono.k12.mn.us'.length);
     const email = `${local}@orono.k12.mn.us`;
-    // Sanity: exactly at the limit.
     if (email.length !== 255) {
       throw new Error(`expected 255-char email, got ${email.length}`);
     }
@@ -122,12 +107,6 @@ describe('plc_invitations — invitee email length bound (F24)', () => {
   });
 
   it('lead cannot update an existing invite that carries an over-limit email', async () => {
-    // Seed an over-limit invite *at its own path* with rules disabled, then
-    // attempt a lead overwrite of that same doc. Because the doc already
-    // exists, this exercises the `update` branch of `allow create, update`
-    // (not `create`). The doc id is derived from the over-limit email so the
-    // plcInviteDocId() id check passes and the `size() <= 255` length bound is
-    // what rejects the write.
     const local = 'a'.repeat(300 - '@orono.k12.mn.us'.length);
     const overEmail = `${local}@orono.k12.mn.us`;
     const overPath = `plc_invitations/${inviteDocId(PLC_ID, overEmail)}`;
@@ -144,12 +123,6 @@ describe('plc_invitations — invitee email length bound (F24)', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// M-1: a lead OR a co-lead may create/revoke invites (membership management,
-// not lead-only); a plain member may not. Uses a members-map-shaped PLC so
-// isPlcMembershipManager resolves the co-lead via plcRoleOf. Also pins the L-1
-// keys().hasOnly schema lock on the invite doc.
-// ---------------------------------------------------------------------------
 const M1_PLC_ID = 'plc-m1';
 const COLEAD_UID = 'colead-uid';
 const COLEAD_EMAIL = 'colead@orono.k12.mn.us';

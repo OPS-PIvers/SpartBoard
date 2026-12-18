@@ -1,18 +1,7 @@
-// ES locale's `sidebar.nav.plcs` label and `plc.errors.*` namespace used the untranslated
-// English acronym "PLC" instead of the project's established Spanish term "Comunidad" (see
-// plcDashboard.subtitle: "Panel de la Comunidad", sidebar.plcs.* — e.g. sidebar.plcs.yourPlcs:
-// "Tus Comunidades" — and plcDashboard.members.*). This is the ES sibling of the DE PLC->PLG
-// drift fixed in dePlcErrorsPlgTerminologyLocales.test.ts (#2193): a separate namespace from
-// plcDashboard (covered by esPlcDashboardComunidadLocales.test.ts / #2214), so it needs its own
-// scoped recursive scan so it doesn't overlap with other PLC-terminology namespaces covered by
-// their own tests. (admin.plc.recovery was previously — wrongly — cited as an "intentional PLC"
-// precedent; that namespace had the same drift and was fixed too, see adminLocales.test.ts.)
-
 import { describe, it, expect } from 'vitest';
 import en from '@/locales/en.json';
 import es from '@/locales/es.json';
 
-/** Dotted path walker — returns the leaf string or undefined. */
 function getLeaf(root: unknown, path: string): string | undefined {
   let node: unknown = root;
   for (const segment of path.split('.')) {
@@ -22,7 +11,6 @@ function getLeaf(root: unknown, path: string): string | undefined {
   return typeof node === 'string' ? node : undefined;
 }
 
-/** Recursively collects [path, value] pairs for every string leaf. */
 function collectStrings(
   obj: unknown,
   path: string,

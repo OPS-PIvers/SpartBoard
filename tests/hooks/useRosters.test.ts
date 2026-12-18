@@ -24,8 +24,6 @@ import { useRosters, ROSTER_DRIVE_CONCURRENCY } from '@/hooks/useRosters';
 import { resolveStudentTargetRef } from '@/utils/studentTargetRef';
 import type { ClassRosterMeta, Student } from '@/types';
 
-// ─── Mocks ──────────────────────────────────────────────────────────────────
-
 vi.mock('@/utils/verifiedClassesRefresh', () => ({
   refreshVerifiedClassesIfStale: vi.fn(() => Promise.resolve()),
 }));
@@ -41,9 +39,6 @@ vi.mock('firebase/firestore', () => ({
   deleteField: vi.fn(() => ({ __sentinel: 'deleteField' })),
 }));
 
-// commitRosterPinIndexV1 is invoked through a callable returned by
-// httpsCallable(functions, 'commitRosterPinIndexV1'). Capture the last call so
-// the pin-index sidecar sync can be asserted without a real Cloud Function.
 let lastCallableName: string | null = null;
 let lastCallablePayload: unknown = null;
 let callableImpl: (data: unknown) => Promise<{ data: unknown }> = () =>
@@ -65,9 +60,6 @@ vi.mock('@/config/firebase', () => ({
   isAuthBypass: false,
 }));
 
-// useGoogleDrive is consumed as `const { driveService } = useGoogleDrive()`.
-// A module-level holder lets each test swap the service (or set it to null to
-// model "not signed in / token loading").
 let currentDriveService: MockDriveService | null = null;
 vi.mock('@/hooks/useGoogleDrive', () => ({
   useGoogleDrive: () => ({ driveService: currentDriveService }),
@@ -81,8 +73,6 @@ const mockUpdateDoc = updateDoc as Mock;
 const mockDeleteDoc = deleteDoc as Mock;
 const mockQuery = query as Mock;
 const mockOrderBy = orderBy as Mock;
-
-// ─── Test doubles ─────────────────────────────────────────────────────────────
 
 interface MockDriveService {
   uploadFile: Mock;
@@ -103,14 +93,10 @@ const makeDriveService = (
   ...overrides,
 });
 
-// A Drive blob is read via `.text()`; wrap a JSON payload in that shape.
 const driveBlob = (payload: unknown) => ({
   text: () => Promise.resolve(JSON.stringify(payload)),
 });
 
-// jsdom's real `Blob` (used by uploadRosterFileToDrive/updateFileContent
-// calls under test) has no `.text()` in this test environment — read it via
-// FileReader instead.
 const readBlobText = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -146,7 +132,6 @@ const metaDoc = (
   data: () => ({ name: `Roster ${id}`, ...data }),
 });
 
-// Snapshot handler capture — mirrors the (onNext, onError) pair the hook wires.
 interface SnapHandler {
   ref: unknown;
   onNext: (snap: { docs: Array<{ id: string; data: () => unknown }> }) => void;
@@ -174,8 +159,6 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   localStorage.clear();
-  // Default: skip the one-time PII migration so snapshot tests exercise only
-  // the build path. The dedicated migration test clears this key itself.
   localStorage.setItem(migrationKey(TEACHER_UID), '1');
 
   snapHandlers = [];
@@ -210,8 +193,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-// ─── Exported constant ──────────────────────────────────────────────────────
-
 describe('ROSTER_DRIVE_CONCURRENCY', () => {
   it('is a small positive integer bound for the Drive fan-out', () => {
     expect(ROSTER_DRIVE_CONCURRENCY).toBe(4);
@@ -219,8 +200,6 @@ describe('ROSTER_DRIVE_CONCURRENCY', () => {
     expect(ROSTER_DRIVE_CONCURRENCY).toBeGreaterThan(0);
   });
 });
-
-// ─── Subscription lifecycle ───────────────────────────────────────────────────
 
 describe('useRosters — subscription', () => {
   it('does not subscribe when there is no user', () => {
@@ -251,11 +230,10 @@ describe('useRosters — subscription', () => {
   });
 
   it('validates metadata and drops docs without a name', async () => {
-    currentDriveService = null; // no students to load; metadata only
+    currentDriveService = null;
     const { result } = renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [
       metaDoc('r1', { studentCount: 3 }),
-      // Missing `name` → validateRosterMeta returns null → dropped.
       { id: 'bad', data: () => ({ studentCount: 9 }) },
     ]);
 
@@ -320,7 +298,6 @@ describe('useRosters — subscription', () => {
     await waitFor(() => expect(result.current.rosters).toHaveLength(1));
     const roster = result.current.rosters[0];
     expect(roster.students.map((s) => s.id)).toEqual(['a', 'b']);
-    // assignPins fills the missing pin with a zero-padded sequential value.
     expect(roster.students[1].pin).toBe('02');
     expect(roster.loadError).toBeUndefined();
     expect(currentDriveService.downloadFile).toHaveBeenCalledWith('file-1');
@@ -369,8 +346,6 @@ describe('useRosters — subscription', () => {
     );
     expect(result.current.rosters[0].students).toEqual([]);
 
-    // A second snapshot with the SAME driveFileId retries (the failure was not
-    // cached) and now resolves the students.
     emitSnapshot(0, [metaDoc('r1', { driveFileId: 'file-1' })]);
     await waitFor(() =>
       expect(result.current.rosters[0].students).toHaveLength(1)
@@ -418,7 +393,6 @@ describe('useRosters — subscription', () => {
       expect(result.current.rosters[0].students[0].id).toBe('old')
     );
 
-    // Same roster, new Drive file → cache busted → re-download.
     emitSnapshot(0, [metaDoc('r1', { driveFileId: 'file-2' })]);
     await waitFor(() =>
       expect(result.current.rosters[0].students[0].id).toBe('new')
@@ -461,7 +435,6 @@ describe('useRosters — subscription', () => {
       expect(result.current.rosters[0].students[0].id).toBe('cached')
     );
 
-    // Second identical snapshot re-uses the cache — no extra download.
     emitSnapshot(0, [
       metaDoc('r1', { driveFileId: 'file-1', studentCount: 1 }),
     ]);
@@ -477,7 +450,6 @@ describe('useRosters — subscription', () => {
       snapHandlers[0].onError?.({ code: 'failed-precondition' });
     });
 
-    // A second (unordered) listener is armed against the collection ref.
     expect(snapHandlers).toHaveLength(2);
     expect(snapHandlers[1].ref).toBe('users/teacher-1/rosters');
   });
@@ -490,8 +462,6 @@ describe('useRosters — subscription', () => {
     expect(snapHandlers).toHaveLength(1);
   });
 });
-
-// ─── addRoster ────────────────────────────────────────────────────────────────
 
 describe('useRosters — addRoster', () => {
   it('throws when there is no user', async () => {
@@ -515,7 +485,6 @@ describe('useRosters — addRoster', () => {
     });
 
     expect(newId).toBe('new-roster-id');
-    // Firestore doc is metadata-only — no `students` array (PII lives in Drive).
     const firestoreData = mockAddDoc.mock.calls[0][1] as Record<
       string,
       unknown
@@ -528,7 +497,6 @@ describe('useRosters — addRoster', () => {
     expect(firestoreData).not.toHaveProperty('students');
     expect(typeof firestoreData.createdAt).toBe('number');
 
-    // Drive upload happened and the doc was patched with the returned file id.
     expect(currentDriveService.uploadFile).toHaveBeenCalledTimes(1);
     expect(mockUpdateDoc).toHaveBeenCalledWith(
       'users/teacher-1/rosters/new-roster-id',
@@ -564,7 +532,6 @@ describe('useRosters — addRoster', () => {
       newId = await result.current.addRoster('P', [student()]);
     });
     expect(newId).toBe('new-roster-id');
-    // The driveFileId patch is skipped, but the roster doc itself was written.
     expect(mockUpdateDoc).not.toHaveBeenCalled();
     expect(console.error).toHaveBeenCalled();
   });
@@ -634,8 +601,6 @@ describe('useRosters — addRoster', () => {
   });
 });
 
-// ─── updateRoster ─────────────────────────────────────────────────────────────
-
 describe('useRosters — updateRoster', () => {
   it('is a no-op when there is no user', async () => {
     const { result } = renderHook(() => useRosters(null));
@@ -654,7 +619,6 @@ describe('useRosters — updateRoster', () => {
         .mockResolvedValue(driveBlob([student({ id: 's1' })])),
     });
     const { result } = renderHook(() => useRosters(mockUser));
-    // Seed metadata (so metaListRef knows the existing driveFileId).
     emitSnapshot(0, [
       metaDoc('r1', { driveFileId: 'file-1', studentCount: 1 }),
     ]);
@@ -666,21 +630,16 @@ describe('useRosters — updateRoster', () => {
       });
     });
 
-    // In-place update — no new upload.
     expect(updateFileContent).toHaveBeenCalledWith('file-1', expect.anything());
     expect(currentDriveService.uploadFile).not.toHaveBeenCalled();
     expect(mockUpdateDoc).toHaveBeenCalledWith(
       'users/teacher-1/rosters/r1',
       expect.objectContaining({ driveFileId: 'file-1', studentCount: 2 })
     );
-    // Local state reflects the optimistic student list immediately.
     expect(result.current.rosters[0].students).toHaveLength(2);
     expect(result.current.rosters[0].students[1].pin).toBe('02');
   });
 
-  // The nightly ClassLink sync records what it added/removed in the roster's
-  // Drive file (names can't go on the PII-free Firestore doc). A teacher edit
-  // must carry that block through instead of silently erasing it.
   it('preserves the sync summary through a teacher edit', async () => {
     const updateFileContent = vi.fn().mockResolvedValue(undefined);
     const lastSync = {
@@ -745,7 +704,6 @@ describe('useRosters — updateRoster', () => {
       ).rejects.toThrow('Failed to save roster changes to Drive');
     });
 
-    // Rolled back to the single original student.
     await waitFor(() =>
       expect(result.current.rosters[0].students).toHaveLength(1)
     );
@@ -781,8 +739,6 @@ describe('useRosters — updateRoster', () => {
   });
 
   it('re-hydrates from Drive before a students-less write when the cache is cold', async () => {
-    // First download fails, so buildRosters leaves the cache empty; the
-    // groups-only write below must not treat that as "zero students".
     const downloadFile = vi
       .fn()
       .mockRejectedValueOnce(new Error('token expired'))
@@ -815,8 +771,6 @@ describe('useRosters — updateRoster', () => {
   });
 
   it('re-hydrates groups from Drive before a students-only write when the cache is cold', async () => {
-    // Same cold-cache setup, but the caller supplies students — the groups it
-    // never passed must survive the whole-file overwrite.
     const downloadFile = vi
       .fn()
       .mockRejectedValueOnce(new Error('token expired'))
@@ -893,8 +847,6 @@ describe('useRosters — updateRoster', () => {
   });
 });
 
-// ─── setAbsentStudents ────────────────────────────────────────────────────────
-
 describe('useRosters — setAbsentStudents', () => {
   it('is a no-op when there is no user', async () => {
     const { result } = renderHook(() => useRosters(null));
@@ -937,7 +889,6 @@ describe('useRosters — setAbsentStudents', () => {
       ).rejects.toThrow('write denied');
     });
 
-    // Reverted to the prior (undefined) absent value.
     expect(result.current.rosters[0].absent).toBeUndefined();
   });
 
@@ -971,8 +922,6 @@ describe('useRosters — setAbsentStudents', () => {
   });
 });
 
-// ─── deleteRoster + setViewerRoster ─────────────────────────────────────────────
-
 describe('useRosters — deleteRoster & setViewerRoster', () => {
   it('is a no-op when there is no user', async () => {
     const { result } = renderHook(() => useRosters(null));
@@ -1004,7 +953,6 @@ describe('useRosters — deleteRoster & setViewerRoster', () => {
       entries: [],
       rosterDeleted: true,
     });
-    // Viewer pick cleared because it matched the deleted id.
     expect(result.current.viewerRosterId).toBeNull();
   });
 
@@ -1031,12 +979,9 @@ describe('useRosters — deleteRoster & setViewerRoster', () => {
   });
 });
 
-// ─── One-time PII migration ─────────────────────────────────────────────────────
-
 describe('useRosters — PII migration', () => {
   it('moves students[] out of Firestore into Drive and removes the field', async () => {
-    localStorage.removeItem(migrationKey(TEACHER_UID)); // force migration
-    // Resolve on a later macrotask (like a real Drive call) so the test can't assume updateDoc already fired.
+    localStorage.removeItem(migrationKey(TEACHER_UID));
     const uploadFile = vi
       .fn()
       .mockImplementation(
@@ -1051,18 +996,13 @@ describe('useRosters — PII migration', () => {
     emitSnapshot(0, [
       metaDoc('r1', {
         studentCount: 1,
-        // Legacy doc still carrying PII in Firestore.
         students: [{ id: 's1', firstName: 'Ada', lastName: 'L', pin: '01' }],
       }),
     ]);
 
-    // Poll the write itself — the upload call alone doesn't prove updateDoc has run yet.
-    // Poll on the weaker "called" condition, then assert the exact count synchronously —
-    // an exact-count poll condition times out instead of failing clearly if the count ever overshoots.
     await waitFor(() => expect(mockUpdateDoc).toHaveBeenCalled());
     expect(mockUpdateDoc).toHaveBeenCalledTimes(1);
     expect(uploadFile).toHaveBeenCalledTimes(1);
-    // Firestore doc patched: driveFileId set, count kept, students deleted.
     expect(mockUpdateDoc).toHaveBeenCalledWith(
       'users/teacher-1/rosters/r1',
       expect.objectContaining({
@@ -1072,11 +1012,9 @@ describe('useRosters — PII migration', () => {
       })
     );
     expect(deleteField).toHaveBeenCalled();
-    // Migration flag is now persisted so it won't run again.
     await waitFor(() =>
       expect(localStorage.getItem(migrationKey(TEACHER_UID))).toBe('1')
     );
-    // Poll — rosters state settles after the flag write, not necessarily in the same tick.
     await waitFor(() =>
       expect(result.current.rosters[0]?.students[0]?.id).toBe('s1')
     );
@@ -1090,8 +1028,6 @@ describe('useRosters — PII migration', () => {
     emitSnapshot(0, [
       metaDoc('r1', {
         studentCount: 1,
-        // Legacy ClassLink doc: no `pin` field yet, so migration's
-        // assignPins() hands out a fresh one.
         students: [
           {
             id: 's1',
@@ -1133,7 +1069,6 @@ describe('useRosters — PII migration', () => {
     emitSnapshot(0, [
       metaDoc('r1', {
         studentCount: 1,
-        // Local roster — no classLinkSourcedId, so there is no SSO bridge to write.
         students: [{ id: 's1', firstName: 'Ada', lastName: 'L' }],
       }),
     ]);
@@ -1151,7 +1086,6 @@ describe('useRosters — PII migration', () => {
 
     renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [
-      // No `name` on the doc and no matching meta entry, so rosterName resolves to ''.
       {
         id: 'r1',
         data: () => ({
@@ -1178,7 +1112,6 @@ describe('useRosters — PII migration', () => {
   });
 
   it('does not re-run migration once the per-user flag is set', async () => {
-    // Flag is set in beforeEach; a legacy doc with students[] should be ignored.
     const { result } = renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [
       metaDoc('r1', {
@@ -1189,8 +1122,6 @@ describe('useRosters — PII migration', () => {
     expect(mockUpdateDoc).not.toHaveBeenCalled();
   });
 });
-
-// ─── M17 A4 — versioned envelope, groups, default overrides ───────────────────
 
 describe('useRosters — roster file envelope (M17 A4)', () => {
   it('reads a legacy bare-array Drive file identically to before (v1 back-compat)', async () => {
@@ -1214,8 +1145,6 @@ describe('useRosters — roster file envelope (M17 A4)', () => {
   });
 
   it('round-trips a standing default override written by the roster editor', async () => {
-    // PR0 writer path: updateRoster serializes defaultOverridesByStudentId into
-    // the Drive body, and a fresh load must parse the same value back out.
     const updateFileContent = vi.fn().mockResolvedValue(undefined);
     currentDriveService = makeDriveService({
       downloadFile: vi.fn().mockResolvedValue(
@@ -1249,7 +1178,6 @@ describe('useRosters — roster file envelope (M17 A4)', () => {
     const body = await readBlobBody(updateFileContent.mock.calls[0][1] as Blob);
     expect(body.defaultOverridesByStudentId).toEqual({ s1: standing });
 
-    // Feed the exact serialized body back through the parse path.
     currentDriveService = makeDriveService({
       downloadFile: vi.fn().mockResolvedValue(driveBlob(body)),
     });
@@ -1311,7 +1239,6 @@ describe('useRosters — roster file envelope (M17 A4)', () => {
     const overrides = result.current.rosters[0].defaultOverridesByStudentId;
     expect(overrides?.s1).toEqual({ language: 'es' });
     expect(overrides?.s2).toEqual({});
-    // Regex-valid but past the BCP-47 practical maximum of 35 chars.
     expect(overrides?.s3).toEqual({});
   });
 
@@ -1464,9 +1391,6 @@ describe('useRosters — roster file envelope (M17 A4)', () => {
       expect(result.current.rosters[0]?.students).toHaveLength(2)
     );
 
-    // Delete s2 from the roster — its group membership and default
-    // override must be pruned so select-all targeting doesn't silently
-    // include a dangling id (M17 spec A4).
     await act(async () => {
       await result.current.updateRoster('r1', {
         students: [student({ id: 's1' })],
@@ -1487,10 +1411,6 @@ describe('useRosters — roster file envelope (M17 A4)', () => {
   });
 
   it('prunes dangling entries after a ClassLink re-sync writes an updated student list', async () => {
-    // Mirrors ClassLinkImportDialog's merge flow: updateRoster is called
-    // with the merged students array (never removes local students), but
-    // if the caller's own bookkeeping ever produces an id not present in
-    // the merged list, the group/override state must still self-heal.
     const updateFileContent = vi.fn().mockResolvedValue(undefined);
     currentDriveService = makeDriveService({
       updateFileContent,
@@ -1509,8 +1429,6 @@ describe('useRosters — roster file envelope (M17 A4)', () => {
       expect(result.current.rosters[0]?.students).toHaveLength(1)
     );
 
-    // Re-sync merges in a new ClassLink student — the merged list never
-    // includes 'stale-id', so it must be pruned on this write.
     await act(async () => {
       await result.current.updateRoster('r1', {
         students: [
@@ -1538,8 +1456,6 @@ describe('useRosters — roster file envelope (M17 A4)', () => {
     expect(result.current.rosters[0].groups).toEqual([]);
   });
 });
-
-// ─── appendRosterGroups — safe group write (plan D24) ─────────────────────────
 
 describe('useRosters — appendRosterGroups', () => {
   it('keeps a group another writer added after this tab loaded', async () => {
@@ -1678,9 +1594,6 @@ describe('useRosters — appendRosterGroups', () => {
   });
 
   it('keeps cached students on a roster that has no Drive file yet', async () => {
-    // addRoster and updateRoster both cache real students without a
-    // driveFileId when Drive is unavailable. Treating that as "empty" would
-    // blank the roster out.
     currentDriveService = null;
     const { result } = renderHook(() => useRosters(mockUser));
     emitSnapshot(0, [metaDoc('r1', { driveFileId: null })]);
@@ -1750,8 +1663,6 @@ describe('useRosters — appendRosterGroups', () => {
       ).rejects.toThrow('Failed to save groups to Drive');
     });
 
-    // A later save writes the whole file from the cache. Rolling back to the
-    // pre-call cache would drop g2 here — the clobber this path exists to stop.
     await act(async () => {
       await result.current.updateRoster('r1', {
         students: [student({ id: 's1' })],

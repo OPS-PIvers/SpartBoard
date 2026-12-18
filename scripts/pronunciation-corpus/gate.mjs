@@ -1,8 +1,4 @@
 #!/usr/bin/env node
-// The Speak corpus gate (§8): decodes every clip once with the real model, then judges presets, mutated references and other words.
-//
-//   node scripts/pronunciation-corpus/gate.mjs [--smoke N] [--enforce] [--out docs/pronunciation-gate-results.md]
-//   env: PRONUNCIATION_MODEL_PATH (else ~/.cache/spartboard-pronunciation), PRONUNCIATION_GATE_CACHE
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -44,14 +40,11 @@ const vocab = readJson(
 );
 const SYMBOLS = E.invertVocab(vocab);
 
-// ---------- decode (cached by clip and model) ----------
-
 const cacheDir = MODEL_CACHE_DIR;
 let session = null;
 const getSession = async () =>
   (session ??= await createModelSession(PRONUNCIATION_MODEL));
 
-// Keyed by model and by the decode code, so a change to trimming or CTC decoding re-decodes every clip.
 const decodeCodeHash = md5(
   [
     'utils/pronunciation/audio.ts',
@@ -65,7 +58,6 @@ const decodeCodeHash = md5(
 ).slice(0, 12);
 const cacheTag = `${PRONUNCIATION_MODEL.md5Prefix}-${decodeCodeHash}`;
 const decodeCachePath = path.join(cacheDir, `decode-${cacheTag}.json`);
-// Raw logits per clip, beside the JSON; the log-softmax is taken on load, as the Worker does.
 const logitsDir = path.join(cacheDir, `logits-${cacheTag}`);
 const decodeCache = readJson(decodeCachePath, {});
 
@@ -73,7 +65,6 @@ function cachedLogits(key) {
   const file = path.join(logitsDir, `${key}.f32`);
   if (!fs.existsSync(file)) return null;
   const buf = fs.readFileSync(file);
-  // Copied out, since a Buffer's offset isn't always 4-byte aligned.
   return new Float32Array(
     buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength)
   );
@@ -105,7 +96,6 @@ async function decodeClip(flacPath, key) {
         out.size,
         PRONUNCIATION_MODEL.padId
       ),
-      // On the untrimmed take, as S2's recognizer measures it.
       voicedMs: core.measureVoicedMs(raw),
       decodeMs,
       seconds: Number((trimmed.length / audio.MODEL_SAMPLE_RATE).toFixed(2)),
@@ -130,8 +120,6 @@ async function decodeClip(flacPath, key) {
   };
 }
 
-// ---------- judging ----------
-
 function stressFor(language, decoded) {
   return (ref, alignment) => {
     const nuclei = stress.extractNuclei(decoded.tokens, alignment);
@@ -141,7 +129,6 @@ function stressFor(language, decoded) {
       measurements,
       alignment,
       targetPhonemes: ref.tokens,
-      // The detector speaks 1-based syllables; the §5 references are 0-based.
       accepted: ref.stress.map((s) => s + 1),
       config: { ...stress.DEFAULT_STRESS_CONFIG, language },
     });
@@ -167,9 +154,6 @@ const passes = (j) => j.verdict === 'exact' || j.verdict === 'accepted';
 const ratio = (hit, total) => (total ? hit / total : null);
 const pct = (r) => (r === null ? 'n/a' : `${(r * 100).toFixed(1)}%`);
 
-// ---------- references ----------
-
-// S11a's voice references, committed by voice-refs.mjs because CI has no TTS.
 const voiceRefFile = readJson(VOICE_REFS_PATH, null);
 const voiceRefsUsable =
   voiceRefFile?.model === PRONUNCIATION_MODEL.md5Prefix &&
@@ -189,7 +173,6 @@ function refBuilder(words) {
         stress: r.stress,
         source: 'espeak',
       }));
-    // Voice references built beside other espeak ones are stale, so they count as missing.
     const voiced =
       voiceRefsUsable?.espeak?.[language]?.[word] === espeakKey(entry ?? {})
         ? voiceRefsUsable.refs?.[language]?.[word]
@@ -200,9 +183,6 @@ function refBuilder(words) {
   return { refsFor, missingVoice };
 }
 
-// ---------- one corpus set ----------
-
-// Other words each clip is judged against, picked from a hash of the clip id so a pick never shifts when clips are added.
 const WRONG_WORDS_PER_CLIP = 8;
 const sameSound = (a, b) => {
   const keys = new Set(a.map((r) => r.tokens.join(' ')));
@@ -269,7 +249,6 @@ async function runSet(name) {
     if (beginner.verdict === 'unclear') L.unclear++;
     if (passes(beginner)) L.beginner++;
     if (passes(advanced)) L.advanced++;
-    // Native substitutions under Advanced, for the tolerance review.
     const pairs = new Set(
       advanced.entries
         .filter((e) => e.kind === 'error' && e.status === 'substituted')
@@ -277,17 +256,18 @@ async function runSet(name) {
     );
     for (const k of pairs) confusions[k] = (confusions[k] ?? 0) + 1;
 
-    // A clip judged against another word's references, all of them, under the most lenient preset must be Not yet.
     if (beginner.verdict !== 'unclear') {
       const others = words.languages[clip.language].words.filter(
         (w) => w.word !== clip.word
       );
       const start = parseInt(md5(clip.id).slice(0, 8), 16);
-      const stride = Math.max(1, Math.floor(others.length / WRONG_WORDS_PER_CLIP));
+      const stride = Math.max(
+        1,
+        Math.floor(others.length / WRONG_WORDS_PER_CLIP)
+      );
       for (let k = 0; k < Math.min(WRONG_WORDS_PER_CLIP, others.length); k++) {
         const other = others[(start + k * stride) % others.length].word;
         const otherRefs = refsFor(clip.language, other);
-        // A homophone's references are this word's too.
         if (otherRefs.length === 0 || sameSound(refs, otherRefs)) continue;
         L.wrongWord[1]++;
         const j = judge(
@@ -300,11 +280,9 @@ async function runSet(name) {
       }
     }
 
-    // Mutations use the dialect the clean Advanced judgement matched, and only clips that pass it clean.
     if (!passes(advanced)) continue;
     const base = refs.find((r) => r.dialect === advanced.dialect) ?? refs[0];
     const lenient = { strict: false, groups: {} };
-    // Only positions the clean alignment heard exactly, so the change is the only difference.
     const heardExactly = new Set(
       advanced.entries
         .filter((e) => e.kind === 'correct')
@@ -339,7 +317,10 @@ async function runSet(name) {
           groups: { [m.groupId]: 'forgive' },
         });
         L.groupForgive[1]++;
-        if (fgv.verdict === 'accepted' && fgv.forgivenGroups.includes(m.groupId))
+        if (
+          fgv.verdict === 'accepted' &&
+          fgv.forgivenGroups.includes(m.groupId)
+        )
           L.groupForgive[0]++;
       }
     }
@@ -364,8 +345,6 @@ async function runSet(name) {
     minClips,
   };
 }
-
-// ---------- run ----------
 
 const started = Date.now();
 const results = [];
@@ -398,13 +377,10 @@ for (const c of controls.controls) {
 }
 fs.mkdirSync(cacheDir, { recursive: true });
 writeJson(decodeCachePath, decodeCache);
-// Decodes from older models or decode code are never read again; dropping them keeps the CI cache from growing.
 for (const f of fs.readdirSync(cacheDir)) {
   if (/^(decode|logits)-/.test(f) && !f.includes(cacheTag))
     fs.rmSync(path.join(cacheDir, f), { recursive: true, force: true });
 }
-
-// ---------- checks ----------
 
 const checks = [];
 const check = (set, name, value, pass, threshold) =>
@@ -455,7 +431,6 @@ for (const r of results) {
       (v) => v >= T.groupForgiveAccepted,
       `≥ ${pct(T.groupForgiveAccepted)}`
     );
-    // No pass mark agreed yet: reported, and an enforced gate counts it as unmeasured until Paul sets wrongWordAcceptedMax.
     c(
       'another word accepted (Beginner)',
       ratio(...L.wrongWord),
@@ -477,7 +452,6 @@ check(
 );
 
 const failed = checks.filter((c) => c.pass === false);
-// An enforced gate never passes on a corpus or references it could not measure.
 const unmeasured = [
   ...(voiceRefsUsable
     ? []
@@ -485,9 +459,7 @@ const unmeasured = [
         `${path.relative(ROOT, VOICE_REFS_PATH)} is missing or for another model`,
       ]),
   ...results.flatMap((r) => [
-    ...r.thin.map(
-      (l) => `${r.name}: ${l} has fewer than ${r.minClips} clips`
-    ),
+    ...r.thin.map((l) => `${r.name}: ${l} has fewer than ${r.minClips} clips`),
     ...(r.missingClips.length
       ? [`${r.name}: ${r.missingClips.length} manifest clips are missing`]
       : []),
@@ -502,8 +474,6 @@ const unmeasured = [
     ? ['the another-word check has no pass mark (wrongWordAcceptedMax)']
     : []),
 ];
-
-// ---------- report ----------
 
 const checkTable = (rows) => [
   '| Check | Result | Pass mark | |',
@@ -526,13 +496,23 @@ const md = [
   '# Speak corpus gate results',
   '',
   `Run ${new Date().toISOString().slice(0, 10)} on ${results.map((r) => `${r.clips} ${r.name}`).join(' and ')} clips and ${controls.controls.length} controls` +
-    `${smoke !== null ? ` (smoke run of ${smoke} per set)` : ''}, model \`${PRONUNCIATION_MODEL.id}\`, likelihood scorer (swap ${E.scoring.SWAP_CUTOFF}, required group ${E.scoring.REQUIRED_GROUP_CUTOFF}, forgiven group ${E.scoring.FORGIVEN_GROUP_CUTOFF}, window ${E.scoring.CHARITABLE_WINDOW}), ${Object.entries(E.PRONUNCIATION_VARIANTS).map(([l, v]) => `${v.length} ${l}`).join(' / ')} native variants, unclear cut-off ${E.DEFAULT_UNCLEAR_CONFIDENCE}, ${Math.round((Date.now() - started) / 1000)} s.`,
+    `${smoke !== null ? ` (smoke run of ${smoke} per set)` : ''}, model \`${PRONUNCIATION_MODEL.id}\`, likelihood scorer (swap ${E.scoring.SWAP_CUTOFF}, required group ${E.scoring.REQUIRED_GROUP_CUTOFF}, forgiven group ${E.scoring.FORGIVEN_GROUP_CUTOFF}, window ${E.scoring.CHARITABLE_WINDOW}), ${Object.entries(
+      E.PRONUNCIATION_VARIANTS
+    )
+      .map(([l, v]) => `${v.length} ${l}`)
+      .join(
+        ' / '
+      )} native variants, unclear cut-off ${E.DEFAULT_UNCLEAR_CONFIDENCE}, ${Math.round((Date.now() - started) / 1000)} s.`,
   '',
-  `References: espeak-ng plus ${voiceRefsUsable ? Object.entries(voiceRefsUsable.voices).map(([l, v]) => `${v.length} ${l}`).join(' / ') : 'no'} Cloud TTS voices per word (\`tests/fixtures/pronunciation-corpus/voice-refs.json\`).`,
+  `References: espeak-ng plus ${
+    voiceRefsUsable
+      ? Object.entries(voiceRefsUsable.voices)
+          .map(([l, v]) => `${v.length} ${l}`)
+          .join(' / ')
+      : 'no'
+  } Cloud TTS voices per word (\`tests/fixtures/pronunciation-corpus/voice-refs.json\`).`,
   '',
-  unmeasured.length
-    ? `**Not measured:** ${unmeasured.join('; ')}.\n`
-    : '',
+  unmeasured.length ? `**Not measured:** ${unmeasured.join('; ')}.\n` : '',
   `Gate ${enforce ? 'enforced' : 'not enforced'}: ${failed.length} checks below their pass mark.`,
   '',
   ...results.flatMap((r) => [
@@ -565,7 +545,7 @@ const md = [
   '',
   '## Native errors under Advanced (tuning set)',
   '',
-  'Substitutions the scorer still counts against natives; candidates for the variant table or a tolerance pair, each with Paul\'s yes.',
+  "Substitutions the scorer still counts against natives; candidates for the variant table or a tolerance pair, each with Paul's yes.",
   '',
   '| Pair | Clips |',
   '| ---- | ----- |',

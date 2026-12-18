@@ -47,8 +47,6 @@ describe('useSubShareContentLoader', () => {
     expect(ref.__path).toBe('shared_collections/share-1/content/drawing_w1');
   });
 
-  // The sub accepts a reload without the portal unmounting, so a cache keyed
-  // on the share alone would keep serving the teacher's pre-push strokes.
   it('re-reads after the teacher pushes and the sub accepts the new version', async () => {
     const { result, rerender } = renderHook(
       ({ version }: { version: number }) =>
@@ -89,8 +87,6 @@ describe('useSubShareContentLoader', () => {
   });
 });
 
-// Keys live in their own sub-collection, which the rules keep to the subs the
-// share names, so a refusal is information the widget needs, not an error.
 describe('useSubShareContentLoader keys', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -137,8 +133,6 @@ describe('useSubShareContentLoader keys', () => {
       payload: null,
       denied: true,
     });
-    // Every viewer the share does not name hits this on every key, so it is
-    // not something to page through error monitoring for.
     expect(mockLogError).not.toHaveBeenCalled();
   });
 
@@ -152,8 +146,6 @@ describe('useSubShareContentLoader keys', () => {
     expect(mockLogError).toHaveBeenCalledTimes(1);
   });
 
-  // A network blip is not "this share is not yours": the widget should say the
-  // key is missing, and a reload can still find it.
   it('does not call an ordinary failure denied, and logs it', async () => {
     mockGetDoc.mockRejectedValue(new Error('offline'));
     const { result } = renderHook(() => useSubShareContentLoader('share-1', 3));

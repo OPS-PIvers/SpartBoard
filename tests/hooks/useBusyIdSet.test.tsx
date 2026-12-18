@@ -1,16 +1,3 @@
-/**
- * `useBusyIdSet` — contract tests for the shared rapid-click guard
- * extracted from the Phase 5 follow-up duplicate-kebab plumbing.
- *
- * What's pinned:
- *   - `isBusy(id)` is true between `run()` invocation and resolution.
- *   - A second `run(id, …)` while the first is in-flight is a no-op
- *     (returns undefined, does NOT invoke `op`).
- *   - The id is removed in `finally` even when `op` rejects.
- *   - Rejections propagate to the caller of `run`.
- *   - Different ids run independently (no global busy state).
- */
-
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
 
@@ -59,7 +46,6 @@ describe('useBusyIdSet', () => {
     });
     expect(first).toHaveBeenCalledOnce();
 
-    // Second call while first is in-flight should be a no-op.
     let secondResult: unknown;
     await act(async () => {
       secondResult = await result.current.run('a', second);
@@ -67,7 +53,6 @@ describe('useBusyIdSet', () => {
     expect(second).not.toHaveBeenCalled();
     expect(secondResult).toBeUndefined();
 
-    // Drain the first so the test doesn't leak the promise.
     await act(async () => {
       resolveFirst();
       await firstPromise;

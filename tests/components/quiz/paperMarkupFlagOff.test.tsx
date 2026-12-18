@@ -21,8 +21,6 @@ import { AuthContext } from '@/context/AuthContextValue';
 import type { AuthContextType } from '@/context/AuthContextValue';
 import type { QuizData, QuizResponse, QuizResponseAnswer } from '@/types';
 
-// Snapshots were recorded from the code before the markup editor existed.
-
 const quiz: QuizData = {
   id: 'quiz-1',
   title: 'Quiz',

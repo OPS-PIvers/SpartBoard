@@ -1,4 +1,3 @@
-// Regression test: the tab-away time-limit radiogroup must support roving-tabindex arrow-key nav.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { TabAwayLimitRow } from '@/components/common/library/TabWarningRows';
@@ -52,9 +51,6 @@ describe('TabAwayLimitRow — time-limit radiogroup keyboard nav', () => {
     expect(radios[0]).toHaveFocus();
   });
 
-  // Regression: a value between presets (reachable via the +/- stepper) matches
-  // no button — the roving tabindex must still land on one radio (the first),
-  // not leave every radio at tabIndex=-1 (a keyboard trap).
   it('falls back to the first radio when the current value matches no preset', () => {
     renderRow(45);
     const radios = screen.getAllByRole('radio');

@@ -1,9 +1,3 @@
-// Firestore security-rules tests for per-period access on flashcard sessions
-// (docs/plans/shipped/PER_PERIOD_ASSIGNMENT_ACCESS.md): the empty-cards create, the
-// seat that names the student's period, the fcOpen gate on progress and the
-// hidden content doc. Requires a running Firestore emulator; invoke via
-// `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -73,9 +73,6 @@ const PLC_ID = 'plc-1';
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Resolve doc/collection refs to addressable strings so assertions can
-  // verify which path the listener attached to. Pattern lifted from
-  // useQuizAssignments.test.ts.
   mockDoc.mockImplementation((_db: unknown, ...segs: string[]) =>
     segs.join('/')
   );
@@ -91,19 +88,12 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// ---------------------------------------------------------------------------
-// usePlcAssignmentIndex hook
-// ---------------------------------------------------------------------------
-
 describe('usePlcAssignmentIndex - subscription wiring', () => {
   it('uses server-side orderBy(createdAt, desc) — no client-side sort needed', () => {
     mockOnSnapshot.mockReturnValue(() => undefined);
 
     renderHook(() => usePlcAssignmentIndex(PLC_ID));
 
-    // The orderBy clause must be passed into `query()` so Firestore returns
-    // newest-first. Without this the dashboard would render in arbitrary
-    // doc order.
     expect(mockOrderBy).toHaveBeenCalledWith('createdAt', 'desc');
     expect(mockQuery).toHaveBeenCalledWith(`plcs/${PLC_ID}/assignment_index`, {
       __orderBy: { field: 'createdAt', dir: 'desc' },
@@ -115,9 +105,6 @@ describe('usePlcAssignmentIndex - subscription wiring', () => {
 
     renderHook(() => usePlcAssignmentIndex(null));
 
-    // No subscription should mount when there's no PLC selected — the
-    // dashboard passes null while it's closed, and we shouldn't pay for
-    // the Firestore connection then.
     expect(mockOnSnapshot).not.toHaveBeenCalled();
   });
 
@@ -132,9 +119,6 @@ describe('usePlcAssignmentIndex - subscription wiring', () => {
 });
 
 describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
-  // The parser itself isn't exported — exercise it through the snapshot
-  // callback so we test the public surface and pin the contract that
-  // listeners observe.
   function fakeSnap(
     docs: Array<{ id: string; data: Record<string, unknown> }>
   ) {
@@ -161,7 +145,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
       cb(
         fakeSnap([
           {
-            // Valid — must survive
             id: 'a',
             data: {
               ownerUid: 'u1',
@@ -173,7 +156,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
             },
           },
           {
-            // Missing title — must be dropped
             id: 'b',
             data: {
               ownerUid: 'u2',
@@ -182,7 +164,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
             },
           },
           {
-            // ownerUid not a string — must be dropped
             id: 'c',
             data: {
               ownerUid: 42,
@@ -192,7 +173,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
             },
           },
           {
-            // createdAt not a number — must be dropped
             id: 'd',
             data: {
               ownerUid: 'u4',
@@ -205,9 +185,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
       );
     });
 
-    // Only the valid entry survives. Dropping malformed rows on read keeps
-    // the dashboard stable against partial-write or schema-drift bugs that
-    // the firestore.rules schema lock-down should normally prevent.
     expect(result.current.entries).toHaveLength(1);
     expect(result.current.entries[0].id).toBe('a');
   });
@@ -248,9 +225,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
       ownerEmail: '',
       title: 'A',
       sheetUrl: 'https://example.com/a',
-      // Phase 3: legacy entries (created before the field existed)
-      // default to 'active' so they surface in the In-progress sub-tab
-      // until their owner deactivates them.
       status: 'active',
       createdAt: 1000,
     });
@@ -306,10 +280,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
               ownerUid: 'u1',
               title: 'Bad status',
               sheetUrl: 'https://example.com/w',
-              // Garbage status string — must be coerced rather than
-              // dropping the row, so a corrupt write doesn't hide it
-              // from the dashboard. 'active' is the safe default
-              // (surfaces under In-progress so the owner notices).
               status: 'banana',
               createdAt: 1003,
             },
@@ -330,11 +300,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
   });
 
   it("reads kind: 'video-activity' through the parser (PR3a widening)", () => {
-    // PR3a widened `PlcAssignmentIndexEntry.kind` from `'quiz'` to
-    // `'quiz' | 'video-activity'` and updated the parser to read the raw
-    // `data.kind` field. PR3b's `useVideoActivityAssignments` will start
-    // writing VA index entries; this test pins that the parser passes the
-    // discriminator through faithfully.
     let cb: (snap: unknown) => void = () => {
       throw new Error('snapshot callback not captured');
     };
@@ -380,8 +345,6 @@ describe('usePlcAssignmentIndex - parseEntry (via snapshot)', () => {
           {
             id: 'a',
             data: {
-              // No `kind` field — pre-PR3a entries written before the
-              // discriminator existed.
               ownerUid: 'u1',
               title: 'A',
               sheetUrl: 'https://example.com/a',
@@ -410,7 +373,6 @@ describe('usePlcAssignmentIndex - state reset on plcId change', () => {
       { initialProps: { id: 'plc-A' } }
     );
 
-    // Seed entries for PLC A.
     act(() => {
       cb({
         forEach: (fn: (d: { id: string; data: () => unknown }) => void) => {
@@ -429,10 +391,6 @@ describe('usePlcAssignmentIndex - state reset on plcId change', () => {
     expect(result.current.entries).toHaveLength(1);
     expect(result.current.loading).toBe(false);
 
-    // Switch PLCs — the dashboard would do this when the user picks a
-    // different PLC without unmounting the hook. Without the reset, the
-    // UI would briefly show PLC A's entries with `loading=false` while
-    // PLC B's snapshot is in flight.
     rerender({ id: 'plc-B' });
 
     expect(result.current.entries).toEqual([]);
@@ -456,9 +414,6 @@ describe('usePlcAssignmentIndex - error path', () => {
       errorCb(err);
     });
 
-    // Tests that the error path (a) uses the structured logger (not
-    // console.error) and (b) carries the plcId so triage can scope to
-    // the affected community.
     expect(mockLogError).toHaveBeenCalledWith(
       'usePlcAssignmentIndex.snapshot',
       err,
@@ -466,10 +421,6 @@ describe('usePlcAssignmentIndex - error path', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// writePlcAssignmentIndexEntry
-// ---------------------------------------------------------------------------
 
 describe('writePlcAssignmentIndexEntry', () => {
   const ENTRY: PlcAssignmentIndexEntry = {
@@ -498,10 +449,6 @@ describe('writePlcAssignmentIndexEntry', () => {
     const err = new Error('quota-exceeded');
     mockSetDoc.mockRejectedValueOnce(err);
 
-    // Must NOT reject — the canonical fire-and-forget contract from
-    // useQuizAssignments.createAssignment relies on this. If this
-    // assertion ever fails, the assign action would block on the index
-    // write and slow down the user's "Assign" tap.
     await expect(
       writePlcAssignmentIndexEntry(PLC_ID, ENTRY)
     ).resolves.toBeUndefined();
@@ -512,10 +459,6 @@ describe('writePlcAssignmentIndexEntry', () => {
     );
   });
 });
-
-// ---------------------------------------------------------------------------
-// mirrorPlcAssignmentStatus (Phase 3)
-// ---------------------------------------------------------------------------
 
 describe('mirrorPlcAssignmentStatus', () => {
   it('writes only the status field via updateDoc to the index entry path', async () => {
@@ -531,10 +474,6 @@ describe('mirrorPlcAssignmentStatus', () => {
     const err = new Error('not-found');
     mockUpdateDoc.mockRejectedValueOnce(err);
 
-    // Must NOT reject — the canonical pause/resume/deactivate calls
-    // never block on the mirror. A `not-found` here is benign (entry
-    // was deleted between the canonical write and this mirror), so
-    // logError + swallow is the correct posture.
     await expect(
       mirrorPlcAssignmentStatus(PLC_ID, 'asn-1', 'inactive')
     ).resolves.toBeUndefined();

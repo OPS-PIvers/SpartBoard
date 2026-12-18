@@ -8,7 +8,6 @@ import {
   teacherFeatureOverrides,
 } from './helpers/quiz';
 
-// Pins starting a Review game from the Review widget for a teacher with default flags (docs/plans/QUIZ_WIDGET_STRUCTURE.md S1, D11).
 const QUIZ = 'Fractions review';
 
 const addReviewWidget = async (page: Page): Promise<Locator> => {
@@ -20,14 +19,12 @@ const addReviewWidget = async (page: Page): Promise<Locator> => {
   return library;
 };
 
-// Review's New Quiz menu says "Create", not Quiz's "Create quiz", so the shared helper does not fit.
 const createReviewQuiz = async (
   page: Page,
   library: Locator,
   title: string
 ): Promise<void> => {
   const editor = page.getByRole('dialog');
-  // The library can finish loading after the menu opens, which closes it; reopen until the editor is up.
   await expect(async () => {
     if (await editor.isVisible()) return;
     const items = page.getByRole('menuitem');
@@ -51,7 +48,6 @@ const createReviewQuiz = async (
   }
   await editor.getByRole('radio', { name: 'Option B is correct' }).check();
   await expect(editor.getByText('Saved', { exact: true })).toBeVisible();
-  // The toast comes with the first autosave and lasts 3s, so check it before closing.
   await expectToast(page, 'Quiz created!');
   await expect(editor.getByText(/Not ready to use yet/)).toHaveCount(0);
   await editor.getByRole('button', { name: 'Close' }).last().click();
@@ -63,7 +59,6 @@ const toastTexts = async (page: Page): Promise<string[]> =>
     .map((text) => text.trim())
     .filter(Boolean);
 
-// End adds no toast today; any toast showing after them must already have been there.
 const expectNoNewToast = async (
   page: Page,
   before: string[]

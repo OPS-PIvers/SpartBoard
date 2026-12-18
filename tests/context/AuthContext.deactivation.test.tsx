@@ -9,16 +9,6 @@ import { AuthProvider } from '@/context/AuthContext';
 import { useAuth } from '@/context/useAuth';
 import type { AuthContextType } from '@/context/AuthContextValue';
 
-// M1 full sign-in lockout: when the org-member snapshot reports
-// `status === 'inactive'`, AuthContext latches the sticky `accessDeactivated`
-// flag. The consumer (AuthenticatedApp) signs the user out and shows the
-// DeactivatedScreen; these tests assert the AuthContext half of that contract:
-//   - inactive member  → accessDeactivated flips true
-//   - active member    → accessDeactivated stays false
-//   - signInWithGoogle → clears the sticky flag for a fresh attempt
-//
-// Mirrors the harness in AuthContext.membershipError.test.tsx.
-
 vi.mock('firebase/auth', async () => {
   const actual =
     await vi.importActual<typeof import('firebase/auth')>('firebase/auth');

@@ -1,8 +1,3 @@
-// Rules coverage for My Groups links at plcs/{plcId}/links: members read,
-// outsiders are refused, and no client writes (plcTeamItemsV1 does).
-//
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';

@@ -1,8 +1,3 @@
-// Unit coverage for the join-code -> session lookup's own logic: pointers resolve
-// to sessions, and a code's owner record decides whose sessions count. The rules
-// side (who may claim a code and write pointers) is covered against the emulator
-// in tests/rules/quizJoinCodeLookup.test.ts.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const getDocs = vi.fn<(ref: { path?: string }) => Promise<unknown>>();
@@ -36,7 +31,6 @@ beforeEach(() => {
   getDoc.mockReset();
 });
 
-/** Pointer ids under the code, each session's teacher, and the code's owner. */
 function wire(
   pointerIds: string[] | Error,
   teacherBySession: Record<string, string | null>,
@@ -105,8 +99,6 @@ describe('findQuizSessionsByCode', () => {
     expect(out.map((m) => m.id)).toEqual(['s1']);
   });
 
-  // The hijack: another account's session under a held code must never be returned,
-  // whatever startedAt it carries, so no caller can pick it.
   it("ignores another account's session under an owned code", async () => {
     wire(['squat', 'real'], { squat: 'attacker', real: 't-1' }, 't-1');
     const out = await findQuizSessionsByCode('ABC123');

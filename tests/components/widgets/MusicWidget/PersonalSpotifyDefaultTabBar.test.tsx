@@ -1,11 +1,3 @@
-/**
- * PersonalSpotifyDefaultTabBar — three left-aligned icon+text pills
- * (Songs / Playlists / Search) shown above the player while the Default-layout
- * widget is selected. Verifies pill selection wiring and the search
- * expand/collapse toggle. (ResizeObserver is a no-op in tests/setup.ts, so the
- * text labels stay visible — we query by accessible name, which works in either
- * icon-only or icon+text mode.)
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { PersonalSpotifyDefaultTabBar } from '@/components/widgets/MusicWidget/PersonalSpotifyDefaultTabBar';
@@ -46,8 +38,6 @@ describe('PersonalSpotifyDefaultTabBar', () => {
       'false'
     );
     rerender(<PersonalSpotifyDefaultTabBar {...baseProps} searchOpen />);
-    // When open the visible Search trigger is the input; the collapsed pill is
-    // hidden, so just assert the input rendered (covered below).
     expect(
       screen.getByRole('textbox', { name: /Search Spotify/i })
     ).toBeInTheDocument();

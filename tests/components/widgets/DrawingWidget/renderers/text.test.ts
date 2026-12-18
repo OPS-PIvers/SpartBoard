@@ -22,7 +22,6 @@ const text = (overrides: Partial<TextObject> = {}): TextObject => ({
   ...overrides,
 });
 
-// jsdom has no canvas 2D context, so widths fall back to len * fontSize * 0.55.
 describe('renderers/text layout', () => {
   it('splits only on hard breaks when wrap is unset', () => {
     expect(layoutTextLines(null, text({ content: 'a b\nc d' }))).toEqual([
@@ -32,7 +31,6 @@ describe('renderers/text layout', () => {
   });
 
   it('word-wraps to the object width when wrap is set', () => {
-    // 'one two' = 7 chars * 5.5 = 38.5 fits in 40 + pad; 'one two three' does not.
     const lines = layoutTextLines(
       null,
       text({ wrap: true, w: 40 + TEXT_PAD_X * 2 })

@@ -142,8 +142,7 @@ async function main() {
           `    unlocked=${rd.unlocked ?? '-'} unlockKind=${rd.unlockKind ?? '-'} unlockedAt=${when(unlockedAt)} submittedAt=${when(rd.submittedAt)} resultsOverride=${JSON.stringify(Object.keys(rd.resultsOverride ?? {}))}`
         );
         console.log(`    answers: ${answersLine(rd.answers, unlockedAt)}`);
-        if (rd.grading)
-          console.log(`    grading: ${gradingLine(rd.grading)}`);
+        if (rd.grading) console.log(`    grading: ${gradingLine(rd.grading)}`);
         const copies = await r.ref.collection('attempts').get();
         for (const c of copies.docs) {
           const cd = c.data();

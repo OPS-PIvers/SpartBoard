@@ -1,7 +1,3 @@
-// Rules for `/linked_collections/{linkId}` (docs/plans/shipped/COLLECTION_SHARING.md): reads, host,
-// collaborator, denied client joins and leaves, delete, and the link host ending board shares.
-// Requires a running Firestore emulator: pnpm run test:rules
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
@@ -43,7 +39,6 @@ const RULES_PATH = fileURLToPath(
 
 let testEnv: RulesTestEnvironment;
 
-// Teachers are district staff: a verified Orono address with an active member doc.
 const STAFF_UIDS = [
   HOST_UID,
   COLLAB_UID,
@@ -584,7 +579,6 @@ describe('shared_boards in a linked collection', () => {
   });
 });
 
-// Slice 3: the recipient's reads and writes when opening /share/collection/{linkId}.
 describe('import flow', () => {
   const SYNC_BOARD = 'import-synced-board';
   const VIEW_BOARD = 'import-view-board';
@@ -627,7 +621,6 @@ describe('import flow', () => {
       },
     };
     await assertFails(updateDoc(boardRef(db, SYNC_BOARD), boardJoin));
-    // shareMembershipV1 joins with the Admin SDK.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(boardRef(ctx.firestore(), SYNC_BOARD), boardJoin);
     });
@@ -681,8 +674,6 @@ describe('import flow', () => {
   });
 });
 
-// Slice 4: membership sync. Members add, remove and move boards in the list, and
-// each side reads the board shares the list points to.
 describe('membership sync', () => {
   const ADDED = 'collab-added-board';
   const shareRef = (db: ReturnType<typeof asHost>, id: string) =>
@@ -869,8 +860,6 @@ describe('membership sync', () => {
   });
 });
 
-// Slice 5: Stop sharing and Leave. The host ends the link and every board share; members leave
-// both, and everyone can still read the link to see it ended.
 describe('stop sharing and leave', () => {
   const HOST_BOARD = `${SYNCED_ID}_host-board`;
   const COLLAB_BOARD = `${SYNCED_ID}_collab-board`;
@@ -952,14 +941,12 @@ describe('stop sharing and leave', () => {
     const leave = { [`participants.${COLLAB_UID}`]: deleteField() };
     await assertFails(updateDoc(ref(db, SYNCED_ID), leave));
     await assertFails(updateDoc(shareRef(db, HOST_BOARD), leave));
-    // shareMembershipV1 removes the member with the Admin SDK.
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await updateDoc(ref(ctx.firestore(), SYNCED_ID), leave);
       await updateDoc(shareRef(ctx.firestore(), HOST_BOARD), leave);
     });
     await assertSucceeds(getDoc(ref(db, SYNCED_ID)));
     await assertSucceeds(getDoc(shareRef(db, HOST_BOARD)));
-    // The board they added stays shared for the others, but they can no longer edit the list.
     await assertFails(
       updateDoc(ref(db, SYNCED_ID), {
         boards: [],

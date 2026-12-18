@@ -120,9 +120,7 @@ describe('QuizResults — question drill-down', () => {
       )
     ).toBeTruthy();
     expect(screen.getByText('Incorrect · 2 (67%)')).toBeTruthy();
-    // No partial credit anywhere, so no Partial column.
     expect(screen.queryByTestId('drilldown-column-partial')).toBeNull();
-    // Names show in the columns for the teacher.
     expect(screen.getAllByText('PIN 2222').length).toBeGreaterThan(0);
 
     fireEvent.click(toggle);
@@ -168,7 +166,6 @@ describe('QuizResults — question drill-down', () => {
     fireEvent.click(questionToggle('Capital of France'));
     expect(screen.getByText('Correct · 1 (33%)')).toBeTruthy();
     expect(screen.queryByText(/PIN \d{4}/)).toBeNull();
-    // Options are plain lines, not buttons that open name chips.
     expect(screen.queryByRole('button', { name: /Rome/ })).toBeNull();
     expect(screen.getByText('Common wrong answer: Rome')).toBeTruthy();
   });

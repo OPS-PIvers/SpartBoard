@@ -2,10 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { WidgetData } from '@/types';
 
-// Stub the sticker chain so the test does not need DraggableSticker's full
-// rendering surface (which pulls in lucide icons, drag handlers, etc.). The
-// thing under test is the wrapper's pointer-events behavior, not the
-// sticker content.
 vi.mock('@/components/widgets/stickers/StickerItemWidget', () => ({
   StickerItemWidget: ({ widget }: { widget: WidgetData }) => (
     <div data-testid="stub-sticker-content">{widget.id}</div>
@@ -34,20 +30,12 @@ describe('ReadOnlySticker (sub portal sticker lock)', () => {
   });
 
   it('applies pointer-events: none on the wrapper to block drag/resize', () => {
-    // The wrapper is what disables interactions — DraggableSticker itself
-    // does not honour `isActiveBoardReadOnly`, so the lock has to come
-    // from this wrapper. If a future change drops the inline style or
-    // moves it onto the child, subs would regain drag/resize on stickers.
     render(<ReadOnlySticker widget={makeSticker()} />);
     const wrapper = screen.getByTestId('readonly-sticker-wrapper');
     expect(wrapper.style.pointerEvents).toBe('none');
   });
 
   it('does NOT apply absolute positioning (avoids double-offset bug)', () => {
-    // DraggableSticker owns position:absolute + left/top/width/height. If
-    // the wrapper ALSO applied position:absolute, the sticker would render
-    // offset by 2× its (x, y) coordinates. Pin the absence of any position
-    // override here so the bug Copilot caught earlier cannot regress.
     render(<ReadOnlySticker widget={makeSticker()} />);
     const wrapper = screen.getByTestId('readonly-sticker-wrapper');
     expect(wrapper.style.position).toBe('');

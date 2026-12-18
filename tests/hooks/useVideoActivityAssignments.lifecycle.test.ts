@@ -1,4 +1,3 @@
-// Pause, Resume and End run in one transaction that checks the from-state (state machine audit Q4).
 import { describe, it, expect, vi, beforeEach, type Mock } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { doc, onSnapshot, runTransaction } from 'firebase/firestore';

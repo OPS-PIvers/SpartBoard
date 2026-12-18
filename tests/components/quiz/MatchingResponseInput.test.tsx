@@ -1,9 +1,3 @@
-/**
- * Standalone unit tests for MatchingResponseInput. The component is a pure
- * UI shell over a stable wire format — no Firebase, no router. Tests cover
- * the tap-to-place flow, hydration from saved answers, distractor presence
- * in the bank, reset, and the all-options-placed terminal state.
- */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -97,8 +91,6 @@ describe('MatchingResponseInput', () => {
         onChange={onChange}
       />
     );
-    // All four options appear as buttons (the merged shuffled bank
-    // includes real definitions + distractors with no visual distinction).
     expect(screen.getByRole('button', { name: /Paris/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Berlin/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /quack/ })).toBeInTheDocument();
@@ -115,7 +107,6 @@ describe('MatchingResponseInput', () => {
         onChange={onChange}
       />
     );
-    // Tap chip → tap empty zone (works without dragging on touch devices).
     await user.click(
       screen.getByRole('button', { name: /Paris, in word bank/ })
     );
@@ -142,8 +133,6 @@ describe('MatchingResponseInput', () => {
         onChange={onChange}
       />
     );
-    // Both placed chips advertise their pairing through aria-label so the
-    // round-trip from savedAnswer → render is visible to screen readers.
     expect(
       screen.getByRole('button', { name: /Paris, matched to France/ })
     ).toBeInTheDocument();
@@ -164,7 +153,6 @@ describe('MatchingResponseInput', () => {
     );
     await user.click(screen.getByRole('button', { name: /Reset/ }));
     expect(onChange).toHaveBeenLastCalledWith('France:|Germany:');
-    // Both chips back in the bank → empty drop zones rendered for both terms.
     expect(
       screen.getByRole('button', { name: /Drop zone for France/ })
     ).toBeInTheDocument();
@@ -174,8 +162,6 @@ describe('MatchingResponseInput', () => {
   });
 
   it('preserves a colon inside a definition through the place + serialize round-trip', async () => {
-    // Regression for the toPublicQuestion fix: the student-side wire format
-    // must not split on inner colons either. "9:00 AM" stays intact.
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(

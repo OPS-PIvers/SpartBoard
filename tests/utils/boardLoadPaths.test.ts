@@ -10,15 +10,12 @@ import savedConfigsFixture from '@/tests/fixtures/boards/savedConfigs.json';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
-// Every board load path now runs migrateBoardWidgets. The output must equal the
-// fixture with ONLY these deltas applied, so any other change fails the suite.
 describe('board load-path characterization', () => {
   it('shared board: configVersion stamped, extra flipped flags cleared', () => {
     const input = clone(sharedFixture.widgets) as unknown as WidgetData[];
     const expected = clone(input).map((w) => ({
       ...w,
       configVersion: 0,
-      // w2 has the highest z among flipped widgets, so it keeps flipped.
       ...(w.id === 'w1' ? { flipped: false } : {}),
     }));
 

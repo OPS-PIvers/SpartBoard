@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import { WidgetLayoutWrapper } from '@/components/widgets/WidgetLayout/WidgetLayoutWrapper';
 
-// Mock the registry
 vi.mock('@/components/widgets/WidgetRegistry', () => ({
   WIDGET_COMPONENTS: {
     text: () => <div data-testid="mock-text-widget">Text Widget</div>,

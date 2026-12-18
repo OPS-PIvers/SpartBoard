@@ -8,9 +8,6 @@ import {
 import { _clearImageCacheForTesting } from '@/components/widgets/DrawingWidget/renderers/image';
 import type { DrawingPage, ImageObject, PathObject } from '@/types';
 
-// Stub `toDataURL` on every HTMLCanvasElement so jsdom-allocated canvases
-// produce a deterministic PNG data URL. The renderer's actual paint calls are
-// already mocked by `tests/setup.ts`.
 const STUB_PNG = 'data:image/png;base64,STUBPNG==';
 HTMLCanvasElement.prototype.toDataURL = vi.fn(() => STUB_PNG);
 
@@ -51,13 +48,8 @@ describe('exportPagePng', () => {
   });
 
   it('pre-loads ImageObjects into the renderer cache so drawImage runs during export', async () => {
-    // Without the shared cache, `preloadImages` would allocate Image
-    // elements that get GC'd before the offscreen paint runs, and the
-    // export's offscreen renderImage call would see "still loading" and
-    // skip the image entirely.
     _clearImageCacheForTesting();
 
-    // Stub Image so it "loads" synchronously on `src=` assignment.
     const OriginalImage = window.Image;
     class StubImage {
       onload: (() => void) | null = null;
@@ -78,11 +70,6 @@ describe('exportPagePng', () => {
       }
       set src(value: string) {
         this._src = value;
-        // Resolve on the microtask queue so the export's await sees the
-        // load event before the offscreen paint runs. Mark the promise as
-        // intentionally unawaited (void) — the test driver doesn't need to
-        // synchronize on it directly because the export pipeline waits for
-        // each Image's load event before painting the offscreen canvas.
         void Promise.resolve().then(() => {
           this.complete = true;
           this.naturalWidth = 100;
@@ -96,7 +83,6 @@ describe('exportPagePng', () => {
     }
     window.Image = StubImage as unknown as typeof Image;
 
-    // Stub the offscreen canvas's getContext to observe drawImage calls.
     const drawImageSpy = vi.fn();
     const getContextSpy = vi
       .spyOn(HTMLCanvasElement.prototype, 'getContext')
@@ -148,7 +134,6 @@ describe('exportPagePng', () => {
     await exportPagePng(target, { w: 800, h: 600 });
     expect(drawImageSpy).toHaveBeenCalledTimes(1);
 
-    // Cleanup.
     getContextSpy.mockRestore();
     window.Image = OriginalImage;
     _clearImageCacheForTesting();
@@ -179,7 +164,6 @@ describe('downloadDataUrl', () => {
   });
 
   it('creates a download link with the right href and filename', () => {
-    // Spy on anchor.click so we don't trigger a real navigation in jsdom.
     const clickSpy = vi
       .spyOn(HTMLAnchorElement.prototype, 'click')
       .mockImplementation(() => {
@@ -197,9 +181,6 @@ describe('exportPdf', () => {
     const printSpy = vi.fn();
     const focusSpy = vi.fn();
     const openSpy = vi.fn().mockImplementation(() => {
-      // Fake window: just a doc.open/write/close trio + print/focus. Images
-      // are flagged `complete=true, naturalWidth=1` so the waiter resolves
-      // immediately without needing `load` events.
       const doc = {
         open: vi.fn(),
         write: writeSpy,
@@ -229,7 +210,6 @@ describe('exportPdf', () => {
     await exportPdf(pages, { w: 800, h: 600 }, openSpy);
 
     expect(openSpy).toHaveBeenCalledOnce();
-    // Body HTML should contain exactly N <img> tags (one per page).
     expect(writeSpy).toHaveBeenCalledOnce();
     const html = writeSpy.mock.calls[0][0] as string;
     const imgCount = (html.match(/<img /g) ?? []).length;
@@ -238,9 +218,6 @@ describe('exportPdf', () => {
   });
 
   it('sets onafterprint BEFORE calling print() so the print window auto-closes', async () => {
-    // Regression guard for the PDF print-window cleanup. Sequence we want:
-    //   1. `onafterprint` is assigned a function before `print()` runs.
-    //   2. Invoking that handler triggers `printWindow.close()`.
     let onafterprintAtPrintTime: unknown = 'not-set';
     const closeSpy = vi.fn();
     const printSpy = vi.fn();
@@ -259,7 +236,6 @@ describe('exportPdf', () => {
         onafterprint?: (() => void) | null;
       } = {
         document: doc as unknown as Document,
-        // Capture the handler value at the exact moment print() is invoked.
         print: vi.fn(() => {
           onafterprintAtPrintTime = win.onafterprint;
           printSpy();
@@ -275,12 +251,9 @@ describe('exportPdf', () => {
 
     await exportPdf(pages, { w: 800, h: 600 }, openSpy);
 
-    // The handler was a function (not null) at the moment print() fired.
     expect(typeof onafterprintAtPrintTime).toBe('function');
     expect(printSpy).toHaveBeenCalledOnce();
 
-    // Triggering onafterprint (as the browser does post-dialog) closes the
-    // print window — no leaked tabs.
     const win = winRef.current as unknown as {
       onafterprint: (() => void) | null;
     };

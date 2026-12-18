@@ -3,10 +3,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QuizAssignmentImportSetupModal } from '@/components/quiz/QuizAssignmentImportSetupModal';
 import type { ClassRoster, QuizAssignment } from '@/types';
 
-// Stub ClassChecklist to a controlled checkbox list. The real
-// component pulls in Courses and visual chrome we don't need
-// for this behavioral test — focus on the modal's own contracts: which
-// roster ids it gathers, what it derives, what it forwards to onSave.
 vi.mock('@/components/common/library/assignStepper/ClassChecklist', () => ({
   ClassChecklist: ({
     rosters,
@@ -104,9 +100,6 @@ describe('QuizAssignmentImportSetupModal', () => {
       periodNames: expect.arrayContaining(['Math 1']),
       classPeriodByClassId: { 'cl-A': 'Math 1' },
     });
-    // Modal closes only after the save promise resolves — guards
-    // against the lost-error pattern where onClose runs before we
-    // know whether the write succeeded.
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -172,7 +165,6 @@ describe('QuizAssignmentImportSetupModal', () => {
     expect(
       screen.queryByRole('button', { name: /Edit all settings/i })
     ).not.toBeInTheDocument();
-    // Save / Skip remain present so the import-prompt UX still functions.
     expect(screen.getByRole('button', { name: /^Save$/ })).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: /Skip for now/i })

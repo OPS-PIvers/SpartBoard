@@ -1,9 +1,3 @@
-/**
- * The "Add to the response sheet" editor (docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md
- * D8, D10, D11, D13, D18). Presentational, so every source and every edit is
- * checked through the list it hands back.
- */
-
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';

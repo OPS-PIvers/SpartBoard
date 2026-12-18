@@ -5,7 +5,6 @@ import * as client from '@/components/tours/web/webTourFixes';
 import { runFixClues } from '@/components/tours/web/fixClues';
 import * as server from '@/functions/src/mcp/webTourFixes';
 
-// Shared fixture: every clue fixKey reads, the ones it ignores, and edge cases.
 const LOCATORS: WebTourLocator[] = [
   {},
   { role: 'button' },
@@ -67,7 +66,6 @@ describe('web tour fixes client/server parity', () => {
   it('fingerprints every fixture locator the same way', () => {
     for (const l of LOCATORS) expect(server.fixKey(l)).toBe(client.fixKey(l));
     const keys = new Set(LOCATORS.map((l) => client.fixKey(l)));
-    // Box, page title and frames don't count, so only that last pair collides.
     expect(keys.size).toBe(LOCATORS.length - 1);
   });
 
@@ -139,7 +137,6 @@ describe('web tour fixes client/server parity', () => {
       expect(!!fromServer).toBe(!!fromClient);
       expect(!!fromClient).toBe(result !== 'found');
     }
-    // An admin-confirmed weak match hides it on both sides too.
     const confirmed = {
       steps,
       webSuggestions: { a: suggestion },

@@ -8,7 +8,6 @@ import {
 } from '@/components/widgets/WidgetRegistry';
 import { renderLegacySettings, LegacySlot } from './renderLegacySettings';
 
-// Inert Firestore so panels that load data render their deterministic empty state.
 vi.mock('firebase/firestore', () => {
   const ref = { id: 'mock', path: 'mock' };
   const emptySnap = {
@@ -50,7 +49,6 @@ vi.mock('firebase/firestore', () => {
   };
 });
 
-// Panels that cannot render under jsdom; each retires with its wave migration.
 const SKIPPED: Partial<
   Record<LegacySlot, Partial<Record<WidgetType, string>>>
 > = {
@@ -60,9 +58,6 @@ const SKIPPED: Partial<
 
 const FIXED_NOW = new Date('2026-01-01T00:00:00.000Z');
 
-// React's useId() output (both the `_r_xx_` and legacy `:rN:` forms) shifts
-// whenever the set of registry entries changes, so normalize it before
-// snapshotting.
 const normalizeGeneratedIds = (html: string): string =>
   html.replace(/_r_[0-9a-z]+_/g, '_r_ID_').replace(/:r[0-9a-z]+:/g, '_r_ID_');
 
@@ -70,7 +65,6 @@ describe('legacy settings render snapshots', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(FIXED_NOW);
-    // CI injects a weather key; pin it so the Weather panel renders the same everywhere.
     vi.stubEnv('VITE_OPENWEATHER_API_KEY', 'test-key');
     let counter = 0;
     vi.spyOn(Math, 'random').mockImplementation(() => 0.42);
@@ -117,7 +111,6 @@ describe('legacy settings render snapshots', () => {
 
   it.skip.each(skippedCases)('$slot slot for $type', () => undefined);
 
-  // Keeps the suite non-empty now that every widget renders through a settings schema.
   it('never registers a legacy panel for a schema-owned widget', () => {
     expect(
       allCases.filter(({ type }) => WIDGET_SETTINGS_SCHEMAS[type])

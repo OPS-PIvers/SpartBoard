@@ -1,12 +1,18 @@
-// Fetch stage: reads the Minnesota Questions Tool API into a local folder, one file per item so a rerun resumes.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { imageIds } from './html.mjs';
 
 export const API = 'https://api.education.mn.gov/mqtapi/api';
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
-const writeJson = (path, value) => writeFileSync(path, JSON.stringify(value, null, 1));
+const writeJson = (path, value) =>
+  writeFileSync(path, JSON.stringify(value, null, 1));
 
 /** One request at a time, a pause between them, retries on network errors and 5xx. */
 export function createClient({
@@ -69,10 +75,18 @@ export async function lookupFilters(get, { testTypeId, subjectId, grade }) {
   ]);
   const test = tests.find((t) => t.id === testTypeId);
   const subject = subjects.find((s) => s.id === subjectId);
-  if (!test) throw new Error(`Test type ${testTypeId} not offered: ${JSON.stringify(tests)}`);
-  if (!subject) throw new Error(`Subject ${subjectId} not offered: ${JSON.stringify(subjects)}`);
+  if (!test)
+    throw new Error(
+      `Test type ${testTypeId} not offered: ${JSON.stringify(tests)}`
+    );
+  if (!subject)
+    throw new Error(
+      `Subject ${subjectId} not offered: ${JSON.stringify(subjects)}`
+    );
   if (!grades.includes(Number(grade))) {
-    throw new Error(`Grade ${grade} not offered for ${test.label} ${subject.label}: ${JSON.stringify(grades)}`);
+    throw new Error(
+      `Grade ${grade} not offered for ${test.label} ${subject.label}: ${JSON.stringify(grades)}`
+    );
   }
   return { test: test.label, subject: subject.label, grade: String(grade) };
 }
@@ -102,7 +116,9 @@ export async function fetchSet({
     );
     writeJson(listPath, list);
   }
-  log(`${list.length} items listed for ${filters.test} ${filters.subject} grade ${grade}`);
+  log(
+    `${list.length} items listed for ${filters.test} ${filters.subject} grade ${grade}`
+  );
 
   let n = 0;
   for (const row of list) {
@@ -110,8 +126,14 @@ export async function fetchSet({
     const id = row.itemTableId;
     const itemPath = join(dir, 'items', `${id}.json`);
     if (!refresh && existsSync(itemPath)) continue;
-    const details = await get(`/QuestionDetails/GetQuestionDetailsAsync?itemTableId=${id}`, 'text');
-    const guide = await get(`/QuestionDetails/scoringguide?itemTableId=${id}`, 'text');
+    const details = await get(
+      `/QuestionDetails/GetQuestionDetailsAsync?itemTableId=${id}`,
+      'text'
+    );
+    const guide = await get(
+      `/QuestionDetails/scoringguide?itemTableId=${id}`,
+      'text'
+    );
     let tab = null;
     try {
       tab = await get(`/TabTemplate/DisplayTab?naepid=${row.naepId}`);
@@ -124,9 +146,14 @@ export async function fetchSet({
     }
     let hasChart = false;
     try {
-      const chart = await get(`/Charts/CreatePerformanceChartAsync?itemTableId=${id}`);
+      const chart = await get(
+        `/Charts/CreatePerformanceChartAsync?itemTableId=${id}`
+      );
       if (chart?.fileContents) {
-        writeFileSync(join(dir, 'charts', `${id}.png`), Buffer.from(chart.fileContents, 'base64'));
+        writeFileSync(
+          join(dir, 'charts', `${id}.png`),
+          Buffer.from(chart.fileContents, 'base64')
+        );
         hasChart = true;
       }
     } catch (err) {
@@ -150,12 +177,18 @@ export async function fetchSet({
     html.push(item.details, item.guide);
   }
   for (const f of readdirSync(join(dir, 'tabsets'))) {
-    html.push(...readJson(join(dir, 'tabsets', f)).tabs.map((t) => t.itemContent));
+    html.push(
+      ...readJson(join(dir, 'tabsets', f)).tabs.map((t) => t.itemContent)
+    );
   }
   const wanted = [...new Set(imageIds(html.join('\n')))];
   for (const id of wanted) {
-    if (index[id] && existsSync(join(dir, 'img', `${id}.${index[id].ext}`))) continue;
-    const { bytes, type } = await get(`/QuestionDetails/itemresource?TableID=${id}`, 'bytes');
+    if (index[id] && existsSync(join(dir, 'img', `${id}.${index[id].ext}`)))
+      continue;
+    const { bytes, type } = await get(
+      `/QuestionDetails/itemresource?TableID=${id}`,
+      'bytes'
+    );
     const ext = extFor(type);
     writeFileSync(join(dir, 'img', `${id}.${ext}`), bytes);
     index[id] = { ext, bytes: bytes.length };
@@ -168,7 +201,9 @@ export async function fetchSet({
 /** Reads a fetched folder back for the convert stage. */
 export function loadSet(dir) {
   const list = readJson(join(dir, 'list.json'));
-  const items = list.map((row) => readJson(join(dir, 'items', `${row.itemTableId}.json`)));
+  const items = list.map((row) =>
+    readJson(join(dir, 'items', `${row.itemTableId}.json`))
+  );
   const tabsets = {};
   for (const f of readdirSync(join(dir, 'tabsets'))) {
     const t = readJson(join(dir, 'tabsets', f));

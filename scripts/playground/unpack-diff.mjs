@@ -1,6 +1,3 @@
-// Renders each Playground widget Frame packed, then unpacked, and pixel-diffs the two pictures.
-// Usage: node scripts/playground/unpack-diff.mjs [--base http://localhost:56320] [--only quiz,poll] [--out dir] [--views] [--click 'Full scale']
-// Serve the app with VITE_AUTH_BYPASS=true (the vite-verify launch config); exits 1 when any picture differs by more than --max percent.
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,7 +13,6 @@ const only = arg('only', '')?.split(',').filter(Boolean) ?? [];
 const withViews = args.includes('--views');
 const click = arg('click', '');
 const maxPercent = Number(arg('max', '0.5'));
-// --shard 1/2 runs every second case, so two browsers can split the list.
 const [shardAt, shardOf] = arg('shard', '1/1').split('/').map(Number);
 mkdirSync(out, { recursive: true });
 
@@ -26,18 +22,17 @@ const browser = await chromium.launch(
 const page = await browser.newPage({ viewport: { width: 1600, height: 1100 } });
 page.setDefaultTimeout(30000);
 
-// The widget list and views come from the app's own config, read in the page.
 await page.goto(`${base}/playground-editor-dev`);
 const catalog = await page.evaluate(async () => {
   const defaults = await import('/config/widgetDefaults.ts');
-  const views = await import('/components/playground/workingWidget/widgetViews.ts');
+  const views =
+    await import('/components/playground/workingWidget/widgetViews.ts');
   return Object.keys(defaults.WIDGET_DEFAULTS).map((type) => ({
     type,
     views: (views.WIDGET_VIEWS[type] ?? []).map((v) => v.id),
   }));
 });
 
-// --only takes widget types (quiz) or single views (quiz--results).
 const cases = catalog
   .flatMap((c) => [
     { type: c.type, view: null },
@@ -45,12 +40,14 @@ const cases = catalog
   ])
   .filter((c) => {
     const id = c.view ? `${c.type}--${c.view}` : c.type;
-    if (only.length) return only.includes(id) || (only.includes(c.type) && (!c.view || withViews));
+    if (only.length)
+      return (
+        only.includes(id) || (only.includes(c.type) && (!c.view || withViews))
+      );
     return !c.view || withViews;
   })
   .filter((_, i) => i % shardOf === shardAt - 1);
 
-// Fraction of pixels (inside a 4px inset) whose colour moved more than a small tolerance.
 const diff = (a, b, name) =>
   page.evaluate(
     async ({ a, b, name }) => {
@@ -115,23 +112,28 @@ const diff = (a, b, name) =>
 
 const results = [];
 for (const c of cases) {
-  const name = (c.view ? `${c.type}--${c.view}` : c.type) + (click ? `--${click.replace(/\W+/g, '-').toLowerCase()}` : '');
+  const name =
+    (c.view ? `${c.type}--${c.view}` : c.type) +
+    (click ? `--${click.replace(/\W+/g, '-').toLowerCase()}` : '');
   try {
     const q = new URLSearchParams({ widget: c.type });
     if (c.view) q.set('view', c.view);
     await page.goto(`${base}/playground-editor-dev?${q}`);
     const body = page.locator('[data-frame-body]').first();
     await body.waitFor();
-    // The widget's iframe is loaded and its scene is ready.
     const ready = await page.waitForFunction(() => {
       const f = document.querySelector('[data-frame-body] iframe');
-      // A widget the Playground can't run (a sticker) shows a notice instead.
       const d = f?.contentDocument;
-      if (/can.t run in the Playground/.test(d?.body?.textContent ?? '')) return 'skip';
+      if (/can.t run in the Playground/.test(d?.body?.textContent ?? ''))
+        return 'skip';
       const host = d?.querySelector('[data-playground-widget-root]');
       if (!host) return false;
       const v = host.getAttribute('data-playground-view');
-      return !v || v === 'widget' || !!host.querySelector('[data-playground-scene-ready]');
+      return (
+        !v ||
+        v === 'widget' ||
+        !!host.querySelector('[data-playground-scene-ready]')
+      );
     });
     if ((await ready.jsonValue()) === 'skip') {
       console.log(`  skip   ${name} (not in the Playground)`);
@@ -139,9 +141,10 @@ for (const c of cases) {
     }
     await page.waitForTimeout(1500);
     if (click) {
-      // A button inside the widget, such as a tab, pressed before the packed picture.
       await page.evaluate((label) => {
-        const doc = document.querySelector('[data-frame-body] iframe').contentDocument;
+        const doc = document.querySelector(
+          '[data-frame-body] iframe'
+        ).contentDocument;
         const hit = [...doc.querySelectorAll('button, [role="tab"]')].find(
           (b) => b.textContent.trim() === label
         );
@@ -149,25 +152,40 @@ for (const c of cases) {
       }, click);
     }
     await page.waitForTimeout(1500);
-    // The Playground's own passing notices ("Saving is off") are not part of the widget.
     await page.evaluate(() => {
-      const doc = document.querySelector('[data-frame-body] iframe').contentDocument;
-      for (const t of doc.querySelectorAll('[data-toast-stack]')) t.style.visibility = 'hidden';
+      const doc = document.querySelector(
+        '[data-frame-body] iframe'
+      ).contentDocument;
+      for (const t of doc.querySelectorAll('[data-toast-stack]'))
+        t.style.visibility = 'hidden';
     });
-    // Keep the pointer and focus off the Frame.
     await page.mouse.move(2, 2);
-    const packed = (await body.screenshot({ animations: 'disabled' })).toString('base64');
-    await page.locator('[data-frame-pack] button', { hasText: 'Unpacked' }).first().click();
+    const packed = (await body.screenshot({ animations: 'disabled' })).toString(
+      'base64'
+    );
+    await page
+      .locator('[data-frame-pack] button', { hasText: 'Unpacked' })
+      .first()
+      .click();
     await page.waitForFunction(
-      () => !document.querySelector('[data-frame-body] iframe') &&
+      () =>
+        !document.querySelector('[data-frame-body] iframe') &&
         document.querySelector('[data-frame-body] [data-piece-id]')
     );
     await page.mouse.move(2, 2);
     await page.waitForTimeout(400);
-    const unpacked = (await body.screenshot({ animations: 'disabled' })).toString('base64');
+    const unpacked = (
+      await body.screenshot({ animations: 'disabled' })
+    ).toString('base64');
     const r = await diff(packed, unpacked, name);
-    writeFileSync(join(out, `${name}-packed.png`), Buffer.from(packed, 'base64'));
-    writeFileSync(join(out, `${name}-unpacked.png`), Buffer.from(unpacked, 'base64'));
+    writeFileSync(
+      join(out, `${name}-packed.png`),
+      Buffer.from(packed, 'base64')
+    );
+    writeFileSync(
+      join(out, `${name}-unpacked.png`),
+      Buffer.from(unpacked, 'base64')
+    );
     writeFileSync(join(out, `${name}-diff.png`), Buffer.from(r.map, 'base64'));
     results.push({ name, ratio: r.ratio, sizeMatch: r.sizeMatch });
     console.log(`${(r.ratio * 100).toFixed(2).padStart(6)}%  ${name}`);
@@ -179,6 +197,11 @@ for (const c of cases) {
 writeFileSync(join(out, 'results.json'), JSON.stringify(results, null, 2));
 await browser.close();
 const off = results.filter((r) => r.error || r.ratio * 100 > maxPercent);
-console.log(`\n${results.length - off.length} of ${results.length} within ${maxPercent}%`);
-for (const r of off) console.log(`  off: ${r.name} ${r.error ?? `${(r.ratio * 100).toFixed(2)}%`}`);
+console.log(
+  `\n${results.length - off.length} of ${results.length} within ${maxPercent}%`
+);
+for (const r of off)
+  console.log(
+    `  off: ${r.name} ${r.error ?? `${(r.ratio * 100).toFixed(2)}%`}`
+  );
 process.exitCode = off.length ? 1 : 0;

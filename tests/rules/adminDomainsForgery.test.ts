@@ -1,6 +1,3 @@
-// Admin wildcards must not let an admin create a nested doc in a subcollection that a server collection-group query trusts.
-// Requires a running Firestore emulator — invoke via `pnpm run test:rules`.
-
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { afterAll, beforeAll, describe, it } from 'vitest';

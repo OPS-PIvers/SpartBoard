@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-// A note file is never shared (CASELOAD_REDESIGN.md C15, C16): readers get the text through a function.
 const FILES = [
   'functions/src/supportStaff/notes.ts',
   'functions/src/supportStaff/notesCallables.ts',

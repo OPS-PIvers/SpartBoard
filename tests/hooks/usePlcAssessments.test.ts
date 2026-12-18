@@ -20,8 +20,6 @@ vi.mock('@/config/firebase', () => ({
 
 vi.mock('@/utils/logError', () => ({ logError: vi.fn() }));
 
-// The standalone path reads the signed-in user; the provider bridge returns
-// null when no provider is mounted (the default in these unit tests).
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ user: { uid: 'me' } }),
 }));
@@ -60,7 +58,6 @@ function renderWithCapturedSnapshot() {
   };
 }
 
-/** A Firestore Timestamp-like stub for the tolerant-parse tests. */
 function ts(millis: number) {
   return { toMillis: () => millis };
 }
