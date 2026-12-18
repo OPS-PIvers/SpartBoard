@@ -3967,24 +3967,32 @@ service cloud.firestore {
         }
       }
 
-      // Live leaderboard names, kept off the any-reader session doc: only the
-      // session's teacher writes; a reader must be seated on their own response here.
-      match /live/{docId} {
-        allow read: if signedIn() && qlReadOk(pinUid());
-        function qlReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
-          isSubMonitor(sessionData(), u) ||
-          dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u;
+      // One rule for these subcollections (compile time); docId is the response key for attemptScores and grades.
+      // attemptScores: per-attempt scores beside the response, since students can read their response before release.
+      // live: leaderboard names, kept off the any-reader session doc; a reader must be seated on their own response here.
+      // grades: teacher-written grades (GRADEBOOK D37); the owning student reads one only once results are published.
+      match /{coll}/{docId} {
+        allow read: if coll in ['attemptScores', 'live', 'grades'] && signedIn() && qkReadOk(coll, pinUid(), sessionData());
+        function qkReadOk(c, u, s) {
+          return liveU(s.teacherUid, u) || docSiteAdmin(s) || isSubMonitor(s, u) ||
+          (c == 'live' &&
+           dbGet4('quiz_sessions', sessionId, 'responses', dbGet4('quiz_sessions', sessionId, 'seats', u).data.responseKey).data.studentUid == u) ||
+          (c == 'grades' && qgMine(dbGet4('quiz_sessions', sessionId, 'responses', docId).data, u, s));
         }
-        allow write: if signedIn() && liveU(sessionTeacherUid(), pinUid());
-      }
-
-      // Per-attempt scores beside the response, since students can read their response before release.
-      match /attemptScores/{responseKey} {
-        allow read: if signedIn() && qsScoreReadOk(pinUid());
-        function qsScoreReadOk(u) {
-          return liveU(sessionTeacherUid(), u) || docSiteAdmin(sessionData()) ||
-          isSubMonitor(sessionData(), u);
+        // An unexpired per-student override wins over the class's published level.
+        function qgMine(r, u, s) {
+          let o = r.get('resultsOverride', null);
+          return r.studentUid == u && passesStudentClassGateIds(s.get('classIds', [])) &&
+          ((o == null || (o.get('expiresAt', null) is number && nowMs() >= o.expiresAt))
+            ? s.get('scoreVisibility', 'none') != 'none'
+            : o.get('mode', '') == 'shown');
+        }
+        // Only the session teacher writes live; the teacher or a site admin writes grades, in these keys only.
+        allow write: if coll in ['live', 'grades'] && signedIn() && qkWriteOk(coll, pinUid(), sessionData());
+        function qkWriteOk(c, u, s) {
+          return (liveU(s.teacherUid, u) || (c == 'grades' && docSiteAdmin(s))) &&
+          (c == 'live' || request.resource == null ||
+           incoming().keys().hasOnly(['score', 'scorePoints', 'isCorrect', 'grading', 'comments', 'attempt', 'updatedAt']));
         }
       }
 
