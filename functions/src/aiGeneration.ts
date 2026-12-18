@@ -1012,10 +1012,16 @@ export const generateWithAI = onCall(
         miniAppResults && miniAppEditHtml
           ? miniAppEditResultsBlock(miniAppResults)
           : undefined;
-      if (miniAppResultsBlock && miniAppResultsBlock.length > 50_000) {
+      if (
+        miniAppResultsBlock &&
+        miniAppResultsBlock.length +
+          (miniAppEditHtml?.length ?? 0) +
+          String(data?.prompt ?? '').length >
+          maxInputChars
+      ) {
         throw new HttpsError(
           'invalid-argument',
-          'The app has too many questions to edit with AI.'
+          `The app is too large to edit with AI (${maxInputChars.toLocaleString('en-US')} characters at most, with the instruction).`
         );
       }
       const promptMap: Record<
@@ -1394,7 +1400,11 @@ Output JSON ONLY in this exact shape:
         return {
           title: typeof parsed.title === 'string' ? parsed.title : '',
           html,
-          results: readGeneratedMiniAppResults(parsed, html),
+          results: readGeneratedMiniAppResults(
+            parsed,
+            html,
+            miniAppEditHtml ? miniAppResults : null
+          ),
           _modelConfigUsedFallback: geminiConfig.usedFallback,
         };
       }

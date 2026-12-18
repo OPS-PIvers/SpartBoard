@@ -304,19 +304,18 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
         fileContext,
         fileName
       );
-      // The saved key loads first, so a graded draft never mixes with old answers.
-      if (aiGraded && keyStatus !== 'ready')
-        throw new Error('The answer key has not loaded.');
+      // Until the saved key loads, AI runs ungraded so it never drops or mixes answers.
+      const graded = aiGraded && keyStatus === 'ready';
       const current = {
         collectsResults,
         manifest: draft.manifest,
         answerKey: draft.key,
       };
       const result = editing
-        ? await (aiGraded
+        ? await (graded
             ? editMiniAppCode(html, fullPrompt, current)
             : editMiniAppCode(html, fullPrompt))
-        : await (aiGraded
+        : await (graded
             ? generateMiniAppCode(fullPrompt, true)
             : generateMiniAppCode(fullPrompt));
       if (!editing || !title.trim()) setTitle(result.title);
@@ -628,7 +627,10 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
                   collectsResults={collectsResults}
                   onCollectsResultsChange={setCollectsResults}
                   rows={rows}
-                  onRowsChange={editRows}
+                  onRowsChange={(next) => {
+                    editRows(next);
+                    setBeforeAi(null);
+                  }}
                   problems={problems}
                 />
               </div>

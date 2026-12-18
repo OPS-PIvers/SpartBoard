@@ -36,12 +36,45 @@ export function readMiniAppResultsRequest(
   };
 }
 
-/** Normalizes the model's manifest and key: malformed questions dropped, key entries kept only for real questions. */
+const hasComma = (v: unknown): boolean =>
+  typeof v === 'string' && v.includes(',');
+
+/** Normalizes the model's key entry to what the editor round-trips; null drops it. */
+function keyEntryFor(
+  type: ManifestQuestion['type'],
+  entry: AnswerKeyEntry
+): AnswerKeyEntry | null {
+  if (type === 'other') return null;
+  if (type === 'short') {
+    // The editor keeps short answers as one comma-separated accepted list.
+    const accepted = [
+      ...new Set([
+        ...(entry.accepted ?? []),
+        ...(typeof entry.correct === 'string' ? [entry.correct] : []),
+      ]),
+    ].filter((v) => v.trim() !== '');
+    if (accepted.length === 0 || accepted.some(hasComma)) return null;
+    return { accepted };
+  }
+  if (
+    (type === 'multi' || type === 'order') &&
+    Array.isArray(entry.correct) &&
+    (entry.correct as unknown[]).some(hasComma)
+  )
+    return null;
+  return entry;
+}
+
+/** Normalizes the model's manifest and key; on an edit, fields the model left out keep their current values. */
 export function readGeneratedMiniAppResults(
   parsed: Record<string, unknown>,
-  html: string
+  html: string,
+  current: MiniAppResultsRequest | null = null
 ): GeneratedMiniAppResults {
-  const collectsResults = parsed.collects_results === true;
+  const collectsResults =
+    typeof parsed.collects_results === 'boolean' || !current
+      ? parsed.collects_results === true
+      : current.collectsResults;
   if (!collectsResults)
     return {
       collectsResults: false,
@@ -49,20 +82,21 @@ export function readGeneratedMiniAppResults(
       answerKey: { questions: {} },
       problems: [],
     };
-  const questions = readManifest(parsed.manifest);
-  const key: Record<string, AnswerKeyEntry> = {};
+  const rawManifest =
+    parsed.manifest === undefined && current
+      ? current.manifest
+      : parsed.manifest;
+  const rawKey =
+    parsed.answer_key === undefined && current
+      ? current.answerKey
+      : parsed.answer_key;
+  const questions = readManifest(rawManifest);
   const types = new Map(questions.map((q) => [q.id, q.type]));
-  for (const [id, entry] of readAnswerKey(parsed.answer_key)) {
+  const key: Record<string, AnswerKeyEntry> = {};
+  for (const [id, entry] of readAnswerKey(rawKey)) {
     const type = types.get(id);
-    if (!type || type === 'other') continue;
-    // The editor keeps short answers as an accepted list.
-    if (
-      type === 'short' &&
-      !entry.accepted?.length &&
-      typeof entry.correct === 'string'
-    )
-      key[id] = { accepted: [entry.correct] };
-    else key[id] = entry;
+    const kept = type ? keyEntryFor(type, entry) : null;
+    if (kept) key[id] = kept;
   }
   return {
     collectsResults: true,

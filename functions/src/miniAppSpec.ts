@@ -120,7 +120,7 @@ ${RESULTS_PROTOCOL}
 ## Grade what can be graded
 - When the app asks students questions with right answers (quizzes, practice, games with answers), set \`collects_results\` to true and give every such question a manifest entry and an answer key entry, using the closest type: \`mc\`, \`multi\`, \`tf\`, \`numeric\`, \`short\` or \`order\`.
 - Open-ended questions with no single right answer (explain, describe, draw) are \`other\` questions with no key entry; send the student's answer as the item's \`answer\` and leave \`correct\` out, so the teacher reads it.
-- Choice text for \`multi\` and \`order\` questions never contains a comma.
+- Choice text for \`multi\` and \`order\` questions and accepted \`short\` answers never contain a comma. Write numbers without commas (1000).
 - The item \`answer\` must be in the key's form: the exact choice text for \`mc\` and \`multi\`, true or false for \`tf\`, a number for \`numeric\`, the items in order for \`order\`.
 - Never put correct answers, explanations of the answers or right/wrong checks in the HTML for keyed questions. Show the student only what \`SpartBoard.submit\` sends back.
 

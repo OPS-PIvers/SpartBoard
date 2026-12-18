@@ -78,6 +78,53 @@ describe('readGeneratedMiniAppResults', () => {
     );
   });
 
+  it('merges short answers and drops keys the editor would split on commas', () => {
+    const out = readGeneratedMiniAppResults(
+      {
+        collects_results: true,
+        manifest: {
+          questions: [
+            { id: 'q1', type: 'short', prompt: 'a' },
+            { id: 'q2', type: 'short', prompt: 'b' },
+            { id: 'q3', type: 'multi', prompt: 'c' },
+            { id: 'q4', type: 'order', prompt: 'd' },
+          ],
+        },
+        answer_key: {
+          questions: {
+            q1: { correct: 'photosynthesis', accepted: ['photo synthesis'] },
+            q2: { accepted: ['Washington, D.C.'] },
+            q3: { correct: ['Paris, France', 'Rome'] },
+            q4: { correct: ['a', 'b'] },
+          },
+        },
+      },
+      HTML
+    );
+    expect(out.answerKey.questions).toEqual({
+      q1: { accepted: ['photo synthesis', 'photosynthesis'] },
+      q4: { correct: ['a', 'b'] },
+    });
+  });
+
+  it('keeps the current questions when an edit reply leaves them out', () => {
+    const current = {
+      collectsResults: true,
+      manifest: { questions: [{ id: 'q1', type: 'mc', prompt: 'Half?' }] },
+      answerKey: { questions: { q1: { correct: '1/2' } } },
+    };
+    const kept = readGeneratedMiniAppResults({ title: 't' }, HTML, current);
+    expect(kept.collectsResults).toBe(true);
+    expect(kept.manifest.questions.map((q) => q.id)).toEqual(['q1']);
+    expect(kept.answerKey.questions).toEqual({ q1: { correct: '1/2' } });
+    const off = readGeneratedMiniAppResults(
+      { collects_results: false },
+      HTML,
+      current
+    );
+    expect(off.collectsResults).toBe(false);
+  });
+
   it('returns no questions when the app does not collect results', () => {
     const out = readGeneratedMiniAppResults(
       { manifest: { questions: [{ id: 'q1', type: 'mc' }] } },
