@@ -4,6 +4,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { Select } from '@/components/common/Select';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
+import { SectionLabel } from '@/components/common/SectionLabel';
 import { eventCodeUrl, qrImageUrl } from '@/config/professionalLearning';
 import type { LearningModule } from '@/config/professionalLearningModules';
 import { logError } from '@/utils/logError';
@@ -134,9 +135,9 @@ export const EventCodes: React.FC<{
       )}
       {code && (
         <section className="flex flex-col items-center gap-6 rounded-2xl border border-slate-200 bg-white px-6 py-10 text-center">
-          <p className="text-sm font-semibold tracking-widest text-slate-600 uppercase">
+          <SectionLabel as="p" size="sm" weight="semibold" space="none">
             {stage === 'in' ? 'Check-in code' : 'Check-out code'}
-          </p>
+          </SectionLabel>
           <p className="font-mono text-6xl font-bold tracking-[0.2em] text-brand-blue-dark sm:text-8xl">
             {code}
           </p>
