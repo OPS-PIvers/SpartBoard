@@ -53,6 +53,7 @@ export type StateKey =
   | 'assignment-page'
   | 'multi-class'
   | 'no-answer-key'
+  | 'student-paused'
   | 'stop'
   | 'paused'
   | 'ended'
@@ -131,6 +132,7 @@ const SESSION_STATE_LABELS: Record<string, string> = {
   'assignment-page': 'Assignment page, Students and Results (monitor)',
   'multi-class': 'Several classes',
   'no-answer-key': 'Answer key unread (VA monitor)',
+  'student-paused': 'One student paused alone (VA monitor)',
   stop: 'Stop checkpoint (monitor)',
   paused: 'Paused',
   ended: 'Ended',
