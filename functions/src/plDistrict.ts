@@ -19,6 +19,13 @@ import {
 import { isPathData } from './plPathLogic';
 import { assignedPeople } from './plReportLogic';
 import { learnerProgress, reportCaller, staffMembers } from './plReports';
+import { MIN_RESPONSES } from './mcp/resultsTools';
+import {
+  readLicensure,
+  topicCounts,
+  type PlTopicCounts,
+  type PlTopicRecord,
+} from './plLicensureLogic';
 import {
   FIRST_SCHOOL_YEAR,
   districtCounts,
@@ -49,6 +56,46 @@ export async function buildingAdminScope(
   const raw: unknown = snap.get('buildingIds');
   const ids = canonicalizeBuildingIdsServer(Array.isArray(raw) ? raw : []);
   return ids.length ? new Set(ids.flatMap(buildingIdVariants)) : null;
+}
+
+/** How many current staff still need each mandatory topic, from the private licensure profiles (L19); counts only. */
+export async function licensureTopicCounts(
+  db: Db,
+  staff: ReadonlySet<string>
+): Promise<PlTopicCounts> {
+  const snap = await db
+    .collectionGroup('userProfile')
+    .where('plLicensure', '==', true)
+    .get();
+  const profiles = snap.docs.flatMap((d) => {
+    const p = d.id === 'licensure' ? readLicensure(d.data()) : null;
+    return p && staff.has(p.email) ? [p] : [];
+  });
+  const emails = [...new Set(profiles.map((p) => p.email))];
+  const records = new Map<string, PlTopicRecord[]>();
+  for (let i = 0; i < emails.length; i += 30) {
+    const chunk = await db
+      .collection('pl_records')
+      .where('email', 'in', emails.slice(i, i + 30))
+      .select('email', 'completedAt', 'topics')
+      .get();
+    for (const d of chunk.docs) {
+      const email: unknown = d.get('email');
+      const at: unknown = d.get('completedAt');
+      const topics: unknown = d.get('topics');
+      if (typeof email !== 'string' || typeof at !== 'number') continue;
+      const key = email.toLowerCase();
+      const list = records.get(key) ?? [];
+      list.push({
+        completedAt: at,
+        topics: Array.isArray(topics)
+          ? topics.filter((t): t is string => typeof t === 'string')
+          : [],
+      });
+      records.set(key, list);
+    }
+  }
+  return topicCounts({ profiles, records, staff, minGroup: MIN_RESPONSES });
 }
 
 /** The district report for one school year, or a building admin's part of it. */
@@ -129,7 +176,13 @@ export async function buildDistrictReport(
     })
   );
   const positions = readPlConfig(config.data()).positions;
-  return districtCounts({
+  const topics = buildingScope
+    ? null
+    : await licensureTopicCounts(
+        db,
+        new Set(staff.members.map((m) => m.email))
+      );
+  const counts = districtCounts({
     schoolYear,
     members: staff.members,
     records,
@@ -141,6 +194,7 @@ export async function buildDistrictReport(
         : 'No position',
     buildings: buildingScope,
   });
+  return { ...counts, topics };
 }
 
 export const plDistrictReportV1 = onCall(

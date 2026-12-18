@@ -12,6 +12,7 @@ import {
   catalogFits,
   dueAtFromDate,
   filterCatalog,
+  NEEDED_TOPICS,
   learnerState,
   parseAssignment,
   parseProgress,
@@ -140,6 +141,14 @@ describe('filterCatalog', () => {
     expect(
       filterCatalog(mods, { ...EMPTY_FILTERS, sort: 'hours' }).map((m) => m.id)
     ).toEqual(['b', 'a']);
+  });
+
+  it('keeps items covering a topic the learner still needs', () => {
+    const f = { ...EMPTY_FILTERS, topic: NEEDED_TOPICS };
+    expect(
+      filterCatalog(mods, f, ['mental-health', 'suicide']).map((m) => m.id)
+    ).toEqual(['b']);
+    expect(filterCatalog(mods, f, ['suicide'])).toEqual([]);
   });
 });
 

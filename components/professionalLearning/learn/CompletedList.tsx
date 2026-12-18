@@ -13,6 +13,7 @@ import {
 } from '@/config/professionalLearningRecords';
 import type { LearnerData } from '../useLearnerData';
 import { EmptyState, ModuleList } from './ModuleRow';
+import { LicensureCard } from './LicensureCard';
 
 interface Props {
   data: LearnerData;
@@ -153,31 +154,41 @@ export const CompletedList: React.FC<Props> = ({
     (a, b) => b.completedAt - a.completedAt
   );
 
+  const licensure =
+    data.licensure !== undefined ? (
+      <LicensureCard profile={data.licensure} records={records} />
+    ) : null;
   if (records.length === 0) {
     return (
-      <EmptyState
-        title="Nothing completed yet"
-        line="Finished modules appear here."
-      />
+      <div className="flex flex-col gap-4">
+        {licensure}
+        <EmptyState
+          title="Nothing completed yet"
+          line="Finished modules appear here."
+        />
+      </div>
     );
   }
   return (
-    <ModuleList>
-      {records.map((record) => (
-        <RecordRow
-          key={record.id}
-          record={record}
-          onOpen={
-            record.kind === 'path'
-              ? data.paths?.has(record.moduleId)
-                ? () => onOpenPath(record.moduleId)
-                : null
-              : data.modules?.has(record.moduleId)
-                ? () => onOpen(record.moduleId)
-                : null
-          }
-        />
-      ))}
-    </ModuleList>
+    <div className="flex flex-col gap-4">
+      {licensure}
+      <ModuleList>
+        {records.map((record) => (
+          <RecordRow
+            key={record.id}
+            record={record}
+            onOpen={
+              record.kind === 'path'
+                ? data.paths?.has(record.moduleId)
+                  ? () => onOpenPath(record.moduleId)
+                  : null
+                : data.modules?.has(record.moduleId)
+                  ? () => onOpen(record.moduleId)
+                  : null
+            }
+          />
+        ))}
+      </ModuleList>
+    </div>
   );
 };

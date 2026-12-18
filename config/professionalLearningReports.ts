@@ -1,4 +1,9 @@
 // Professional Learning reports (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): the report callables' answers and their sheet rows.
+import { MANDATORY_TOPICS } from '@/config/professionalLearningModules';
+
+/** A mandatory topic's name, as the catalog shows it. */
+export const topicLabel = (id: string): string =>
+  MANDATORY_TOPICS.find((t) => t.id === id)?.label ?? id;
 
 export interface StatusCounts {
   finished: number;
@@ -242,6 +247,16 @@ export interface DistrictReport {
   byBuilding: HoursRow[];
   byPosition: HoursRow[];
   required: RequiredRow[];
+  /** How many staff still need each mandatory topic (L19); null on a building admin's report. */
+  topics: TopicCounts | null;
+}
+
+export interface TopicCounts {
+  /** Staff who filled in a licensure profile. */
+  profiles: number;
+  minGroup: number;
+  hidden: boolean;
+  needed: { id: string; count: number }[];
 }
 
 const hoursNum = (v: unknown): number =>
@@ -300,6 +315,21 @@ export function parseDistrictReport(data: unknown): DistrictReport {
         byBuilding: groups(r.byBuilding),
         byPosition: groups(r.byPosition),
       };
+    }),
+    topics: parseTopics(d.topics),
+  };
+}
+
+function parseTopics(v: unknown): TopicCounts | null {
+  if (!v || typeof v !== 'object') return null;
+  const t = rec(v);
+  return {
+    profiles: count(t.profiles),
+    minGroup: count(t.minGroup),
+    hidden: t.hidden === true,
+    needed: list(t.needed).map((raw) => {
+      const n = rec(raw);
+      return { id: text(n.id), count: count(n.count) };
     }),
   };
 }
@@ -361,5 +391,17 @@ export function districtReportSheet(report: DistrictReport): SheetTab[] {
     },
     requiredTab('Required by building', 'Building', (r) => r.byBuilding),
     requiredTab('Required by position', 'Position', (r) => r.byPosition),
+    ...(report.topics && !report.topics.hidden
+      ? [
+          {
+            title: 'Mandatory topics',
+            rows: [
+              ['Topic', 'Staff who still need it'],
+              ...report.topics.needed.map((n) => [topicLabel(n.id), n.count]),
+              ['Staff with license details', report.topics.profiles],
+            ],
+          },
+        ]
+      : []),
   ];
 }

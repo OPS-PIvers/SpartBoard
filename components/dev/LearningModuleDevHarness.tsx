@@ -312,6 +312,21 @@ const loadSampleDistrictReport = (): Promise<DistrictReportData> =>
         people: 265,
       },
     ],
+    topics: {
+      profiles: 184,
+      minGroup: 5,
+      hidden: false,
+      needed: [
+        { id: 'pbis', count: 22 },
+        { id: 'curricula', count: 61 },
+        { id: 'reading', count: 35 },
+        { id: 'mental-health', count: 97 },
+        { id: 'suicide', count: 88 },
+        { id: 'english-learners', count: 120 },
+        { id: 'cultural', count: 54 },
+        { id: 'american-indian', count: 143 },
+      ],
+    },
     required: [
       {
         id: 'r1',
@@ -389,6 +404,16 @@ export const LearningModuleDevHarness: React.FC = () => {
               mine: [],
               progress: new Map(),
               records,
+              licensure:
+                params.get('licensure') === 'none'
+                  ? null
+                  : {
+                      tier: 3,
+                      renewalDate: '2028-06-30',
+                      approvedHours: 41.5,
+                      hoursUpdatedAt: NOW - 400 * DAY,
+                      topicsDone: ['pbis', 'reading', 'cultural'],
+                    },
               error: false,
             }}
             onOpen={() => undefined}

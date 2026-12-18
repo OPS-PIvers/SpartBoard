@@ -361,10 +361,14 @@ export const EMPTY_FILTERS: CatalogFilters = {
   sort: 'title',
 };
 
+/** The topic filter value that keeps items covering a topic the learner still needs (L19). */
+export const NEEDED_TOPICS = 'needed';
+
 /** Searches title, objective and tags, filters by the module fields (L10) and sorts. */
 export function filterCatalog<T extends CatalogItem>(
   modules: readonly T[],
-  f: CatalogFilters
+  f: CatalogFilters,
+  neededTopics: readonly string[] = []
 ): T[] {
   const q = f.search.trim().toLowerCase();
   const out = modules.filter(
@@ -374,7 +378,10 @@ export function filterCatalog<T extends CatalogItem>(
         m.objective.toLowerCase().includes(q) ||
         m.tags.some((t) => t.toLowerCase().includes(q))) &&
       (!f.category || m.category === f.category) &&
-      (!f.topic || m.topics.some((t) => t === f.topic)) &&
+      (!f.topic ||
+        (f.topic === NEEDED_TOPICS
+          ? m.topics.some((t) => neededTopics.includes(t))
+          : m.topics.some((t) => t === f.topic))) &&
       (!f.tag || m.tags.includes(f.tag))
   );
   const by: Record<CatalogSort, (a: T, b: T) => number> = {

@@ -30,6 +30,15 @@ const REPORT: Report = {
   byPosition: [
     { id: 'teacher', name: 'Teacher', hours: 12.5, completions: 9, people: 4 },
   ],
+  topics: {
+    profiles: 7,
+    minGroup: 5,
+    hidden: false,
+    needed: [
+      { id: 'reading', count: 3 },
+      { id: 'suicide', count: 6 },
+    ],
+  },
   required: [
     {
       id: 'm1',
@@ -72,16 +81,35 @@ describe('DistrictReport', () => {
       'Required training',
       'Required by building',
       'Required by position',
+      'Mandatory topics',
     ]);
+    expect(screen.getByText('Suicide prevention')).toBeTruthy();
+    expect(screen.getByText('Staff with license details')).toBeTruthy();
+  });
+
+  it('hides topic counts until enough staff add licensure details', async () => {
+    const few = vi.fn(() =>
+      Promise.resolve({
+        ...REPORT,
+        topics: { profiles: 2, minGroup: 5, hidden: true, needed: [] },
+      })
+    );
+    render(<DistrictReport load={few} />);
+    expect(
+      await screen.findByText(
+        'Counts show once 5 staff add their license details.'
+      )
+    ).toBeTruthy();
   });
 
   it("shows a building admin only their buildings' required training", async () => {
     const own = vi.fn(() =>
-      Promise.resolve({ ...REPORT, scope: 'building' as const })
+      Promise.resolve({ ...REPORT, scope: 'building' as const, topics: null })
     );
     render(<DistrictReport scope="building" load={own} />);
     expect(await screen.findByText('4 of 6')).toBeTruthy();
     expect(screen.getByText('Building report')).toBeTruthy();
     expect(screen.queryByText('Completions')).toBeNull();
+    expect(screen.queryByText('Mandatory topics')).toBeNull();
   });
 });
