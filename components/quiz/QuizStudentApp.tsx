@@ -1903,7 +1903,9 @@ const QuizJoinFlow: React.FC<{
       case 'loadingResponse': {
         return (
           <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-linear-to-b from-white to-slate-100">
-            <div className="w-12 h-12 border-2 rounded-full animate-spin mb-4 border-brand-blue-primary/30 border-t-brand-blue-primary" />
+            <div className="mb-4">
+              <LoaderMark />
+            </div>
             <p className="text-sm text-slate-500">
               {t('quizStudent.common.loadingQuiz')}
             </p>
@@ -8254,7 +8256,7 @@ const AnsweredCountCard: React.FC<{
 
 const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
   <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-linear-to-b from-white to-slate-100">
-    <Spinner size="xl" className="text-brand-blue-primary" />
+    <LoaderMark />
     <p className="text-sm text-slate-500">{message}</p>
   </div>
 );
