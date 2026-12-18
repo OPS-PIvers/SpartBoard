@@ -4,6 +4,8 @@ import {
   Clock,
   HandHeart,
   MoreVertical,
+  Pause,
+  Play,
   Timer,
 } from 'lucide-react';
 import { useServerNow } from '@/hooks/useServerNow';
@@ -335,6 +337,35 @@ export const RosterRow: React.FC<{
     </div>
   );
 };
+
+const pauseIconSize = {
+  width: 'min(14px, 4.5cqmin)',
+  height: 'min(14px, 4.5cqmin)',
+};
+
+/** One-tap Pause or Resume for one student, beside the row's other buttons. */
+export const RosterPauseButton: React.FC<{
+  name: string;
+  paused: boolean;
+  onToggle: () => void;
+  anchor: TourAnchorAttrs;
+}> = ({ name, paused, onToggle, anchor }) => (
+  <button
+    type="button"
+    {...anchor}
+    onClick={onToggle}
+    title={paused ? 'Resume' : 'Pause'}
+    aria-label={`${paused ? 'Resume' : 'Pause'} ${name}`}
+    className="touch-target-expand relative inline-flex shrink-0 items-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
+    style={{ padding: 'min(3px, 1cqmin)' }}
+  >
+    {paused ? (
+      <Play aria-hidden style={pauseIconSize} />
+    ) : (
+      <Pause aria-hidden style={pauseIconSize} />
+    )}
+  </button>
+);
 
 export interface RosterProgressSegment {
   key: string;

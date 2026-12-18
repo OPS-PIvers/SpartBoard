@@ -1,3 +1,4 @@
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import React from 'react';
 import { Hand } from 'lucide-react';
 import type { FlashcardSession } from '@/types';
@@ -11,6 +12,7 @@ import {
 import {
   RosterOnQuestion,
   RosterRow,
+  RosterPauseButton,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -46,6 +48,8 @@ export const FlashcardCheckRoster: React.FC<{
   prefs: MonitorRosterPrefs;
   onUpdatePrefs: (updates: Partial<MonitorRosterPrefs>) => void;
   letInFor: (studentUid: string) => FlashcardRowAction | undefined;
+  /** Pause or Resume one working student; undefined hides the button. */
+  onPause?: (studentUid: string, paused: boolean) => void;
   onRemove: (studentUid: string) => void;
   /** Unlock results for a student locked out of them; undefined hides the item. */
   unlockFor?: (studentUid: string) => (() => void) | undefined;
@@ -64,6 +68,7 @@ export const FlashcardCheckRoster: React.FC<{
   prefs,
   onUpdatePrefs,
   letInFor,
+  onPause,
   onRemove,
   unlockFor,
   unlockAttemptFor,
@@ -179,6 +184,28 @@ export const FlashcardCheckRoster: React.FC<{
               />
             )}
             {showScores && <RosterScorePill score={rounded} suffix="%" />}
+            {onPause && bucket !== 'done' && (
+              <RosterPauseButton
+                name={name}
+                paused={isPausedAlone(session, s.studentUid)}
+                onToggle={() =>
+                  onPause(s.studentUid, !isPausedAlone(session, s.studentUid))
+                }
+                anchor={
+                  isPausedAlone(session, s.studentUid)
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        'flashcards',
+                        field
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        'flashcards',
+                        field
+                      )
+                }
+              />
+            )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}
               triggerAnchor={tourFieldAttr(

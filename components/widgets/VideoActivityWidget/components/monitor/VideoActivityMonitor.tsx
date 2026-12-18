@@ -16,6 +16,7 @@ import { ltiSectionsKey } from '@/utils/ltiSectionsKey';
 import { logError } from '@/utils/logError';
 import { useVideoActivityKeyQuestions } from '@/hooks/useVideoActivityKeyQuestions';
 import { EXTEND_MS, usePeriodAccess } from '@/hooks/usePeriodAccess';
+import { useStudentPause } from '@/hooks/useStudentPause';
 import {
   needsLetInToResume,
   resumePassUntil,
@@ -315,6 +316,12 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
   // One row action (flag student-let-in): Unlock, Unsubmit, Reopen or Let in now, each past any close for the day.
   const rowActionOn =
     canAccessFeature('student-let-in') && session.status !== 'ended';
+  const handlePause = useStudentPause({
+    sessionCollection: 'video_activity_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'VideoActivityMonitor',
+  });
   const handleRowAction = async (
     s: VaMonitorStudent,
     action: StudentRowAction
@@ -500,6 +507,12 @@ export const VideoActivityMonitor: React.FC<VideoActivityLiveMonitorProps> = ({
                 onRowAction={
                   rowActionOn
                     ? (s, action) => void handleRowAction(s, action)
+                    : undefined
+                }
+                onPause={
+                  rowActionOn
+                    ? (uid, paused, classId) =>
+                        void handlePause(uid, paused, classId)
                     : undefined
                 }
               />

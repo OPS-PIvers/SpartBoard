@@ -653,6 +653,42 @@
     }
   },
   {
+    "name": "a student paused alone in the monitor is paused",
+    "session": {
+      "status": "active",
+      "pausedStudents": {
+        "a": 500
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "paused",
+      "reason": "student-paused",
+      "attempt": "not-started",
+      "canWork": false,
+      "nextChangeAt": null
+    }
+  },
+  {
+    "name": "another student's pause leaves this one open",
+    "session": {
+      "status": "active",
+      "pausedStudents": {
+        "b": 500
+      }
+    },
+    "uid": "a",
+    "classKeys": [],
+    "expected": {
+      "door": "open",
+      "reason": "open",
+      "attempt": "not-started",
+      "canWork": true,
+      "nextChangeAt": null
+    }
+  },
+  {
     "name": "a password not yet entered holds the student",
     "session": {
       "status": "active",

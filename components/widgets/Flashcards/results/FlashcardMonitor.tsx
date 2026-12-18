@@ -1,3 +1,4 @@
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import React, { useMemo, useState } from 'react';
 import { BarChart3, ChevronDown, Mic, Settings, Square } from 'lucide-react';
 import type {
@@ -29,6 +30,7 @@ import { BucketBar, BucketSummary } from './resultsShared';
 import { relativeTime } from './resultsFormat';
 import { STUCK_THRESHOLD_MS } from '@/components/widgets/QuizWidget/components/monitor/monitorUtils';
 import {
+  RosterPauseButton,
   RosterRowMenu,
   RosterScorePill,
   RosterToolbar,
@@ -83,6 +85,8 @@ interface FlashcardMonitorProps {
     accept: boolean
   ) => Promise<void>;
   letInFor: (studentUid: string) => FlashcardRowAction | undefined;
+  /** Pause or Resume one student; undefined hides the button. */
+  onPause?: (studentUid: string, paused: boolean) => void;
   /** Confirms, then ends the assignment for every class; `onConfirmed` fires once the teacher agrees. */
   onEnd?: (onConfirmed: () => void) => Promise<void>;
   /** Class picker row, or null with a single class. */
@@ -174,6 +178,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
   onClearHand,
   onResolveFlag,
   letInFor,
+  onPause,
   onEnd,
   classControls,
   pageViews,
@@ -354,6 +359,31 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               score={Math.round(row.masteredPercent)}
               suffix="%"
             />
+            {onPause && (
+              <RosterPauseButton
+                name={name}
+                paused={isPausedAlone(session, row.studentUid)}
+                onToggle={() =>
+                  onPause(
+                    row.studentUid,
+                    !isPausedAlone(session, row.studentUid)
+                  )
+                }
+                anchor={
+                  isPausedAlone(session, row.studentUid)
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        'flashcards',
+                        `row-${rowIndex + 1}`
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        'flashcards',
+                        `row-${rowIndex + 1}`
+                      )
+                }
+              />
+            )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}
               triggerAnchor={tourFieldAttr(
@@ -595,6 +625,7 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                 prefs={prefs}
                 onUpdatePrefs={onUpdatePrefs}
                 letInFor={letInFor}
+                onPause={onPause}
                 onRemove={onResetStudent}
                 unlockFor={unlockFor}
                 unlockAttemptFor={unlockAttemptFor}

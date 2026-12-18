@@ -14,6 +14,7 @@
  * Unmatched doc IDs (legacy shared-link launches) fall back to the opaque id.
  */
 
+import { useStudentPause } from '@/hooks/useStudentPause';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   collection,
@@ -109,6 +110,14 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
     rosters
   );
   const runPeriod = usePeriodRunner('MiniAppSubmissionsModal.periodAccess');
+  const handlePause = useStudentPause({
+    sessionCollection: 'mini_app_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'MiniAppSubmissionsModal',
+  });
+  const pauseOn =
+    canAccessFeature('student-let-in') && session.status !== 'ended';
   const {
     byAssignmentPseudonym: rosterNames,
     loading: namesLoading,
@@ -274,6 +283,9 @@ export const SubmissionsModal: React.FC<SubmissionsModalProps> = ({
         orgId={orgId}
         onClose={onClose}
         pageViews={pageViews('students')}
+        onPause={
+          pauseOn ? (uid, paused) => void handlePause(uid, paused) : undefined
+        }
       />
     );
   }

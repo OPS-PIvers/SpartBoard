@@ -278,6 +278,7 @@ const StudentExperience: React.FC<{
     now: periodNow,
     canEnter,
     paused: periodPaused,
+    reason: gateReason,
     entered,
     hold: periodHold,
     freeze,
@@ -645,6 +646,7 @@ const StudentExperience: React.FC<{
         {periodPaused && (
           <StudentPeriodPausedOverlay
             closed={windowGated && studentWindow.state === 'closed'}
+            alone={gateReason === 'student-paused'}
           />
         )}
         <div

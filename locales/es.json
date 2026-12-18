@@ -4851,6 +4851,7 @@
     },
     "pausedOverlay": {
       "title": "En pausa para tu clase",
+      "aloneTitle": "Parado por ahora",
       "body": "Mantén esta pestaña abierta para conservar tus respuestas."
     }
   },

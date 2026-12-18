@@ -4850,6 +4850,7 @@
     },
     "pausedOverlay": {
       "title": "En pause pour ta classe",
+      "aloneTitle": "Arrêté pour le moment",
       "body": "Garde cet onglet ouvert pour conserver tes réponses."
     }
   },

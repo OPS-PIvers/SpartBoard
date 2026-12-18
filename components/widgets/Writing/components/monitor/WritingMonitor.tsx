@@ -13,6 +13,7 @@ import type {
   WritingAssignmentSession,
   WritingResponse,
 } from '@/types';
+import { isPausedAlone, useStudentPause } from '@/hooks/useStudentPause';
 import { useAuth } from '@/context/useAuth';
 import { AuthContext } from '@/context/AuthContextValue';
 import { QUIZ_LIVE_VIEW_FEATURE } from '@/utils/quizLiveView';
@@ -49,6 +50,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/PeriodBar';
 import {
   RosterIdleChip,
+  RosterPauseButton,
   RosterRow,
   ToggleChip,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
@@ -213,6 +215,13 @@ export const WritingMonitor: React.FC<{
     rosters
   );
   const runPeriod = usePeriodRunner('WritingMonitor.periodAccess');
+  const handlePause = useStudentPause({
+    sessionCollection: 'writing_assignment_sessions',
+    session,
+    commit,
+    letIn: perPeriod ? periods.letIn : undefined,
+    logTag: 'WritingMonitor',
+  });
   const periodBar: WritingPeriodBar | null =
     perPeriod && record?.periodAccess && session?.status !== 'ended'
       ? {
@@ -231,6 +240,11 @@ export const WritingMonitor: React.FC<{
   // A running review keeps its control without the flag, so the teacher can still end it.
   const canPeer =
     (auth?.canAccessFeature?.(PEER_FEATURE) === true || peerRunning) &&
+    session?.status === 'active' &&
+    auth?.user?.uid === session.teacherUid;
+  // One student's Pause (flag student-let-in), for the assigning teacher while it runs.
+  const pauseOn =
+    auth?.canAccessFeature?.('student-let-in') === true &&
     session?.status === 'active' &&
     auth?.user?.uid === session.teacherUid;
   const [peerOpen, setPeerOpen] = useState(false);
@@ -312,6 +326,12 @@ export const WritingMonitor: React.FC<{
       onClassChange={setClassId}
       onBack={onBack}
       pageViews={pageViews}
+      onPause={
+        pauseOn
+          ? (row, paused) =>
+              void handlePause(row.key, paused, row.response?.classId ?? null)
+          : undefined
+      }
     />
   );
 };
@@ -337,6 +357,8 @@ export const WritingMonitorView: React.FC<{
   onClassChange: (classId: string) => void;
   onBack: () => void;
   pageViews?: React.ReactNode;
+  /** Pause or Resume one student still writing. */
+  onPause?: (row: WritingMonitorRow, paused: boolean) => void;
 }> = ({
   session,
   periodBar = null,
@@ -355,6 +377,7 @@ export const WritingMonitorView: React.FC<{
   onBack,
   peerControl,
   pageViews,
+  onPause,
 }) => {
   const now = useServerNow(15_000);
   const [openBucket, setOpenBucket] = useState<BucketKey | null>(null);
@@ -488,6 +511,8 @@ export const WritingMonitorView: React.FC<{
           )}
           {openBucket && (
             <WritingRosterList
+              session={session}
+              onPause={onPause}
               showWordCounts={showWordCounts}
               rows={rows.filter((r) => r.bucket === openBucket)}
               watchable={watchable}
@@ -537,11 +562,14 @@ export const WritingMonitorView: React.FC<{
 
 /** One open bucket's students in the Quiz roster rows, with the Live view eye on anyone still writing. */
 const WritingRosterList: React.FC<{
+  session: WritingAssignmentSession | null;
   rows: WritingMonitorRow[];
   watchable: WritingMonitorRow[];
   onLiveView?: (key: string) => void;
+  /** Pause or Resume one student still writing. */
+  onPause?: (row: WritingMonitorRow, paused: boolean) => void;
   showWordCounts: boolean;
-}> = ({ rows, watchable, onLiveView, showWordCounts }) => {
+}> = ({ session, rows, watchable, onLiveView, onPause, showWordCounts }) => {
   if (rows.length === 0)
     return (
       <p
@@ -591,6 +619,29 @@ const WritingRosterList: React.FC<{
                 {row.wordCount} {row.wordCount === 1 ? 'word' : 'words'}
               </span>
             )}
+            {onPause &&
+              (row.status === 'draft' || row.status === 'revising') && (
+                <RosterPauseButton
+                  name={row.name}
+                  paused={isPausedAlone(session, row.key)}
+                  onToggle={() =>
+                    onPause(row, !isPausedAlone(session, row.key))
+                  }
+                  anchor={
+                    isPausedAlone(session, row.key)
+                      ? tourFieldAttr(
+                          'assignment-monitor.student-resume',
+                          TYPE,
+                          `row-${index + 1}`
+                        )
+                      : tourFieldAttr(
+                          'assignment-monitor.student-pause',
+                          TYPE,
+                          `row-${index + 1}`
+                        )
+                  }
+                />
+              )}
             {canWatch && (
               <button
                 type="button"

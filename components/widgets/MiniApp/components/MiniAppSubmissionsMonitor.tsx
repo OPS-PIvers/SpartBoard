@@ -26,7 +26,11 @@ import {
   StatusBuckets,
   type BucketKey,
 } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
-import { RosterRow } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import {
+  RosterPauseButton,
+  RosterRow,
+} from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import {
   ItemDetailView,
   ItemResultsList,
@@ -84,6 +88,8 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   onClose: () => void;
   /** The assignment page's Students / Results switch, under the header. */
   pageViews?: React.ReactNode;
+  /** Pause or Resume one student, by their submission id. */
+  onPause?: (studentUid: string, paused: boolean) => void;
 }> = ({
   session,
   assignmentName,
@@ -97,7 +103,29 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   orgId,
   onClose,
   pageViews,
+  onPause,
 }) => {
+  const pauseButton = (uid: string, name: string, field: string) =>
+    onPause ? (
+      <RosterPauseButton
+        name={name}
+        paused={isPausedAlone(session, uid)}
+        onToggle={() => onPause(uid, !isPausedAlone(session, uid))}
+        anchor={
+          isPausedAlone(session, uid)
+            ? tourFieldAttr(
+                'assignment-monitor.student-resume',
+                'miniApp',
+                field
+              )
+            : tourFieldAttr(
+                'assignment-monitor.student-pause',
+                'miniApp',
+                field
+              )
+        }
+      />
+    ) : null;
   const { rosters } = useDashboard();
   const [selected, setSelected] = useState('');
   const [openBucket, setOpenBucket] = useState<BucketKey | null>('done');
@@ -336,13 +364,17 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                     {notStarted.length === 0 ? (
                       <EmptyLine text="No students here yet." />
                     ) : (
-                      notStarted.map(([id, name]) => (
+                      notStarted.map(([id, name], i) => (
                         <RosterRow
                           key={id}
                           name={formatStudentName(name)}
                           muted
                         >
-                          {null}
+                          {pauseButton(
+                            id,
+                            formatStudentName(name),
+                            `not-started-${i + 1}`
+                          )}
                         </RosterRow>
                       ))
                     )}
@@ -394,6 +426,7 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                             >
                               {formatTime(s.submittedAt)}
                             </span>
+                            {pauseButton(s.id, nameOf(s.id), `row-${i + 1}`)}
                           </RosterRow>
                         );
                       })

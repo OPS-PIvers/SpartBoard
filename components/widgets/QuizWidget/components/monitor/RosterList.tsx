@@ -12,8 +12,6 @@ import {
   Unlock,
   FileScan,
   CalendarClock,
-  Pause,
-  Play,
 } from 'lucide-react';
 import {
   QuizSession,
@@ -57,6 +55,7 @@ import {
 } from './rosterStyles';
 import {
   RosterIdleChip,
+  RosterPauseButton,
   RosterTimeLeft,
   RosterOnQuestion,
   RosterRow,
@@ -816,43 +815,24 @@ export const RosterList: React.FC<RosterListProps> = ({
               />
             )}
             {onPauseStudent && r.status !== 'completed' && (
-              <button
-                type="button"
-                {...(isStudentPaused(r)
-                  ? tourFieldAttr(
-                      'quiz-monitor.student-resume',
-                      'quiz',
-                      `row-${restIndex + 1}`
-                    )
-                  : tourFieldAttr(
-                      'quiz-monitor.student-pause',
-                      'quiz',
-                      `row-${restIndex + 1}`
-                    ))}
-                onClick={() => onPauseStudent(s.key, !isStudentPaused(r))}
-                title={isStudentPaused(r) ? 'Resume' : 'Pause'}
-                aria-label={`${isStudentPaused(r) ? 'Resume' : 'Pause'} ${s.name}`}
-                className="touch-target-expand relative inline-flex shrink-0 items-center rounded-md text-brand-blue-primary hover:bg-brand-blue-lighter"
-                style={{ padding: 'min(3px, 1cqmin)' }}
-              >
-                {isStudentPaused(r) ? (
-                  <Play
-                    aria-hidden
-                    style={{
-                      width: 'min(14px, 4.5cqmin)',
-                      height: 'min(14px, 4.5cqmin)',
-                    }}
-                  />
-                ) : (
-                  <Pause
-                    aria-hidden
-                    style={{
-                      width: 'min(14px, 4.5cqmin)',
-                      height: 'min(14px, 4.5cqmin)',
-                    }}
-                  />
-                )}
-              </button>
+              <RosterPauseButton
+                name={s.name}
+                paused={isStudentPaused(r)}
+                onToggle={() => onPauseStudent(s.key, !isStudentPaused(r))}
+                anchor={
+                  isStudentPaused(r)
+                    ? tourFieldAttr(
+                        'quiz-monitor.student-resume',
+                        'quiz',
+                        `row-${restIndex + 1}`
+                      )
+                    : tourFieldAttr(
+                        'quiz-monitor.student-pause',
+                        'quiz',
+                        `row-${restIndex + 1}`
+                      )
+                }
+              />
             )}
             {onLiveView && bucket === 'inProgress' && (
               <button

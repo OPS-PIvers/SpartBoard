@@ -603,7 +603,12 @@ export const AppViewer: React.FC<{
     pointerWindow !== undefined &&
     studentWindow.enforced &&
     studentWindow.state !== 'open';
-  const paused = periodPaused || windowHeld;
+  // Paused alone in the monitor, on any session.
+  const pausedAlone =
+    !isViewOnly &&
+    !!authedUid &&
+    typeof session.pausedStudents?.[authedUid] === 'number';
+  const paused = periodPaused || windowHeld || pausedAlone;
 
   // View tracking — log each pageview of a view-only Share link as an
   // immutable doc in the session's `views/` subcollection. The teacher's
@@ -1002,7 +1007,10 @@ export const AppViewer: React.FC<{
         )}
       </MiniAppHtmlGate>
       {paused && (
-        <StudentPeriodPausedOverlay closed={windowHeld && !periodPaused} />
+        <StudentPeriodPausedOverlay
+          closed={windowHeld && !periodPaused && !pausedAlone}
+          alone={pausedAlone}
+        />
       )}
       <SubmissionStatusOverlay
         status={status}

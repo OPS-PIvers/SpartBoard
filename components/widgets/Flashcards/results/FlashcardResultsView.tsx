@@ -1,3 +1,4 @@
+import { useStudentPause } from '@/hooks/useStudentPause';
 import React, { useMemo, useState } from 'react';
 import {
   STUDENT_ROW_ACTION_LABEL,
@@ -117,6 +118,12 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
   // Only students with progress are listed, so one who never got in can't be let in from here.
   // One row action (flag student-let-in): Reopen past a close, Let in now otherwise; Unlock after a focus lockout, Unsubmit otherwise.
   const rowActionOn = canAccessFeature('student-let-in');
+  const handlePause = useStudentPause({
+    sessionCollection: 'flashcard_sessions',
+    session,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'FlashcardResultsView',
+  });
   const labelled = (run: () => void, label: string | null) =>
     Object.assign(run, label ? { label } : {});
   const letInFor = (studentUid: string): FlashcardRowAction | undefined => {
@@ -493,6 +500,16 @@ export const FlashcardResultsView: React.FC<FlashcardResultsViewProps> = ({
         onUpdatePrefs={onUpdateMonitorPrefs}
         onResolveFlag={handleResolveFlag}
         letInFor={letInFor}
+        onPause={
+          rowActionOn && session.status !== 'ended'
+            ? (uid, paused) =>
+                void handlePause(
+                  uid,
+                  paused,
+                  results.find((r) => r.studentUid === uid)?.classId
+                )
+            : undefined
+        }
         onEnd={onEnd ? handleCloseAll : undefined}
         onEditSettings={session.status !== 'ended' ? onEditSettings : undefined}
         classControls={classControls}

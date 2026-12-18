@@ -48,26 +48,32 @@ export function usePeriodGate({
 }: PeriodGateOptions): PeriodGate {
   const perPeriod = active && hasPeriodAccess(session);
   const windowGated = active && !!ownWindow?.enforced;
-  const gated = perPeriod || windowGated;
+  // Paused alone in the monitor holds the student on any session, per class or not.
+  const pausedAlone =
+    active && !!uid && typeof session?.pausedStudents?.[uid] === 'number';
+  const gated = perPeriod || windowGated || pausedAlone;
   const now = useServerNow(perPeriod ? 5000 : null);
   // The class gate only: each app checks the run, Absent and its own attempt before this.
-  const { door, reason } = hasPeriodAccess(session)
-    ? studentAccess({
-        session: {
-          periodAccess: session?.periodAccess,
-          studentAccess: session?.studentAccess,
-          studentAccessFrom: session?.studentAccessFrom,
-        },
-        uid: uid ?? null,
-        classKeys: periodKeys,
-        now,
-      })
-    : { door: 'open' as const, reason: 'open' as const };
+  const { door, reason } =
+    hasPeriodAccess(session) || pausedAlone
+      ? studentAccess({
+          session: {
+            periodAccess: session?.periodAccess,
+            studentAccess: session?.studentAccess,
+            studentAccessFrom: session?.studentAccessFrom,
+            pausedStudents: session?.pausedStudents,
+          },
+          uid: uid ?? null,
+          classKeys: periodKeys,
+          now,
+        })
+      : { door: 'open' as const, reason: 'open' as const };
   const canEnter = door === 'open' && (!windowGated || !!ownWindow?.open);
   const gateKey = perPeriod
     ? JSON.stringify([
         periodKeys.map((k) => session?.periodAccess?.[k] ?? null),
         uid ? (session?.studentAccess?.[uid] ?? null) : null,
+        uid ? (session?.pausedStudents?.[uid] ?? null) : null,
       ])
     : '';
   const [frozenGate, setFrozenGate] = useState<string | null>(null);

@@ -29,6 +29,7 @@ import {
 import type { BucketKey } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import type { MonitorRosterPrefs } from '@/components/widgets/QuizWidget/components/monitor/rosterStyles';
 import {
+  RosterPauseButton,
   RosterRow,
   RosterRowMenu,
   RosterScorePill,
@@ -36,6 +37,7 @@ import {
   type RosterMenuItem,
   type RosterToolbarAnchors,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { isPausedAlone } from '@/hooks/useStudentPause';
 import { VaMonitorStudent, vaRosterRows } from './vaMonitorData';
 
 const TYPE = 'video-activity';
@@ -65,6 +67,12 @@ interface VaRosterListProps {
   onLetIn?: (studentUid: string) => void;
   /** One Unlock, Unsubmit, Reopen or Let in now in place of the items above. */
   onRowAction?: (student: VaMonitorStudent, action: StudentRowAction) => void;
+  /** Pause or Resume one working student. */
+  onPause?: (
+    studentUid: string,
+    paused: boolean,
+    classId: string | null
+  ) => void;
 }
 
 const focusLocked = (s: VaMonitorStudent, session: VideoActivitySession) =>
@@ -176,6 +184,7 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
   onUnlock,
   onLetIn,
   onRowAction,
+  onPause,
 }) => {
   const now = useServerNow(onLetIn || onRowAction ? 30_000 : null);
   const showToolbar = bucket !== 'notStarted';
@@ -328,6 +337,32 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 suffix="%"
                 points={s.points}
                 awaitingGrade={s.awaitingGrade}
+              />
+            )}
+            {onPause && s.bucket !== 'done' && (
+              <RosterPauseButton
+                name={s.name}
+                paused={isPausedAlone(session, r.studentUid)}
+                onToggle={() =>
+                  onPause(
+                    r.studentUid,
+                    !isPausedAlone(session, r.studentUid),
+                    r.classId ?? null
+                  )
+                }
+                anchor={
+                  isPausedAlone(session, r.studentUid)
+                    ? tourFieldAttr(
+                        'assignment-monitor.student-resume',
+                        TYPE,
+                        r.studentUid
+                      )
+                    : tourFieldAttr(
+                        'assignment-monitor.student-pause',
+                        TYPE,
+                        r.studentUid
+                      )
+                }
               />
             )}
             <RosterRowMenu

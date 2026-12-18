@@ -1564,6 +1564,18 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'schoology-push-courses',
   },
+  'assignment-monitor.student-pause': {
+    label:
+      'Pause button on a working student row in the Video Activity, Flashcards, Writing, Mini App or Guided Learning monitor',
+    perField: true,
+    persists: true,
+  },
+  'assignment-monitor.student-resume': {
+    label:
+      'Resume button on a paused student row in the Video Activity, Flashcards, Writing, Mini App or Guided Learning monitor',
+    perField: true,
+    persists: true,
+  },
   'assign-step.classes': {
     label: 'Classes step header in the Assign dialog',
     panel: true,

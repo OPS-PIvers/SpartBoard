@@ -1,3 +1,5 @@
+import { isPausedAlone, useStudentPause } from '@/hooks/useStudentPause';
+import { RosterPauseButton } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { staffResultsLabel } from '@/utils/staffAudience';
 import { BarChart2, X, Eye } from 'lucide-react';
@@ -78,7 +80,7 @@ import {
 } from '@/utils/studentResultsPublish';
 import { ViewAsStudentButton } from '@/components/viewAs/ViewAsStudentButton';
 import { iconBtn } from '@/components/common/lightChrome';
-import { tourAttr } from '@/config/tourAnchors';
+import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
 type PeriodSession = PeriodAccessSessionFields & {
@@ -345,6 +347,33 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
   );
 
   const { orgId, canAccessFeature, user } = useAuth();
+  // One student's Pause (flag student-let-in), read live from the session.
+  const pauseOn = !viewOnly && !ended && canAccessFeature('student-let-in');
+  const [pauseSession, setPauseSession] = useState<{
+    id: string;
+    pausedStudents?: Record<string, number>;
+  } | null>(null);
+  useEffect(() => {
+    if (!pauseOn) return;
+    return onSnapshot(
+      doc(db, 'guided_learning_sessions', sessionId),
+      (snap) =>
+        setPauseSession({
+          id: sessionId,
+          pausedStudents: snap.data()?.pausedStudents as
+            Record<string, number> | undefined,
+        }),
+      (err) => logError('GuidedLearningResults.pauseListener', err)
+    );
+  }, [pauseOn, sessionId]);
+  const handlePause = useStudentPause({
+    sessionCollection: 'guided_learning_sessions',
+    session: pauseSession
+      ? { ...pauseSession, ...(periodSession ?? {}), id: sessionId }
+      : null,
+    letIn: perPeriod ? periodActions.letIn : undefined,
+    logTag: 'GuidedLearningResults',
+  });
   const showStudentProgress = !viewOnly;
   const progressByUid = useGuidedLearningStudentProgress(
     sessionId,
@@ -725,6 +754,34 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                   triggerClassName="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
                 />
               )}
+              {pauseOn &&
+                monitorStatus !== 'ended' &&
+                typeof r.completedAt !== 'number' && (
+                  <RosterPauseButton
+                    name={row.name}
+                    paused={isPausedAlone(pauseSession, r.studentAnonymousId)}
+                    onToggle={() =>
+                      void handlePause(
+                        r.studentAnonymousId,
+                        !isPausedAlone(pauseSession, r.studentAnonymousId),
+                        r.classId ?? null
+                      )
+                    }
+                    anchor={
+                      isPausedAlone(pauseSession, r.studentAnonymousId)
+                        ? tourFieldAttr(
+                            'assignment-monitor.student-resume',
+                            'guided-learning',
+                            `row-${rowIndex + 1}`
+                          )
+                        : tourFieldAttr(
+                            'assignment-monitor.student-pause',
+                            'guided-learning',
+                            `row-${rowIndex + 1}`
+                          )
+                    }
+                  />
+                )}
               <ViewAsStudentButton
                 kind="guided-learning"
                 sessionId={sessionId}
