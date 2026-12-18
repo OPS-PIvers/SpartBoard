@@ -210,6 +210,7 @@ const CALLABLE_MODES: Record<string, Mode> = {
   plPublishModuleV1: 'outward',
   plModuleReportV1: 'read',
   plPathReportV1: 'read',
+  plDistrictReportV1: 'read',
   setQuizPasswordsV1: 'outward',
   setMiniAppStudentResultsV1: 'outward',
   saveSupportAccommodationsV1: 'outward',

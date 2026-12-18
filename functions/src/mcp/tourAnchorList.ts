@@ -51221,6 +51221,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.tab-reports",
+    "label": "Reports tab on Professional Learning, for Managers, with the district report",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.module-new",
     "label": "New module button on the Manage tab of Professional Learning",
     "scope": "board",
@@ -51662,6 +51675,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "learning.report-export",
     "label": "Export to Sheets button on a module or path report on Professional Learning",
     "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-year",
+    "label": "School year select on the district report on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-required",
+    "label": "Required training row on the district report on Professional Learning, which opens its counts by building and position",
+    "scope": "field",
     "panel": true,
     "routes": [
       {

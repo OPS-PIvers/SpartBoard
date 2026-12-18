@@ -93,13 +93,12 @@ export const PathReport: React.FC<{
 
   return (
     <ReportFrame
-      backLabel="Paths"
+      back={{ label: 'Paths', onClose }}
       title={title}
       loaded={report !== null}
       loadError={error}
       sheet={() => (report ? sheet(report) : null)}
       logId={{ pathId: path.id }}
-      onClose={onClose}
     >
       {report && (
         <>

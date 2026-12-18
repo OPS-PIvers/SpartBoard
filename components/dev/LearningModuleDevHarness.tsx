@@ -1,10 +1,14 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) and the path report (?view=path-report), at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) the path report (?view=path-report) and the district report (?view=district-report), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
 import { PathEditor } from '@/components/professionalLearning/manage/PathEditor';
 import { PathReport } from '@/components/professionalLearning/manage/PathReport';
-import type { PathReport as PathReportData } from '@/config/professionalLearningReports';
+import type {
+  DistrictReport as DistrictReportData,
+  PathReport as PathReportData,
+} from '@/config/professionalLearningReports';
+import { DistrictReport } from '@/components/professionalLearning/manage/DistrictReport';
 import { PathView } from '@/components/professionalLearning/learn/PathView';
 import { newPath, type LearningPath } from '@/config/professionalLearningPaths';
 import {
@@ -202,6 +206,100 @@ const samplePath: LearningPath = {
   ],
 };
 
+const group = (
+  id: string,
+  name: string,
+  assigned: number,
+  finished: number
+) => ({
+  id,
+  name,
+  assigned,
+  finished,
+});
+const loadSampleDistrictReport = (): Promise<DistrictReportData> =>
+  Promise.resolve({
+    schoolYear: 2026,
+    hours: { total: 1284.5, completions: 912, people: 341 },
+    byBuilding: [
+      {
+        id: 'oes',
+        name: 'Schumann Elementary',
+        hours: 402,
+        completions: 288,
+        people: 96,
+      },
+      {
+        id: 'ois',
+        name: 'Orono Intermediate',
+        hours: 251.5,
+        completions: 180,
+        people: 71,
+      },
+      {
+        id: 'oms',
+        name: 'Orono Middle School',
+        hours: 318,
+        completions: 226,
+        people: 84,
+      },
+      {
+        id: 'ohs',
+        name: 'Orono High School',
+        hours: 297,
+        completions: 208,
+        people: 88,
+      },
+      { id: '', name: 'No building', hours: 16, completions: 10, people: 4 },
+    ],
+    byPosition: [
+      { id: 'admin', name: 'Admin', hours: 88, completions: 52, people: 14 },
+      { id: 'para', name: 'Para', hours: 190.5, completions: 160, people: 62 },
+      {
+        id: 'teacher',
+        name: 'Teacher',
+        hours: 1006,
+        completions: 700,
+        people: 265,
+      },
+    ],
+    required: [
+      {
+        id: 'r1',
+        title: 'Bloodborne pathogens',
+        kind: 'module',
+        assigned: 341,
+        finished: 298,
+        byBuilding: [
+          group('oes', 'Schumann Elementary', 96, 90),
+          group('ohs', 'Orono High School', 88, 70),
+        ],
+        byPosition: [
+          group('para', 'Para', 62, 49),
+          group('teacher', 'Teacher', 265, 237),
+        ],
+      },
+      {
+        id: 'r2',
+        title: 'Mandated reporter training',
+        kind: 'module',
+        assigned: 341,
+        finished: 330,
+        byBuilding: [group('oms', 'Orono Middle School', 84, 84)],
+        byPosition: [group('teacher', 'Teacher', 265, 259)],
+      },
+      {
+        id: 'r3',
+        title: 'New teacher onboarding',
+        kind: 'path',
+        assigned: 23,
+        finished: 6,
+        byBuilding: [group('ois', 'Orono Intermediate', 8, 2)],
+        byPosition: [group('teacher', 'Teacher', 23, 6)],
+      },
+    ],
+  });
+
 const loadSamplePathReport = (): Promise<PathReportData> =>
   Promise.resolve({
     assigned: { people: 46, finished: 12, inProgress: 27, notStarted: 7 },
@@ -288,6 +386,15 @@ export const LearningModuleDevHarness: React.FC = () => {
             onClose={() => undefined}
             onOpenModule={() => undefined}
           />
+        </main>
+      </div>
+    );
+  }
+  if (params.get('view') === 'district-report') {
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8">
+          <DistrictReport load={loadSampleDistrictReport} />
         </main>
       </div>
     );

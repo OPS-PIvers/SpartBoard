@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  districtReportSheet,
   moduleReportSheet,
+  parseDistrictReport,
+  schoolYearLabel,
+  schoolYearOf,
+  schoolYears,
   parseModuleReport,
   parsePathReport,
   pathLineKey,
@@ -63,5 +68,31 @@ describe('module report', () => {
     });
     expect(pathLineKey(null, 'to')).toBe('|to');
     expect(pathLineKey('a', 0)).toBe('a|0');
+  });
+
+  it('reads school years from July 1', () => {
+    expect(schoolYearOf(Date.UTC(2026, 6, 1, 6))).toBe(2026);
+    expect(schoolYearOf(Date.UTC(2027, 5, 30))).toBe(2026);
+    expect(schoolYearLabel(2026)).toBe('2026-27');
+    expect(schoolYearLabel(2099)).toBe('2099-00');
+    expect(schoolYears(Date.UTC(2028, 8, 1))).toEqual([2028, 2027, 2026]);
+  });
+
+  it('reads a district report, rounding hours and dropping bad counts', () => {
+    const r = parseDistrictReport({
+      schoolYear: 2026,
+      hours: { total: 3.333, completions: 2, people: 'x' },
+      byBuilding: [{ id: 'oms', name: 'Middle', hours: -1, people: 2 }],
+      required: [{ id: 'p', title: '', kind: 'path', assigned: 3 }],
+    });
+    expect(r.hours).toEqual({ total: 3.33, completions: 2, people: 0 });
+    expect(r.byBuilding[0]).toMatchObject({ hours: 0, people: 2 });
+    expect(r.required[0]).toMatchObject({ kind: 'path', finished: 0 });
+    expect(districtReportSheet(r)[3].rows[1]).toEqual([
+      'Untitled path',
+      'Path',
+      3,
+      0,
+    ]);
   });
 });

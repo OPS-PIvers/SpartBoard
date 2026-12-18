@@ -10,8 +10,10 @@ import {
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import {
+  parseDistrictReport,
   parseModuleReport,
   parsePathReport,
+  type DistrictReport,
   type ModuleReport,
   type PathReport,
 } from '@/config/professionalLearningReports';
@@ -245,4 +247,15 @@ export async function loadPathReport(pathId: string): Promise<PathReport> {
     'plPathReportV1'
   );
   return parsePathReport((await call({ moduleId: pathId })).data);
+}
+
+/** One school year's district hours and required-training completion, for Managers. */
+export async function loadDistrictReport(
+  schoolYear: number
+): Promise<DistrictReport> {
+  const call = httpsCallable<{ schoolYear: number }, unknown>(
+    functions,
+    'plDistrictReportV1'
+  );
+  return parseDistrictReport((await call({ schoolYear })).data);
 }

@@ -183,3 +183,169 @@ export function pathReportSheet(
     },
   ];
 }
+
+/** The first school year with Professional Learning records; mirrors functions/src/plDistrictLogic.ts. */
+export const FIRST_SCHOOL_YEAR = 2026;
+const JULY_FIRST_OFFSET_MS = 5 * 3600_000;
+
+/** The school year (by its starting calendar year) a moment falls in; years start July 1. */
+export function schoolYearOf(ms: number): number {
+  const d = new Date(ms - JULY_FIRST_OFFSET_MS);
+  return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
+}
+
+/** "2026-27". */
+export const schoolYearLabel = (year: number) =>
+  `${year}-${String((year + 1) % 100).padStart(2, '0')}`;
+
+/** The school years a district report can show, newest first. */
+export function schoolYears(now: number): number[] {
+  const out: number[] = [];
+  for (let y = schoolYearOf(now); y >= FIRST_SCHOOL_YEAR; y -= 1) out.push(y);
+  return out;
+}
+
+export interface HoursRow {
+  id: string;
+  name: string;
+  hours: number;
+  completions: number;
+  people: number;
+}
+
+export interface RequiredGroup {
+  id: string;
+  name: string;
+  assigned: number;
+  finished: number;
+}
+
+export interface RequiredRow {
+  id: string;
+  title: string;
+  kind: 'module' | 'path';
+  assigned: number;
+  finished: number;
+  byBuilding: RequiredGroup[];
+  byPosition: RequiredGroup[];
+}
+
+export interface DistrictReport {
+  schoolYear: number;
+  hours: { total: number; completions: number; people: number };
+  byBuilding: HoursRow[];
+  byPosition: HoursRow[];
+  required: RequiredRow[];
+}
+
+const hoursNum = (v: unknown): number =>
+  typeof v === 'number' && Number.isFinite(v) && v > 0
+    ? Math.round(v * 100) / 100
+    : 0;
+
+const named = (r: Record<string, unknown>) => ({
+  id: text(r.id),
+  name: text(r.name),
+});
+
+const groups = (v: unknown): RequiredGroup[] =>
+  list(v).map((raw) => {
+    const g = rec(raw);
+    return {
+      ...named(g),
+      assigned: count(g.assigned),
+      finished: count(g.finished),
+    };
+  });
+
+const hoursRows = (v: unknown): HoursRow[] =>
+  list(v).map((raw) => {
+    const r = rec(raw);
+    return {
+      ...named(r),
+      hours: hoursNum(r.hours),
+      completions: count(r.completions),
+      people: count(r.people),
+    };
+  });
+
+/** The district report callable's answer, with anything malformed read as zero. */
+export function parseDistrictReport(data: unknown): DistrictReport {
+  const d = rec(data);
+  const h = rec(d.hours);
+  return {
+    schoolYear: count(d.schoolYear) || FIRST_SCHOOL_YEAR,
+    hours: {
+      total: hoursNum(h.total),
+      completions: count(h.completions),
+      people: count(h.people),
+    },
+    byBuilding: hoursRows(d.byBuilding),
+    byPosition: hoursRows(d.byPosition),
+    required: list(d.required).map((raw) => {
+      const r = rec(raw);
+      return {
+        id: text(r.id),
+        title: text(r.title),
+        kind: r.kind === 'path' ? 'path' : 'module',
+        assigned: count(r.assigned),
+        finished: count(r.finished),
+        byBuilding: groups(r.byBuilding),
+        byPosition: groups(r.byPosition),
+      };
+    }),
+  };
+}
+
+/** The district report as sheet tabs; every row is a count, never a person. */
+export function districtReportSheet(report: DistrictReport): SheetTab[] {
+  const title = (r: RequiredRow) =>
+    r.title || (r.kind === 'path' ? 'Untitled path' : 'Untitled module');
+  const hoursTab = (name: string, label: string, rows: HoursRow[]) => ({
+    title: name,
+    rows: [
+      [label, 'Hours', 'Completions', 'People'],
+      ...rows.map((r) => [r.name, r.hours, r.completions, r.people]),
+    ],
+  });
+  const requiredTab = (
+    name: string,
+    label: string,
+    pick: (r: RequiredRow) => RequiredGroup[]
+  ) => ({
+    title: name,
+    rows: [
+      ['Training', label, 'Assigned', 'Finished'],
+      ...report.required.flatMap((r) =>
+        pick(r).map((g) => [title(r), g.name, g.assigned, g.finished])
+      ),
+    ],
+  });
+  return [
+    {
+      title: 'Summary',
+      rows: [
+        ['School year', schoolYearLabel(report.schoolYear)],
+        ['Hours', report.hours.total],
+        ['Completions', report.hours.completions],
+        ['People', report.hours.people],
+      ],
+    },
+    hoursTab('Hours by building', 'Building', report.byBuilding),
+    hoursTab('Hours by position', 'Position', report.byPosition),
+    {
+      title: 'Required training',
+      rows: [
+        ['Training', 'Type', 'Assigned', 'Finished'],
+        ...report.required.map((r) => [
+          title(r),
+          r.kind === 'path' ? 'Path' : 'Module',
+          r.assigned,
+          r.finished,
+        ]),
+      ],
+    },
+    requiredTab('Required by building', 'Building', (r) => r.byBuilding),
+    requiredTab('Required by position', 'Position', (r) => r.byPosition),
+  ];
+}
