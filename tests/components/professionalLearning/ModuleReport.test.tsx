@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   loadModuleReport: mocks.load,
   grantAttempt: vi.fn(),
+  remindNotFinished: vi.fn(),
 }));
 vi.mock('@/utils/reportSheet', () => ({ createReportSheet: mocks.sheet }));
 
@@ -123,6 +124,45 @@ describe('ModuleReport', () => {
         'This person still has attempts left on this module.'
       )
     ).toBeTruthy();
+  });
+
+  it('emails a reminder to staff who have not finished', async () => {
+    mocks.load.mockResolvedValue(REPORT);
+    const remind = vi
+      .fn()
+      .mockResolvedValueOnce({ sent: 4, open: 5 })
+      .mockResolvedValueOnce({ sent: 0, open: 5 });
+    render(
+      <ModuleReport
+        module={{ id: 'm1', title: 'Circles' }}
+        onClose={vi.fn()}
+        remind={remind}
+      />
+    );
+    expect(await screen.findByText('Not finished')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Email a reminder' }));
+    expect(await screen.findByText('Reminder sent to 4 people.')).toBeTruthy();
+    expect(remind).toHaveBeenCalledWith('m1');
+    fireEvent.click(screen.getByRole('button', { name: 'Email a reminder' }));
+    expect(
+      await screen.findByText(
+        'Everyone who hasn’t finished got a reminder today.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('hides reminders when every assigned person has finished', async () => {
+    mocks.load.mockResolvedValue({
+      ...REPORT,
+      assigned: { people: 3, finished: 3, inProgress: 0, notStarted: 0 },
+    });
+    render(
+      <ModuleReport module={{ id: 'm1', title: 'Circles' }} onClose={vi.fn()} />
+    );
+    await screen.findByText('Not started');
+    expect(
+      screen.queryByRole('button', { name: 'Email a reminder' })
+    ).toBeNull();
   });
 
   it('hides the attempts card when nobody is out of attempts', async () => {

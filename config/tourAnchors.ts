@@ -12387,6 +12387,12 @@ export const TOUR_ANCHORS = {
     panel: true,
     persists: true,
   },
+  'learning.report-remind': {
+    label:
+      'Email a reminder button on a module report on Professional Learning, shown when assigned staff have not finished',
+    panel: true,
+    persists: true,
+  },
   'learning.assign-repeat': {
     label: 'Repeat select for a new module assignment on Professional Learning',
     panel: true,
