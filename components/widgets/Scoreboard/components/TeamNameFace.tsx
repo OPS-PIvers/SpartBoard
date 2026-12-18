@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { TextField } from '@/components/common/TextField';
+import { isImeComposing } from '@/utils/imeComposing';
 
 /** A team name on the widget face; with onRename, a click turns it into a text box. */
 export const TeamNameFace: React.FC<{
@@ -18,6 +19,8 @@ export const TeamNameFace: React.FC<{
 }> = ({ name, onRename, className, style, fieldKey, widgetId, children }) => {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<string | null>(null);
+  // Set once Enter, Escape or blur ends an edit, so the blur fired as the box unmounts does nothing.
+  const settledRef = useRef(false);
   const styleFor = (text: string, editing = false) =>
     typeof style === 'function' ? style(text, editing) : style;
 
@@ -31,6 +34,8 @@ export const TeamNameFace: React.FC<{
 
   if (draft !== null) {
     const commit = () => {
+      if (settledRef.current) return;
+      settledRef.current = true;
       const next = draft.trim();
       setDraft(null);
       if (next && next !== name) onRename(next);
@@ -46,12 +51,13 @@ export const TeamNameFace: React.FC<{
         onChange={setDraft}
         onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === 'Enter') {
+          if (e.key === 'Enter' && !isImeComposing(e)) {
             e.preventDefault();
             commit();
           } else if (e.key === 'Escape') {
             e.preventDefault();
             e.stopPropagation();
+            settledRef.current = true;
             setDraft(null);
           }
         }}
@@ -75,11 +81,15 @@ export const TeamNameFace: React.FC<{
   return (
     <button
       type="button"
-      title={t('widgets.scoreboard.renameTeam')}
-      onClick={() => setDraft(name)}
+      title={name}
+      aria-label={`${t('widgets.scoreboard.renameTeam')}: ${name}`}
+      onClick={() => {
+        settledRef.current = false;
+        setDraft(name);
+      }}
       {...tourFieldAttr('scoreboard.team-name', 'scoreboard', fieldKey)}
       data-tour-widget={widgetId}
-      className={`${className} block rounded-lg cursor-text hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white [-webkit-tap-highlight-color:transparent]`}
+      className={`${className} rounded-lg cursor-text hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-white [-webkit-tap-highlight-color:transparent]`}
       style={styleFor(name)}
     >
       {children}
