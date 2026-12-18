@@ -12376,6 +12376,29 @@ export const TOUR_ANCHORS = {
     perField: true,
     panel: true,
   },
+  'learning.report-grant-email': {
+    label:
+      'Email box for giving another attempt on a module report on Professional Learning, shown when someone is out of attempts',
+    panel: true,
+  },
+  'learning.report-grant-attempt': {
+    label:
+      'Give another attempt button on a module report on Professional Learning, shown when someone is out of attempts',
+    panel: true,
+    persists: true,
+  },
+  'learning.part-attempts': {
+    label:
+      "A Part's attempts select, shown with a lowest passing score, in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
+  'learning.part-wait': {
+    label:
+      "A Part's wait after a missed score select in the module editor on Professional Learning",
+    perField: true,
+    panel: true,
+  },
   'learning.part-up': {
     label:
       "A Part's move up button in the module editor on Professional Learning",

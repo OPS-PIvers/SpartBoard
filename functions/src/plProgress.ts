@@ -17,6 +17,7 @@ import {
   CODE_LENGTH,
   certificateCode,
   checkInEvent,
+  failedAttempt,
   completionDocs,
   eventStage,
   readEventCodes,
@@ -90,6 +91,8 @@ async function activityResult(
   return {
     submitted: row.state === 'scored' || row.state === 'awaiting-grade',
     pct: row.state === 'scored' ? row.rawPct : null,
+    attempt: row.attemptNumber,
+    submittedAt: row.submittedAt,
   };
 }
 
@@ -113,6 +116,14 @@ const MESSAGES: Record<CompleteError, [FunctionsErrorCode, string]> = {
   ],
   'score-low': ['failed-precondition', 'Your score is below the minimum.'],
   'not-checked-in': ['failed-precondition', 'Enter the check-in code first.'],
+  stuck: [
+    'failed-precondition',
+    'You have used all your attempts. Ask the module’s author for another attempt.',
+  ],
+  'too-soon': [
+    'failed-precondition',
+    'This attempt came before the wait was over. Take it again after the wait.',
+  ],
 };
 
 const str = (v: unknown, max: number): string =>
@@ -230,7 +241,27 @@ export async function recordPart(
       Date.now(),
       result
     );
-    if (typeof next === 'string') return next;
+    if (typeof next === 'string') {
+      // A missed score or a used-up cap is kept, so the cap and the wait can count it (L15).
+      if ((next === 'score-low' || next === 'stuck') && part && result) {
+        const capped =
+          (part.requirement.maxAttempts ?? 0) > 0 ||
+          (part.requirement.waitHours ?? 0) > 0;
+        if (capped) {
+          tx.set(
+            ref,
+            failedAttempt(
+              prior,
+              { moduleId, partId, assignmentId },
+              module,
+              result,
+              Date.now()
+            )
+          );
+        }
+      }
+      return next;
+    }
     const code = certificateCode(
       Uint8Array.from({ length: CODE_LENGTH }, () =>
         randomInt(CODE_ALPHABET_SIZE)
@@ -252,6 +283,12 @@ export async function recordPart(
     return fail(
       'failed-precondition',
       `Your score was ${Math.round(result.pct)}%. ${part.requirement.minPercent}% is needed. Take it again.`
+    );
+  }
+  if (outcome === 'too-soon' && part) {
+    return fail(
+      'failed-precondition',
+      `This attempt came before the wait was over. Wait ${part.requirement.waitHours ?? 0} hours after a missed score, then take it again.`
     );
   }
   if (typeof outcome === 'string') {

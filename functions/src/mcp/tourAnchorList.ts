@@ -51789,6 +51789,63 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.report-grant-email",
+    "label": "Email box for giving another attempt on a module report on Professional Learning, shown when someone is out of attempts",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.report-grant-attempt",
+    "label": "Give another attempt button on a module report on Professional Learning, shown when someone is out of attempts",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-attempts",
+    "label": "A Part's attempts select, shown with a lowest passing score, in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-wait",
+    "label": "A Part's wait after a missed score select in the module editor on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.part-up",
     "label": "A Part's move up button in the module editor on Professional Learning",
     "scope": "field",

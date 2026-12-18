@@ -25,6 +25,8 @@ export interface ReportCounts {
 
 export interface ModuleReport extends ReportCounts {
   minGroup: number;
+  /** People who have used every attempt on a capped Part (L15). */
+  stuck: number;
   parts: PartResults[];
 }
 
@@ -71,6 +73,7 @@ export function parseModuleReport(data: unknown): ModuleReport {
   return {
     ...parseCounts(d),
     minGroup: count(d.minGroup) || 5,
+    stuck: count(d.stuck),
     parts: list(d.parts).map((raw, i) => {
       const p = rec(raw);
       return {
@@ -129,6 +132,7 @@ export function moduleReportSheet(
 ): SheetTab[] {
   const partName = (p: PartResults, i: number) => p.title || `Part ${i + 1}`;
   const summary: SheetCell[][] = [['Module', title], ...statusRows(report)];
+  if (report.stuck) summary.push(['Out of attempts', report.stuck]);
   for (const [i, p] of report.parts.entries()) {
     summary.push(
       p.hidden

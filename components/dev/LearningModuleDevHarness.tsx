@@ -6,9 +6,11 @@ import { PathEditor } from '@/components/professionalLearning/manage/PathEditor'
 import { PathReport } from '@/components/professionalLearning/manage/PathReport';
 import type {
   DistrictReport as DistrictReportData,
+  ModuleReport as ModuleReportData,
   PathReport as PathReportData,
 } from '@/config/professionalLearningReports';
 import { DistrictReport } from '@/components/professionalLearning/manage/DistrictReport';
+import { ModuleReport } from '@/components/professionalLearning/manage/ModuleReport';
 import { CertificateCheckPage } from '@/components/professionalLearning/check/CertificateCheckPage';
 import { EventCodes } from '@/components/professionalLearning/manage/EventCodes';
 import { PathView } from '@/components/professionalLearning/learn/PathView';
@@ -45,7 +47,12 @@ const module: LearningModule = {
       kind: 'quiz',
       title: 'FERPA check',
       itemId: 'q1',
-      requirement: { kind: 'score', minPercent: 80 },
+      requirement: {
+        kind: 'score',
+        minPercent: 80,
+        maxAttempts: 3,
+        waitHours: 24,
+      },
     },
     {
       id: 'tour',
@@ -250,6 +257,14 @@ const readSampleCertificate = (code: string) =>
         }
       : null
   );
+const loadSampleModuleReport = (): Promise<ModuleReportData> =>
+  Promise.resolve({
+    assigned: { people: 48, finished: 31, inProgress: 12, notStarted: 5 },
+    others: { finished: 4, inProgress: 2 },
+    minGroup: 5,
+    stuck: 2,
+    parts: [],
+  });
 const loadSampleDistrictReport = (): Promise<DistrictReportData> =>
   Promise.resolve({
     schoolYear: 2026,
@@ -424,6 +439,20 @@ export const LearningModuleDevHarness: React.FC = () => {
       </div>
     );
   }
+  if (params.get('view') === 'module-report') {
+    return (
+      <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
+        <main className="mx-auto max-w-5xl px-4 py-8">
+          <ModuleReport
+            module={module}
+            onClose={() => undefined}
+            load={loadSampleModuleReport}
+            grant={() => Promise.resolve(1)}
+          />
+        </main>
+      </div>
+    );
+  }
   if (params.get('view') === 'event-codes') {
     return (
       <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
@@ -507,13 +536,19 @@ export const LearningModuleDevHarness: React.FC = () => {
   const checkedIn = params.get('checked-in')
     ? { workshop: NOW - 3600_000 }
     : {};
+  const used = Number(params.get('attempts'));
+  const attempts = used
+    ? { quiz: { used, failedAt: NOW - 2 * 3600_000, extra: 0 } }
+    : {};
   return (
     <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
       <main className="mx-auto max-w-3xl px-4 py-8">
         <ModuleParts
           module={module}
           progress={
-            step ? parseProgress(module.id, { parts, checkedIn }) : undefined
+            step
+              ? parseProgress(module.id, { parts, checkedIn, attempts })
+              : undefined
           }
           dueAt={null}
           now={NOW}

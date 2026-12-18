@@ -156,6 +156,7 @@ export { plPublishModuleV1 } from './plSessions';
 export { plModuleReportV1, plPathReportV1 } from './plReports';
 export { plDistrictReportV1 } from './plDistrict';
 export { plEventCodesV1 } from './plEvents';
+export { plGrantAttemptV1 } from './plAttempts';
 export {
   plFoldQuizSession,
   plFoldVideoSession,

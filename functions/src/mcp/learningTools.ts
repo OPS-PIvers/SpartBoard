@@ -24,8 +24,10 @@ import {
   PL_MAX_BRANCHES,
   PL_MAX_HOURS,
   PL_MAX_PARTS,
+  PL_MAX_ATTEMPTS,
   PL_MAX_TEXT,
   PL_MAX_TITLE,
+  PL_MAX_WAIT_HOURS,
   PL_PART_KINDS,
   PL_TOPICS,
   buildDetails,
@@ -154,7 +156,16 @@ function partView(p: StoredPart) {
     ...(p.prompt ? { prompt: p.prompt } : {}),
     requirement:
       p.requirement.kind === 'score'
-        ? { kind: 'score' as const, min_percent: p.requirement.minPercent }
+        ? {
+            kind: 'score' as const,
+            min_percent: p.requirement.minPercent,
+            ...(p.requirement.maxAttempts
+              ? { max_attempts: p.requirement.maxAttempts }
+              : {}),
+            ...(p.requirement.waitHours
+              ? { wait_hours: p.requirement.waitHours }
+              : {}),
+          }
         : { kind: p.requirement.kind },
   };
 }
@@ -525,10 +536,12 @@ const partSchema = z.object({
     .object({
       kind: z.enum(['none', 'view', 'submit', 'score']),
       min_percent: z.number().int().min(1).max(100).optional(),
+      max_attempts: z.number().int().min(0).max(PL_MAX_ATTEMPTS).optional(),
+      wait_hours: z.number().int().min(0).max(PL_MAX_WAIT_HOURS).optional(),
     })
     .optional()
     .describe(
-      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection: submit. event: submit, which means attending with both codes.'
+      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection: submit. event: submit, which means attending with both codes. With score, max_attempts caps attempts (0 is unlimited) and wait_hours is the wait after a missed score.'
     ),
 });
 

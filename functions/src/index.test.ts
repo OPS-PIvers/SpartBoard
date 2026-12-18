@@ -3966,6 +3966,7 @@ describe('index barrel — deployed export set', () => {
     'plPathReportV1',
     'plDistrictReportV1',
     'plEventCodesV1',
+    'plGrantAttemptV1',
     'plFoldQuizSession',
     'plFoldVideoSession',
     'plFoldGuidedSession',

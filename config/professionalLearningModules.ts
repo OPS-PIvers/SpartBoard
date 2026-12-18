@@ -99,7 +99,18 @@ export type PartRequirement =
   | { kind: 'none' }
   | { kind: 'view' }
   | { kind: 'submit' }
-  | { kind: 'score'; minPercent: number };
+  | {
+      kind: 'score';
+      minPercent: number;
+      /** Attempts a learner gets; absent is unlimited (L15). */
+      maxAttempts?: number;
+      /** Hours a learner waits after a missed score. */
+      waitHours?: number;
+    };
+
+/** The attempt caps and waits an author can pick (L15). */
+export const ATTEMPT_CHOICES = [0, 1, 2, 3, 4, 5] as const;
+export const WAIT_HOUR_CHOICES = [0, 1, 4, 24, 48, 72] as const;
 
 export interface ModulePart {
   id: string;
@@ -185,11 +196,24 @@ export function isActivityKind(kind: PartKind): kind is ActivityPartKind {
 }
 
 function parseRequirement(kind: PartKind, raw: unknown): PartRequirement {
-  const r = (raw ?? {}) as { kind?: unknown; minPercent?: unknown };
+  const r = (raw ?? {}) as {
+    kind?: unknown;
+    minPercent?: unknown;
+    maxAttempts?: unknown;
+    waitHours?: unknown;
+  };
   let req: PartRequirement = { kind: 'none' };
   if (r.kind === 'view' || r.kind === 'submit') req = { kind: r.kind };
-  if (r.kind === 'score')
-    req = { kind: 'score', minPercent: Math.round(num(r.minPercent, 1, 100)) };
+  if (r.kind === 'score') {
+    const attempts = Math.round(num(r.maxAttempts, 0, 10));
+    const wait = Math.round(num(r.waitHours, 0, 168));
+    req = {
+      kind: 'score',
+      minPercent: Math.round(num(r.minPercent, 1, 100)),
+      ...(attempts ? { maxAttempts: attempts } : {}),
+      ...(wait ? { waitHours: wait } : {}),
+    };
+  }
   return requirementAllowed(kind, req) ? req : { kind: 'none' };
 }
 

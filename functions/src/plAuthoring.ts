@@ -73,6 +73,8 @@ export const PL_LIBRARY: Record<PlActivityKind, string> = {
 export const PL_MAX_PARTS = 20;
 export const PL_MAX_TITLE = 120;
 export const PL_MAX_TEXT = 1000;
+export const PL_MAX_ATTEMPTS = 10;
+export const PL_MAX_WAIT_HOURS = 168;
 export const PL_MAX_HOURS = 100;
 export const PL_MAX_BRANCHES = 6;
 
@@ -86,7 +88,12 @@ export interface PartInput {
   item_id?: string;
   url?: string;
   prompt?: string;
-  requirement?: { kind: PlRequirementKind; min_percent?: number };
+  requirement?: {
+    kind: PlRequirementKind;
+    min_percent?: number;
+    max_attempts?: number;
+    wait_hours?: number;
+  };
 }
 
 /** Catalog fields modules and paths share. */
@@ -115,8 +122,23 @@ export interface StoredPart {
   itemId?: string;
   url?: string;
   prompt?: string;
-  requirement: { kind: PlRequirementKind; minPercent?: number };
+  requirement: {
+    kind: PlRequirementKind;
+    minPercent?: number;
+    maxAttempts?: number;
+    waitHours?: number;
+  };
 }
+
+const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
+  const whole = (v: unknown, max: number) =>
+    typeof v === 'number' && Number.isFinite(v)
+      ? Math.min(max, Math.max(0, Math.round(v)))
+      : 0;
+  const a = whole(maxAttempts, PL_MAX_ATTEMPTS);
+  const w = whole(waitHours, PL_MAX_WAIT_HOURS);
+  return { ...(a ? { maxAttempts: a } : {}), ...(w ? { waitHours: w } : {}) };
+};
 
 /** The district's positions and tags (pl_config/settings). */
 export interface PlConfig {
@@ -228,6 +250,7 @@ export function buildParts(
               minPercent: Math.round(
                 Math.min(100, Math.max(1, req.min_percent ?? 80))
               ),
+              ...attemptLimits(req.max_attempts, req.wait_hours),
             }
           : { kind: req.kind },
     };
@@ -285,6 +308,7 @@ export function readStoredParts(data: unknown): StoredPart[] {
           ? {
               kind: 'score',
               minPercent: typeof r.minPercent === 'number' ? r.minPercent : 80,
+              ...attemptLimits(r.maxAttempts, r.waitHours),
             }
           : { kind: rk ?? 'none' },
     };
