@@ -1,4 +1,3 @@
-// The one tab strip: filled editor tabs, underline page tabs and a vertical side nav, on a light or dark surface.
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { handleRadioGroupKeyDown } from './radioGroupKeyNav';
@@ -9,11 +8,8 @@ export interface EditorTab<K extends string> {
   label: string;
   anchor: TourAnchorAttrs;
   disabled?: boolean;
-  /** Tooltip, such as why the tab is disabled. */
   title?: string;
-  /** Side nav only. */
   icon?: React.ComponentType<{ className?: string }>;
-  /** Side nav only: a heading shows above the first tab of each section. */
   section?: string;
 }
 
@@ -100,20 +96,14 @@ export function EditorTabs<K extends string>({
   onChange: (key: K) => void;
   ariaLabel: string;
   variant?: EditorTabsVariant;
-  /** `onDark` for a brand-blue header or rail. */
   tone?: 'light' | 'onDark';
-  /** DOM id for each tab, so its panel can name it with aria-labelledby. */
   tabId?: (key: K) => string;
-  /** DOM id of the panel each tab controls. */
   panelId?: (key: K) => string;
-  /** Side nav: shows icons only below the lg breakpoint. */
   collapse?: boolean;
-  /** Layout only: width, padding, scrolling. */
   className?: string;
 }): React.ReactElement {
   const side = variant === 'side';
   const look = TAB_CLASS[variant][tone];
-  // With no tab selected, the first open tab takes keyboard focus.
   const focusKey = tabs.some((t) => t.key === value)
     ? value
     : tabs.find((t) => !t.disabled)?.key;

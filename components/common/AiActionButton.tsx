@@ -1,4 +1,3 @@
-// The AI action button with the wand, on Button: `xs` in list toolbars, `md` in editor footers, `solid` submits.
 import React from 'react';
 import { Loader2, Wand2 } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';

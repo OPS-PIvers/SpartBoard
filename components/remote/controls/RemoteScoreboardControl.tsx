@@ -15,7 +15,6 @@ export const RemoteScoreboardControl: React.FC<
 > = ({ widget, updateWidget }) => {
   const config = widget.config as ScoreboardConfig;
 
-  // An empty list is a quiz-built scoreboard whose student teams stay off the saved board; seeding A/B would overwrite them.
   const teams: ScoreboardTeam[] = Array.isArray(config.teams)
     ? config.teams
     : [

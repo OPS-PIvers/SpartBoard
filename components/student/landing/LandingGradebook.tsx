@@ -28,11 +28,9 @@ interface LandingGradebookProps {
   partition: LandingPartition;
   checks: TurnInMap;
   nowMs: number;
-  /** Null keeps New marks out of browser storage (dev harness). */
   studentUid: string | null;
   classId: string;
   teachers: string;
-  /** Marks to compare against when there is no stored copy. */
   initialSeen?: SeenMarks;
   onLockedClick: (a: AssignmentSummary) => void;
   onOpenGradeOnly: (item: DoneItem) => void;
@@ -43,7 +41,6 @@ const VIEWS: ReadonlyArray<{ id: GradebookView; label: string }> = [
   { id: 'targets', label: 'Learning targets' },
 ];
 
-/** D16 to D18: the Gradebook tab, Completed rows with scores, Late, comments and New. */
 export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   grades,
   partition,
@@ -57,7 +54,6 @@ export const LandingGradebook: React.FC<LandingGradebookProps> = ({
   onOpenGradeOnly,
 }) => {
   const [view, setView] = useState<GradebookView>('scores');
-  // Read once per visit so New stays up while the student looks.
   const [seenAtOpen] = useState<SeenMarks>(() =>
     studentUid ? readSeenMarks(studentUid, classId) : (initialSeen ?? {})
   );

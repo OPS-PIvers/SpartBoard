@@ -4,7 +4,6 @@ import type {
   ScoreTrendChartProps,
 } from './rechartsCharts';
 
-// Recharts loads in its own chunk the first time a chart renders (D34).
 const LazyHistogram = lazy(() =>
   import('./rechartsCharts').then((m) => ({ default: m.ScoreHistogramImpl }))
 );

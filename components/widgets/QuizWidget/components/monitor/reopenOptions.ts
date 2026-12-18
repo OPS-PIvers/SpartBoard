@@ -4,11 +4,9 @@ import type { NotJoinedStudent } from './rosterNotJoined';
 
 export interface ReopenPick extends ReopenStudentOption {
   uid: string;
-  /** A turned-in attempt to reopen; absent for students who never turned in. */
   responseKey?: string;
 }
 
-/** Everyone the quiz went to who can be reopened, by signed-in uid; PIN joiners and unlinked roster rows can't hold a pass. */
 export function buildReopenOptions(
   names: readonly { key: string; name: string; response: QuizResponse }[],
   notJoined: readonly NotJoinedStudent[],

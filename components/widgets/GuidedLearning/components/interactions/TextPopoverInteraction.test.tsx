@@ -77,7 +77,6 @@ describe('TextPopoverInteraction explicit box', () => {
   const cardOf = (container: HTMLElement) =>
     container.querySelector('[data-gl-callout="p1"]') as HTMLElement;
 
-  // Height grows 10px per body px, so a 100px box needs a 10px body: below the floor.
   const stubHeight = (padding = 0) =>
     vi
       .spyOn(HTMLElement.prototype, 'offsetHeight', 'get')

@@ -38,7 +38,7 @@ describe('parseScheduleTime / parseScheduleTimeSeconds', () => {
   it('returns -1 for invalid inputs', () => {
     expect(parseScheduleTime(undefined)).toBe(-1);
     expect(parseScheduleTime('')).toBe(-1);
-    expect(parseScheduleTime('9:30')).toBe(9 * 60 + 30); // single-digit hour tolerated
+    expect(parseScheduleTime('9:30')).toBe(9 * 60 + 30);
     expect(parseScheduleTime('25:00')).toBe(-1);
     expect(parseScheduleTime('09:61')).toBe(-1);
     expect(parseScheduleTime('abc')).toBe(-1);
@@ -122,7 +122,6 @@ describe('computeEffectiveTimes', () => {
     const items = [timerItem(300), timerItem(600)];
     const result = computeEffectiveTimes(items);
     expect(result[0].isIdle).toBe(true);
-    // Cascades: idle item leaves no anchor for the next timer item either.
     expect(result[1].isIdle).toBe(true);
   });
 
@@ -218,13 +217,11 @@ describe('computeFocusIndex', () => {
   });
 
   it('falls through to the first not-done item when the active one is checked off', () => {
-    // Teacher finished the active event early and checked it off.
     const items = [item('A', true), item('B', true), item('C')];
     expect(computeFocusIndex(items, 1)).toBe(2);
   });
 
   it('falls back to the first not-done item when nothing is active', () => {
-    // Before the first event starts, or in a gap between events.
     const items = [item('A'), item('B')];
     expect(computeFocusIndex(items, -1)).toBe(0);
   });
@@ -246,8 +243,6 @@ describe('computeFocusIndex', () => {
   });
 
   it('ignores an out-of-range active index', () => {
-    // Guards against a stale activeIndex surviving a schedule edit that
-    // removed items.
     const items = [item('A'), item('B')];
     expect(computeFocusIndex(items, 9)).toBe(0);
   });

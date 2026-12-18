@@ -2,7 +2,6 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { useBoardFit } from './useBoardFit';
 
-// The board fits once the chip scale reaches the given threshold.
 const setup = (fitsAt: (scale: number) => boolean) => {
   const board = document.createElement('div');
   const scale = () =>

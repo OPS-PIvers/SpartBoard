@@ -1,6 +1,5 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-/** Runs one AI Conversion per mount; StrictMode's second run is ignored and a closed flow drops the result. */
 export function useAiConversionRun<T>(
   run: () => Promise<T>,
   onResult: (result: T) => void,
@@ -25,7 +24,6 @@ export function useAiConversionRun<T>(
       }
     );
   });
-  // The AI call is the external system; the flow remounts per pick, so it runs once.
   useEffect(() => {
     alive.current = true;
     start(() => !alive.current);

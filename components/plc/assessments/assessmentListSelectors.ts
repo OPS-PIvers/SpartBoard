@@ -1,8 +1,3 @@
-/**
- * Pure row-building + filtering for the merged PLC Assessments list
- * (docs/plans/shipped/PLC_ASSESSMENT_DATA.md D5/D13). No React, no Firebase.
- */
-
 import type {
   PlcAssessmentAggregate,
   PlcCommonAssessment,
@@ -21,39 +16,28 @@ export type AssessmentListFilter =
   'all' | 'notStarted' | 'inProgress' | 'scored' | 'archived';
 
 export interface AssessmentListRow {
-  /** Assessment id, or `library:<syncGroupId>` for a library-only row. */
   id: string;
-  /** Null for library-only rows (nothing to open yet). */
   assessmentId: string | null;
   title: string;
   kind: 'quiz' | 'video-activity' | 'flashcard-check';
   status: AssessmentRowStatus;
-  /** True when the assessment was archived (`status === 'closed'`). */
   archived: boolean;
-  /** From the PLC library entry when one exists. */
   questionCount: number | null;
   teacherCount: number;
   memberCount: number;
   studentCount: number;
-  /** Last aggregate recompute (ms); null before the first run. */
   ranAt: number | null;
   syncGroupId: string;
   sourceQuizId: string | null;
   sharedByName: string | null;
   sharedAt: number | null;
-  /** Newest edit on the assessment record (ms); 0 for library-only rows. */
   updatedAt: number;
-  /** PLC folder id (`plcs/{plcId}/folders`); `null` = root/no folder. */
   folderId: string | null;
-  /** Id of the matched PLC library entry, or `null` when there isn't one. */
   plcQuizId: string | null;
-  /** Manual drag position; `null` until the list is first reordered. */
   order: number | null;
-  /** Distinct target/standard snapshots present in the aggregate. */
   targets: QuestionTargetTag[];
 }
 
-/** Schema-2 aggregates carry publish counts; schema-1 only knows students. */
 export function aggregateStatus(
   aggregate: PlcAssessmentAggregate | null | undefined
 ): AssessmentRowStatus {
@@ -67,7 +51,6 @@ export function aggregateStatus(
   return scored > 0 ? 'scored' : 'inProgress';
 }
 
-/** True when the aggregate carries a usable team average. */
 export function hasTeamAverage(
   aggregate: PlcAssessmentAggregate | null | undefined
 ): boolean {
@@ -77,7 +60,6 @@ export function hasTeamAverage(
   return scored > 0;
 }
 
-/** Active members plus any non-member teacher whose session is linked, so "N of M" never exceeds M. */
 export function teacherPoolSize(
   memberUids: readonly string[],
   aggregate: PlcAssessmentAggregate | null | undefined
@@ -123,7 +105,6 @@ function aggregateTargets(
 function sortRows(rows: AssessmentListRow[]): AssessmentListRow[] {
   return [...rows].sort((a, b) => {
     if (a.archived !== b.archived) return a.archived ? 1 : -1;
-    // Unordered rows (new since the last drag) lead, then the manual order.
     if ((a.order === null) !== (b.order === null)) {
       return a.order === null ? -1 : 1;
     }
@@ -141,10 +122,6 @@ function sortRows(rows: AssessmentListRow[]): AssessmentListRow[] {
   });
 }
 
-/**
- * One row per live quiz assessment, plus one per PLC library quiz whose
- * `syncGroupId` has no live assessment ("library only").
- */
 export function buildAssessmentRows(
   input: BuildAssessmentRowsInput
 ): AssessmentListRow[] {
@@ -169,7 +146,6 @@ export function buildAssessmentRows(
     const isQuiz = assessment.kind === 'quiz';
     if (isQuiz) coveredSyncGroups.add(assessment.syncGroupId);
     const aggregate = aggregateById.get(assessment.id) ?? null;
-    // Flashcards checks have no Quiz library entry to borrow from.
     const library = isQuiz
       ? (libraryBySyncGroup.get(assessment.syncGroupId) ?? null)
       : null;
@@ -228,7 +204,6 @@ export function buildAssessmentRows(
   return sortRows(rows);
 }
 
-/** Rows whose `order` must change after a drag inside the filtered view, which keeps hidden rows in their slots. */
 export function reorderRows(
   all: readonly AssessmentListRow[],
   nextVisibleIds: readonly string[]
@@ -248,7 +223,6 @@ export function reorderRows(
   return changes;
 }
 
-/** Apply the status chip plus a case-insensitive title search. */
 export function filterAssessmentRows(
   rows: AssessmentListRow[],
   filter: AssessmentListFilter,
@@ -273,14 +247,12 @@ export function filterAssessmentRows(
   });
 }
 
-/** Per-folder row counts (+ `root`) for the sidebar badges. */
 export function countRowsByFolder(
   rows: AssessmentListRow[]
 ): Record<string, number> {
   return countItemsByFolder(rows as (AssessmentListRow & HasFolderId)[]);
 }
 
-/** Distinct, trimmed, non-empty `unitLabel` values from live quiz assessments, sorted. */
 export function suggestedFolderNames(
   assessments: PlcCommonAssessment[]
 ): string[] {
@@ -316,16 +288,13 @@ export type PlcQuestionSort = 'order' | 'missed';
 
 export interface OrderedQuestion {
   question: PerQuestion;
-  /** Zero-based position in the quiz, kept when sorted by most missed. */
   index: number;
 }
 
-/** Whether a question has graded answers to report a percent for. */
 export function isQuestionScored(question: PerQuestion): boolean {
   return typeof question.incorrectPercent === 'number';
 }
 
-/** Quiz order, or lowest % correct first like the teacher view; unscored sink, low-sample rows drop. */
 export function sortQuestions(
   perQuestion: PerQuestion[],
   sort: PlcQuestionSort
@@ -344,7 +313,6 @@ export function sortQuestions(
   );
 }
 
-/** Active teammates a print request can name; a viewer only counts once already in the quiz's synced group (the callable refuses the rest). */
 export function printableTeammates(
   members: readonly PlcMember[],
   selfUid: string | undefined,

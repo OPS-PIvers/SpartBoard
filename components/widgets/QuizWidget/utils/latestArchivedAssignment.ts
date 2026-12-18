@@ -1,6 +1,5 @@
 import type { QuizAssignment } from '@/types';
 
-// The assignment whose responses Results shows for a quiz opened from the Library.
 export function latestArchivedAssignment(
   assignments: readonly QuizAssignment[],
   quizId: string

@@ -1,6 +1,3 @@
-// DEV-only: the Flashcards Speak player with a scripted recognizer at /speak-player-dev, for screenshots.
-// Query: take=exact|accepted|wrong|unclear, state=ready|idle|needs-download|downloading|starting|<unsupported reason>, w, h.
-
 import React, { useState } from 'react';
 import type { FlashcardCard, FlashcardSpeakReference } from '@/types';
 import { setRecognizerForTests } from '@/utils/pronunciation/recognizer';
@@ -96,7 +93,6 @@ export const SpeakPlayerDevHarness: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     const fake = createFakeRecognizer(readState(params.get('state')));
     const take = params.get('take') ?? 'exact';
-    // An exact run says every card right, so the next-card listening can be walked through.
     if (take === 'exact')
       fake.queue(
         TAKES.exact,

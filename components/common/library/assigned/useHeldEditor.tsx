@@ -6,7 +6,6 @@ import { logError } from '@/utils/logError';
 import { SetStudentTimeDialog } from '@/components/widgets/QuizWidget/components/monitor/SetStudentTimeDialog';
 import type { HeldStudentEditTarget } from './HeldStudents';
 
-/** Edit and Remove for held students, with the edit dialog kept outside any popover the rows sit in. */
 export function useHeldEditor(
   students: readonly HeldStudent[],
   edit: HeldStudentEditTarget | null | undefined,

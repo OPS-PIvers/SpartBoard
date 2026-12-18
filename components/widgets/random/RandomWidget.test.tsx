@@ -40,8 +40,6 @@ vi.mock('@dnd-kit/core', async (importOriginal) => {
   };
 });
 
-// The widget reads both roster-groups gates. Default them OFF so these suites
-// exercise the pre-feature behaviour; the group tests opt in explicitly.
 const canAccessFeatureMock = vi.fn<(id: string) => boolean>(() => false);
 vi.mock('@/context/useAuth', () => ({
   useAuth: () => ({ canAccessFeature: canAccessFeatureMock }),
@@ -55,7 +53,6 @@ vi.mock('@/hooks/useRosterGroupsIntegrationSettings', () => ({
   useRosterGroupsIntegrationSettings: () => rosterGroupsRolloutMock(),
 }));
 
-// Mock subcomponents
 vi.mock('./RandomWheel', () => ({
   RandomWheel: () => <div data-testid="random-wheel" />,
 }));
@@ -72,7 +69,6 @@ vi.mock('./audioUtils', () => ({
   playWinner: vi.fn(),
 }));
 
-// Mock WidgetLayout to render header, content, and footer
 vi.mock('../WidgetLayout', () => ({
   WidgetLayout: ({
     header,
@@ -217,7 +213,6 @@ describe('RandomWidget', () => {
 
     expect(screen.getByText('Alice')).toBeInTheDocument();
     expect(screen.getByText('Charlie')).toBeInTheDocument();
-    // Default group names
     expect(screen.getByText('Blue Barracudas')).toBeInTheDocument();
     expect(screen.getByText('Red Raccoons')).toBeInTheDocument();
   });
@@ -257,7 +252,6 @@ describe('RandomWidget', () => {
       render(<RandomWidget widget={jigsawWidget({ jigsawView: 'home' })} />);
       expect(screen.getByText('A')).toBeInTheDocument();
       expect(screen.getByText('Home Group 1')).toBeInTheDocument();
-      // Footer launch buttons present (active one is disabled)
       expect(
         screen.getByRole('button', { name: /Launch Jigsaw/i })
       ).toBeInTheDocument();
@@ -268,9 +262,6 @@ describe('RandomWidget', () => {
 
     it('renders all expert groups when jigsawView is "expert"', () => {
       render(<RandomWidget widget={jigsawWidget({ jigsawView: 'expert' })} />);
-      // Expert group 1 has [A, C, E] (position 0 from each home group);
-      // expert group 2 has [B, D, F] (position 1). Asserting on both rules
-      // out a regression where only the first expert group renders.
       expect(screen.getByText('Expert Group 1')).toBeInTheDocument();
       expect(screen.getByText('Expert Group 2')).toBeInTheDocument();
       for (const name of ['A', 'B', 'C', 'D', 'E', 'F']) {
@@ -280,8 +271,6 @@ describe('RandomWidget', () => {
 
     it('disables the active jigsaw view button (clear current state)', () => {
       render(<RandomWidget widget={jigsawWidget({ jigsawView: 'home' })} />);
-      // jigsawView === 'home' → Launch Home Group is the current view, so it
-      // should be disabled to make the active state visually unambiguous.
       expect(
         screen.getByRole('button', { name: /Launch Home Group/i })
       ).toBeDisabled();
@@ -321,9 +310,6 @@ describe('RandomWidget', () => {
     });
 
     it('HOME stepper increments numHomeGroups (not groupSize or numExpertGroups)', () => {
-      // HOME stepper drives a target count of home groups, parallel to the
-      // EXPERT stepper's count. It must NOT write `groupSize` (members per
-      // group) — that asymmetry was the original UX bug.
       render(<RandomWidget widget={jigsawWidget({ jigsawView: 'home' })} />);
       const homeStepper = screen.getByRole('group', {
         name: /Number of Home Groups/i,
@@ -374,14 +360,8 @@ describe('RandomWidget', () => {
     });
 
     it('renders the post-pick footer as a single row with all 5 controls visible', () => {
-      // The footer was consolidated from a two-row stack into a single
-      // horizontal row to reclaim vertical space — Launch Jigsaw and Launch
-      // Home Group lost their long "Launch …" labels and now sit between
-      // their respective steppers. Every control must remain reachable on
-      // one line.
       render(<RandomWidget widget={jigsawWidget({ jigsawView: 'home' })} />);
 
-      // Both Launch buttons (accessible names preserved via aria-label).
       expect(
         screen.getByRole('button', { name: /Launch Jigsaw/i })
       ).toBeInTheDocument();
@@ -389,7 +369,6 @@ describe('RandomWidget', () => {
         screen.getByRole('button', { name: /Launch Home Group/i })
       ).toBeInTheDocument();
 
-      // Both steppers.
       expect(
         screen.getByRole('group', { name: /Number of Expert Groups/i })
       ).toBeInTheDocument();
@@ -397,13 +376,10 @@ describe('RandomWidget', () => {
         screen.getByRole('group', { name: /Number of Home Groups/i })
       ).toBeInTheDocument();
 
-      // Randomize button still reachable.
       expect(
         screen.getByRole('button', { name: /Randomize|Picking/i })
       ).toBeInTheDocument();
 
-      // Footer is a single flex row containing all five controls plus the
-      // associated stepper labels — no nested stack of two rows.
       const footer = screen.getByTestId('footer');
       const row = footer.firstElementChild as HTMLElement | null;
       expect(row).not.toBeNull();
@@ -476,11 +452,6 @@ describe('RandomWidget', () => {
     });
 
     it('renders the remaining-students counter alongside the mode chip in single mode', () => {
-      // Counter used to live in a separate badge after the reset button.
-      // It now sits inside the mode chip's visual shell but as a SIBLING
-      // of the cycle <button>, so tapping the counter text does not cycle
-      // the mode. The aria-label on the button still includes the count
-      // for screen readers.
       const widget = widgetWithMode('single');
       (widget.config as RandomConfig).remainingStudents = ['Alice', 'Bob'];
       render(<RandomWidget widget={widget} />);
@@ -488,8 +459,6 @@ describe('RandomWidget', () => {
         name: /Operation mode: Pick One\. 2 students left/i,
       });
       expect(modeButton.textContent).toMatch(/PICK ONE/i);
-      // Counter is a sibling element within the chip shell — assert it
-      // exists in the header and not inside the cycle button.
       expect(screen.getByText(/2 Left/i)).toBeInTheDocument();
       expect(modeButton.textContent).not.toMatch(/Left/i);
     });
@@ -526,14 +495,12 @@ describe('RandomWidget', () => {
 
     render(<RandomWidget widget={widget} />);
 
-    // Find the "Send to Scoreboard" button that should send the current groups to a new scoreboard
     const sendButton = screen.getByRole('button', {
       name: /Send to Scoreboard/i,
     });
 
     fireEvent.click(sendButton);
 
-    // Check if addWidget was called (creating new scoreboard)
     expect(mockAddWidget).toHaveBeenCalledWith(
       'scoreboard',
       expect.objectContaining({
@@ -692,15 +659,6 @@ describe('RandomWidget', () => {
   });
 
   describe('stale-closure regression: soundEnabled read from ref mid-spin', () => {
-    // Regression test for the stale-closure bug where setInterval callbacks in
-    // handlePick (a click handler) captured `soundEnabled` from the closure at
-    // click time. If the teacher toggled sound OFF mid-spin, the interval still
-    // played ticks using the stale `soundEnabled = true` value from when the
-    // spin started.
-    //
-    // The fix: assign `soundEnabledRef.current = soundEnabled` synchronously in
-    // the render body and read `soundEnabledRef.current` inside the callbacks.
-
     afterEach(() => {
       vi.useRealTimers();
     });
@@ -736,32 +694,25 @@ describe('RandomWidget', () => {
         <RandomWidget widget={makeWidget('flash', true)} />
       );
 
-      // Start the spin with soundEnabled = true
       act(() => {
         fireEvent.click(
           screen.getByRole('button', { name: /^Randomize$|^Picking$/ })
         );
       });
 
-      // Let a few ticks fire (interval is 80ms, so 5 ticks ≈ 400ms)
       act(() => {
         vi.advanceTimersByTime(400);
       });
 
       expect(playTick.mock.calls.length).toBeGreaterThan(0);
 
-      // Teacher toggles sound OFF mid-spin
       rerender(<RandomWidget widget={makeWidget('flash', false)} />);
       playTick.mockClear();
 
-      // Advance time enough for more interval ticks but not past the 20-tick finish
       act(() => {
         vi.advanceTimersByTime(400);
       });
 
-      // With the fix: the interval reads soundEnabledRef.current, which is now
-      // false, so no further ticks should fire.
-      // Without the fix: stale closure still sees soundEnabled=true.
       expect(playTick).not.toHaveBeenCalled();
     });
 
@@ -779,14 +730,12 @@ describe('RandomWidget', () => {
         );
       });
 
-      // Let a few ticks fire (interval is 100ms, so 3 ticks ≈ 300ms)
       act(() => {
         vi.advanceTimersByTime(300);
       });
 
       expect(playTick.mock.calls.length).toBeGreaterThan(0);
 
-      // Toggle sound OFF mid-spin
       rerender(<RandomWidget widget={makeWidget('slots', false)} />);
       playTick.mockClear();
 
@@ -852,7 +801,6 @@ describe('RandomWidget', () => {
         }[];
         const g1 = result.find((g) => g.id === 'g1');
         expect(g1?.names).toContain('Alice');
-        // Randomize always clears the legacy unassigned bucket.
         expect(last.config.unassignedNames).toEqual([]);
       } finally {
         vi.useRealTimers();
@@ -890,16 +838,6 @@ describe('RandomWidget', () => {
     });
   });
 
-  // ── Regression: stale-closure in flash/slots setInterval (PR #1749 parity)
-  //
-  // Before the fix, the setInterval callback in the 'flash' and 'slots' visual
-  // styles captured `soundEnabled` by value at creation time. If the widget
-  // re-rendered with soundEnabled=false mid-spin, the interval still called
-  // playTick on every subsequent tick (stale closure).
-  //
-  // After the fix, the callback reads from soundEnabledRef.current, which is
-  // updated synchronously on every render, so toggling soundEnabled off mid-
-  // spin silences all remaining ticks immediately.
   describe('stale-closure regression — flash interval reads latest soundEnabled via ref', () => {
     const makeWidget = (soundEnabled: boolean): WidgetData => ({
       id: 'sc-test-id',
@@ -923,9 +861,6 @@ describe('RandomWidget', () => {
 
     afterEach(() => {
       vi.useRealTimers();
-      // Restore the vi.spyOn(audioUtils, 'playTick') created inside the test so
-      // the spy wrapper doesn't persist on the module namespace and stack with
-      // spies in other tests (which would inflate recorded call counts).
       vi.restoreAllMocks();
     });
 
@@ -935,43 +870,29 @@ describe('RandomWidget', () => {
 
       const { rerender } = render(<RandomWidget widget={makeWidget(true)} />);
 
-      // Start a spin (flash mode, soundEnabled=true)
       act(() => {
         fireEvent.click(
           screen.getByRole('button', { name: /^Randomize$|^Picking$/ })
         );
       });
 
-      // Advance 3 ticks (3 × 80 ms = 240 ms). Each tick should play a sound
-      // because soundEnabled is still true.
       act(() => {
         vi.advanceTimersByTime(240);
       });
       const ticksWithSoundOn = playTickSpy.mock.calls.length;
       expect(ticksWithSoundOn).toBeGreaterThan(0);
 
-      // Now toggle soundEnabled off by re-rendering with the updated widget.
-      // The stale-closure bug would have ignored this change and continued
-      // calling playTick for all remaining ticks.
       playTickSpy.mockClear();
       rerender(<RandomWidget widget={makeWidget(false)} />);
 
-      // Advance enough time for the remaining ticks (the flash interval fires
-      // for >20 ticks × 80ms = 1680ms total; we are at 240ms, so ~1500ms remain).
       act(() => {
         vi.advanceTimersByTime(1600);
       });
 
-      // With the ref fix: soundEnabledRef.current is false, so playTick must
-      // NOT have been called after the re-render.
-      // Without the fix: playTick would have been called for every remaining
-      // tick because the closure captured soundEnabled=true at creation time.
       expect(playTickSpy.mock.calls.length).toBe(0);
     });
   });
 });
-
-// ─── Roster groups (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D5/D10-D14) ───────
 
 describe('RandomWidget — class groups', () => {
   const student = (id: string, first: string) => ({
@@ -1024,13 +945,11 @@ describe('RandomWidget — class groups', () => {
     });
   });
 
-  // The class chip's accessible name carries the pool SIZE, never the group's name.
   const classChipLabel = () =>
     screen
       .getByRole('button', { name: /Active class/i })
       .getAttribute('aria-label') ?? '';
 
-  // Runs a groups-mode randomize and returns the names actually drawn.
   const drawnNames = (config: Partial<RandomConfig>): string[] => {
     vi.useFakeTimers();
     try {
@@ -1091,7 +1010,6 @@ describe('RandomWidget — class groups', () => {
         config: { lastResult?: RandomGroup[] };
       };
       const groups = last.config.lastResult ?? [];
-      // Three locked members stay in one group despite a size of 2 (D12).
       const cohort = groups.find((g) => g.names.includes('Cal L'));
       expect(cohort?.names.sort()).toEqual(['Cal L', 'Dee L', 'Eve L']);
     } finally {
@@ -1125,7 +1043,6 @@ describe('RandomWidget — class groups', () => {
       setViewerRoster: vi.fn(),
     });
     render(<RandomWidget widget={widgetWith({ rosterPoolGroupId: 'g1' })} />);
-    // The button counts today's absences alongside the group's size.
     expect(classChipLabel()).toMatch(/1 student.*marked absent/i);
     expect(classChipLabel()).toMatch(/group of 2/i);
   });
@@ -1176,7 +1093,6 @@ describe('RandomWidget — class groups', () => {
       const last = calls[calls.length - 1][1] as {
         config: { lastResult?: RandomGroup[] };
       };
-      // Size 2 governs everything again, so the 3-member cohort is split.
       const sizes = (last.config.lastResult ?? []).map((g) => g.names.length);
       expect(Math.max(...sizes)).toBe(2);
     } finally {
@@ -1376,7 +1292,6 @@ describe('RandomWidget — groups mode by group count', () => {
       const groups = randomize();
       expect(groups).toHaveLength(6);
       const sizes = groups.map((g) => g.names.length).sort((a, b) => a - b);
-      // 21 students across 6 groups: the remainder spreads, so 3s and 4s only.
       expect(sizes).toEqual([3, 3, 3, 4, 4, 4]);
       expect(groups.flatMap((g) => g.names).sort()).toEqual([...names].sort());
     } finally {
@@ -1421,8 +1336,6 @@ describe('RandomWidget — groups mode by group count', () => {
   });
 
   it('switches from group size to group count without changing how many groups are shown', () => {
-    // numGroups is 6 here, left over from an earlier count-mode session: the
-    // switch must seed from what size mode is showing, not from that leftover.
     render(
       <RandomWidget
         widget={countWidget({ groupingMode: 'size', groupSize: 5 })}
@@ -1435,7 +1348,6 @@ describe('RandomWidget — groups mode by group count', () => {
     const lastConfig = (
       calls[calls.length - 1][1] as { config: Record<string, unknown> }
     ).config;
-    // 21 students at 5 per group already showed 5 cards; keep 5.
     expect(lastConfig).toEqual({ groupingMode: 'count', numGroups: 5 });
   });
 
@@ -1859,7 +1771,6 @@ describe('RandomWidget double pick while audio is suspended', () => {
 describe('RandomWidget unmount mid-spin', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // An earlier test leaves a suspended AudioContext whose resume never settles.
     vi.mocked(audioUtils.getAudioCtx).mockReturnValue(null);
     (useDashboard as unknown as ReturnType<typeof vi.fn>).mockReturnValue(
       mockDashboardContext

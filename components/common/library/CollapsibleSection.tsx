@@ -6,25 +6,11 @@ interface CollapsibleSectionProps {
   label: string;
   icon?: LucideIcon;
   defaultOpen?: boolean;
-  /** Optional inline text shown next to the label in BOTH states (e.g. a collapsed-state summary). */
   summary?: React.ReactNode;
   children: React.ReactNode;
   anchor?: TourAnchorAttrs;
 }
 
-/**
- * Collapsible group with a Tab-Switch-Detection-style header row and a
- * hairline top divider. Used inside the assign dialogs to fold secondary
- * settings groups (Answer Feedback, Gamification) under prominent
- * section labels — children inside the section visually demote (callers
- * pass `compact` to their `ToggleRow`s so the labels render in the
- * small uppercase tracking-widest style).
- *
- * The header button uses `aria-controls` + `aria-expanded` paired with an
- * `id` on the disclosed region so assistive tech announces the
- * relationship and the open/closed state — matches the WAI-ARIA
- * disclosure pattern.
- */
 export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   label,
   icon: Icon,

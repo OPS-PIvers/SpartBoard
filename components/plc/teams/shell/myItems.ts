@@ -1,5 +1,3 @@
-// "My items" (T10, T14): my open action items across notes, plus ones I finished lately.
-
 import type { PlcNote } from '@/types';
 import {
   selectMyActionItems,

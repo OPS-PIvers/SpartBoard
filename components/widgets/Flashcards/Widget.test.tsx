@@ -65,10 +65,6 @@ vi.mock('@/components/widgets/WidgetLayout', () => ({
   ),
 }));
 
-// Stubbed so the tests can assert on what the widget hands the player rather
-// than on the player's own markup.
-// The panel has its own suite; here it only matters whether it is mounted,
-// and its real settings hook would reach for Firestore.
 vi.mock('@/components/subs/SubLaunchPanel', () => ({
   SubLaunchPanel: ({ kind, itemId }: { kind: string; itemId: string }) => (
     <div data-testid="sub-launch" data-kind={kind} data-item={itemId} />
@@ -166,8 +162,6 @@ beforeEach(() => {
   boardItemMock.state = { status: 'off', item: null };
   boardItemMock.published = [];
 });
-// `/subs` renders the teacher's board, so the sub sees the set the teacher was
-// presenting and none of the library, assigning or results around it.
 describe('FlashcardsWidget — inside a sub share', () => {
   beforeEach(mockHooks);
 
@@ -312,7 +306,6 @@ describe('FlashcardsWidget — starting a shared set', () => {
     expect(panel).toHaveAttribute('data-item', 's-1');
   });
 
-  // The teacher has Assign; a second way in would be two paths to keep right.
   it('offers nothing on the teacher\u2019s own board', () => {
     render(<FlashcardsWidget widget={widget('s-1')} />);
 

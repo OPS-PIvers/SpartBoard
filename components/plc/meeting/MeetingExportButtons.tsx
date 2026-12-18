@@ -1,5 +1,3 @@
-// Sheet / PDF export buttons for a saved meeting record.
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -63,7 +61,6 @@ export const MeetingExportButtons: React.FC<{
         );
         return;
       }
-      // Both formats go through the Sheets API, so both need the spreadsheets scope.
       const token = await ensureGoogleScope('spreadsheets', {
         interactive: true,
       });

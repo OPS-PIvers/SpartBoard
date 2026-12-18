@@ -19,15 +19,6 @@ const makeWidget = (overrides: Partial<WidgetData> = {}): WidgetData => ({
 
 const mockUpdateWidget = vi.fn();
 
-/**
- * Minimal AuthContext value with only the fields the toggle reads.
- *
- * `orgId` is set to a non-null org so `useAdminBuildings` returns the seed
- * BUILDINGS list (the org-set-but-buildings-not-yet-loaded window). External
- * (no-org) users get an empty building list now — see useAdminBuildings — so
- * this fixture must represent an org member for the grade-label labels under
- * test to resolve.
- */
 const makeAuth = (selectedBuildings: string[]): AuthContextType =>
   ({
     selectedBuildings,
@@ -104,10 +95,6 @@ describe('WidgetBuildingToggle', () => {
     expect(btn).toBeTruthy();
     fireEvent.click(btn as HTMLElement);
 
-    // Click writes the canonical short-form ID, not the legacy long form
-    // that was passed in as a selectedBuildings entry. Building IDs are
-    // canonicalized at every read/write boundary now (see
-    // BUILDING_ID_ALIASES in config/buildings.ts).
     expect(mockUpdateWidget).toHaveBeenCalledWith('w1', {
       buildingId: 'intermediate',
     });
@@ -116,7 +103,6 @@ describe('WidgetBuildingToggle', () => {
   it('does not call updateWidget when clicking the already-active building', () => {
     renderToggle(['schumann-elementary', 'orono-intermediate-school']);
 
-    // First building is active by default (fallback)
     const btn = screen.getByText('K-2').closest('button');
     fireEvent.click(btn as HTMLElement);
 
@@ -141,12 +127,6 @@ describe('WidgetBuildingToggle', () => {
     expect(screen.getByLabelText('3-5 – Orono Intermediate')).toBeTruthy();
   });
 
-  /**
-   * Regression: the radiogroup had no WAI-ARIA roving-tabindex/arrow-key
-   * keyboard contract — same bug class already fixed for
-   * TypographySettings.tsx (#2793) and SurfaceColorSettings.tsx (#2831) via
-   * the shared `handleRadioGroupKeyDown` helper.
-   */
   describe('radiogroup keyboard contract', () => {
     it('applies roving tabindex: active=0, others=-1', () => {
       renderToggle(

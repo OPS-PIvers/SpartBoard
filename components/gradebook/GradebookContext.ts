@@ -80,7 +80,6 @@ export interface GradebookMarkWriter {
   ) => Promise<void>;
   undo: () => Promise<void>;
   canUndo: boolean;
-  /** When the newest grid change was made, so Ctrl+Z can pick it over a popover edit. */
   lastUndoAt: number;
 }
 
@@ -97,20 +96,16 @@ export type GradebookPopover =
 export interface GradebookContextValue {
   rosterId: string;
   roster: ClassRoster;
-  /** Gradebook-eligible rosters only (D8). */
   rosters: ClassRoster[];
   status: 'loading' | 'ready' | 'error';
   settings: GradebookSettingsBody;
   scale: ProficiencyScale;
   classState: GradebookClassStateDoc | null;
   periods: GradingPeriod[];
-  /** Selected grading period id, or null for all periods. */
   periodId: string | null;
   setPeriodId: (id: string | null) => void;
   students: GradebookStudentRow[];
-  /** Visible columns: period, filters and not hidden, oldest to newest. */
   columns: GradebookColumn[];
-  /** Every column for the class, any period, including hidden ones. */
   allColumns: GradebookColumn[];
   getCell: (sessionId: string, studentUid: string) => GradebookCell;
   overall: (studentUid: string) => OverallResult;
@@ -119,7 +114,6 @@ export interface GradebookContextValue {
   setPrivacy: (on: boolean) => void;
   view: GradebookViewState;
   setView: (patch: Partial<GradebookViewState>) => void;
-  /** Merges card layouts (student view, analysis) into the class state doc. */
   saveCardLayouts: (patch: Record<string, string[]>) => Promise<void>;
   filters: GradebookFilters;
   setFilters: (patch: Partial<GradebookFilters>) => void;

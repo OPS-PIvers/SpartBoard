@@ -1,7 +1,6 @@
 import React, { useId } from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 
-/** One Opens or Closes line: a label, a date and a time. */
 export const StudentTimeRow: React.FC<{
   label: string;
   value: { day: string; time: string };

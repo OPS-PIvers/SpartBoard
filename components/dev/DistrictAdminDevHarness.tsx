@@ -174,7 +174,6 @@ setDevOrgFixture({
 
 const PKG: DistrictPackage = { plan: 'expanded', aiAddOn: false };
 
-// Another district's admin on the Live class package, with two items switched off.
 const districtAdmin = {
   ...mockAuth,
   isAdmin: false,
@@ -198,12 +197,10 @@ const districtAdmin = {
   },
 } as unknown as AuthContextType;
 
-// The Organization tab only needs toasts from the board.
 const dashboardStub = {
   addToast: () => undefined,
 } as unknown as DashboardContextValue;
 
-/** DEV-only: Admin Settings as another district's admin sees it. ?tab=district-features opens Features; ?screen=unlicensed(-subs|-student) shows the not-licensed screen. */
 export const DistrictAdminDevHarness: React.FC = () => {
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');

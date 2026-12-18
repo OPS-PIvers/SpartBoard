@@ -69,11 +69,9 @@ export const Highlighted: React.FC<{ entry: ReviewEntry }> = ({ entry }) => {
   return <span className="break-all">{parts}</span>;
 };
 
-/** Blur boxes drawn right over the stage picture, with its bar where the picture tools sit. */
 export const BlurEditor: React.FC<{
   path: string;
   index: number;
-  /** The blurred picture, and the boxes as drawn (percent of the picture). */
   onApply: (blob: Blob, boxes: RedactRect[]) => Promise<void>;
   onCancel: () => void;
 }> = ({ path, index, onApply, onCancel }) => {
@@ -147,7 +145,6 @@ const FIX_ROWS: ClueRow[] = [
   ['css', (l) => l.css ?? ''],
 ];
 
-/** A fix a run found (C14): the step's clues now and the candidate's, to accept, dismiss or redo on the site. */
 export const SuggestedFix: React.FC<{
   before: WebTourLocator;
   fix: WebTourSuggestion;
@@ -226,7 +223,6 @@ export const SuggestedFix: React.FC<{
   );
 };
 
-// "3", "3 and 5", "3, 5 and 9".
 const listNumbers = (ns: number[]) =>
   ns.length < 2
     ? ns.join('')
@@ -235,14 +231,11 @@ const listNumbers = (ns: number[]) =>
 const hiddenWhere = (h: HiddenText) =>
   h.step === null ? 'Title' : `Step ${h.step + 1}, ${fieldLabel(h.field)}`;
 
-/** The one check before publishing: what the text scan hid, and every picture. */
 export const PublishCheck: React.FC<{
   set: GuidedLearningSet;
   hidden: HiddenText[];
   askPictures: boolean;
-  /** Steps whose picture changed since the last publish (new file or markup). */
   changed: readonly string[];
-  /** The tour has a public link, which a changed picture turns off. */
   publicLinkOn?: boolean;
   onPublish: () => void;
   onBlur: () => void;
@@ -327,7 +320,6 @@ export const PublishCheck: React.FC<{
               className="flex flex-wrap gap-3 pb-1"
             >
               {[
-                // Changed pictures first, so the ones to look at lead.
                 ...pictured.filter((p) => changed.includes(p.id)),
                 ...pictured.filter((p) => !changed.includes(p.id)),
               ].map((p) => (

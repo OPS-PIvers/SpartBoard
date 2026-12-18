@@ -27,7 +27,6 @@ describe('zoomAround', () => {
   it('keeps the point under the pointer fixed', () => {
     const at = { x: 300, y: 200 };
     const v = zoomAround(FIT_VIEW, 2, at);
-    // A content point p sits at view.x + p * zoom on screen.
     const before = (at.x - FIT_VIEW.x) / FIT_VIEW.zoom;
     expect(v.x + before * v.zoom).toBeCloseTo(at.x);
     const w = zoomAround(v, 3, { x: 100, y: 50 });
@@ -45,7 +44,6 @@ describe('zoomAround', () => {
 });
 
 describe('clientToImagePct under frame scale and canvas zoom', () => {
-  // A 1000×500 container showing a 2:1 image, drawn at k=0.5 and canvas zoom 2 from (40, 30).
   const geometry = (k: number, zoom: number) =>
     buildStageGeometry({
       containerSize: { w: 1000, h: 500 },
@@ -71,7 +69,6 @@ describe('clientToImagePct under frame scale and canvas zoom', () => {
   });
 
   it('converts image-% to screen px through k × zoom', () => {
-    // 1% of a 1000px container is 10 container px, so 5 screen px at k=0.5 and 15 at k=0.5 × zoom 3.
     expect(screenScale(geometry(0.5, 1), 0.5).pxPerPct.x).toBeCloseTo(5);
     expect(screenScale(geometry(0.5, 3), 1.5).pxPerPct).toEqual({
       x: 15,
@@ -92,7 +89,6 @@ describe('snapping', () => {
   const targets = snapTargets(others, 'moving');
 
   it('snaps the nearest edge or centre within the limit and reports guides', () => {
-    // Left edge at 24.6 sits 0.4 from the other region's right edge at 25.
     const s = snapMove({ l: 24.6, r: 34.6, t: 60, b: 70 }, targets, {
       x: 0.5,
       y: 0.5,
@@ -181,7 +177,6 @@ describe('region edits', () => {
   });
 
   it('keeps a square-locked drag on the image when squaring the short axis would overshoot the edge', () => {
-    // Squaring the shorter axis to the longer axis's screen length can overshoot 0-100 when the axes scale very differently.
     const b = dragBox({ xPct: 90, yPct: 50 }, { xPct: 100, yPct: 100 }, true, {
       x: 2,
       y: 20,

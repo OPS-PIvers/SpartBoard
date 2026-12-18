@@ -11,7 +11,6 @@ interface SupportContactButtonProps {
   contacts: SupportContact[];
 }
 
-/** Icon beside a student's name that lists their support staff with a copy button for each email. */
 export const SupportContactButton: React.FC<SupportContactButtonProps> = ({
   studentName,
   contacts,

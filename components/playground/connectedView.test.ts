@@ -33,11 +33,9 @@ describe('openConnectedView', () => {
       clicks: [{ x: 206, y: 337 }],
     });
     expect(made.content.kind === 'widget' && made.content.unpack).toBeFalsy();
-    // The source stays as it is; a Frame to its right moves clear.
     expect(r.sketch.frames.find((f) => f.id === w.frameId)).toEqual(src);
     const moved = frame(r.sketch, other.id);
     if (other.x > src.x) expect(moved.x).toBe(other.x + made.w + 80);
-    // A second step keeps the first click first.
     const again = openConnectedView(
       r.sketch,
       r.frameId,
@@ -49,7 +47,6 @@ describe('openConnectedView', () => {
       { x: 206, y: 337 },
       { x: 1, y: 2 },
     ]);
-    // The saved clicks survive a reload.
     const reloaded = parseSketch('s', JSON.parse(JSON.stringify(again.sketch)));
     expect(
       reloaded.frames.find((f) => f.id === again.frameId)?.content

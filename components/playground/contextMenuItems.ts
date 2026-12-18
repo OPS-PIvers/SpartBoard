@@ -1,4 +1,3 @@
-// What the Playground right-click menu offers for each kind of target.
 import type { LayerMove } from './sketchOps';
 
 export type ContextAction =
@@ -11,10 +10,8 @@ export type ContextAction =
   | 'delete'
   | LayerMove;
 
-/** What was right-clicked: Pieces, a Frame, a note or the empty canvas. */
 export type ContextTarget = 'pieces' | 'frame' | 'instruction' | 'canvas';
 
-/** The menu's groups for each target, top to bottom. */
 export function contextGroups(
   target: ContextTarget,
   opts: { canReplace: boolean; canLayer: boolean; canOpenView?: boolean }

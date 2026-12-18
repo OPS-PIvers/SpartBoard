@@ -42,13 +42,12 @@ import {
   widgetDialogAccent,
 } from '@/components/common/widgetAccentContext';
 
-const LIVE_SESSION_UPDATE_DEBOUNCE_MS = 800; // Balance between real-time updates and reducing Firestore write costs
+const LIVE_SESSION_UPDATE_DEBOUNCE_MS = 800;
 
 interface WidgetRendererProps {
   widget: WidgetData;
   isStudentView?: boolean;
   studentPin?: string | null;
-  // Session Props
   sessionCode?: string;
   isGlobalFrozen?: boolean;
   isLive: boolean;
@@ -68,7 +67,6 @@ interface WidgetRendererProps {
     currentStatus: 'active' | 'frozen' | 'disconnected'
   ) => Promise<void>;
   toggleGlobalFreeze: (freeze: boolean) => Promise<void>;
-  // Dashboard Actions
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
   removeWidget: (id: string) => void;
   duplicateWidget: (id: string) => void;
@@ -78,24 +76,12 @@ interface WidgetRendererProps {
   dashboardBackground?: string;
   dashboardSettings?: DashboardSettings;
   updateDashboardSettings?: (updates: Partial<DashboardSettings>) => void;
-  /**
-   * True when this widget's host Board is currently visible (active).
-   * False when the Board is mounted-but-hidden via the LRU cache
-   * (`MOUNTED_BOARD_CACHE_SIZE`). Resource-heavy widgets (Webcam,
-   * SoundWidget, SmartNotebook) gate their MediaStream/AudioContext/
-   * onSnapshot acquisitions on this flag so a hidden Board doesn't keep
-   * the camera engaged, the mic open, etc. Defaults to `true` for
-   * student-facing surfaces and any context that doesn't use the
-   * mounted-set cache. Phase C of Plan 2 wires it into individual
-   * resource-heavy widgets; most widgets ignore the prop.
-   */
   isActive?: boolean;
 }
 
 const TOUR_GLIDE =
   'left 450ms ease-in-out, top 450ms ease-in-out, width 450ms ease-in-out, height 450ms ease-in-out';
 
-// A live tour's temporary layout, drawn over the saved one.
 const withTourLayout = (
   widget: WidgetData,
   layout: TourLayoutOverride
@@ -155,14 +141,11 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
     disableCloseConfirmation: accountDisableCloseConfirmation,
     alignmentGuidesEnabled,
   } = useAuth();
-  // Narrow subscription: foreign widget mutations no longer pierce the
-  // memo() bailout below — only the read-only flag flipping re-renders here.
   const isActiveBoardReadOnly = useDashboardCanvasSelector(
     (s) => s.isActiveBoardReadOnly
   );
 
   const handleToggleLive = useCallback(async () => {
-    // A tour's sandbox never starts or ends a real live session.
     if (isTourSandboxActive()) return;
     try {
       if (isLive) {
@@ -188,8 +171,6 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
     dashboardBackground,
   ]);
 
-  // Sync config changes to session when live
-  // ⚡ BOLT OPTIMIZATION: Only serialize when config reference changes AND session is live to avoid expensive JSON.stringify on every drag/render
   const configJson = useMemo(
     () => (isLive ? JSON.stringify(widget.config) : null),
     [widget.config, isLive]
@@ -214,7 +195,6 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
     };
   }, [configJson, isLive, updateSessionConfig]);
 
-  // Sync background changes to session when live
   React.useEffect(() => {
     if (!isLive || !dashboardBackground) {
       return;
@@ -222,13 +202,6 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
     void updateSessionBackground(dashboardBackground);
   }, [dashboardBackground, isLive, updateSessionBackground]);
 
-  // When spotlighted we switch to position:fixed so the element escapes all
-  // parent stacking contexts (will-change:transform / container-type:size on
-  // DraggableWindow both create stacking contexts that would otherwise trap
-  // the widget below the backdrop overlay). position:fixed is relative to the
-  // viewport, and the dashboard is always full-screen, so widget.x / widget.y
-  // map 1:1 to viewport coordinates — the widget stays visually in place.
-  // A widget a live tour moves glides to its new place.
   const tourGlide = !!tourLayout && !prefersReducedMotion();
   const customStyle: React.CSSProperties = useMemo(
     () => ({
@@ -255,12 +228,9 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
     [featurePermissions, widget.type]
   );
 
-  // Header height and padding constants
   const HEADER_HEIGHT = UI_CONSTANTS.WIDGET_HEADER_HEIGHT;
   const PADDING = UI_CONSTANTS.WIDGET_PADDING;
 
-  // Calculate a key that changes only when relevant position changes for position-aware widgets.
-  // For standard widgets, this key is empty and doesn't trigger updates on drag.
   const positionKey = POSITION_AWARE_WIDGETS.has(widget.type)
     ? `${widget.x},${widget.y}`
     : '';
@@ -407,7 +377,6 @@ const WidgetRendererComponent: React.FC<WidgetRendererProps> = ({
   );
 };
 
-// Internal optimized wrapper to prevent re-renders when x/y coordinates change during drag
 interface InnerWidgetRendererProps {
   widget: WidgetData;
   w: number;
@@ -444,7 +413,6 @@ const InnerWidgetRenderer = memo(
     );
   },
   (prev, next) => {
-    // Return true if props are equal (do NOT re-render)
     if (prev.w !== next.w) return false;
     if (prev.h !== next.h) return false;
     if (prev.scale !== next.scale) return false;
@@ -453,20 +421,17 @@ const InnerWidgetRenderer = memo(
     if (prev.isSpotlighted !== next.isSpotlighted) return false;
     if (prev.isActive !== next.isActive) return false;
 
-    // Check widget props - explicitly ignoring x, y, z
     const pw = prev.widget;
     const nw = next.widget;
 
     if (pw.id !== nw.id) return false;
-    if (pw.type !== nw.type) return false; // Defensive check for type change
+    if (pw.type !== nw.type) return false;
 
-    // If the widget type is position-aware, we MUST re-render if x or y changed.
     if (POSITION_AWARE_WIDGETS.has(nw.type)) {
       if (pw.x !== nw.x) return false;
       if (pw.y !== nw.y) return false;
     }
 
-    // Other fields
     if (pw.flipped !== nw.flipped) return false;
     if (pw.minimized !== nw.minimized) return false;
     if (pw.maximized !== nw.maximized) return false;

@@ -1,5 +1,3 @@
-// Phone remote for the Activity Wall: open/close, moderate the queue, show a join QR.
-
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Lock, QrCode, Trash2, Unlock } from 'lucide-react';
 import { WidgetData, ActivityWallConfig } from '@/types';
@@ -25,7 +23,6 @@ interface RemoteActivityWallControlProps {
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-/** Live submission shape mirrored from the widget's onSnapshot map. */
 interface RemoteSubmission {
   id: string;
   content: string;
@@ -52,7 +49,6 @@ export const RemoteActivityWallControl: React.FC<
     [activities, config.activeActivityId]
   );
   const isOpen = activeActivity?.acceptingResponses !== false;
-  // A wall that isn't in this teacher's library (a colleague's on a shared board): don't open or replace it.
   const foreignWall = config.activeActivityOwnerUid
     ? config.activeActivityOwnerUid !== user?.uid
     : !!config.activeActivityId && !libraryLoading && !activeActivity;
@@ -147,7 +143,6 @@ export const RemoteActivityWallControl: React.FC<
 
   const toggleOpen = () => {
     if (!user || foreignWall) return;
-    // With no wall selected, the first tap both selects the newest wall and opens it.
     const target = activeActivity ?? activities[0];
     if (!target) return;
     const next = activeActivity ? !isOpen : true;

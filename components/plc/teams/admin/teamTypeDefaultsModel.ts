@@ -1,5 +1,3 @@
-/** Editable form of one team type preset and the goal-coach rubric (TEAMS_REDESIGN T3, T12, T22). */
-
 import type {
   GoalCoachCriterion,
   PlcGroupType,
@@ -69,7 +67,6 @@ export const HERO_RULE_LABELS: Record<TeamHeroRule, string> = {
   nextRequiredTask: 'Next required task',
 };
 
-/** Hero rules offered per type, in the mock's order. */
 export const HERO_RULE_OPTIONS: Record<PlcGroupType, readonly TeamHeroRule[]> =
   {
     plc: ['latestAssessment', 'teamGoal', 'lowestTarget'],
@@ -90,7 +87,6 @@ const row = (label: string, ...ids: TeamCardId[]): CardRowDef => ({
   ids,
 });
 
-/** Landing card rows per type, in the mock's default order; one row can cover two cards. */
 export const CARD_ROWS: Record<PlcGroupType, readonly CardRowDef[]> = {
   plc: [
     row('Score distribution', 'distribution'),
@@ -140,7 +136,6 @@ export interface PresetDraft {
   pages: TeamPageSetting[];
   landing: TeamPageId;
   cards: CardRowState[];
-  /** Cards outside the rows (the hero and any extra catalog card), kept as saved. */
   fixedCards: TeamCardId[];
   heroRule: TeamHeroRule;
   templatePreamble: string;
@@ -181,7 +176,6 @@ export function draftFromPreset(
   };
 }
 
-/** The stored preset for a draft, sanitized the same way readers sanitize it. */
 export function presetFromDraft(
   draft: PresetDraft,
   type: PlcGroupType
@@ -209,7 +203,6 @@ export function presetFromDraft(
   return sanitizeTeamTypePreset(raw, type);
 }
 
-/** Firestore rejects undefined, so optional fields are written as empty values. */
 export function presetToFirestore(
   preset: TeamTypePreset
 ): Record<string, unknown> {
@@ -227,10 +220,8 @@ export const builtInDraft = (type: PlcGroupType): PresetDraft =>
   draftFromPreset(BUILT_IN_TEAM_TYPE_PRESETS[type], type);
 
 export interface RubricDraftRow {
-  /** Unset for a criterion added in this editor. */
   id?: string;
   label: string;
-  /** The label as loaded; a changed label replaces the description too. */
   baseLabel?: string;
   description?: string;
 }
@@ -255,7 +246,6 @@ const slug = (label: string): string =>
     .slice(0, 40)
     .replace(/-+$/, '');
 
-/** Criteria as the server reads them: id slug, label, non-empty description, at most the max. */
 export function rubricFromDraft(rows: RubricDraftRow[]): GoalCoachCriterion[] {
   const used = new Set<string>();
   const out: GoalCoachCriterion[] = [];

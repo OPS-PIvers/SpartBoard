@@ -53,9 +53,7 @@ describe('readingTimeS', () => {
 
 describe('stepDurationMs', () => {
   it('uses reading time with a 3s floor', () => {
-    // 3 words → 1s + 1.5s = 2.5s, floored to 3s.
     expect(stepDurationMs({ text: 'one two three' })).toBe(3000);
-    // 36 words (label + text) → 12s + 1.5s.
     expect(
       stepDurationMs({
         label: Array(6).fill('w').join(' '),

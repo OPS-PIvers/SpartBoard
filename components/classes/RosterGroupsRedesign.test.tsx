@@ -142,7 +142,6 @@ describe('RosterGroupsPanel (redesign)', () => {
     );
     expect(latestOverrides.b).toBeUndefined();
     fireEvent.click(screen.getByRole('checkbox', { name: 'Bui, Linh' }));
-    // Her read aloud was her own, so it stays.
     expect(latestOverrides.c).toEqual({ readAloud: true });
   });
 

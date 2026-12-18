@@ -6,7 +6,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 interface PresentControlsProps {
   showNames: boolean;
   onToggleNames: () => void;
-  /** True when the live question carries audio or video stimuli. */
   hasMedia: boolean;
   onPlayMedia: () => void;
   onPauseMedia: () => void;
@@ -16,10 +15,6 @@ interface PresentControlsProps {
   onExit: () => void;
 }
 
-/**
- * Teacher-side panel for the presentation. Lives in the private monitor, never
- * in the popup — the class must not see the names control.
- */
 export const PresentControls: React.FC<PresentControlsProps> = ({
   showNames,
   onToggleNames,

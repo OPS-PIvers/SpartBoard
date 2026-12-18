@@ -56,11 +56,9 @@ const surface = (type: FurnitureItem['type']): string => {
   }
 };
 
-/** A kidney table: a bean with the hollow on its front edge, where the teacher sits. */
 export const KIDNEY_PATH =
   'M30 8C62 0 76 30 100 30S138 0 170 8C202 18 202 100 160 105C120 110 80 110 40 105C-2 100-2 18 30 8Z';
 
-/** A trapezoid table: the long edge at the bottom, the short edge at the top. */
 export const TRAPEZOID_PATH = 'M3 87L197 87L148 3L52 3Z';
 
 export const Avatar: React.FC<{
@@ -94,20 +92,16 @@ interface SeatPieceProps {
   item: FurnitureItem;
   occupants: SeatOccupant[];
   showPhotos: boolean;
-  /** Ring for a selected piece or the picked student's seat. */
   tone?: 'selected' | 'target' | 'highlight' | null;
   activeStudentId?: string | null;
-  /** At a shared seat: the one student Pick random landed on. */
   pickedStudentId?: string | null;
   onOccupantPointerDown?: (e: React.PointerEvent, studentId: string) => void;
   onOccupantDragStart?: (e: React.DragEvent, studentId: string) => void;
   onPiecePointerDown?: (e: React.PointerEvent) => void;
   className?: string;
-  /** One name size for every name-only seat in the chart. */
   nameCap?: { single: number; shared: number; photo: number };
 }
 
-/** One piece of furniture with its students, drawn in room units. */
 export const SeatPiece: React.FC<SeatPieceProps> = ({
   item,
   occupants,
@@ -133,7 +127,6 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
   const label = pieceLabel(item);
   const pad = piecePad(item);
   const single = occupants.length === 1;
-  // One student with a photo at a one-person desk: the photo fills the seat and the name sits on a bar.
   const bleed =
     single &&
     showPhotos &&
@@ -267,7 +260,6 @@ export const SeatPiece: React.FC<SeatPieceProps> = ({
   );
 };
 
-/** Faint chair marks on an empty shared seat, so the room shows how many sit there. */
 const ChairMarks: React.FC<{ count: number; w: number; h: number }> = ({
   count,
   w,

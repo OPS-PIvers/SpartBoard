@@ -96,10 +96,8 @@ export const SmartNotebookWidget: React.FC<{
   const slidesImportOn =
     canAccessFeature(UNIVERSAL_IMPORT_FEATURE) &&
     canAccessFeature('import-notebook');
-  // A PDF or deck already read into pages, waiting in the import review.
   const [slidesReview, setSlidesReview] =
     useState<ImportParseResult<NotebookSlidesImport> | null>(null);
-  // Every page preview made for the review, including re-reads after Back.
   const slidesPreviewUrlsRef = useRef<string[]>([]);
   const slidesPreviewUrl = (blob: Blob) => {
     const url = URL.createObjectURL(blob);
@@ -110,7 +108,6 @@ export const SmartNotebookWidget: React.FC<{
     slidesPreviewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
     slidesPreviewUrlsRef.current = [];
   };
-  // Object URLs are a browser resource; free any left when the widget goes away.
   useEffect(() => {
     const urls = slidesPreviewUrlsRef;
     return () => urls.current.forEach((url) => URL.revokeObjectURL(url));
@@ -127,43 +124,19 @@ export const SmartNotebookWidget: React.FC<{
   const [currentPage, setCurrentPage] = useState(0);
   const [isImporting, setIsImporting] = useState(false);
   const [showAssets, setShowAssets] = useState(false);
-  // Open notebooks in edit mode by default — matches SMART Notebook's flow
-  // (teachers edit, then optionally switch to a present view).
   const [presentMode, setPresentMode] = useState(false);
-  // Pages with an in-flight save. Drives the editor's "Saving…" indicator.
   const [savingPages, setSavingPages] = useState<Set<number>>(new Set());
   const [saveErrorPage, setSaveErrorPage] = useState<number | null>(null);
   const [isPageOp, setIsPageOp] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  // Per-page cache of locally-edited SVGs. Lives in a ref because PageEditor's
-  // onChange fires on every stroke — promoting these to state would re-render
-  // the whole widget tree on each keystroke. Reset when the active notebook
-  // changes (see the "adjusting state during rendering" block below).
   const editedSvgsRef = useRef<Map<number, string>>(new Map());
-  // Edits whose upload failed, keyed by page path so page ops can't move them to another page.
   const failedEditsRef = useRef<
     Map<string, { svg: string; notebookId: string }>
   >(new Map());
-  // Pending autosave timer. Cleared (and flushed immediately) on page nav,
-  // present-mode toggle, and close — so jumping pages never loses edits.
   const autosaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Page the pending autosave timer will save; only meaningful while the timer is set.
   const pendingAutosavePageRef = useRef<number | null>(null);
-  // In-flight page-content uploads, keyed by nothing (just tracked as a set of
-  // promises). A debounced autosave that has already *started* (its timer fired
-  // and was cleared, so cancelPending/flushPending can no longer see it) must
-  // still be awaited before a structural page op writes the page list —
-  // otherwise its updateDoc can resolve AFTER the op's and overwrite the
-  // reordered/inserted/deleted pageUrls/pagePaths with the pre-op snapshot
-  // (resurrecting a deleted page or undoing a shift). See awaitInFlightSaves.
   const inFlightSavesRef = useRef<Set<Promise<void>>>(new Set());
 
-  // Fetch notebooks from Firestore.
-  // The subscription is gated on `isActive`: when the host Board is hidden by
-  // the LRU cache we unsubscribe to avoid listener proliferation. Local state
-  // retains the last-known list; it refreshes on the next snapshot after the
-  // Board becomes active again — an acceptable trade-off vs. keeping an open
-  // Firestore connection for every mounted-but-hidden Board.
   useEffect(() => {
     if (!user || !isActive || shared.active) return;
     const q = query(
@@ -191,12 +164,10 @@ export const SmartNotebookWidget: React.FC<{
     return () => unsubscribe();
   }, [user, isActive, shared.active]);
 
-  // Derive active notebook directly — no redundant state
   const ownNotebook = React.useMemo(
     () => notebooks.find((n) => n.id === activeNotebookId) ?? null,
     [notebooks, activeNotebookId]
   );
-  // On a Synced or View-Only board the open notebook may be another member's.
   const ownNotebookView = React.useMemo(
     () =>
       ownNotebook && !shared.active
@@ -231,9 +202,7 @@ export const SmartNotebookWidget: React.FC<{
       ? (boardItem.item?.payload.notebook ?? null)
       : ownNotebook;
 
-  // Side effect: clear stale activeNotebookId from config when its notebook is deleted
   useEffect(() => {
-    // On a shared board the notebook may be another member's, and clearing it would close it for everyone.
     if (shared.active || boardShareId) return;
     if (activeNotebookId && notebooks.length > 0 && !activeNotebook) {
       updateWidget(widget.id, {
@@ -251,9 +220,6 @@ export const SmartNotebookWidget: React.FC<{
     boardShareId,
   ]);
 
-  // Clamp currentPage when the active notebook changes or page count shrinks.
-  // Uses React's "adjusting state during rendering" pattern instead of useEffect
-  // to avoid the circular dependency (currentPage was in its own effect's deps).
   const pageCount = activeNotebook?.pageUrls.length ?? 0;
   const [prevNotebookId, setPrevNotebookId] = useState(activeNotebookId);
   const [prevPageCount, setPrevPageCount] = useState(pageCount);
@@ -270,9 +236,6 @@ export const SmartNotebookWidget: React.FC<{
     if (currentPage !== firstVisible) {
       setCurrentPage(firstVisible);
     }
-    // Switching notebooks must drop in-memory edits for the previous one and
-    // land in edit mode again — anything else either leaks edits across
-    // notebooks or surprises the teacher with "present" on a fresh open.
     /* eslint-disable react-hooks/refs -- only an edit whose autosave never started is unsaved */
     const pendingPage = autosaveTimerRef.current
       ? pendingAutosavePageRef.current
@@ -312,9 +275,6 @@ export const SmartNotebookWidget: React.FC<{
   } else if (pageCount !== prevPageCount) {
     setPrevPageCount(pageCount);
     if (prevPageCount === 0 && currentPage === 0) {
-      // Notebook data just finished loading (async Firestore snapshot) for a
-      // notebook that was already active on mount — land on its first
-      // visible page instead of assuming page 0 (which may be hidden).
       const firstVisible =
         visiblePageIndices(pageCount, activeNotebook?.hiddenPages)[0] ?? 0;
       if (currentPage !== firstVisible) {
@@ -328,7 +288,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   }
 
-  // Admin storage limit, 50MB when unset; 0 means no limit.
   const refuseOversize = (file: File): boolean => {
     const rawLimit = config?.storageLimitMb;
     const parsedLimit =
@@ -339,7 +298,6 @@ export const SmartNotebookWidget: React.FC<{
     return true;
   };
 
-  // Slides handed over by Import open the same review as the library's Import.
   const importHandoff = useImportHandoff(widget.id);
   const readHandedSlides = useEffectEvent(async (file: File) => {
     if (refuseOversize(file)) return;
@@ -408,7 +366,6 @@ export const SmartNotebookWidget: React.FC<{
       });
       addToast(formatImportSummary(summary), 'success');
 
-      // Auto-select
       updateWidget(
         widget.id,
         {
@@ -454,8 +411,6 @@ export const SmartNotebookWidget: React.FC<{
       try {
         const notebookToDelete = notebooks.find((n) => n.id === id);
         if (notebookToDelete) {
-          // Cleanup storage
-          // Use direct URLs/Paths for deletion as they are most robust
           const deletePromises = (
             notebookToDelete.pagePaths || notebookToDelete.pageUrls
           ).map((pathOrUrl) =>
@@ -480,9 +435,6 @@ export const SmartNotebookWidget: React.FC<{
           autosaveTimerRef.current = null;
         }
         await deleteDoc(doc(db, 'users', user.uid, 'notebooks', id));
-        // Strip the deleted notebook's placed assets so they don't linger in
-        // the dashboard config forever (they're keyed by notebookId and would
-        // otherwise accumulate as dead entries).
         const hadPlacedAssets = (config.placedAssets ?? []).some(
           (a) => a.notebookId === id
         );
@@ -553,7 +505,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Publish a notebook for staff sharing and copy the link to the clipboard.
   const handleShare = async (e: React.MouseEvent, notebook: NotebookItem) => {
     e.stopPropagation();
     try {
@@ -569,10 +520,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Upload one page's edited SVG to its Storage path and update the page URL
-  // in Firestore. Always resolves — errors are caught and surfaced via
-  // `savingPages` / `saveErrorPage` for the UI indicator. Call through
-  // `flushPage` (below) rather than directly, so the upload is tracked.
   const persistPage = async (
     page: number,
     svgString: string,
@@ -633,10 +580,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Track the upload so structural page ops can await it. Both call sites — the
-  // debounce timer (fire-and-forget) and flushPending (awaited) — go through
-  // here, so every in-flight save lands in inFlightSavesRef regardless of who
-  // started it. The promise removes itself on settle.
   const flushPage = (page: number, svgString: string): Promise<void> => {
     const save = uploadEditedPage(page, svgString);
     inFlightSavesRef.current.add(save);
@@ -664,11 +607,6 @@ export const SmartNotebookWidget: React.FC<{
     flushSwitchEdits(switchFlush);
   }, [switchFlush]);
 
-  // Await every in-flight page-content upload (and the autosave timer, cleared
-  // first so it can't fire a fresh upload while we wait). Called before a
-  // structural page op so the op's updateDoc always lands AFTER any save and
-  // can't be reverted by one. Loops until the set drains in case a save starts
-  // mid-wait. Never throws — uploadEditedPage swallows its own errors.
   const awaitInFlightSaves = async (): Promise<void> => {
     if (autosaveTimerRef.current) {
       clearTimeout(autosaveTimerRef.current);
@@ -679,10 +617,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Drop any pending autosave for `page` without uploading. Used by the
-  // delete handler: the page is about to disappear, so flushing would
-  // upload the edit to a soon-to-be-deleted storage blob (wasted bandwidth)
-  // and race against persistPageList's updateDoc.
   const cancelPending = (page: number): void => {
     if (autosaveTimerRef.current) {
       clearTimeout(autosaveTimerRef.current);
@@ -692,13 +626,6 @@ export const SmartNotebookWidget: React.FC<{
     failedEditsRef.current.delete(activeNotebook?.pagePaths?.[page] ?? '');
   };
 
-  // Cancel a *pending* (debounced-but-not-yet-started) autosave for `page` and
-  // fire its upload immediately. Returns true if a flush actually ran, false if
-  // there was nothing pending, so structural page-op callers know whether to
-  // re-read the doc afterwards. Used by page navigation/present/close
-  // (fire-and-forget via `void`) and, via flushAndReadFresh, by the add/move
-  // handlers. Note: this only covers the not-yet-started case — an autosave
-  // whose flushPage already began is awaited separately by awaitInFlightSaves.
   const flushPending = async (page: number): Promise<boolean> => {
     if (autosaveTimerRef.current) {
       clearTimeout(autosaveTimerRef.current);
@@ -707,15 +634,10 @@ export const SmartNotebookWidget: React.FC<{
     const svg = editedSvgsRef.current.get(page);
     if (!svg) return false;
     await flushPage(page, svg);
-    // Drop the cached edit so a later page op or navigation doesn't redisplay
-    // the stale SVG against a (possibly shifted) page at the same index; a failed upload stays in failedEditsRef.
     editedSvgsRef.current.delete(page);
     return true;
   };
 
-  // PageEditor emits an updated SVG after each edit. Cache it (ref, no
-  // re-render) and (re)start the autosave countdown. 1.5s feels responsive
-  // without burning a Storage upload on every stroke of a long sketch.
   const AUTOSAVE_DEBOUNCE_MS = 1500;
   const handleEditChange = (svgString: string): void => {
     editedSvgsRef.current.set(currentPage, svgString);
@@ -736,7 +658,6 @@ export const SmartNotebookWidget: React.FC<{
   };
 
   const togglePresentMode = (): void => {
-    // Flush before showing the class — they shouldn't see a stale page.
     void flushPending(currentPage);
     setPresentMode((p) => !p);
   };
@@ -746,10 +667,6 @@ export const SmartNotebookWidget: React.FC<{
     updateWidget(widget.id, { config: { ...config, activeNotebookId: null } });
   };
 
-  // Re-read the active notebook doc so a structural page op mutates against
-  // the freshest pageUrls/pagePaths (i.e. including any autosave that just
-  // landed) instead of the lagging React-state snapshot. Falls back to the
-  // snapshot if the read fails.
   const readFreshNotebook = async (
     notebook: NotebookItem
   ): Promise<NotebookItem> => {
@@ -773,14 +690,6 @@ export const SmartNotebookWidget: React.FC<{
     };
   };
 
-  // Flush any pending/in-flight edit for `page`, then return the freshest
-  // notebook state for the structural page op to mutate against. We first
-  // await any already-started autosave (awaitInFlightSaves) so its updateDoc
-  // can't resolve after the op's and clobber it. When nothing was pending or
-  // in flight we keep using the in-memory snapshot (no extra Firestore read —
-  // page ops happen on manual teacher action, and the budget here is
-  // school-district sensitive); otherwise we re-read via getDoc so the page-op
-  // sees the just-uploaded pageUrls instead of overwriting them.
   const flushAndReadFresh = async (
     page: number
   ): Promise<NotebookItem | null> => {
@@ -792,7 +701,6 @@ export const SmartNotebookWidget: React.FC<{
     return readFreshNotebook(activeNotebook);
   };
 
-  // Transaction reads the server doc directly — the local snapshot can lag and cause duplicate hotspots on concurrent saves.
   const handleSaveObjectLink = async (
     link: NotebookObjectLink
   ): Promise<void> => {
@@ -816,10 +724,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Persist many new object→page links in one Firestore write — used after
-  // paste / duplicate of linked objects so a clipboard with five hotspots
-  // doesn't fan out to five sequential round-trips. arrayUnion dedupes by
-  // deep equality, so two concurrent batches can't drop each other's links.
   const handleSaveObjectLinksBatch = async (
     links: NotebookObjectLink[]
   ): Promise<void> => {
@@ -835,7 +739,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Transaction reads the server doc directly — filtering by id (not arrayRemove-by-value) is immune to the same local-snapshot staleness handleSaveObjectLink was fixed for.
   const handleRemoveObjectLink = async (linkId: string): Promise<void> => {
     if (!user || !activeNotebook) return;
     const ref = doc(db, 'users', user.uid, 'notebooks', activeNotebook.id);
@@ -853,44 +756,20 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Live mirror of the widget prop. The async page-op handlers below cross
-  // several `await` boundaries (flush, upload, persistPageList) before they
-  // write placedAssets back; their render-closure `config`/`placedAssets`
-  // snapshots can go stale across that gap (PageCanvas stays interactive
-  // during a page op, so a sticker can be dragged/removed mid-operation).
-  // Reading/writing the stale snapshot would silently clobber that concurrent
-  // edit, so those handlers read the freshest config from this ref instead.
-  // Assigned in the render body — same pattern as updateWidgetRef in
-  // DashboardContext (no effect, no staleness window).
   const widgetRef = useRef(widget);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   widgetRef.current = widget;
   const liveConfig = (): SmartNotebookConfig =>
     widgetRef.current.config as SmartNotebookConfig;
 
-  // Placed assets (Assets panel → page overlay) live in this widget's config,
-  // NOT in the Firestore notebook doc, so they're written via updateWidget
-  // rather than persistPageList. Their `page` field is a 0-based index into
-  // the active notebook's pageUrls, so the structural page ops must remap it
-  // the same way persistPageList remaps objectLinks.
   const placedAssets = config.placedAssets ?? [];
 
   const persistPlacedAssets = (next: PlacedNotebookAsset[]) => {
-    // Merge onto the live config (not the render-closure snapshot) so a
-    // concurrent config change during a page op's awaits isn't reverted.
     updateWidget(widget.id, {
       config: { ...liveConfig(), placedAssets: next },
     });
   };
 
-  // Persist a new page list (urls/paths/sections/objectLinks) to Firestore.
-  // The objectLinks write is gated on `next.objectLinks` (set by the helper
-  // iff the input notebook had any) — NOT on the live React-state snapshot,
-  // which can lag the Firestore doc when a concurrent arrayUnion link save
-  // hasn't propagated yet. Gating on the helper result keeps the write
-  // aligned with the input the helper actually remapped against. When all
-  // links lived on a deleted page the helper returns `[]` (not undefined),
-  // so the empty array is written through to clear Firestore.
   const persistPageList = async (next: PageListState) => {
     if (!user || !activeNotebook) return;
     await updateDoc(
@@ -914,8 +793,6 @@ export const SmartNotebookWidget: React.FC<{
     );
   };
 
-  // Hide/unhide the current page (answer keys). Writes the whole list rather
-  // than arrayUnion so the normalized, in-range list is what lands.
   const handleToggleHiddenPage = async () => {
     if (!user || !activeNotebook) return;
     const next = normalizeHiddenPages(
@@ -937,16 +814,12 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Insert a blank page after the current one and navigate to it.
   const handleAddPage = async () => {
     if (!user || !activeNotebook) return;
     setIsPageOp(true);
     const notebookPath = `users/${user.uid}/notebooks/${activeNotebook.id}`;
     const path = `${notebookPath}/page-blank-${crypto.randomUUID()}.svg`;
     try {
-      // Await the flush + re-read fresh state. Doing the flush concurrently
-      // with the page-op write would let flushPage's late updateDoc clobber
-      // the inserted blank.
       const fresh = await flushAndReadFresh(currentPage);
       if (!fresh) return;
       const file = new File([blankPageSvg()], 'blank.svg', {
@@ -954,10 +827,6 @@ export const SmartNotebookWidget: React.FC<{
       });
       const url = await uploadFile(path, file);
       await persistPageList(insertBlankPage(fresh, currentPage, url, path));
-      // Mirror insertBlankPage's index math: pages at or after the insertion
-      // point shift right by one, so placed assets on them must too. Read the
-      // freshest list (post-await) so a sticker placed during the upload isn't
-      // dropped by the rewrite.
       const insertAt = Math.min(
         Math.max(currentPage + 1, 0),
         fresh.pageUrls.length
@@ -973,8 +842,6 @@ export const SmartNotebookWidget: React.FC<{
       addToast('Blank page added', 'success');
     } catch (err) {
       console.error('Failed to add page', err);
-      // The blob may have uploaded before the Firestore write failed — clean it
-      // up so we don't leak storage on a failed add.
       await deleteFile(path).catch((e) => console.error(e));
       addToast('Failed to add page', 'error');
     } finally {
@@ -982,7 +849,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Delete the current page (with confirmation) and clean up its storage file.
   const handleDeletePage = async () => {
     if (!user || !activeNotebook) return;
     if (activeNotebook.pageUrls.length <= 1) {
@@ -997,15 +863,7 @@ export const SmartNotebookWidget: React.FC<{
     if (!confirmed) return;
     setIsPageOp(true);
     try {
-      // Cancel rather than flush THIS page's pending edit: the teacher just
-      // decided to delete it, so a not-yet-started autosave should be dropped
-      // (uploading to a soon-to-be-deleted storage blob wastes bandwidth).
       cancelPending(currentPage);
-      // An autosave that already *started* (for this or any other page) can't
-      // be cancelled — await it so its updateDoc lands before ours and can't
-      // resurrect the page or undo the shift. Re-read only when one was in
-      // flight, so a concurrent save to a different page isn't clobbered
-      // either (and we don't spend a Firestore read in the common case).
       const hadInFlight = inFlightSavesRef.current.size > 0;
       await awaitInFlightSaves();
       const fresh = hadInFlight
@@ -1015,10 +873,6 @@ export const SmartNotebookWidget: React.FC<{
       const { state: next, removedPath } = deletePage(fresh, currentPage);
       const droppedLinks = linkCountBefore - (next.objectLinks?.length ?? 0);
       await persistPageList(next);
-      // Remap placed assets the same way: assets on the deleted page are
-      // dropped, those on later pages shift left by one. Read the freshest
-      // list so the dropped-asset count and the write reflect any concurrent
-      // sticker edit rather than the stale render-closure snapshot.
       const latestAssets = liveConfig().placedAssets ?? [];
       const remappedAssets = remapPlacedAssetPages(
         latestAssets,
@@ -1031,8 +885,6 @@ export const SmartNotebookWidget: React.FC<{
         await deleteFile(removedPath).catch((e) => console.error(e));
       }
       setCurrentPage((p) => Math.min(p, next.pageUrls.length - 1));
-      // Surface the silent data loss (hotspots on / pointing to the deleted
-      // page, plus stickers stranded on it) so the teacher isn't surprised.
       const removed: string[] = [];
       if (droppedLinks > 0) {
         removed.push(
@@ -1056,7 +908,6 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Reorder the current page within its lesson, following it to the new spot.
   const handleMovePage = async (dir: -1 | 1) => {
     if (
       !user ||
@@ -1066,20 +917,10 @@ export const SmartNotebookWidget: React.FC<{
       return;
     setIsPageOp(true);
     try {
-      // Await the flush + re-read fresh state. A fire-and-forget flush would
-      // race against persistPageList's updateDoc — flushPage's late write
-      // (after its uploadFile round-trip) would land with the pre-swap
-      // pageUrls/pagePaths captured from React-state and silently revert
-      // the move while leaving objectLinks remapped (incoherent post-state).
       const fresh = await flushAndReadFresh(currentPage);
       if (!fresh) return;
-      // Re-check canMovePage against the fresh state in case the section
-      // shape changed between handler entry and the post-flush read.
       if (!canMovePage(fresh, currentPage, dir)) return;
       await persistPageList(movePage(fresh, currentPage, dir));
-      // Mirror movePage's swap: assets on the two swapped pages trade indices
-      // so they follow their page content to the new position. Read the
-      // freshest list (post-await) so a concurrent sticker edit survives.
       const target = currentPage + dir;
       persistPlacedAssets(
         remapPlacedAssetPages(
@@ -1097,15 +938,11 @@ export const SmartNotebookWidget: React.FC<{
     }
   };
 
-  // Assets drag onto the notebook PAGE (not the board), so they stay contained
-  // in the widget and remain visible when maximized. A notebook-specific
-  // dataTransfer type means the board's sticker-drop handler ignores it.
   const handleDragStart = (e: React.DragEvent, url: string) => {
     e.dataTransfer.setData(NOTEBOOK_ASSET_MIME, JSON.stringify({ url }));
     e.dataTransfer.effectAllowed = 'copy';
   };
 
-  // Drop an asset onto the current page at a page-relative fraction point.
   const handlePlaceAsset = (url: string, xFrac: number, yFrac: number) => {
     if (!activeNotebook) return;
     persistPlacedAssets([
@@ -1135,8 +972,6 @@ export const SmartNotebookWidget: React.FC<{
     return <ScaledEmptyState icon={Book} title="Loading notebook…" />;
   }
 
-  // In a sub share, or another member's notebook on a shared board, it is
-  // read-only: no editor, no library, and nothing here writes to the viewer's account.
   if (shared.active || onBoard) {
     if (shared.loading) {
       return <ScaledEmptyState icon={Book} title="Loading notebook…" />;
@@ -1171,7 +1006,6 @@ export const SmartNotebookWidget: React.FC<{
     );
   }
 
-  // Edit mode (default) — page nav + autosave live inside the editor overlay.
   if (activeNotebook && !presentMode && activeNotebook.pageUrls[currentPage]) {
     const saveStatus: 'idle' | 'saving' | 'error' = savingPages.has(currentPage)
       ? 'saving'
@@ -1217,8 +1051,6 @@ export const SmartNotebookWidget: React.FC<{
     );
   }
 
-  // Present mode (opt-in) — the original Viewer, opened explicitly via the
-  // editor's "Present" toggle.
   if (activeNotebook) {
     const hasAssets =
       activeNotebook.assetUrls && activeNotebook.assetUrls.length > 0;
@@ -1278,7 +1110,6 @@ export const SmartNotebookWidget: React.FC<{
     },
   });
 
-  // Library
   return (
     <>
       {slidesReview && (

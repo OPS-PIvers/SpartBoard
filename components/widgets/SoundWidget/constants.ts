@@ -1,6 +1,5 @@
 import { STANDARD_COLORS } from '@/config/colors';
 
-// Poster Colors Mapping
 export const POSTER_LEVELS = [
   { label: '0 - Silence', color: STANDARD_COLORS.blue, threshold: 0 }, // Blue
   { label: '1 - Whisper', color: STANDARD_COLORS.green, threshold: 20 }, // Green

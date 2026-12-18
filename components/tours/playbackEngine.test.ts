@@ -19,7 +19,6 @@ import {
 
 const steps = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id }));
 
-// A hand-cranked clock: timers fire only when the test advances time.
 function fakeHost() {
   let t = 0;
   let timers: { at: number; cb: () => void }[] = [];
@@ -81,11 +80,9 @@ describe('lookahead', () => {
     const pages = ['/home', '/home', '/class', '/class', '/work', '/work'];
     const onPage = (s: { id: string }, url: string) =>
       pages[steps.indexOf(s)] === url;
-    // From step 0 on /home, reaching /class means step 1 led there.
     expect(matchPageAhead(steps, 0, '/class', onPage)).toBe(1);
     expect(matchPageAhead(steps, 2, '/work', onPage)).toBe(3);
     expect(matchPageAhead(steps, 1, '/class', onPage)).toBe(1);
-    // Four steps ahead is beyond the lookahead.
     expect(matchPageAhead(steps, 0, '/work', onPage)).toBe(3);
   });
 
@@ -246,7 +243,6 @@ describe('Back, Take me back and the rhythm', () => {
   it('reduced motion drops the tick and the glide', () => {
     expect(rhythmOf(false)).toEqual({ tickMs: TICK_MS, glideMs: GLIDE_MS });
     expect(rhythmOf(true)).toEqual({ tickMs: 0, glideMs: 0 });
-    // About half a second from settle to tip.
     expect(TICK_MS + GLIDE_MS).toBeGreaterThanOrEqual(400);
     expect(TICK_MS + GLIDE_MS).toBeLessThanOrEqual(600);
   });

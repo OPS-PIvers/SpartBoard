@@ -28,7 +28,6 @@ const refusal = (err: unknown): string => {
   );
 };
 
-/** What decides which run controls a student's work offers. */
 export interface RunControlState {
   kind: SupportRunKind;
   status: 'notStarted' | 'inProgress' | 'done';
@@ -47,7 +46,6 @@ export interface RunControl {
   onClick: () => void;
 }
 
-/** The run controls for one student's Quiz or Writing work; the live view menu and the overview both use them. */
 export function useRunControls(
   run: CaseloadRunSource,
   input: CaseloadRunInput,
@@ -123,7 +121,6 @@ export function useRunControls(
     closeAddTime: () => setAddingTime(false),
     addTime: (mins: number) => act('add-time', mins),
     start: () => act('start'),
-    /** The copy to show in the print dialog, once fetched. */
     paper: paperCopy && {
       copy: paperCopy,
       onSave: (batch: PaperBatch) => run.savePaperCopy(input, batch),

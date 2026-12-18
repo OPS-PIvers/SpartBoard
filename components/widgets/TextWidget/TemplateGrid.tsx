@@ -8,7 +8,6 @@ type TemplateGridProps = {
   ctx: CustomRenderCtx;
 };
 
-// Module-level component the schema's Custom field renders — ctx.updateConfig is mount-stable.
 export const TemplateGrid: React.FC<TemplateGridProps> = ({ ctx }) => {
   return (
     <div

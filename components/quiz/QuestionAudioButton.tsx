@@ -1,4 +1,3 @@
-// Plays a teacher's recorded question prompt with an app-styled button instead of the browser's audio bar.
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, Play, RotateCcw, Square } from 'lucide-react';
@@ -10,13 +9,10 @@ type Status = 'idle' | 'loading' | 'playing' | 'failed';
 
 export const QuestionAudioButton: React.FC<{
   audio: QuestionAudio;
-  /** `large` is the student prompt button; `small` sits beside a prompt in teacher views; `scaled` shrinks with a widget. */
   size?: 'large' | 'small' | 'scaled';
   light?: boolean;
   className?: string;
-  /** Student only: plays already started this attempt; enforces `audio.playLimit`. */
   viewsUsed?: number;
-  /** Student only: called once each time playback actually starts. */
   onViewStart?: () => void;
 }> = ({
   audio,
@@ -30,7 +26,6 @@ export const QuestionAudioButton: React.FC<{
   const ref = useRef<HTMLAudioElement | null>(null);
   const countedRef = useRef(true);
   const [status, setStatus] = useState<Status>('idle');
-  // Counts this device's views too, so a failed save can't hand back a view.
   const [localViews, setLocalViews] = useState(0);
   const url = questionAudioUrl(audio);
   const limited =

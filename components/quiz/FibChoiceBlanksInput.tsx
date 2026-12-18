@@ -1,4 +1,3 @@
-// Dropdown and Drag blanks (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M6, M10); the value is the same blank-joined string a typed FIB writes.
 import React from 'react';
 import {
   DndContext,
@@ -105,7 +104,6 @@ const DropdownBlanks: React.FC<Props> = ({
   );
 };
 
-/** A word chip: a real button for tap and keyboard, draggable by pointer only. */
 const WordChip: React.FC<{
   id: string;
   word: string;
@@ -235,7 +233,6 @@ const DragBlanks: React.FC<Props> = ({
   const [picked, setPicked] = React.useState<number | null>(null);
   const [announcement, setAnnouncement] = React.useState('');
   const [undo, setUndo] = React.useState<string | null>(null);
-  // The tapped chip unmounts, so focus follows the word to where it landed.
   const rootRef = React.useRef<HTMLDivElement>(null);
   const focusNextRef = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -257,7 +254,6 @@ const DragBlanks: React.FC<Props> = ({
       ? t('quizBlanks.blankN', 'Blank {{n}}', { n: slot + 1 })
       : t('quizBlanks.theBlank', 'The blank');
 
-  // Pointer only: chips are real buttons, so Enter and Space reach the tap path.
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } })
   );
@@ -330,7 +326,6 @@ const DragBlanks: React.FC<Props> = ({
           })
     );
   };
-  // A filled blank takes the selected word, or gives its own word back.
   const tapPlaced = (slot: number) => {
     if (picked !== null) {
       focusNextRef.current = `placed-${slot}`;

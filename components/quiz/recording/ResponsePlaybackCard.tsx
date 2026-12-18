@@ -1,12 +1,3 @@
-/**
- * The student's own recorded answer on the published-results screen (Brief
- * 3.6). Renders only when the teacher has published; the bytes are fetched
- * lazily on the student's first press, through the server-verified playback
- * callable — the Drive file is the teacher's and is never public.
- *
- * A take that is still archiving, failed, or compliance-deleted renders an
- * honest state instead of a player that would never load.
- */
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -41,15 +32,11 @@ export interface ResponsePlaybackCardProps {
   questionId: string;
   answers: readonly QuizResponseAnswer[];
   artifactArchive: Record<string, ArtifactArchiveEntry> | undefined;
-  /** Which take the teacher graded, when they pinned one. */
   gradedTakeIndex?: number;
-  /** Teacher timeline comments (ms offsets) on the graded take. */
   annotations?: readonly WrittenAnswerAnnotation[];
   light?: boolean;
-  /** Off hides whiteboard takes; the playback callable re-checks the flag for each file. */
   whiteboardEnabled?: boolean;
   startingPage?: WhiteboardStartingPage;
-  /** Injected by tests and the DEV harness only. */
   fetchPlayback?: FetchPlayback;
 }
 
@@ -65,7 +52,6 @@ export const ResponsePlaybackCard: React.FC<ResponsePlaybackCardProps> = ({
     props.gradedTakeIndex,
     props.artifactArchive
   );
-  // With the whiteboard off, a whiteboard take stays invisible rather than playing as bare audio.
   if (whiteboardTake) {
     const { light: _light, ...whiteboardProps } = props;
     return whiteboardEnabled ? (
@@ -100,7 +86,6 @@ const AudioPlaybackCard: React.FC<
     gradedTakeIndex,
     artifactArchive
   );
-  // Reset a stale comment seek when the pinned take changes underneath us.
   const [seekTakeKey, setSeekTakeKey] = useState<string | undefined>(
     take?.artifact.id
   );
@@ -187,8 +172,6 @@ const AudioPlaybackCard: React.FC<
   const playerShowing = archiveState === 'playable' && state.phase === 'ready';
 
   const body = () => {
-    // Archive state comes off the student's own response doc, so the honest
-    // state renders without spending a Drive call on a take that can't play.
     if (archiveState === 'archiving') {
       return notice(
         <Hourglass aria-hidden className="h-4 w-4" />,

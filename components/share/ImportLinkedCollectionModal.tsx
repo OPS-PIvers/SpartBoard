@@ -1,5 +1,3 @@
-// Recipient landing for a Synced / View-Only collection link (`/share/collection/{linkId}`).
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import { Cloud, Eye, X } from 'lucide-react';
@@ -71,7 +69,6 @@ export const ImportLinkedCollectionModal: React.FC<
     collectionsApi,
     loading: dashboardsLoading,
   } = useDashboard();
-  // The duplicate check needs this teacher's collections and boards loaded first.
   const localReady = !collectionsApi.loading && !dashboardsLoading;
   const { loadLinkedCollection } = useLinkedCollection();
   const { findLocalCollection, firstBoardIn, importLinkedCollection } =

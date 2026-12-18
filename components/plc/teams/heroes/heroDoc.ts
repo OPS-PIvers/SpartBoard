@@ -1,8 +1,5 @@
-// Which doc the `doc` hero shows.
-
 import type { PlcDoc } from '@/types';
 
-/** The pinned doc when it still exists, else the newest live doc. */
 export function pickHeroDoc(
   docs: readonly PlcDoc[],
   docId: string | null

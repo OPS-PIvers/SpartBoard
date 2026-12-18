@@ -488,7 +488,6 @@ describe('sweepWebTourPictures', () => {
       NOW
     );
     expect(h.deleted).toEqual([]);
-    // A day of grace covers a browser clock running ahead of the server's.
     await sweepWebTourPictures('w1', {}, NOW + 86_400_000);
     expect(h.deleted).not.toContain(P('orphan.png'));
     await sweepWebTourPictures('w1', {}, NOW + 86_400_000 + 1);

@@ -59,7 +59,6 @@ export const RemoteWebcamControl: React.FC<RemoteWebcamControlProps> = ({
     };
     reader.readAsDataURL(file);
 
-    // Clear input to allow capturing another photo even if the file name is the same
     event.target.value = '';
   };
 

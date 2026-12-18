@@ -1,10 +1,3 @@
-/**
- * CustomWidgetWidget
- *
- * Runtime renderer for custom widgets. Supports block-mode (CSS grid of blocks)
- * and code-mode (sandboxed iframe).
- */
-
 import React, { useReducer, useEffect, useRef } from 'react';
 import { onSnapshot, doc } from 'firebase/firestore';
 import { db, isConfigured } from '@/config/firebase';
@@ -30,10 +23,6 @@ import {
   WidgetStateContextValue,
 } from './WidgetStateContext';
 
-// ---------------------------------------------------------------------------
-// Audio helper
-// ---------------------------------------------------------------------------
-
 function playBeep(frequency = 440, duration = 0.3): void {
   try {
     const ctx = getAudioCtx();
@@ -55,12 +44,7 @@ function playBeep(frequency = 440, duration = 0.3): void {
   }
 }
 
-// Media blocks fill their cell; every other block scrolls inside its own cell.
 const FIXED_SIZE_BLOCKS = new Set(['image', 'hotspot', 'reveal', 'flip-card']);
-
-// ---------------------------------------------------------------------------
-// Main Widget
-// ---------------------------------------------------------------------------
 
 export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
   widget,
@@ -70,14 +54,11 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
   const { addToast } = useDashboardActions();
   const shared = useSubShareCustomWidget(customWidgetId);
 
-  // Live Firestore doc for the custom widget definition — the sub reads the
-  // bundled copy instead, since the teacher's beta widget is closed to them.
   const [ownDoc, setOwnDoc] = React.useState<CustomWidgetDoc | null>(null);
   const [ownLoading, setOwnLoading] = React.useState(true);
   const widgetDoc = shared.active ? shared.doc : ownDoc;
   const docLoading = shared.active ? shared.loading : ownLoading;
 
-  // Active grid definition — sourced from live Firestore doc only
   const activeGrid: CustomGridDefinition | undefined =
     widgetDoc?.gridDefinition;
 
@@ -88,7 +69,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
   const adminSettings = config.adminSettings;
 
   const activeConnections = activeGrid?.connections;
-  // ⚡ Performance Optimization: Pre-calculate connection lookup map
   const connLookup = React.useMemo(
     () =>
       activeConnections ? buildConnectionLookup(activeConnections) : undefined,
@@ -102,7 +82,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     () => buildInitialState(activeGrid)
   );
 
-  // Subscribe to Firestore doc
   useEffect(() => {
     if (shared.active) return;
     if (!isConfigured || !customWidgetId) {
@@ -128,12 +107,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     return unsub;
   }, [customWidgetId, shared.active]);
 
-  // Re-initialize block state when grid *content* changes (not just reference).
-  // Two-level guard:
-  //   1. Compare widgetDoc.updatedAt (O(1)) — skips stringify on every snapshot
-  //      when only unrelated metadata (e.g. title) hasn't actually changed.
-  //   2. JSON.stringify only runs when updatedAt bumped, preventing false-positive
-  //      INIT resets from title/description-only saves.
   const prevUpdatedAtRef = useRef<number | null>(null);
   const prevGridSignatureRef = useRef<string | null>(null);
   useEffect(() => {
@@ -149,13 +122,10 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [activeGrid, widgetDoc?.updatedAt]);
 
-  // Determine whether any timers are running (safe to derive during render).
   const hasRunningTimers = Object.values(state).some(
     (bs) => bs.timerRunning && bs.timerRemaining > 0
   );
 
-  // Keep a ref with the live list of running timer IDs so the interval
-  // callback is never stale. Updated in an effect (not during render).
   const runningTimerIdsRef = useRef<string[]>([]);
   useEffect(() => {
     runningTimerIdsRef.current = Object.entries(state)
@@ -163,7 +133,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
       .map(([id]) => id);
   });
 
-  // Timer intervals: tick each running timer block every second
   useEffect(() => {
     if (!hasRunningTimers) return;
     const interval = setInterval(() => {
@@ -174,12 +143,7 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     return () => clearInterval(interval);
   }, [hasRunningTimers, dispatch]);
 
-  // Queue of BLOCK_EVENTs dispatched since the last state flush — used to fire
-  // side effects after the reducer has settled. A queue (not a single ref) is
-  // required because some blocks emit multiple events in sequence
-  // (e.g. counter: on-counter-reach-X AND on-value-reach-X).
   const lastEventRef = useRef<WidgetAction[]>([]);
-  // Track previous state to detect timer-end transitions for side effects.
   const prevStateRef = useRef<WidgetBlockState>({});
 
   const dispatchWithSideEffects = React.useCallback(
@@ -192,16 +156,12 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     [dispatch]
   );
 
-  // After state update: fire play-sound / show-toast side effects.
-  // Timer-end state transitions are now handled atomically in the TIMER_TICK
-  // reducer case — this effect only handles the side effects (sound/toast).
   useEffect(() => {
     if (!activeGrid) {
       prevStateRef.current = state;
       return;
     }
 
-    // Timer-end side effects: play-sound / show-toast for on-timer-end connections
     const prev = prevStateRef.current;
     for (const [blockId, bs] of Object.entries(state)) {
       const prevBs = prev[blockId];
@@ -211,7 +171,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
         bs.timerRemaining === 0 &&
         !bs.timerRunning
       ) {
-        // ⚡ Bolt Optimization: Use direct if condition instead of filter() to prevent intermediate array allocations
         for (const conn of activeGrid.connections) {
           if (conn.sourceBlockId === blockId && conn.event === 'on-timer-end') {
             if (!conditionPasses(conn.condition, state)) continue;
@@ -224,12 +183,10 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     }
     prevStateRef.current = state;
 
-    // BLOCK_EVENT side effects: drain the queue and fire play-sound / show-toast
     const queuedEvents = lastEventRef.current;
     lastEventRef.current = [];
     for (const ev of queuedEvents) {
       if (ev.type !== 'BLOCK_EVENT') continue;
-      // ⚡ Bolt Optimization: Use direct if condition instead of filter() to prevent intermediate array allocations
       for (const conn of activeGrid.connections) {
         if (conn.sourceBlockId === ev.sourceId && conn.event === ev.event) {
           if (!conditionPasses(conn.condition, state)) continue;
@@ -241,7 +198,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     }
   }, [state, activeGrid, addToast]);
 
-  // Context value
   const contextValue: WidgetStateContextValue = React.useMemo(
     () => ({
       state,
@@ -252,7 +208,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     [state, dispatchWithSideEffects, activeGrid, adminSettings]
   );
 
-  // Loading state
   if (docLoading) {
     return (
       <div
@@ -266,7 +221,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // Code mode
   if (activeMode === 'code') {
     return (
       <div className="w-full h-full">
@@ -280,7 +234,6 @@ export const CustomWidgetWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // Block mode — no grid definition yet
   if (!activeGrid) {
     return (
       <div

@@ -44,37 +44,25 @@ export interface MonitorStudent {
   response: QuizResponse;
   key: string;
   name: string;
-  /** "Last, First" from the class list, for the last-name sort. */
   sortName?: string;
-  /** Percentage band score for tint/filter; null when not scoreable. */
   bandScore: number | null;
-  /** Display score (pts when gamified, else percent); null when not scoreable. */
   displayScore: number | null;
-  /** `displayScore` is provisional — a written answer is still ungraded. */
   awaitingGrade: boolean;
-  /** Graded points earned and possible; null when not scoreable or gamified. */
   points?: { earned: number; possible: number } | null;
   band: ProficiencyBand | null;
   tabWarnings: number;
-  /** Minutes since the hand was raised; null when not raised. In-progress only. */
   hand: number | null;
-  /** Minutes without an answer write past the threshold; null when active. */
   idle: number | null;
   duplicate: boolean;
-  /** 1-based question the student is on (answers.length + 1, capped). */
   onQuestion: number;
 }
 
 export interface MonitorData {
   students: MonitorStudent[];
   byBucket: Record<'notStarted' | 'inProgress' | 'done', MonitorStudent[]>;
-  /** Joined students only; the Not started bucket adds `notJoined`. */
   counts: { notStarted: number; inProgress: number; done: number };
-  /** Roster students in the selected classes who haven't opened the quiz. */
   notJoined: NotJoinedStudent[];
-  /** Every class's roster students who haven't opened the quiz. */
   allNotJoined: NotJoinedStudent[];
-  /** Every response's key and shown name, across all classes. */
   allNames: { key: string; name: string; response: QuizResponse }[];
   handCount: number;
   idleCount: number;
@@ -84,8 +72,6 @@ export interface MonitorData {
   isGamified: boolean;
   pinToName: Record<string, string>;
   byStudentUid: ReturnType<typeof useAssignmentPseudonymsMulti>['byStudentUid'];
-  /** M17 E2 F2: `studentUid` -> namespaced `StudentTargetRef` key, used to
-   *  resolve per-student tab-warning threshold overrides in `RosterList`. */
   targetRefKeyByStudentUid: ReturnType<
     typeof useAssignmentPseudonymsMulti
   >['targetRefKeyByStudentUid'];
@@ -106,17 +92,11 @@ export function useMonitorData(
   quizData: QuizData,
   config: QuizConfig,
   rosters: ClassRoster[],
-  /** Translated FIB answer keys + served-locale overrides from the assignment. */
   fibGrading?: FibGradingContext | null,
-  /** Start on every class instead of the first one. */
   openOnAllClasses = false,
-  /** The assignment's targeting; null leaves per-student assignments without roster rows. */
   rosterTargets: MonitorRosterTargets | null = null,
-  /** Lists roster students who haven't joined, once responses have loaded. */
   showRoster = false,
-  /** Students with an unscanned printed group copy; listed as On paper even without the roster. */
   paperSeats: ReadonlySet<string> = NO_PAPER_SEATS,
-  /** False until responses load; paper rows wait for it like roster rows. */
   responsesLoaded = true
 ): MonitorData {
   const { orgId } = useAuth();
@@ -167,14 +147,12 @@ export function useMonitorData(
   const [selectedPeriods, setSelectedPeriods] = useState<string[]>(() =>
     periodNames.length > 0 && !openOnAllClasses ? [periodNames[0]] : []
   );
-  // A class added in Quiz settings widens a one-class filter to all classes.
   const [prevPeriodCount, setPrevPeriodCount] = useState(periodNames.length);
   if (prevPeriodCount !== periodNames.length) {
     setPrevPeriodCount(periodNames.length);
     if (prevPeriodCount === 1 && periodNames.length > 1) setSelectedPeriods([]);
   }
 
-  // 30s ticker drives the stuck heuristic and hand-raise ages.
   const [now, setNow] = useState(() => Date.now());
   const anyInProgress = responses.some((r) => r.status === 'in-progress');
   useEffect(() => {
@@ -225,7 +203,6 @@ export function useMonitorData(
       filteredResponses.map((r) => {
         const scoreable =
           r.status === 'completed' && canScoreResponse(r, quizData.questions);
-        // Ungraded answers leave the score; nothing graded yet means no band.
         const breakdown = scoreable
           ? getResponseScoreBreakdown(
               r,
@@ -303,14 +280,12 @@ export function useMonitorData(
           byStudentUid,
           targetRefKeyByStudentUid,
           lookupReady: !namesLoading && !namesError,
-          // An ended quiz may be from another day, so today's absences don't apply.
           today: session.status === 'ended' ? '' : getLocalIsoDate(),
           responseName: (r) =>
             resolveResponseDisplayName(r, pinToName, byStudentUid),
           paperSeats,
         })
       : [];
-    // Without the roster only printed-copy students are listed.
     return showRoster ? rows : rows.filter((s) => s.onPaper);
   }, [
     buildRoster,

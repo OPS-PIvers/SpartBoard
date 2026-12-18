@@ -10,13 +10,6 @@ interface WidgetBuildingToggleProps {
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-/**
- * Compact inline building toggle for the settings panel header.
- * Shows grade-level labels (e.g. "6-8 | 9-12") as a small segmented control.
- * Only renders when the user has 2+ valid buildings selected.
- * Uses useContext directly (instead of useAuth) so it gracefully returns null
- * when rendered outside an AuthProvider (e.g. in tests).
- */
 export const WidgetBuildingToggle: React.FC<WidgetBuildingToggleProps> = ({
   widget,
   updateWidget,
@@ -25,11 +18,6 @@ export const WidgetBuildingToggle: React.FC<WidgetBuildingToggleProps> = ({
   const selectedBuildings = auth?.selectedBuildings ?? [];
   const BUILDINGS = useAdminBuildings();
 
-  // Normalize legacy long-form IDs to canonical short-form so the toggle
-  // renders for users (or test fixtures) whose AuthContext data hasn't yet
-  // been canonicalized. AuthContext itself canonicalizes on read in the
-  // app, but defensive normalization here keeps the component robust to
-  // any non-AuthContext source that hands in raw stored IDs.
   const canonicalSelected = new Set(
     selectedBuildings.map((id) => canonicalBuildingId(id))
   );

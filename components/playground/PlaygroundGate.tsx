@@ -1,4 +1,3 @@
-// /playground/<id> (UI_PLAYGROUND.md D4): sign in, then admins only, then the canvas.
 import React, { lazy, Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';

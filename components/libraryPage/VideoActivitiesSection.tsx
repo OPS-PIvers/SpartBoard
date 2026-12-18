@@ -1,4 +1,3 @@
-// Library page > Video Activities: the widget's own library list; an activity opens as a page.
 import React from 'react';
 
 import type { VideoActivityData, VideoActivityMetadata } from '@/types';
@@ -49,7 +48,6 @@ const blankActivity = (): VideoActivityData => {
   };
 };
 
-/** `source` replaces the live library, for the dev page. */
 export const VideoActivitiesSection: React.FC<{
   source?: UseVideoActivityResult;
 }> = ({ source }) => {
@@ -143,7 +141,6 @@ export const VideoActivitiesSection: React.FC<{
           isOpen
           activity={open.activity}
           asPage={{ backLabel: BACK_LABEL }}
-          // A synced activity publishes to its PLC on every save, so it keeps an explicit Save.
           autosave={!meta?.sync}
           folders={meta ? folders : undefined}
           folderId={meta?.folderId ?? null}
@@ -172,7 +169,6 @@ export const VideoActivitiesSection: React.FC<{
               meta?.driveFileId,
               behavior
             );
-            // Adopt the saved record so later autosaves update the same Drive file.
             setOpen({ kind: 'edit', activity: open.activity, meta: saved });
             if (!meta) addToast('Activity created!', 'success');
             else if (meta.sync)

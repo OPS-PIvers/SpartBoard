@@ -37,7 +37,6 @@ function resolves(catalog: LocaleCatalog, type: string, leaf: string): boolean {
 
 const LITERAL_ENGLISH = /[\sA-Z]/;
 
-/** Option labels are i18n leaves too; a non-resolving label with a space or capital is probably literal English. */
 function literalOptionLabels(
   catalog: LocaleCatalog,
   type: string,
@@ -57,7 +56,6 @@ function literalOptionLabels(
     );
 }
 
-/** Validates a widget settings schema against the §4.2 rules. */
 export function validateSchema<C = Record<string, unknown>>(
   type: WidgetType,
   schema: WidgetSettingsSchema<C>,

@@ -1,4 +1,3 @@
-// What the assign stepper adds to a PLC quiz assign (D21): classes, student picks and When.
 import type {
   AccessMode,
   AssignmentMode,
@@ -38,7 +37,6 @@ import type { AssignWhenValue } from '@/components/common/library/assignStepper/
 
 export interface PlcQuizStepperPlan {
   rosters: ClassRoster[];
-  /** Manual When: it starts when the teacher presses Start. */
   manualStart: boolean;
   dueAt: number | null;
   dueAtByRosterId?: Record<string, number>;
@@ -60,7 +58,6 @@ export function planPlcQuizStepperAssign({
   when: AssignWhenValue;
   rosters: ClassRoster[];
   bellWindow: BellWindowFn | undefined;
-  /** The quiz's questions, so class answer choices become hidden options. */
   questions?: QuizQuestion[];
 }): PlcQuizStepperPlan {
   const picked = rosters.filter(
@@ -105,7 +102,6 @@ export function planPlcQuizStepperAssign({
   };
 }
 
-/** Turns class answer choices into this quiz's hidden options, once the questions are loaded. */
 export function withPlanAnswerChoices(
   mixed: MixedTargeting,
   questions: QuizQuestion[]
@@ -123,7 +119,6 @@ export function withPlanAnswerChoices(
   };
 }
 
-/** The createAssignment settings and options for a PLC stepper assign, from the Quiz widget's builders. */
 export function plcStepperCreateFields(
   plan: PlcQuizStepperPlan,
   rosters: ClassRoster[],
@@ -202,14 +197,12 @@ export function plcStepperCreateFields(
   };
 }
 
-/** Saves the picked Final score to the gradebook column, as the Quiz widget's assign does. */
 export function savePlcStepperFinalScore(
   args: Parameters<typeof saveAssignFinalScore>[0]
 ): void {
   saveAssignFinalScore(args);
 }
 
-/** Fans out the stepper's student picks after create, like the Quiz widget's stepper assign (D5b). */
 export async function applyPlcStepperStudentPicks({
   assignmentId,
   plan,

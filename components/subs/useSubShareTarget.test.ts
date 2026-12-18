@@ -25,7 +25,6 @@ const collectionDoc = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-/** Answers the /shared_collections read, then the /shared_boards fallback. */
 function respond(coll: unknown, board: unknown = null) {
   getDoc.mockImplementation((ref: unknown) => {
     const path = (ref as { __path: string }).__path;
@@ -50,7 +49,6 @@ describe('useSubShareTarget', () => {
     vi.clearAllMocks();
   });
 
-  // The building comes off the doc, because a link does not carry one.
   it('lands on the default board and takes the building from the share', async () => {
     respond(collectionDoc({ defaultBoardId: 'b2' }));
     const result = await settle('share-1');
@@ -68,7 +66,6 @@ describe('useSubShareTarget', () => {
     expect(result.current).toMatchObject({ boardId: 'b1' });
   });
 
-  // A stale defaultBoardId would otherwise open a board that is gone.
   it('ignores a default board that is no longer in the share', async () => {
     respond(collectionDoc({ defaultBoardId: 'removed' }));
     const result = await settle('share-1');
@@ -99,7 +96,6 @@ describe('useSubShareTarget', () => {
     });
   });
 
-  // "End now" stamps expiresAt in the past, so this is the ended-share path.
   it('refuses a share with no expiry at all', async () => {
     respond(collectionDoc({ expiresAt: undefined }));
     const result = await settle('share-1');
@@ -124,7 +120,6 @@ describe('useSubShareTarget', () => {
     });
   });
 
-  // Links minted before collection shares existed point at /shared_boards.
   it('falls back to a single-board substitute share', async () => {
     respond(null, {
       intendedMode: 'substitute',
@@ -155,7 +150,6 @@ describe('useSubShareTarget', () => {
     expect(result.current).toMatchObject({ status: 'error' });
   });
 
-  // A denied read is what an ended share looks like from here.
   it('reports a denied read as a share it cannot find', async () => {
     getDoc.mockRejectedValue(
       Object.assign(new Error('denied'), { code: 'permission-denied' })

@@ -7,7 +7,6 @@ import {
 } from 'react';
 import type { QuizScoreVisibility, ResultsProtection } from '@/types';
 
-/** Per-student publishing callbacks, bound to one assignment by the widget. */
 export interface StudentResultsActions {
   publish: (
     responseKeys: string[],
@@ -19,7 +18,6 @@ export interface StudentResultsActions {
   clear: (responseKeys: string[]) => Promise<void>;
 }
 
-/** Response keys the teacher has picked in Results, shared across screens. */
 export interface StudentResultsSelection {
   selectedResponseKeys: ReadonlySet<string>;
   toggle: (responseKey: string) => void;
@@ -31,7 +29,6 @@ export interface StudentResultsSelection {
 export const StudentResultsSelectionContext =
   createContext<StudentResultsSelection | null>(null);
 
-/** Null outside Results or when no per-student publishing handlers were provided. */
 export const useStudentResultsSelection = (): StudentResultsSelection | null =>
   useContext(StudentResultsSelectionContext);
 

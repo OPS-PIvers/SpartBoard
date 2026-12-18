@@ -85,7 +85,6 @@ interface EngagementCounts {
   daily: number;
 }
 
-// Snapshots computed before weekly counts existed leave them out.
 type RawEngagementCounts = Omit<EngagementCounts, 'weekly'> & {
   weekly?: number;
 };
@@ -172,15 +171,6 @@ export interface AnalyticsData {
   students?: StudentCounts;
   history?: AnalyticsHistory;
   claude?: ClaudeUsage;
-  // Snapshot freshness metadata returned alongside the payload. The server
-  // computes the analytics once a day; these timestamps drive the
-  // "Last updated · Next update at" badge so the admin understands they're
-  // looking at a cached read rather than a live aggregate.
-  //
-  // `partial` is set when one or more chunks of `auth().getUsers()` failed
-  // during compute; the counts that depend on email/uid resolution will be
-  // lower than reality. Admins need to see this signal before drawing
-  // conclusions from a daily snapshot.
   meta?: {
     computedAt: number;
     nextRecomputeAt: number;
@@ -189,31 +179,12 @@ export interface AnalyticsData {
   };
 }
 
-/**
- * Failure shape returned by the `/api/admin-analytics` endpoint. The
- * `cold-start` kind is a benign state (the daily scheduler hasn't run for
- * this org yet) and renders as a calm informational notice; `fatal` is a
- * real error and renders as a red banner.
- */
 type AnalyticsErrorState =
   { kind: 'cold-start'; message: string } | { kind: 'fatal'; message: string };
 
 type AnalyticsTab =
   'overview' | 'widgets' | 'ai' | 'claude' | 'users' | 'tours' | 'links';
 
-/**
- * "Updated 4h ago · Next update at 5:00 AM" badge that replaces the previous
- * manual Refresh button. Analytics are now computed once daily by a Cloud
- * Scheduler job; a client-driven recompute would defeat the cache and reopen
- * the unbounded-Firestore-reads cost path. The badge makes the cached nature
- * of the data legible to the admin so they don't wonder why a recent change
- * isn't reflected yet.
- *
- * `meta` is optional because page-load races and the `not-yet-computed` cold
- * start can both arrive at the badge before the server has any snapshot to
- * report on. In those cases the badge stays hidden — the surrounding error
- * banner already carries the "Analytics ready at 5:00 AM Central" copy.
- */
 const SnapshotFreshnessBadge: React.FC<{
   meta?: { computedAt: number; nextRecomputeAt: number };
 }> = ({ meta }) => {
@@ -236,18 +207,6 @@ const SnapshotFreshnessBadge: React.FC<{
   );
 };
 
-/**
- * Returns a short relative-time string ("2h ago", "just now", "3d ago").
- * Uses `Intl.RelativeTimeFormat` so the unit choice is locale-correct.
- *
- * Uses `Math.floor` (not `Math.round`) to truncate to the largest unit the
- * elapsed time has actually crossed. Rounding would promote 59 min to "1
- * hour ago" and 23.5 hours to "1 day ago" — those displays misrepresent the
- * freshness of the snapshot in the direction that's worse for the user
- * (claiming staler data than reality). Truncation always under-states the
- * elapsed time by less than one unit, which is the right error direction
- * for a "this data is up to X old" indicator.
- */
 function formatRelativeTimeAgo(timestampMs: number): string {
   const diffMs = Date.now() - timestampMs;
   const minutes = Math.floor(diffMs / 60_000);
@@ -260,17 +219,6 @@ function formatRelativeTimeAgo(timestampMs: number): string {
   return fmt.format(-days, 'day');
 }
 
-/**
- * Folds a record keyed by raw building IDs into a record keyed by canonical
- * IDs, summing {@link EngagementCounts} when legacy + canonical entries
- * collide (e.g. `orono-high-school` and `high` both pointed at the same
- * building). Preserves the special `none` bucket verbatim.
- *
- * Done once at the analytics load step so every downstream
- * chart/table/dropdown sees a single bucket per building rather than a
- * legacy/canonical pair that would render as two rows or a duplicate
- * dropdown option.
- */
 function foldBuildingsByCanonical(
   buckets: Record<string, EngagementCounts>
 ): Record<string, EngagementCounts> {
@@ -292,10 +240,6 @@ function foldBuildingsByCanonical(
   return out;
 }
 
-/**
- * Same fold applied to the `domainBuilding` two-level record so per-domain
- * building breakdowns also collapse legacy + canonical IDs.
- */
 function foldDomainBuildingsByCanonical(
   buckets: Record<string, Record<string, EngagementCounts>>
 ): Record<string, Record<string, EngagementCounts>> {
@@ -306,15 +250,7 @@ function foldDomainBuildingsByCanonical(
   return out;
 }
 
-// `KNOWN_BUILDINGS` is re-derived per component from `useAdminBuildings()`
-// below so analytics labels reflect the org's live building list. The
-// returned map exposes a `lookup` helper that normalizes legacy long-form
-// IDs (e.g. `orono-high-school`) to their canonical short forms (`high`)
-// before lookup, so user data written before the Organization buildings
-// panel shipped still resolves to the correct building name instead of
-// rendering as `Unknown (orono-high-school)`.
 interface KnownBuildingLookup {
-  /** Resolve an ID (legacy or canonical) to its `Building`, or undefined. */
   lookup(id: string): Building | undefined;
 }
 const useKnownBuildings = (): KnownBuildingLookup => {
@@ -384,7 +320,6 @@ interface WeeklyCounts {
   domainBuilding: Record<string, Record<string, number>>;
 }
 
-/** Weekly counts rebuilt from the user list, for snapshots computed before the server counted them. */
 function weeklyCountsFrom(users: readonly KpiUser[]): WeeklyCounts {
   const out: WeeklyCounts = {
     total: 0,
@@ -1007,7 +942,6 @@ export const WidgetsPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
 
 const AiPanel: React.FC<{ data: AnalyticsData }> = ({ data }) => {
   const featureRows = useMemo(() => {
-    // Counters that share a settings row share a label and one line.
     const byLabel = new Map<string, number>();
     for (const [feature, count] of Object.entries(data.api.byFeature ?? {})) {
       const label = AI_FEATURE_LABELS[feature] ?? feature;
@@ -1315,7 +1249,6 @@ const KpiUserModal: React.FC<{
     );
   };
 
-  // Filter by KPI category
   const categoryUsers = useMemo(() => {
     switch (category) {
       case 'registered':
@@ -1329,7 +1262,6 @@ const KpiUserModal: React.FC<{
     }
   }, [users, category]);
 
-  // Collect unique buildings for the dropdown
   const availableBuildings = useMemo(() => {
     const ids = new Set<string>();
     categoryUsers.forEach((u) =>
@@ -1340,7 +1272,6 @@ const KpiUserModal: React.FC<{
     return Array.from(ids).sort();
   }, [categoryUsers]);
 
-  // Apply search + building filter + sort
   const displayUsers = useMemo(() => {
     let list = categoryUsers;
 
@@ -1647,7 +1578,6 @@ export function normalizeAnalyticsResponse(
       raw.meta?.computedAt ?? 0
     )
   );
-  // Older snapshots carry no weekly counts; rebuild them from the user list.
   const weeklyFallback =
     raw.users?.weekly === undefined
       ? weeklyCountsFrom(userList ?? [])
@@ -1743,14 +1673,6 @@ export const AnalyticsManager: React.FC = () => {
 
   const fetchAnalytics = useCallback(async () => {
     if (!orgId) {
-      // No active org: clear any stale data from a previous org and surface an
-      // explicit message rather than a permanent spinner or a blank page. This
-      // also handles the case where `orgId` flips back to null after a prior
-      // successful load (e.g., the user is removed from the org).
-      //
-      // Bump the request sequence before clearing state so any in-flight
-      // response from a prior org fails its `requestId === requestSequenceRef`
-      // guard and cannot overwrite the cleared state with stale analytics.
       requestSequenceRef.current += 1;
       if (isMountedRef.current) {
         setLoading(false);
@@ -1788,14 +1710,6 @@ export const AnalyticsManager: React.FC = () => {
           message?: string;
           error?: string;
         };
-        // 503 is the server's signal for "this org has no snapshot yet —
-        // wait for the next scheduled refresh." This is a benign state for
-        // a freshly-onboarded org; render a calm "scheduled refresh is on
-        // its way" notice instead of the red error banner. We accept the
-        // status alone because the body parse can fail (intermediary
-        // truncation, gzip error) and we'd rather misclassify a malformed
-        // 503 as cold-start than as a fatal error — the recompute
-        // scheduler will resolve either way and the UI is non-destructive.
         const msg = body.message ?? body.error ?? `HTTP ${response.status}`;
         if (response.status === 503) {
           if (
@@ -1890,7 +1804,6 @@ export const AnalyticsManager: React.FC = () => {
       };
     }, [data, selectedBuilding, selectedDomain]);
 
-  // Domain/building filters must apply to every KPI, not only the active counts.
   const isFiltered =
     (selectedDomain !== 'all' || selectedBuilding !== 'all') &&
     (data?.users.userList?.length ?? 0) > 0;
@@ -1927,11 +1840,6 @@ export const AnalyticsManager: React.FC = () => {
 
   const buildingOptions = useMemo(() => {
     if (!data) return [];
-    // Aggregate raw stored building IDs by their canonical form so legacy
-    // long-form IDs (e.g. `orono-high-school`) collapse onto the same
-    // dropdown entry as their canonical short form (`high`). The dropdown
-    // value is the canonical ID, which is what the filter comparisons above
-    // expect after they normalize each user's `buildings` entry.
     const seen = new Set<string>();
     const options: { id: string; name: string }[] = [];
     for (const rawId of Object.keys(data.users.buildings)) {
@@ -1960,10 +1868,6 @@ export const AnalyticsManager: React.FC = () => {
     { id: 'links', label: 'Links', icon: Link2 },
   ];
 
-  // The tab bar is rendered both inside the data-backed view and in the
-  // links-only early return below, so it lives here as a single source of
-  // truth. It depends only on `tabs`/`selectedTab`/`setSelectedTab` — never on
-  // the analytics snapshot.
   const tabBar = (
     <div className="sticky top-0 z-10">
       <SegmentedControl
@@ -1983,10 +1887,6 @@ export const AnalyticsManager: React.FC = () => {
     </div>
   );
 
-  // The Links tab reads Firestore independently via `useShortLinks` (inside
-  // LinksPanel) and does NOT depend on the analytics HTTP snapshot. Render it
-  // regardless of the analytics loading/error/cold-start state below, so it is
-  // always reachable. All other tabs remain gated on a loaded snapshot.
   if (selectedTab === 'links') {
     return (
       <div className="space-y-5 pb-12">
@@ -1998,7 +1898,6 @@ export const AnalyticsManager: React.FC = () => {
     );
   }
 
-  // Tour prompts read their own counts, so the tab works before the snapshot loads.
   if (selectedTab === 'tours') {
     return (
       <div className="space-y-5 pb-12">
@@ -2031,10 +1930,6 @@ export const AnalyticsManager: React.FC = () => {
 
   if (error) {
     if (error.kind === 'cold-start') {
-      // Benign state — the daily scheduler hasn't computed a snapshot for
-      // this org yet. The server's message already contains the user-facing
-      // copy ("ready at 5:00 AM Central daily"); render it in a calm slate
-      // surface, not red.
       return (
         <div className="space-y-4">
           {tabBar}
@@ -2069,11 +1964,6 @@ export const AnalyticsManager: React.FC = () => {
   return (
     <div className="space-y-5 pb-12">
       {data.meta?.partial && (
-        // Amber banner — counts are real but the compute hit one or more
-        // chunks where `auth().getUsers()` failed, so engagement totals
-        // are under-counted. Admins need to know this before drawing
-        // conclusions from the snapshot. The next scheduled refresh will
-        // re-run the auth lookups and (hopefully) clear the flag.
         <div
           role="status"
           className="bg-amber-50 border border-amber-200 text-amber-900 p-4 rounded-2xl flex items-start gap-3"

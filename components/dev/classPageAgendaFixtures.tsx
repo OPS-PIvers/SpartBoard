@@ -1,4 +1,3 @@
-// Fixture Class page Agendas and links for the /student-landing-dev and /class-student-page-dev harnesses (?agenda=1).
 import React from 'react';
 import { ClassPageAgenda } from '@/components/student/landing/ClassPageAgenda';
 import type { ClassPageView } from '@/hooks/useClassPageAgendas';

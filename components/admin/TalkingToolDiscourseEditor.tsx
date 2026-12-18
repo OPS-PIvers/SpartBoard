@@ -13,7 +13,6 @@ import { BuildingTalkingToolContent, TalkingToolCategory } from '@/types';
 interface Props {
   content: BuildingTalkingToolContent | undefined;
   onChange: (next: BuildingTalkingToolContent | undefined) => void;
-  /** The stems every building sees today; copied when a building starts its own Arts & Letters set. */
   defaultCategories?: TalkingToolCategory[];
 }
 
@@ -113,7 +112,6 @@ const DiscourseSetForm: React.FC<
 > = ({ content, onChange }) => {
   const { uploadAdminWorkSymbol } = useStorage();
 
-  // A picture can finish uploading after other edits, so it reads the newest set and handler.
   const latest = useRef({ content, onChange });
   useLayoutEffect(() => {
     latest.current = { content, onChange };

@@ -17,7 +17,6 @@ import {
   tourMaterialItem,
 } from '@/utils/tourSandbox';
 
-/** Each kind's personal library collection under `users/{uid}`. */
 export const MATERIAL_COLLECTIONS: Record<TourMaterialKind, string> = {
   quiz: 'quizzes',
   'video-activity': 'video_activities',
@@ -26,14 +25,12 @@ export const MATERIAL_COLLECTIONS: Record<TourMaterialKind, string> = {
   'activity-wall': 'activity_wall_activities',
 };
 
-/** Kinds whose library entry points at a Drive file. */
 const DRIVE_KINDS: ReadonlySet<TourMaterialKind> = new Set([
   'quiz',
   'video-activity',
   'guided-learning',
 ]);
 
-/** A copy of an item under a fresh id, so every run starts from the same content. */
 export const withItemId = (
   kind: TourMaterialKind,
   content: TourMaterialContent,
@@ -47,17 +44,14 @@ export const withItemId = (
   data: { ...content.data, id },
 });
 
-// The author's Drive, account and sync ids stay out of the sample snapshot all staff can read.
 const AUTHOR_KEYS = ['driveFileId', 'driveFileIds', 'authorUid', 'sync'];
 
-/** A deep copy of a sample's library entry or content, without the author's identifiers. */
 export const authorFreeSnapshot = (value: object): Record<string, unknown> => {
   const copy = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
   for (const key of AUTHOR_KEYS) delete copy[key];
   return copy;
 };
 
-/** Puts the tour's materials in the sandbox: samples as fresh copies, teachers' picks as real items. */
 export function seedTourMaterials(
   materials: readonly TourMaterial[],
   opts: { edit: boolean; picks?: Readonly<Record<string, string>> }
@@ -78,7 +72,6 @@ export function seedTourMaterials(
   setSandboxPassthrough(passthrough);
 }
 
-/** The item a step's open editor shows, recreating a made-in-the-tour item from its saved content. */
 export function resolveOpenMaterial(
   open: TourOpenMaterial,
   materials: readonly TourMaterial[]
@@ -98,7 +91,6 @@ export function resolveOpenMaterial(
   return { kind: material.kind, itemId: id };
 }
 
-/** The material an open item belongs to, adding a made-in-the-tour material when it has none. */
 export function materialForOpenItem(
   kind: TourMaterialKind,
   itemId: string,
@@ -126,7 +118,6 @@ export function materialForOpenItem(
   return { material, added: true, content };
 }
 
-/** The teacher's own items of a kind, newest first, for the start-of-tour picker. */
 export async function listTeacherMaterials(
   uid: string,
   kind: TourMaterialKind
@@ -147,7 +138,6 @@ export async function listTeacherMaterials(
     .map(({ id, title }) => ({ id, title }));
 }
 
-/** The nearest step at or before `index` with a starting board, or 0. */
 export const checkpointAt = (
   steps: readonly GuidedLearningStep[],
   index: number

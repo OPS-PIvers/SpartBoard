@@ -32,7 +32,6 @@ import { tourAttr } from '@/config/tourAnchors';
 
 interface OrderingListInputProps {
   question: QuizPublicQuestion;
-  /** Item indices in the order to show first; the parent submits it as is if the student never moves anything. */
   initialOrder: number[];
   onChange: (answer: string) => void;
   disabled?: boolean;
@@ -46,7 +45,6 @@ const Row: React.FC<{
   count: number;
   label: string;
   image?: string;
-  /** The item is only a picture; `label` is its spoken name. */
   pictureOnly?: boolean;
   disabled?: boolean;
   light?: boolean;
@@ -152,7 +150,6 @@ const Row: React.FC<{
   );
 };
 
-/** Ordering as one list the student drags (or moves with the arrows) into order. */
 export const OrderingListInput: React.FC<OrderingListInputProps> = ({
   question,
   initialOrder,

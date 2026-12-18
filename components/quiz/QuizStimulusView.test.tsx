@@ -18,7 +18,6 @@ const audio = (overrides: Partial<QuizStimulus> = {}): QuizStimulus => ({
   ...overrides,
 });
 
-// The player is rendered without an accessible role, so query the raw element.
 const player = (container: HTMLElement) => container.querySelector('audio');
 
 describe('StimulusRenderer play limit', () => {
@@ -395,7 +394,6 @@ describe('StimulusRenderer Google Doc with passage tools', () => {
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain(
       '/files/abcdefghijkl123/export?mimeType=application%2Fpdf'
     );
-    // A private Doc falls back to the embed, still with the guide bar.
     await waitFor(() =>
       expect(container.querySelector('iframe')).not.toBeNull()
     );

@@ -125,7 +125,6 @@ const Section: React.FC<{
   </section>
 );
 
-/** Room mode: layouts, furniture to add, and the room itself. */
 const SavedRoomsSection: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
   const saved = useSavedRooms(editor);
   return (
@@ -327,7 +326,6 @@ const FurnitureButtons: React.FC<{
   </div>
 );
 
-/** Rotate, duplicate and delete, floating beside the selected piece or pieces. */
 export const PieceActions: React.FC<{ editor: SeatingEditor }> = ({
   editor,
 }) => (
@@ -371,7 +369,6 @@ export const PieceActions: React.FC<{ editor: SeatingEditor }> = ({
   </div>
 );
 
-/** Room mode: what you can do to the selected pieces. */
 export const SelectionPanel: React.FC<{ editor: SeatingEditor }> = ({
   editor,
 }) => {
@@ -516,7 +513,6 @@ const StudentRow: React.FC<{
   );
 };
 
-/** Seats mode: who still needs a seat, plus seating actions. */
 export const SeatsPanel: React.FC<{
   editor: SeatingEditor;
   onOpenRules?: () => void;

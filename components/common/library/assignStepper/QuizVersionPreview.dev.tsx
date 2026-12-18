@@ -1,4 +1,3 @@
-// DEV-only: class presets prefilled as modification groups, and the Student view version menu, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster, QuizBehaviorSettings, QuizData } from '@/types';

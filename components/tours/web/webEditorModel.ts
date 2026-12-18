@@ -50,18 +50,15 @@ export const ACTION_LABEL: Record<WebTourAction, string> = {
   select: 'Choose',
 };
 
-/** A short name for what the step points at. */
 export const webTargetLabel = (loc: WebTourLocator | undefined): string =>
   [loc?.name, loc?.text, loc?.attrs?.ariaLabel]
     .map((v) => v?.trim())
     .find((v): v is string => !!v) ??
   (loc?.css ? 'A spot on the page' : 'No target yet');
 
-/** A web step with nothing a person or Claude wrote: a recording's starter title and no tip. Messages are the admin's own words, so never. */
 export const webStepNeedsText = (step: GuidedLearningStep): boolean =>
   !isMessageStep(step) && hasStarterTitle(step) && !step.text?.trim();
 
-/** A blank Message step: words only, no target. */
 export const newMessageStep = (): GuidedLearningStep => ({
   id: crypto.randomUUID(),
   xPct: 50,
@@ -73,7 +70,6 @@ export const newMessageStep = (): GuidedLearningStep => ({
   message: true,
 });
 
-/** Inserts `added` so it lands at `index` (0 = first, length = last). */
 export const insertAt = (
   steps: readonly GuidedLearningStep[],
   index: number,
@@ -83,7 +79,6 @@ export const insertAt = (
   return [...steps.slice(0, at), added, ...steps.slice(at)];
 };
 
-/** Why a step's showWhen can never hold, or null: its address is on another site than the step's own page. */
 export function showWhenProblem(web: GuidedLearningStep['web']): string | null {
   const c = web?.showWhen;
   if (c?.kind !== 'url') return null;

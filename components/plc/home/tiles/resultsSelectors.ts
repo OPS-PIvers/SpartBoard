@@ -1,5 +1,3 @@
-// Results tile rollup: each target's latest mastery this school year, with a fallback chain.
-
 import type {
   LearningTargetKind,
   PlcAssignmentIndexEntry,
@@ -20,7 +18,6 @@ export const MASTERY_BAR_CLASS: Record<MasteryBand, string> = {
   beginning: 'bg-brand-red-light',
 };
 
-/** A change smaller than this many points draws no trend marker (D19). */
 export const TREND_THRESHOLD_POINTS = 5;
 
 export type TargetTrend = 'up' | 'down' | null;
@@ -40,14 +37,11 @@ export interface TargetMasteryRow {
 
 export interface ResultsRollup {
   mode: ResultsRollupMode;
-  /** Worst first; low-sample rows last (D12). */
   rows: TargetMasteryRow[];
-  /** Question fallback: weakest questions on the latest assessment. */
   weakQuestions: AssessmentWeakQuestion[];
   latestAssessmentId: string | null;
 }
 
-/** The assessment's own date; `ranAt` moves on every recompute and is never used. */
 export function assessmentRunDate(assessment: PlcCommonAssessment): number {
   return assessment.opensAt ?? assessment.dueAt ?? assessment.createdAt;
 }
@@ -135,7 +129,6 @@ function rollupDimension(
   return rows.sort(compareWorstFirst);
 }
 
-/** D10-D12, D19: targets, else standards, else weakest questions on the latest assessment. */
 export function latestTargetMastery(
   aggregates: readonly PlcAssessmentAggregate[],
   assessments: readonly PlcCommonAssessment[],
@@ -175,7 +168,6 @@ export function latestTargetMastery(
   };
 }
 
-/** Legacy index entries without a status parse as active, so they count too. */
 export function isLiveAssignment(entry: PlcAssignmentIndexEntry): boolean {
   return entry.status === 'active' || entry.status === 'paused';
 }

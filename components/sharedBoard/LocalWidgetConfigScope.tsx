@@ -1,16 +1,13 @@
-// Runs a widget on a config kept in local state, so its views never write the board.
 import React, { useContext, useMemo, useState } from 'react';
 import { DashboardContext } from '@/context/DashboardContextValue';
 import { DashboardActionsContext } from '@/context/dashboardCanvasStore';
 import { useDashboard } from '@/context/useDashboard';
 import type { WidgetData } from '@/types';
 
-/** Widget config without the whole config union, which is too wide to spread. */
 export type WidgetConfigRecord = Record<string, unknown>;
 
 interface LocalWidgetConfigScopeProps {
   widget: WidgetData;
-  /** Config keys the host controls; they win over local state and their changes go to `onConfigPatch`. */
   controlled?: WidgetConfigRecord;
   onConfigPatch?: (patch: WidgetConfigRecord) => void;
   children: (widget: WidgetData) => React.ReactNode;
@@ -59,7 +56,6 @@ export const LocalWidgetConfigScope: React.FC<LocalWidgetConfigScopeProps> = ({
     () => ({ ...dashboard, updateWidget }),
     [dashboard, updateWidget]
   );
-  // Widgets on the canvas hot path write through the actions context, so it gets the same local write.
   const scopedActions = useMemo(
     () => (actions ? { ...actions, updateWidget } : null),
     [actions, updateWidget]

@@ -1,7 +1,6 @@
 import { defineFixtures } from './types';
 import { STRESS } from './stress';
 
-// Stations come from Firestore (empty cache here), so no station is ever resolved.
 export const musicFixtures = defineFixtures<'music'>({
   empty: { config: { stationId: '' } },
   typical: {

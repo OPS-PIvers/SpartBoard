@@ -65,7 +65,6 @@ const readComment = (
   createdAt: typeof data.createdAt === 'number' ? data.createdAt : 0,
 });
 
-/** Session-level likes + comments; subscribes only to the kinds the wall enables. */
 export const useWallEngagement = (
   sessionId: string | null,
   viewerUid: string | null,

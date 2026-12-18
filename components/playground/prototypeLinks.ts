@@ -1,25 +1,20 @@
-// Pure helpers for Playground prototype links: following a link in a Packed Frame and drawing connectors.
 import type { PieceLinkOpen, Sketch } from '@/types/sketch';
 import { absoluteRect, type Rect } from './sketchOps';
 
 export interface PackedOverlay {
   frameId: string;
   open: Exclude<PieceLinkOpen, 'view'>;
-  /** The clicked Piece's box in the Frame's design pixels, where a menu opens under. */
   anchor: { x: number; y: number; w: number; h: number };
 }
 
-/** Which Frame a Packed Frame shows, and what is open on top of it. */
 export interface PackedNav {
   page: string;
   overlay: PackedOverlay | null;
-  /** An edited widget Frame is showing its live widget after a test click. */
   live?: boolean;
 }
 
 const MENU_GAP = 4;
 
-/** Where a click on a linked Piece leads. */
 export function followLink(
   nav: PackedNav,
   link: { frameId: string; open: PieceLinkOpen },
@@ -33,7 +28,6 @@ export function followLink(
   };
 }
 
-/** A menu sits under its Piece, kept inside the Frame. */
 export function menuPosition(
   anchor: PackedOverlay['anchor'],
   size: { w: number; h: number },
@@ -54,7 +48,6 @@ const GUTTER = 28;
 const CORNER = 12;
 const INSET = 16;
 
-/** The connector's corner points: out of the Piece, around its Frame's side, into the target Frame's near side. */
 export function connectorPoints(
   from: Rect,
   source: Rect,
@@ -65,7 +58,6 @@ export function connectorPoints(
   const endY = Math.min(Math.max(cy, to.y + INSET), to.y + to.h - INSET);
   const sourceRight = source.x + source.w;
   const toRight = to.x + to.w;
-  // Beside the source Frame: a straight run across the gap.
   if (to.x >= sourceRight || toRight <= source.x) {
     const right = to.x >= sourceRight;
     const a = { x: right ? from.x + from.w : from.x, y: cy };
@@ -77,7 +69,6 @@ export function connectorPoints(
       { x: right ? to.x : toRight, y: endY },
     ];
   }
-  // Above or below: leave by the side that crosses fewer Pieces, then the nearer one, and run down the gutter outside both Frames.
   const crossed = (toRight: boolean) =>
     obstacles.filter(
       (o) =>
@@ -103,7 +94,6 @@ export function connectorPoints(
   ];
 }
 
-/** An SVG path through points, with rounded corners. */
 export function roundedPath(points: readonly Point[]): string {
   const pts = points.filter(
     (p, i) => i === 0 || p.x !== points[i - 1].x || p.y !== points[i - 1].y
@@ -125,7 +115,6 @@ export function roundedPath(points: readonly Point[]): string {
   return pts.length > 1 ? `${d} L ${last.x} ${last.y}` : d;
 }
 
-/** A Piece's connector to the Frame it opens; `source` is the Piece's own Frame. */
 export const connectorPath = (
   from: Rect,
   source: Rect,
@@ -138,7 +127,6 @@ export const curve = (a: Point, b: Point): string => {
   return `M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`;
 };
 
-/** A Piece's box in canvas coordinates. */
 export function pieceCanvasRect(s: Sketch, id: string): Rect | null {
   const p = s.pieces.find((x) => x.id === id);
   const f = p && s.frames.find((x) => x.id === p.frameId);
@@ -149,6 +137,5 @@ export function pieceCanvasRect(s: Sketch, id: string): Rect | null {
 export interface LinkDrag {
   pieceId: string;
   to: Point;
-  /** The Frame under the pointer, which the link will open. */
   target: string | null;
 }

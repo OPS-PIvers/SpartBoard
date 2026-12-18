@@ -1,5 +1,3 @@
-// Comment bank pieces for the grader: picker, save from a note, insert into feedback, and read-only pills.
-
 import React, { useRef, useState } from 'react';
 import {
   Bookmark,
@@ -53,7 +51,6 @@ const groupTools = (api: CommentBankApi): CommentBankGroupTools => ({
   },
 });
 
-/** Edit and delete for the picker rows, saved straight to the bank. */
 const bankEdits = (api: CommentBankApi) => ({
   groupTools: groupTools(api),
   onEdit: (id: string, patch: Partial<Omit<CommentBankItem, 'id'>>) =>
@@ -61,7 +58,6 @@ const bankEdits = (api: CommentBankApi) => ({
   onRemove: (id: string) => api.update((bank) => removeBankItem(bank, id)),
 });
 
-/** Picks Comment bank items for one highlight, in a list that opens in place. Renders nothing while the bank is empty. */
 export const CommentBankPicker: React.FC<{
   value: CommentBankTag[] | undefined;
   onToggle: (item: CommentBankItem) => void;
@@ -141,21 +137,16 @@ export const CommentBankPicker: React.FC<{
   );
 };
 
-// One look for the quiet + in a text box's corner.
 const CORNER_PLUS =
   'h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-slate-200/70 hover:text-slate-800';
 
-/** The Comment bank under a highlight's note: one click tags, typing narrows. Renders nothing while the bank is empty. */
 export const CommentBankInline: React.FC<{
   value: CommentBankTag[] | undefined;
   onToggle: (item: CommentBankItem) => void;
-  /** Words typed in the note beyond tagged comments; they narrow the list. */
   query: string;
   hidden: boolean;
   onHiddenChange: (hidden: boolean) => void;
-  /** Color a typed note is saved with. */
   color: CommentBankItem['color'];
-  /** A typed note was saved to the bank; tag the highlight with it. */
   onSaved: (item: CommentBankItem) => void;
 }> = ({ value, onToggle, query, hidden, onHiddenChange, color, onSaved }) => {
   const { t } = useTranslation();
@@ -221,14 +212,11 @@ export const CommentBankInline: React.FC<{
   );
 };
 
-/** Saves a highlight's note and color as a new bank item, then tags the highlight with it. */
 export const SaveToBankButton: React.FC<{
   text: string;
-  /** The highlight's color, saved with the comment. */
   color?: CommentBankItem['color'];
   onSaved: (item: CommentBankItem) => void;
   onOpenChange?: (open: boolean) => void;
-  /** `add`: a small "+ Add" beside other text; the form then takes the full row. */
   look?: 'button' | 'add';
 }> = ({ text, color, onSaved, onOpenChange, look = 'button' }) => {
   const { t } = useTranslation();
@@ -359,14 +347,12 @@ export const SaveToBankButton: React.FC<{
   );
 };
 
-/** Fills an empty Comment bank with the built-in comments, named in full. Renders nothing once the bank has comments. */
 export const CommentBankStarterRow: React.FC = () => {
   const api = useCommentBankContext();
   if (!api || api.loading || api.bank.items.length > 0) return null;
   return <StarterRow onAdd={() => api.update(addStarterItems)} />;
 };
 
-/** The one row that fills an empty bank with the built-in comments, named in full. */
 const StarterRow: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
   const { t } = useTranslation();
   return (
@@ -381,11 +367,9 @@ const StarterRow: React.FC<{ onAdd: () => void }> = ({ onAdd }) => {
   );
 };
 
-/** Opens the Comment bank from a free-text box, such as overall feedback, and inserts the picked comment. */
 export const CommentBankInsert: React.FC<{
   onInsert: (text: string) => void;
   disabled?: boolean;
-  /** `corner`: a small + inside the box's corner. `link`: a text button under the box. */
   look?: 'corner' | 'link';
 }> = ({ onInsert, disabled = false, look = 'corner' }) => {
   const { t } = useTranslation();
@@ -438,10 +422,8 @@ export const CommentBankInsert: React.FC<{
   );
 };
 
-/** Read-only bank names on a highlight, for the highlights list and student feedback. */
 export const CommentBankPills: React.FC<{
   tags: CommentBankTag[] | undefined;
-  /** The teacher's bank, so a renamed item shows its live name. */
   bank?: CommentBank | null;
   className?: string;
   tone?: 'light' | 'dark';

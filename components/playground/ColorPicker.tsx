@@ -1,4 +1,3 @@
-// Colour swatches for the Playground: a full grid, and a compact picker of a few presets that opens the full palette.
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Pipette, Plus, type LucideIcon } from 'lucide-react';
@@ -10,7 +9,6 @@ import { moveRadioFocus } from './pieceHelpers';
 
 const labelClass = 'text-xs font-semibold text-slate-600';
 
-// Neutrals, then brand and paired accents, then None and the last accents.
 const SWATCH_ORDER = [
   'white',
   'slate-50',
@@ -41,7 +39,6 @@ const SWATCH_ORDER = [
 const swatchRank = (cls: string) =>
   SWATCH_ORDER.indexOf(cls.replace(/^(bg|text|border)-/, ''));
 
-/** A grid of colour swatches, with one that clears the colour. */
 export const SwatchGrid: React.FC<{
   label: string;
   options: readonly TokenOption[];
@@ -50,7 +47,6 @@ export const SwatchGrid: React.FC<{
   anchor: TourAnchorAttrs;
 }> = ({ label, options, value, onChange, anchor }) => {
   const current = options.find((o) => o.value === value);
-  // A colour that isn't a token (from Unpack) shows as its own selected swatch.
   const custom = value && !current ? tokenColor(value) : undefined;
   const swatch =
     'relative h-5 w-5 rounded-md border border-slate-300 outline-offset-1 aria-checked:outline-2 aria-checked:outline-brand-blue-primary';
@@ -129,7 +125,6 @@ export const SwatchGrid: React.FC<{
   );
 };
 
-// The first presets a compact picker shows, before the full palette.
 const PRESETS = [
   'white',
   'slate-100',
@@ -140,11 +135,9 @@ const PRESETS = [
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
-/** The prefix of a colour class, e.g. `bg-` for `bg-slate-100`. */
 const prefixOf = (options: readonly TokenOption[]) =>
   /^(bg|text|border)-/.exec(options[0]?.value ?? '')?.[0] ?? 'bg-';
 
-/** A colour as a hex the native colour input takes. */
 const toHex = (css: string | undefined): string => {
   if (!css) return '#ffffff';
   if (HEX.test(css)) return css.toLowerCase();
@@ -161,16 +154,13 @@ type EyeDropperCtor = new () => { open: () => Promise<EyeDropperResult> };
 const eyeDropper = (): EyeDropperCtor | undefined =>
   (window as unknown as { EyeDropper?: EyeDropperCtor }).EyeDropper;
 
-/** A few preset swatches beside a button that opens every colour, a full colour picker and an eyedropper. */
 export const ColorPicker: React.FC<{
   label: string;
   options: readonly TokenOption[];
   value: string | undefined;
   onChange: (v: string | undefined) => void;
   anchor: TourAnchorAttrs;
-  /** Hides the label, for a toolbar. */
   bare?: boolean;
-  /** One icon button with a colour bar under it that opens every colour, for a crowded toolbar. */
   icon?: LucideIcon;
 }> = ({ label, options, value, onChange, anchor, bare = false, icon }) => {
   const [open, setOpen] = useState<DOMRect | null>(null);
@@ -184,7 +174,6 @@ export const ColorPicker: React.FC<{
     const o = options.find((t) => t.value === `${prefix}${name}`);
     return o ? [o] : [];
   });
-  // The colour in use always shows, in place of the last preset.
   const shown =
     value && !presets.some((o) => o.value === value)
       ? [

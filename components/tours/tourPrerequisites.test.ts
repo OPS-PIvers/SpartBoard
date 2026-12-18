@@ -169,7 +169,6 @@ describe('settings-open', () => {
     expect(selected()).toBe('w1');
     expect(open.has('w1')).toBe(true);
     expect(undos.map((u) => u.key)).toEqual(['select:w1', 'settings:w1']);
-    // Running again while the drawer is open adds nothing to undo.
     expect(satisfyPrerequisite(ctx)).toEqual([]);
     undos.forEach((u) => u.undo());
     expect(open.has('w1')).toBe(false);

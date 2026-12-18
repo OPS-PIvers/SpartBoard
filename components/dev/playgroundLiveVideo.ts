@@ -1,5 +1,3 @@
-// Video Activity sample data under a Playground working widget: library, Drive files, assignments, sessions and a class's answers.
-
 import type {
   ClassRoster,
   VideoActivityAssignment,
@@ -35,19 +33,15 @@ const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
 const YOUTUBE = 'https://www.youtube.com/watch?v=al-do-HGuIk';
 
-/** [question, right answer, wrong answers, seconds into the video]; MA joins right answers with |, no wrong answers on SA. */
 type Item = [string, string, string[], number];
 
 interface SampleActivity {
   title: string;
   items: Item[];
-  /** Type per item, in order; MC unless listed. */
   types?: Partial<Record<number, VideoActivityQuestion['type']>>;
-  /** Sample written answers, cycled through the class. */
   written?: string[];
 }
 
-// The Typical fixture's library, in its order (fixtures/assignmentLibraries.ts); the first three are assigned.
 const ACTIVITIES: SampleActivity[] = [
   {
     title: 'The Water Cycle',
@@ -263,7 +257,6 @@ const activityData = (a: SampleActivity, i: number): VideoActivityData => ({
 
 type Progress = 'done' | 'working' | 'joined';
 
-// A student who gets each question right or not, so scores spread out.
 const isRight = (student: number, question: number): boolean =>
   (student * 7 + question * 3) % 10 < 7 - (student % 3);
 
@@ -353,7 +346,6 @@ interface SampleAssignment {
   classes: { id: string; name: string }[];
 }
 
-// Self-paced in two classes with students still working; a live run stopped on a question; an ended one with written answers to mark.
 const ASSIGNED: SampleAssignment[] = [
   { activity: 0, run: 'self-paced', classes: [PERIOD_1, PERIOD_3] },
   { activity: 1, run: 'live', classes: [PERIOD_1] },
@@ -438,7 +430,6 @@ const sessionDocs = (
   return out;
 };
 
-/** The Video Activity library, its Drive files and three assignments with a class at work in each. */
 export const videoLiveData = (): LiveData => {
   const firestoreDocs: Docs = {};
   const driveFiles: Record<string, unknown> = {};
@@ -501,7 +492,6 @@ export const videoLiveData = (): LiveData => {
   return {
     firestoreDocs,
     driveFiles,
-    // Video activities load through the quiz Drive service.
     bypassDrivePrefix: 'mock_quiz_drive',
     rosters: [
       roster(PERIOD_1, PERIOD_1_STUDENTS),

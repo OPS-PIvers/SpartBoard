@@ -16,7 +16,6 @@ const LABELS: Record<LearnerSpeed, string> = {
   1.5: '1.5×',
 };
 
-/** Footer segmented control for learner playback speed. */
 export const SpeedControl: React.FC<Props> = ({ speed, onChange }) => {
   const { t } = useTranslation();
   return (

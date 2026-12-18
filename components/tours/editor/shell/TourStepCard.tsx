@@ -12,22 +12,17 @@ interface TourStepCardProps {
   tip: string;
   onTitle: (value: string) => void;
   onTip: (value: string) => void;
-  /** The step's picture; its tools show only while it is selected. */
   picture?: {
     node: React.ReactNode;
     tools?: React.ReactNode;
     dimmed?: boolean;
   } | null;
-  /** What the learner does: the kind's target and action fields. */
   type: React.ReactNode;
-  /** Rare tools, collapsed under More. */
   more?: React.ReactNode;
   footer?: React.ReactNode;
-  /** Replaces the shared More anchor. */
   moreAnchor?: TourAnchorAttrs;
 }
 
-/** The selected step: Title, Tip and Type, rare tools under a collapsed More. */
 export const TourStepCard: React.FC<TourStepCardProps> = ({
   stepId,
   title,

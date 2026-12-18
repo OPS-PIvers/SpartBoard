@@ -1,5 +1,3 @@
-// PLC Home landing page: the team layout's cards in order, then team tools.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LucideIcon } from 'lucide-react';
@@ -35,29 +33,21 @@ export interface PlcHomeTool {
   id: string;
   label: string;
   icon: LucideIcon;
-  /** One line under the label, e.g. "12 assessments". */
   meta: string;
   onOpen: () => void;
 }
 
 export interface PlcHomeViewProps {
   model: DataOverviewModel;
-  /** Enabled cards from the team layout, in order. */
   cards: readonly TeamCardId[];
   tools: readonly PlcHomeTool[];
   strip: MeetingStripProps;
-  /** The Goals card body; null hides it. */
   goal: React.ReactNode;
-  /** Mastery by learning target, or the lead's tag prompt; null hides it. */
   mastery?: React.ReactNode;
-  /** Latest updates; null when the Updates page is off. */
   updates?: React.ReactNode;
-  /** The team calendar; null when none is attached. */
   calendar?: React.ReactNode;
-  /** Undefined hides "See item analysis". */
   onOpenDataOverview?: () => void;
   onOpenAssessment: (assessmentId: string) => void;
-  /** Undefined hides "All assessments". */
   onAllAssessments?: () => void;
 }
 

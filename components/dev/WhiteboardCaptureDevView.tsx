@@ -1,4 +1,3 @@
-/** DEV-only harness for WhiteboardResponseCapture at /whiteboard-capture-dev, with a mocked mic; `?page=rich` adds images and ink. */
 import React, { useMemo, useState } from 'react';
 import { WhiteboardResponseCapture } from '@/components/quiz/recording/WhiteboardResponseCapture';
 import type { WhiteboardRecordingDeps } from '@/hooks/useWhiteboardRecording';

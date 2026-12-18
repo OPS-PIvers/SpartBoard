@@ -1,25 +1,3 @@
-/**
- * PublishScoresModal — teacher-facing modal that controls what each
- * student sees on the `/my-assignments` Completed review screen for a
- * given assignment.
- *
- * Reached from the archive tab's per-assignment kebab → "Publish Scores".
- * The four levels map to the assignment's score-visibility union (Quiz
- * and Video Activity define structurally identical unions):
- *
- *   - none: scores are hidden from students (default / unpublish path).
- *   - score-only: students see their final percentage score.
- *   - score-and-responses: above + each of their answers tagged
- *     correct / incorrect.
- *   - score-responses-and-answers: above + the canonical correct answer
- *     for every question.
- *
- * The modal is purely a level-picker — the actual publish work
- * (computing scores, writing per-response `isCorrect` and answer keys,
- * mirroring the visibility flag) is done by
- * the caller's `publishAssignmentScores` hook.
- */
-
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, EyeOff, Gauge, X } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -44,29 +22,19 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-/** Quiz-only: how handwritten paper answers return to students (D37). */
 export interface PublishWrittenReturnConfig {
   initialMode?: WrittenReturnMode;
-  /** Counts transcripts still pending so the modal can warn before publishing (D39). */
   loadPendingCount?: () => Promise<number>;
 }
 
-/**
- * Score-visibility level. Quiz, VA, and GL all define the same
- * string-literal union; any of them resolves to the same shape at the
- * call site.
- */
 export type PublishScoresVisibility =
   | QuizScoreVisibility
   | VideoActivityScoreVisibility
   | GuidedLearningScoreVisibility;
 
 interface PublishScoresModalProps {
-  /** Assignment title — sub-line so the teacher knows which assignment they're publishing. */
   assignmentTitle: string;
-  /** Currently-published level (or 'none' / undefined when nothing is published yet). */
   currentVisibility: PublishScoresVisibility | undefined;
-  /** Level to open on when nothing is published yet, such as the assign-time on-submit level. */
   suggestedVisibility?: PublishScoresVisibility;
   onClose: () => void;
   onConfirm: (
@@ -74,18 +42,8 @@ interface PublishScoresModalProps {
     protection?: ResultsProtection,
     writtenReturnMode?: WrittenReturnMode
   ) => Promise<void> | void;
-  /**
-   * When true, render the anti-screenshot protection fieldset (watermark +
-   * tab-switch warning) below the visibility picker.
-   */
   showProtection?: boolean;
-  /**
-   * Initial protection state. Caller (Quiz Widget) pre-fills this from
-   * `appSettings.lastResultsProtection ?? RESULTS_PROTECTION_DEFAULTS` so
-   * the teacher's last choice is remembered across publishes.
-   */
   initialProtection?: ResultsProtection;
-  /** Shown only for quiz assignments with handwritten paper answers. */
   writtenReturn?: PublishWrittenReturnConfig;
 }
 
@@ -101,8 +59,6 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
   initialProtection,
   writtenReturn,
 }) => {
-  // Default the picker to whatever the assignment is currently set to (or
-  // 'score-only' on first publish — the calmest non-empty choice).
   const initial: PublishScoresVisibility =
     currentVisibility && currentVisibility !== 'none'
       ? currentVisibility
@@ -141,7 +97,6 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
     if (submitting) return;
     setSubmitting(true);
     try {
-      // Only forward protection when the caller wired the fieldset.
       if (showProtection) {
         if (writtenReturn) {
           await onConfirm(visibility, protection, writtenMode);
@@ -199,7 +154,6 @@ export const PublishScoresModal: React.FC<PublishScoresModalProps> = ({
           className="space-y-2"
           onKeyDown={(e) => {
             if (submitting) return;
-            // Vertical layout: remap Down/Up onto the helper's Right/Left (local, not in radioGroupKeyNav.ts — that file has other pending edits).
             const key =
               e.key === 'ArrowDown'
                 ? 'ArrowRight'

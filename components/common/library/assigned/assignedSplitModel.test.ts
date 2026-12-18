@@ -54,7 +54,6 @@ describe('classSlots', () => {
       'monitor',
       'close',
     ]);
-    // Past its bell it keeps the same slots, so nothing moves.
     expect(kinds(cls({ openPastBell: true }))).toEqual([
       'pause',
       'monitor',

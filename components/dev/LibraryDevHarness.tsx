@@ -1,19 +1,3 @@
-/**
- * LibraryDevHarness — DEV-only visual harness for the unified Library
- * primitives (LibraryShell / LibraryToolbar / LibraryGrid / LibraryItemCard /
- * AssignmentArchiveCard), with the Quiz library's list rows and folder sidebar.
- *
- * The teacher-facing managers (Quiz / Video Activity / Guided Learning /
- * Mini App) are Firestore- and Drive-backed, which makes it slow to see the
- * shared primitives with realistic data while iterating on styling. This
- * harness renders the primitives with representative fake data at several
- * widget sizes, inside `container-type: size` wrappers that mirror the real
- * widget content area, so container-query scaling can be checked at a glance.
- *
- * Mounted at /library-dev in DEV builds only (same gating pattern as
- * NotebookEditorDevHarness) — excluded from production bundles.
- */
-
 import React, { useState } from 'react';
 import {
   BarChart2,
@@ -109,7 +93,6 @@ const FAKE_FOLDERS: LibraryFolder[] = [
   { id: 'f5', name: 'Week 2', parentId: 'f3', order: 1, createdAt: 0 },
 ];
 
-// Folder-view delete dialog fixture: f3 holds 9 quizzes across two subfolders, 2 with live assignments.
 const FAKE_FILED = [
   ...['a', 'b', 'c', 'd'].map((x) => ({ id: `r-${x}`, folderId: 'f3' })),
   ...['a', 'b', 'c'].map((x) => ({ id: `s-${x}`, folderId: 'f4' })),

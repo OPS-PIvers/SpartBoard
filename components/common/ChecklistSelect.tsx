@@ -15,17 +15,12 @@ import { SearchField } from '@/components/common/SearchField';
 export interface ChecklistOption {
   id: string;
   label: string;
-  /** Bold code before the label, such as a standard's code. */
   code?: string;
-  /** Quiet text beside an unchecked row, such as the set a building is on now. */
   note?: string;
-  /** Live-tour anchor for the row. */
   anchor?: TourAnchorAttrs;
-  /** A heading shown above the first row of each run of rows with the same group. */
   group?: string;
 }
 
-/** Group heading above a run of rows in a checklist or menu list. */
 export const LIST_GROUP_HEADING =
   'shrink-0 truncate px-2.5 pt-2 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500';
 
@@ -40,39 +35,26 @@ export interface ChecklistSelectProps {
   options: ChecklistOption[];
   selected: readonly string[];
   onToggle: (id: string, checked: boolean) => void;
-  /** Button text with nothing picked, and the menu text when nothing matches. */
   emptyText: string;
-  /** Menu text when the search matches nothing; defaults to emptyText. */
   noMatchesText?: string;
-  /** Button text; defaults to the picked labels (or codes) joined. */
   summary?: string;
-  /** Shown before the button text. */
   icon?: React.ReactNode;
   disabled?: boolean;
   id?: string;
-  /** Layout classes added to the default field look. */
   className?: string;
-  /** Replaces the field look entirely, e.g. a compact filter. */
   triggerClassName?: string;
   title?: string;
   anchor?: TourAnchorAttrs;
-  /** A search box appears above the rows past this many options. */
   searchFrom?: number;
   searchPlaceholder?: string;
   searchAnchor?: TourAnchorAttrs;
-  /** Shows "N selected" under the search box. */
   showCount?: boolean;
-  /** Caps the rows rendered for very long lists. */
   maxRows?: number;
-  /** Tells a parent dialog the menu is open, e.g. so its own Escape waits. */
   onOpenChange?: (open: boolean) => void;
-  /** Opens the list in place under the button instead of a floating menu, for use inside a popover. */
   inline?: boolean;
-  /** Shown in the open list when there are no options at all, such as an action that adds some. */
   emptyContent?: React.ReactNode;
 }
 
-/** Select-style button that opens a checklist menu and stays open while picking. */
 export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
   label,
   options,
@@ -137,7 +119,6 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
     close();
   });
 
-  // A full search box clears first, like every SearchField.
   const closeOnEscape = useEffectEvent(() => {
     if (search !== '') {
       setSearch('');
@@ -147,7 +128,6 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
     triggerRef.current?.focus();
   });
 
-  // Capture phase so Escape closes only this menu, not a dialog or popover under it.
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -160,7 +140,6 @@ export const ChecklistSelect: React.FC<ChecklistSelectProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [open]);
 
-  // Without a search box, focus starts on the first checked row so the keyboard reaches the menu.
   useEffect(() => {
     if (!open || searchable) return;
     const rows = panelRef.current?.querySelectorAll<HTMLElement>(

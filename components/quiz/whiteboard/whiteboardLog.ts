@@ -21,15 +21,12 @@ export {
   type WhiteboardLogEvent,
 };
 
-// Whiteboard capture log (plan D14, C1): uncapped, separate from the 100-deep undo stack.
-
 const WHITEBOARD_LOG_VERSION = 1;
 
 const MIN_POINT_DISTANCE = 1;
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
 
-// Drops points under 1 px from the last kept point (always keeps the last) and rounds to 0.1 px.
 const thinPathPoints = (points: Point[]): number[] => {
   const kept: number[] = [];
   let last: Point | null = null;
@@ -60,7 +57,6 @@ const thinObject = (
   return { obj: { ...obj, points } satisfies PathObject, kept };
 };
 
-/** The object as the log stores it, so callers can compare live state against replay. */
 export const toLoggedObject = (obj: DrawableObject): DrawableObject =>
   thinObject(obj).obj;
 
@@ -72,7 +68,6 @@ export interface WhiteboardLogRecorderOptions {
 }
 
 export interface PushOptions {
-  /** Capture time of each path point on the recorder's clock, same length as `points`. */
   pointTimes?: number[];
 }
 
@@ -199,13 +194,9 @@ const eventEnd = (e: WhiteboardLogEvent): number =>
     ? e.t + e.cmd.pointTimes[e.cmd.pointTimes.length - 1]
     : e.t;
 
-/** Time the last stroke finishes drawing, in ms from the start of the take. */
 export const whiteboardLogDuration = (log: WhiteboardLog): number =>
   log.events.reduce((max, e) => Math.max(max, eventEnd(e)), 0);
 
-// --- Replay ---
-
-// Immutable linked stacks so checkpoints can share history without copying it.
 type Stack = { cmd: DrawingCommand; rest: Stack } | null;
 
 interface ReplayState {
@@ -215,7 +206,6 @@ interface ReplayState {
   future: Stack;
 }
 
-// Rebuilds the full DrawingCommand from the compact form against the replay's current objects.
 const hydrate = (
   objects: readonly DrawableObject[],
   cmd: WhiteboardLogCommand
@@ -284,12 +274,10 @@ const step = (state: ReplayState, event: WhiteboardLogEvent): ReplayState => {
 const CHECKPOINT_EVERY = 200;
 
 export interface WhiteboardReplayer {
-  /** Objects visible at `ms` into the take, including a partly drawn stroke. */
   seek: (ms: number) => DrawableObject[];
   readonly durationMs: number;
 }
 
-// Forward seeks continue from the last position; backward seeks restart from the nearest checkpoint.
 export const createWhiteboardReplayer = (
   log: WhiteboardLog
 ): WhiteboardReplayer => {
@@ -358,8 +346,6 @@ export const createWhiteboardReplayer = (
 export const replayAt = (log: WhiteboardLog, ms: number): DrawableObject[] =>
   createWhiteboardReplayer(log).seek(ms);
 
-// --- Serialize / parse ---
-
 export const serializeWhiteboardLog = (log: WhiteboardLog): string =>
   JSON.stringify(log);
 
@@ -386,7 +372,6 @@ const MAX_TEXT_LENGTH = 10_000;
 const isId = (v: unknown): v is string =>
   isStr(v) && v.length > 0 && v.length <= MAX_ID_LENGTH;
 
-// Students cannot insert images (D8), so an image object in a log is rejected rather than rendered.
 const isDrawableObject = (v: unknown): v is DrawableObject => {
   if (!isRec(v) || !isId(v.id) || !isNum(v.z) || !optNum(v.rotation)) {
     return false;
@@ -487,7 +472,6 @@ const parseEvent = (e: unknown): WhiteboardLogEntry | null => {
   return cmd ? { op: 'do', cmd } : null;
 };
 
-/** Parses JSON text or an already-decoded value; throws WhiteboardLogParseError when anything is off. */
 export const parseWhiteboardLog = (input: unknown): WhiteboardLog => {
   let data: unknown = input;
   if (typeof input === 'string') {

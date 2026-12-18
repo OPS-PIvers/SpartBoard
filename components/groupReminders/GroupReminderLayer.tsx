@@ -33,7 +33,6 @@ function readDismissed(): Record<string, string> {
   }
 }
 
-/** Remembers a dismissal into the next day so a reload does not re-fire it, even across midnight. */
 function rememberDismissed(key: string) {
   try {
     const now = new Date();
@@ -58,10 +57,6 @@ const playFor = (r: DueReminder) =>
 
 const snoozeDeadline = (minutes: number) => Date.now() + minutes * 60_000;
 
-/**
- * Bottom-right stack of pull-out reminders for the teacher's class groups.
- * Fires only while a board is open; sits above maximized widgets and dialogs.
- */
 export const GroupReminderLayer: React.FC<{ rosters: ClassRoster[] }> = ({
   rosters,
 }) => {
@@ -109,7 +104,6 @@ export const GroupReminderLayer: React.FC<{ rosters: ClassRoster[] }> = ({
         : min,
     null
   );
-  // A dedicated timer so a re-alert lands on time, not on the next tick.
   useEffect(() => {
     if (nextSnoozeEnd === null) return undefined;
     const id = window.setTimeout(

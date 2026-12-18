@@ -13,9 +13,7 @@ const tagDisplay = (tag: QuestionTargetTag): string => tag.code ?? tag.label;
 interface TargetChipsProps {
   targets: QuestionTargetTag[];
   onRemove?: (id: string) => void;
-  /** Bank-inherited tags: rendered dimmed and without a remove button. */
   muted?: boolean;
-  /** Compact chips for list rows (code only, capped). */
   compact?: boolean;
   max?: number;
 }

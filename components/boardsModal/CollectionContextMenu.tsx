@@ -23,18 +23,14 @@ interface CollectionContextMenuProps {
   onOpen: () => void;
   onRename: () => void;
   onMove: () => void;
-  /** The collection's colour as a palette id; null for none. */
   color: LibraryFolderColor | null;
   onColor: (color: LibraryFolderColor | null) => void;
   canShare: boolean;
   onShare: () => void;
-  /** Omitted when substitute sharing is off. */
   onShareWithSub?: () => void;
-  /** This teacher's part in a live Synced / View-Only share of this collection. */
   liveShareRole?: 'host' | 'member' | null;
   onStopSharing?: () => void;
   onLeaveShared?: () => void;
-  /** When this board/collection is already shared with a sub: its end time. */
   subShareEndsAt?: number | null;
   canSaveAsTemplate: boolean;
   onSaveAsTemplate: () => void;

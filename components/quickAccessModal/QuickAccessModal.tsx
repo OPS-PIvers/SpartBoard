@@ -12,17 +12,6 @@ import { IconButton } from '@/components/common/IconButton';
 
 const MAX_SLOTS = 2;
 
-/**
- * Tool types that live in TOOLS for dock/library use but cannot be added to
- * Quick Access. Only `remote` is excluded — it's not a real `WidgetType` and
- * the dock's QuickAccessButton onClick handler has no branch for it.
- *
- * `record` and `magic` ARE first-class Quick Access types: the dock's
- * onClick handler in `components/layout/Dock.tsx` explicitly special-cases
- * both (record → start/stopRecording; magic → setShowMagicLayout(true)).
- * Excluding them here would also strand any dashboard that already has
- * them in `quickAccessWidgets` — the user would see no way to deselect.
- */
 const INTERNAL_TOOL_TYPES = new Set<string>(['remote']);
 
 interface QuickAccessModalProps {
@@ -42,7 +31,6 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
 
   const visibleTools = useMemo(() => {
     const q = query.trim().toLowerCase();
-    // Exclude internal tools that can't be added as widgets from Quick Access
     const pickable = TOOLS.filter(
       (tool) => !INTERNAL_TOOL_TYPES.has(tool.type)
     );
@@ -57,7 +45,7 @@ export const QuickAccessModal: React.FC<QuickAccessModalProps> = ({
     } else if (selected.length < MAX_SLOTS) {
       next = [...selected, type];
     } else {
-      return; // full, do nothing
+      return;
     }
     updateDashboardSettings({ quickAccessWidgets: next });
   };

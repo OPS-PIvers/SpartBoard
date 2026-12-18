@@ -1,4 +1,3 @@
-// Share flashcard sets and class results with a PLC.
 import { useState } from 'react';
 import type { FlashcardAssignment, FlashcardSet, Plc } from '@/types';
 import { useAuth } from '@/context/useAuth';
@@ -25,7 +24,6 @@ interface Options {
     assignmentId: string,
     plcShare: FlashcardAssignment['plcShare']
   ) => Promise<void>;
-  /** Links a student check's session to the PLC's results (null unlinks). */
   linkCheck: (
     assignment: Pick<FlashcardAssignment, 'sessionId' | 'setId'>,
     plc: Plc | null
@@ -98,7 +96,6 @@ export const useFlashcardPlcSharing = ({
     await setPlcShare(assignment.id, { plcId: plc.id, sharedAt });
   };
 
-  /** The assign Sharing step: share a new assignment's results; false when it failed. */
   const shareNewAssignmentResults = async (
     assignment: ShareableAssignment,
     plc: Plc
@@ -142,17 +139,14 @@ export const useFlashcardPlcSharing = ({
     setTarget(null);
   };
 
-  /** False when the shared result could not be removed. */
   const stopSharingResults = async (
     assignment: FlashcardAssignment
   ): Promise<boolean> => {
     const share = assignment.plcShare;
     if (!share) return true;
     try {
-      // Clear the share first so a pending results sync can't recreate the doc after the delete.
       await setPlcShare(assignment.id, null);
       try {
-        // A check may be linked, have a results doc from an older share, or both.
         if (assignment.kind === 'check') await linkCheck(assignment, null);
         await deletePlcFlashcardResult(share.plcId, assignment.id);
       } catch (error) {
@@ -183,7 +177,6 @@ export const useFlashcardPlcSharing = ({
     />
   ) : null;
 
-  /** Writes a set to a PLC without the dialog, for folder sharing; `update` overwrites the shared copy. */
   const writeSet = async (
     set: FlashcardSet,
     plc: Plc,

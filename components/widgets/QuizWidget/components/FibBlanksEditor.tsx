@@ -16,14 +16,11 @@ const answerInputClass =
 
 const MAX_ALTERNATES = 6;
 
-// FIB_BLANK_SEP separates stored blanks, so it can never appear inside one.
 const clean = (value: string) => joinBlanks([value]);
 
-/** Multi-blank FIB key: one answer per blank, each with its own also-accept list. */
 export const FibBlanksEditor: React.FC<{
   question: BlankFields;
   onChange: (updates: Partial<BlankFields>) => void;
-  /** Sits right of the Correct Answers label, e.g. the Math and Accents links. */
   headerExtra?: React.ReactNode;
   renderInput?: RenderAnswerInput;
 }> = ({ question, onChange, headerExtra, renderInput }) => {

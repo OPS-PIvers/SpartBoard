@@ -4,7 +4,6 @@ import { Maximize2, Minimize2 } from 'lucide-react';
 export const FullscreenToggleButton: React.FC<{
   fullscreen: boolean;
   onToggle: () => void;
-  /** White icon for a coloured header. */
   onAccent?: boolean;
 }> = ({ fullscreen, onToggle, onAccent = false }) => (
   <button

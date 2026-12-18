@@ -8,5 +8,4 @@ export interface AnswerInputProps {
   anchor?: TourAnchorAttrs;
 }
 
-/** Swaps an answer-key text box for another input, e.g. a math box. */
 export type RenderAnswerInput = (props: AnswerInputProps) => React.ReactNode;

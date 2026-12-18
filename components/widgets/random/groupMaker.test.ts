@@ -21,10 +21,6 @@ describe('makeJigsawExpertGroups', () => {
   });
 
   it('produces K expert groups from evenly-sized home groups (K = home size)', () => {
-    // 4 home groups of 3 with K=3. The round-robin with rotation still places
-    // exactly one member from each home group into each expert group, which
-    // is the classic jigsaw invariant — even though the per-position mapping
-    // is reshuffled by the offset.
     const home = [
       groupOf('A1', 'A2', 'A3'),
       groupOf('B1', 'B2', 'B3'),
@@ -35,13 +31,11 @@ describe('makeJigsawExpertGroups', () => {
     const expert = makeJigsawExpertGroups(home, 3);
 
     expect(expert.length).toBe(3);
-    // Each expert group should be size 4 and have one student from each home.
     for (const e of expert) {
       expect(e.names.length).toBe(4);
       const prefixes = e.names.map((n) => n[0]).sort();
       expect(prefixes).toEqual(['A', 'B', 'C', 'D']);
     }
-    // All 12 students accounted for exactly once.
     expect(expert.flatMap((g) => g.names).sort()).toEqual(
       [
         'A1',
@@ -61,9 +55,6 @@ describe('makeJigsawExpertGroups', () => {
   });
 
   it('spreads uneven home groups across K expert groups', () => {
-    // 11 students into home groups of 4 → sizes [4, 4, 3]. With K=4 every
-    // student lands in an expert group; the rotation prevents any single
-    // expert from absorbing all the "extra" wrap-around students.
     const home = [
       groupOf('A1', 'A2', 'A3', 'A4'),
       groupOf('B1', 'B2', 'B3', 'B4'),
@@ -72,11 +63,9 @@ describe('makeJigsawExpertGroups', () => {
 
     const expert = makeJigsawExpertGroups(home, 4);
 
-    // All 11 students preserved exactly once.
     expect(expert.flatMap((g) => g.names).sort()).toEqual(
       ['A1', 'A2', 'A3', 'A4', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3'].sort()
     );
-    // Sizes should be 3 or 2 (no expert group ends up empty or oversized).
     for (const e of expert) {
       expect(e.names.length).toBeGreaterThanOrEqual(2);
       expect(e.names.length).toBeLessThanOrEqual(3);
@@ -84,23 +73,17 @@ describe('makeJigsawExpertGroups', () => {
   });
 
   it('drops empty buckets when K exceeds the available students', () => {
-    // Single home group of size 2 with K=2 produces all-singleton experts,
-    // which then collapse via orphan merge into one balanced group.
     const home = [groupOf('A1', 'A2'), groupOf(), groupOf('C1')];
 
     const expert = makeJigsawExpertGroups(home, 2);
 
-    // All 3 students preserved.
     expect(expert.flatMap((g) => g.names).sort()).toEqual(
       ['A1', 'A2', 'C1'].sort()
     );
-    // No empty groups emitted.
     expect(expert.every((g) => g.names.length > 0)).toBe(true);
   });
 
   it('merges orphan singletons into the smallest non-singleton expert group', () => {
-    // Home group sizes 4 / 1 / 2 with K=4. The round-robin will inevitably
-    // create at least one expert group of size 1; orphan merge folds it in.
     const home = [
       groupOf('A1', 'A2', 'A3', 'A4'),
       groupOf('B1'),
@@ -109,18 +92,13 @@ describe('makeJigsawExpertGroups', () => {
 
     const expert = makeJigsawExpertGroups(home, 4);
 
-    // No singletons survive
     expect(expert.every((g) => g.names.length >= 2)).toBe(true);
-    // Total student count is preserved
     expect(expert.flatMap((g) => g.names).sort()).toEqual(
       ['A1', 'A2', 'A3', 'A4', 'B1', 'C1', 'C2'].sort()
     );
   });
 
   it('leaves all-singleton expert groups alone (degenerate single-home case)', () => {
-    // Single home group of size 3 with K=3 produces all-singleton expert
-    // groups; with no larger expert group to fold orphans into, they stay
-    // as singletons. The caller surfaces a degenerate-jigsaw warning toast.
     const home = [groupOf('A', 'B', 'C')];
 
     const expert = makeJigsawExpertGroups(home, 3);
@@ -131,10 +109,6 @@ describe('makeJigsawExpertGroups', () => {
   });
 
   it('balances K < max home group size by wrapping with rotation', () => {
-    // 6 home groups of 4 with K=3 — the "default jigsaw" scenario for a
-    // 24-student class. Each expert group should end up the same size (8),
-    // with members drawn from every home group (rotation spreads the
-    // wrap-around evenly so no expert is overloaded).
     const home = [
       groupOf('A1', 'A2', 'A3', 'A4'),
       groupOf('B1', 'B2', 'B3', 'B4'),
@@ -148,25 +122,18 @@ describe('makeJigsawExpertGroups', () => {
 
     expect(expert.length).toBe(3);
     expect(expert.every((g) => g.names.length === 8)).toBe(true);
-    // Every home group should be represented in every expert group.
     for (const e of expert) {
       const prefixes = new Set(e.names.map((n) => n[0]));
       expect(prefixes).toEqual(new Set(['A', 'B', 'C', 'D', 'E', 'F']));
     }
-    // All 24 students present exactly once.
     expect(expert.flatMap((g) => g.names).sort().length).toBe(24);
   });
 
   it('handles K > max home group size by spreading contributions', () => {
-    // 2 home groups of 2 with K=4 — more experts than students per home.
-    // Each home group can only fill 2 of the 4 expert positions; rotation
-    // ensures the contributions don't pile up in the same experts.
     const home = [groupOf('A1', 'A2'), groupOf('B1', 'B2')];
 
     const expert = makeJigsawExpertGroups(home, 4);
 
-    // 4 students total across at most 4 experts. After orphan merge no
-    // singleton survives, so the count of expert groups drops to <= 2.
     expect(expert.flatMap((g) => g.names).sort()).toEqual(
       ['A1', 'A2', 'B1', 'B2'].sort()
     );
@@ -178,7 +145,6 @@ describe('makeJigsawExpertGroups', () => {
 
     const expert = makeJigsawExpertGroups(home, 0);
 
-    // K=0 is invalid; algorithm should fall back to 1 expert group.
     expect(expert.length).toBe(1);
     expect(expert[0].names.sort()).toEqual(['A1', 'A2', 'B1', 'B2'].sort());
   });
@@ -188,9 +154,6 @@ describe('makeJigsawExpertGroups', () => {
 
     const expert = makeJigsawExpertGroups(home, NaN);
 
-    // Without the Number.isFinite guard, Math.max(1, NaN) returns NaN and
-    // Array.from({length: NaN}) returns [] — yielding zero expert groups
-    // silently. Verify we land on the K=1 fallback instead.
     expect(expert.length).toBe(1);
     expect(expert[0].names.sort()).toEqual(['A1', 'A2', 'B1', 'B2'].sort());
   });
@@ -241,15 +204,11 @@ describe('makeNameGroupsByCount', () => {
   });
 
   it('produces exactly the requested number of groups even on awkward divisions (30 students ÷ 7 groups)', () => {
-    // This is the core motivation: chunk-by-size silently produces ⌈30/⌈30/7⌉⌉ =
-    // 6 groups instead of the 7 the user asked for. Round-robin distribution
-    // honors the request exactly.
     const names = Array.from({ length: 30 }, (_, i) => `s${i}`);
     const groups = makeNameGroupsByCount(names, 7);
     expect(groups.length).toBe(7);
     const total = groups.reduce((sum, g) => sum + g.names.length, 0);
     expect(total).toBe(30);
-    // Group sizes should differ by at most 1.
     const sizes = groups.map((g) => g.names.length).sort();
     expect(sizes[sizes.length - 1] - sizes[0]).toBeLessThanOrEqual(1);
   });
@@ -303,8 +262,6 @@ describe('makeRestrictedGroupsByCount', () => {
   });
 
   it('honors restrictions when a conflict-free placement is available', () => {
-    // 6 students, 2 with mutual restriction. With 3 groups they should land
-    // in different groups since 3 groups easily accommodate the conflict.
     const a = student('a', 'A', ['b']);
     const b = student('b', 'B', ['a']);
     const others = [
@@ -331,13 +288,6 @@ describe('makeRestrictedGroupsByCount', () => {
   });
 });
 
-// Restriction lists are supposed to be symmetric (a teacher who checks "keep
-// A away from B" should get the same protection whichever student's record
-// actually stores the edge), but real roster data reaching these functions
-// isn't guaranteed to be normalized — it's read straight from Firestore, not
-// passed through the roster editor's `normalizeRestrictions` safeguard. The
-// group makers must therefore treat a restriction as binding regardless of
-// which side declared it, not just the side of the student being placed.
 describe('restriction symmetry (one-directional roster data)', () => {
   const student = (
     id: string,
@@ -356,16 +306,9 @@ describe('restriction symmetry (one-directional roster data)', () => {
   });
 
   it('makeRestrictedGroups still flags a conflict when only the OTHER student declared the restriction', () => {
-    // B declares a restriction against A; A's own record has none — the
-    // asymmetric shape normalizeRestrictions is meant to heal, but this
-    // roster snapshot never went through that pass.
     const b = student('b', 'B', ['a']);
     const a = student('a', 'A', []);
 
-    // Force a single group so B and A are necessarily placed together,
-    // and pin the shuffle to identity order (top draw never swaps) (B processed before A) so the
-    // greedy loop reaches A — the unrestricted side — last, which is
-    // exactly the ordering the one-directional check used to miss.
     vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(
       <T extends ArrayBufferView | null>(arr: T): T => {
         if (arr instanceof Uint32Array) arr.fill(0xffffffff);
@@ -377,9 +320,6 @@ describe('restriction symmetry (one-directional roster data)', () => {
 
     expect(groups.length).toBe(1);
     expect(groups[0].names.sort()).toEqual(['A', 'B']);
-    // The forced placement violates B's stated restriction — it must be
-    // reported so the caller's "couldn't satisfy all restrictions" toast
-    // fires, even though A's own list was empty.
     expect(unsatisfied).toBe(1);
   });
 
@@ -463,7 +403,6 @@ describe('makeGroupsWithLockedCohorts (plan D10-D13)', () => {
     });
     const cohort = findCohort(groups, ['s0', 's1', 's2']);
     expect(cohort?.studentIds?.slice().sort()).toEqual(['s0', 's1', 's2']);
-    // Every other student lands somewhere, exactly once.
     expect(groups.flatMap((g) => g.studentIds ?? []).sort()).toEqual(
       twelve.map((s) => s.id).sort()
     );
@@ -475,11 +414,9 @@ describe('makeGroupsWithLockedCohorts (plan D10-D13)', () => {
       lockedCohorts: [['s0', 's1', 's2', 's3', 's4']],
       groupSize: 2,
     });
-    // Five locked members stay together despite a size of 2...
     expect(
       findCohort(groups, ['s0', 's1', 's2', 's3', 's4'])?.names
     ).toHaveLength(5);
-    // ...while the remaining seven are grouped by twos.
     const rest = groups.filter((g) => (g.studentIds?.length ?? 0) !== 5);
     expect(Math.max(...rest.map((g) => g.names.length))).toBe(2);
   });
@@ -552,14 +489,11 @@ describe('makeGroupsWithLockedCohorts (plan D10-D13)', () => {
     const first = findCohort(groups, ['s0']);
     expect(first?.studentIds?.slice().sort()).toEqual(['s0', 's1']);
     expect(findCohort(groups, ['s2'])?.studentIds).not.toContain('s1');
-    // s1 is still placed exactly once overall.
     const all = groups.flatMap((g) => g.studentIds ?? []);
     expect(all.filter((id) => id === 's1')).toHaveLength(1);
   });
 
   it('overshoots the count rather than dropping unlocked students', () => {
-    // Three cohorts but a count of 2 — the controls are independent, so this
-    // is reachable. Locks win; the remainder still gets a group of its own.
     const { groups } = makeGroupsWithLockedCohorts({
       students: twelve,
       lockedCohorts: [

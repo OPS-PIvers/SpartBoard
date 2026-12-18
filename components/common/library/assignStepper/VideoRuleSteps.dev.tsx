@@ -1,4 +1,3 @@
-// DEV-only preview of the Video Activity rule step bodies in a stand-in step frame.
 /* eslint-disable react-refresh/only-export-components -- the harness reads a default { title, render } export */
 import React, { useState } from 'react';
 import { DEFAULT_VA_BEHAVIOR } from '@/utils/videoActivityBehavior';

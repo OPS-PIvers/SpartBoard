@@ -54,8 +54,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
   }, [config]);
   const { user, canAccessFeature } = useAuth();
   const { updateWidget } = useDashboard();
-  // A substitute can read neither the teacher's sets nor their assignments, so
-  // in a share the presented set comes from the bundle and no listener opens.
   const shared = useSubShareFlashcards(config.presentSetId);
   const inShare = shared.active;
   const [editingSet, setEditingSet] = useState<FlashcardSet | null>(() => {
@@ -97,7 +95,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
       };
       if (rosterIds.length > 0) nextRosterMap[set.id] = rosterIds;
       else delete nextRosterMap[set.id];
-      // D17: after assigning, the teacher lands on Assigned with the new row on top.
       updateWidget(widget.id, {
         config: {
           lastRosterIdsBySetId: nextRosterMap,
@@ -128,7 +125,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
         : null,
     [config.presentSetId, flashcardSets.sets]
   );
-  // On a Synced or View-Only board the presented set may be another member's.
   const presenting = !inShare && config.view === 'present';
   const ownPresentView = useMemo(
     () =>
@@ -160,15 +156,12 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
       : null
   );
   const onBoard = boardItem.status === 'foreign';
-  // A sub share or another member's set: present only, nothing to edit.
   const readOnly = inShare || onBoard;
   const presentSet: SubShareFlashcardSetView | null = inShare
     ? shared.set
     : onBoard
       ? (boardItem.item?.payload.set ?? null)
       : ownPresentSet;
-  // A share opens on the set the teacher was presenting, whatever view they
-  // happened to leave the widget on: the library and the results are theirs.
   const view = inShare ? 'present' : (config.view ?? 'library');
   const presentAdapter = useMemo(() => new MemoryFlashcardAdapter(), []);
 
@@ -193,7 +186,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     );
   };
 
-  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
   useAssignmentPageIntent({
     assignments,
     loading: controller.assignmentsApi.loading,
@@ -209,7 +201,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     return <ScaledEmptyState icon={Layers} title="Opening…" />;
   }
 
-  // In a share the fall-through below would be the substitute's own library.
   if (inShare && !presentSet) {
     return (
       <ScaledEmptyState
@@ -224,8 +215,6 @@ export const FlashcardsWidget: React.FC<{ widget: WidgetData }> = ({
     );
   }
 
-  // Hoisted so the substitute's column can put the Launch panel under it
-  // without the player's props being written out twice.
   const presentPlayer = presentSet ? (
     <FlashcardPlayer
       key={presentSet.id}

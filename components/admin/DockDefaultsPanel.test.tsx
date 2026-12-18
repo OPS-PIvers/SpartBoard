@@ -32,8 +32,6 @@ describe('DockDefaultsPanel', () => {
       />
     );
 
-    // If the lookup missed (raw-id bug), the toggle would render off instead
-    // of reflecting the saved on-by-default state.
     expect(screen.getByRole('switch')).toHaveAttribute('aria-checked', 'true');
   });
 

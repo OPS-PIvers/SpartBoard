@@ -1,4 +1,3 @@
-// Quiz card menu Export: the menu row, loading the quiz and its dialog, kept out of Widget.tsx and QuizManager.tsx.
 import React, { useState } from 'react';
 import { Download } from 'lucide-react';
 import type { LibraryMenuAction } from '@/components/common/library/types';

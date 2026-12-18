@@ -62,16 +62,11 @@ import { useFlashcardAiDraft } from './useFlashcardAiDraft';
 
 interface FlashcardSetEditorModalProps {
   set: FlashcardSet;
-  /** Not saved yet: an untouched new set is never written, a prefilled one (paste, import) is. */
   isNew: boolean;
-  /** Writes the set. `final` is the write on Close, which also refreshes open Study assignments. */
   onPersist: (set: FlashcardSet, options: { final: boolean }) => Promise<void>;
   onClose: () => void;
-  /** Offers Draft with AI. */
   aiEnabled: boolean;
-  /** Tests inject the reference lookup. */
   speakLookup?: SpeakLookupCall;
-  /** Shows the editor as a page with a back arrow (the Library page). */
   asPage?: { backLabel: string };
 }
 
@@ -82,7 +77,6 @@ const COLUMN_ICON = {
   height: 'min(17px, 4.5cqmin)',
 } as const;
 
-/** The Flashcards set editor in Quiz's dialog: inline term and definition rows, saved as you type. */
 export const FlashcardSetEditorModal: React.FC<
   FlashcardSetEditorModalProps
 > = ({ set, isNew, onPersist, onClose, aiEnabled, speakLookup, asPage }) => {
@@ -120,7 +114,6 @@ export const FlashcardSetEditorModal: React.FC<
   const auth = useContext(AuthContext);
   const driveToken = auth?.googleAccessToken;
   const refreshDriveToken = auth?.refreshGoogleToken;
-  // Pictures live in the teacher's Drive, so the picker needs Drive connected.
   const uploadImage: CardImageUploader | null =
     driveToken && refreshDriveToken
       ? async (file) => {
@@ -144,7 +137,6 @@ export const FlashcardSetEditorModal: React.FC<
         ),
       }))
     );
-  // A column is guessed at most once, and never after the teacher picks its language.
   const [settledLanguage, setSettledLanguage] = useState({
     term: false,
     definition: false,
@@ -162,7 +154,6 @@ export const FlashcardSetEditorModal: React.FC<
     () => set.cards.map((card) => card.definition).join('\n'),
     [set.cards]
   );
-  // A set saved with enough cards already had its languages chosen.
   const startedFilled = cleanFlashcards(set.cards).length >= DETECT_MIN_CARDS;
   const canDetect = !startedFilled && checkingCount === 0;
   const detectTerm =
@@ -207,7 +198,6 @@ export const FlashcardSetEditorModal: React.FC<
   }, [detectDefinition, definitionTexts, setDefinitionLanguage]);
   const persistedRef = useRef(false);
   const closingRef = useRef(false);
-  // Set once Close starts, so the unmount flush doesn't write the set a second time.
   const finishingRef = useRef(false);
   const { showConfirm } = useDialog();
 
@@ -285,9 +275,7 @@ export const FlashcardSetEditorModal: React.FC<
 
   const hasContent = title.trim() !== '' || cleanFlashcards(cards).length > 0;
 
-  // Persist only; Speak lookups wait for Close so typing never starts one.
   const persistDraft = async (): Promise<void> => {
-    // A new set is only written once it has a title or a card.
     if (finishingRef.current || (isNew && !hasContent && !persistedRef.current))
       return;
     setError(null);
@@ -295,11 +283,9 @@ export const FlashcardSetEditorModal: React.FC<
     persistedRef.current = true;
   };
 
-  // The shell has already flushed autosave; this runs the lookups and the last write.
   const finishAndClose = async (): Promise<void> => {
     if (closingRef.current) return;
     const cleaned = cleanFlashcards(cards);
-    // An untouched set (even one missing Speak references) closes without a write.
     const prefilledNew = isNew && set.cards.length > 0 && hasContent;
     if (!persistedRef.current && !prefilledNew) {
       onClose();
@@ -575,7 +561,6 @@ export const FlashcardSetEditorModal: React.FC<
     >
       <div
         className="min-h-0 flex-1 overflow-y-auto custom-scrollbar bg-slate-50 pb-6"
-        // Edits made during the lookup would be overwritten by its result.
         inert={checkingCount > 0}
         style={{ containerType: 'inline-size' }}
       >

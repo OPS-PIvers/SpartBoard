@@ -1,6 +1,5 @@
 import React from 'react';
 
-/** A card side's picture, above its text. */
 export const CardPicture: React.FC<{ url: string | undefined }> = ({ url }) =>
   url ? (
     <img

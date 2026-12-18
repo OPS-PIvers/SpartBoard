@@ -38,7 +38,6 @@ const FOCUS_TYPES: readonly GuidedLearningInteractionType[] = [
   'pan-zoom-spotlight',
 ];
 
-/** What the step shows and how it behaves: interaction, slide, text, media and question. */
 export const StudioStepFields: React.FC<{
   step: GuidedLearningStep;
   slideCount: number;
@@ -209,7 +208,6 @@ export const StudioStepFields: React.FC<{
   );
 };
 
-/** When the step moves on and whether its marker shows. */
 export const StudioStepPlayback: React.FC<{
   step: GuidedLearningStep;
   onChange: StepChange;
@@ -291,7 +289,6 @@ const RangeField: React.FC<{
   </Field>
 );
 
-/** A step's audio or video: a pasted link or an uploaded file. */
 const MediaField: React.FC<{
   label: string;
   url: string;

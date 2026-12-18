@@ -1,4 +1,3 @@
-// DEV-only: the Quiz assign dialog when the quiz is already open for Periods 3 and 5 (?picked=none), for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster } from '@/types';

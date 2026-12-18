@@ -30,7 +30,6 @@ export default defineSettings<ScoreboardConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: crossWidgetTeamEditor
         {
           key: 'teams',
           type: 'custom',

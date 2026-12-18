@@ -1,4 +1,3 @@
-// A live tour's FreshService button, send dialog and article on a seeded tour, for screenshots. Dev builds only.
 import React, { useEffect, useMemo, useState } from 'react';
 import type { HelpResourceItem } from '@/types/helpCenter';
 import { HelpItemDetail } from '@/components/admin/HelpCenter/HelpItemDetail';

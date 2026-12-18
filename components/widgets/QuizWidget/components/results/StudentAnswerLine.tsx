@@ -80,7 +80,6 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({
   </div>
 );
 
-/** The student's order, one item per line, with the items out of order marked. */
 const OrderingAnswer: React.FC<{
   given: string[];
   expected: string[];
@@ -180,20 +179,14 @@ function answerLabel(line: StudentQuestionLine): string {
   return line.answerText;
 }
 
-/** One question in the expanded student row, laid out like the printed report. */
 export const StudentAnswerLine: React.FC<{
   line: StudentQuestionLine;
   onOpenGrader?: () => void;
-  /** Swaps this answer in for the one that counts in its section. */
   onCountInstead?: () => void;
-  /** The student used Speech to text on this answer. */
   dictated?: boolean;
-  /** The translated key for the language this student was served. */
   translatedKey?: { label: string; text: string };
-  /** Accepts this typed answer for every student in the assignment. */
   onAccept?: () => void;
   accepting?: boolean;
-  /** An Upload audio button for a recording question. */
   uploadAction?: React.ReactNode;
 }> = ({
   line,
@@ -406,10 +399,8 @@ export const StudentAnswerLine: React.FC<{
   );
 };
 
-/** The step-progress variant for slide-by-slide work: "Slide 7 of 12 · active 2 days ago". */
 export const StudentStepProgress: React.FC<{
   progress: { furthestStepIdx: number; updatedAt: number | null } | undefined;
-  /** False shows "not tracked" for work done before progress was saved. */
   tracked: boolean;
   stepCount: number | null;
   className?: string;

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
 
-/** Fit-to-container is scale 1; the page never shrinks below its fit size. */
 export const NOTEBOOK_MIN_ZOOM = 1;
 export const NOTEBOOK_MAX_ZOOM = 8;
 export const NOTEBOOK_ZOOM_STEP = 1.25;
@@ -12,12 +11,9 @@ export interface NotebookZoomState {
 }
 
 export interface NotebookZoom extends NotebookZoomState {
-  /** Ref callback for the element the transform layer fills (clamp bounds). */
   setContainer: (el: HTMLDivElement | null) => void;
-  /** The element `setContainer` last received, or null before mount. */
   container: HTMLDivElement | null;
   isZoomed: boolean;
-  /** `transform` value for the zoom layer (pair with transform-origin 0 0). */
   transform: string;
   zoomIn: () => void;
   zoomOut: () => void;
@@ -29,7 +25,6 @@ export interface NotebookZoom extends NotebookZoomState {
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
-/** Keep the scaled layer covering the container so it can't be panned away. */
 const clampOffsets = (
   state: NotebookZoomState,
   width: number,
@@ -42,16 +37,11 @@ const clampOffsets = (
 
 const FIT: NotebookZoomState = { scale: 1, offsetX: 0, offsetY: 0 };
 
-/**
- * Zoom/pan model shared by the notebook viewer and page editor. `resetKey`
- * returns the view to fit whenever it changes (page or notebook switch).
- */
 export const useNotebookZoom = (resetKey: string | number): NotebookZoom => {
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [state, setState] = useState<NotebookZoomState>(FIT);
   const [prevKey, setPrevKey] = useState(resetKey);
 
-  // Reset while rendering rather than in an effect (CLAUDE.md).
   if (prevKey !== resetKey) {
     setPrevKey(resetKey);
     if (state !== FIT) setState(FIT);
@@ -84,7 +74,6 @@ export const useNotebookZoom = (resetKey: string | number): NotebookZoom => {
     [container]
   );
 
-  // Step zoom anchors on the container's centre.
   const zoomByStep = useCallback(
     (factor: number) => {
       const rect = container?.getBoundingClientRect();
@@ -145,12 +134,6 @@ const touchCentre = (t: TouchList) => ({
   y: (t[0].clientY + t[1].clientY) / 2,
 });
 
-/**
- * Ctrl/Cmd + wheel (and trackpad pinch), two-finger touch pinch/pan, and
- * Ctrl/Cmd +/-/0 while the zoom container holds focus. The wheel listener is
- * non-passive and stops propagation so the board's own Ctrl+wheel zoom does
- * not fire at the same time.
- */
 export const useNotebookZoomGestures = (zoom: NotebookZoom): void => {
   const { container: el, zoomAt, panBy, zoomIn, zoomOut, reset } = zoom;
 
@@ -162,7 +145,6 @@ export const useNotebookZoomGestures = (zoom: NotebookZoom): void => {
       e.preventDefault();
       e.stopPropagation();
       if (e.deltaY === 0) return;
-      // Clamp so a 100-unit mouse notch is ~1.25x while trackpad pinch deltas stay fine.
       const delta = Math.max(-50, Math.min(50, e.deltaY));
       zoomAt(e.clientX, e.clientY, Math.exp(-delta * 0.0045));
     };

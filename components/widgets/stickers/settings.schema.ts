@@ -8,7 +8,6 @@ type StickerBookSettingsConfig = { managedNotice?: string };
 const renderNotice = (ctx: CustomRenderCtx) =>
   React.createElement(StickerBookNoticeField, { ctx });
 
-// No styleKeys: the sticker book face reads none of the Typography or Surface keys.
 export default defineSettings<StickerBookSettingsConfig>({
   groups: [
     {

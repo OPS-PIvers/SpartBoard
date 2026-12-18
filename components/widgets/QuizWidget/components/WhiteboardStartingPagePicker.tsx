@@ -44,7 +44,6 @@ const SHAPE_ORDER: WhiteboardShapeKind[] = [
 export interface WhiteboardStartingPagePickerProps {
   value: WhiteboardStartingPage | undefined;
   onChange: (next: WhiteboardStartingPage) => void;
-  /** Uploads through the quiz-stimulus Drive path; null when cancelled. */
   onUploadImage: (file: File) => Promise<WhiteboardStartingImage | null>;
 }
 

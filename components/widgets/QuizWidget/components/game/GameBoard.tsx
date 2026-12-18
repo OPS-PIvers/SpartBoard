@@ -9,16 +9,13 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 export interface GameBoardProps {
   clock: GameClock;
   stats: GameBoardStats;
-  /** Ranked everyone; the board shows the first `rows`. */
   entries: QuizLeaderboardEntry[];
   rows: number;
   showNames: boolean;
-  /** Server-clock ms, for how long a rank move stays on screen. */
   nowMs: number;
 }
 
 const MOVE_SHOWN_MS = 4_000;
-// Same medal fills as Review's podium (present/PresentPodium.tsx).
 const MEDALS = [
   { fill: 'bg-amber-400', label: '1st place' },
   { fill: 'bg-slate-300', label: '2nd place' },
@@ -55,7 +52,6 @@ const CountUp: React.FC<{ value: number }> = ({ value }) => {
 
 type Moves = Record<string, { move: number; at: number }>;
 
-/** Self-paced Review game board (plan D26): countdown, joined/active, first-try accuracy and Top-N. */
 export const GameBoard: React.FC<GameBoardProps> = ({
   clock,
   stats,
@@ -67,7 +63,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
   const shown = entries.slice(0, rows);
   const order = entries.map(keyOf).join('|');
 
-  // Rank moves since the last reorder, kept briefly so the arrows are readable.
   const [track, setTrack] = useState<{ order: string; moves: Moves }>({
     order,
     moves: {},
@@ -85,7 +80,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
     setTrack({ order, moves });
   }
 
-  // FLIP: slide each row from its old position to its new one.
   const listRef = useRef<HTMLOListElement | null>(null);
   const tops = useRef(new Map<string, number>());
   useLayoutEffect(() => {
@@ -121,7 +115,6 @@ export const GameBoard: React.FC<GameBoardProps> = ({
           : null;
   const columns = shown.length > 20 ? 3 : shown.length > 10 ? 2 : 1;
   const perColumn = Math.max(5, Math.ceil(shown.length / columns));
-  // Rows grow to fill the list height, capped by column width and a px ceiling.
   const rowFont = `min(${[64, 44, 34][columns - 1]}px, ${(
     100 /
     perColumn /

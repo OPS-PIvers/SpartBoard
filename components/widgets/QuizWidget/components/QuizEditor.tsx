@@ -1,11 +1,3 @@
-/**
- * QuizEditor — context + detail pane components plus the AI generator
- * overlay. Mounted inside an `EditorWorkspace` by `QuizEditorModal`.
- *
- * State is owned by `useQuizEditorState`; both panes read and write
- * through the controller object the modal hands them.
- */
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { SplitButton } from '@/components/common/SplitButton';
@@ -138,24 +130,16 @@ import { IconButton } from '@/components/common/IconButton';
 interface PaneProps {
   state: QuizEditorController;
   aiEnabled: boolean;
-  /** Question-bank access; omitted when banks are unavailable. */
   bankApi?: QuizEditorBankApi;
-  /** Rendered at the top of the pane (bank editor's targets strip). */
   titleSlot?: React.ReactNode;
-  /** Bank-level tags every question inherits; rows render them muted. */
   inheritedTargets?: QuestionTargetTag[];
-  /** Opens "Add answer key"; shown beside the needs-answer count when set (R31). */
   onAddAnswerKey?: () => void;
-  /** Off in the bank editor, which doesn't save sections. */
   allowSections?: boolean;
-  /** Assignments that grade against this quiz as it is now, so an edit changes their scores. */
   rescoredAssignmentCount?: number;
 }
 
-/** Stable empty array reused as the matchingDistractors fallback. */
 const EMPTY_DISTRACTORS: readonly string[] = Object.freeze([]);
 
-/** Hoisted so SortableList's memoized id array survives re-renders. */
 const getEntryId = (e: QuizOrderEntry) => e.id;
 
 const TYPE_BADGE: Record<QuizQuestionType, string> = {
@@ -167,17 +151,6 @@ const TYPE_BADGE: Record<QuizQuestionType, string> = {
   'free-response': 'bg-rose-100 text-rose-700',
 };
 
-// ─── Context pane ────────────────────────────────────────────────────────────
-
-/**
- * Slice comparator for the context pane. The controller object from
- * `useQuizEditorState` is rebuilt on every render, so the pane memoizes on
- * the specific slices it consumes (all controller callbacks are
- * referentially stable). This keeps chrome-only modal renders — isDirty /
- * saving flips, AI-overlay state — from re-rendering the question list.
- * If the pane starts consuming a new controller field, add it here or the
- * pane will render stale data.
- */
 const quizContextPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.aiEnabled === next.aiEnabled &&
   prev.bankApi === next.bankApi &&
@@ -258,11 +231,9 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
       ),
     [order, bankSlots]
   );
-  // A Stop on the last section has nothing after it, so that row offers none.
   const lastSectionId = [...order]
     .reverse()
     .find((e) => e.kind === 'section')?.id;
-  // Question numbers skip slot rows so "Question 3" matches the detail pane.
   const questionNumberById = useMemo(() => {
     const map = new Map<string, number>();
     let n = 0;
@@ -584,8 +555,6 @@ export const QuizEditorContextPane = React.memo(function QuizEditorContextPane({
   );
 }, quizContextPanePropsEqual);
 
-// ─── Question row ────────────────────────────────────────────────────────────
-
 interface QuestionRowProps {
   question: QuizQuestion;
   index: number;
@@ -600,14 +569,6 @@ interface QuestionRowProps {
   inheritedTargets?: QuestionTargetTag[];
 }
 
-/**
- * Memo comparator for QuestionRow. Compares the question by reference (an
- * edit replaces the question object, so the edited row still re-renders its
- * preview text) and intentionally EXCLUDES the drag-handle props: dnd-kit
- * recreates `attributes`/`listeners` objects on every render, but for a
- * given sortable id they are functionally equivalent, so comparing them
- * would defeat the memo without changing behavior.
- */
 const questionRowPropsEqual = (
   prev: QuestionRowProps,
   next: QuestionRowProps
@@ -771,14 +732,6 @@ const QuestionRow = React.memo(function QuestionRow({
   );
 }, questionRowPropsEqual);
 
-// ─── Detail pane ─────────────────────────────────────────────────────────────
-
-/**
- * Slice comparator for the detail pane — same contract as
- * `quizContextPanePropsEqual`: `questions` / `selectedQuestion` cover
- * everything the pane renders; the per-question
- * handlers it consumes are all referentially stable.
- */
 const quizDetailPanePropsEqual = (prev: PaneProps, next: PaneProps): boolean =>
   prev.bankApi === next.bankApi &&
   prev.state.questions === next.state.questions &&
@@ -800,9 +753,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   } = state;
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // Stable per-selection callbacks so the memoized Matching/Ordering answer
-  // editors don't re-render on every prompt keystroke (their `onChange` prop
-  // would otherwise be a fresh closure each render).
   const selectedQuestionId = selectedQuestion?.id ?? null;
   const handleMatchingChange = useCallback(
     (next: Parameters<MatchingAnswerEditorProps['onChange']>[0]) => {
@@ -834,8 +784,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
 
   const { user, canAccessQuizMediaResponse, canAccessFeature } = useAuth();
   const paperSheetsOn = usePaperAnswerSheetsGate();
-  // Fail-closed: no permission record means the controls never mount, so the
-  // editor is pixel-identical to today for everyone else.
   const mediaResponseAllowed = canAccessQuizMediaResponse();
   const whiteboardAllowed = canAccessQuizWhiteboardResponse({
     canAccessQuizMediaResponse,
@@ -846,7 +794,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const defaultAccents = accentSetForLanguage(state.language) ?? 'es';
   const uploadAnswerImage = useCallback(
     async (file: File): Promise<string | null> => {
-      // A neutral name and fixed Drive times: upload order could give away the answer order.
       const uploaded = await uploadWhiteboardImage(
         file,
         `quiz-answer-${crypto.randomUUID()}`,
@@ -860,7 +807,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   const modifiedPromptRef = useRef<HTMLTextAreaElement>(null);
   const paneRef = useRef<HTMLDivElement>(null);
   const promptTextRef = useRef(selectedQuestion?.text);
-  // The formatted prompt box has no textarea, so fall back to the saved text.
   const readPrompt = useCallback(
     () => promptRef.current?.value ?? promptTextRef.current,
     []
@@ -883,14 +829,11 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   >(null);
   const levelsOn = canAccessFeature(MODIFICATION_LEVELS_FEATURE);
   const [modifiedLevel, setModifiedLevel] = useState<1 | 2>(1);
-  // Questions whose Level 2 the teacher started writing, before it has a part of its own.
   const [writingLevel2, setWritingLevel2] = useState<ReadonlySet<string>>(
     () => new Set()
   );
-  // Manual points held aside per question while a rubric owns its points.
   const manualPointsByQuestion = useRef<Map<string, number>>(new Map());
 
-  // Adjusting state while rendering: close the builder when the selection moves.
   const [lastSelectedId, setLastSelectedId] = useState(selectedQuestionId);
   if (lastSelectedId !== selectedQuestionId) {
     setLastSelectedId(selectedQuestionId);
@@ -915,7 +858,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
         return;
       }
       if (rubricBuilder === 'level2') {
-        // Its own criterion ids, apart from the main and Level 1 rubrics.
         const level2 = withOwnCriterionIds(
           withOwnCriterionIds(rubric, selectedQuestion?.rubricSnapshot),
           selectedQuestion?.modifiedRubricSnapshot
@@ -939,7 +881,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       const points = rubricTotalPoints(rubric);
       const modified = selectedQuestion?.modifiedRubricSnapshot;
       const level2 = selectedQuestion?.modifiedLevel2;
-      // Each modified rubric has to keep the same total as the main one.
       const dropModified = !!modified && rubricTotalPoints(modified) !== points;
       const dropLevel2 =
         !!level2?.rubricSnapshot &&
@@ -998,7 +939,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
 
   const handleDetachRubric = useCallback(() => {
     if (!selectedQuestionId) return;
-    // No stash (rubric attached in an earlier session) — keep current points.
     const stashed = manualPointsByQuestion.current.get(selectedQuestionId);
     updateQuestion(selectedQuestionId, {
       rubricId: undefined,
@@ -1061,7 +1001,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
 
   const q = selectedQuestion;
   const timeLimitLockedByRecording = mediaResponseAllowed && !!q.recording;
-  // Spoken answers on: Type, Format, Time limit and Points share one compact line.
   const compactRow = mediaResponseAllowed;
   const stimulusField = (
     <QuestionStimulusSection
@@ -1127,7 +1066,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
               textCase="sentence"
               onClick={() => {
                 setWritingLevel2((prev) => new Set(prev).add(q.id));
-                // Starts from Level 1's wording; stimuli and rubric keep following Level 1.
                 setLevel2({
                   text: q.modifiedText?.trim() ? q.modifiedText : undefined,
                   answer: q.calc?.modifiedAnswer,
@@ -1216,8 +1154,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   );
 
   return (
-    // Not `relative`: the rubric builder anchors to the modal body so it can span both panes.
-    // Focusable so a click on empty space still aims a paste at this question.
     <div
       ref={paneRef}
       tabIndex={-1}
@@ -1239,7 +1175,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           toolbarTools
           promptAudio={canAccessFeature('quiz-question-audio')}
           extras={
-            // Stimuli and Modified sit in the prompt box footer.
             <>
               {stimulusField}
               {modifiedField}
@@ -1696,7 +1631,6 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
   );
 }, quizDetailPanePropsEqual);
 
-/** One modified rubric row under the main rubric: its title with Edit and Detach, or Attach. */
 const ModifiedRubricRow: React.FC<{
   label: string;
   rubric: Rubric | undefined;
@@ -1754,8 +1688,6 @@ const ModifiedRubricRow: React.FC<{
     )}
   </div>
 );
-
-// ─── AI overlay ──────────────────────────────────────────────────────────────
 
 interface AiOverlayProps {
   state: QuizEditorController;

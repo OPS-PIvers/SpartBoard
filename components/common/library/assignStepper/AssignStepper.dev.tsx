@@ -1,4 +1,3 @@
-// DEV-only: the assign stepper shell with placeholder step bodies, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import { Play } from 'lucide-react';

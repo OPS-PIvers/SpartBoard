@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
 import { useNotebookZoom } from './useNotebookZoom';
 
-// jsdom lays nothing out, so give the zoom container a real-looking rect.
 const container = (width = 400, height = 300): HTMLDivElement => {
   const el = document.createElement('div');
   el.getBoundingClientRect = () =>
@@ -41,7 +40,6 @@ describe('useNotebookZoom', () => {
     act(() => result.current.zoomOut());
     expect(result.current.scale).toBeCloseTo(1);
 
-    // Already at fit — must not go below it.
     act(() => result.current.zoomOut());
     expect(result.current.scale).toBe(1);
 
@@ -54,7 +52,6 @@ describe('useNotebookZoom', () => {
     act(() => result.current.zoomAt(100, 90, 2));
     const { scale, offsetX, offsetY } = result.current;
     expect(scale).toBe(2);
-    // The container-local point under the cursor must still land there.
     expect(offsetX + 100 * scale).toBeCloseTo(100);
     expect(offsetY + 90 * scale).toBeCloseTo(90);
   });
@@ -67,7 +64,6 @@ describe('useNotebookZoom', () => {
     expect(result.current.offsetY).toBe(0);
 
     act(() => result.current.panBy(-5000, -5000));
-    // At scale 2 the layer is twice the container, so one container away.
     expect(result.current.offsetX).toBe(-400);
     expect(result.current.offsetY).toBe(-300);
   });

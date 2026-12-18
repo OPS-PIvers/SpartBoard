@@ -3,7 +3,6 @@ import { Trash2 } from 'lucide-react';
 import { TourStepCard } from '@/components/tours/editor/shell/TourStepCard';
 import type { GuidedLearningStep } from '@/types';
 
-/** The selected Message step: a title and words, with no picture, target or conditions. */
 export const WebMessageCard: React.FC<{
   step: GuidedLearningStep;
   onChange: (step: GuidedLearningStep, field?: string) => void;

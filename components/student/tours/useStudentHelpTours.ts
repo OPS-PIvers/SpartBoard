@@ -14,7 +14,6 @@ import {
 } from '@/utils/helpCenterNormalize';
 import type { HelpResourceItem } from '@/types/helpCenter';
 
-// The read rule admits a student only to Published students items, global or in their org.
 const studentScope = (orgId: string | null): QueryConstraint[] => [
   where('orgId', '==', orgId),
   where('audience', '==', 'students'),
@@ -27,7 +26,6 @@ const toTours = (docs: { id: string; data: () => Record<string, unknown> }[]) =>
     return item?.kind === 'guided-learning' && item.setId ? [item] : [];
   });
 
-/** Published student live tours for this student's org and everyone. */
 export function useStudentHelpTours(orgId: string | null): HelpResourceItem[] {
   const [global, setGlobal] = useState<HelpResourceItem[]>([]);
   const [org, setOrg] = useState<{

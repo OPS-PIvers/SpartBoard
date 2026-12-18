@@ -1,19 +1,3 @@
-/**
- * PlcIndexHub — the `/plc` landing hub (PRD §2.1, Decision 1.1).
- *
- * Two sections:
- *   1. **Your PLCs** — the PLCs the current user is a member of (from
- *      `usePlcs`, passed down). Clicking one navigates to `/plc/:id`.
- *   2. **PLCs in my building** — a read-only discovery directory of PLCs that
- *      share the user's `orgId` / `buildingId` and that they are NOT already
- *      in (from `usePlcBuildingDirectory`). Each row shows only the team's
- *      name + active member count; because the rules require an invite to
- *      join, the "Ask to join" affordance surfaces a hint pointing the teacher
- *      at the invite path rather than self-adding.
- *
- * Rendered by `PlcRouteHost` when the pathname is exactly `/plc` (no plcId).
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -35,21 +19,13 @@ import { Spinner } from '@/components/common/Spinner';
 import { PageSkeleton } from '@/components/common/PageSkeleton';
 
 interface PlcIndexHubProps {
-  /** The user's own PLCs (already subscribed by `PlcRouteHost` via `usePlcs`). */
   plcs: Plc[];
-  /** Whether the user's PLC list is still loading. */
   loading: boolean;
-  /** Current user's uid (drives the "Lead" badge). */
   userUid: string | null;
-  /** Current user's email (shown in the join-request hint). */
   userEmail: string | null;
-  /** Back-to-board navigation. */
   onClose: () => void;
 }
 
-/**
- * The `/plc` landing hub: "Your PLCs" + the "PLCs in my building" directory.
- */
 export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
   plcs,
   loading,
@@ -159,10 +135,6 @@ export const PlcIndexHub: React.FC<PlcIndexHubProps> = ({
     </div>
   );
 };
-
-// ---------------------------------------------------------------------------
-// "PLCs in my building" directory
-// ---------------------------------------------------------------------------
 
 const PlcBuildingDirectorySection: React.FC<{
   userEmail: string | null;

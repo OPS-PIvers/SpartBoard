@@ -3,12 +3,10 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { RolloutSwitch } from '@/config/rolloutSwitches';
 
-/** Live value of one `admin_settings/*` rollout switch, plus a setter. */
 export const useRolloutSwitch = (sw: RolloutSwitch | undefined) => {
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // A failed read shows as off, so Retire must not trust it.
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {

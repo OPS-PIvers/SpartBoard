@@ -150,7 +150,6 @@ export const resolveMaterialDefinition = (
   textColor: material.textColor ?? getContrastingTextColor(material.color),
 });
 
-/** Prefix that namespaces teacher-owned materials so they can never shadow a built-in id. */
 export const TEACHER_MATERIAL_ID_PREFIX = 'custom_';
 
 export const MAX_TEACHER_MATERIALS = 20;
@@ -186,7 +185,6 @@ export const getMaterialMap = (
     ])
   );
 
-/** Strips the resolved icon component so a definition is safe to persist to Firestore. */
 const toStorableMaterial = (
   material: MaterialDefinition
 ): MaterialDefinition => ({
@@ -197,10 +195,6 @@ const toStorableMaterial = (
   textColor: material.textColor,
 });
 
-/**
- * Builds the snapshot list for a widget: every referenced non-built-in material,
- * resolved from the live catalog so owner edits refresh on the next write.
- */
 export const buildMaterialSnapshots = (
   referencedIds: string[],
   catalog: ResolvedMaterialDefinition[]

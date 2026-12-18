@@ -9,7 +9,6 @@ const fs = vi.hoisted(() => ({
 vi.mock('@/config/firebase', () => ({ auth: {}, db: {}, isAuthBypass: false }));
 vi.mock('firebase/auth', () => ({
   onAuthStateChanged: (_auth: unknown, cb: (u: unknown) => void) => {
-    // Firebase calls back asynchronously, after the unsubscribe is returned.
     queueMicrotask(() => cb({ email: 'admin@example.com' }));
     return () => undefined;
   },

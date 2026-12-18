@@ -9,10 +9,8 @@ import { StudentHelpMenu } from './StudentHelpMenu';
 
 let mounted = 0;
 
-/** A floating Help button on student pages; shown only when a Published student tour can run. */
 export const StudentHelpButton: React.FC<{
   items: readonly HelpResourceItem[];
-  /** Admins in View as student get Record a tour. */
   onRecord?: () => void;
 }> = ({ items, onRecord }) => {
   const menuId = useId();

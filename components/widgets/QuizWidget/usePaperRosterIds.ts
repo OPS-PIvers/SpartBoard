@@ -3,7 +3,6 @@ import { getPaperBatch } from '@/utils/paperBatchStore';
 import { logError } from '@/utils/logError';
 import { normalizeQuizView } from '@/utils/quizView';
 
-/** A paper assignment saves no classes; its printed stack names them for the Schoology push. */
 export function usePaperRosterIds(
   uid: string | undefined,
   config: { view?: string; activeAssignmentId?: string | null },

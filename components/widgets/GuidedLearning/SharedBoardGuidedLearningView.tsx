@@ -1,5 +1,3 @@
-// A colleague's guided activity open on a shared board: read-only, and Assign copies it into the viewer's library.
-
 import React, { Suspense, lazy } from 'react';
 
 import { useAuth } from '@/context/useAuth';
@@ -26,7 +24,6 @@ export const SharedBoardGuidedLearningView: React.FC<{
 }> = ({ item, onCopied }) => {
   const { user } = useAuth();
   const { saveSet } = useGuidedLearning(user?.uid);
-  // Narration and media travel as tokenized URLs; the copy carries no Storage paths of the owner's.
   const set = item.payload.set as GuidedLearningSet;
 
   const copy = async (): Promise<string> => {

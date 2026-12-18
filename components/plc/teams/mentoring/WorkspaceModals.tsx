@@ -1,5 +1,3 @@
-// Workspace dialogs: the Google Docs embed, adding a working doc, and a check-in note.
-
 import React, { useId, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -11,7 +9,6 @@ import { tourAttr } from '@/config/tourAnchors';
 
 const LABEL = 'mb-1 block text-xs font-semibold text-slate-600';
 
-/** The existing Google Docs embed, as on Notes & Docs. */
 export const DocEmbedModal: React.FC<{
   title: string;
   url: string;
@@ -150,7 +147,6 @@ export const AddDocModal: React.FC<{
   );
 };
 
-/** A check-in note; the pair edits it, facilitators read it. */
 export const CheckInModal: React.FC<{
   title: string;
   body: string;

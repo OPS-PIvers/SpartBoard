@@ -233,7 +233,6 @@ describe('GuidedLearningPlayer read-aloud', () => {
     act(() => {
       vi.advanceTimersByTime(3500);
     });
-    // 3s step time is up, but the voice is still going.
     expect(counter()).toHaveTextContent('1 / 3');
     const utterance = speak.mock.calls[0][0];
     act(() => utterance.onend());

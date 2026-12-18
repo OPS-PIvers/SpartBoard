@@ -51,7 +51,6 @@ describe('PaperPrintPreview', () => {
     const { rerender } = render(
       <PaperPrintPreview pages={pages} emptyText="none" zoom="page" />
     );
-    // The 1200px-tall pane holds a whole page at full width.
     expect(widthOf()).toBeCloseTo(900 - 32);
     rerender(<PaperPrintPreview pages={pages} emptyText="none" />);
     expect(widthOf()).toBeCloseTo(900 - 32);

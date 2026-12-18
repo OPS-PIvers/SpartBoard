@@ -5,7 +5,6 @@ import { Z_INDEX } from '@/config/zIndex';
 import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
 
-/** Toggle for the stimulus drawer; sits in the question header (D9). */
 export const StimulusDrawerButton: React.FC<{
   open: boolean;
   onToggle: () => void;
@@ -28,10 +27,6 @@ export const StimulusDrawerButton: React.FC<{
   );
 };
 
-/**
- * Left drawer over the canvas. Stays mounted while closed so a video or PDF
- * keeps its place between opens.
- */
 export const StimulusDrawer: React.FC<{
   open: boolean;
   onClose: () => void;

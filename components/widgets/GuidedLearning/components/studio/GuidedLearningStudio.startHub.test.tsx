@@ -250,7 +250,6 @@ describe('Studio start hub', () => {
       const onSave = vi.fn().mockResolvedValue(undefined);
       renderStudio(emptySet(), { onSave });
       fireEvent.click(target('ai') as HTMLElement);
-      // A personal set's drafted slides go to Drive, like its other slides.
       expect(screen.getByTestId('ai-generator')).toHaveAttribute(
         'data-media-home',
         'drive'
@@ -430,7 +429,6 @@ describe('Whole-canvas drop', () => {
     fireEvent.drop(dropZone(), textDrag);
     expect(parentDrop).toHaveBeenCalledTimes(1);
 
-    // A dragged <img> inside the page can list "Files" too.
     act(() => {
       document.dispatchEvent(new Event('dragstart'));
     });

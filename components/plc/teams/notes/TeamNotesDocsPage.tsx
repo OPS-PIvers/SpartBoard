@@ -1,5 +1,3 @@
-// Notes & Docs team page: the existing notes body, with its side panels and collapsible list.
-
 import { useState } from 'react';
 import { NotesDocsBody } from '@/components/plc/bodies/NotesDocsBody';
 import { useTeamNav } from '@/components/plc/teams/TeamNavContext';

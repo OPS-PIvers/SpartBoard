@@ -1,5 +1,3 @@
-// Per-period Mini-app assigns: more than one class checked gives the session one period per class
-// and no shared window; one class stays legacy.
 import '@testing-library/jest-dom';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

@@ -1,9 +1,3 @@
-/**
- * ProfileSection — who the teacher is: building(s), grades taught, content
- * areas taught. Grades default from the buildings and drive grade-gated
- * widgets plus the standards picker; subjects only filter standards/targets.
- */
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Building2, GraduationCap, Library, UserCircle } from 'lucide-react';

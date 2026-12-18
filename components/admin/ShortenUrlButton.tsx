@@ -9,28 +9,12 @@ import { buildShortUrl } from '@/utils/shortLinkValidation';
 import { Spinner } from '@/components/common/Spinner';
 
 interface ShortenUrlButtonProps {
-  /** The long URL to shorten. Button is disabled when blank. */
   url: string;
-  /** Called with the resulting `/r/:code` short URL on success. */
   onShortened: (shortUrl: string) => void;
-  /**
-   * Optional contextual label stored on the new short link (e.g. the
-   * announcement title or widget label) so the admin link table is readable.
-   */
   label?: string;
-  /** Optional extra classes for the wrapper. */
   className?: string;
 }
 
-/**
- * Inline "Shorten this URL" button placed next to URL inputs across the admin
- * surface. On click it creates a `short_links/{code}` doc via `createShortLink`
- * and hands the resulting `/r/:code` URL back to the parent via `onShortened`,
- * which decides whether to replace the field value.
- *
- * Admin-gated: renders `null` for non-admins, so teachers keep entering raw
- * URLs exactly as before. It never auto-replaces — the parent owns that.
- */
 export const ShortenUrlButton: React.FC<ShortenUrlButtonProps> = ({
   url,
   onShortened,
@@ -41,8 +25,6 @@ export const ShortenUrlButton: React.FC<ShortenUrlButtonProps> = ({
   const { createShortLink } = useCreateShortLink();
   const [state, setState] = useState<'idle' | 'working' | 'done'>('idle');
   const [error, setError] = useState<string | null>(null);
-  // Track the "done → idle" reset timer so it can be cancelled if the editor
-  // unmounts within the 1.5s window (avoids a setState on an unmounted node).
   const resetTimerRef = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -53,8 +35,6 @@ export const ShortenUrlButton: React.FC<ShortenUrlButtonProps> = ({
     []
   );
 
-  // Non-admins never see the button. Firestore rules also reject the write,
-  // but hiding it keeps the teacher-facing surface clean.
   if (!isAdmin) return null;
 
   const trimmed = url.trim();

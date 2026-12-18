@@ -1,4 +1,3 @@
-// Activity Wall's assign dialog on the shared stepper: one wall or a wall per class, Classes, Wall rules.
 import React, { useState } from 'react';
 import { LayoutGrid, Rows3 } from 'lucide-react';
 import type {
@@ -39,7 +38,6 @@ const WALL_MODE_OPTIONS: AssignTopSwitchOption<ActivityWallAssignMode>[] = [
   },
 ];
 
-/** Wall settings the dialog sets on the wall itself. */
 export type WallRules = Pick<
   ActivityWallLibraryEntry,
   'moderationEnabled' | 'showNames' | 'studentsCanSeePosts'
@@ -51,7 +49,6 @@ export interface WallAssignChoices {
   rules: WallRules;
 }
 
-/** This wall's assignments as the open-class check reads them; only a shared wall takes more classes. */
 const wallOpenInputs = (
   assignments: readonly ActivityWallAssignment[],
   mode: ActivityWallAssignMode
@@ -76,11 +73,9 @@ const rulesValue = (rules: WallRules): string => {
 export interface ActivityWallAssignStepperProps {
   entry: ActivityWallLibraryEntry;
   rosters: ClassRoster[];
-  /** This wall's assignments, to lock classes that already have it open. */
   assignments: readonly ActivityWallAssignment[];
   onSubmit: (choices: WallAssignChoices) => Promise<void>;
   onAddToOpen: (assignmentId: string, rosterIds: string[]) => Promise<void>;
-  /** Opens a live assignment's wall to edit, from the live-class choice. */
   onEditOpen?: (assignmentId: string) => void;
   onClose: () => void;
 }

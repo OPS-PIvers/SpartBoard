@@ -1,49 +1,15 @@
 import React from 'react';
 
-/**
- * Hand-inlined SVG icons for the public AboutPage, replacing the
- * `lucide-react` imports it used. lucide's `createLucideIcon` wraps every glyph
- * in a `forwardRef` + per-render attribute/class merge; on the landing page
- * (10 icons across the hero, feature cards, and tier cards) that overhead was
- * the single largest concentrated mount cost (~3ms in the page-load harness).
- *
- * These are byte-for-byte the same paths lucide ships (v0.563.0) rendered with
- * lucide's default SVG attributes, so the page is pixel-identical — just
- * cheaper to render. Icons here are decorative (always paired with a text
- * label), so they're `aria-hidden`, matching lucide's default for unlabeled
- * icons. If you need a different glyph, copy its node array from
- * `node_modules/lucide-react/dist/esm/icons/<name>.js`.
- */
-
-/**
- * The exact `lucide-react` version these glyph paths were copied from. Bumping
- * the installed package without re-vetting the inlined node arrays above risks
- * silent visual drift (lucide occasionally re-draws icons between releases).
- *
- * A guard test (`landingIcons.test.tsx`) asserts this matches the installed
- * package version, so a `pnpm update lucide-react` fails CI until someone
- * re-copies the paths and bumps this pin in the same change.
- */
 export const LANDING_ICONS_LUCIDE_VERSION = '1.94.0';
 
 type IconNode = ReadonlyArray<
   readonly [string, Record<string, string | number>]
 >;
 
-// Accept the full SVG prop surface (style, onClick, aria-label, etc.) so these
-// stay drop-in compatible with lucide's API. Defaults below come first so
-// callers can override any of them (e.g. pass aria-label + role to make an
-// icon non-decorative) via the spread.
 type IconProps = React.SVGProps<SVGSVGElement>;
 
 const makeIcon = (name: string, node: IconNode): React.FC<IconProps> => {
   const Icon: React.FC<IconProps> = ({ className, ...props }) => {
-    // Decorative by default (aria-hidden), matching lucide's behavior for
-    // unlabeled icons. But if a caller supplies an accessible name
-    // (aria-label / aria-labelledby) the icon is meaningful — expose it to
-    // assistive tech with role="img" instead of hiding it, otherwise the
-    // label is silently dropped. Both defaults sit before `{...props}` so a
-    // caller can still override either explicitly.
     const labeled =
       props['aria-label'] != null || props['aria-labelledby'] != null;
     return (

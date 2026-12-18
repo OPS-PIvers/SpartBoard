@@ -1,4 +1,3 @@
-// PLC Settings: names for the norming levels (leads and co-leads edit, everyone else reads).
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';

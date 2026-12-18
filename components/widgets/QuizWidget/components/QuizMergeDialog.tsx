@@ -38,7 +38,6 @@ const day = (ms: number) =>
     day: 'numeric',
   });
 
-/** The teacher's words for why these assignments can't merge. */
 function mergeBlockMessage(block: MergeBlock, label: string): string {
   const it = label ? `The ${label} assignment` : 'One of these assignments';
   switch (block) {
@@ -89,7 +88,6 @@ interface Loaded {
   names: Map<string, string>;
 }
 
-/** Merge dialog for picked Quiz assignments; `onDone(true)` once merged. */
 export const QuizMergeDialog: React.FC<{
   assignments: QuizAssignment[];
   onDone: (merged: boolean) => void;
@@ -178,7 +176,6 @@ export const QuizMergeDialog: React.FC<{
     } catch (err) {
       logError('QuizMergeDialog.merge', err);
       addToast('Could not merge the assignments. Try again.', 'error');
-      // A stopped merge may have moved some results, so check again.
       setLoaded(null);
       setChecks((n) => n + 1);
       setBusy(false);

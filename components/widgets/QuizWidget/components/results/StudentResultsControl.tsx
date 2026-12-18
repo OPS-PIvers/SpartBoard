@@ -41,10 +41,8 @@ const formatExpiry = (ms: number): string =>
     minute: '2-digit',
   });
 
-/** Row badge for a student whose results differ from the class; null when they follow it. */
 export const ResultsOverrideBadge: React.FC<{
   override: QuizResultsOverride | undefined;
-  /** Another widget's short level words, such as Writing's "feedback". */
   shortLevels?: Partial<Record<QuizScoreVisibility, string>>;
 }> = ({ override, shortLevels }) => {
   const state = resultsOverrideState(override);
@@ -65,43 +63,31 @@ export const ResultsOverrideBadge: React.FC<{
 };
 
 export interface StudentResultsControlProps {
-  /** Response doc id under `/responses`. */
   responseKey: string;
   override: QuizResultsOverride | undefined;
-  /** Only a finished response can be shown. */
   completed: boolean;
   displayName: string;
-  /** The class-wide level, so "Follow class" can say what that means. */
   classVisibility: QuizScoreVisibility;
   actions: StudentResultsActions;
   addToast: (message: string, type?: Toast['type']) => void;
-  /** 'menu' is the row kebab; 'panel' is the expanded-row control. */
   layout?: 'menu' | 'panel';
-  /** Kebab trigger styling, for dark surfaces. */
   triggerClassName?: string;
-  /** Offers Unlock in the menu when the student is locked out of their results. */
   onUnlock?: () => Promise<void>;
-  /** Live-tour anchors for the kebab trigger and its items (menu layout). */
   triggerAnchor?: TourAnchorAttrs;
   tourId?: TourAnchorId;
   tourScope?: string;
-  /** Another widget's anchors for the panel buttons and the dialog; Quiz's are the default. */
   panelAnchors?: {
     show: TourAnchorAttrs;
     hide: TourAnchorAttrs;
     followClass: TourAnchorAttrs;
   };
   dialogAnchors?: ShowResultsDialogAnchors;
-  /** 1-based position in the student list, so tour anchors are keyed by row. */
   tourRow?: number;
-  /** Another widget's Show results levels, and whether it offers protection. */
   levels?: ShowResultsLevel[];
   allowProtection?: boolean;
-  /** The widget's own per-student actions, listed first in the menu (Writing's Return). */
   extraItems?: OverflowMenuItem[];
 }
 
-/** Show, hide, or return one student's results to the class setting. */
 export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
   responseKey: key,
   override,
@@ -279,7 +265,6 @@ export const StudentResultsControl: React.FC<StudentResultsControlProps> = ({
     >
       <p
         className="flex-1 min-w-0 font-sans text-brand-gray-dark"
-        // A basis lets the buttons wrap below in a narrow window instead of squeezing the text.
         style={{
           fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
           flexBasis: 'min(200px, 55cqmin)',

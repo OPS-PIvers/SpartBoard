@@ -3,7 +3,6 @@ import type { ProjectGroupGrade } from '@/types';
 
 interface ProjectScoreCardProps {
   grade: ProjectGroupGrade;
-  /** A4: a member's own absolute score replaces the group total. */
   override?: { points: number; note?: string };
 }
 

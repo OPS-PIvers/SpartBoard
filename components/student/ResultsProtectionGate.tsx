@@ -9,15 +9,12 @@ import { ResultsPageGuards } from '@/components/common/PageProtectionGuards';
 
 interface ResultsProtectionGateProps {
   protection: ResultsProtection | undefined;
-  /** Publish time for the watermark; falls back to when this view mounted. */
   publishedAt?: number;
-  /** The student's own response doc, e.g. `video_activity_sessions/{id}/responses/{key}`. */
   responseDocPath: string | null;
   tabWarnings: number;
   lockedOut: boolean;
   pin?: string;
   light?: boolean;
-  /** Where the locked screen sends the student; no link when unset. */
   backHref?: string;
   /** The results open only in a school Chrome profile (resultsRequireSchoolProfile). */
   schoolProfile?: boolean;
@@ -26,7 +23,6 @@ interface ResultsProtectionGateProps {
   children: React.ReactNode;
 }
 
-/** Watermark and tab-away lockout around a published results view. */
 export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
   protection,
   publishedAt,
@@ -45,7 +41,6 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
   const tabWarningEnabled =
     protection?.tabWarningEnabled === true && !!responseDocPath;
   const threshold = protection?.tabWarningThreshold ?? 3;
-  // Seeded from the stored count so an old warning doesn't pop the modal on arrival.
   const [shownForCount, setShownForCount] = useState(tabWarnings);
 
   useResultsTabWarnings({

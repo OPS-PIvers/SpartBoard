@@ -1,23 +1,18 @@
 import { useEffect, useEffectEvent } from 'react';
 
-/** One Studio shortcut. `mod` means Ctrl on Windows/ChromeOS and ⌘ on macOS. */
 export interface StudioShortcut {
   id: string;
   key: string;
   mod?: boolean;
   shift?: boolean;
   alt?: boolean;
-  /** Matches any printable character typed without Ctrl, ⌘ or Alt (`key` is ignored). */
   printable?: boolean;
-  /** Also fire while inline text editing is active (P1-6 rows only). */
   whileEditing?: boolean;
-  /** Row applies only when this passes; otherwise the key keeps its normal meaning. */
   when?: (event: KeyboardEvent) => boolean;
   run: (event: KeyboardEvent) => void;
 }
 
 export interface StudioShortcutOptions {
-  /** Inline callout editing is active; only `whileEditing` rows fire. */
   editing?: boolean;
   enabled?: boolean;
 }
@@ -45,7 +40,6 @@ export function matchesShortcut(
   );
 }
 
-/** A mod shortcut as the author's keyboard labels it: ⌘D on Apple devices, Ctrl+D elsewhere. */
 export function modShortcutLabel(key: string, shift = false): string {
   const apple =
     typeof navigator !== 'undefined' &&
@@ -55,12 +49,10 @@ export function modShortcutLabel(key: string, shift = false): string {
   return `Ctrl+${shift ? 'Shift+' : ''}${k}`;
 }
 
-/** True while the page has a text selection, so Ctrl/⌘+C keeps its native meaning. */
 export function hasTextSelection(): boolean {
   return (window.getSelection?.()?.toString() ?? '') !== '';
 }
 
-/** The one Studio keymap listener; handled keys stop propagating so dashboard shortcuts never fire. */
 export function useStudioShortcuts(
   keymap: readonly StudioShortcut[],
   { editing = false, enabled = true }: StudioShortcutOptions = {}
@@ -80,7 +72,6 @@ export function useStudioShortcuts(
 
   useEffect(() => {
     if (!enabled) return;
-    // Capture phase so the Studio wins over dashboard-level listeners.
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [enabled]);

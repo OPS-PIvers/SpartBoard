@@ -17,18 +17,13 @@ interface SidebarClassRowProps {
   onEdit: () => void;
   onSyncClassLink: () => void;
   onLinkClassroom: () => void;
-  /** Absent when the class has no student page or the feature is off. */
   onViewStudentPage?: () => void;
   onDelete: () => void;
-  /** Absent unless the support-staff flag is on and the class comes from ClassLink. */
   onSupportStaff?: () => void;
-  /** Admin-added support staff waiting on this teacher, or new since they last opened the dialog. */
   supportStaffNote?: 'waiting' | 'new';
-  /** A section of a linked Course: syncing and the student page move to the Course menu. */
   inCourse?: boolean;
 }
 
-// Divider-row layout for My Classes: the name wraps instead of truncating.
 export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   roster: r,
   classLinkEnabled,
@@ -43,7 +38,6 @@ export const SidebarClassRow: React.FC<SidebarClassRowProps> = ({
   inCourse = false,
 }) => {
   const { t } = useTranslation();
-  // Pre-metadata ClassLink rosters need a re-sync before student SSO sees them.
   const needsBackfill = classNeedsBackfill(r);
   const items = classActionItems(t, {
     roster: r,

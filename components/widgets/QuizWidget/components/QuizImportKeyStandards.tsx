@@ -1,5 +1,3 @@
-/** Standards a test bank key lists, offered in the import review (QUIZ_EXAMVIEW_IMPORT.md E10). */
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo } from 'react';
 import { BookMarked, Check, Plus } from 'lucide-react';
@@ -23,7 +21,6 @@ const useKeyStandardSlots = (
   const { benchmarks } = useStandardsCatalog();
   const { subjectsTaught, effectiveGrades } = useAuth();
   const matches = useMemo(() => {
-    // Codes may come from the test itself, not only a key, and the profile settles shared codes.
     const profile = { subjects: subjectsTaught, grades: effectiveGrades };
     const out = new Map<string, StandardMatch>();
     codes.forEach((list, id) =>
@@ -127,7 +124,6 @@ const useKeyStandardSlots = (
   return { header, row };
 };
 
-/** Loads the catalog only when the key listed standards, then renders the review with the slots. */
 export const WithKeyStandards: React.FC<{
   codes: ReadonlyMap<string, readonly string[]>;
   children: (slots: SuggestedTargetsSlots) => React.ReactNode;

@@ -32,7 +32,6 @@ export interface PresentData {
   standings: QuizLeaderboardEntry[];
   isGamified: boolean;
   classAverage: number | null;
-  /** Self-paced Review game board; set only for game sessions. */
   gameBoard?: Omit<GameBoardProps, 'showNames'>;
 }
 
@@ -64,7 +63,6 @@ export const PresentScreen: React.FC<PresentScreenProps> = ({
   const theme = game ? LIGHT_PRESENT_THEME : DARK_PRESENT_THEME;
   const reviewingId =
     session.questionPhase === 'reviewing' ? currentQ?.id : undefined;
-  // Standings at each review, so the next review can show gains and rank moves.
   const [reviews, setReviews] = useState<{
     id?: string;
     current: QuizLeaderboardEntry[];

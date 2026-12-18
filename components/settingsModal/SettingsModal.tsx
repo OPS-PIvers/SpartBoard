@@ -1,18 +1,3 @@
-/**
- * SettingsModal — the teacher-facing Settings surface.
- *
- * Replaces the three in-sidebar drill-in panels (Style, Preferences, Language)
- * with one focused modal whose own left rail switches between sections, so the
- * user never bounces back to the sidebar to reach the next setting.
- *
- * Structure mirrors the proven AdminSettings rail (rail → icon-only at md →
- * mobile drill-in below md, roving-tabindex a11y), but recolored LIGHT: the
- * dark rail stays reserved for the admin surface as its visual differentiator.
- *
- * Self-contained — it reads board/account state from context directly; the
- * sidebar only mounts it and supplies onClose.
- */
-
 import React, { useState } from 'react';
 import {
   ChevronLeft,
@@ -57,7 +42,6 @@ export type SettingsSectionId =
 
 interface SettingsModalProps {
   onClose: () => void;
-  /** Section to open on; defaults to the first (profile). */
   initialSection?: SettingsSectionId;
 }
 
@@ -137,7 +121,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const { t } = useTranslation();
   const editor = useGlobalStyleEditor();
   const { canAccessFeature } = useAuth();
-  // The Previews tab shows only while an admin has opened at least one preview to this teacher.
   const hasPreviews = usePreviewOptIns().items.length > 0;
   const sections = SECTIONS.filter((s) => {
     if (s.id === 'previews') return hasPreviews;
@@ -148,8 +131,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     );
   });
   const [activeSection, setActiveSection] = useState<SectionId>(initialSection);
-  // Mobile only: the drill-in list (true) vs. the selected panel (false). The
-  // rail is always visible on md+, so this flag is inert there.
   const [showMobileMenu, setShowMobileMenu] = useState(true);
 
   const label = (s: SectionConfig) =>

@@ -42,8 +42,6 @@ describe('NumberLineConfigurationPanel', () => {
       <NumberLineConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), min would fall back to the default
-    // of 0 instead of the saved -20.
     expect(screen.getByDisplayValue('-20')).toBeInTheDocument();
   });
 
@@ -63,7 +61,6 @@ describe('NumberLineConfigurationPanel', () => {
       <NumberLineConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // "Default Minimum Value" renders the first spinbutton in the DOM.
     fireEvent.change(screen.getAllByRole('spinbutton')[0], {
       target: { value: '-5' },
     });

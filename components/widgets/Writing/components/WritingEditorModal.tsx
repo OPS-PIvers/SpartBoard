@@ -1,4 +1,3 @@
-// Editor for one Writing assignment: prompt and Stimulus tabs on the left, limits and grading on the right.
 import { EditorTabs } from '@/components/common/EditorTabs';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -77,9 +76,7 @@ interface WritingEditorModalProps {
   teacherUid: string;
   onSave: (next: WritingAssignmentDefinition) => Promise<void>;
   onClose: () => void;
-  /** Called when a teacher tries to add a stimulus past the cap. */
   onStimulusLimit?: () => void;
-  /** Opens as a page on the Library page instead of a modal. */
   asPage?: { backLabel: string };
 }
 
@@ -98,14 +95,12 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
   const [tab, setTab] = useState<EditorTab>('prompt');
   const [saving, setSaving] = useState(false);
   const [rubricBuilderOpen, setRubricBuilderOpen] = useState(false);
-  // The points total comes back if the teacher switches away and back.
   const [lastPoints, setLastPoints] = useState(
     assignment?.grading.mode === 'points'
       ? assignment.grading.points
       : DEFAULT_POINTS
   );
 
-  // Re-seed while rendering when a different assignment opens.
   const [seededId, setSeededId] = useState(assignment?.id);
   if (seededId !== assignment?.id) {
     setSeededId(assignment?.id);
@@ -122,7 +117,6 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
     [draft, assignment]
   );
 
-  // New identity on every draft edit; the autosave quiet period restarts on it.
   const draftToken = useMemo(() => [draft], [draft]);
 
   const stimuli = draft?.stimuli;
@@ -181,7 +175,6 @@ export const WritingEditorModal: React.FC<WritingEditorModalProps> = ({
 
   const incompleteNotice = !draft.prompt.trim() ? 'Add a prompt' : null;
 
-  // Persist only; the shell owns closing.
   const persistDraft = async (): Promise<void> => {
     setSaving(true);
     try {

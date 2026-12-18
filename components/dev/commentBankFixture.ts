@@ -1,4 +1,3 @@
-// An in-memory Comment bank for dev pages; `?bank=empty` starts it empty, `?bank=large` full.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { CommentBank, CommentBankItem } from '@/types';
 import type { CommentBankApi } from '@/hooks/useCommentBank';
@@ -123,7 +122,6 @@ const LARGE_ROWS: [string, string, string, CommentBankItem['color']?][] = [
   ['', 'See me', 'Come see me so we can talk about this part.'],
 ];
 
-// Tag counts so the Most used list has something to show.
 const LARGE_USES: Record<number, number> = {
   3: 14,
   7: 9,

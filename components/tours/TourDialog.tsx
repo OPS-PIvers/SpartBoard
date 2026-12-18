@@ -10,15 +10,11 @@ const FOCUSABLE =
 interface Props {
   title: string;
   body: string;
-  /** Buttons; the one marked `data-autofocus` takes focus when the dialog opens. */
   children: React.ReactNode;
-  /** Sparty beside the text, when the caller has checked `useShowSparty`. */
   sparty?: SpartyPose;
-  /** Fields between the text and the buttons. */
   content?: React.ReactNode;
 }
 
-/** A modal tour prompt that traps Tab and hands focus back when it closes. */
 export const TourDialog: React.FC<Props> = ({
   title,
   body,

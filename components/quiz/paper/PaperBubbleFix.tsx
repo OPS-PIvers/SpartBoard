@@ -12,7 +12,6 @@ import {
 } from '@/utils/paperBubbleEdit';
 import { Spinner } from '@/components/common/Spinner';
 
-/** The import's letter buttons for one scanned answer: the teacher fixes a misread bubble in the grader. */
 export const PaperBubbleFix: React.FC<{
   edit: PaperBubbleEdit;
   answer: string;
@@ -28,7 +27,6 @@ export const PaperBubbleFix: React.FC<{
   } | null>(null);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Keep the teacher's pick until the saved answer arrives from the listener.
   if (pending && pending.from !== answer && !saving) setPending(null);
   const bubbles = pending?.marks ?? bubblesOfAnswer(edit, answer);
 

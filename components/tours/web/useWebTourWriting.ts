@@ -16,7 +16,6 @@ type Change = (update: (s: GuidedLearningSet) => GuidedLearningSet) => void;
 const count = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-// "3", "3 and 5", "3, 5 and 9".
 const listNumbers = (ns: number[]) =>
   ns.length < 2
     ? ns.join('')
@@ -24,14 +23,12 @@ const listNumbers = (ns: number[]) =>
 
 export interface WebTourWriting {
   busy: boolean;
-  /** Steps Claude asked about; Run again for questions shows while there are any. */
   asked: boolean;
   canUndo: boolean;
   run: (mode: WritingMode) => Promise<void>;
   undo: () => void;
 }
 
-/** Write with Claude: one run at a time, with one Undo for the last run's words. */
 export function useWebTourWriting({
   set,
   change,
@@ -40,7 +37,6 @@ export function useWebTourWriting({
 }: {
   set: GuidedLearningSet;
   change: Change;
-  /** Saves the draft now and returns it, so the server reads what is on screen. */
   flush: () => Promise<GuidedLearningSet>;
   onStatus: (status: string) => void;
 }): WebTourWriting {

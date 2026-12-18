@@ -1,4 +1,3 @@
-// Results for v2 Mini App sessions, laid out like the Quiz results page (docs/plans/shipped/MINI_APP_RESULTS.md D10).
 import React, { useMemo, useState } from 'react';
 import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccents';
 import {
@@ -48,9 +47,7 @@ export interface MiniAppResultRow {
   attemptCount: number;
   best: MiniAppBestAttempt | null;
   lastSubmittedAt: number;
-  /** "I'm Done" with no graded attempt. */
   doneOnly: boolean;
-  /** Latest result from an older app that does not use attempts. */
   legacyPayload?: unknown;
 }
 
@@ -81,7 +78,6 @@ export interface MiniAppAttemptView {
   score?: number;
   maxScore?: number;
   gradedBy?: 'server' | 'app' | null;
-  /** Per-question answers and marks for this attempt. */
   items?: {
     id: string;
     answer: unknown;
@@ -89,7 +85,6 @@ export interface MiniAppAttemptView {
     earned: number;
     points: number;
   }[];
-  /** Old apps' free-form result, shown as-is. */
   rawPayload?: unknown;
 }
 
@@ -157,7 +152,6 @@ const lastNameOf = (name: string): string => {
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
-// Only a student with a score or saved work has results to show.
 const canShowOf = (row: MiniAppResultRow): boolean =>
   !!row.best || row.legacyPayload !== undefined;
 
@@ -180,15 +174,10 @@ export const MiniAppResultsView: React.FC<{
   attemptLimit: number | null;
   loadAttempts: (rowId: string) => Promise<MiniAppAttemptView[]>;
   onBack: () => void;
-  /** Creates the results sheet and resolves to its URL. */
   onExport?: () => Promise<string>;
-  /** Per-period open/close controls, shown under the header. */
   periodControls?: React.ReactNode;
-  /** The assignment page's Students / Results switch; replaces the Results pill. */
   pageViews?: React.ReactNode;
-  /** Keys the shared Quiz results view choices (hide names, % or points). */
   uid?: string;
-  /** Per-student Show, Hide and Follow class; omitted hides them. */
   studentResults?: MiniAppStudentResults;
 }> = ({
   title,
@@ -727,7 +716,6 @@ export const MiniAppResultsView: React.FC<{
                         )}
                       </div>
                       {studentResults && (
-                        // The menu and its dialog sit in the row; keep their clicks from toggling it.
                         <span
                           className="shrink-0"
                           onClick={(e) => e.stopPropagation()}

@@ -16,7 +16,6 @@ interface BankTargetFilterProps {
   onChange: (next: string[]) => void;
 }
 
-/** Toggle-chip multi-select over a bank's tags; empty selection = whole bank. */
 export const BankTargetFilter: React.FC<BankTargetFilterProps> = ({
   bank,
   value,

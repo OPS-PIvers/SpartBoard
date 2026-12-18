@@ -1,18 +1,3 @@
-/**
- * ImportWizard — shared, adapter-driven three-step (Source → Preview → Confirm)
- * import flow for Quiz, Video Activity, Guided Learning, and MiniApp widgets.
- *
- * The wizard itself has no knowledge of column layouts, Google Sheets APIs,
- * Drive, or AI models — all widget-specific logic flows through `ImportAdapter`.
- *
- * Modal base: we use the plain `Modal` primitive (not `EditorModalShell`)
- * because this flow has per-step footers (Back / Next / Save) rather than a
- * single persistent Save button, and the discard-prompt guard in
- * `EditorModalShell` doesn't map cleanly onto a parse-preview-confirm flow.
- * The wizard is self-contained: parse/save errors surface inline here as
- * red banners, not toasts.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { AiRetryLink } from './AiRetryLink';
@@ -72,12 +57,9 @@ function acceptExtensionsForSources(sources: ImportSourceKind[]): string {
     exts.add('.json');
     exts.add('.txt');
   }
-  // Not the test-document extensions: the dedicated tile owns those, and
-  // offering them here too would put them behind a button labelled "CSV".
   return Array.from(exts).join(',');
 }
 
-/** True when `fileName` ends with one of the comma-separated extensions in `accept`. */
 function matchesAccept(fileName: string, accept: string): boolean {
   const lower = fileName.toLowerCase();
   return accept
@@ -133,10 +115,8 @@ export function ImportWizard<TData>({
   const [warnings, setWarnings] = useState<string[]>(
     initialParse?.warnings ?? []
   );
-  // True when what is under review came from the Source Import handed over.
   const [parsedFromInitial, setParsedFromInitial] = useState(false);
   const [note, setNote] = useState(initialParse?.note ?? '');
-  // The plain read that can be redone with AI from the preview step.
   const [aiRetrySource, setAiRetrySource] =
     useState<ImportSourcePayload | null>(null);
   const [title, setTitle] = useState(
@@ -152,17 +132,13 @@ export function ImportWizard<TData>({
   const [loading, setLoading] = useState(false);
   const [loadingLabel, setLoadingLabel] = useState('Importing…');
   const [saving, setSaving] = useState(false);
-  // True while the Google Picker dialog is open (sheet import via pickSheet).
   const [picking, setPicking] = useState(false);
 
-  // AI-assist overlay state.
   const [aiOpen, setAiOpen] = useState(false);
   const [aiPrompt, setAiPrompt] = useState('');
   const [aiGenerating, setAiGenerating] = useState(false);
 
-  // Template helper UI state.
   const [showFormat, setShowFormat] = useState(false);
-  // The document uploader renders its Import button into the footer.
   const [submitSlot, setSubmitSlot] = useState<HTMLDivElement | null>(null);
   const [creatingTemplate, setCreatingTemplate] = useState(false);
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied'>(
@@ -172,10 +148,8 @@ export function ImportWizard<TData>({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const bulkInputRef = useRef<HTMLInputElement>(null);
 
-  // Bumped on every open/close transition; in-flight handlers check it to drop results from a cancelled session.
   const sessionRef = useRef(0);
 
-  // Adjust-state-while-rendering: reset on open without useEffect.
   const [prevOpen, setPrevOpen] = useState(isOpen);
   if (prevOpen !== isOpen) {
     setPrevOpen(isOpen);
@@ -262,7 +236,6 @@ export function ImportWizard<TData>({
     setParseError(null);
     try {
       const result = await adapter.parse(payload);
-      // Stale session — wizard closed/reopened while this parse was in flight.
       if (session !== sessionRef.current) return false;
       if (adapter.handOff) {
         adapter.handOff(result.data, result.warnings);
@@ -274,10 +247,6 @@ export function ImportWizard<TData>({
       setWarnings(result.warnings);
       setNote(result.note ?? '');
       setAiRetrySource(result.aiRetry ? payload : null);
-      // If the adapter can extract a title from the parsed data (e.g. an
-      // HTML `<title>` tag) and the user hasn't typed one, prefill it so
-      // the derived title isn't wasted. We only overwrite empty input —
-      // any title the user has already supplied wins.
       if (adapter.suggestTitle && !title.trim()) {
         const suggestion = adapter.suggestTitle(result.data);
         if (suggestion && suggestion.trim()) {
@@ -313,8 +282,6 @@ export function ImportWizard<TData>({
     try {
       const picked = await adapter.pickSheet();
       if (session !== sessionRef.current) return;
-      // Null = the user dismissed the Picker — stay on the source step with no
-      // error. Otherwise parse the picked sheet (it's now drive.file-readable).
       if (picked) {
         await runParse({ kind: 'sheet', url: picked.url });
       }
@@ -332,7 +299,6 @@ export function ImportWizard<TData>({
 
   const readTestAndKey = ({ test, key }: TestAndKeySelection): void => {
     if (!test) return;
-    // A whole-collection export goes to the bulk import, which reads every item in it.
     const bulk = adapter.bulkSource;
     if (bulk && matchesAccept(test.fileName, bulk.accept)) {
       bulk.onFile(
@@ -366,7 +332,6 @@ export function ImportWizard<TData>({
 
   const importFile = async (file: File, fromInitial = false): Promise<void> => {
     const session = sessionRef.current;
-    // A collection export picked or dropped on the main zone goes to the bulk import.
     if (bulkSource && matchesAccept(file.name, bulkSource.accept)) {
       bulkSource.onFile(file);
       return;
@@ -378,7 +343,6 @@ export function ImportWizard<TData>({
     const uploadAccept = acceptExtensionsForSources(adapter.supportedSources);
     const isDocument =
       supportsDocument && matchesAccept(file.name, DOCUMENT_EXTENSIONS);
-    // Reading a zip or a Word file as CSV text only produces garbled questions.
     if (
       !isDocument &&
       uploadAccept &&
@@ -395,7 +359,6 @@ export function ImportWizard<TData>({
       return;
     }
     if (kind === 'document') {
-      // A test document is bytes, never text — the reader opens it itself.
       await runParse(
         {
           kind: 'document',
@@ -431,7 +394,6 @@ export function ImportWizard<TData>({
 
   const bulkDrop = useFileDrop(handBulkFile, loading || !bulkSource);
 
-  // Read a Source handed over by Import once per open; the parse itself is async work.
   const readInitial = useEffectEvent((): void => {
     if (!initialSource) return;
     const { file, text, conversion } = initialSource;
@@ -473,12 +435,10 @@ export function ImportWizard<TData>({
       void runParse({ kind: 'csv', text }, true);
     }
   });
-  // The session the initial Source was read in; guards StrictMode's second effect run.
   const initialReadSession = useRef(-1);
   useEffect(() => {
     if (!isOpen || initialReadSession.current === sessionRef.current) return;
     initialReadSession.current = sessionRef.current;
-    // Starts the async read after this commit, like a picked file would.
     void Promise.resolve().then(readInitial);
   }, [isOpen]);
 
@@ -487,8 +447,6 @@ export function ImportWizard<TData>({
     const session = sessionRef.current;
     setCreatingTemplate(true);
     setParseError(null);
-    // Open blank tab synchronously to preserve the user gesture
-    // (avoids popup blockers).
     const newTab = window.open('about:blank', '_blank', 'noopener,noreferrer');
     try {
       const { url } = await adapter.templateHelper.createTemplate();
@@ -585,7 +543,6 @@ export function ImportWizard<TData>({
       await adapter.save(parsed, trimmed, {
         fromInitialSource: parsedFromInitial,
       });
-      // Stale session — don't close or report "saved" against a freshly-reopened wizard.
       if (session !== sessionRef.current) return;
       onSaved?.(trimmed);
       onClose();
@@ -599,8 +556,6 @@ export function ImportWizard<TData>({
     }
   };
 
-  // Ignore close attempts (Escape, backdrop click, X) while a read or a save is
-  // in flight — both leave the wizard with nothing to show if they are dropped.
   const busy = loading || saving;
   const handleClose = (): void => {
     if (busy) return;
@@ -737,8 +692,6 @@ export function ImportWizard<TData>({
           )}
 
           {(canPickSheet || supportsAnyUpload) && (
-            // A disabled control receives no drag events, and the buttons are
-            // disabled while a parse runs, so the zone carries them.
             <div
               {...(supportsAnyUpload ? uploadDrop.dropProps : {})}
               data-testid="import-source-zone"
@@ -875,7 +828,6 @@ export function ImportWizard<TData>({
       )}
 
       {supportsSheet && !adapter.pickSheet && (
-        // Fallback paste-URL path (requires the broad `spreadsheets` scope).
         <div className="space-y-2">
           <SectionLabel
             size="xs"
@@ -997,14 +949,10 @@ export function ImportWizard<TData>({
     </div>
   );
 
-  /* ─── Preview step ──────────────────────────────────────────────────── */
-
   const previewStep = (
     <div className="space-y-4">
       <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-xs">
         {parsed != null ? (
-          // An adapter with a review step owns this pane and hands back the
-          // teacher's corrections; everything else keeps the read-only preview.
           adapter.renderReview ? (
             adapter.renderReview(parsed, setParsed)
           ) : (
@@ -1034,8 +982,6 @@ export function ImportWizard<TData>({
       )}
     </div>
   );
-
-  /* ─── Confirm step ──────────────────────────────────────────────────── */
 
   const confirmStep = (
     <div className="space-y-4">
@@ -1085,8 +1031,6 @@ export function ImportWizard<TData>({
       )}
     </div>
   );
-
-  /* ─── Footer ────────────────────────────────────────────────────────── */
 
   const footer = (
     <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 bg-white">
@@ -1194,7 +1138,6 @@ export function ImportWizard<TData>({
       className="font-sans"
       contentClassName="px-6 py-5 bg-slate-50"
       ariaLabelledby="import-wizard-title"
-      // Opens from other dialogs too (e.g. the rubric modal), so it sits above every modal tier.
       zIndex="z-dialog"
       overlay={
         loading ? (
@@ -1234,8 +1177,6 @@ export function ImportWizard<TData>({
   );
 }
 
-/* ─── AI-assist overlay ──────────────────────────────────────────────── */
-
 interface AiAssistOverlayProps {
   widgetLabel: string;
   placeholder: string;
@@ -1255,13 +1196,10 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
   onCancel,
   onGenerate,
 }) => {
-  // onCancel is read via a ref so the listener isn't torn down/re-added on every keystroke (onCancel is an inline arrow function at the call site).
   const onCancelRef = useRef(onCancel);
   // eslint-disable-next-line react-hooks/refs -- intentional render-body ref sync to avoid stale-closure without re-subscribing the effect (CLAUDE.md pattern)
   onCancelRef.current = onCancel;
 
-  // Escape must be caught here regardless of focus — nothing moves focus into
-  // this overlay on open, so a div-level onKeyDown never fires for it.
   useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -1326,6 +1264,4 @@ const AiAssistOverlay: React.FC<AiAssistOverlayProps> = ({
   );
 };
 
-// Re-export the adapter/type contract at the import point for consumer
-// convenience — this keeps Wave 2 migration imports tidy.
 export type { ImportAdapter, ImportWizardProps };

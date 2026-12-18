@@ -1,5 +1,3 @@
-// The lead's team layout editor (T2, T3, T5, T6): pages, landing, hero pin and landing cards.
-
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Home, RotateCcw, X } from 'lucide-react';
@@ -48,15 +46,11 @@ export interface LayoutEditorViewProps {
   groupType: PlcGroupType;
   layout: PlcTeamLayout;
   heroRule: TeamHeroRule;
-  /** What Reset restores; null when the admin defaults couldn't be read, which hides Reset. */
   districtDefault: PlcTeamLayout | null;
   pinGroups: HeroPinGroup[];
-  /** Newer data than the item being pinned, if any. */
   newerFor?: (ref: TeamHeroRef) => NewerHeroData | null;
   isLead: boolean;
-  /** PLC Home is on, so a Data overview landing opens on Home instead. */
   plcHome?: boolean;
-  /** Written as `pinnedBy` when this save pins a new item. */
   pinner?: TeamHeroPinner;
   saving?: boolean;
   onSave: (layout: PlcTeamLayout) => void;
@@ -98,7 +92,6 @@ export const LayoutEditorView: React.FC<LayoutEditorViewProps> = ({
   const selectedRef = selectedKey ? refByKey.get(selectedKey) : undefined;
   const newer = selectedRef && newerFor ? newerFor(selectedRef) : null;
   const landings = landingOptions(draft.pages);
-  // The hero sits on the hub page, so it is only the first thing seen when the team lands there.
   const heroHeading =
     draft.landing === teamTypeHubPage(groupType) &&
     !(plcHome && draft.landing === 'dataOverview')

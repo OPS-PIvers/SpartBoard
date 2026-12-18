@@ -11,7 +11,6 @@ const col = (id: string, parent: string | null, order = 0): Collection => ({
   createdAt: 1,
 });
 
-// a and b name each other as parent, as two racing tabs can leave them.
 const cycle = [col('a', 'b', 0), col('b', 'a', 1), col('c', null, 2)];
 
 describe('collection parent cycles', () => {

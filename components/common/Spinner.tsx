@@ -1,4 +1,3 @@
-// The app's loading spinner: lucide Loader2 turning, inline beside words or centred in a panel.
 import React from 'react';
 import { Loader2 } from 'lucide-react';
 import { pieceMarker } from '@/utils/pieceMarker';
@@ -25,17 +24,11 @@ const TONE_CLASS: Record<SpinnerTone, string> = {
 
 export interface SpinnerProps {
   size?: SpinnerSize;
-  /** `current` takes the text colour around it, as inside a button. */
   tone?: SpinnerTone;
-  /** `block` centres the spinner in its panel, with `text` under it when set. */
   layout?: 'inline' | 'block';
-  /** Words shown under a block spinner, such as "Loading classes". */
   text?: string;
-  /** Read aloud when set; otherwise the spinner is decoration beside its own words. */
   label?: string;
-  /** Colour or layout classes; a block spinner puts them on its panel. */
   className?: string;
-  /** Inline size for widget faces that scale with cqmin; wins over `size`. */
   style?: React.CSSProperties;
 }
 

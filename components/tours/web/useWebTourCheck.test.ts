@@ -147,7 +147,6 @@ describe('useWebTourCheck', () => {
     expect(runId).toMatch(/^[A-Za-z0-9-]+$/);
     expect(hook.result.current.checking).toBe(true);
     const watch = ext.watches[0];
-    // An old check tab's replayed end and results belong to another run.
     act(() => {
       watch.onEvent({ ...step('old'), result: 'none' });
       watch.onEvent({
@@ -195,7 +194,6 @@ describe('useWebTourCheck', () => {
     const { handlers, hook } = setup();
     await act(() => hook.result.current.start(tour));
     const runId = runIdOf();
-    // Many worker restarts, each followed by a port that delivers, never give up.
     for (let i = 0; i < CHECK_RECONNECTS * 3; i++) {
       act(() => ext.watches.at(-1)?.onGone());
       act(() => {
@@ -204,7 +202,6 @@ describe('useWebTourCheck', () => {
       act(() => ext.watches.at(-1)?.onEvent(step(runId)));
     }
     expect(hook.result.current.checking).toBe(true);
-    // A port that stays open past the wait counts as working too.
     for (let i = 0; i < CHECK_RECONNECTS * 2; i++) {
       act(() => {
         vi.advanceTimersByTime(CHECK_RECONNECT_MS);
@@ -215,7 +212,6 @@ describe('useWebTourCheck', () => {
       });
     }
     expect(hook.result.current.checking).toBe(true);
-    // Ports that drop at once, in a row, use the budget up.
     for (let i = 0; i <= CHECK_RECONNECTS; i++) {
       act(() => ext.watches.at(-1)?.onGone());
       act(() => {

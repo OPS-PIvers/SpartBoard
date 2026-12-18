@@ -28,7 +28,6 @@ interface LibraryProps {
   displayMode: 'cards' | 'list';
   onChangeDisplayMode: (mode: 'cards' | 'list') => void;
   fileInputRef: RefObject<HTMLInputElement | null>;
-  /** True when PDFs and PowerPoint decks can be imported too. */
   acceptsSlides?: boolean;
 }
 

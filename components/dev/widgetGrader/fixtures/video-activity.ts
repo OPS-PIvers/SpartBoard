@@ -2,7 +2,6 @@ import { defineFixtures } from './types';
 import { STRESS } from './stress';
 import { VIDEO_STRESS_DOCS, VIDEO_TYPICAL_DOCS } from './assignmentLibraries';
 
-// The library reads Firestore, so Typical and Stress seed activities and open assignments.
 export const videoActivityFixtures = defineFixtures<'video-activity'>({
   empty: {
     config: {

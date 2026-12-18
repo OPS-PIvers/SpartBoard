@@ -6,13 +6,9 @@ import {
 type Values = Record<string, unknown>;
 
 export type StyleDefaultsState = {
-  /** Appearance keys the widget, the baseline or the saved default touch. */
   keys: string[];
-  /** True when this widget's appearance differs from what a new widget of its type gets. */
   differs: boolean;
-  /** Keys that differ from the building baseline; keys this widget never set keep their saved value. */
   toSave: Values;
-  /** Config patch returning this widget to the effective default (undefined clears a key). */
   resetPatch: Values;
 };
 
@@ -24,7 +20,6 @@ const appearance = (...layers: Array<Values | undefined>): Values =>
 const same = (a: unknown, b: unknown) =>
   a === b || JSON.stringify(a) === JSON.stringify(b);
 
-// Mirrors addWidget's layering (defaults → building → my default) for appearance keys only (D28).
 export function computeStyleDefaults(
   current: Values | undefined,
   widgetDefaults: Values | undefined,

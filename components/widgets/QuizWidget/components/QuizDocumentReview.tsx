@@ -1,13 +1,3 @@
-/**
- * The review table shown after a test document is read
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D10).
- *
- * A reader is never certain, so nothing is created until the teacher has seen
- * what it made of their test. Every row can be unticked, its text corrected,
- * and its answer set from the choices the document listed — which is the
- * quick way to clear a "Needs answer" before the quiz is even created.
- */
-
 import { TextAreaField } from '@/components/common/TextField';
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, FileWarning, X } from 'lucide-react';
@@ -56,17 +46,9 @@ import { Select } from '@/components/common/Select';
 interface Props {
   data: QuizData;
   onChange: (next: QuizData) => void;
-  /**
-   * The pictures the document carried (D14). The reader proposes which
-   * questions use each one; the teacher corrects that here, before anything
-   * is uploaded.
-   */
   images?: readonly ExtractedImage[];
-  /** Target lines the reader found, by question id. */
   suggestedTargets?: ReadonlyMap<string, SuggestedTarget>;
-  /** Standard codes a test bank key listed, by question id. */
   standardCodes?: ReadonlyMap<string, readonly string[]>;
-  /** How the answer key matched the questions (R19). */
   keySummary?: KeySummaryCounts;
 }
 
@@ -79,7 +61,6 @@ const TYPE_LABEL: Record<QuizQuestionType, string> = {
   'free-response': 'Written response',
 };
 
-/** Choices printed only as pictures, shown from the read's own crops. */
 const choicePicturesOf = (
   q: QuizQuestion,
   previews: ReadonlyMap<string, string>
@@ -92,11 +73,9 @@ const choicePicturesOf = (
     })
   );
 
-/** The number the test printed, once the import kept one; otherwise the row's place. */
 const shownNumber = (q: QuizQuestion, index: number): string =>
   q.sourceLabel?.trim() ? q.sourceLabel : String(index + 1);
 
-/** Every choice the document listed, answer first so the order is stable. */
 const choicesOf = (q: QuizQuestion): string[] => {
   if (q.type === 'MA') return multiAnswerOptions(q);
   if (q.type === 'MC') return rowsFromQuestion(q).map((row) => row.text);
@@ -126,10 +105,6 @@ const ReviewTable: React.FC<
   standardSlots,
   keySummary,
 }) => {
-  // The full set read from the document. Unticking removes a question from
-  // what gets created, so the master list has to outlive that or a row could
-  // never be ticked back on. The preview step mounts once per read.
-  // Rows the reader suggests leaving out (a survey item) arrive unticked (R9).
   const [extras] = useState(() => reviewExtrasFor(data));
   const [allQuestions, setAllQuestions] = useState<QuizQuestion[]>(
     extras?.allQuestions ?? data.questions
@@ -138,20 +113,14 @@ const ReviewTable: React.FC<
     () => new Set(extras?.untick.keys())
   );
   const [onlyFlagged, setOnlyFlagged] = useState(false);
-  // The choice order is fixed when the read lands. Deriving it from the
-  // current answer would reshuffle the radio list under the teacher's cursor
-  // the moment they pick a different one.
   const [choiceOrder] = useState<ReadonlyMap<string, string[]>>(
     () => new Map(allQuestions.map((q) => [q.id, choicesOf(q)]))
   );
-  /** Shared passages by stimulus id, for the link shown on each row (R25). */
   const passages = new Map(
     (data.stimuli ?? [])
       .filter((st) => st.type === 'text')
       .map((st) => [st.id, st.label])
   );
-  // An object URL is a browser resource, not derived state: made once for
-  // the thumbnails and released when the review step goes away.
   const [previews] = useState<ReadonlyMap<string, string>>(
     () =>
       new Map(
@@ -161,7 +130,6 @@ const ReviewTable: React.FC<
         })
       )
   );
-  // Released a tick after unmount: StrictMode's rehearsal unmount must not empty the thumbnails.
   const release = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => {
     clearTimeout(release.current);
@@ -173,11 +141,9 @@ const ReviewTable: React.FC<
     };
   }, [previews]);
 
-  /** "Picture 2" reads better on a row than `figure-page-3.png` does. */
   const pictureLabel = (id: string): string =>
     `Picture ${images.findIndex((img) => img.id === id) + 1}`;
 
-  /** The heading row shown above each imported section's first question (E16). */
   const sectionAbove = new Map<string, QuizSection>();
   if (extras?.order && extras.sections) {
     const records = new Map(extras.sections.map((s) => [s.id, s]));
@@ -196,7 +162,6 @@ const ReviewTable: React.FC<
     questions = allQuestions
   ) => {
     const kept = questions.filter((q) => !nextExcluded.has(q.id));
-    // Sections are cut from the full order each time, so a re-ticked row lands back in its section.
     const placed = extras?.sections
       ? sectionsForQuestions({
           questions: kept,
@@ -220,11 +185,6 @@ const ReviewTable: React.FC<
     emit(excluded, next);
   };
 
-  /**
-   * The other rows using this picture, by the number shown on the row. One
-   * upload serves them all (D14), so a teacher moving it off this question
-   * needs to see where else it lands.
-   */
   const sharedWith = (imageId: string, questionId: string): string[] =>
     allQuestions
       .map((q, i) => ({ q, number: shownNumber(q, i) }))
@@ -352,8 +312,6 @@ const ReviewTable: React.FC<
           const stemSpill = rowSpills.find((w) => w.at === 'stem');
           const choices = choiceOrder.get(q.id) ?? choicesOf(q);
           const choicePictures = choicePicturesOf(q, previews);
-          // Only ids the document actually carried; a stimulus added some
-          // other way has no thumbnail to show here.
           const linked = (q.stimulusIds ?? []).filter((id) => previews.has(id));
           const unlinked = images
             .map((img) => img.id)
@@ -620,7 +578,6 @@ const ReviewTable: React.FC<
                                       incorrectAnswers: all.filter(
                                         (c) => c !== choice
                                       ),
-                                      // The list keeps its printed order under the new answer.
                                       ...(prev.type === 'MC'
                                         ? {
                                             optionOrder: questionFromRows(
@@ -632,8 +589,6 @@ const ReviewTable: React.FC<
                                             ).optionOrder,
                                           }
                                         : {}),
-                                      // Answering it here clears the flag, so the
-                                      // quiz can be assigned without a second pass.
                                       needsKey: false,
                                     };
                                   })

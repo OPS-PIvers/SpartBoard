@@ -1,5 +1,3 @@
-// The production Team type defaults view on fixtures at /teams-admin-defaults-dev (auth-bypass builds only).
-
 import React, { useState } from 'react';
 import { Settings } from 'lucide-react';
 import type { PlcGroupType, TeamTypeDefaults } from '@/types';

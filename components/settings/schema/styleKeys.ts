@@ -1,9 +1,6 @@
 import type { AppearanceKey, Field } from './types';
 import { WIDGET_PALETTE } from '@/config/colors';
 
-// Content-tier Style fields (D18): one shared field per appearance key the generic tier can render.
-// `layout` is deliberately absent — its options are per-widget, so it stays a schema field in the widget's own `display` group.
-// `cardOpacity` is deliberately absent — cardColor embeds opacity via opacityKey, so a bare 'cardOpacity' styleKey is ignored.
 export const UNIVERSAL_STYLE_FIELDS: Partial<Record<AppearanceKey, Field>> = {
   fontFamily: {
     type: 'fontFamily',
@@ -48,7 +45,6 @@ export const UNIVERSAL_STYLE_FIELDS: Partial<Record<AppearanceKey, Field>> = {
   },
 };
 
-/** True when the widget's own Content tier sets font or text size, making the matching Window control redundant. */
 export function contentTierOverrides(
   styleKeys: ReadonlyArray<AppearanceKey> | undefined
 ): { font: boolean; textSize: boolean } {
@@ -62,7 +58,6 @@ export function contentTierOverrides(
   };
 }
 
-/** Resolves a schema's `styleKeys` to the Content-tier fields the drawer renders. */
 export function resolveStyleFields(
   styleKeys: ReadonlyArray<AppearanceKey> | undefined
 ): Field[] {
@@ -71,7 +66,6 @@ export function resolveStyleFields(
     .filter((field): field is Field => field !== undefined);
 }
 
-// The four Window-tier labels the find-a-setting filter indexes; i18n leaves under `widgetSettings.common.*`, not schema fields.
 export const WINDOW_STYLE_LABELS = [
   'style.windowBackground',
   'style.windowTransparency',

@@ -1,10 +1,8 @@
-// D22 rulers along the top and left of the canvas, counted from the selected Frame's corner.
 import React from 'react';
 import { rulerStep, type View } from './canvasGeometry';
 import type { Rect } from './sketchOps';
 
 const SIZE = 20;
-// A count label within this many screen px of a marked edge is hidden, so the edge's own number reads.
 const LABEL_CLEAR = 28;
 
 interface Props {
@@ -12,9 +10,7 @@ interface Props {
   width: number;
   height: number;
   origin: { x: number; y: number };
-  /** Frame edges in canvas coordinates, marked with short ticks. */
   frames?: readonly Rect[];
-  /** The selection's box in canvas coordinates, shaded with its edges numbered. */
   selection?: Rect | null;
 }
 
@@ -39,7 +35,6 @@ export const Rulers: React.FC<Props> = ({
   const yTo = (height - view.y) / view.zoom - origin.y;
   const sx = (v: number) => (v + origin.x) * view.zoom + view.x;
   const sy = (v: number) => (v + origin.y) * view.zoom + view.y;
-  // Canvas coordinates to screen.
   const cx = (c: number) => c * view.zoom + view.x;
   const cy = (c: number) => c * view.zoom + view.y;
   const round = (n: number) => Math.round(n);

@@ -33,13 +33,11 @@ const DEFAULT_FORM_LABELS: Record<string, string> = {
 };
 
 interface CustomMaterialFormProps {
-  /** The material being edited, or undefined when creating a new one. */
   material?: MaterialDefinition;
   onSave: (draft: Omit<MaterialDefinition, 'id'>) => void;
   onDelete?: () => void;
   onCancel: () => void;
   translate?: (leaf: string, options?: Record<string, unknown>) => string;
-  /** The widget whose settings host the form, for live-tour anchors. */
   tourWidget?: { id: string; type: string };
 }
 
@@ -64,7 +62,6 @@ export const CustomMaterialForm: React.FC<CustomMaterialFormProps> = ({
   const [iconQuery, setIconQuery] = useState('');
   const iconMap = useLucideIconMap();
 
-  // Curated icons first; the full Lucide set fills in behind them when searching.
   const iconResults = useMemo(() => {
     const query = iconQuery.trim().toLowerCase();
     if (!query) return [...MATERIAL_ICON_OPTIONS];

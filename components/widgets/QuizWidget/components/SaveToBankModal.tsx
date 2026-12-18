@@ -14,7 +14,6 @@ import { Select } from '@/components/common/Select';
 export interface SaveToBankModalProps {
   bankApi: QuizEditorBankApi;
   questions: QuizQuestion[];
-  /** Quiz stimuli; only those the questions reference are sent along. */
   stimuli: QuizStimulus[];
   onClose: () => void;
   onSaved: (meta: QuestionBankMetadata) => void;

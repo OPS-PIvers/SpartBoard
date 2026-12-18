@@ -51,7 +51,6 @@ function makeCourse(over: Partial<Course> = {}): Course {
   };
 }
 
-/** A tiny Drive: permissions per file; a file missing from `perms` answers 403. */
 function fakeDrive(
   perms: Record<string, DrivePermission[]>,
   refuseWrites = false,

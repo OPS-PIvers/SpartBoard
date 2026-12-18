@@ -19,12 +19,10 @@ export const ACCESS_TAB_LABELS: Record<AccessTabId, string> = {
   previews: 'Previews',
 };
 
-/** Graduated previews, read from their saved access docs. */
 export type GraduatedSet = ReadonlySet<GlobalFeature>;
 
 const NONE: GraduatedSet = new Set();
 
-/** Permanent in code, or a preview an admin graduated from the Previews tab. */
 export const isPermanentFeature = (
   id: GlobalFeature,
   graduated: GraduatedSet = NONE
@@ -40,7 +38,6 @@ export const featuresTabFeatures = (
     return isPermanentFeature(id, graduated) && !def.home && !def.widget;
   });
 
-/** Permanent features a widget owns, shown in its config modal or on its Widgets row. */
 export const widgetSubFeatures = (
   widget: string,
   graduated: GraduatedSet = NONE
@@ -67,7 +64,6 @@ export const widgetSearchFields = (
   ]),
 ];
 
-/** The Assignment modes section at the top of the Features tab. */
 export const ASSIGNMENT_MODES_SEARCH_FIELDS: readonly string[] = [
   'Assignment modes',
   'Submissions',
@@ -84,13 +80,11 @@ export const previewFeatures = (
 ): GlobalFeature[] =>
   ALL_GLOBAL_FEATURES.filter((id) => !isPermanentFeature(id, graduated));
 
-/** Preview flags whose add-ons (`requires`) nest under their row instead of listing on their own. */
 export const PREVIEW_GROUP_PARENTS: readonly GlobalFeature[] = [
   'universal-import',
   'quiz-live-view',
 ];
 
-/** Preview add-ons of a group parent, or none when the parent has left Previews. */
 export const previewGroupChildren = (
   parent: GlobalFeature,
   previews: readonly GlobalFeature[]
@@ -99,7 +93,6 @@ export const previewGroupChildren = (
     ? previews.filter((id) => FEATURE_DEFAULTS[id].requires === parent)
     : [];
 
-/** Name of an add-on inside its group, without the parent's "Import: " style prefix. */
 export const groupChildLabel = (id: GlobalFeature): string => {
   const label = FEATURE_DEFAULTS[id].label.replace(/^[^:]+:\s*/, '');
   return label.charAt(0).toUpperCase() + label.slice(1);
@@ -110,7 +103,6 @@ export const switchForFeature = (
 ): RolloutSwitch | undefined =>
   ROLLOUT_SWITCHES.find((sw) => sw.feature === id);
 
-/** District switches with no access flag of their own. */
 export const ROLLOUT_ONLY_SWITCHES = ROLLOUT_SWITCHES.filter(
   (sw) => !sw.feature
 );
@@ -128,7 +120,6 @@ export const rolloutSearchFields = (sw: RolloutSwitch): string[] => [
   sw.field ?? '',
 ];
 
-/** Every word of the query must appear in one of the fields, case-insensitive. */
 export const matchesSearch = (
   query: string,
   fields: readonly (string | undefined)[]
@@ -162,7 +153,6 @@ const rowsFor = (
   ],
 });
 
-/** Matching row count per Access tab, from static metadata so no tab has to mount. */
 export const countAccessMatches = (
   query: string,
   graduated: GraduatedSet = NONE,

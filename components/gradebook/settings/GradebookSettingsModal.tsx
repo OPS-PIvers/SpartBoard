@@ -36,9 +36,7 @@ import { Select } from '@/components/common/Select';
 export interface GradebookSettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
-  /** Every gradebook class, for Applies to. */
   classes: GradebookClassOption[];
-  /** The class the grid is showing; the modal opens on its configuration. */
   currentClassId: string | null;
 }
 
@@ -51,7 +49,6 @@ export interface GradebookSettingsModalViewProps extends Omit<
   scaleOptions: GradebookScaleOption[];
   configForClass: (rosterId: string) => GradebookConfigEntry;
   actions: GradebookSettingsActions;
-  /** ANALYSIS.md D12: the current class's Course setting, read-only here. */
   courseProficiency?: ProficiencyValue & { onOpen?: () => void };
 }
 
@@ -61,7 +58,6 @@ const FIELD =
   'h-9 px-3 rounded-lg border border-slate-300 bg-white text-sm text-slate-800 focus:outline-hidden focus:border-brand-blue-primary focus:ring-[3px] focus:ring-brand-blue-primary/30';
 const ROW_LABEL = 'min-w-[130px] text-[13px] font-medium text-slate-600';
 
-/** Presentational settings modal (D16); `GradebookSettingsModal` wires it to Firestore. */
 export const GradebookSettingsModalView: React.FC<
   GradebookSettingsModalViewProps
 > = ({
@@ -440,7 +436,6 @@ export const GradebookSettingsModalView: React.FC<
   );
 };
 
-/** D16 teacher settings modal, backed by `users/{uid}/gradebook_settings` and class links. */
 export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
   isOpen,
   ...rest
@@ -475,7 +470,6 @@ export const GradebookSettingsModal: React.FC<GradebookSettingsModalProps> = ({
   );
 };
 
-/** Sub-bar gear button that owns the modal, for the grid to drop in. */
 export const GradebookSettingsButton: React.FC<
   Omit<GradebookSettingsModalProps, 'isOpen' | 'onClose'> & {
     className?: string;

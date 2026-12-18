@@ -1,5 +1,3 @@
-// Screens 6a to 6c: Mentoring Program Hub, Workspace and Task tracker (T29 to T34).
-
 import React, { useState } from 'react';
 import { ArrowLeft, Eye, FileText, Megaphone, Plus } from 'lucide-react';
 import { Button } from '@/components/common/Button';

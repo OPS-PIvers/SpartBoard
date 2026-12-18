@@ -8,7 +8,6 @@ import {
   type ProficiencyValue,
 } from '@/components/gradebook/settings/ProficiencyFields';
 
-/** ANALYSIS.md D11: edit one Course's (or unlinked Class's) scale and Combine evidence method. */
 export const ProficiencyDialog: React.FC<{
   name: string;
   courseName: string | null;

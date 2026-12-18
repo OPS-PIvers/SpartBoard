@@ -95,10 +95,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuilding, setSelectedBuilding] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can hand back a legacy long-form id (e.g.
-  // `orono-high-school`) when an org's building doc predates the short-id
-  // migration, so buildings/buildingDefaults reads and writes below must
-  // key off the canonical id, not the raw selection.
   const canonicalId = canonicalBuildingId(selectedBuilding);
   const [globalConfig, setGlobalConfig] =
     useState<GraphicOrganizerGlobalConfig>(() =>
@@ -107,14 +103,12 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
   const [isSaving, setIsSaving] = useState(false);
 
-  // Selected Template State
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(
     null
   );
   const [currentTemplateDraft, setCurrentTemplateDraft] =
     useState<GraphicOrganizerTemplate | null>(null);
 
-  // Sync state if permission.config changes externally, avoiding useEffect.
   const [prevConfig, setPrevConfig] = useState(permission.config);
   if (permission.config !== prevConfig) {
     setPrevConfig(permission.config);
@@ -167,8 +161,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
     []
   );
 
-  // Per-building appearance defaults (seed new widget instances). Stored under
-  // `buildingDefaults`, separate from the custom-template `buildings` map above.
   const currentAppearanceDefaults: BuildingGraphicOrganizerDefaults =
     canonicalizeBuildingKeyedRecord(globalConfig.buildingDefaults ?? {})[
       canonicalId
@@ -201,7 +193,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
 
   const appearanceCardOpacity = currentAppearanceDefaults.cardOpacity ?? 1;
 
-  // Template Management
   const currentTemplates = useMemo(() => {
     return getBuildingConfig(selectedBuilding).templates;
   }, [getBuildingConfig, selectedBuilding]);
@@ -278,10 +269,9 @@ export const GraphicOrganizerConfigurationModal: React.FC<
     const layoutDef = LAYOUT_OPTIONS.find((l) => l.value === layout);
     if (!layoutDef) return;
 
-    // Initialize new nodes based on layout
     const newDefaultNodes: Record<string, string> = {};
     layoutDef.nodes.forEach((node) => {
-      newDefaultNodes[node] = ''; // Reset node labels
+      newDefaultNodes[node] = '';
     });
 
     setCurrentTemplateDraft({
@@ -397,9 +387,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                     onChange={(next) => {
                       const selected = next;
                       updateAppearanceDefaults({
-                        // Empty = "no override"; persist as undefined so the
-                        // widget's own default (frayer) applies rather than
-                        // implying a stored value (mirrors the font sentinel).
                         templateType: selected === '' ? undefined : selected,
                       });
                     }}
@@ -430,9 +417,6 @@ export const GraphicOrganizerConfigurationModal: React.FC<
                     onChange={(next) => {
                       const selected = next;
                       updateAppearanceDefaults({
-                        // 'global' = inherit the dashboard font; persist as
-                        // undefined so saved configs only hold a concrete
-                        // FONTS id (mirrors TypographySettings behaviour).
                         fontFamily:
                           selected === 'global' ? undefined : selected,
                       });

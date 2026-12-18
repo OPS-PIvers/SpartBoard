@@ -483,11 +483,9 @@ describe('hub', () => {
     for (const msg of [step, end]) {
       expect(progressForPage(msg, 0)).toBeNull();
       expect(progressForPage(msg, 4)).toBeNull();
-      // Protocol 5 is notes and goals (#4581), not check mode.
       expect(progressForPage(msg, 5)).toBeNull();
       expect(progressForPage(msg, 6)).toEqual(msg);
     }
-    // The hub's own parser drops them, so a check run never reaches a teacher's run log.
     expect(parsePortEvent(step, 's')).toBeNull();
     expect(parseWebTourCheckEvent(step, 's')).toEqual(step);
     expect(parseWebTourCheckEvent(end, 's')).toEqual(end);
@@ -526,7 +524,6 @@ describe('hub', () => {
       expect(progressForPage(msg, 7)).toEqual(msg);
     }
     expect(parsePortEvent(suggest, 's')).toEqual(suggest);
-    // A check run's fix never reaches a teacher's run log, nor a run's the editor's check.
     expect(parsePortEvent(checked, 's')).toBeNull();
     expect(parseWebTourCheckEvent(checked, 's')).toEqual(checked);
     expect(parseWebTourCheckEvent(suggest, 's')).toBeNull();
@@ -632,7 +629,6 @@ describe('web tour health', () => {
     expect(stats.misses.has('b')).toBe(false);
     expect(stats.weak.get('b')).toEqual({ text: 1, css: 0, score: 0 });
     expect(stats.weak.get('c')).toEqual({ text: 0, css: 0, score: 1 });
-    // One run each is not enough to flag a step (C16).
     expect(webStepState('a', stats)).toBe('ok');
     expect(webStepState('b', stats)).toBe('ok');
     expect(webStepState('c', stats)).toBe('ok');

@@ -1,4 +1,3 @@
-// Speak player glue (plan §4.1, §4.5): judge one take, then turn the judgement into letter marks.
 import type {
   FlashcardCard,
   FlashcardSpeakReference,
@@ -23,17 +22,14 @@ import {
   measureNuclei,
 } from '@/utils/pronunciation/stress';
 
-/** The word Speak judges: the term's first variant, which `letterSpans` index into (F2). */
 export const spokenWord = (card: FlashcardCard): string =>
   parseFlashcardAnswerVariants(card.speak?.term ?? card.term)[0] ?? card.term;
 
-/** What a reference was looked up for: its own `text` (a phrase variant), else the card's first variant. */
 export const refText = (
   card: FlashcardCard,
   ref: FlashcardSpeakReference | undefined
 ): string => ref?.text ?? spokenWord(card);
 
-/** The card's references for the stamped dialects; every ref when none match. */
 export function cardRefs(
   card: FlashcardCard,
   dialects: readonly SpeakDialect[]
@@ -41,7 +37,6 @@ export function cardRefs(
   const refs = card.speak?.refs.filter((ref) => ref.tokens.length > 0) ?? [];
   const picked = refs.filter((ref) => dialects.includes(ref.dialect));
   const chosen = picked.length > 0 ? picked : refs;
-  // R2: a disputed stress reading isn't judged until the teacher confirms it.
   const stressDisputed =
     card.speak?.status === 'needs-review' &&
     card.speak.reasons?.includes('stress-disagree') === true &&
@@ -76,7 +71,6 @@ export function judgeTake({
     logProbs: result.logProbs,
     language,
     settings,
-    // A stamp written before the cut-off was stamped, or a malformed one, uses the default.
     unclearConfidence:
       typeof unclearConfidence === 'number' &&
       unclearConfidence >= 0 &&
@@ -90,7 +84,6 @@ export function judgeTake({
         measurements: measureNuclei(result.audio16k, nuclei),
         alignment,
         targetPhonemes: ref.tokens,
-        // The detector counts syllables from 1; references store them from 0.
         accepted: ref.stress.map((index) => index + 1),
         config: { ...DEFAULT_STRESS_CONFIG, language },
       });
@@ -104,9 +97,7 @@ export type SpeakMarkKind = 'correct' | 'changed' | 'missed' | 'extra';
 export interface SpeakMark {
   id: string;
   kind: Exclude<SpeakMarkKind, 'correct'>;
-  /** The sound the student should make (the extra sound for `extra`). */
   token: string;
-  /** 0-based reference token the mark belongs to; an extra sound sits after it (-1 = before the word). */
   tokenIndex: number;
   forgiven: boolean;
   groupId?: string;
@@ -121,7 +112,6 @@ const markKind = (entry: SpeakJudgeEntry): SpeakMark['kind'] | null => {
   return 'changed';
 };
 
-/** §4.5: every non-correct sound, with at most two emphasised (errors before forgiven, consonants before vowels, then group order). */
 export function speakMarks(
   judgement: SpeakJudgement,
   language: SpeakLanguage
@@ -176,7 +166,6 @@ export function speakMarks(
 
 export interface LetterSegment {
   text: string;
-  /** Marks on the letters of this segment; extra sounds attach to the segment before them. */
   marks: SpeakMark[];
   extras: SpeakMark[];
 }
@@ -195,7 +184,6 @@ const spanOf = (
   return [start, end];
 };
 
-/** The word cut at every letter-span edge, each piece carrying its marks; null without usable spans. */
 export function letterSegments(
   word: string,
   ref: FlashcardSpeakReference | undefined,
@@ -237,7 +225,6 @@ export function letterSegments(
       (spans[mark.tokenIndex] !== undefined &&
         spans[mark.tokenIndex][0] === spans[mark.tokenIndex][1]);
     if (!placed) continue;
-    // An extra sound, or a sound with no letters of its own, shows after the letters before it.
     const after =
       mark.kind === 'extra'
         ? (spans[mark.tokenIndex]?.[1] ?? 0)
@@ -254,7 +241,6 @@ export function letterSegments(
   }));
 }
 
-/** The word split into syllables with the stressed one marked, for the one-line stress hint; null without spans. */
 export function stressSyllables(
   word: string,
   ref: FlashcardSpeakReference | undefined
@@ -270,7 +256,6 @@ export function stressSyllables(
     .map((token, index) => (isNucleus(token) ? index : -1))
     .filter((index) => index >= 0);
   if (nuclei.length < 2) return null;
-  // A syllable starts at the consonant just before its vowel, or at the vowel when two vowels meet.
   const starts = nuclei.map((nucleus, n) => {
     if (n === 0) return 0;
     const onset = nucleus - 1;
@@ -284,12 +269,10 @@ export function stressSyllables(
   return pieces.every((piece) => piece.text.length > 0) ? pieces : null;
 }
 
-/** The reference the judgement matched, for marks and the stress line. */
 export const judgedRef = (
   refs: readonly FlashcardSpeakReference[],
   judgement: SpeakJudgement
 ): FlashcardSpeakReference | undefined =>
-  // Marks from a voice reference are already placed on its dialect's espeak reference.
   (judgement.refIndex !== undefined &&
   refs[judgement.refIndex]?.dialect === judgement.dialect
     ? refs[judgement.refIndex]

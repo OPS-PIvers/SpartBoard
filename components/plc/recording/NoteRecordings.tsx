@@ -20,7 +20,6 @@ interface NoteRecordingsProps {
   members: PlcMember[];
   canEdit: boolean;
   onDeleteAudio: (recordingId: string) => Promise<void>;
-  /** Extra content under each recording, such as its drafted notes. */
   renderExtra?: (recording: PlcRecording) => React.ReactNode;
 }
 
@@ -32,7 +31,6 @@ const formatDay = (ms: number): string =>
       })
     : '';
 
-/** Playable recordings on a note, oldest first (MR-D10, MR-D11). */
 export const NoteRecordings: React.FC<NoteRecordingsProps> = ({
   plcId,
   noteTitle,
@@ -46,7 +44,6 @@ export const NoteRecordings: React.FC<NoteRecordingsProps> = ({
   const { showConfirm } = useDialog();
   const { addToast } = useDashboard();
 
-  // Rows without audio stay listed only when something else renders under them.
   const shown = recordings.filter(
     (r) =>
       !isPlcRecordingLive(r) &&

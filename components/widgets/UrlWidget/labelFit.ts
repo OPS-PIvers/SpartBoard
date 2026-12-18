@@ -1,11 +1,8 @@
-// Average advance of a black-weight glyph, in em; errs wide so wrapped labels never overflow.
 const CHAR_EM = 0.66;
 const LINE_EM = 1.3;
 const MAX_LINES = 20;
-/** Icon edge as a multiple of the label font size (keeps the default 38cqmin icon at 9cqmin text). */
 export const ICON_PER_FONT = 4.3;
 
-/** Lines a label takes when wrapped at `capacity` characters, breaking over-long words. */
 export function wrapLineCount(words: string[], capacity: number): number {
   let lines = 1;
   let used = 0;
@@ -24,7 +21,6 @@ export function wrapLineCount(words: string[], capacity: number): number {
   return lines;
 }
 
-/** For each line count, the narrowest characters-per-line that wraps the label into it. */
 export function wrapOptions(
   label: string
 ): { lines: number; capacity: number }[] {
@@ -48,12 +44,10 @@ export function wrapOptions(
   return options;
 }
 
-/** CSS font size that fits the whole label inside its tile, capped at the usual tile size. */
 export function linkLabelFontSize(
   label: string,
   opts: { withIcon: boolean; circle: boolean }
 ): string {
-  // A round tile loses about 30% of its short side to the curve.
   const inset = opts.circle ? ' - 30cqmin' : '';
   const width = `(100cqw${inset} - ${opts.withIcon ? 3 : 10}cqmin)`;
   const height = `(96cqh${inset} - ${opts.withIcon ? 1.5 : 8}cqmin)`;

@@ -21,10 +21,6 @@ export const SyntaxTokenEditorField: React.FC<{
   const [prevMode, setPrevMode] = useState(mode);
   const t = (leaf: string) => ctx.t(`widgetSettings.syntax-framer.${leaf}`);
 
-  // Keep the draft in sync with external config changes (e.g. undo/redo or a
-  // mode switch) without an effect. When the canonical text is the result of
-  // this input's own tokenization, retain the raw draft so spaces stay usable
-  // while typing.
   const normalizedInputText = normalizeSyntaxText(inputText, mode);
   if (mode !== prevMode) {
     setPrevMode(mode);

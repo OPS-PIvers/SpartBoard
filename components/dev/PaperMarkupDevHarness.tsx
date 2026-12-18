@@ -1,5 +1,3 @@
-// DEV-only: the real Quiz grader on handwritten paper answers with image markup, at /paper-markup-dev.
-
 import React, { useCallback, useContext, useMemo, useState } from 'react';
 import {
   DashboardContext,
@@ -58,7 +56,6 @@ const QUIZ: QuizData = {
   ],
 };
 
-// `?rubric=1` grades q2 with a rubric, like Paul's DBQ essay.
 const lv = (id: string, label: string, points: number, description = '') => ({
   id,
   label,
@@ -237,7 +234,6 @@ function seeded(seed: number) {
   };
 }
 
-/** A grayscale 150 dpi crop of the answer box with pencil handwriting, like the reader cuts. */
 async function drawCrop(lines: string[], seed: number): Promise<string> {
   await document.fonts.load('40px "Patrick Hand"').catch(() => []);
   const w = Math.round((BOX.w + MARGIN_MM * 2) * MM);
@@ -285,7 +281,6 @@ async function drawCrop(lines: string[], seed: number): Promise<string> {
       x += ctx.measureText(ch).width * (0.93 + rand() * 0.1);
     }
   });
-  // A crossed-out false start, as pupils do.
   ctx.strokeStyle = 'rgb(70,70,70)';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -365,7 +360,6 @@ const SAVED_SEED = [
   'Name the winds.',
 ];
 
-/** `?saved=N` seeds N saved comments (default 3), so the menu can be shown empty, full or in between. */
 const readSavedSeed = (): string[] => {
   const raw = new URLSearchParams(window.location.search).get('saved');
   const n = Math.max(0, Math.min(30, raw === null ? 3 : Number(raw) || 0));
@@ -375,7 +369,6 @@ const readSavedSeed = (): string[] => {
   );
 };
 
-/** The real profile, with `savedWidgetPresets` seeded and kept in this page only. */
 const SeededProfile: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -484,7 +477,6 @@ const STUDENTS: {
     grade: grade(THEO_ITEMS),
   },
   { key: 'olive', name: 'Olive Brandt', seat: 6, transcribed: false },
-  // Marked on an earlier scan; the answer was rescanned since.
   {
     key: 'noor',
     name: 'Noor Haddad',
@@ -492,7 +484,6 @@ const STUDENTS: {
     transcribed: false,
     grade: grade(PRIYA_ITEMS, 'scan-0'),
   },
-  // Score bubbled on paper and read on import.
   {
     key: 'sam',
     name: 'Sam Oduya',
@@ -500,7 +491,6 @@ const STUDENTS: {
     transcribed: true,
     grade: { ...grade(), paperScore: { scanId: 'scan-1', score: 3 } },
   },
-  // Bubbled 4 on paper; the teacher changed it to 2.
   {
     key: 'june',
     name: 'June Castellanos-Moreau',
@@ -512,7 +502,6 @@ const STUDENTS: {
       paperScore: { scanId: 'scan-1', score: 4 },
     },
   },
-  // With ?rubric=1: rubric levels bubbled on paper and read on import.
   {
     key: 'rosa',
     name: 'Rosa Lindgren',
@@ -520,7 +509,6 @@ const STUDENTS: {
     transcribed: true,
     grade: rubricGrade(['a1', 'b1', 'c1', 'd0', 'e1']),
   },
-  // With ?rubric=1: the teacher raised Document evidence from Partly to Fully.
   {
     key: 'eli',
     name: 'Eli Vasquez-Hartmann',
@@ -530,7 +518,6 @@ const STUDENTS: {
   },
 ];
 
-// An older stack whose page maps never recorded the box, so markup cannot place itself.
 const OLD_BATCH = {
   ...BATCH,
   id: 'batch-old',

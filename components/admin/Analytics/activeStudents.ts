@@ -3,7 +3,6 @@ export type StudentKpiCategory =
 
 export interface ActiveStudentRow {
   name: string;
-  // Teachers whose assignments the student opened (latest open) or who imported their class.
   teachers: { name: string; lastOpenedMs: number }[];
   lastSignInMs: number;
 }
@@ -27,7 +26,6 @@ const WINDOW_MS: Partial<Record<StudentKpiCategory, number>> = {
   dailyStudents: DAY_MS,
 };
 
-/** Rows for one KPI: the weekly and daily lists keep sign-ins and assignment opens inside their window. */
 export function studentsForCategory(
   rows: readonly ActiveStudentRow[],
   category: StudentKpiCategory,

@@ -1,6 +1,5 @@
 import type React from 'react';
 
-/** v2 player text and callout sizes; the Studio canvas applies the same so placement is WYSIWYG. */
 export const PROJECTOR_TEXT_VARS = {
   '--gl-text-title':
     'calc(clamp(14px, 4.4cqmin, 30px) * var(--widget-text-scale, 1))',

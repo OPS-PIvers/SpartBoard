@@ -48,7 +48,6 @@ describe('docCamView', () => {
   it('keeps the point under the cursor still while zooming', () => {
     const focal = { x: 100, y: 50 };
     const next = zoomAt(DEFAULT_VIEW, 2, focal, size);
-    // Content point under the cursor before: (focal - pan) / zoom.
     expect((focal.x - next.panX) / next.zoom).toBeCloseTo(focal.x);
     expect((focal.y - next.panY) / next.zoom).toBeCloseTo(focal.y);
   });

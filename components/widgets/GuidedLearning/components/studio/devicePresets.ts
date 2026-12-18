@@ -34,7 +34,6 @@ export function presetById(id: DevicePreset['id']): DevicePreset {
   );
 }
 
-/** The last preset chosen in the Studio, or the widget default. */
 export function loadDevicePreset(): DevicePreset {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

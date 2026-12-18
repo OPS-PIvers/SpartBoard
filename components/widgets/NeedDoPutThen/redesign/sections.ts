@@ -25,7 +25,6 @@ export const DEFAULT_SECTION_TITLES: Record<NeedDoPutThenSectionId, string> = {
 
 export const MAX_TITLE_LENGTH = 40;
 
-// Muted accents for column titles only; body text uses the widget text color.
 export const SECTION_ACCENTS: Record<NeedDoPutThenSectionId, string> = {
   need: '#047857',
   do: '#1d4ed8',
@@ -36,7 +35,6 @@ export const SECTION_ACCENTS: Record<NeedDoPutThenSectionId, string> = {
 const isSectionId = (v: unknown): v is NeedDoPutThenSectionId =>
   typeof v === 'string' && (SECTION_ORDER as readonly string[]).includes(v);
 
-/** Visible columns in display order, deduped; unset keeps all four, as the old widget showed them. */
 export const resolveVisibleSections = (
   config: Pick<NeedDoPutThenConfig, 'visibleSections'>
 ): NeedDoPutThenSectionId[] => {
@@ -48,10 +46,8 @@ export const resolveVisibleSections = (
 
 export interface ResolvedSectionStyle {
   title: string;
-  /** The saved title as typed, which may be empty mid-edit. */
   rawTitle?: string;
   showTitle: boolean;
-  /** Custom color, or undefined to use the widget text color. */
   color?: string;
   accent: string;
 }

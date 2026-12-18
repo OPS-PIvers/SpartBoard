@@ -9,7 +9,6 @@ export interface PreviewUsageCounts {
 
 type UsageMap = Partial<Record<string, PreviewUsageCounts>>;
 
-/** Distinct teachers per preview over the last week; empty until loaded or on failure. */
 export function usePreviewUsage(): UsageMap {
   const [counts, setCounts] = useState<UsageMap>({});
   useEffect(() => {

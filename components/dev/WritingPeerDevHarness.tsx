@@ -1,4 +1,3 @@
-// `/writing-peer-dev`: Writing peer review on fixtures. `?view=` setup | partner | writer, `&access=` view | comment | edit.
 import React, { useState } from 'react';
 import type { WritingPeerAccess, WritingPeerMark } from '@/types';
 import {
@@ -61,7 +60,6 @@ const STUDENTS = peerStudentList(
   )
 );
 
-// A fixed shuffle so screenshots stay the same between runs.
 let seed = 7;
 const seeded = () => {
   seed = (seed * 9301 + 49297) % 233280;
@@ -170,7 +168,6 @@ export const StudentView: React.FC<{ start: WritingPeerTab }> = ({ start }) => {
   );
 };
 
-/** The peer review setup dialog on a class of fake students. */
 export const PeerPairingPreview: React.FC = () => (
   <PeerPairingModal
     isOpen

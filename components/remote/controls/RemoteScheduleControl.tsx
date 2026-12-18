@@ -8,7 +8,6 @@ interface RemoteScheduleControlProps {
   updateWidget: (id: string, updates: Partial<WidgetData>) => void;
 }
 
-/** Returns the active schedule's items (handles both legacy items[] and schedules[]) */
 const getActiveItems = (config: ScheduleConfig): ScheduleItem[] => {
   if (config.schedules && config.schedules.length > 0) {
     const today = new Date().getDay();
@@ -26,7 +25,6 @@ export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
   const items = useMemo(() => getActiveItems(config), [config]);
 
   const toggleItem = (index: number) => {
-    // Handle both schedules[] and legacy items[]
     if (config.schedules && config.schedules.length > 0) {
       const today = new Date().getDay();
       const scheduleIdx = config.schedules.findIndex((s) =>
@@ -71,7 +69,6 @@ export const RemoteScheduleControl: React.FC<RemoteScheduleControlProps> = ({
     }
   };
 
-  // ⚡ Bolt Optimization: Use reduce instead of filter().length to avoid creating intermediate arrays on each render
   const doneCount = useMemo(
     () => items.reduce((acc, i) => acc + (i.done ? 1 : 0), 0),
     [items]

@@ -20,7 +20,6 @@ import { useReport } from './useReport';
 
 const peopleText = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 
-/** A route's count on the map, with its label when it has one. */
 const LineCount: React.FC<{ route: RouteLine | null; people: number }> = ({
   route,
   people,
@@ -40,13 +39,11 @@ const LineCount: React.FC<{ route: RouteLine | null; people: number }> = ({
   </span>
 );
 
-/** A published path's report (L28, L36): on the map, how many people reached each module and which routes they took. */
 export const PathReport: React.FC<{
   path: Pick<LearningPath, 'id' | 'title' | 'nodes'>;
   modules: readonly LearningModule[];
   config: LearningConfig;
   onClose: () => void;
-  /** Must be stable; a dev harness passes sample data. */
   load?: (pathId: string) => Promise<Report>;
 }> = ({ path, modules, config, onClose, load = loadPathReport }) => {
   const { report, error } = useReport(

@@ -15,9 +15,7 @@ import { paperBubbleEdit, type PaperBubbleEdit } from '@/utils/paperBubbleEdit';
 
 export type ScanView = 'question' | 'page';
 
-/** One page of the open question: its area and the kept page once it loads. */
 export interface ScanPage extends PaperQuestionRegion {
-  /** `undefined` while loading, null when the page could not load. */
   url: string | null | undefined;
 }
 
@@ -29,7 +27,6 @@ export type PaperQuestionScan =
 const pageKey = (ref: KeptPageRef) =>
   `${ref.responseKey}|${ref.page}|${ref.artifact.id}`;
 
-/** The open answer's part of the student's kept scan page; `off` for online work, missing pages or unplaceable questions. */
 export function usePaperQuestionScan(args: {
   enabled: boolean;
   quiz: QuizData;

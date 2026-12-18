@@ -6,7 +6,6 @@ import {
   type PickedStudents,
 } from '@/utils/assignedStudents';
 
-/** Every picked student, under a heading per class. */
 export const PickedStudentGroups: React.FC<{ picked: PickedStudents }> = ({
   picked,
 }) => (

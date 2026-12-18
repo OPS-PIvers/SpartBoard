@@ -1,4 +1,3 @@
-// A comment's Group select, with New group and rename or delete of the selected group.
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Pencil, Plus, Trash2, X } from 'lucide-react';
@@ -33,13 +32,11 @@ export interface CommentBankGroupAnchors {
   remove: TourAnchorAttrs;
 }
 
-/** Without `updateBank` it is only the select, shown once a group exists. */
 export const CommentBankGroupField: React.FC<{
   groups: CommentBankGroup[];
   value: string;
   onChange: (groupId: string) => void;
   select: TourAnchorAttrs;
-  /** Adds New group and editing of the selected group. */
   tools?: CommentBankGroupTools;
 }> = ({ groups, value, onChange, select, tools }) => {
   const updateBank = tools?.updateBank;

@@ -19,7 +19,6 @@ const safeUrl = (url: string): URL | null => {
   }
 };
 
-/** "Imported from Quizlet · <title>", linked to the Source; teacher views only (D7). */
 export const ImportAttributionLine: React.FC<{
   attribution: ImportAttribution;
   className?: string;

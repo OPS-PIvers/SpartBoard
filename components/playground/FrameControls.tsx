@@ -1,4 +1,3 @@
-// A selected Frame's controls: a format row (widget, fill, size) and the bar on the canvas above it (view, pack, chosen, actions).
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useState } from 'react';
 import {
@@ -81,7 +80,6 @@ const unpackedWidget = (frame: SketchFrame) =>
     ? frame.content
     : null;
 
-/** A number that applies on Enter or blur. */
 const SizeField: React.FC<{
   label: string;
   value: number;
@@ -109,7 +107,6 @@ const SizeField: React.FC<{
   </label>
 );
 
-/** Turns the previews the widget checks on or off for this Frame only. */
 const FramePreviewsSelect: React.FC<{
   frame: SketchFrame;
   commit: Commit;
@@ -130,7 +127,6 @@ const FramePreviewsSelect: React.FC<{
   }, [graduatedPreviews]);
   const own = frame.content.kind === 'widget' ? frame.content.flags : undefined;
   const flags: Record<string, boolean> = own ?? {};
-  // Only what the Previews tab in Admin Settings lists.
   const isOn = (f: (typeof asked)[number]) => flags[f.id] ?? f.base;
   const rows = asked
     .filter(
@@ -168,7 +164,6 @@ const FramePreviewsSelect: React.FC<{
   );
 };
 
-/** Widget, sample data, window parts, fill and size, in one row that never wraps. */
 export const FrameFormatControls: React.FC<{
   sketch: Sketch;
   frame: SketchFrame;
@@ -222,7 +217,6 @@ export const FrameFormatControls: React.FC<{
             onChange={(e) =>
               commit((s) =>
                 updateFrame(s, frame.id, {
-                  // A new widget keeps the window and Toolbar but starts on its own face.
                   content: {
                     kind: 'widget',
                     widgetType: e.target.value as WidgetType,
@@ -379,7 +373,6 @@ export const FrameFormatControls: React.FC<{
   );
 };
 
-/** A white bar that floats over the canvas above the selected Frame. */
 const floatingRowClass =
   'flex h-10 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-1.5 shadow-sm';
 
@@ -388,7 +381,6 @@ const canvasSelect =
 const canvasIcon =
   'relative touch-target-expand inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary';
 
-/** What the Frame shows: its Shell (and an assignment's view) or a widget's view. */
 const FrameViewSelect: React.FC<{ frame: SketchFrame; commit: Commit }> = ({
   frame,
   commit,
@@ -489,14 +481,12 @@ const FrameViewSelect: React.FC<{ frame: SketchFrame; commit: Commit }> = ({
   );
 };
 
-/** Floats above the selected Frame's name: view, Preview/Edit, chosen, then Duplicate, Copy image and Delete. */
 export const FrameCanvasBar: React.FC<{
   sketch: Sketch;
   frame: SketchFrame;
   commit: Commit;
   onDuplicated: (id: string) => void;
   onDelete: () => void;
-  /** The Frame is showing its live widget. */
   live?: boolean;
 }> = ({ sketch, frame, commit, onDuplicated, onDelete, live }) => {
   const chosen = sketch.chosenFrameId === frame.id;

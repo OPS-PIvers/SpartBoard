@@ -33,14 +33,6 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { Spinner } from '@/components/common/Spinner';
 
-/**
- * Discriminated target passed to `SaveAsTemplateModal`.
- *
- * - `'board'`: capture a single Dashboard as a Board template.
- * - `'collection'`: capture a Collection + its ordered child Boards as a
- *   Collection template. `boards` must contain only the direct child Boards
- *   of `collection`, in display order.
- */
 export type SaveTemplateTarget =
   | { kind: 'board'; dashboard: Dashboard }
   | { kind: 'collection'; collection: CollectionType; boards: Dashboard[] };
@@ -64,11 +56,9 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
   const [loadingTemplates, setLoadingTemplates] = useState(true);
   const [loadError, setLoadError] = useState(false);
 
-  // Update existing template state
   const [selectedTemplateId, setSelectedTemplateId] = useState('');
   const [updating, setUpdating] = useState(false);
 
-  // New template state
   const [newName, setNewName] = useState('');
   const [newBuildings, setNewBuildings] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
@@ -78,15 +68,9 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     text: string;
   } | null>(null);
 
-  // Subscribe to templates while modal is open. Filters by target kind so
-  // teachers updating a Board template never see Collection templates in
-  // the picker (and vice versa) — overwriting across types would corrupt
-  // the doc shape.
   useEffect(() => {
     if (!isOpen) return;
     if (isAuthBypass) {
-      // In auth-bypass / E2E mode, read from the in-memory mock store.
-      // Filter by target kind so the picker only shows same-kind templates.
       const all = mockTemplateStore.getAll();
       const filtered = all.filter((t) =>
         target?.kind === 'collection'
@@ -134,7 +118,6 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     // open even if the same kind is reused for a different target.
   }, [isOpen, target?.kind]);
 
-  // Reset state when modal closes
   useEffect(() => {
     if (!isOpen) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resets form state when the modal closes
@@ -145,7 +128,6 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     }
   }, [isOpen]);
 
-  /** Board-template payload: widgets + style snapshot, sanitized. */
   const captureBoardForBoardTemplate = (
     dashboard: Dashboard,
     replacing = false
@@ -159,14 +141,12 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
       })),
       globalStyle: cleaned.globalStyle ?? undefined,
       background: cleaned.background ?? undefined,
-      // An update writes even none, so it clears Connections the board no longer has.
       ...((replacing || !!cleaned.connections?.length) && {
         connections: cleaned.connections ?? [],
       }),
     };
   };
 
-  /** Each Board in a Collection becomes one BoardTemplateSnapshot. */
   const captureBoardForCollectionTemplate = (
     dashboard: Dashboard
   ): BoardTemplateSnapshot => {
@@ -206,7 +186,6 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
     setMessage(null);
     try {
       if (isAuthBypass) {
-        // In auth-bypass / E2E mode, merge the update into the mock store.
         const existing = mockTemplateStore
           .getAll()
           .find((t) => t.id === selectedTemplateId);
@@ -324,8 +303,6 @@ export const SaveAsTemplateModal: React.FC<SaveAsTemplateModalProps> = ({
         };
       }
       if (isAuthBypass) {
-        // In auth-bypass / E2E mode, write to the in-memory mock store
-        // instead of Firestore (db is a {} stub; addDoc would throw).
         const id = crypto.randomUUID();
         mockTemplateStore.save({ ...payload, id });
       } else {

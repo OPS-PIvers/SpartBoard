@@ -185,7 +185,6 @@ describe('web tours', () => {
       publishedAt: 5,
     });
     expect(await loadRunnableTour('set-1')).toBeNull();
-    // The hub still reads it, as a web tour.
     expect((await loadPublishedTour('set-1'))?.set.surface).toBe('web');
   });
 

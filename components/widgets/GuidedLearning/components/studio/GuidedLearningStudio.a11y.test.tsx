@@ -74,7 +74,6 @@ const buildSet = (): GuidedLearningSet => ({
 
 let restore: (() => void) | null = null;
 
-/** A field's name from a tied label, aria-label or aria-labelledby. */
 const fieldName = (
   el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 ): string =>
@@ -235,7 +234,6 @@ describe('Studio keyboard and screen-reader access', () => {
     expect(press()).toBe(true);
     expect(press()).toBe(true);
     expect(screen.getByTestId('gl-studio-selection')).toBeInTheDocument();
-    // On the last step Tab is not taken, so focus moves on to the next control.
     expect(press()).toBe(false);
     expect(press(true)).toBe(true);
     expect(press(true)).toBe(false);
@@ -250,7 +248,6 @@ describe('Studio keyboard and screen-reader access', () => {
     expect(screen.getByTestId('gl-studio-selection')).toBeInTheDocument();
     fireEvent.keyDown(canvas(), { key: 'ArrowRight' });
     fireEvent.keyDown(canvas(), { key: 'ArrowDown', shiftKey: true });
-    // Enter on a selected step edits its callout rather than adding another.
     fireEvent.keyDown(canvas(), { key: 'Escape' });
     expect(stepCount()).toHaveTextContent('3 steps');
     const saved = await closeAndGetSaved(onSave);
@@ -293,7 +290,6 @@ describe('Studio keyboard and screen-reader access', () => {
     expect(
       within(sheet).getByText('Add a step in the center (nothing selected)')
     ).toBeInTheDocument();
-    // Studio shortcuts stay off while the sheet is open.
     fireEvent.keyDown(window, { key: ']' });
     expect(screen.queryByTestId('gl-studio-selection')).toBeNull();
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Escape' });

@@ -12,7 +12,6 @@ import type { ClassRoster, RosterGroup } from '@/types';
 import type { GroupScheduleJob } from '@/utils/groupSchedulePrint';
 import type { GroupEditorSteps } from '@/utils/groupReminders';
 
-// An existing class saves on its own; closing flushes it. New Class still has Save.
 const saveClassButton = () =>
   screen.queryByRole('button', { name: /^save$/i }) ??
   screen.getByRole('button', { name: /^back to my classes$/i });
@@ -105,7 +104,6 @@ describe('Group reminders on the group page', () => {
     expect(
       screen.getByRole('switch', { name: /show in widgets/i })
     ).toHaveAttribute('aria-checked', 'false');
-    // The accommodations section is on the same page.
     expect(
       screen.getByRole('heading', { name: 'Accommodations' })
     ).toBeInTheDocument();

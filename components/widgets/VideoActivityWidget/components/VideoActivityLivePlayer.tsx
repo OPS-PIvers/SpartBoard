@@ -1,8 +1,3 @@
-/**
- * VideoActivityLivePlayer: the board player and pacing controls for a
- * teacher-paced (live) session (docs/plans/shipped/VA_TEACHER_PACED.md §5.2).
- */
-
 import { Button } from '@/components/common/Button';
 import { plainPromptText } from '@/utils/promptMath';
 import { useBlockReload } from '@/utils/reloadBlockers';
@@ -66,13 +61,11 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 interface VideoActivityLivePlayerProps {
   session: VideoActivitySession;
   responses: VideoActivityResponse[];
-  /** Runs the assignment end/finalize path after the live state is closed. */
   onEnd: () => Promise<void>;
   onBack?: () => void;
 }
 
 const SEEK_SETTLE_TICKS = 12;
-/** Reaching a question this late (a background tab throttles polling) seeks back to it. */
 const OVERSHOOT_SECONDS = 1;
 
 const CHIP: Record<LiveQuestionState, { tone: SessionTone; label: string }> = {
@@ -181,7 +174,6 @@ export const VideoActivityLivePlayer: React.FC<
   const [listOpen, setListOpen] = useState(false);
 
   const playheadRef = useRef(live.playheadSeconds);
-  // Just below the start so a question at 0:00 still counts as crossed.
   const prevRef = useRef(live.playheadSeconds > 0 ? live.playheadSeconds : -1);
   const pendingSeekRef = useRef<{ target: number; ticksLeft: number } | null>(
     null
@@ -815,7 +807,6 @@ export const VideoActivityLivePlayer: React.FC<
 const EMPTY_SET = new Set<string>();
 const NOOP = () => undefined;
 
-/** The open question on the board: options, or the class results when shown. */
 const LiveQuestionBody: React.FC<{
   question: VideoActivityPublicQuestion;
   keyQuestion: VideoActivityQuestion | undefined;
@@ -872,7 +863,6 @@ const LiveQuestionBody: React.FC<{
   );
 };
 
-/** The options on the board, with the key marked once revealed. */
 const LiveOptions: React.FC<{
   question: VideoActivityPublicQuestion;
   correct: Set<string>;

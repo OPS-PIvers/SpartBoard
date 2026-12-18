@@ -141,7 +141,6 @@ vi.mock('./hooks/useEmbedConfig', () => ({
   })),
 }));
 
-// Mock dependencies
 const mockUpdateWidget = vi.fn();
 const mockAddWidget = vi.fn();
 const mockAddToast = vi.fn();
@@ -163,11 +162,6 @@ vi.mock('@/context/dashboardCanvasStore', () => ({
     sel(mockCanvasState),
 }));
 
-// The toolbar (zoom + reload + open-in-new-tab) now renders via createPortal,
-// anchored to the nearest `[data-widget-id]` ancestor. Production provides this
-// via DraggableWindow; tests must provide it explicitly. The toolbar only
-// becomes interactive while the widget is hovered, so we fire a pointerEnter
-// on the wrapper so the portaled buttons are clickable in tests.
 const renderEmbedWidget = (widget: WidgetData) => {
   const utils = render(
     <div data-testid={`widget-wrapper-${widget.id}`} data-widget-id={widget.id}>
@@ -359,7 +353,6 @@ describe('EmbedWidget', () => {
 
     const iframeAfter = container.querySelector('iframe');
     expect(iframeAfter).toBeInTheDocument();
-    // Changing the 'key' prop forces React to create a new DOM element
     expect(iframeAfter).not.toBe(iframeBefore);
   });
 

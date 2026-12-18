@@ -1,4 +1,3 @@
-// DEV-only: the class editor's Groups tab without group reminders, for /assign-stepper-dev.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React from 'react';
 import type { ClassRoster } from '@/types';

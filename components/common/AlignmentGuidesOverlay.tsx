@@ -9,7 +9,6 @@ import {
 
 const CAP = 6;
 
-/** Draws alignment lines and equal-gap markers in board (world) coordinates. */
 export const AlignmentGuidesOverlay: FC = () => {
   const guides = useSyncExternalStore(
     subscribeAlignmentGuides,
@@ -19,7 +18,6 @@ export const AlignmentGuidesOverlay: FC = () => {
   return <GuideMarks guides={guides} zoom={zoom} />;
 };
 
-/** Alignment lines and equal-gap markers in world coordinates, drawn at hairline width for `zoom`. */
 export const GuideMarks: FC<{ guides: Guides; zoom: number }> = ({
   guides,
   zoom,

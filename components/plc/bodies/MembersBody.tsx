@@ -26,11 +26,6 @@ import { Select } from '@/components/common/Select';
 
 interface MembersBodyProps {
   plc: Plc;
-  /**
-   * Compact mode: render the avatar grid only (no invite form, no
-   * pending-invite list). Used by the dashboard tile preview. The
-   * fullscreen view passes `compact=false` for the full management UI.
-   */
   compact?: boolean;
 }
 
@@ -48,36 +43,12 @@ function initialsFromEmail(email: string): string {
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/**
- * Roles a membership manager (lead / co-lead) can assign to a non-lead member
- * via the role dropdown. `lead` is intentionally excluded — leadership only
- * moves through `transferLead` (the exactly-one-lead invariant); the rules
- * reject minting a second lead on the role-change branch.
- */
 const ASSIGNABLE_ROLES: readonly Exclude<PlcRole, 'lead'>[] = [
   'coLead',
   'member',
   'viewer',
 ];
 
-/**
- * Members body for the PLC dashboard.
- *
- * Compact mode renders a tight avatar grid (the original tile preview).
- *
- * Full mode is the membership-management surface. It reads the canonical
- * `members` map through the T1 helpers (`getPlcMembers` / `getPlcRole` /
- * `isPlcLeadOrCoLead`) so it works against BOTH the new map and legacy
- * `memberUids` / `memberEmails` / `leadUid` arrays (un-migrated PLCs). A
- * membership manager (lead or co-lead) can:
- *   - invite a teacher by email (lead/co-lead),
- *   - change a non-lead member's role (`coLead | member | viewer`),
- *   - transfer the lead role to another active member,
- *   - remove a non-lead member.
- * Every destructive / privilege-changing action is gated to managers in the UI
- * (re-enforced server-side by the PLC rules) and confirmed via a dialog. A
- * non-manager member sees the read-only roster plus a "Leave PLC" action.
- */
 export const MembersBody: React.FC<MembersBodyProps> = ({
   plc,
   compact = false,
@@ -97,8 +68,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
   const [inviteSubmitting, setInviteSubmitting] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
-  // uid currently mid-mutation (role change / remove / transfer), so its row
-  // controls can disable to prevent a double-submit racing the snapshot.
   const [pendingUid, setPendingUid] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const showActionError = () =>
@@ -108,16 +77,12 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
       })
     );
 
-  // Read membership through the T1 helpers so this renders identically whether
-  // the PLC carries the canonical `members` map or only the legacy arrays.
   const myUid = user?.uid ?? null;
   const myRole = myUid ? getPlcRole(plc, myUid) : null;
   const isManager = myUid ? isPlcLeadOrCoLead(plc, myUid) : false;
 
   const members = useMemo(() => {
     const all = getPlcMembers(plc);
-    // Lead first, then co-leads, then everyone else; alphabetical by email
-    // within a role band so the roster is stable and scannable.
     const rank: Record<PlcRole, number> = {
       lead: 0,
       coLead: 1,
@@ -360,7 +325,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
     }
   };
 
-  // Compact: just the avatar grid (the original tile preview).
   if (compact) {
     return (
       <div className="h-full flex flex-col">
@@ -381,8 +345,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
         <div className="flex flex-wrap gap-1.5 overflow-y-auto custom-scrollbar -m-0.5 p-0.5">
           {members.map((m) => {
             const isYou = m.uid === myUid;
-            // Compose a single accessible label so screen readers get
-            // "alice@school.edu, lead, you" instead of just the initials.
             const ariaLabel = `${m.email || m.uid}, ${roleLabel(m.role)}${isYou ? `, ${t('plcDashboard.members.you', { defaultValue: 'You' })}` : ''}`;
             return (
               <div
@@ -411,7 +373,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
     );
   }
 
-  // Fullscreen: roster with roles + manager controls + invite form + leave.
   return (
     <div className="space-y-6">
       <section>
@@ -431,9 +392,6 @@ export const MembersBody: React.FC<MembersBodyProps> = ({
           {members.map((m, rowIndex) => {
             const isYou = m.uid === myUid;
             const isMemberLead = m.role === 'lead';
-            // Managers can act on every active member except the sitting lead
-            // and themselves. (A manager demoting / removing themselves is not
-            // offered here — they leave via "Leave PLC".)
             const canManageRow = isManager && !isMemberLead && !isYou;
             const rowBusy = pendingUid === m.uid;
             return (

@@ -1,4 +1,3 @@
-// The defining choice above the assign steps, e.g. Students submit work / Study resource (D2).
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { SegmentedControl } from '@/components/common/SegmentedControl';
@@ -9,7 +8,6 @@ export interface AssignTopSwitchOption<T extends string> {
   icon?: React.ElementType;
   anchor?: TourAnchorAttrs;
   disabled?: boolean;
-  /** Hover text, e.g. why a disabled option can't be picked. */
   title?: string;
 }
 

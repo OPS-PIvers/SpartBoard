@@ -37,13 +37,10 @@ export const ScoreboardRowItem = React.memo(
     rank: number;
     widgetId?: string;
     onUpdateScore: (id: string, delta: number) => void;
-    /** Row position for tour keys; defaults to rank. */
     position?: number;
     pointValues?: readonly number[];
-    /** Amounts in the tap-the-score menu. */
     quickAmounts?: readonly number[];
     leader?: LeaderMark;
-    /** Holding + or - opens the custom amount keypad. */
     onOpenKeypad: (teamId: string, sign: 1 | -1) => void;
   }) => {
     const { t } = useTranslation();
@@ -57,11 +54,6 @@ export const ScoreboardRowItem = React.memo(
       padding: 'min(4px, 1cqmin) min(6px, 1.5cqmin)',
       minWidth: 'min(28px, 7cqmin)',
     };
-    // Normalize the persisted color through the known-palette set before
-    // it lands in className — an unknown value would interpolate into
-    // `bg-something-500` that Tailwind has no rule for, leaving white
-    // text on no background. The helper also logs once per unknown
-    // value so stale-data regressions surface in dev console.
     const colorClass = normalizeScoreboardColor(team.color);
     const buttonIconColor = getText(colorClass);
 

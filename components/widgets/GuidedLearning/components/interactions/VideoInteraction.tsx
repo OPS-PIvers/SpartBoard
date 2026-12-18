@@ -14,9 +14,7 @@ interface Props {
   step: GuidedLearningPublicStep;
   onClose: () => void;
   onEnded?: () => void;
-  /** Embed YouTube through the IFrame API so its ENDED state calls onEnded. */
   youtubeApi?: boolean;
-  /** Pauses playback while set, and resumes what it paused when cleared. */
   paused?: boolean;
   onError?: () => void;
 }
@@ -43,7 +41,6 @@ export const VideoInteraction: React.FC<Props> = ({
   const ytPlayerRef = useRef<YTPlayer | null>(null);
   const heldPlayingRef = useRef(false);
 
-  // If the API never loads, nothing fires and the step waits for Next.
   const apiVideoId = youtubeApi ? youtubeId : null;
   useEffect(() => {
     if (!apiVideoId) return;
@@ -52,7 +49,6 @@ export const VideoInteraction: React.FC<Props> = ({
     const host = ytHostRef.current;
     loadYouTubeApi(() => {
       if (cancelled || !host || !window.YT?.Player) return;
-      // The API swaps this div for its iframe, so React never owns it.
       const el = document.createElement('div');
       el.id = `gl-yt-${Math.random().toString(36).slice(2)}`;
       host.appendChild(el);
@@ -82,7 +78,6 @@ export const VideoInteraction: React.FC<Props> = ({
     };
   }, [apiVideoId]);
 
-  // Pausing the element or YouTube player is external-system sync.
   useEffect(() => {
     const el = videoRef.current;
     const yt = ytPlayerRef.current;

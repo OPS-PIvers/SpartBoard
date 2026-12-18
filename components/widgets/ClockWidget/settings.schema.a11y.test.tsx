@@ -27,8 +27,6 @@ const widget = {
   config,
 } as WidgetData;
 
-// jsdom has no layout, so axe's color-contrast rule can only report "incomplete"
-// (see tests/components/settings/SettingsDrawer.a11y.test.tsx).
 const STRUCTURAL_ONLY = { rules: { 'color-contrast': { enabled: false } } };
 
 const renderDrawer = () =>
@@ -61,7 +59,6 @@ describe('Clock settings schema accessibility', () => {
     expect(
       screen.getByRole('switch', { name: 'Show Seconds' })
     ).toBeInTheDocument();
-    // The display group lives on the Style tab.
     fireEvent.click(screen.getByRole('tab', { name: 'Style' }));
     expect(
       screen.getByRole('radiogroup', { name: 'Date Color' })

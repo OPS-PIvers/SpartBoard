@@ -28,18 +28,15 @@ interface SeatingChartSidebarProps {
   addFurniture: (type: FurnitureItem['type']) => void;
   clearAllFurniture: () => void;
   unassignedStudents: { id: string; label: string }[];
-  /** Class mode with no class to seat. */
   noClass?: boolean;
   addAllRandomly: () => void;
   handleStudentClick: (studentId: string) => void;
   selectedStudent: string | null;
-  /** Present only when the seating plans preview is on for this teacher. */
   plans?: {
     onChange: (patch: Partial<SeatingChartConfig>) => void;
     addToast: (message: string, type: 'success' | 'error' | 'info') => void;
     print: () => void;
   };
-  /** Shuffle rules; present with `plans`. */
   rules?: {
     count: number;
     open: () => void;

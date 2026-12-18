@@ -3,7 +3,6 @@ import type { BoundingBox } from './hitTest';
 
 const ANGLE_STEP = Math.PI / 12;
 
-/** Shift while drawing a rect or ellipse: the far corner moves to make a square. */
 export const squareCorner = (start: Point, end: Point): Point => {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
@@ -14,14 +13,12 @@ export const squareCorner = (start: Point, end: Point): Point => {
   };
 };
 
-/** Shift while drawing a line or arrow: the end snaps to the nearest 15°, keeping its length. */
 export const snapLineEnd = (start: Point, end: Point): Point => {
   const len = Math.hypot(end.x - start.x, end.y - start.y);
   if (len === 0) return end;
   const angle =
     Math.round(Math.atan2(end.y - start.y, end.x - start.x) / ANGLE_STEP) *
     ANGLE_STEP;
-  // Rounded so horizontal and vertical lines land on whole pixels.
   const round = (v: number) => Math.round(v * 1000) / 1000;
   return {
     x: round(start.x + len * Math.cos(angle)),
@@ -29,13 +26,11 @@ export const snapLineEnd = (start: Point, end: Point): Point => {
   };
 };
 
-/** Shift while rotating: whole 15° steps. */
 export const snapRotation = (rotation: number): number =>
   Math.round(rotation / ANGLE_STEP) * ANGLE_STEP;
 
 export interface AlignmentGuide {
   axis: 'x' | 'y';
-  /** Page px of the guide line. */
   at: number;
   from: number;
   to: number;
@@ -64,10 +59,6 @@ const nearest = (
   return best;
 };
 
-/**
- * Snaps a dragged box's edges and centre to other boxes and the page, and
- * returns the offset to add plus the guides to draw.
- */
 export const snapToGuides = (
   moving: BoundingBox,
   others: readonly BoundingBox[],

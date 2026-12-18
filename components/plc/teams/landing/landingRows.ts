@@ -1,5 +1,3 @@
-// Packs landing cards into six-column rows in layout order.
-
 import type { TeamCardId } from '@/types';
 import type {
   TeamCardRegistry,
@@ -13,12 +11,10 @@ export const SPAN_COLUMNS: Record<TeamCardSpan, number> = {
   third: 2,
 };
 
-/** The hero is always on the landing page (T4); it leads when the layout omits it. */
 export function landingCardIds(cards: readonly TeamCardId[]): TeamCardId[] {
   return cards.includes('hero') ? [...cards] : ['hero', ...cards];
 }
 
-/** Packs ids into six-column rows in order, starting a new row when the next one doesn't fit. */
 export function packCardRows<T>(
   ids: readonly T[],
   columns: (id: T) => number

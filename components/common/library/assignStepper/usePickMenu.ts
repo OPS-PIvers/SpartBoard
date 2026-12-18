@@ -1,7 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { useClickOutside } from '@/hooks/useClickOutside';
 
-/** Open state for a select-style button's menu: closes on outside click and on Escape without closing the dialog. */
 export function usePickMenu(onClose?: () => void) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);

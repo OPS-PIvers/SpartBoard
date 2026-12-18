@@ -53,7 +53,6 @@ vi.mock('@/context/useDialog', () => ({
   }),
 }));
 
-// The detail pane stand-in drives the controller the way the Studio will.
 vi.mock('./GuidedLearningEditor', () => ({
   GuidedLearningEditorContextPane: () => <div />,
   GuidedLearningEditorDetailPane: ({

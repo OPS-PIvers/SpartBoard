@@ -29,25 +29,20 @@ export interface GradebookHeaderPopoverProps {
   onNotify?: GradebookNotify;
   onOpenResults?: (column: GradebookColumnRef) => void;
   onAnalyze?: (column: GradebookColumnRef) => void;
-  /** Whole-class publish through the kind's own publish flow (D22). */
   onPublishColumn?: (
     column: GradebookColumnRef,
     action: 'publish' | 'unpublish'
   ) => void;
   onSortByColumn?: (column: GradebookColumnRef) => void;
-  /** True while the grid is sorted by this column. */
   sortedByColumn?: boolean;
   onEditAssignment?: (column: GradebookColumnRef) => void;
   onDeleteAssignment?: (column: GradebookColumnRef) => void;
-  /** The Standards picker (D29), mounted by the tagging slice. */
   standardsControl?: React.ReactNode;
-  /** The LMS Push button, mounted by the LMS push slice as the row's last action. */
   pushControl?: React.ReactNode;
 }
 
 const LABEL = 'text-[13px] font-medium text-slate-600';
 
-/** D22 column header popover: tools, open/analyze/publish, grading setup and Mark all. */
 export const GradebookHeaderPopover: React.FC<GradebookHeaderPopoverProps> = ({
   anchor,
   ctx,

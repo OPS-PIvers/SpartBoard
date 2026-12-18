@@ -1,5 +1,3 @@
-// The student landing v2 page on fixture data, for /student-landing-dev and the admin Student page preview.
-
 import React, { useMemo, useState } from 'react';
 import type {
   AssignmentSummary,
@@ -23,7 +21,6 @@ import { StudentLandingLayout } from './StudentLandingLayout';
 import type { LandingClass, LandingTab } from './types';
 
 const DAY = 24 * 60 * 60 * 1000;
-// Fri Oct 2 2026, 3:40 PM local.
 const AFTER_SCHOOL = new Date(2026, 9, 2, 15, 40).getTime();
 const IN_CLASS = new Date(2026, 9, 2, 10, 12).getTime();
 const at = (days: number, hour = 23, minute = 59): number =>
@@ -59,13 +56,9 @@ interface Fixture {
   graded?: boolean;
   flashcardKind?: 'check' | 'study';
   live?: boolean;
-  /** A Manual start class: closed until the teacher starts it, started, or paused. */
   manualStart?: 'closed' | 'open' | 'paused';
-  /** The teacher paused the whole quiz. */
   paused?: boolean;
-  /** Picked by name on a run for a class the student isn't in. */
   outsideClasses?: boolean;
-  /** Multi-attempt work: the cap (null = unlimited) and attempts used. */
   attempts?: { limit: number | null; used: number };
 }
 
@@ -563,18 +556,13 @@ function gradesFor(classId: string): StudentGradesData {
 }
 
 interface StudentLandingSampleProps {
-  /** Mid-morning with a live quiz in English, instead of after school. */
   inClass?: boolean;
   gradesEnabled: boolean;
   initialClassId?: string | null;
   initialTab?: LandingTab;
-  /** Fill the parent box instead of the viewport. */
   embedded?: boolean;
-  /** Fixture Agenda and links per class, on the dev harness only. */
   classTopFor?: (classId: string) => React.ReactNode;
-  /** Adds a run picked from another class's roster, on the dev harness only. */
   outsideClassesDemo?: boolean;
-  /** Adds work with attempts left, placed as given, on the dev harness only. */
   retakes?: boolean;
   /** Published results on the Overview and Up next rows. */
   results?: boolean;
@@ -634,7 +622,6 @@ export const StudentLandingSample: React.FC<StudentLandingSampleProps> = ({
         : undefined,
     [gradesEnabled, selected]
   );
-  // Everything seen before except the newest score, so one row shows New.
   const initialSeen = useMemo(
     () =>
       seenMarksFor(

@@ -60,11 +60,9 @@ interface FolderItemProps {
   ) => void;
   globalStyle: GlobalStyle;
   dockPosition?: DockPosition;
-  // Same permission gate Dock.tsx applies to top-level items; filters folder contents without touching folder.items.
   canAccessTool: (type: WidgetType | InternalToolType) => boolean;
 }
 
-// Folder Item Component
 export const FolderItem = React.memo(
   ({
     folder,
@@ -80,7 +78,6 @@ export const FolderItem = React.memo(
     dockPosition = 'bottom',
     canAccessTool,
   }: FolderItemProps) => {
-    // Filtered view for rendering; folder.items stays untouched so a restored permission returns the item to its slot.
     const visibleItems = useMemo(
       () => (folder.items ?? []).filter((type) => canAccessTool(type)),
       [folder.items, canAccessTool]
@@ -115,7 +112,6 @@ export const FolderItem = React.memo(
       }
     }, [showPopover]);
 
-    // DND Sensors for internal folder sorting
     const sensors = useSensors(
       useSensor(PointerSensor, {
         activationConstraint: {
@@ -131,7 +127,6 @@ export const FolderItem = React.memo(
 
     useClickOutside(popoverRef, () => setShowPopover(false), [buttonRef]);
 
-    // Portalled outside any `.widget` ancestor — stop Escape reaching DashboardView's global handler (see ToolDockItem).
     useEffect(() => {
       if (!showPopover) return undefined;
       const handleKeyDown = (e: KeyboardEvent) => {
@@ -259,7 +254,6 @@ export const FolderItem = React.memo(
                       const tool = TOOLS.find((t) => t.type === type);
                       if (!tool) return null;
 
-                      // Internal tools don't have minimized widgets
                       const minimizedCount =
                         type === 'record' || type === 'magic'
                           ? 0

@@ -1,5 +1,3 @@
-// Lead or co-lead edits the team's own meeting-note template (TEAMS_REDESIGN T12).
-
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';

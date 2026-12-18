@@ -88,7 +88,6 @@ describe('ProjectSetupGroupsModal', () => {
     expect(entries.every((e) => e.classLinkSourcedIds.length === 0)).toBe(true);
   });
 
-  // D8 — the client resolves Student.id → sourcedId; the callable does the HMAC.
   it('resolves a Group Maker push to ClassLink sourcedIds', async () => {
     const onCommit = renderModal({ pendingImport: pending });
     fireEvent.click(screen.getByRole('button', { name: 'Add 2 groups' }));
@@ -96,7 +95,6 @@ describe('ProjectSetupGroupsModal', () => {
     await waitFor(() => expect(onCommit).toHaveBeenCalledOnce());
     const entries = committed(onCommit);
     expect(entries[0].classLinkSourcedIds).toEqual(['sid-1', 'sid-2']);
-    // Cy has no district account, so nothing of theirs leaves the client.
     expect(entries[1].classLinkSourcedIds).toEqual([]);
   });
 
@@ -136,7 +134,6 @@ describe('ProjectSetupGroupsModal', () => {
     expect(screen.getByText(/Cy N/)).toBeInTheDocument();
   });
 
-  // D11 — a Group Maker name must never reach a projected face by default.
   it('numbers groups by default and carries their names only on request', async () => {
     const onCommit = renderModal({ pendingImport: pending });
     expect(screen.getByText('Group 1')).toBeInTheDocument();
@@ -153,7 +150,6 @@ describe('ProjectSetupGroupsModal', () => {
     ]);
   });
 
-  // D6 — a class with no ClassLink roster is a teacher-only tracker, and says so.
   it('warns that a hand-built roster has no student side', () => {
     renderModal();
     fireEvent.change(screen.getByLabelText('Class'), {
@@ -165,7 +161,6 @@ describe('ProjectSetupGroupsModal', () => {
     expect(
       screen.getByRole('option', { name: 'Robotics Club, no student sign-in' })
     ).toBeInTheDocument();
-    // Warn and allow: the teacher can still build a tracker (D45).
     expect(
       screen.getByRole('button', { name: /Add \d+ groups/ })
     ).not.toBeDisabled();
@@ -202,7 +197,6 @@ describe('ProjectSetupGroupsModal', () => {
     ]);
   });
 
-  // D9 — a re-import lands alongside tracked work, never on top of it.
   it('numbers and orders new groups after the ones already in the class', async () => {
     const onCommit = renderModal({
       existingGroups: [

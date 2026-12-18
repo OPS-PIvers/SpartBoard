@@ -74,7 +74,6 @@ describe('LayoutEditorView landing page', () => {
       />
     );
     expect(options()[0]).toBe('Home');
-    // Only the picker's own label; no tag on the Data overview row.
     expect(screen.getAllByText('Landing page')).toHaveLength(1);
     expect(screen.getByText('Pinned item', { selector: 'h4' })).toBeTruthy();
   });

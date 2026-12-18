@@ -12,18 +12,14 @@ import { StatusBadge } from '@/components/common/StatusBadge';
 
 interface StandardsTreeProps {
   tree: FilteredTree;
-  /** True while a search is active: matched standards open automatically. */
   searching: boolean;
-  /** Render subject headings (when more than one subject is shown). */
   showSubjects: boolean;
   subjectLabel: (id: string) => string;
   isSelected: (id: string) => boolean;
   onToggle: (tag: QuestionTargetTag) => void;
-  /** Offer a checkbox on standards as well as benchmarks. */
   standardSelectable?: boolean;
 }
 
-/** Content area → strand → standard → benchmark. Strands navigate; standards and benchmarks select. */
 export const StandardsTree: React.FC<StandardsTreeProps> = ({
   tree,
   searching,
@@ -33,7 +29,6 @@ export const StandardsTree: React.FC<StandardsTreeProps> = ({
   onToggle,
   standardSelectable = true,
 }) => {
-  // Manual toggles win; otherwise strands and standards open only to show search matches.
   const [manual, setManual] = useState<Map<string, boolean>>(() => new Map());
   const flip = (key: string, fallback: boolean) =>
     setManual((prev) => {

@@ -54,8 +54,6 @@ export const PinnedSection: React.FC<PinnedSectionProps> = ({
               </button>
               <button
                 onClick={() => {
-                  // unpinBoard toasts + rolls back on failure; .catch
-                  // suppresses the rethrow's unhandled-rejection warning.
                   unpinBoard(b.id).catch(() => undefined);
                 }}
                 aria-label={t('boardsModal.unpinBoard', {

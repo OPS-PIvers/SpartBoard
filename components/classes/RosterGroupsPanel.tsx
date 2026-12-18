@@ -1,4 +1,3 @@
-// Groups tab of Edit Class: a group list, then one page per group with its students and accommodations.
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useContext, useMemo, useState } from 'react';
@@ -36,7 +35,6 @@ import {
 import { SearchField } from '@/components/common/SearchField';
 import { Checkbox } from '@/components/common/Checkbox';
 
-/** Group reminders flag: symbol and schedule on each group, per-step gates. */
 export interface GroupRemindersOptions {
   rosterName: string;
   emailAlertsEnabled: boolean;
@@ -57,7 +55,6 @@ export interface RosterGroupsPanelProps {
   reminders?: GroupRemindersOptions;
 }
 
-/** Joiners get the group's settings; leavers lose them unless another of their groups gives the same. */
 const withMembership = (
   cur: Record<string, StudentOverride>,
   groups: RosterGroup[],
@@ -91,7 +88,6 @@ const withMembership = (
   );
 };
 
-/** Asks first when leaving would take settings off a student, since a setting they were given on their own looks the same as the group's. */
 const useConfirmedMembership = () => {
   const { t } = useTranslation();
   const dialog = useContext(DialogContext);
@@ -149,7 +145,6 @@ export const RosterGroupsPanel: React.FC<RosterGroupsPanelProps> = (props) => {
       id: crypto.randomUUID(),
       name: '',
       studentIds: [],
-      // Hidden from board widgets until the teacher turns it on, so a support group's name stays private.
       ...(showsWidgets(reminders) ? { inGroupMaker: false } : {}),
       ...(reminders ? { symbol: defaultGroupSymbol() } : {}),
     };
@@ -272,7 +267,6 @@ export const RosterGroupsPanel: React.FC<RosterGroupsPanelProps> = (props) => {
   );
 };
 
-/** Without Group reminders the Widgets switch always shows; with it, the Additional settings gate decides. */
 const showsWidgets = (reminders?: GroupRemindersOptions) =>
   !reminders || reminders.steps.settings;
 
@@ -364,7 +358,6 @@ const GroupRow: React.FC<{
   const hasAcc = accommodations.length > 0;
   const hasSchedule = !!r?.enabled && r.days.length > 0;
 
-  // Below md the columns stack under the name, so each value carries its own label.
   const cell = (label: string, value: string, on: boolean) => (
     <span className="order-3 col-span-2 md:col-span-1 flex gap-2 min-w-0">
       <span className="md:hidden w-32 shrink-0 text-slate-500">{label}</span>
@@ -415,7 +408,6 @@ const useColumnLabels = () => {
   };
 };
 
-/** Column widths shared by the table header and each group row. */
 const tableGrid = (reminders?: GroupRemindersOptions) =>
   [
     'minmax(0,1.3fr)',
@@ -427,7 +419,6 @@ const tableGrid = (reminders?: GroupRemindersOptions) =>
     .filter(Boolean)
     .join(' ');
 
-/** One titled block of the group page. */
 const Section: React.FC<{
   title: string;
   detail?: string;

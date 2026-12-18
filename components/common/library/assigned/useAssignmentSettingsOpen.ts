@@ -16,7 +16,6 @@ const writeOpen = (open: boolean) => {
   }
 };
 
-/** Whether the settings list is open, remembered across assignments. */
 export function useAssignmentSettingsOpen(): [boolean, () => void] {
   const [open, setOpen] = useState(readOpen);
   return [

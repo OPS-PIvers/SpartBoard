@@ -43,8 +43,6 @@ describe('ExpectationsConfigurationPanel', () => {
       <ExpectationsConfigurationPanel config={config} onChange={mockOnChange} />
     );
 
-    // If the lookup missed (raw-id bug), the Volume category toggle would
-    // fall back to the default (enabled) instead of the saved disabled state.
     const toggles = screen.getAllByRole('switch');
     expect(toggles[0]).toHaveAttribute('aria-checked', 'false');
   });

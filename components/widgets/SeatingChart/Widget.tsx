@@ -47,10 +47,8 @@ import { ScaledEmptyState } from '@/components/common/ScaledEmptyState';
 import { SeatingChartV2 } from './v2/SeatingChartV2';
 import { ScalableWidget } from '@/components/common/ScalableWidget';
 
-// Drag state tracks current positions for all items being dragged simultaneously
 type DragPositions = Map<string, { x: number; y: number }>;
 
-// Rubber-band selection rectangle in canvas-space coordinates
 interface RubberBand {
   x1: number;
   y1: number;
@@ -70,7 +68,6 @@ export const SeatingChartWidget: React.FC<{ widget: WidgetData }> = ({
   );
 };
 
-/** The old editor keeps the transform scaling it was built for, sized from its real container. */
 const LegacyScaled: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -106,8 +103,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   const { showConfirm } = useDialog();
   const plansFlag = useAuth().canAccessFeature('seating-chart-plans');
   const config = widget.config as SeatingChartConfig;
-  // Fall back to the legacy templateRows field so existing Firestore widgets
-  // preserve their saved column count after the rename to templateColumns.
   const legacyTemplateRows = (
     config as SeatingChartConfig & { templateRows?: number }
   ).templateRows;
@@ -119,17 +114,14 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     template = 'freeform',
     templateColumns = legacyTemplateRows ?? DEFAULT_TEMPLATE_COLUMNS,
   } = config;
-  // Custom-roster seat keys are typed names, kept out of Firestore by dashboardPII; plans would copy them.
   const plansEnabled = plansFlag && rosterMode === 'class';
 
   const [mode, setMode] = useState<'setup' | 'assign' | 'interact'>('interact');
 
-  // Multi-select: a Set of selected furniture IDs
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const [selectedStudent, setSelectedStudent] = useState<string | null>(null);
 
-  // Drag: maps each dragged item id → its current position during the drag
   const [dragState, setDragState] = useState<DragPositions | null>(null);
 
   const [resizeState, setResizeState] = useState<{
@@ -142,25 +134,19 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
   const [randomHighlight, setRandomHighlight] = useState<string | null>(null);
 
-  // Rubber-band selection state (visual rect while dragging on empty canvas)
   const [rubberBand, setRubberBand] = useState<RubberBand | null>(null);
 
-  // Local state for the columns-count input so users can clear/type freely
-  // without the field snapping back to the previous valid value on each keystroke.
   const [localTemplateColumns, setLocalTemplateColumns] = useState(
     String(templateColumns)
   );
   const [prevTemplateColumns, setPrevTemplateColumns] =
     useState(templateColumns);
 
-  // Keep local input in sync when templateColumns changes from outside
   if (templateColumns !== prevTemplateColumns) {
     setPrevTemplateColumns(templateColumns);
     setLocalTemplateColumns(String(templateColumns));
   }
 
-  // Ensures the legacy name→id migration runs at most once per widget mount,
-  // preventing re-runs triggered by the state update from updateWidget itself.
   const migrationDoneRef = useRef(false);
 
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -168,12 +154,8 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     null
   );
 
-  // Tracks whether the last pointerDown on a furniture item was a Ctrl/Meta
-  // click so we can suppress the subsequent onClick firing a second toggle.
   const suppressNextClickRef = useRef(false);
 
-  // Tracks whether the canvas onPointerDown ended with a rubber-band selection,
-  // so that the subsequent onClick on the canvas doesn't clear the new selection.
   const suppressNextCanvasClickRef = useRef(false);
 
   useEffect(() => {
@@ -184,19 +166,12 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     };
   }, []);
 
-  // Roster logic
   const widgetRoster = useWidgetRoster(widget, { stamp: true });
   const activeRoster = widgetRoster.roster ?? undefined;
   const noClass = rosterMode === 'class' && !activeRoster;
 
   const rosterGroupsEnabled = useRosterGroupsGate();
 
-  // Always returns {id, label}[] so the assignment key is always `student.id`.
-  // In class mode, id = student UUID (keeps PII out of Firestore).
-  // In custom mode, id = name string (same as before, stored in Drive only).
-  // The WHOLE class — the pool filter is applied to `students` below, and the
-  // legacy-key migration has to keep seeing every student or a pooled-out one
-  // would look like an unmigrated name key.
   const allStudents = useMemo((): { id: string; label: string }[] => {
     if (rosterMode === 'class' && activeRoster) {
       return activeRoster.students.map((s) => ({
@@ -214,8 +189,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return [];
   }, [activeRoster, rosterMode, config.names]);
 
-  // Pool: a saved class group narrows who is seatable and who renders in a
-  // seat. Assignments for students it hides stay in `config.assignments`.
   const poolIds = useMemo(
     () =>
       rosterGroupMemberIds(
@@ -232,9 +205,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [allStudents, poolIds]
   );
 
-  // Build a label lookup map for fast id → display-name resolution. Keyed off
-  // the pooled list so a seat holding a pooled-out student renders nothing
-  // rather than printing their raw id on the projector.
   const studentLabelById = useMemo(
     () => new Map(students.map((s) => [s.id, s.label])),
     [students]
@@ -263,13 +233,7 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [config.seatingRules, allStudents]
   );
 
-  // --- LEGACY MIGRATION: name-keyed → id-keyed assignments ---
-  // Prior to adding roster support, seating-chart assignments used student
-  // display names as keys. Now that class-mode uses the student UUID as the
-  // key (keeping PII out of Firestore), we remap any legacy name-string keys
-  // to their corresponding student IDs on first load.
   useEffect(() => {
-    // Guard prevents re-running when updateWidget triggers a re-render
     if (migrationDoneRef.current) return;
     if (rosterMode !== 'class' || allStudents.length === 0) return;
     const assignmentKeys = Object.keys(assignments);
@@ -310,14 +274,10 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     updateWidget(widget.id, { config: { ...config, assignments: migrated } });
   }, [rosterMode, allStudents, assignments, config, updateWidget, widget.id]);
 
-  // Optimization: Pre-compute assignments map to avoid O(N) filtering and new array references on every render.
-  // Assignments now map studentIds -> furnitureId, so we resolve the studentId to the display label here.
   const assignedStudentsByFurnitureId = useMemo(() => {
     const map = new Map<string, { id: string; label: string }[]>();
     Object.entries(assignments).forEach(([studentId, furnitureId]) => {
       const label = studentLabelById.get(studentId);
-      // Outside the pool (or no longer on the roster) - keep the assignment,
-      // render nothing. Printing the fallback id would put a UUID on screen.
       if (label === undefined) return;
       const list = map.get(furnitureId);
       if (list) {
@@ -329,10 +289,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     return map;
   }, [assignments, studentLabelById]);
 
-  // --- OPTIMIZATION START ---
-  // Store latest state/props in ref to avoid re-creating handlers.
-  // This ensures that passing these handlers to memoized children (FurnitureItemRenderer)
-  // does not cause unnecessary re-renders when other unrelated state changes.
   const latestRef = useRef<{
     config: SeatingChartConfig;
     furniture: FurnitureItem[];
@@ -351,9 +307,7 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     studentLabelById,
   });
 
-  // Keep ref up to date
   useLayoutEffect(() => {
-    // Manually updating properties is cleaner for TS than Object.assign(any)
     latestRef.current.config = config;
     latestRef.current.furniture = furniture;
     latestRef.current.assignments = assignments;
@@ -362,16 +316,13 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     latestRef.current.selectedStudent = selectedStudent;
     latestRef.current.studentLabelById = studentLabelById;
   });
-  // --- OPTIMIZATION END ---
 
-  // --- SCALE HELPER ---
   const getCanvasScale = useCallback((): number => {
     const el = canvasRef.current;
     if (!el || el.offsetWidth === 0) return 1;
     return el.getBoundingClientRect().width / el.offsetWidth;
   }, []);
 
-  // Convert a client-space pointer event coordinate to canvas-space
   const getCanvasCoords = useCallback(
     (clientX: number, clientY: number): { x: number; y: number } => {
       const el = canvasRef.current;
@@ -385,8 +336,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     },
     []
   );
-
-  // --- FURNITURE ACTIONS ---
 
   const addFurniture = (type: FurnitureItem['type']) => {
     const def = FURNITURE_TYPES.find((t) => t.type === type);
@@ -480,8 +429,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [widget.id, updateWidget]
   );
 
-  // --- GROUP OPERATIONS (multi-select) ---
-
   const rotateSelected = (delta: number) => {
     const next = furniture.map((f) =>
       selectedIds.has(f.id)
@@ -502,8 +449,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     });
     setSelectedIds(new Set());
   };
-
-  // --- TEMPLATE ACTIONS ---
 
   const applyTemplate = () => {
     const numStudents = students.length;
@@ -581,14 +526,12 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         assignments: curAssignments,
       } = latestRef.current;
 
-      // Ctrl/Meta click was already handled in handlePointerDown — suppress here
       if (suppressNextClickRef.current) {
         suppressNextClickRef.current = false;
         return;
       }
 
       if (curMode === 'setup') {
-        // Regular click in setup mode: select only this item
         setSelectedIds(new Set([furnitureId]));
         return;
       }
@@ -612,8 +555,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [widget.id, updateWidget, addToast]
   );
 
-  // --- DRAG LOGIC (single + multi-item) ---
-
   const handlePointerDown = useCallback(
     (e: React.PointerEvent, id: string) => {
       const {
@@ -626,7 +567,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       e.stopPropagation();
       e.preventDefault();
 
-      // Ctrl / Meta + click → toggle item in/out of selection, no drag
       if (e.ctrlKey || e.metaKey) {
         suppressNextClickRef.current = true;
         setSelectedIds((prev) => {
@@ -638,9 +578,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         return;
       }
 
-      // Determine the set of items to drag:
-      // - if the clicked item is already selected, drag all selected items
-      // - otherwise, select only the clicked item and drag it
       const idsForDrag: Set<string> = curSelectedIds.has(id)
         ? new Set(curSelectedIds)
         : new Set([id]);
@@ -653,7 +590,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
       const startY = e.clientY;
       const canvasScale = getCanvasScale();
 
-      // Capture the initial positions of every item in the drag set (single O(N) pass)
       const origPositions = new Map<string, { x: number; y: number }>();
       curFurniture.forEach((item) => {
         if (idsForDrag.has(item.id)) {
@@ -661,7 +597,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         }
       });
 
-      // Mutable copy updated on every pointermove (used in the pointerup closure)
       const currentPositions = new Map(origPositions);
       setDragState(new Map(origPositions));
 
@@ -682,7 +617,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
         window.removeEventListener('pointermove', handlePointerMove);
         window.removeEventListener('pointerup', handlePointerUp);
 
-        // Commit all moved positions in a single update
         const { furniture: upFurniture, config: upConfig } = latestRef.current;
 
         const next = upFurniture.map((f) => {
@@ -699,13 +633,10 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     [getCanvasScale, gridSize, widget.id, updateWidget]
   );
 
-  // --- RUBBER-BAND (canvas background drag to select) ---
-
   const handleCanvasPointerDown = (e: React.PointerEvent) => {
     if (mode !== 'setup') return;
     e.stopPropagation();
 
-    // Capture from the synthetic event before it gets recycled
     const isCtrl = e.ctrlKey || e.metaKey;
     if (e.button !== 0) return;
 
@@ -730,16 +661,13 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
 
       if (!hasMoved) return;
 
-      // Rubber-band ended — suppress the upcoming onClick so it doesn't clear selection
       suppressNextCanvasClickRef.current = true;
 
-      // Normalise rect
       const rx1 = Math.min(start.x, cur.x);
       const ry1 = Math.min(start.y, cur.y);
       const rx2 = Math.max(start.x, cur.x);
       const ry2 = Math.max(start.y, cur.y);
 
-      // Select all furniture whose centre falls inside the rubber-band rect
       const hit = new Set<string>();
       for (const item of furniture) {
         const cx = item.x + item.width / 2;
@@ -761,7 +689,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
   };
 
   const handleCanvasClick = (e: React.MouseEvent) => {
-    // If a rubber-band selection just finished, don't clear it
     if (suppressNextCanvasClickRef.current) {
       suppressNextCanvasClickRef.current = false;
       return;
@@ -826,8 +753,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     },
     [getCanvasScale, gridSize, widget.id, updateWidget]
   );
-
-  // --- ASSIGN LOGIC (Students) ---
 
   const handleStudentDrop = useCallback(
     (e: React.DragEvent, furnitureId: string) => {
@@ -941,7 +866,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     const latest = latestRef.current.config;
     const latestSeats = (latest.furniture ?? []).filter(isSeat);
     const shown = new Set(students.map((s) => s.id));
-    // Students hidden by the class group keep their seats.
     const fixed = Object.fromEntries(
       Object.entries(latest.assignments ?? {}).filter(([id]) => !shown.has(id))
     );
@@ -1048,8 +972,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }
   };
 
-  // --- INTERACT LOGIC ---
-
   const pickRandom = () => {
     if (animationIntervalRef.current) {
       clearInterval(animationIntervalRef.current);
@@ -1081,12 +1003,9 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
     }, 100);
   };
 
-  // --- RENDERING ---
-
   const studentCount = students.length;
   const multiSelected = selectedIds.size > 1;
 
-  // Rubber-band visual rect in canvas-space
   const rbStyle = rubberBand
     ? {
         left: Math.min(rubberBand.x1, rubberBand.x2),
@@ -1225,8 +1144,6 @@ const SeatingChartV1: React.FC<{ widget: WidgetData }> = ({ widget }) => {
             const isSelected = selectedIds.has(item.id) && mode === 'setup';
             const isSingleSelected = isSelected && selectedIds.size === 1;
 
-            // Optimization: Memoized FurnitureItemRenderer prevents unnecessary re-renders of unchanged items
-            // when only one item's position/size/state changes (e.g., during drag/resize operations).
             return (
               <FurnitureItemRenderer
                 key={item.id}

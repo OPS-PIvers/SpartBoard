@@ -18,8 +18,6 @@ export default defineSettings<RecessGearConfig>({
     {
       id: 'behavior',
       fields: [
-        // Nexus: Recess Gear reads a Weather widget and offers a one-tap add
-        // when no Weather widget is present on the board.
         {
           key: 'linkedWeatherWidgetId',
           type: 'partnerWidget',

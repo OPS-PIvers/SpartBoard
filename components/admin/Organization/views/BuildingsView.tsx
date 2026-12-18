@@ -52,9 +52,6 @@ export const BuildingsView: React.FC<Props> = ({
   const [showAdd, setShowAdd] = useState(false);
 
   const isScoped = actorRole === 'building_admin';
-  // Building admins only see the buildings they manage and can't add new ones
-  // or archive existing ones. They can edit their own buildings.
-  // Canonicalize b.id: actorBuildingIds is already canonical, so a legacy stored id would never match raw.
   const visibleBuildings = isScoped
     ? buildings.filter((b) =>
         actorBuildingIds.includes(canonicalBuildingId(b.id))
@@ -265,7 +262,6 @@ interface BuildingModalProps {
   isOpen: boolean;
   onClose: () => void;
   existing?: BuildingRecord | null;
-  /** Building admins can't change grades served: they set the admin's own student scope. */
   gradesLocked?: boolean;
   onSave: (b: Partial<BuildingRecord>) => void;
 }
@@ -287,8 +283,6 @@ const BuildingModalInner: React.FC<BuildingModalProps> = ({
     existing?.type ?? 'elementary'
   );
   const [address, setAddress] = useState(existing?.address ?? '');
-  // Empty (not a hardcoded 'K-5') so a new building's saved grades follow
-  // the selected Type — see gradeLabelFromType() fallback in onSave below.
   const [grades, setGrades] = useState(existing?.grades ?? '');
 
   return (

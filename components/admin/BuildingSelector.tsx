@@ -6,14 +6,7 @@ import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 interface BuildingSelectorProps {
   selectedId: string;
   onSelect: (id: string) => void;
-  /**
-   * Optional prefix used to stamp a stable `id` on each tab button
-   * (`${idPrefix}-tab-${buildingId}`). Callers can then wire their content
-   * panel with `role="tabpanel"` + `aria-labelledby` to restore the full
-   * ARIA tablist → tabpanel association.
-   */
   idPrefix?: string;
-  /** Override the tablist's accessible name (default: "Building Selection"). */
   ariaLabel?: string;
 }
 

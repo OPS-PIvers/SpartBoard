@@ -82,16 +82,13 @@ export {
   range,
 } from './stress';
 
-// Keep each slice's additions in its own alphabetized block.
 export const WIDGET_FIXTURES: Partial<Record<WidgetType, WidgetFixtureSet>> = {
-  // S3 pattern widgets
   checklist: checklistFixtures,
   clock: clockFixtures,
   poll: pollFixtures,
   random: randomFixtures,
   schedule: scheduleFixtures,
   text: textFixtures,
-  // S5c
   'blending-board': blendingBoardFixtures,
   'car-rider-pro': carRiderProFixtures,
   'concept-web': conceptWebFixtures,
@@ -105,7 +102,6 @@ export const WIDGET_FIXTURES: Partial<Record<WidgetType, WidgetFixtureSet>> = {
   'starter-pack': starterPackFixtures,
   'syntax-framer': syntaxFramerFixtures,
   'video-activity': videoActivityFixtures,
-  // S5a
   calendar: calendarFixtures,
   classes: classesFixtures,
   dice: diceFixtures,
@@ -123,7 +119,6 @@ export const WIDGET_FIXTURES: Partial<Record<WidgetType, WidgetFixtureSet>> = {
   traffic: trafficFixtures,
   weather: weatherFixtures,
   webcam: webcamFixtures,
-  // S5d
   'activity-wall': activityWallFixtures,
   'blooms-detail': bloomsDetailFixtures,
   'blooms-taxonomy': bloomsTaxonomyFixtures,
@@ -139,7 +134,6 @@ export const WIDGET_FIXTURES: Partial<Record<WidgetType, WidgetFixtureSet>> = {
   stations: stationsFixtures,
   url: urlFixtures,
   'work-symbols': workSymbolsFixtures,
-  // S5b
   breathing: breathingFixtures,
   catalyst: catalystFixtures,
   'catalyst-instruction': catalystInstructionFixtures,
@@ -156,15 +150,12 @@ export const WIDGET_FIXTURES: Partial<Record<WidgetType, WidgetFixtureSet>> = {
   smartNotebook: smartNotebookFixtures,
   stickers: stickersFixtures,
   'talking-tool': talkingToolFixtures,
-  // New widgets
   'arts-letters-agenda': artsLettersAgendaFixtures,
   focus: focusFixtures,
-  // Course and Agenda slice D
   agenda: agendaFixtures,
   'ai-responsible-use': aiResponsibleUseFixtures,
 };
 
-// Types the harness can't grade, with the reason.
 export const UNSUPPORTED_FIXTURES: Partial<Record<WidgetType, string>> = {
   sticker: 'Stickers render outside DraggableWindow and have no card to grade.',
 };

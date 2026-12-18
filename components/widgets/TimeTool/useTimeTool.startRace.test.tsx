@@ -53,7 +53,6 @@ describe('useTimeTool handleStart', () => {
     act(() => {
       pending = result.current.handleStart();
     });
-    // A remote started the timer while the audio context was resuming.
     rerender({
       w: make({ isRunning: true, startTime: 1000, elapsedTime: 250 }),
     });

@@ -1,4 +1,3 @@
-// `/writing-dev?record=…`: the Writing record on sample logs built with the real recorder.
 import React from 'react';
 import { WritingRecordView } from '@/components/common/WritingRecord';
 import { Modal } from '@/components/common/Modal';

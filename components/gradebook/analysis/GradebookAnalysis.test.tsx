@@ -38,7 +38,6 @@ const roster: ClassRoster = {
   groups: [{ id: 'g1', name: 'Table 1', studentIds: ['s1'] }],
 };
 
-// Ana: 90, 70, 60 (a drop); Ben: never submits (three auto Missing).
 const row = (
   sessionId: string,
   n: number,

@@ -45,7 +45,6 @@ const formatSubmittedDay = (at: number): string =>
     day: 'numeric',
   });
 
-/** `/project/:runId` — a group's own view of one project (§6, D30); rules enforce the limits. */
 export const ProjectStudentPage: React.FC = () => {
   const { pseudonymUid } = useStudentAuth();
   const runId = useMemo(() => parseProjectRunId(window.location.pathname), []);
@@ -93,8 +92,6 @@ export const ProjectStudentPage: React.FC = () => {
   const maxPoints = run?.rubric
     ? (run.rubricMaxPoints ?? rubricTotalPoints(run.rubric))
     : 0;
-  // A4 — an override is an absolute score, so it replaces the group total
-  // rather than adjusting it.
   const myOverride = pseudonymUid
     ? grade?.overridesByUid?.[pseudonymUid]
     : undefined;
@@ -103,7 +100,6 @@ export const ProjectStudentPage: React.FC = () => {
     setOpenStepId(null);
     if (!canEdit || busyStepId || !myGroup) return;
     const current = stepStateOf(myGroup, step.id);
-    // D41 — an approved step is locked, and students never set an approval step to done.
     if (step.requiresApproval && current === 'done') return;
     if (!studentStateOptions(step).includes(next) || next === current) return;
     setBusyStepId(step.id);

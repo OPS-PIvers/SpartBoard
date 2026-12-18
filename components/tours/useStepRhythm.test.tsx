@@ -19,7 +19,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-// Stepped, so each phase's timer, set by an effect, gets its turn.
 const pass = async (ms: number) => {
   for (let t = 0; t < ms; t += 20)
     await act(async () => {

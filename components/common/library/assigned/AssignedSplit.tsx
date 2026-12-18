@@ -22,29 +22,22 @@ export interface SplitItem {
   id: string;
   title: string;
   status: AssignedStatus;
-  /** Newest first (ADR 0018). */
   sortAt: number;
 }
 
 export interface AssignedSplitProps<T extends SplitItem> {
   items: readonly T[];
-  /** Every class the items reach, with today's bell. */
   classes: readonly SplitClass[];
-  /** Classes with work still open after their period. */
   stillOpen: ReadonlySet<string>;
   nowMs: number;
   loading: boolean;
-  /** "Quiz", "Activity" and so on. */
   kindLabel: string;
   searchPlaceholder: string;
   emptyTitle: string;
   emptySub: string;
   tourWidgetType: string;
-  /** The right side for one assignment. */
   renderItem: (item: T) => React.ReactNode;
-  /** The right side for one class. */
   renderClass: (cls: SplitClass) => React.ReactNode;
-  /** Another way a typed query finds an item, such as a student's name; null when it finds none. */
   alsoMatches?: (query: string) => ((item: T) => boolean) | null;
 }
 
@@ -86,7 +79,6 @@ const Dot: React.FC<{ className: string }> = ({ className }) => (
   />
 );
 
-/** The Assigned tab: a Quiz or Class list on the left and the picked one's rows on the right. */
 export function AssignedSplit<T extends SplitItem>({
   items,
   classes,
@@ -124,7 +116,6 @@ export function AssignedSplit<T extends SplitItem>({
   );
   const classList = useMemo(() => orderClasses(classes), [classes]);
 
-  // The first pick is the newest open assignment, else the newest one.
   const item =
     matching.find((i) => i.id === pickedItem) ??
     matching.find((i) => matchesShow(i.status, 'open')) ??
@@ -134,7 +125,6 @@ export function AssignedSplit<T extends SplitItem>({
     classList.find((c) => c.id === pickedClass) ??
     classList.find((c) => c.id === defaultClass(classList, nowMs)) ??
     null;
-  // Pin the shown default so a status change or the bell never swaps the pane mid-task.
   if (item && item.id !== pickedItem) setPickedItem(item.id);
   if (cls && cls.id !== pickedClass) setPickedClass(cls.id);
 
@@ -278,7 +268,6 @@ export function AssignedSplit<T extends SplitItem>({
       </div>
     );
 
-  // Narrow widgets and phones pick from a list at the top instead of the side list.
   const narrowPick =
     view === 'quiz' ? (
       <select

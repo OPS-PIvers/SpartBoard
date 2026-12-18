@@ -1,7 +1,3 @@
-// Side selection for the settings drawer (§3 items 8 and 10, D23/D24). The side
-// is chosen once per open from the widget's live DOM rect and never re-runs on
-// drawer resize.
-
 import { useCallback, useLayoutEffect, useReducer, useRef } from 'react';
 import { useWindowSize } from '@/hooks/useWindowSize';
 import type { DockPosition } from '@/types';
@@ -29,7 +25,6 @@ export interface DrawerSideSelection {
   needsPan: boolean;
 }
 
-/** Pure side selection: prefer a side that needs no pan, else right + pan. */
 export const selectDrawerSide = ({
   rect,
   viewportWidth,
@@ -42,7 +37,6 @@ export const selectDrawerSide = ({
   const fitsLeftDocked = rect.left >= drawerWidth && right <= viewportWidth;
 
   if (fitsRightDocked && fitsLeftDocked) {
-    // Tie-break away from a side-anchored dock (D23).
     const side = dockPosition === 'right' ? 'left' : 'right';
     return { side, needsPan: false };
   }
@@ -51,7 +45,6 @@ export const selectDrawerSide = ({
   return { side: 'right', needsPan: true };
 };
 
-/** Viewport rect of the edited widget's DraggableWindow root, or null. */
 export const measureWidgetRect = (widgetId: string): DrawerRect | null => {
   if (typeof document === 'undefined') return null;
   const root = document.querySelector(
@@ -79,7 +72,6 @@ export interface SettingsDrawerPlacement {
   placement: DrawerPlacement;
   needsPan: boolean;
   rect: DrawerRect | null;
-  /** i18n key for the visually-hidden live region; null for the bottom sheet. */
   announcementKey: string | null;
 }
 
@@ -92,10 +84,8 @@ export const useSettingsDrawerPlacement = ({
   const { width: viewportWidth } = useWindowSize();
   const isBottom = viewportWidth > 0 && viewportWidth < BOTTOM_SHEET_BREAKPOINT;
 
-  // Guard key: a drawer resize re-runs the effect but never re-selects (D24).
   const selectedForRef = useRef<string | null>(null);
 
-  // useReducer: its dispatch is not flagged by react-hooks/set-state-in-effect (see BoardBreadcrumb).
   const [chosen, setChosen] = useReducer(
     (_: ChosenSide | null, next: ChosenSide | null) => next,
     null
@@ -103,7 +93,6 @@ export const useSettingsDrawerPlacement = ({
 
   const openKey = open && widgetId ? widgetId : null;
 
-  // DOM measurement → state, via a callback so the setter is not called in the effect body.
   const select = useCallback(() => {
     if (!openKey || isBottom) {
       selectedForRef.current = null;

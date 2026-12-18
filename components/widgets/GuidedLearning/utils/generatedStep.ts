@@ -30,7 +30,6 @@ const OVERLAY_TYPES = ['pan-zoom', 'spotlight', 'pan-zoom-spotlight'];
 const pick = <T extends string>(v: unknown, allowed: readonly T[]) =>
   allowed.includes(v as T) ? (v as T) : undefined;
 
-/** Keeps only the fields the AI generator may write, clamped to the Studio's ranges; drafts start unreviewed. */
 export function cleanGeneratedStep(
   raw: Record<string, unknown>,
   base: StepBase
@@ -91,7 +90,6 @@ export function cleanGeneratedStep(
         >
       );
     }
-    // An explicit 'dark' stays absent; no tone from the model means the new-step default.
     if (!isCalloutTone(raw.calloutTone)) step.calloutTone = 'light';
     else if (raw.calloutTone !== 'dark') step.calloutTone = raw.calloutTone;
   }

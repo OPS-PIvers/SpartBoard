@@ -1,12 +1,9 @@
-// Which Piece a click on the canvas selects, so clicks land on what a person sees.
 import type { SketchPiece } from '@/types/sketch';
 
 const NO_BG =
   /^bg-(transparent|none|\[(transparent|rgba\([^)]*,0\)|#0000|#00000000)\]|.*\/0)$/;
-// A border width class; a colour alone draws nothing.
 const BORDER_WIDTH = /^border(-[xytrblse])?(-([1-9]\d*|\[[^\]]+\]))?$/;
 
-/** True when a Piece paints something of its own: a fill, a border or a shadow. */
 export const drawsBox = (p: SketchPiece): boolean => {
   if (p.kind !== 'box') return true;
   const s = p.style ?? {};
@@ -21,7 +18,6 @@ export const drawsBox = (p: SketchPiece): boolean => {
 
 const isLeaf = (p: SketchPiece) => p.kind === 'text' || p.kind === 'icon';
 
-/** A button's label or icon selects the button; an empty spot in an unpainted box passes to the nearest painted one. */
 export function clickTarget(
   pieces: readonly SketchPiece[],
   piece: SketchPiece,

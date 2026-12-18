@@ -2,11 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Lock, PauseCircle } from 'lucide-react';
 
-/** Covers the player when the student's class or own window closes or pauses mid-activity. */
 export const StudentPeriodPausedOverlay: React.FC<{
-  /** The student's own close passed, so nothing resumes. */
   closed?: boolean;
-  /** The teacher paused this one student, not the class. */
   alone?: boolean;
 }> = ({ closed = false, alone = false }) => {
   const { t } = useTranslation();

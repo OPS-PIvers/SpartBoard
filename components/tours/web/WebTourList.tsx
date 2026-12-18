@@ -86,8 +86,6 @@ const Badge: React.FC<{ tone: Tone; children: React.ReactNode }> = ({
 
 export type PublishState = 'draft' | 'changed' | 'published';
 
-// The list is one grid and each row a subgrid, so columns size to their content and still line up.
-// Website and Author get their own columns from xl up; below that they sit under the title.
 const LIST_GRID =
   'lg:grid lg:gap-x-6 lg:grid-cols-[minmax(12rem,1fr)_repeat(2,auto)] 2xl:grid-cols-[minmax(12rem,1fr)_repeat(4,auto)]';
 const LIST_GRID_FRESH =
@@ -95,7 +93,6 @@ const LIST_GRID_FRESH =
 const ROW_GRID =
   'lg:col-span-full lg:grid lg:grid-cols-subgrid lg:gap-x-[normal]';
 
-/** What the page's search and filter read about each row. */
 export interface RowFacts {
   publish: PublishState | null;
   status: TourStatus;
@@ -114,7 +111,6 @@ const FreshserviceSendDialog = lazy(() =>
 const stepName = (row: StepStatusRow) =>
   `${row.index + 1}. ${row.label || 'Untitled step'}`;
 
-/** The tour's title as a button that turns into a text field; Enter or leaving saves, Escape cancels. */
 const TitleField: React.FC<{
   setId: string;
   title: string;
@@ -187,7 +183,6 @@ const TitleField: React.FC<{
   );
 };
 
-/** Share menu: Tour URL copies the staff link; Steps URL copies the public steps page, turning it on first; HTML file downloads the published steps. */
 const ShareMenu: React.FC<{
   set: GuidedLearningSet;
   title: string;
@@ -202,7 +197,6 @@ const ShareMenu: React.FC<{
   const box = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
-  // Closing from the panel puts focus back on Share so keyboard users aren't dropped on the page.
   const closeMenu = () => {
     setOpen(false);
     trigger.current?.focus();
@@ -428,7 +422,6 @@ const WebTourRow: React.FC<{
   onNotice: (n: Notice) => void;
   onFacts: (setId: string, facts: RowFacts) => void;
   hidden: boolean;
-  /** Undefined hides the FreshService column. */
   articles?: Record<string, FreshArticle>;
 }> = ({
   set,
@@ -450,7 +443,6 @@ const WebTourRow: React.FC<{
     published.tour && isWebTourSet(published.tour.set) ? published.tour : null;
   const access = useTourAuthor();
   const myUid = useContext(AuthContext)?.user?.uid ?? null;
-  // An author deletes only a tour they made; the rule says the same.
   const canDelete = access.admin || (!!myUid && set.authorUid === myUid);
   const publicLink = usePublicLinkControls({
     setId: set.id,
@@ -518,7 +510,6 @@ const WebTourRow: React.FC<{
     ) : (
       freshBadge
     );
-  // One label says where the tour stands and is the button for its next step.
   const amber =
     'bg-amber-50 text-amber-800 ring-1 ring-inset ring-amber-300 hover:bg-amber-100';
   const check =
@@ -733,10 +724,8 @@ const byName = (a: GuidedLearningSet, b: GuidedLearningSet) =>
 
 export type TourSort = 'newest' | 'name';
 
-/** The building's web tour drafts, newest first unless sorted by name, with their publish and check state. */
 export const WebTourList: React.FC<{
   tours: readonly GuidedLearningSet[];
-  /** Ids to hide; rows stay mounted so their facts keep reporting. */
   hiddenIds?: ReadonlySet<string>;
   sort?: TourSort;
   onEdit: (set: GuidedLearningSet, stepId?: string, fix?: boolean) => void;
@@ -744,7 +733,6 @@ export const WebTourList: React.FC<{
   onRename: (set: GuidedLearningSet, title: string) => Promise<boolean>;
   onNotice: (n: Notice) => void;
   onFacts?: (setId: string, facts: RowFacts) => void;
-  /** Each tour's FreshService article record; leave out to hide the column. */
   articles?: Record<string, FreshArticle>;
 }> = ({
   tours,

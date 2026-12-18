@@ -5,14 +5,12 @@ import { Modal } from '@/components/common/Modal';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
 import { Spinner } from '@/components/common/Spinner';
 
-/** The window shown while an AI Conversion runs, with its one Cancel. */
 export const AiConversionWait: React.FC<{
   title: string;
   status: string;
   note?: string;
   onCancel: () => void;
   cancelAnchor: TourAnchorAttrs;
-  /** Raise it over another open modal, as the rubric review does. */
   zIndex?: string;
 }> = ({ title, status, note, onCancel, cancelAnchor, zIndex }) => (
   <Modal

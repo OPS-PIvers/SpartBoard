@@ -1,5 +1,3 @@
-// Mentoring `programHub` landing page (T30, T34): hero, then the layout's cards.
-
 import React, { createElement } from 'react';
 import type { TeamCardId } from '@/types';
 import NextRequiredTaskHero from './NextRequiredTaskHero';
@@ -21,7 +19,6 @@ const OWN_CARDS: Partial<
   resourcesByCategory: ProgramResourcesCard,
 };
 
-/** Cards that sit in the narrow side column; everything else is main. */
 const SIDE: ReadonlySet<TeamCardId> = new Set([
   'calendar',
   'resourcesByCategory',
@@ -42,7 +39,6 @@ export default function ProgramHubPage({
     if (id === (isLead ? 'nextTask' : 'submissionStatus')) continue;
     const Card = OWN_CARDS[id] ?? foreignCard(id);
     if (!Card) continue;
-    // Registry components are stable module-level references.
     (SIDE.has(id) ? side : main).push(
       createElement(Card, { key: id, plc, isLead, onNavigate })
     );

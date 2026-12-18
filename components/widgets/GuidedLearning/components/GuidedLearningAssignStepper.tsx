@@ -1,4 +1,3 @@
-// Guided Learning's assign dialog on the stepper (docs/plans/shipped/ASSIGN_STEPPER.md D2, D4).
 import { useAssignWhen } from '@/hooks/useLastAssignWhen';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -49,19 +48,15 @@ import {
 export interface GuidedLearningStepperAssign {
   classes: AssignClassesValue;
   targeting: AssignTargetingValue;
-  /** Manual: every picked class gets a closed gate the teacher starts. */
   manualStart: boolean;
   audience: AssignmentAudience;
-  /** Each picked class's own due date by roster id, when the classes differ. */
   dueAtByRosterId?: Record<string, number>;
 }
 
 export const GuidedLearningAssignStepper: React.FC<{
   title: string;
   rosters: ClassRoster[];
-  /** Remembered classes for this set. */
   initialRosterIds: string[];
-  /** The admin's Guided Learning mode allows submissions, so the kind is the teacher's choice. */
   canCollectWork: boolean;
   defaultKind: AssignKind;
   periodAccess?: AssignPeriodAccessContext;

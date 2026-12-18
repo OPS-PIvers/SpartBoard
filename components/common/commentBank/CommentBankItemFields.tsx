@@ -1,4 +1,3 @@
-// One Comment bank comment's fields (name, text, color, group), shared by the Library page and the grader picker.
 import React, { useState } from 'react';
 import { Check } from 'lucide-react';
 import {
@@ -31,12 +30,10 @@ type RowAnchor = (rowKey: string) => TourAnchorAttrs;
 export interface CommentBankFieldAnchors {
   name: RowAnchor;
   text: RowAnchor;
-  /** Keyed by color, or `none`. */
   color: RowAnchor;
   group: RowAnchor;
 }
 
-/** Edits one comment in place; name and text save when the field loses focus. */
 export const CommentBankItemFields: React.FC<{
   item: CommentBankItem;
   groups: CommentBankGroup[];

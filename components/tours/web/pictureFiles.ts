@@ -1,7 +1,6 @@
 import type { RedactRect } from '@/components/widgets/GuidedLearning/utils/redactImage';
 import type { UnitRect } from './pictureCrop';
 
-/** Pictures uploaded for a step: the types Storage rules take. */
 export const STEP_PICTURE_TYPES = [
   'image/png',
   'image/jpeg',
@@ -21,7 +20,6 @@ const toBlob = (canvas: HTMLCanvasElement, type: string, quality?: number) =>
     )
   );
 
-/** A picture's pixel size. */
 export async function imageSize(blob: Blob): Promise<{ w: number; h: number }> {
   const bitmap = await createImageBitmap(blob);
   try {
@@ -31,7 +29,6 @@ export async function imageSize(blob: Blob): Promise<{ w: number; h: number }> {
   }
 }
 
-/** Cuts `rect` (0-1 of the picture) out of a picture, as a JPEG. */
 export async function cropImage(
   blob: Blob,
   rect: UnitRect
@@ -54,7 +51,6 @@ export async function cropImage(
   }
 }
 
-/** Blur boxes drawn on a picture (percent of it), moved onto the capture it was cut from. */
 export const blurInBase = (
   boxes: readonly RedactRect[],
   crop: UnitRect

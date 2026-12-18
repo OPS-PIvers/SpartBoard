@@ -11,7 +11,6 @@ const MODE_LABELS: Record<
   speak: 'Speak',
 };
 
-/** What students do, in the stepper's words. */
 export const flashcardAssignmentSubtitle = (
   assignment: FlashcardAssignment
 ): string => {
@@ -27,7 +26,6 @@ export const flashcardAssignmentSubtitle = (
   return mode;
 };
 
-/** Per-period assignments are paused (or not started) when no class is open. */
 export const flashcardAssignmentPaused = (
   assignment: FlashcardAssignment
 ): boolean =>

@@ -37,7 +37,6 @@ const STAMPED: RuleFields = {
 
 const OLD: RuleFields = {
   sessionOptions: { attemptLimit: null, showResultToStudent: false },
-  // Older assignments predate allowSkipping.
   sessionSettings: {
     autoPlay: true,
     requireCorrectAnswer: true,

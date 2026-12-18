@@ -12,7 +12,6 @@ export interface CommentNodeProps {
   flags: EngagementFlags;
   identificationMode: ActivityWallIdentificationMode;
   participantLabel?: string;
-  /** When false the wall hides names, so commenter labels are masked too. */
   showNames: boolean;
   submissionId: string;
   comment: ActivityWallComment;

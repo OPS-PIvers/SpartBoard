@@ -1,7 +1,6 @@
 export interface ActivityPoint {
   date: string;
   dau: number;
-  // Trailing 7 days; missing from snapshots computed before it existed.
   wau?: number;
   mau: number;
   estimated: boolean;
@@ -72,7 +71,6 @@ export interface WeekPoint {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-// Snapshots written before lastActiveMs existed fall back to edit and sign-in times.
 export const lastActiveOf = (u: ActivityUser): number =>
   u.lastActiveMs ?? Math.max(u.lastEditMs ?? 0, u.lastSignInMs ?? 0);
 
@@ -99,7 +97,6 @@ export function filterRange(
   return days.filter((d) => d.date > cutoff);
 }
 
-/** Weekly points: average school-day DAU and the week's closing WAU and MAU. */
 export function toWeekly(days: ActivityPoint[]): WeekPoint[] {
   const weeks = new Map<string, ActivityPoint[]>();
   for (const day of days) {
@@ -133,7 +130,6 @@ export interface ChartWeek {
   estimated: boolean;
 }
 
-/** Joins staff and student weeks; a week missing from one series leaves a gap in its lines. */
 export function joinWeeks(
   staff: WeekPoint[],
   students: WeekPoint[]
@@ -151,7 +147,6 @@ export function joinWeeks(
   return [...out.values()].sort((a, b) => a.week.localeCompare(b.week));
 }
 
-/** Per-day sum of two series; a day is estimated when either side is. */
 export function combineDays(
   a: ActivityPoint[],
   b: ActivityPoint[]
@@ -211,7 +206,6 @@ export const RECENCY_BUCKETS = [
   'Never signed in',
 ] as const;
 
-/** Counts users by how long before `asOfMs` they were last active. */
 export function recencyBuckets(
   users: ActivityUser[],
   asOfMs: number
@@ -267,7 +261,6 @@ export const formatRelativeTime = (ms: number): string => {
   return new Date(ms).toLocaleDateString();
 };
 
-// `YYYY-spring` / `YYYY-fall` season keys, else a `YYYY-MM` sign-up month.
 export const formatCohortKey = (key: string): string => {
   const [year, part] = key.split('-');
   if (part === 'spring') return `Spring ${year}`;
@@ -275,7 +268,6 @@ export const formatCohortKey = (key: string): string => {
   return formatMonth(key);
 };
 
-// Snapshots written before `retention` existed only carry calendar-month cohorts.
 export const legacyRetentionRows = (cohorts: CohortRow[]): RetentionRow[] =>
   cohorts.map((c) => ({
     key: c.month,
@@ -295,7 +287,6 @@ export const legacyRetentionRows = (cohorts: CohortRow[]): RetentionRow[] =>
 
 const FULL_WEIGHT_TEACHERS = 30;
 
-// 0-1 strength of a cell: about 0.4 for one teacher, full from 30.
 export const cohortWeight = (n: number): number =>
   0.25 +
   0.75 *

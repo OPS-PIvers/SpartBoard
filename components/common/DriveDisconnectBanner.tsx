@@ -11,14 +11,8 @@ import { tourAttr } from '@/config/tourAnchors';
 import { IconButton } from '@/components/common/IconButton';
 import { Spinner } from '@/components/common/Spinner';
 
-const DISMISS_DURATION_MS = 5 * 60 * 1000; // 5 minutes
-// Persisting the dismiss expiry survives dev-mode HMR remounts and full
-// page reloads, so a teacher who clicks X actually gets the 5-minute
-// reprieve they expect instead of having the banner pop back on the
-// next render that happens to remount this component.
+const DISMISS_DURATION_MS = 5 * 60 * 1000;
 const DISMISS_STORAGE_KEY = 'spart_drive_banner_dismissed_until';
-// Silent refreshes (startup GIS poll, expiry re-mint, backend refresh) need
-// this long to land; showing sooner flashes "Disconnected" mid-refresh.
 const DISCONNECTED_GRACE_MS = 30 * 1000;
 
 const readStoredDismissUntil = (): number => {
@@ -45,7 +39,6 @@ const writeStoredDismissUntil = (value: number | null): void => {
 export const DriveDisconnectBanner: React.FC = () => {
   const { user, googleAccessToken, connectGoogleDrive } = useAuth();
   const viewAsDrive = useViewAsDriveStatus();
-  // Held during a new teacher's quiet start, except while a tour may point at Drive (D7).
   const { quiet } = useFirstRun();
   const tourRunning = useTourRunning();
   const [dismissedUntil, setDismissedUntil] = useState(readStoredDismissUntil);
@@ -56,8 +49,6 @@ export const DriveDisconnectBanner: React.FC = () => {
   const isDismissed = dismissedUntil > Date.now();
   const [pastGrace, setPastGrace] = useState(false);
 
-  // Only surface after Drive has been disconnected continuously for the grace
-  // window, so an in-flight silent refresh never shows the banner.
   useEffect(() => {
     if (isConnected) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- resets the grace timer on reconnect
@@ -68,8 +59,6 @@ export const DriveDisconnectBanner: React.FC = () => {
     return () => clearTimeout(id);
   }, [isConnected]);
 
-  // When Drive reconnects, clear the dismiss state so a future disconnection
-  // shows the banner again.
   useEffect(() => {
     if (isConnected) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- clears dismiss state on reconnect, mirrored to localStorage
@@ -78,8 +67,6 @@ export const DriveDisconnectBanner: React.FC = () => {
     }
   }, [isConnected]);
 
-  // Schedule a single re-show timer at the persisted expiry. Re-runs when
-  // dismissedUntil changes (mount seed, click-dismiss, reconnect clear).
   useEffect(() => {
     if (dismissedUntil <= Date.now()) return;
     const remainingMs = dismissedUntil - Date.now();
@@ -102,11 +89,9 @@ export const DriveDisconnectBanner: React.FC = () => {
     }
   };
 
-  // Only show for authenticated users when Drive is not connected
   if (!user || isConnected || isDismissed || (quiet && !tourRunning))
     return null;
 
-  // View as can't reconnect someone else's Drive, so it only says why content is missing.
   if (viewAsDrive) {
     if (viewAsDrive !== 'unavailable') return null;
     return (

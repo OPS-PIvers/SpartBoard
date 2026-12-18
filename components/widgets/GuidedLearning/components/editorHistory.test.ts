@@ -12,7 +12,6 @@ import {
 } from './editorHistory';
 import { useGuidedLearningEditorState } from './useGuidedLearningEditorState';
 
-// Adapts per-file spies to the editor's batched release callback.
 const releaseVia =
   (
     deleteFile: (path: string) => unknown,
@@ -464,7 +463,6 @@ describe('useGuidedLearningEditorState history', () => {
     act(() =>
       result.current.markSpotlightRadiiV2((steps) => {
         calls += 1;
-        // present and the newest past entry convert; the oldest does not
         return calls <= 2 ? steps : null;
       })
     );

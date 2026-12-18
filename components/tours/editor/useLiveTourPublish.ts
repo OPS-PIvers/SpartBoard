@@ -22,22 +22,17 @@ import {
 import type { TourEditorSession } from './useTourEditorSession';
 
 export interface LiveTourPublish {
-  /** null while the published copy loads. */
   status: TourPublishStatus | null;
   publishedAt: number | null;
-  /** The published copy; undefined while it loads, null when never published. */
   publishedSet: GuidedLearningSet | null | undefined;
   publishing: boolean;
   failed: boolean;
-  /** Steps with broken links, which block publishing. */
   broken: TourStepHealth[];
   confirming: boolean;
-  /** Publishes, or lists the broken links that block it. */
   publish: () => void;
   cancel: () => void;
 }
 
-/** A Live tour's publish state and action: saves the draft first, then publishes what was saved. */
 export function useLiveTourPublish(
   session: TourEditorSession
 ): LiveTourPublish {
@@ -59,10 +54,8 @@ export function useLiveTourPublish(
     setPublishing(true);
     setFailed(false);
     try {
-      // A failed save shows the editor's own save error; nothing is published.
       const saved = await session.flush();
       const latest = getTourEdit()?.set;
-      // A republish keeps the students marker the Help Center's Publish wrote.
       if (saved && latest) {
         await publishTour(latest, uid, tour?.audience);
         if (fresh) void refreshLiveTourArticle(latest.id);

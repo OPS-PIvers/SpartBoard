@@ -1,4 +1,3 @@
-// DEV-only: the Questions rule on a modification group, for /assign-stepper-dev?view=QuizFewerQuestions.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster, QuizBehaviorSettings } from '@/types';

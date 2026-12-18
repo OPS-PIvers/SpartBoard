@@ -14,7 +14,6 @@ vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => dashboardState,
 }));
 
-// jsdom has no layout, so axe's color-contrast rule can only report "incomplete".
 const STRUCTURAL_ONLY = { rules: { 'color-contrast': { enabled: false } } };
 
 const widget = {

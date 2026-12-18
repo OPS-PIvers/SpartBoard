@@ -1,4 +1,3 @@
-// District Speak defaults in admin_settings/flashcardsSpeak (plan §4.3, F22).
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,7 +30,6 @@ const ATTEMPT_OPTIONS = Array.from(
 
 type EditedField = SpeakLanguage | 'attempts' | 'unclearConfidence';
 
-// Applies only the fields this admin changed, so another admin's newer save survives.
 const applyEdits = (
   base: FlashcardsSpeakAdminConfig,
   draft: FlashcardsSpeakAdminConfig,
@@ -78,7 +76,6 @@ export const FlashcardsSpeakConfigurationPanel: React.FC = () => {
   const [failed, setFailed] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
-  // Seed the draft from the first snapshot only; later snapshots never clobber edits.
   if (saved && !seeded) {
     setDraft(saved);
     setSeeded(true);

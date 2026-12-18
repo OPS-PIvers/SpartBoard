@@ -1,5 +1,3 @@
-// Flashcards sample library, assignments and class progress, so the Playground's live widget reaches every teacher view.
-
 import type {
   ClassRoster,
   FlashcardAssignment,
@@ -30,7 +28,6 @@ type Docs = Record<string, Record<string, unknown>>;
 const NOW = Date.now();
 const MIN = 60_000;
 const DAY = 86_400_000;
-// Library dates match the Typical fixture, so the library face stays the same.
 const T0 = Date.UTC(2026, 8, 1, 14, 0);
 
 const cardsOf = (id: string, pairs: [string, string][]): FlashcardCard[] =>
@@ -57,7 +54,6 @@ const englishSet = (
   updatedAt: T0 - i * DAY,
 });
 
-// The Typical fixture's four sets, by the same ids, with real cards.
 const SETS: FlashcardSet[] = [
   englishSet('set-0', 'Cell parts', 0, [
     ['Nucleus', 'Holds the cell’s DNA and controls its activities'],
@@ -107,7 +103,6 @@ const SPANISH = SETS[1];
 
 const studentsOf = (list: MockStudent[], classId: string) =>
   list.map((s) => ({ uid: s.uid, classId }));
-// Period 3 first, so each class has students in every state.
 const CLASS = [
   ...studentsOf(PERIOD_3_STUDENTS, PERIOD_3.id),
   ...studentsOf(PERIOD_1_STUDENTS, PERIOD_1.id),
@@ -171,7 +166,6 @@ const CHECK_SETTINGS: FlashcardSession['lockedSettings'] = {
   testCount: 'all',
 };
 
-// A live Check, a Study set with Speak, and last week's Check that has ended.
 const SESSIONS: [FlashcardSession, FlashcardResultRecord[]][] = [
   [
     session('fc-live-check', {
@@ -216,7 +210,6 @@ const SESSIONS: [FlashcardSession, FlashcardResultRecord[]][] = [
       createdAt: NOW - 9 * DAY,
       endedAt: NOW - 7 * DAY,
     }),
-    // Everyone who took it has submitted.
     checkResults(CLASS).filter((r) => typeof r.submittedAt === 'number'),
   ],
 ];

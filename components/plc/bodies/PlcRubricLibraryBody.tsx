@@ -1,19 +1,3 @@
-/**
- * PlcRubricLibraryBody — the Rubrics tab of the PLC Assessments section
- * (M12 Phase 3-I).
- *
- * Mirrors `PlcVideoActivitiesBody`'s library shape, minus the sync plumbing:
- * a PLC rubric doc carries the full inline payload, so
- *
- *   - Share   — pick a personal rubric (`useRubrics`) and write the PLC doc
- *               with attribution. Non-viewer members only.
- *   - Import  — copy the PLC rubric into the personal library via
- *               `saveRubric` with a fresh id and timestamps (attribution
- *               stripped).
- *   - Unshare — soft-delete tombstone, matching the quiz library's
- *               PLC-owned model.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -74,9 +58,6 @@ export const PlcRubricLibraryBody: React.FC<PlcRubricLibraryBodyProps> = ({
   const [sharePickerOpen, setSharePickerOpen] = useState(false);
   const [busyRowId, setBusyRowId] = useState<string | null>(null);
 
-  // Share preserves the source id, so id equality is the only sound test —
-  // titles collide across genuinely different rubrics. Tombstoned entries are
-  // absent here on purpose: re-sharing one revives it.
   const sharedIds = useMemo(
     () => new Set(plcRubrics.map((entry) => entry.id)),
     [plcRubrics]

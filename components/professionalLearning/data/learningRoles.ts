@@ -15,7 +15,6 @@ import {
   type LearningRoleEntry,
 } from '@/config/professionalLearning';
 
-/** Watches the Author and Manager list, by email, until the cleanup runs. Site admins only (rules). */
 export function watchLearningRoles(
   onChange: (entries: LearningRoleEntry[]) => void,
   onError: (err: unknown) => void
@@ -36,7 +35,6 @@ export function watchLearningRoles(
   );
 }
 
-/** Adds a district address to the list, or changes their role. */
 export async function setLearningRole(
   email: string,
   role: LearningRole,
@@ -49,12 +47,10 @@ export async function setLearningRole(
   });
 }
 
-/** Takes a person off the list; what they made stays. */
 export async function removeLearningRole(email: string): Promise<void> {
   await deleteDoc(doc(db, PL_ROLES_COLLECTION, email));
 }
 
-/** The signed-in person's own role, or null with no entry. */
 export async function readOwnLearningRole(
   email: string
 ): Promise<LearningRole | null> {

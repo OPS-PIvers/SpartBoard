@@ -1,4 +1,3 @@
-// Thread E owns this file: the family link switch and its confirms (D10, D13, D14, D23).
 import React, { useContext, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy } from 'lucide-react';
@@ -26,7 +25,6 @@ import { Spinner } from '@/components/common/Spinner';
 
 type Confirm = 'on' | 'off' | null;
 
-/** The teacher's Courses as saved now, so an un-share sees a link another tab just switched on. */
 async function readCourses(uid: string): Promise<Course[]> {
   const snap = await getDocs(
     collection(db, 'users', uid, COURSES_SUBCOLLECTION)
@@ -39,13 +37,10 @@ async function readCourses(uid: string): Promise<Course[]> {
 
 export interface FamilyLinkControlProps extends FamilyLinkDeps {
   course: Course;
-  /** The site's origin, for the address the teacher copies. */
   origin: string;
-  /** Lines up with a linked Course's name, past its chevron. */
   indented?: boolean;
 }
 
-/** The switch, copy button and confirms for one saved Course; the dev harness renders it with fakes. */
 export const FamilyLinkControl: React.FC<FamilyLinkControlProps> = ({
   course,
   origin,
@@ -235,12 +230,10 @@ const FamilyLinkWithDrive: React.FC<{
   );
 };
 
-/** One Course's family link in My Classes; a class with no saved Course has nothing to share yet. */
 export const FamilyLinkSetup: React.FC<CourseGroupProps> = ({
   group,
   saveCourse,
 }) => {
-  // Read without useAuth so the class list still renders where no AuthProvider is mounted (its tests).
   const auth = useContext(AuthContext);
   if (!auth?.user || !group.course) return null;
   return (

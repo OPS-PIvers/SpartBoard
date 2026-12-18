@@ -20,7 +20,6 @@ export interface GradebookAnalyzeModalProps {
   onClose: () => void;
 }
 
-/** D28: class-level cards for one assignment, from its column header or the Analysis tab. */
 export const GradebookAnalyzeModal: React.FC<GradebookAnalyzeModalProps> = ({
   sessionId,
   onClose,

@@ -1,4 +1,3 @@
-// Sample Writing assignments and folders, shared by the grader fixtures and the Playground Writing views.
 import type {
   LibraryFolder,
   Rubric,

@@ -3,7 +3,6 @@ import { useEffect } from 'react';
 type AdminSettingsModule = typeof import('@/components/admin/AdminSettings');
 let pending: Promise<AdminSettingsModule> | null = null;
 
-// One shared download for the preload and the panel; a failed one is forgotten so the next attempt refetches.
 export const loadAdminSettings = (): Promise<AdminSettingsModule> => {
   pending ??= import('@/components/admin/AdminSettings').catch(
     (err: unknown) => {
@@ -14,7 +13,6 @@ export const loadAdminSettings = (): Promise<AdminSettingsModule> => {
   return pending;
 };
 
-// Starts the download early (idle time or gear hover) so the first click opens at once.
 export function preloadAdminSettings(): void {
   loadAdminSettings().catch(() => undefined);
 }

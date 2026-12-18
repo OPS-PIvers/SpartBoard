@@ -56,17 +56,13 @@ type ChoiceUpdates = Partial<
 interface ChoiceOptionsEditorProps {
   question: QuizQuestion;
   onChange: (updates: ChoiceUpdates) => void;
-  /** Uploads one picture and resolves to its URL; absent leaves only removing a saved one. */
   onUploadImage?: UploadAnswerImage;
-  /** Shows the per-question "Allow shuffled answer options" checkbox. */
   showShuffleToggle?: boolean;
-  /** Shows a per-option explanation button; absent hides it. */
   onExplanationsChange?: (
     optionExplanations: Record<string, string> | undefined
   ) => void;
 }
 
-/** `label` is the generated name a picture-only row saves under; `text` stays what the teacher typed. */
 type EditorRow = ChoiceRow & {
   id: string;
   image?: string;
@@ -76,7 +72,6 @@ type EditorRow = ChoiceRow & {
 
 const LETTERS = 'ABCDEFGHIJKL';
 
-/** Text box hint on an answer that is only a picture. */
 export const PICTURE_ONLY_PLACEHOLDER = 'Picture only, or add text';
 
 const signature = (q: QuizQuestion) =>
@@ -111,7 +106,6 @@ const toEditorRows = (
     })
   );
 
-// Every row with a picture keeps a label ready, so clearing its text never drops the row.
 function withLabels(rows: EditorRow[]): EditorRow[] {
   if (rows.every((r) => !r.image || r.label)) return rows;
   const taken = rows.flatMap((r) => [r.text, r.label ?? '']);
@@ -125,7 +119,6 @@ function withLabels(rows: EditorRow[]): EditorRow[] {
 
 const isImageOnly = (r: EditorRow) => !r.text.trim() && !!r.image && !!r.label;
 
-// A picture-only row saves under its generated label.
 const savedRows = (rows: readonly EditorRow[]): EditorRow[] =>
   rows.map((r) => (isImageOnly(r) ? { ...r, text: r.label ?? '' } : r));
 
@@ -137,7 +130,6 @@ const blankRow = (): EditorRow => ({
 
 function fieldsFromRows(editorRows: readonly EditorRow[], multi: boolean) {
   const rows = savedRows(editorRows);
-  // Keyed by the text as saved, which drops `|` for choose-all.
   const keyed = multi
     ? rows.map((r) => ({ ...r, text: r.text.replace(/\|/g, '') }))
     : rows;
@@ -154,7 +146,6 @@ function fieldsFromRows(editorRows: readonly EditorRow[], multi: boolean) {
   };
 }
 
-// A brand-new blank question opens with four empty options.
 function initialRows(q: QuizQuestion): EditorRow[] {
   const rows = toEditorRows(
     rowsFromQuestion(q),
@@ -167,7 +158,6 @@ function initialRows(q: QuizQuestion): EditorRow[] {
   return [...rows, ...Array.from({ length: 4 - rows.length }, blankRow)];
 }
 
-/** MC and choose-all as one option list; mount with `key={question.id}`. */
 export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
   question,
   onChange,
@@ -184,7 +174,6 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
   const [rows, setRows] = useState<EditorRow[]>(() => initialRows(question));
   const [lastSig, setLastSig] = useState(() => signature(question));
 
-  // Re-read the question when something other than this editor changed it.
   const sig = signature(question);
   if (sig !== lastSig) {
     setLastSig(sig);
@@ -200,7 +189,6 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
     }
   }
 
-  // Latest rows for an upload that resolves after later edits.
   const rowsRef = useRef(rows);
   useLayoutEffect(() => {
     rowsRef.current = rows;
@@ -240,7 +228,6 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
     );
   };
 
-  // Roving tab stop for the single-answer radios; arrows in a text box stay with the text box.
   const tabStop = Math.max(
     0,
     rows.findIndex((r) => r.correct)
@@ -260,7 +247,6 @@ export const ChoiceOptionsEditor: React.FC<ChoiceOptionsEditorProps> = ({
     commit(rows.map((r) => (r.id === id ? { ...r, alt } : r)));
   const images = useAnswerImagePicker(onUploadImage, setRowImage);
 
-  // Explanations are keyed by the option text as saved.
   const explainKey = (r: EditorRow) => {
     const text = isImageOnly(r) ? (r.label ?? '') : r.text;
     return multi ? text.replace(/\|/g, '') : text;

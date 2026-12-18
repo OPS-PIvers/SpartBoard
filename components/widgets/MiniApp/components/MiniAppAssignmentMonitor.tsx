@@ -1,4 +1,3 @@
-// Opens one assignment's monitor or results from the In Progress and Completed rows.
 import React, { useEffect, useEffectEvent, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 

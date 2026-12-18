@@ -138,7 +138,6 @@ describe('RevealGridCardsField', () => {
       ...baseWidget,
       config: { ...baseWidget.config, activeDriveFileId: 'foreignFileId123' },
     };
-    // The folder listing on mount disables the buttons until it finishes.
     const ready = () =>
       waitFor(() =>
         expect(

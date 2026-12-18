@@ -34,24 +34,17 @@ const OUTSIDE_FOLDER_REASON = 'Open a folder to reorder.';
 const MANUAL_FOLDER_SORT = { key: 'order', dir: 'asc' } as const;
 
 export interface FolderViewOptions<TItem> {
-  /** Key for the last-folder preference, e.g. the folder widget id. */
   library: string;
   userId: string | undefined;
   folders: LibraryFolder[];
   foldersLoading: boolean;
   getId: (item: TItem) => string;
-  /** Defaults to `item.folderId`. Return null for items that can't be filed. */
   getFolderId?: (item: TItem) => string | null | undefined;
-  /** Defaults to `updatedAt ?? createdAt`. Pass the later of that and the last assign time. */
   getRecentAt?: (item: TItem) => number | null | undefined;
   itemNoun: ItemNoun;
-  /** Folders of items listed outside `items` (e.g. teammates' banks), counted in folder totals. */
   extraItemFolderIds?: readonly (string | null)[];
-  /** Folder of an item listed outside `items`, for drag moves and Undo. */
   extraFolderIdOf?: (itemId: string) => string | null;
-  /** False when a host library owns folder navigation (defaults to true). */
   enabled?: boolean;
-  /** Writes a new sibling order; with the reorder flag on, folder rows become draggable. */
   reorderSiblings?: (
     parentId: string | null,
     orderedIds: string[]
@@ -61,12 +54,9 @@ export interface FolderViewOptions<TItem> {
 export interface UseFolderLibraryViewResult<
   TItem,
 > extends UseLibraryViewResult<TItem> {
-  /** Null when `enabled` is false. */
   folderView: LibraryFolderViewModel | null;
-  /** The open folder (null at the top level). */
   selectedFolderId: string | null;
   onSelectFolder: (folderId: string | null) => void;
-  /** Back to the top level without saving it as the last folder; safe to call during render. */
   resetToTopLevel: () => void;
 }
 
@@ -80,7 +70,6 @@ const defaultRecentAt = (item: unknown): number | undefined => {
   return updated ?? created;
 };
 
-/** `useLibraryView` plus folder navigation (docs/plans/shipped/LIBRARY_FOLDERS.md D1-D10). */
 export function useFolderLibraryView<TItem>(
   options: UseLibraryViewOptions<TItem> & {
     folderView: FolderViewOptions<TItem>;
@@ -106,12 +95,10 @@ export function useFolderLibraryView<TItem>(
   const [searchScope, setSearchScope] = useState<'folder' | 'all'>('folder');
   const [pendingRestore, setPendingRestore] = useState<string | null>(null);
   const [navigated, setNavigated] = useState(false);
-  // Recent's 30-day window is measured from when the library opened.
   const [openedAt] = useState(() => Date.now());
 
   const index = useMemo(() => buildFolderIndex(folders), [folders]);
 
-  // Reset when the signed-in teacher changes.
   const [prevUserId, setPrevUserId] = useState(userId);
   if (prevUserId !== userId) {
     setPrevUserId(userId);
@@ -144,7 +131,6 @@ export function useFolderLibraryView<TItem>(
     }
   }
 
-  // A deleted folder drops the view back to the top level.
   if (
     !foldersLoading &&
     location.kind === 'folder' &&
@@ -182,7 +168,6 @@ export function useFolderLibraryView<TItem>(
 
   const openFolderId = location.kind === 'folder' ? location.folderId : null;
 
-  // A dragged row that unmounted never fires dragend, so drop the orphaned drag.
   if (
     draggingFolderId != null &&
     !(index.childrenOf.get(openFolderId) ?? []).some(
@@ -251,7 +236,6 @@ export function useFolderLibraryView<TItem>(
     return map;
   }, [enabled, items, getId, itemFolderId]);
 
-  // Folder rows keep the teacher's order, whatever the item sort.
   const canReorderRows = reorderSiblings != null;
   const folderView = useMemo<LibraryFolderViewModel | null>(() => {
     if (!enabled) return null;

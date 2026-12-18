@@ -19,7 +19,7 @@ export type IconButtonShape = 'circle' | 'square' | 'rounded' | 'tight';
 
 export interface IconButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon: React.ReactNode;
-  label: string; // Required for accessibility
+  label: string;
   variant?: IconButtonVariant;
   size?: IconButtonSize;
   shape?: IconButtonShape;

@@ -5,7 +5,6 @@ import type {
 } from '@/types';
 import { findDueSpecialistWarning } from './blockWarning';
 
-// Friday 2026-11-13.
 const at = (h: number, m: number) => new Date(2026, 10, 13, h, m).getTime();
 
 const building: SpecialistScheduleBuildingConfig = {

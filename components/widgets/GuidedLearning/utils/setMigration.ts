@@ -7,16 +7,12 @@ type LegacyGuidedLearningSet = GuidedLearningSet & {
   imagePath?: string;
 };
 
-/** Newest schema this client reads; v3 to v5 only add fields, so v2 semantics apply from 2 up. */
 export const GL_SET_SCHEMA_VERSION = 5;
 
-/** Stamp for sets with callout styling but no explicit callout box. */
 export const GL_SET_CALLOUT_STYLE_SCHEMA_VERSION = 4;
 
-/** Stamp for sets without v4 callout styling, so older clients still import them. */
 export const GL_SET_BASE_SCHEMA_VERSION = 3;
 
-/** 5 when a step uses a callout box, 4 for callout width, scale or tone, else 3. */
 export function requiredSchemaVersion(
   set: Pick<GuidedLearningSet, 'steps'>
 ): number {
@@ -26,21 +22,18 @@ export function requiredSchemaVersion(
     : GL_SET_BASE_SCHEMA_VERSION;
 }
 
-/** Absent/1 = legacy semantics; existing sets are never rewritten. */
 export function isGuidedLearningSetV2(
   set: Pick<GuidedLearningSet, 'schemaVersion'>
 ): boolean {
   return (set.schemaVersion ?? 1) >= 2;
 }
 
-/** True once a set may carry regions, pinned callouts and narration. */
 export function isGuidedLearningSetV3(
   set: Pick<GuidedLearningSet, 'schemaVersion'>
 ): boolean {
   return (set.schemaVersion ?? 1) >= 3;
 }
 
-/** True when the step renders a spotlight (and thus reads spotlightRadius). */
 export function stepUsesSpotlight(step: GuidedLearningStep): boolean {
   return (
     step.interactionType === 'spotlight' ||
@@ -48,19 +41,12 @@ export function stepUsesSpotlight(step: GuidedLearningStep): boolean {
   );
 }
 
-/** Measured slide footprint used to convert legacy spotlight radii. */
 export interface SlideMeasurement {
   imgOffset: ImageOffset;
   containerWidth: number;
   containerHeight: number;
 }
 
-/**
- * One-time v1→v2 radius migration: rewrites each spotlight step's
- * container-relative radius as image-relative so the rendered size is
- * preserved. Returns null when any spotlight step's slide is unmeasured —
- * callers must then keep the set on legacy semantics.
- */
 export function convertLegacySpotlightRadii(
   steps: GuidedLearningStep[],
   measurements: ReadonlyMap<number, SlideMeasurement>
@@ -110,7 +96,6 @@ export function normalizeGuidedLearningSet(
       Math.max(step.imageIndex ?? 0, 0),
       imageUrls.length > 0 ? lastImageIndex : 0
     ),
-    // Tour steps carry no slide position; GL code that still reads one gets the centre.
     xPct: step.xPct ?? 50,
     yPct: step.yPct ?? 50,
     showOverlay: step.showOverlay ?? 'none',

@@ -85,38 +85,28 @@ export type FlashcardResultsRecord = FlashcardResultRecord &
 interface FlashcardResultsScreenProps {
   assignment: FlashcardAssignment;
   session: FlashcardSession;
-  /** Already narrowed to the picked class. */
   results: FlashcardResultsRecord[];
   nameFor: (studentUid: string) => string;
-  /** Family name first, for the Last name sort and the print order. */
   sortNameFor: (studentUid: string) => string;
   classLabelFor: (classId: string) => string;
-  /** Roster names for the sheet export, keyed by student uid. */
   exportNames: Map<string, { givenName: string; familyName: string }>;
   speakLanguage: SpeakLanguage | null;
   onBack: () => void;
   classControls: React.ReactNode;
   launchedBy: React.ReactNode;
-  /** The assignment page's Students / Results switch, under the header. */
   pageViews?: React.ReactNode;
   addToast: (message: string, type?: Toast['type']) => void;
-  /** Per-student Show / Hide / Follow class; the controls render only when provided. */
   studentResultsActions?: StudentResultsActions;
-  /** The class-wide level, in Quiz's terms. */
   classVisibility?: QuizScoreVisibility;
-  /** Lets a student locked out of their results back in. */
   onUnlockResults?: (studentUid: string) => Promise<void>;
 }
 
-// Same header colour as the Flashcards library, so the widget reads as one piece.
 const FLASHCARDS_ACCENT = LIBRARY_HEADER_ACCENTS.flashcards ?? '#be185d';
-// Flashcards has no learning targets, written answers or passages to print.
 const HIDDEN_PRINT_OPTIONS: readonly ResultsPrintToggle[] = [
   'showTargets',
   'showWrittenFeedback',
   'includeStimuli',
 ];
-// Quiz's Show results pieces, tagged with Flashcards' own tour anchors.
 const SHOW_DIALOG_ANCHORS: ShowResultsDialogAnchors = {
   level: (level) =>
     tourFieldAttr('flashcards.results-show-level', 'flashcards', level),
@@ -174,7 +164,6 @@ const footerButtonStyle = {
 };
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-/** A Check assignment's Results screen, laid out like Quiz's: summary, distribution, card and student drill-downs, print and export. */
 export const FlashcardResultsScreen: React.FC<FlashcardResultsScreenProps> = (
   props
 ) => {
@@ -264,7 +253,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
     () => new Map(results.map((r) => [r.studentUid, r.resultsOverride])),
     [results]
   );
-  // Students who left their protected results too often, with the count that locked them.
   const lockedByUid = useMemo(
     () =>
       new Map(
@@ -283,7 +271,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
     [results, session]
   );
 
-  // Numbered by real name, so "Student 3" is the same student on every screen.
   const maskedNames = useMemo(() => {
     const ordered = results
       .map((r) => r.studentUid)
@@ -293,7 +280,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
   const shownName = (uid: string): string =>
     hideNames ? (maskedNames.get(uid) ?? 'Student') : nameFor(uid);
 
-  // Hidden names sort by the masked label so the order can't hint at real last names.
   const studentRows = useMemo(() => {
     const key = (uid: string): string =>
       hideNames ? (maskedNames.get(uid) ?? '') : sortNameFor(uid);
@@ -323,7 +309,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
       !(await outward.confirm('Export to Sheets', VIEW_AS_WRITES.exportSheets))
     )
       return;
-    // A new sheet the teacher owns, so the login drive.file scope is enough.
     const token = await ensureGoogleScope('drive.file', { interactive: true });
     if (!token) {
       addToast(
@@ -526,7 +511,6 @@ const FlashcardResultsBody: React.FC<FlashcardResultsScreenProps> = ({
               )}
             </div>
             {resultsActions && (
-              // The menu and its dialog sit in the row; keep their clicks from toggling it.
               <span onClick={(e) => e.stopPropagation()}>
                 <StudentResultsControl
                   responseKey={uid}

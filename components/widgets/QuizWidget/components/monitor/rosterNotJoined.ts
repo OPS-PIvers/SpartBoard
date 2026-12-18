@@ -15,33 +15,23 @@ import {
 import { periodKeyForRoster } from '@/utils/periodPlan';
 import { paperSeatKey } from '@/utils/paperCopySeats';
 
-/** A roster student with no response on this session yet. */
 export interface NotJoinedStudent {
   key: string;
   name: string;
-  /** Pseudonym uid when the class lookup resolved it; null for PIN-only students. */
   studentUid: string | null;
-  /** Roster name, matching the monitor's class filter; '' when on no roster. */
   period: string;
-  /** Session `periodAccess` key for the student's class. */
   periodKey: string | null;
-  /** On the roster's absent list for today. */
   absent: boolean;
-  /** Roster and student ids, for marking absent; null for a targeted student on no roster. */
   rosterId: string | null;
   studentId: string | null;
-  /** Holds a printed group copy that hasn't been scanned yet. */
   onPaper: boolean;
 }
 
-/** The assignment's targeting, from the teacher's own assignment doc. */
 export interface MonitorRosterTargets {
   targetMode?: 'class' | 'students';
   targetStudents?: StudentTargetRef[];
   excludedTargets?: StudentTargetRef[];
-  /** Session classes only the picked students in `targetStudents` receive. */
   studentTargetClassIds?: string[];
-  /** Stacks printed for modification groups. */
   paperCopyBatchIds?: string[];
 }
 
@@ -60,7 +50,6 @@ interface Candidate {
   studentId: string | null;
 }
 
-/** Roster students who haven't opened the quiz; skipped and untargeted students are left out. */
 export function buildNotJoined(params: {
   session: Pick<
     QuizSession,
@@ -76,13 +65,9 @@ export function buildNotJoined(params: {
   targets: MonitorRosterTargets | null;
   byStudentUid: Map<string, StudentName>;
   targetRefKeyByStudentUid: Map<string, string>;
-  /** False while the class lookup is loading or failed; ClassLink students wait for it. */
   lookupReady: boolean;
-  /** The name the monitor shows for a response, to catch a PIN or LMS join. */
   responseName: (r: QuizResponse) => string;
-  /** Local date (YYYY-MM-DD); a roster's absent list counts only on its own date. '' ignores absences. */
   today: string;
-  /** `rosterId:studentId` keys of students with a printed group copy. */
   paperSeats?: ReadonlySet<string>;
 }): NotJoinedStudent[] {
   const {
@@ -98,14 +83,11 @@ export function buildNotJoined(params: {
     paperSeats,
   } = params;
   const studentsMode = targets?.targetMode === 'students';
-  // Without the assignment's targeting, skipped or untargeted students would show.
   if (!targets || (session.individualTargeting && !studentsMode)) return [];
 
-  // Only the assigning teacher's own rosters match by id; name matching could pick a co-teacher's class.
   const matched = (session.rosterIds ?? [])
     .map((id) => rosters.find((r) => r.id === id))
     .filter((r): r is ClassRoster => !!r);
-  // The class lookup only covers the session's classes.
   const lookedUp = new Set(
     session.classIds?.length
       ? session.classIds
@@ -133,7 +115,6 @@ export function buildNotJoined(params: {
 
   const candidates: Candidate[] = [];
   const seen = new Set<string>();
-  // Responses carry the class name saved at assign time, which a later rename doesn't change.
   const rosterIds = session.rosterIds ?? [];
   const savedNames = session.periodNames ?? [];
   const savedPeriod = (roster: ClassRoster, periodKey: string): string =>
@@ -148,7 +129,6 @@ export function buildNotJoined(params: {
     const absentIds = new Set(
       today && roster.absent?.date === today ? roster.absent.studentIds : []
     );
-    // A class narrowed to picked students lists only them.
     const only = targeted ?? (isNarrowed(roster) ? targetKeys : null);
     for (const student of roster.students) {
       const ref = resolveStudentTargetRef(student, roster);
@@ -159,7 +139,6 @@ export function buildNotJoined(params: {
       const dedupe = refKey ?? rowKey;
       if (seen.has(dedupe)) continue;
       seen.add(dedupe);
-      // Signed-in students need their uid, so a joined student never shows as not joined.
       if (refKey && (!lookupReady || !lookedUp.has(periodKey))) continue;
       const uid = refKey ? (uidByRefKey.get(refKey) ?? null) : null;
       candidates.push({
@@ -178,7 +157,6 @@ export function buildNotJoined(params: {
       });
     }
   }
-  // Targeted students on none of the matched rosters.
   if (targeted && lookupReady) {
     for (const refKey of targeted) {
       if (seen.has(refKey) || skip.has(refKey)) continue;
@@ -206,7 +184,6 @@ export function buildNotJoined(params: {
   const singleClass = matched.length <= 1;
   const unclaimed = new Set(responses);
   const joined = new Set<Candidate>();
-  // First by uid, then by PIN within the class.
   const byUid = new Map(responses.map((r) => [r.studentUid, r]));
   for (const c of candidates) {
     const r = c.uid ? byUid.get(c.uid) : undefined;
@@ -227,7 +204,6 @@ export function buildNotJoined(params: {
       unclaimed.delete(r);
     }
   }
-  // Last, a response no row claimed (an LMS or PIN join) by its shown name, one row each.
   for (const c of candidates) {
     if (joined.has(c)) continue;
     const r = [...unclaimed].find(

@@ -1,4 +1,3 @@
-// Right-click menu on the Playground canvas: clipboard, layer order and Replace for the Pieces or Frame under the pointer.
 import React from 'react';
 import {
   ArrowDownToLine,

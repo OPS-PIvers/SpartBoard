@@ -18,7 +18,6 @@ import { LINKABLE_LIBRARIES, normalizeUrl, widgetItemId } from './linkTargets';
 
 type Config = Record<string, unknown>;
 
-/** The config that puts a library item on its widget, the same way the widget's own library does. */
 async function itemConfig(
   type: WidgetType,
   id: string,
@@ -59,7 +58,6 @@ async function itemConfig(
   }
 }
 
-/** Opens a link: a web address in a new tab, or a widget (and its item) on the board. */
 export function useOpenLinkTarget(): (target: LinkTarget) => void {
   const auth = useContext(AuthContext);
   const uid = auth?.user?.uid;

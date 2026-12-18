@@ -15,7 +15,6 @@ import {
 
 const STORAGE_KEY = 'spartboard_miniapps_library';
 
-/** `enabled: false` opens no listener — a substitute has no library to show. */
 export const useMiniAppSync = (
   addToast: (msg: string, type: 'success' | 'error' | 'info') => void,
   enabled = true
@@ -25,7 +24,6 @@ export const useMiniAppSync = (
   const [globalLibrary, setGlobalLibrary] = useState<GlobalMiniAppItem[]>([]);
   const [loadedUid, setLoadedUid] = useState<string | null>(null);
 
-  // Firestore Sync & Migration for Personal Apps
   useEffect(() => {
     if (!enabled || !user) return;
 
@@ -37,14 +35,12 @@ export const useMiniAppSync = (
     );
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      // Apps saved before the submit check get it here, once per snapshot.
       const apps = snapshot.docs.map((d) =>
         withSubmitCheck({ ...d.data(), id: d.id } as MiniAppItem)
       );
       setLibrary(apps);
       setLoadedUid(user.uid);
 
-      // Migration check: if Firestore is empty but localStorage has data
       if (apps.length === 0) {
         const local = localStorage.getItem(STORAGE_KEY);
         if (local) {
@@ -83,7 +79,6 @@ export const useMiniAppSync = (
     return () => unsubscribe();
   }, [enabled, user, addToast]);
 
-  // Global library listener
   useEffect(() => {
     if (!enabled) return;
     const q = query(
@@ -96,12 +91,10 @@ export const useMiniAppSync = (
         withSubmitCheck({ ...d.data(), id: d.id } as GlobalMiniAppItem)
       );
       const filtered = allApps.filter((app) => {
-        // Treat absent or empty buildings as "all buildings"
         const appBuildings = Array.isArray(app.buildings) ? app.buildings : [];
         const isGlobal = appBuildings.length === 0;
         if (isGlobal) return true;
         if (selectedBuildings.length === 0) return false;
-        // appBuildings may still hold a legacy long-form id; canonicalize before comparing against selectedBuildings (always canonical).
         const canonicalAppBuildings = canonicalizeBuildingIds(appBuildings);
         return canonicalAppBuildings.some((b) => selectedBuildings.includes(b));
       });

@@ -1,4 +1,3 @@
-// Connected apps: the teacher's Claude connections, recent Claude changes, and Disconnect (CC-D10).
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {

@@ -1,5 +1,3 @@
-// Min/Max word-limit row plus the "Enforce limit" switch for a Free Response question.
-
 import React, { useState } from 'react';
 import { ToggleRow } from '@/components/common/ToggleRow';
 import { tourAttr, tourTypeAttr } from '@/config/tourAnchors';
@@ -28,17 +26,14 @@ const ANCHORS = {
 const MAX_WORD_BOUND = 5000;
 
 interface Props {
-  /** A quiz question or a Writing assignment: anything with an id and word limits. */
   question: WordLimitConfig & { id: string };
   onChange: (updates: WordLimitConfig) => void;
-  /** Widget type the fields' tour anchors are scoped to. */
   tourWidgetType?: SharedEditorTourType;
 }
 
 const toField = (n: number | undefined): string =>
   n && n > 0 ? String(n) : '';
 
-/** Blank, non-numeric and sub-1 input all mean "no bound on this side". */
 const parseBound = (raw: string): number | undefined => {
   const n = parseInt(raw, 10);
   if (!Number.isFinite(n) || n < 1) return undefined;
@@ -55,7 +50,6 @@ export const WordLimitFields: React.FC<Props> = ({
   const [maxRaw, setMaxRaw] = useState(() => toField(committed.max));
   const [seed, setSeed] = useState({ id: question.id, ...committed });
 
-  // Adjusting state while rendering: reseed on selection change or an external edit.
   if (
     seed.id !== question.id ||
     seed.min !== committed.min ||

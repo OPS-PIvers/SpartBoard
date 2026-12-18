@@ -84,7 +84,6 @@ import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
 import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import { injectStorageShim } from '@/utils/miniAppHelper';
 
-// --- MAIN WIDGET COMPONENT ---
 export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   widget,
   isStudentView,
@@ -126,15 +125,12 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const sessionTeacher = useMiniAppSessionTeacher();
   const { createSession } = sessionTeacher;
 
-  // A substitute's own library and assignment archive have no place on the
-  // teacher's board, so neither listener opens in a share.
   const inShare = useInSubShare();
   const {
     library: realLibrary,
     globalLibrary,
     loaded: libraryLoaded,
   } = useMiniAppSync(addToast, !inShare);
-  // A tour's sandbox adds its own apps and keeps its writes in memory.
   const library = useSandboxedMiniApps(realLibrary);
   useMiniAppKeeper(async (app) => {
     if (!user) return;
@@ -154,8 +150,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const miniApps = useMiniAppLibrary({ library, realLibrary, addToast });
   const appDuplicate = miniApps.appDuplicate;
 
-  // Per-teacher MiniApp assignment archive — populates the In Progress /
-  // Archive tabs. Lives in `/users/{uid}/miniapp_assignments/`.
   const archive = useMiniAppAssignments(inShare ? undefined : user?.uid);
   const {
     assignments,
@@ -166,13 +160,11 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     deleteAssignment,
     setAssignmentClasses,
   } = archive;
-  // Older submissions assignments stay reachable after Mini Apps turn view-only.
   const activeAppHasSubmissions =
     !!activeApp &&
     assignments.some((a) => a.appId === activeApp.id && a.mode !== 'view-only');
   const { setAssignmentTargets: setTargets } = useSetAssignmentTargets();
   const uid = user?.uid;
-  // ASSIGNED_TAB.md D21: the whole-run writes the Assigned tab's class actions drive.
   const classLifecycle = useMemo(
     () =>
       uid
@@ -204,7 +196,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     onEditAssignment: setEditingClasses,
     sessionTeacher,
     whenReviewed: claudeReview.whenReviewed,
-    // Prefer unified roster memory; fall back to the legacy ClassLink-sourcedId map.
     rememberedRosterIds: (appId) => {
       const ids = config.lastRosterIdsByAppId?.[appId] ?? [];
       return ids.length > 0
@@ -232,13 +223,9 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const handleOpenAssignments = assign.openAssignments;
   const [editingApp, setEditingApp] = useState<MiniAppItem | null>(null);
 
-  // Unsaved paste state: shown as an overlay when activeAppUnsaved is true
   const [showSaveForm, setShowSaveForm] = useState(false);
   const [pendingSaveTitle, setPendingSaveTitle] = useState('');
 
-  // "Save as Widget" — surface the active mini app as a one-tap shortcut in
-  // the user's dock + Widget Library. Distinct from `showSaveForm` (which
-  // saves an unsaved-paste app to the user's Mini App library).
   const [showSaveAsWidget, setShowSaveAsWidget] = useState(false);
   const [isSavingAsWidget, setIsSavingAsWidget] = useState(false);
 
@@ -253,12 +240,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
           icon: values.icon,
           color: values.color,
           pinnedToDock: true,
-          // Snapshot the mini app so the saved widget keeps working even if
-          // the original library entry is renamed or deleted. Keep the
-          // original `title` on the MiniAppItem so the assignment flow,
-          // session names, and the in-widget chrome still show the app's
-          // real name — `values.title` is the *widget shortcut* label, not
-          // the mini app's name.
           config: {
             activeApp: {
               id: activeApp.id,
@@ -281,11 +262,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     [activeApp, saveSavedWidget, addToast]
   );
 
-  // --- QR SHARE ---
-  // Tap the QR icon to one-shot create a view-only share session and spawn
-  // a QR-code widget pre-loaded with the student URL. Always view-only,
-  // regardless of the widget's admin-configured assignmentMode — the QR
-  // flow is inherently a "students view on iPads" use case.
   const [isCreatingQrShare, setIsCreatingQrShare] = useState(false);
   const latestBoardRef = useRef(activeDashboard);
   const mountedRef = useRef(true);
@@ -312,10 +288,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       const sessionId = await createSession(activeApp, user.uid, '', {
         mode: 'view-only',
       });
-      // Mirror into the per-teacher archive so this share appears in the
-      // Shared tab and can be renamed / ended / reactivated later from the
-      // library UI. Matches the handleConfirmAssign flow above. Failures
-      // here are non-fatal — the session itself still exists.
       try {
         await createAssignment({
           sessionId,
@@ -330,12 +302,9 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         );
       }
       const url = `${window.location.origin}/miniapp/${sessionId}`;
-      // Read after the awaits, so a connection made meanwhile isn't dropped.
       const latestBoard = latestBoardRef.current;
       const widgets = latestBoard?.widgets ?? [];
       const connections = latestBoard?.connections;
-      // With Connections, a QR that Follows this app gets the new link instead of adding another.
-      // Only while this app's board is still the one on screen, so another board's connections are never replaced.
       const linked =
         connectionsOn &&
         mountedRef.current &&
@@ -382,8 +351,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     widget.id,
   ]);
 
-  // --- HANDLERS ---
-
   const handleRun = (app: MiniAppItem) => {
     updateWidget(widget.id, {
       config: { ...config, activeApp: app },
@@ -415,7 +382,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
       );
       if (!sandboxMiniAppWrite(appData, realLibrary))
         await setDoc(doc(appsRef, id), appData);
-      // Clear unsaved flag and update title
       updateWidget(widget.id, {
         config: {
           ...config,
@@ -444,7 +410,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     void savePastedApp(title, `"${title}" saved to library!`);
   };
 
-  // A pasted app saves itself once the library has loaded, so it lands at the top.
   const autoSaveId =
     config.activeAppUnsaved &&
     activeApp &&
@@ -481,7 +446,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     claudeReview.markReviewed(app);
     setEditingApp(withoutClaudeReview({ ...app }));
   };
-  // A live tour can open one of the teacher's apps in the editor.
   useTourMaterialEditor(widget.id, 'mini-app', editingApp?.id, (id) => {
     const app = library.find((a) => a.id === id);
     if (app) setEditingApp(withoutClaudeReview({ ...app }));
@@ -490,7 +454,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const appDelete = miniApps.appDelete;
   const shareOn = !inShare;
 
-  // Archive / In Progress handlers ─────────────────────────────────────────
   const handleArchiveCopyUrl = useCallback(
     async (assignment: MiniAppAssignment) => {
       const url = `${window.location.origin}/miniapp/${assignment.sessionId}`;
@@ -505,9 +468,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
 
   const handleArchiveEnd = useCallback(
     async (assignment: MiniAppAssignment) => {
-      // Branch all of the user-visible copy on the assignment's frozen mode.
-      // For view-only shares "submit" is the wrong verb (no submissions are
-      // collected) and "Assignment" is the wrong noun (it's a tracked link).
       const isViewOnlyAssignment = assignment.mode === 'view-only';
       const confirmed = isViewOnlyAssignment
         ? await showConfirm(
@@ -578,7 +538,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     addToast('Mini-apps imported', 'success');
   }, [addToast]);
 
-  // Library page (LIBRARY_PAGE.md L2): opens one assignment's page in this widget.
   useAssignmentPageIntent({
     assignments,
     loading: assignmentsLoading,
@@ -608,7 +567,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     />
   );
 
-  // --- RENDER: RUNNING MODE ---
   if (activeApp) {
     const canAuthor = !isActiveBoardReadOnly;
     const runningBar = !isStudentView ? (
@@ -662,7 +620,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
                   <iframe
                     ref={iframeRef}
                     srcDoc={activeDoc}
-                    className="flex-1 min-h-0 w-full border-none bg-white" // Keep bg-white for iframe content visibility
+                    className="flex-1 min-h-0 w-full border-none bg-white"
                     // No allow-same-origin: untrusted app html + srcDoc would inherit the parent's origin (DOM/localStorage access); the init/result protocol is postMessage-only.
                     sandbox="allow-scripts allow-forms allow-popups allow-modals"
                     title={activeApp.title}
@@ -778,8 +736,6 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
     );
   }
 
-  // --- RENDER: LIBRARY MODE ---
-  // In a share this would be the substitute's own library, not the teacher's.
   if (inShare) {
     return (
       <ScaledEmptyState

@@ -24,11 +24,8 @@ interface QuizTargetResultsProps {
   responses: QuizResponse[];
   stats: QuizTargetStats;
   resolveName: (response: QuizResponse) => string;
-  /** Name written to the CSV; defaults to `resolveName`. */
   resolveExportName?: (response: QuizResponse) => string;
-  /** What the rows group by; DOK relabels the headings. */
   groupBy?: 'target' | 'dok';
-  /** Shows the Group by switch; absent when there is nothing to switch between. */
   onGroupByChange?: (groupBy: 'target' | 'dok') => void;
 }
 
@@ -241,7 +238,6 @@ export const QuizTargetResults: React.FC<QuizTargetResultsProps> = ({
   };
 
   const exportCsv = (): void => {
-    // A name-sorted export follows the exported "Last, First" names.
     const exportRows =
       sort.key === 'student'
         ? [...rows].sort((a, b) => {

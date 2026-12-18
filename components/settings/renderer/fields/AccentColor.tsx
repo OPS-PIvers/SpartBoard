@@ -6,7 +6,6 @@ import { resolveLabel } from '../resolveLabel';
 
 const DEFAULT_FALLBACK = '#334155';
 
-// Thin wrapper over the shared accent-color picker (presets + custom + clear-to-default).
 export const AccentColor: React.FC<FieldProps<AccentColorField<string>>> = ({
   field,
   value,

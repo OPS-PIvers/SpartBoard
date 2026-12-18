@@ -5,23 +5,14 @@ interface TourSpotlightProps {
   rect: Rect | null;
   padding?: number;
   radius?: number;
-  /** A click on the dim, outside the cutout. */
   onMisclick?: () => void;
-  /** Rings the cutout once, when it mounts. */
   pulse?: boolean;
-  /** Loops a ring off the cutout, for steps finished by clicking the target. */
   breathe?: boolean;
-  /** The dim lets clicks through, so menus a website opens mid-step stay usable. */
   clickThrough?: boolean;
-  /** Eases the cutout to a new rect with CSS; off when the caller animates `rect` itself every frame. */
   glide?: boolean;
-  /** Tour pacing: while set, the cutout and ring ease to their new place over this many ms (TOURS_10X.md P1). */
   glideFor?: number;
-  /** Tour pacing: a tick on the ring, for the step just finished. */
   tick?: boolean;
-  /** Where clicks pass through, when it differs from the drawn cutout: the live target, clickable before the cutout lands on it. */
   hole?: Rect | null;
-  /** A tick left on the finished step's control while the ring glides on to the next one. */
   tickAt?: Rect | null;
 }
 
@@ -29,7 +20,6 @@ type Rect = { x: number; y: number; width: number; height: number };
 
 const round = (n: number) => Math.round(n * 10) / 10;
 
-/** The dim's path: the viewport, with a rounded cutout around `rect`. */
 function dimPath(
   vw: number,
   vh: number,
@@ -69,7 +59,6 @@ const canScroll = (el: Element, dx: number, dy: number) => {
   return x || y;
 };
 
-/** Hands a wheel over the dim to whatever sits under it: its handlers first, then native scroll. */
 function passWheelThrough(e: WheelEvent, layer: Element | null): void {
   if (typeof document.elementsFromPoint !== 'function') return;
   const below = document
@@ -97,7 +86,6 @@ function passWheelThrough(e: WheelEvent, layer: Element | null): void {
   el?.scrollBy({ left: e.deltaX * unit, top: e.deltaY * unit });
 }
 
-/** Full-viewport dim with a rounded cutout; the cutout passes clicks through, the dim does not. */
 export const TourSpotlight: React.FC<TourSpotlightProps> = ({
   rect,
   padding = 6,
@@ -113,12 +101,10 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
   tickAt = null,
 }) => {
   const ease = `${glideFor}ms cubic-bezier(0.2, 0.8, 0.2, 1)`;
-  // Re-render on resize so the dim keeps covering the whole viewport.
   const [vw, vh] = useSyncExternalStore(onResize, viewportKey, noViewport)
     .split('x')
     .map(Number);
   const d = dimPath(vw, vh, rect, padding, radius);
-  // A separate, undrawn layer takes the clicks, so the target works before the cutout lands on it.
   const splitHit = hole !== undefined && !clickThrough;
   const blocks = !clickThrough && !splitHit;
   const onWheel = (e: React.WheelEvent<SVGPathElement>) =>
@@ -130,7 +116,6 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
     height: rect.height + padding * 2,
     rx: radius,
   };
-  // The ring's geometry as CSS too, so it can transition with the cutout.
   const ringStyle: React.CSSProperties | undefined =
     ringBox && glideFor
       ? {
@@ -157,7 +142,6 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
         <path
           d={d}
           fillRule="evenodd"
-          // Same dim as the class, so a missing stylesheet can't paint the page black.
           fill="rgba(2,6,23,0.55)"
           className={`fill-slate-950/55 ${glide && !glideFor ? 'motion-safe:transition-[d] motion-safe:duration-300' : ''}`}
           style={{
@@ -180,7 +164,6 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
         )}
       </svg>
       {ringBox && (
-        // The ring sits above a lifted dock so the target stays outlined.
         <svg
           aria-hidden="true"
           data-tour-overlay=""
@@ -248,7 +231,6 @@ export const TourSpotlight: React.FC<TourSpotlightProps> = ({
   );
 };
 
-/** The green tick on a ring's top-right corner. */
 const TickMark: React.FC<{ box: { x: number; y: number; width: number } }> = ({
   box,
 }) => (

@@ -1,6 +1,3 @@
-// Pins that an in-flight verify discards its result once the teacher has
-// moved on to a different url — a stale Cloud Function response must never
-// overwrite the newer url's isEmbeddable/blockedReason.
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import type { WidgetData } from '@/types';
@@ -66,7 +63,6 @@ describe('EmbedVerifyControl stale verification', () => {
       url: 'https://a.example.com',
     });
 
-    // The teacher edits the url before the Cloud Function responds.
     rerender(
       <EmbedVerifyControl
         config={{ url: 'https://b.example.com', isEmbeddable: true }}
@@ -77,7 +73,7 @@ describe('EmbedVerifyControl stale verification', () => {
         canAccessFeature={() => true}
       />
     );
-    updateConfig.mockClear(); // drop the reset-on-edit call from the url-change effect
+    updateConfig.mockClear();
 
     await act(async () => {
       resolveVerify({ data: { isEmbeddable: true } });
@@ -116,7 +112,6 @@ describe('EmbedVerifyControl stale verification', () => {
     });
   });
 
-  // An unreachable site used to come back isEmbeddable:true and get saved as verified.
   it('leaves the saved verdict alone when the probe could not reach the site', async () => {
     const updateConfig = vi.fn();
 

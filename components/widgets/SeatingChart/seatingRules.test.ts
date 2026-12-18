@@ -8,7 +8,6 @@ import {
   seatsAreClose,
 } from './seatingRules';
 
-// A 4x3 grid of desks 110 apart horizontally, 90 vertically; row 0 is the front.
 const grid = (): FurnitureItem[] =>
   Array.from({ length: 12 }, (_, i) => ({
     id: `d${i}`,

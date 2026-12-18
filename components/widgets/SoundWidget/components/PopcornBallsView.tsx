@@ -4,14 +4,6 @@ import { STANDARD_COLORS } from '@/config/colors';
 
 const TARGET_LINE_COLOR = STANDARD_COLORS.slate;
 
-/**
- * Bouncing-balls noise visualizer. Renders to a `<canvas>`, whose 2D drawing
- * buffer requires concrete pixel dimensions, so this component measures its own
- * container with a `ResizeObserver` rather than receiving pre-computed pixel
- * props. This keeps the canvas resolution in lock-step with the actual rendered
- * area (which the parent's `container-type: size` context governs) instead of
- * relying on the widget's stored dimensions minus a hard-coded header offset.
- */
 export const PopcornBallsView: React.FC<{
   volume: number;
   limit?: number | null;
@@ -23,12 +15,6 @@ export const PopcornBallsView: React.FC<{
     []
   );
 
-  // Mirror volume into a ref so the rAF render loop below (keyed only on
-  // width/height) always reads the latest value without being torn down and
-  // recreated on every volume change. Synced via an effect rather than a
-  // bare render-body write because this repo's enabled `react-hooks/refs`
-  // lint rule rejects mutating a ref during render. Matches the sibling
-  // `sensitivityRef` pattern in SoundWidget/Widget.tsx.
   const volumeRef = useRef(volume);
   const limitRef = useRef(limit);
   useEffect(() => {
@@ -36,9 +22,6 @@ export const PopcornBallsView: React.FC<{
     limitRef.current = limit;
   }, [volume, limit]);
 
-  // Measure the actual rendered canvas area. The container fills the widget
-  // content region, so its size already excludes header/footer chrome — no
-  // magic pixel subtraction required.
   useEffect(() => {
     const el = containerRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
@@ -52,10 +35,9 @@ export const PopcornBallsView: React.FC<{
     return () => observer.disconnect();
   }, []);
 
-  // Handle resizing and ball re-initialization
   useEffect(() => {
     if (width === 0 || height === 0) return;
-    balls.current = []; // Reset balls on resize to reposition them
+    balls.current = [];
     for (let i = 0; i < 30; i++) {
       balls.current.push({
         x: Math.random() * width,
@@ -80,11 +62,10 @@ export const PopcornBallsView: React.FC<{
       const impulse = (volumeRef.current / 100) * (height * 0.1);
 
       balls.current.forEach((b) => {
-        // Physics logic
         if (b.y >= height - 10 && impulse > 2) {
           b.vy = -impulse * (0.5 + Math.random());
         }
-        b.vy += 0.5; // Gravity
+        b.vy += 0.5;
         b.y += b.vy;
 
         if (b.y > height - 10) {
@@ -98,7 +79,6 @@ export const PopcornBallsView: React.FC<{
         ctx.fill();
       });
 
-      // Target: about how high a typical ball jumps when the room is at the limit.
       const limitNow = limitRef.current;
       if (limitNow !== null) {
         const jump = Math.pow((limitNow / 100) * height * 0.1, 2);

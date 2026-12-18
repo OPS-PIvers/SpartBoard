@@ -1,5 +1,3 @@
-// Another teacher's Activity Wall on a Synced or View-Only board, read live; collaborators also moderate.
-
 import { useEffect, useMemo, useState } from 'react';
 import { collection, doc, onSnapshot, query, where } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -18,15 +16,11 @@ import {
 } from './useActivityWallSession';
 
 export interface LinkedBoardActivityWall {
-  /** True once the owner has opened this wall to the board's members. */
   active: boolean;
   entry: SubShareActivityWallView | null;
-  /** The wall as the editor needs it, classes and timeline setup included. */
   editEntry: ActivityWallLibraryEntry | null;
   session: ActivityWallSession | null;
-  /** Approved posts, or every post when `moderating`. */
   posts: ActivityWallSubmission[];
-  /** True when this member may moderate and post (a Synced collaborator or the host). */
   moderating: boolean;
   sessionId: string | null;
   pendingCount: number;
@@ -79,7 +73,6 @@ const editEntryFromSession = (
     : {}),
 });
 
-/** `ownerUid`'s wall and its posts once the owner lets `shareId` read it; approved posts only unless `canModerate`. Nulls stay idle. */
 export function useLinkedBoardActivityWall(
   ownerUid: string | null,
   activityId: string | null,
@@ -116,7 +109,6 @@ export function useLinkedBoardActivityWall(
     sessionState && sessionState.sessionId === sessionId
       ? sessionState.session
       : null;
-  // Re-read on every owner change: a denied read means this board isn't listed (yet).
   const accessKey =
     session && sessionId ? `${sessionId}|${session.boardAccessAt ?? 0}` : null;
   const [accessState, setAccessState] = useState<{
@@ -148,7 +140,6 @@ export function useLinkedBoardActivityWall(
     !!session && accessState?.key === accessKey && accessState.listed;
   const postsSessionId = listed ? sessionId : null;
   const isPhotoWall = session?.mode === 'photo';
-  // Rules have the last word on moderating: a denied full listen falls back to approved posts.
   const [deniedSessionId, setDeniedSessionId] = useState<string | null>(null);
   const moderate =
     canModerate && !!postsSessionId && deniedSessionId !== postsSessionId;

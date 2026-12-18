@@ -1,7 +1,6 @@
 import { defineFixtures } from './types';
 import { STRESS } from './stress';
 
-// Queue entries live in the teacher's Drive, so the face stays on its empty queue.
 export const nextUpFixtures = defineFixtures<'nextUp'>({
   empty: { config: {} },
   typical: {

@@ -48,9 +48,6 @@ export const SidebarGoogleDrive: React.FC<SidebarGoogleDriveProps> = ({
     try {
       await disconnectGoogleDrive();
     } catch {
-      // Local token has been cleared, but the server-side revoke failed.
-      // Tell the user so they can finish the disconnect manually rather
-      // than believing the privacy-relevant step has happened.
       addToast(
         t('sidebar.settings.driveDisconnectPartial', {
           defaultValue:

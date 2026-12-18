@@ -1,4 +1,3 @@
-// A Packed Shell Frame: its Pieces run as a live preview, and linked Pieces open other Frames as views, menus or dialogs.
 import React, { useMemo, useState } from 'react';
 import { ChevronRight, RotateCcw } from 'lucide-react';
 import type { SketchFrame, SketchPiece, SketchPoint } from '@/types/sketch';
@@ -16,13 +15,9 @@ interface Props {
   zoom: number;
   nav: PackedNav;
   onNav: (nav: PackedNav) => void;
-  /** A press anywhere in the preview selects the Frame. */
   onSelect: () => void;
-  /** Space is held, so a drag pans the canvas. */
   panning: boolean;
-  /** A click on the Frame's own view that no link took, at the widget page point it stands for. */
   onUnlinkedClick?: (at: SketchPoint) => void;
-  /** Pieces the live widget shows where Edit put them, so a click there goes where it was pressed. */
   movedIds?: ReadonlySet<string>;
 }
 
@@ -38,7 +33,6 @@ export const PackedFrame: React.FC<Props> = ({
   onUnlinkedClick,
   movedIds,
 }) => {
-  // Toggles and fields change here only, so trying the preview never edits the design.
   const [localProps, setLocalProps] = useState<
     Record<string, Record<string, PiecePropValue>>
   >({});
@@ -57,14 +51,11 @@ export const PackedFrame: React.FC<Props> = ({
       ? { ...p, props: localProps[p.id] }
       : p;
 
-  // Pan and middle-button drags still reach the canvas.
   const stopUnlessPan = (e: React.PointerEvent) => {
     if (e.button === 0 && !panning) e.stopPropagation();
   };
 
-  // Covered by another view, the Frame's own Pieces stay inside it.
   const renderPieces = (f: SketchFrame, clipAll = false) => {
-    // A menu or dialog keeps its own box; a page shows in this Frame's.
     const box = f.id === overlayFrame?.id ? f : frame;
     const list = (piecesByFrame.get(f.id) ?? []).map(withLocal);
     const childrenOf = (id: string) =>
@@ -92,7 +83,6 @@ export const PackedFrame: React.FC<Props> = ({
     ));
   };
 
-  // Frames unpacked before clicks were recorded fall back to the point clicked.
   const recordsClicks = useMemo(
     () => (piecesByFrame.get(frame.id) ?? []).some((p) => p.origin?.at),
     [piecesByFrame, frame.id]
@@ -179,7 +169,6 @@ export const PackedFrame: React.FC<Props> = ({
       {cursorCss && <style>{cursorCss}</style>}
       {renderPieces(frame, page.id !== frame.id)}
       {page.id !== frame.id && (
-        // The saved picture keeps the Frame's own view under this one.
         <div
           className="absolute inset-0 rounded-[inherit]"
           data-sketch-picture="exclude"
@@ -231,7 +220,6 @@ export const PackedFrame: React.FC<Props> = ({
   );
 };
 
-/** Beside a Packed Frame's name: the view it is showing, and a way back to its own view. */
 export const PackedCrumb: React.FC<{
   frame: SketchFrame;
   frames: readonly SketchFrame[];

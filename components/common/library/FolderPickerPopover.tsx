@@ -1,17 +1,3 @@
-/**
- * FolderPickerPopover — lightweight single-select folder picker.
- *
- * Used by:
- *   1. Row "Move to folder" kebab action (see `folderMenuAction.ts`)
- *   2. `FolderSelectField` in editor modals
- *   3. Bulk-action bar's "Move to folder" button
- *
- * Renders a flat list of all folders (indented by depth to convey hierarchy)
- * plus a top "All items" entry that maps to `folderId = null` (root). Keeps
- * it dumb: fully controlled, no Firestore access. Callers pass the current
- * folders from `useFolders()` and handle the move/commit themselves.
- */
-
 import React, { useId, useMemo, type RefObject } from 'react';
 import { Folder as FolderIcon, Check, Inbox } from 'lucide-react';
 import { Modal } from '@/components/common/Modal';
@@ -23,27 +9,14 @@ import { folderColorSwatch } from './folderColors';
 
 export interface FolderPickerPopoverProps {
   folders: LibraryFolder[];
-  /** Currently-selected folder id (`null` = root / "All items"); undefined checks nothing. */
   selectedFolderId: string | null | undefined;
   onSelect: (folderId: string | null) => void;
-  /** Called when the user dismisses the popover (click outside, Esc). */
   onClose: () => void;
-  /** Header copy, e.g. "Move quiz to…". */
   title?: string;
-  /**
-   * Layout mode:
-   *   - `'popover'` (default): the shared AnchoredPanel hung from `anchorRef`.
-   *   - `'dialog'`: fixed-position centered modal with a backdrop, suitable
-   *     for use from a row action without a stable anchor.
-   */
   variant?: 'popover' | 'dialog';
-  /**
-   * Anchor element for the `'popover'` variant; without one it opens as a dialog.
-   */
   anchorRef?: RefObject<HTMLElement | null>;
   rootAnchor?: TourAnchorAttrs;
   rowAnchor?: (folderId: string) => TourAnchorAttrs;
-  /** Label for the null choice; defaults to "All items (no folder)". */
   rootLabel?: string;
 }
 

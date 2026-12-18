@@ -29,7 +29,6 @@ export const AdminSearchField: React.FC<{
   );
 };
 
-/** Empty-result state that links to the other Access tabs that do match. */
 export const AccessSearchEmpty: React.FC<{
   tab: AccessTabId;
   fallback: string;

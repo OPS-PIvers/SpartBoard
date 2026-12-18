@@ -104,7 +104,6 @@ describe('buildStyleSections', () => {
       'cardColor',
     ]);
     expect(sections[2].atomic).toBe(true);
-    // Window font is dropped because the Content tier already owns fontFamily.
     expect(sections[2].fields.map((f) => f.key)).toEqual([
       'style.windowBackground',
       'style.windowTransparency',

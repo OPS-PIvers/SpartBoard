@@ -230,7 +230,6 @@ describe('FreeResponseGrader whiteboard takes', () => {
     expect(screen.getByText('log:yes')).toBeTruthy();
     expect(screen.getByText('duration:30000')).toBeTruthy();
     expect(resolveTakeUrl).toHaveBeenCalledWith('d-ada-l');
-    // One take, not three: a single replay stitched from its files.
     expect(screen.getAllByText(/^picture:/)).toHaveLength(1);
   });
 

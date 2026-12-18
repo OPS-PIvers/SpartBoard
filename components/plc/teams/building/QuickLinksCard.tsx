@@ -1,5 +1,3 @@
-// `quickLinks` landing card (T26): the team's saved links in one row.
-
 import React from 'react';
 import { TextLink } from '@/components/plc/redesignMockup/ui';
 import type { TeamCardProps } from '@/components/plc/teams/types';

@@ -7,13 +7,11 @@ export interface StudioMenuItem {
   id: string;
   label: string;
   icon: LucideIcon;
-  /** Shortcut hint shown on the right, e.g. "Ctrl+D". */
   hint?: string;
   disabled?: boolean;
   onSelect: () => void;
 }
 
-/** Small action menu for Studio rows; portalled above the full-screen Studio. */
 export const StudioMenu: React.FC<{
   label: string;
   items: StudioMenuItem[];

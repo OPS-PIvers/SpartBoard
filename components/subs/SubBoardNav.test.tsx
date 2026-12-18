@@ -38,7 +38,6 @@ describe('SubBoardNav', () => {
     onPick.mockClear();
   });
 
-  // Nowhere to go, so the cluster would only be chrome in the sub's way.
   it('renders nothing for a share with one board', () => {
     const one = buildSubShareNav({ boardIds: ['b1'] }, label);
     const { container } = render(
@@ -81,7 +80,6 @@ describe('SubBoardNav', () => {
     );
   });
 
-  // A colour alone would not say which board is open (see the design notes).
   it('marks the open board for assistive tech and in words', () => {
     renderNav('b2');
     fireEvent.click(
@@ -125,7 +123,6 @@ describe('SubBoardNav', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  // Otherwise an arrow inside a widget's text field would move the board.
   it('leaves the arrow keys to whatever the sub is typing in', () => {
     renderNav('b2');
     const input = document.createElement('input');
@@ -142,7 +139,6 @@ describe('SubBoardNav', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  // While the list is open the arrows belong to the list, not the board.
   it('does not page while the board list is open', () => {
     renderNav('b2');
     fireEvent.click(
@@ -161,7 +157,6 @@ describe('SubBoardNav', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
   });
 
-  // A pre-v2 share has no section names, so it must not render empty headings.
   it('renders a pre-v2 share as one flat list', () => {
     const flat = buildSubShareNav({ boardIds: ['x1', 'x2'] }, label);
     render(<SubBoardNav nav={flat} currentBoardId="x1" onPickBoard={onPick} />);

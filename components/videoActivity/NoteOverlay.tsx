@@ -1,4 +1,3 @@
-// A note stop over the paused video: text only, then Continue (docs/plans/IMPORT.md D32).
 import { Button } from '@/components/common/Button';
 import { tourAttr } from '@/config/tourAnchors';
 import React from 'react';

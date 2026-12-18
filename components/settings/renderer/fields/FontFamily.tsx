@@ -6,7 +6,6 @@ import { FontSelect } from '@/components/common/FontSelect';
 
 type FontFamilyShimConfig = { fontFamily?: string };
 
-// Thin wrapper: renders only the font-family swatch grid (no color picker — that's a separate `color` field).
 export const FontFamily: React.FC<FieldProps<FontFamilyField<string>>> = ({
   value,
   onChange,

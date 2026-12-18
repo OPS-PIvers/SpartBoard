@@ -22,7 +22,6 @@ export interface GradebookAnalyzeViewProps {
   kindLabel: string;
   summary: ColumnSummary;
   scale: ProficiencyScale;
-  /** null while loading; 'none' when the activity has no question data. */
   items: ItemAnalysisRow[] | null | 'none';
   onOpenStudent: (uid: string) => void;
   onClose: () => void;

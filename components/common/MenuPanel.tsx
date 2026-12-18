@@ -1,4 +1,3 @@
-// The one look of an open menu: panel and rows. OverflowMenu, SplitButton and the Help menus draw with these.
 import React from 'react';
 import { Check, ChevronRight } from 'lucide-react';
 import {
@@ -18,7 +17,6 @@ export interface MenuPanelProps extends React.HTMLAttributes<HTMLDivElement> {
   look?: MenuPanelLook;
 }
 
-/** The open menu's box; rows go inside as MenuRow. */
 export const MenuPanel = React.forwardRef<HTMLDivElement, MenuPanelProps>(
   ({ look = 'default', className = '', children, ...rest }, ref) => (
     <div
@@ -39,23 +37,16 @@ export interface MenuRowProps extends Omit<
 > {
   label: string;
   icon?: MenuIcon;
-  /** Spinner in place of the icon. */
   loading?: boolean;
-  /** Colours the icon, e.g. a status. */
   iconClassName?: string;
   destructive?: boolean;
-  /** Taller rows for a touch-first menu such as Help. */
   roomy?: boolean;
-  /** Shortcut at the end of the row, e.g. "Ctrl+D". */
   hint?: string;
-  /** A second, plain line under the label. */
   description?: string;
   checked?: boolean;
-  /** Arrow at the end for a row that opens a side menu. */
   hasSub?: boolean;
 }
 
-/** The icon, label, shortcut, check and arrow of one menu row. */
 export const MenuRowContent: React.FC<
   Pick<
     MenuRowProps,
@@ -120,7 +111,6 @@ export const MenuRowContent: React.FC<
   </>
 );
 
-/** One menu row; the caller passes its tour anchor. */
 export const MenuRow = React.forwardRef<HTMLButtonElement, MenuRowProps>(
   (
     {

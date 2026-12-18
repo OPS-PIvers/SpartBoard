@@ -1,4 +1,3 @@
-// Admin card for `admin_settings/subjects`: the content areas teachers pick in their profile.
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useState } from 'react';

@@ -13,7 +13,6 @@ export default defineSettings<ExpectationsConfig>({
     {
       id: 'behavior',
       fields: [
-        // schema-gap: exclusivePartnerToggle
         {
           key: 'syncSoundWidget',
           visibleWhen: hiddenWithConnections,

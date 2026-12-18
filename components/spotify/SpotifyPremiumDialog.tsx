@@ -1,33 +1,3 @@
-/**
- * Notice that personal Spotify playback in the Music widget needs a Spotify
- * Premium subscription. Free accounts can still connect, but the Web
- * Playback SDK refuses to start playback; Spotify will reject
- * `PUT /me/player/play` with 403 and the widget falls back to the embed
- * iframe (which limits Free users to 30-sec previews).
- *
- * Three exits:
- *   - "Got it, continue" — proceeds with the connect flow
- *   - "Don't show this again" + "Continue" — persists the suppression and
- *     proceeds; future connect attempts skip this dialog
- *   - "Cancel" — caller reverts to curated-stations source
- *
- * The "don't show again" preference lives in `utils/spotifyPremiumNotice.ts`
- * so this file exports only a React component (keeps Vite's react-refresh
- * happy).
- *
- * Uses the shared `Modal` component for backdrop, Escape-to-close, body
- * scroll lock, and `createPortal` to `document.body` (which also escapes
- * the settings panel's `will-change: transform` containing block, so a
- * `position: fixed` modal renders against the viewport).
- *
- * Rendered at `z-dialog` (15000) — above the standard `z-modal` (10000)
- * tier and above maximized widgets (`z-maximized` = 9999). The default
- * `z-modal` tier loses to widgets that have been clicked many times or
- * are currently maximized, which made the dialog appear behind the Music
- * widget's settings panel when the panel happened to overlap the
- * viewport center.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { Music2 } from 'lucide-react';

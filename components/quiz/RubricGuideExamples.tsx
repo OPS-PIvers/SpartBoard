@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/** A scoring-guide row's example responses, separated by "or". */
 export const RubricGuideExamples: React.FC<{
   examples: string[];
   light?: boolean;

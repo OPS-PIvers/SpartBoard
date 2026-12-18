@@ -78,7 +78,6 @@ import { Spinner } from '@/components/common/Spinner';
 
 interface LiveViewPanelProps {
   session: QuizSession;
-  /** In-progress students, in roster order, for previous and next. */
   students: MonitorStudent[];
   studentKey: string;
   onSelect: (key: string) => void;
@@ -91,7 +90,6 @@ const noTabSwitch = () => Promise.resolve(0);
 const neverRetry = () => false;
 const SCREENSHOT_FOLDER = 'Quiz Live View';
 
-// The shared Live view frame: Writing renders these with its own body and stats.
 export const LiveViewStat: React.FC<{
   label: string;
   children: React.ReactNode;
@@ -107,7 +105,6 @@ export const LiveViewStat: React.FC<{
 const navButton =
   'flex items-center gap-1 rounded-md px-2 py-1 hover:bg-slate-800 disabled:opacity-40 disabled:hover:bg-transparent';
 
-/** The portal, top bar and two panes; `body` and `aside` are null while the student is gone. */
 export const LiveViewFrame: React.FC<{
   name: string;
   onPrevious?: () => void;
@@ -118,7 +115,6 @@ export const LiveViewFrame: React.FC<{
     next: TourAnchorAttrs;
     close: TourAnchorAttrs;
   };
-  /** Shown instead of the panes when the student can no longer be watched. */
   gone: { title: string; line: string } | null;
   body: React.ReactNode;
   aside: React.ReactNode;
@@ -193,13 +189,10 @@ export const LiveViewFrame: React.FC<{
     document.body
   );
 
-/** Notify student when viewing, and Nudge with an optional note. */
 export const LiveViewControls: React.FC<{
-  /** Hidden when the admin setting always tells the student. */
   showTell: boolean;
   tell: boolean;
   onTell: (next: boolean) => void;
-  /** The banner text the student sees, shown while they are told. */
   notifyText: string | null;
   canNudge: boolean;
   canNudgeNote: boolean;
@@ -279,7 +272,6 @@ export const LiveViewControls: React.FC<{
   </div>
 );
 
-/** The ticking stats; the clock lives here so the mirror beside it doesn't redraw every second. */
 const LiveViewStatsList: React.FC<{
   session: QuizSession;
   response: QuizResponse;
@@ -355,7 +347,6 @@ const LiveViewStatsList: React.FC<{
   );
 };
 
-/** One student's in-progress attempt, redrawn from saved data; only the assigning teacher opens it. */
 export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   session,
   students,
@@ -405,7 +396,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
   const questionId =
     reported?.questionId ??
     (response ? newestAnswerQuestionId(response) : null);
-  // The student's device reads the shuffle once per attempt; its own report wins over the panel's latch.
   const attemptKey = `${studentKey}:${response?.completedAttempts ?? 0}`;
   const [shuffleLatch, setShuffleLatch] = useState(() => ({
     key: attemptKey,
@@ -462,7 +452,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
       logError('QuizLiveView.stamp', err, { sessionId })
     );
   });
-  // Opening with the banner on is logged once, alongside the student's earlier entries.
   const openLog = useEffectEvent(async (): Promise<QuizLiveLogEntry[]> => {
     const banner = notify
       ? await addLiveLogEntry(teacherUid, assignmentId, {
@@ -485,10 +474,8 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  // The stamp tells this one student's page to report its question; clearing it on close stops that.
   useEffect(() => {
     if (!watching) return;
-    // Drop any report left from an earlier watch (or a closed tab) before asking for a fresh one.
     deleteLiveState(sessionId, studentKey).catch(() => undefined);
     stamp();
     const renew = window.setInterval(stamp, LIVE_VIEW_RENEW_MS);
@@ -510,7 +497,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
       clearLiveView(sessionId, studentKey).catch((err: unknown) =>
         logError('QuizLiveView.clear', err, { sessionId })
       );
-      // The next open starts from a fresh report, and nothing is left behind.
       deleteLiveState(sessionId, studentKey).catch(() => undefined);
     };
   }, [watching, sessionId, studentKey, assignmentId]);
@@ -557,7 +543,6 @@ export const LiveViewPanel: React.FC<LiveViewPanelProps> = ({
     const at = getServerNow();
     setShotAt(at);
     try {
-      // One frame so the caption carries the capture time.
       await new Promise((resolve) => requestAnimationFrame(resolve));
       const { toBlob } = await import('html-to-image');
       const blob = await toBlob(node, {

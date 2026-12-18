@@ -94,7 +94,6 @@ type SheetState =
   | { kind: 'create'; placement: WallPlacement }
   | { kind: 'edit'; post: ActivityWallSubmission };
 
-/** Arrival screen for name / PIN walls; remembered per session in localStorage. */
 const IdentityScreen: React.FC<{
   mode: ActivityWallIdentificationMode;
   onDone: (identity: Identity) => void;
@@ -172,7 +171,6 @@ const IdentityScreen: React.FC<{
 const CLOSED_WALL_MESSAGE =
   'Your teacher closed this wall. New posts cannot be added.';
 
-// Rules refuse a post once the wall closes mid-draft; only then is it "closed".
 const isPermissionDenied = (error: unknown): boolean =>
   typeof error === 'object' &&
   error !== null &&
@@ -224,7 +222,6 @@ export const ActivityWallStudentApp: React.FC = () => {
     }
   }, []);
 
-  // Notices fade on a timer (external), so the banner never sticks around.
   useEffect(() => {
     if (!notice) return;
     const handle = window.setTimeout(() => setNotice(null), 4000);
@@ -421,7 +418,6 @@ export const ActivityWallStudentApp: React.FC = () => {
   );
 };
 
-/** A student's open wall: the posts, the Add post button and an open composer. */
 export const StudentWallView: React.FC<{
   wall: ActivityWallSession;
   posts: ActivityWallSubmission[];

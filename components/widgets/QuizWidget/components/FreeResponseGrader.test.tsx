@@ -9,8 +9,6 @@ import {
 } from '@testing-library/react';
 import '@/i18n';
 
-// EditorModalShell reaches for the dashboard toast bus and the dialog service;
-// neither is part of what this suite asserts.
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: () => ({ addToast: () => undefined }),
 }));
@@ -28,7 +26,6 @@ import {
 import type { QuizData, QuizResponse, WrittenAnswerGrade } from '@/types';
 
 beforeAll(() => {
-  // jsdom has no media pipeline; the transport is exercised, not decoded.
   Object.defineProperty(window.HTMLMediaElement.prototype, 'play', {
     configurable: true,
     value: () => Promise.resolve(),
@@ -177,7 +174,6 @@ describe('FreeResponseGrader queue shape', () => {
     renderGrader([recorded('ada', 1), recorded('grace', 1)]);
     expect(await screen.findByText('Question 1 of 2')).toBeTruthy();
     expect(screen.getByText('Student 1 of 2')).toBeTruthy();
-    // The left rail is the student list for THIS question.
     const rail = screen.getByRole('navigation', {
       name: /students on this question/i,
     });
@@ -231,7 +227,6 @@ describe('FreeResponseGrader queue shape', () => {
     fireEvent.click(screen.getByRole('button', { name: /next question/i }));
     expect(await screen.findByText('Question 3 of 3')).toBeTruthy();
     expect(screen.getByText('Typed')).toBeTruthy();
-    // Ada submitted without answering it, so she is listed too.
     expect(screen.getByText('Student 1 of 2')).toBeTruthy();
     fireEvent.click(screen.getByText('Grace Hopper', { selector: 'nav *' }));
     expect(screen.getByText('Student 2 of 2')).toBeTruthy();
@@ -308,7 +303,6 @@ describe('FreeResponseGrader class filter', () => {
     expect(rail.textContent).toContain('Ada Lovelace');
     expect(rail.textContent).not.toContain('Grace Hopper');
     expect(screen.getByText('Student 1 of 1')).toBeTruthy();
-    // The header names the class so a collapsed list still shows it.
     expect(screen.getByText('Period 1', { selector: 'span' })).toBeTruthy();
   });
 
@@ -324,7 +318,6 @@ describe('FreeResponseGrader class filter', () => {
     const select = await screen.findByRole<HTMLSelectElement>('combobox', {
       name: 'Filter by class',
     });
-    // Counts match what the grader lists, not every response.
     expect(Array.from(select.options).map((o) => o.text)).toEqual([
       'All classes (1)',
       'Period 1 (1)',
@@ -496,7 +489,6 @@ describe('FreeResponseGrader capture-unavailable adjudication', () => {
       screen.getByRole('button', { name: /^Offline substitute/ })
     );
     expect(screen.getByRole('alert').textContent).toMatch(/add a note/i);
-    // Moving on with no note banks nothing.
     fireEvent.click(screen.getByRole('button', { name: /^Next ungraded/i }));
     expect(onSave).not.toHaveBeenCalled();
 
@@ -568,17 +560,14 @@ describe('FreeResponseGrader time-anchored comments', () => {
       to: 0,
       comment: 'Nice framing here.',
     });
-    // The text reviewer reads the same field; ms offsets must be labelled.
     expect(grade.annotationUnit).toBe('ms');
   });
 });
 
-// INT-B6: one vocabulary map keyed on the slot's state, header and rail alike.
 describe('FreeResponseGrader state vocabulary', () => {
   it('names an ungraded take Ungraded, never Provisional', async () => {
     renderGrader([recorded('ada', 1)]);
     await screen.findByText('Question 1 of 2');
-    // Only the rail names the state now; the heading shows nothing for ungraded.
     expect(screen.getAllByText('Ungraded').length).toBe(1);
     expect(screen.queryByText('Provisional')).toBeNull();
   });
@@ -590,8 +579,6 @@ describe('FreeResponseGrader state vocabulary', () => {
   });
 });
 
-// INT-B2: excusing must be reversible — it used to delete the published score
-// with no way back.
 describe('FreeResponseGrader undo excuse', () => {
   it('clears the grade entirely so the slot returns to needing a decision', async () => {
     const onClear = vi.fn(() => Promise.resolve());
@@ -609,7 +596,6 @@ describe('FreeResponseGrader undo excuse', () => {
   });
 });
 
-// INT-B1/U6: the label is the take's position, not its raw index.
 const ESSAY_RUBRIC = {
   id: 'r1',
   title: 'Essay rubric',
@@ -644,7 +630,6 @@ const typedQuiz = {
   ],
 } as unknown as QuizData;
 
-/** Already graded, with one untagged highlight banked. */
 const gradedEssay = (key: string): QuizResponse =>
   ({
     _responseKey: key,
@@ -672,7 +657,6 @@ const gradedEssay = (key: string): QuizResponse =>
     },
   }) as unknown as QuizResponse;
 
-/** Two passages already tagged to the same strand, for the jump link. */
 const taggedEssay = (key: string): QuizResponse =>
   ({
     _responseKey: key,
@@ -756,7 +740,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
     expect(grade.annotations?.[0].rubricCriteria).toEqual([
       { criterionId: 'c1', name: 'Thesis' },
     ]);
-    // Nothing else moved — the tag alone is what made it dirty.
     expect(grade.pointsAwarded).toBe(3);
   });
 
@@ -779,10 +762,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
     });
     expect(link).toHaveTextContent(/^3$/);
 
-    // The highlights rail marks the active passage; first click opens the
-    // earlier one and a second walks to the later one.
-    // The snippet also appears as a <mark> in the response itself, so pick
-    // the occurrence that sits inside a rail button.
     const railItem = (snippet: string) =>
       screen
         .getAllByText(snippet)
@@ -821,8 +800,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
         name: /highlights? as evidence for thesis/i,
       });
 
-    // Leave the first student's cycle sitting on the middle passage, so a
-    // stale cursor would land on the third rather than wrapping to the first.
     fireEvent.click(
       await screen.findByRole('button', {
         name: /highlights? as evidence for thesis/i,
@@ -833,8 +810,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^Grace Hopper/ }));
 
-    // The next student starts at their own first passage, not where the
-    // previous cycle left off.
     fireEvent.click(
       await screen.findByRole('button', {
         name: /highlights? as evidence for thesis/i,
@@ -844,9 +819,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
     expect(railItem('gamma')).not.toHaveClass('bg-violet-50');
   });
 
-  // Asserts the invariant rather than guarding a reproduction: the stale-seek
-  // path needs the take's URL already resolved when the remounted view first
-  // runs its seek effect, which this harness does not reach.
   it("leaves the next student's take at the start, not the last seek", async () => {
     const spokenQuiz = {
       id: 'quiz-3',
@@ -905,7 +877,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
       />
     );
 
-    // Jump on the first student, which seeks their take to 8s.
     fireEvent.click(
       await screen.findByRole('button', {
         name: /notes? as evidence for thesis/i,
@@ -915,7 +886,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
       expect(document.querySelector('audio')?.currentTime).toBe(8)
     );
 
-    // Moving on must not carry that seek onto the next student's take.
     fireEvent.click(screen.getByRole('button', { name: /^Grace Hopper/ }));
     await waitFor(() =>
       expect(
@@ -936,7 +906,6 @@ describe('FreeResponseGrader rubric strand tags', () => {
     fireEvent.click(
       screen.getByRole('button', { name: /tag as evidence for thesis/i })
     );
-    // The rail's pill replaces the "no comment yet" nudge.
     await waitFor(() =>
       expect(screen.queryByText(/no comment yet/i)).not.toBeInTheDocument()
     );

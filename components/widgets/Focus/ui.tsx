@@ -16,7 +16,6 @@ const VARIANTS = {
 type ButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: keyof typeof VARIANTS;
   icon?: LucideIcon;
-  /** Font size cap in px; the rest scales with the widget. */
   size?: 'sm' | 'md' | 'lg';
 };
 

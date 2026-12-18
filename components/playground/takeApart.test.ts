@@ -93,7 +93,6 @@ describe('partsFromElement', () => {
     const words = pieces.flatMap((p) => (p.kind === 'text' ? [p.text] : []));
     expect(words).toEqual(expect.arrayContaining(['Edit', 'Duplicate']));
     expect(pieces.some((p) => p.kind === 'component')).toBe(false);
-    // A plain Frame has no widget to point back to.
     expect(pieces.some((p) => p.origin)).toBe(false);
   });
 
@@ -107,7 +106,6 @@ describe('partsFromElement', () => {
         (p) => p.origin?.file === 'components/common/OverflowMenuPanel.tsx'
       )
     ).toBe(true);
-    // Zoomed canvas pixels come back as design pixels.
     const root = pieces.find((p) => p.parentId === null);
     expect(root?.x).toBe(5);
     expect(root?.w).toBe(90);
@@ -172,7 +170,6 @@ describe('swapForParts', () => {
     expect(root).toMatchObject({ x: 50, y: 55, name: 'Team card' });
     expect(root?.link).toEqual(card.link);
     const kid = r?.sketch.pieces.find((p) => p.id === 'inner');
-    // Same spot on screen, now inside the new box.
     expect(kid).toMatchObject({ parentId: root?.id, x: 20, y: 15 });
     expect(r?.sketch.pieces.some((p) => p.id === 'card')).toBe(false);
   });

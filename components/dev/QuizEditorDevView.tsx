@@ -1,8 +1,3 @@
-/**
- * DEV-only fixture for the whole quiz question editor. Mounts the REAL
- * `QuizEditorModal` with the media-response gate granted so the Free Response
- * pane (Format row, word limits) can be compared against the other types.
- */
 import React from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useAuth } from '@/context/useAuth';
@@ -159,7 +154,6 @@ const quiz = (): QuizData => ({
 
 const pic = (name: string) => `https://example.invalid/${name}.png`;
 
-/** MC, Matching and Ordering questions whose answers are only pictures. */
 const pictureOnlyQuiz = (): QuizData => ({
   id: 'dev-quiz-pictures',
   title: 'Shapes',
@@ -233,7 +227,6 @@ const mapSvg = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400"><rect width="640" height="400" fill="#dbeafe"/><path d="M80 300 L200 120 L320 260 L420 150 L560 300 Z" fill="#86efac" stroke="#166534" stroke-width="4"/><circle cx="200" cy="120" r="10" fill="#b91c1c"/><text x="215" y="115" font-family="sans-serif" font-size="24" fill="#1e293b">Mount Hood</text><text x="40" y="380" font-family="sans-serif" font-size="20" fill="#334155">Cascade Range, Oregon</text></svg>'
 )}`;
 
-/** A labeled map, an unlabeled photo and an unlabeled passage for the attach list preview. */
 const stimuliQuiz = (): QuizData => {
   const base = quiz();
   const stimuli: QuizStimulus[] = [
@@ -268,7 +261,6 @@ const stimuliQuiz = (): QuizData => {
   };
 };
 
-/** A question whose modified version has its own simpler passage. */
 const modifiedStimuliQuiz = (): QuizData => {
   const base = stimuliQuiz();
   return {
@@ -285,7 +277,6 @@ const modifiedStimuliQuiz = (): QuizData => {
   };
 };
 
-/** Level 1 and Level 2 modified versions: one written, one same as Level 1, a typed-number answer. */
 const modificationLevelsQuiz = (): QuizData => {
   const base = modifiedStimuliQuiz();
   const calc = calcQuiz().questions[0];
@@ -312,7 +303,6 @@ const modificationLevelsQuiz = (): QuizData => {
   };
 };
 
-/** Many stimuli, several empty, like an imported quiz. */
 const manyStimuliQuiz = (): QuizData => {
   const base = stimuliQuiz();
   const empty = (type: 'text' | 'word-bank', n: number): QuizStimulus => ({
@@ -406,7 +396,6 @@ const devBankApi: QuizEditorBankApi = {
   appendQuestionsToBank: () => Promise.reject(new Error('Dev fixture')),
 };
 
-/** Re-provides the real auth value with the media gate forced open. */
 const MediaGateGranted: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {

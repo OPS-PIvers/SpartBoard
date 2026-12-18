@@ -46,7 +46,6 @@ import type {
 
 export type OtherKind = Exclude<AssignmentKind, 'quiz'>;
 
-/** A non-quiz assignment doc as the hub reads it. */
 export type OtherRun = AssignmentRun & {
   scoreVisibility?: string | null;
   sessionId?: string;
@@ -56,15 +55,11 @@ export type OtherRun = AssignmentRun & {
   targetStudents?: StudentTargetRef[];
   excludedTargets?: StudentTargetRef[];
   classIds?: string[];
-  /** Video Activity: 'teacher' is a teacher-paced run, which has no make-up. */
   sessionMode?: string;
-  /** Video Activity and Mini Apps: 'view-only' takes no answers. */
   mode?: string;
-  /** Guided Learning: 'view-only' takes no answers. */
   assignmentMode?: string;
 };
 
-/** Matches the Assigned tabs: per-class, not view-only, and not a teacher-paced video. */
 export function otherCanMakeUp(kind: OtherKind, run: OtherRun): boolean {
   if (Object.keys(run.periodAccess ?? {}).length === 0) return false;
   if (run.mode === 'view-only' || run.assignmentMode === 'view-only')
@@ -84,7 +79,6 @@ export interface KindActions {
   lifecycle: AssignmentLifecycle;
 }
 
-/** Every non-quiz assignment with its status adapter. */
 export function useOtherRuns(
   sources: UnifiedAssignmentSources
 ): OtherRunEntry[] {
@@ -123,7 +117,6 @@ export function useOtherRuns(
         kind: 'writing',
         title: a.title,
         run: a,
-        // Grading lives on the session, which the hub doesn't load, so a closed row stays Active.
         adapt: (x) => writingAssignedInput(a, null, x),
       });
     for (const a of sources.activityWall.assignments)
@@ -144,7 +137,6 @@ export function useOtherRuns(
   ]);
 }
 
-/** Each non-quiz kind's class writes; a kind is missing until the teacher is signed in. */
 export function useKindActions(
   sources: UnifiedAssignmentSources,
   uid: string | undefined
@@ -235,7 +227,6 @@ export function useKindActions(
   );
 }
 
-/** The Quiz class writes from the hub's sources. */
 export function useQuizLifecycle(sources: UnifiedAssignmentSources) {
   const q = sources.quiz;
   return useMemo(

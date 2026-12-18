@@ -1,5 +1,3 @@
-// A colleague's quiz open on a shared board: read-only, and Assign copies it into the viewer's library.
-
 import React from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useQuiz } from '@/hooks/useQuiz';
@@ -46,7 +44,6 @@ export const SharedBoardQuizView: React.FC<{
   );
 };
 
-/** A colleague's quiz whose board copy is still loading or isn't there yet. */
 export const SharedBoardQuizUnavailable: React.FC<{
   loading: boolean;
   title: string | null | undefined;

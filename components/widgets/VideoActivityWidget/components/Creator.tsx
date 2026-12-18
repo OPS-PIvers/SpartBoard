@@ -1,17 +1,3 @@
-/**
- * Creator — Video Activity creation orchestrator.
- *
- * Three discovery paths in the `info` step:
- *   - **Search**: type a query, hit Enter/Search button, pick from
- *     YouTube Data API v3 results. (Search button only — no debounce-on-
- *     keystroke — to keep daily quota under the 10k unit cap.)
- *   - **Paste URL**: classic flow, paste a YouTube URL.
- *   - **Recommend**: describe a topic/objective, Gemini suggests a video.
- *
- * After a video is chosen the rest of the flow (manual / import / AI
- * draft) is unchanged from PR2a.
- */
-
 import { Button } from '@/components/common/Button';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import React, { useId, useState } from 'react';
@@ -43,10 +29,8 @@ import { Spinner } from '@/components/common/Spinner';
 
 interface CreatorProps {
   onBack: () => void;
-  /** Names the back arrow when the creator is a Library page item. */
   backLabel?: string;
   onSave: (activity: VideoActivityData) => Promise<void>;
-  /** Every AI gate already resolved by the widget (`gemini-functions`, `video-activity-ai`, config). */
   aiEnabled: boolean;
   audioTranscriptionEnabled: boolean;
   createTemplateSheet: (title: string) => Promise<string>;
@@ -71,14 +55,12 @@ export const Creator: React.FC<CreatorProps> = ({
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Search-tab state
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<YouTubeSearchResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
 
-  // Recommend-tab state
   const [recommendTopic, setRecommendTopic] = useState('');
   const [recommending, setRecommending] = useState(false);
   const [recommendError, setRecommendError] = useState<string | null>(null);
@@ -189,10 +171,6 @@ export const Creator: React.FC<CreatorProps> = ({
     setIsGenerating(true);
     setError(null);
     try {
-      // The Creator's pre-editor wizard only exposes a single "how many?"
-      // slider, so we ask Gemini for all MC. The richer per-type stepper
-      // UX lives in the editor's "Draft with AI" overlay where the teacher
-      // has already loaded the player and chosen a video.
       const result = await generateVideoActivity(url, { MC: questionCount });
       const activity: VideoActivityData = {
         id: crypto.randomUUID(),
@@ -233,8 +211,6 @@ export const Creator: React.FC<CreatorProps> = ({
       setIsGenerating(false);
     }
   };
-
-  // ─── Renderers ─────────────────────────────────────────────────────────────
 
   if (step === 'import') {
     const importAdapter = createVideoActivityImportAdapter({
@@ -694,8 +670,6 @@ export const Creator: React.FC<CreatorProps> = ({
   );
 };
 
-/* ─── SearchTab ─────────────────────────────────────────────────────────── */
-
 interface SearchTabProps {
   query: string;
   onQueryChange: (v: string) => void;
@@ -862,8 +836,6 @@ const SearchTab: React.FC<SearchTabProps> = ({
     )}
   </div>
 );
-
-/* ─── RecommendTab ──────────────────────────────────────────────────────── */
 
 interface RecommendTabProps {
   topic: string;

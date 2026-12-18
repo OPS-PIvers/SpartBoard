@@ -16,15 +16,12 @@ import { WidgetData, DEFAULT_GLOBAL_STYLE, PollConfig } from '@/types';
 import { GeneratedPoll } from '@/utils/ai';
 import { subShareContextValue } from '@/tests/helpers/subShareContext';
 
-// Mock useDashboard (PollSettings still consumes the legacy context).
 vi.mock('@/context/useDashboard', () => ({
   useDashboard: vi.fn(),
 }));
 
-// Mock the mount-stable store surfaces (PollWidget consumes these).
 vi.mock('@/context/dashboardCanvasStore');
 
-// Mock useAuth
 vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(),
 }));
@@ -52,7 +49,6 @@ vi.mock('firebase/firestore', () => ({
   increment: (n: number) => ({ __increment: n }),
 }));
 
-// Codes are minted on the server; this stands in, resolving when the pointer read would have.
 vi.mock('firebase/functions', async () => {
   const { generatePollCode } =
     await vi.importActual<typeof import('@/utils/pollCode')>(
@@ -82,7 +78,6 @@ vi.mock('@/context/useDialog', () => ({
   }),
 }));
 
-// Mock MagicInput to simulate interaction
 vi.mock('@/components/common/MagicInput', () => ({
   MagicInput: ({
     onSuccess,
@@ -104,9 +99,6 @@ vi.mock('@/components/common/MagicInput', () => ({
     </button>
   ),
 }));
-// Class groups default OFF here, so these suites keep asserting the
-// pre-feature behaviour (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D23).
-// Flip `gate.enabled` inside a test to exercise the feature.
 const gate = vi.hoisted(() => ({ enabled: false }));
 vi.mock('@/hooks/useRosterGroupsGate', () => ({
   useRosterGroupsGate: () => gate.enabled,
@@ -116,9 +108,6 @@ describe('PollWidget', () => {
   const mockUpdateWidget = vi.fn();
 
   beforeEach(() => {
-    // Clear call history FIRST, then install stubs — clearing afterward would
-    // wipe nothing functional (clearAllMocks keeps implementations) but reads
-    // as a footgun. Order it conventionally so the stubs are the final word.
     vi.clearAllMocks();
     vi.mocked(useGlobalStyle).mockReturnValue({
       ...DEFAULT_GLOBAL_STYLE,
@@ -147,8 +136,6 @@ describe('PollWidget', () => {
           id: d.id,
           data: () => d.data,
         }));
-        // The announcement listener iterates with forEach; the session
-        // listener maps over `docs`. Supply both shapes.
         cb({ docs, forEach: (fn: (d: unknown) => void) => docs.forEach(fn) });
         return vi.fn();
       }
@@ -275,7 +262,6 @@ describe('PollWidget', () => {
 
     render(<PollWidget widget={widget} />);
 
-    // Live counts (2 / 1) replace the stale local config votes (99 / 99).
     expect(screen.getByText(/2 \(67%\)/)).toBeInTheDocument();
     expect(screen.getByText(/1 \(33%\)/)).toBeInTheDocument();
   });
@@ -353,9 +339,7 @@ describe('PollWidget', () => {
 
     render(<PollWidget widget={widget} />);
 
-    // Live session is active, so the board still signals voting is open...
     expect(screen.getByText(/voting open/i)).toBeInTheDocument();
-    // ...but the join QR + link are gated off without anonymous-join.
     expect(screen.queryByTestId('poll-join-url')).not.toBeInTheDocument();
     expect(screen.queryByAltText(/join qr/i)).not.toBeInTheDocument();
   });
@@ -566,7 +550,6 @@ describe('PollWidget', () => {
       />
     );
 
-    // Question 2 has two votes; question 1's single vote must not leak in.
     expect(screen.getByText(/2 \(100%\)/)).toBeInTheDocument();
   });
 
@@ -619,9 +602,6 @@ describe('PollWidget', () => {
       },
     };
 
-    // The session is keyed on the teacher's uid, so a substitute reads no
-    // votes from it and cannot run it: showing its code would point students
-    // at a poll nobody in the room controls.
     it('shows the questions without the teacher’s live session', () => {
       render(<PollWidget widget={live} />, { wrapper: InShare });
 
@@ -638,8 +618,6 @@ describe('PollWidget', () => {
     });
 
     it('offers no Reset Poll, which is the teacher’s control', () => {
-      // Not the live fixture: a live poll hides Reset anyway, so the gate
-      // under test would pass without being there.
       const idle: WidgetData = {
         ...live,
         config: {
@@ -704,14 +682,11 @@ describe('PollSettings', () => {
 
     render(<PollSettings widget={mockWidget} />);
 
-    // Find the magic button (from our mock)
     const magicBtn = screen.getByTestId('magic-btn');
     expect(magicBtn).toBeInTheDocument();
 
-    // Click it to trigger onSuccess
     fireEvent.click(magicBtn);
 
-    // Verify updateWidget was called with new config
     expect(mockUpdateWidget).toHaveBeenCalledWith('poll-1', {
       config: {
         questions: [
@@ -730,7 +705,6 @@ describe('PollSettings', () => {
       },
     });
 
-    // Verify toast
     expect(mockAddToast).toHaveBeenCalledWith('Question added.', 'success');
   });
 
@@ -758,9 +732,6 @@ describe('PollSettings', () => {
   });
 
   it('REGRESSION: a join-code mint does not revert an edit made while it was in flight', async () => {
-    // The mint is a getDocs + setDoc round-trip. It used to resolve with the
-    // config snapshot captured at mount and spread the whole thing back, so an
-    // edit landing mid-flight was silently reverted.
     let releaseMint: (value: { exists: () => boolean }) => void = () =>
       undefined;
     mockGetDoc.mockReturnValue(
@@ -783,7 +754,6 @@ describe('PollSettings', () => {
 
     const { rerender } = render(<PollSettings widget={staleWidget} />);
 
-    // The teacher edits while the mint is still in flight.
     const editedWidget: WidgetData = {
       ...staleWidget,
       config: { question: 'After edit', options: [] },
@@ -798,8 +768,6 @@ describe('PollSettings', () => {
           (update as { config: { joinCode?: string } }).config.joinCode
       );
       expect(withCode).toBeDefined();
-      // The mint patches ONLY the code and its owner, so it carries no stale question to
-      // write back over the edit that landed while it was in flight.
       const patched = (
         withCode as [string, { config: Record<string, unknown> }]
       )[1].config;
@@ -812,10 +780,6 @@ describe('PollSettings', () => {
   });
 
   it('REGRESSION: starting voting mid-mint cannot strand the shown code on a dead session', async () => {
-    // The auto-mint and startPollSession both used to mint independently when
-    // config.joinCode was still empty. The late mint then overwrote joinCode,
-    // leaving the panel showing a code whose session never went live while the
-    // real session answered to a code nobody saw.
     type Deferred = { exists: () => boolean };
     let releaseMint: (value: Deferred) => void = () => undefined;
     let releaseStart: (value: Deferred) => void = () => undefined;
@@ -846,17 +810,14 @@ describe('PollSettings', () => {
 
     render(<PollSettings widget={widget} />);
 
-    // Teacher clicks Start before the reservation round-trip has resolved.
     fireEvent.click(
       screen.getByRole('button', { name: /start device voting/i })
     );
 
-    // Start's own mint (if it makes one) lands first; the reservation lands after.
     releaseStart({ exists: () => false });
     releaseMint({ exists: () => false });
 
     await waitFor(() => {
-      // Replay the shallow merge DashboardContext performs on every call.
       const merged = mockUpdateWidget.mock.calls.reduce(
         (acc, [, update]) => ({
           ...acc,
@@ -865,7 +826,6 @@ describe('PollSettings', () => {
         { ...baseConfig } as Record<string, unknown>
       );
       expect(merged.activePollSessionId).toBeTruthy();
-      // The code on screen must be the code the live session answers to.
       expect(merged.joinCode).toBe(merged.activePollSessionId);
     });
   });
@@ -918,7 +878,6 @@ describe('PollSettings', () => {
 
     render(<PollSettings widget={mockWidget} />);
 
-    // Add option
     const addBtn = screen.getByRole('button', { name: /Add Option/i });
     fireEvent.click(addBtn);
 
@@ -937,7 +896,6 @@ describe('PollSettings', () => {
       },
     });
 
-    // Remove option
     const removeBtns = screen.getAllByTitle('Remove Option');
     expect(removeBtns).toHaveLength(1);
     fireEvent.click(removeBtns[0]);
@@ -1052,9 +1010,7 @@ describe('PollSettings', () => {
     fireEvent.click(exportBtn);
 
     expect(mockCreateObjectURL).toHaveBeenCalled();
-    // Ensure anchor was assigned
     expect(mockAnchor).not.toBeNull();
-    // Use type assertion since we mocked it manually
     type MockedAnchor = { setAttribute: Mock; click: Mock };
     const anchor = mockAnchor as unknown as MockedAnchor;
 
@@ -1072,9 +1028,6 @@ describe('PollSettings', () => {
   });
 
   it('REGRESSION: exported CSV filename uses the local date, not the UTC date', () => {
-    // UTC+12 admin at local midnight 2026-06-15 (= 2026-06-14T12:00:00Z).
-    // Old code: toISOString() -> "2026-06-14T12:00:00.000Z" -> "2026-06-14".
-    // Fixed code: local getters -> "2026-06-15" via getLocalIsoDate().
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date('2026-06-14T12:00:00.000Z'));
     vi.spyOn(Date.prototype, 'getFullYear').mockReturnValue(2026);
@@ -1117,9 +1070,6 @@ describe('PollSettings', () => {
     render(<PollSettings widget={mockWidget} />);
     fireEvent.click(screen.getByRole('button', { name: /Export CSV/i }));
 
-    // BUG: toISOString-based code names the file after today's UTC date
-    // ("Poll_Results_2026-06-14.csv") — this assertion fails on the pre-fix
-    // implementation and passes once getLocalIsoDate() is used.
     expect(mockAnchor?.getAttribute('download')).toBe(
       'Poll_Results_2026-06-15.csv'
     );
@@ -1152,7 +1102,6 @@ describe('PollSettings', () => {
       screen.getByRole('button', { name: /start device voting/i })
     );
 
-    // Session doc is written active, then config gains an activePollSessionId.
     await waitFor(() => expect(mockSetDoc).toHaveBeenCalled());
     await waitFor(() => {
       const calls = mockUpdateWidget.mock.calls as [
@@ -1376,9 +1325,6 @@ describe('PollSettings', () => {
 
     render(<PollSettings widget={widget} />);
 
-    // Editing options mid-vote would desync the rules' fixed optionCount and
-    // remap index-keyed votes, so the controls are disabled (fieldset) + a
-    // notice is shown while a session is live.
     expect(screen.getByRole('button', { name: /add option/i })).toBeDisabled();
     expect(
       screen.getByRole('button', { name: /import class/i })
@@ -1614,7 +1560,6 @@ describe('PollSettings', () => {
       'colleague_K3F9Q',
       'votes'
     );
-    // Typed answers belong to the colleague, so this teacher never asks for them.
     expect(mockCollection).not.toHaveBeenCalledWith(
       {},
       'poll_sessions',
@@ -1750,13 +1695,6 @@ describe('PollSettings', () => {
   });
 });
 
-/**
- * Group-scoped snapshot import (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D21).
- *
- * Poll stays a hand-editable snapshot — the group only narrows what the one
- * import pulls in, and the choice is deliberately not saved to config so the
- * list never turns into a live class binding.
- */
 describe('PollSettings — class group import scope', () => {
   const mockUpdateWidget = vi.fn();
   const mockAddToast = vi.fn();

@@ -7,7 +7,6 @@ import type { PaperMarkupEditor } from './usePaperMarkupEditor';
 const ACTION =
   'inline-flex h-7 items-center rounded-lg px-2 text-xs font-bold transition-colors focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-700 [@media(pointer:coarse)]:h-11';
 
-/** Marks drawn on an earlier scan of this answer (K12): keep them, or clear them in one undoable step. */
 export const EarlierScanNotice: React.FC<{
   editor: PaperMarkupEditor;
   onLooksRight: () => void;

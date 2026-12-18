@@ -1,4 +1,3 @@
-// "Manage targets" (T17): the team's learning targets and cutoffs on today's list doc, plus each question's tag.
 
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo, useState } from 'react';
@@ -30,7 +29,6 @@ const COMPACT_QUESTIONS = 7;
 export interface TagQuestion {
   questionId: string;
   text: string;
-  /** Target id the question is tagged with, from the assessment's aggregate. */
   targetId: string | null;
 }
 
@@ -42,7 +40,6 @@ export interface TagQuestionSet {
 
 export interface ManageTargetsModalProps {
   list: LearningTargetList | null;
-  /** Newest first. */
   questionSets: TagQuestionSet[];
   onSave: (list: LearningTargetList) => Promise<void>;
   onClose: () => void;

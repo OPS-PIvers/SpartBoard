@@ -1,5 +1,3 @@
-// The Updates page (T27): compose for leads, the archive, reactions and acknowledgements (mock: BuildingUpdatesMock).
-
 import React, { useState } from 'react';
 import { Pin } from 'lucide-react';
 import { Button } from '@/components/common/Button';
@@ -28,9 +26,7 @@ export interface UpdatesViewProps {
   updates: PlcUpdate[];
   isLead: boolean;
   myUid: string;
-  /** updateId → when the viewer acknowledged it. */
   myAcks: Record<string, number>;
-  /** Lead and co-lead: who has acknowledged each ack-required update. */
   rosters: Record<string, AckRoster>;
   loading?: boolean;
   onPost?: (draft: PlcUpdateDraft) => Promise<void>;
@@ -155,7 +151,6 @@ const UpdateArticle: React.FC<
   const reacted = u.reactions[myUid] === true;
   const ackedAt = myAcks[u.id];
   const roster = rosters[u.id];
-  // The author never acknowledges their own post.
   const needsMyAck = u.requiresAck && !isLead && u.authorUid !== myUid;
 
   if (editing && onEdit) {

@@ -1,5 +1,3 @@
-// The Comment bank's searchable list, shared by the highlight picker and the feedback +.
-
 import React, { useState } from 'react';
 import { Check, Pencil, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +26,6 @@ export type BankRowItem = Pick<
   'id' | 'name' | 'text' | 'color' | 'groupId' | 'uses'
 >;
 
-/** The item's highlight color as a dot; an outlined dot when it has none. */
 export const BankColorDot: React.FC<{
   color?: CommentBankItem['color'];
   className?: string;
@@ -48,7 +45,6 @@ const GRADER_FIELD_ANCHORS: CommentBankFieldAnchors = {
   group: (k) => tourFieldAttr('quiz-grading.bank-edit-group', 'quiz', k),
 };
 
-/** Moves focus between the list's rows with the arrow keys. */
 const onArrows = (e: React.KeyboardEvent<HTMLElement>) => {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
   const rows = Array.from(
@@ -64,29 +60,20 @@ const onArrows = (e: React.KeyboardEvent<HTMLElement>) => {
   next?.focus();
 };
 
-/** Searchable Comment bank list with each comment's color; `selected` makes rows checkable. */
 export const CommentBankList: React.FC<{
   bank: CommentBank;
-  /** Ids shown as checked; omit for a list that inserts on click. */
   selected?: ReadonlySet<string>;
-  /** Tags whose item left the bank, listed so they can still be removed. */
   extra?: BankRowItem[];
   onPick: (item: BankRowItem) => void;
   label: string;
   searchAnchor?: TourAnchorAttrs;
   autoFocus?: boolean;
-  /** Edits a comment in the bank; adds a pencil to each row. */
   onEdit?: (id: string, patch: Partial<Omit<CommentBankItem, 'id'>>) => void;
   onRemove?: (id: string) => void;
-  /** New group and group editing in a comment's edit fields. */
   groupTools?: CommentBankGroupTools;
-  /** One line per row (color and name), for lists that stay open. */
   compact?: boolean;
-  /** Height cap of the scrolling rows. */
   maxHeightClass?: string;
-  /** Words typed somewhere else, such as the note; replaces the list's own search box. */
   query?: string;
-  /** Shows this many of the most used comments first. */
   mostUsed?: number;
 }> = ({
   bank,

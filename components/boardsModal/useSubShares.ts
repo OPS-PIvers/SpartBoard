@@ -1,9 +1,3 @@
-/**
- * useSubShares — the teacher's live sub shares and the four things they do with
- * one: copy the link, push the current boards, add a week, end it now
- * (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.7).
- */
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDashboard } from '@/context/useDashboard';
@@ -27,7 +21,6 @@ const MAX_SUB_EXPIRATION_MS = 14 * 24 * 60 * 60 * 1000;
 export interface SubSharesApi {
   shares: SharedCollection[];
   busyShareId: string | null;
-  /** The end time of the live sub share of this Board or Collection, if any. */
   endsAtFor: (sourceId: string) => number | null;
   refresh: () => void;
   copyLink: (share: SharedCollection) => void;
@@ -54,7 +47,6 @@ export function useSubShares(enabled: boolean): SubSharesApi {
   const [shares, setShares] = useState<SharedCollection[]>([]);
   const [busyShareId, setBusyShareId] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  // Shares with an action in flight, set synchronously so a double click is dropped.
   const inFlight = useRef(new Set<string>());
   const guarded = useCallback((shareId: string, run: () => Promise<void>) => {
     if (inFlight.current.has(shareId)) return;
@@ -84,7 +76,6 @@ export function useSubShares(enabled: boolean): SubSharesApi {
     const map = new Map<string, number>();
     for (const share of shares) {
       if (share.sourceId && share.expiresAt) {
-        // Keep the latest end time if two live shares ever share a source.
         const existing = map.get(share.sourceId);
         if (existing === undefined || share.expiresAt > existing) {
           map.set(share.sourceId, share.expiresAt);
@@ -161,15 +152,12 @@ export function useSubShares(enabled: boolean): SubSharesApi {
           return;
         }
 
-        // Re-resolve rosters from the current boards so a class list the
-        // teacher added since the last push reaches the same subs.
         const collected = shareClassCandidates(
           rosters,
           collectShareRosterIds(tree.orderedBoards, rosters),
           canAccessFeature('group-reminders') &&
             canAccessFeature('group-schedules')
         ).map((r) => r.id);
-        // A class left out at share time stays out; an older share with no list keeps them all.
         const sharedBefore = share.sharedRosters
           ? new Set(share.sharedRosters.map((r) => r.id))
           : null;
@@ -199,13 +187,11 @@ export function useSubShares(enabled: boolean): SubSharesApi {
             ...(share.subEmails && share.subEmails.length > 0
               ? { subEmails: share.subEmails }
               : {}),
-            // The calendars the host ticked at share time; under share-content-safeguards a share with none bundles none.
             ...(share.calendarIds
               ? { calendarIds: share.calendarIds }
               : canAccessFeature('share-content-safeguards')
                 ? { calendarIds: [] }
                 : {}),
-            // Stated unless nothing was ever offered, so a roster no board references any more is dropped.
             ...(collected.length > 0 || share.sharedRosters?.length
               ? { sharedRosters }
               : {}),
@@ -248,8 +234,6 @@ export function useSubShares(enabled: boolean): SubSharesApi {
       guarded(share.shareId, async () => {
         const cap = Date.now() + MAX_SUB_EXPIRATION_MS;
         const next = Math.min((share.expiresAt ?? Date.now()) + WEEK_MS, cap);
-        // Under an hour of extra time is not worth a write the teacher would
-        // read as "Add a week" having worked.
         if (next - (share.expiresAt ?? 0) < HOUR_MS) {
           addToast(
             t('subShare.panel.atCap', {

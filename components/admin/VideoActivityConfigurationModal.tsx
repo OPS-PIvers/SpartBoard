@@ -88,7 +88,6 @@ export const VideoActivityConfigurationModal: React.FC<
     activity: GlobalVideoActivity,
     buildingId: string
   ) => {
-    // activity.buildings may hold a legacy long-form id that would never match buildingId's canonical form.
     const currentBuildings = canonicalizeBuildingIds(activity.buildings ?? []);
     const newBuildings = currentBuildings.includes(buildingId)
       ? currentBuildings.filter((id) => id !== buildingId)
@@ -111,7 +110,7 @@ export const VideoActivityConfigurationModal: React.FC<
 
   const toggleAllBuildings = async (activity: GlobalVideoActivity) => {
     const currentBuildings = activity.buildings ?? [];
-    if (currentBuildings.length === 0) return; // If already all buildings, do nothing
+    if (currentBuildings.length === 0) return;
 
     try {
       setSavingId(activity.id);
@@ -323,7 +322,6 @@ export const VideoActivityConfigurationModal: React.FC<
                               ALL BUILDINGS
                             </button>
                             {(() => {
-                              // Canonicalize once so a legacy stored id still matches building.id.
                               const assignedBuildings = canonicalizeBuildingIds(
                                 activity.buildings ?? []
                               );

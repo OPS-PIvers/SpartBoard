@@ -1,4 +1,3 @@
-// PLC Data overview landing page (T18): hero, cross-assessment charts, mastery layer, recent assessments, meeting strip.
 
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,17 +19,13 @@ import {
 export interface DataOverviewViewProps {
   model: DataOverviewModel;
   isLead: boolean;
-  /** Enabled landing cards from the team layout. */
   cards: readonly TeamCardId[];
   hero: React.ReactNode;
-  /** The Goals card body. */
   goal: React.ReactNode;
   strip: MeetingStripProps;
   onManageTargets: () => void;
-  /** Opens the question-tag view; defaults to onManageTargets. */
   onTagQuestions?: () => void;
   onOpenAssessment: (assessmentId: string) => void;
-  /** Undefined hides "All assessments". */
   onAllAssessments?: () => void;
 }
 

@@ -1,19 +1,14 @@
-// The views a working widget Frame can show besides the widget itself, each on sample data.
-
 import type { WidgetType } from '@/types';
 
-/** `window` sits inside the widget window; `page` fills the Frame like a student's screen. */
 export type WidgetViewSurface = 'window' | 'page';
 
 export interface WidgetViewOption {
   id: string;
   label: string;
   surface: WidgetViewSurface;
-  /** Overrides whether a live-flow widget's view list offers it; by default only page views. */
   inList?: boolean;
 }
 
-/** The working widget on its Data fixture. */
 export const WIDGET_VIEW_DEFAULT = 'widget';
 
 const w = (id: string, label: string): WidgetViewOption => ({
@@ -105,7 +100,6 @@ export const WIDGET_VIEWS: Partial<
     w('assigned', 'Assigned'),
     w('monitor', 'Monitor'),
     w('results', 'Results'),
-    // The working widget runs without preview flags, so its own AI button stays hidden.
     { ...w('create', 'Create with AI'), inList: true },
     w('import', 'Import'),
     { ...page('editor', 'Editor'), inList: false },
@@ -132,7 +126,6 @@ export const WIDGET_VIEWS: Partial<
   review: [w('library', 'Library')],
 };
 
-/** Widgets whose own buttons reach every teacher view on sample data (components/dev/playgroundLiveData.ts). */
 export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'quiz',
   'writing',
@@ -143,7 +136,6 @@ export const LIVE_FLOW_WIDGETS: ReadonlySet<WidgetType> = new Set<WidgetType>([
   'guided-learning',
 ]);
 
-/** The views a Frame's view list offers: a live-flow widget lists only screens its buttons can't open, such as the student's. */
 export const pickableViews = (
   type: WidgetType,
   current?: string | null
@@ -157,11 +149,9 @@ export const pickableViews = (
 
 const VIEW_ID = /^[a-z0-9-]{1,40}$/;
 
-/** The views a widget offers, or none when only the widget itself exists. */
 export const widgetViewsFor = (type: WidgetType): readonly WidgetViewOption[] =>
   WIDGET_VIEWS[type] ?? [];
 
-/** The view a Frame asked for when the widget has it; null means the widget itself. */
 export const findWidgetView = (
   type: WidgetType,
   id: string | null | undefined

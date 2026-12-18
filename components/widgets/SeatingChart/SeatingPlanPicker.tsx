@@ -33,7 +33,6 @@ export const SeatingPlanPicker: React.FC<SeatingPlanPickerProps> = ({
   onPrint,
 }) => {
   const { showPrompt, showConfirm } = useDialog();
-  // Dialogs are async; read the newest config when they resolve.
   const configRef = useRef(config);
   useLayoutEffect(() => {
     configRef.current = config;

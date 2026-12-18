@@ -1,4 +1,3 @@
-// Microphone checks for Speak (F12, F29): what blocks the mic, and whether the browser will ask first.
 import type { TakeMicState } from '@/types';
 
 export type SpeakBlockReason =
@@ -18,7 +17,6 @@ interface PolicyLike {
   allowsFeature?: (feature: string) => boolean;
 }
 
-/** False when this frame's permissions policy forbids the mic; true when it allows it or can't say. */
 export function frameAllowsMic(doc: Document = document): boolean {
   const withPolicy = doc as Document & {
     permissionsPolicy?: PolicyLike;
@@ -38,7 +36,6 @@ export const canCapture = (): boolean =>
   typeof navigator.mediaDevices?.getUserMedia === 'function' &&
   typeof MediaRecorder !== 'undefined';
 
-/** The browser's remembered mic answer; `prompt` when it can't tell, so the pre-prompt shows (F29). */
 export async function micPermission(): Promise<MicPermission> {
   try {
     const status = await navigator.permissions.query({
@@ -50,7 +47,6 @@ export async function micPermission(): Promise<MicPermission> {
   }
 }
 
-/** A failed capture as an F12 reason; a framed page that fails is the frame's doing. */
 export const reasonFromMicState = (
   micState: TakeMicState | null,
   framed: boolean

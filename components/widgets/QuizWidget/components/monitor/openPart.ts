@@ -10,13 +10,11 @@ import {
   totalParts,
 } from '@/utils/quizParts';
 
-/** Who a part opens for: the whole session, one class period, or one student. */
 export type OpenPartScope =
   | { kind: 'all' }
   | { kind: 'period'; name: string }
   | { kind: 'student'; response: QuizResponse };
 
-/** Opens `part` past a Stop; the student's Stop screen then offers to start it. */
 export async function openQuizPart(
   sessionId: string,
   scope: OpenPartScope,
@@ -27,7 +25,6 @@ export async function openQuizPart(
     const grantKey = partGrantKey(scope.response);
     if (!grantKey) throw new Error('Response has no student uid');
     const legacyKey = scope.response._responseKey;
-    // The session doc is readable by every joiner, so a PIN-bearing response key never goes in it; an old one is cleared.
     if (legacyKey && legacyKey !== grantKey) {
       await updateDoc(
         ref,
@@ -52,7 +49,6 @@ export async function openQuizPart(
   await updateDoc(ref, path, part);
 }
 
-/** True while this response waits at a Stop the teacher hasn't opened past. */
 export function isResponseWaiting(
   session: QuizSession,
   r: QuizResponse

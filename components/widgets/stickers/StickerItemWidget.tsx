@@ -15,7 +15,6 @@ export const StickerItemWidget: React.FC<StickerItemWidgetProps> = ({
   const config = widget.config as StickerConfig;
   const image = useDriveImageFallback(config.url);
 
-  // Helper for dynamic classes since Tailwind might purge unused dynamic strings
   const getColorClasses = (color: string) => {
     const colors: Record<
       string,
@@ -139,7 +138,6 @@ export const StickerItemWidget: React.FC<StickerItemWidgetProps> = ({
     return colors[color] ?? colors.blue;
   };
 
-  // Catalyst-style stickers (with icons and labels in a white card)
   if (config.icon) {
     const theme = getColorClasses(config.color ?? 'blue');
 
@@ -175,7 +173,6 @@ export const StickerItemWidget: React.FC<StickerItemWidgetProps> = ({
     );
   }
 
-  // Floating image stickers (no background or container)
   return (
     <DraggableSticker widget={widget}>
       <div className="w-full h-full flex items-center justify-center group/img">

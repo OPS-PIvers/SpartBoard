@@ -6,7 +6,6 @@ import type {
 } from '@/types';
 import { SCOREBOARD_COLORS } from '@/config/scoreboard';
 
-/** The Randomizer's current groups, or null when it has no groups to show. */
 export const randomizerGroups = (
   config: RandomConfig | undefined
 ): RandomGroup[] | null => {
@@ -17,11 +16,9 @@ export const randomizerGroups = (
     return null;
   }
   const groups = result as RandomGroup[];
-  // Teams are matched to groups by id, so groups without ids can't be followed.
   return groups.every((g) => !!g.id) ? groups : null;
 };
 
-/** One team per group, in group order; a team keeps its id and score when its group slot survives a regroup. */
 export const teamsFromGroups = (
   groups: RandomGroup[],
   sharedGroups: SharedGroup[] | undefined,
@@ -34,7 +31,6 @@ export const teamsFromGroups = (
   const claimed = new Set<string>();
   const byId = (gid: string | undefined) =>
     gid ? linked.find((team) => team.linkedGroupId === gid) : undefined;
-  // Otherwise a group takes the team in its slot (a hand-made team, or one whose group is gone), so no score is lost.
   const bySlot = (i: number) => {
     const team = current[i];
     return team &&
@@ -51,7 +47,6 @@ export const teamsFromGroups = (
       : undefined;
     const team: ScoreboardTeam = {
       id: existing?.id ?? `group-${group.id ?? i + 1}`,
-      // Untrimmed, so a rename in progress isn't rewritten under the cursor; blank reads as the default.
       name: shared?.name.trim() ? shared.name : groupName(i + 1),
       score: existing?.score ?? 0,
       color:
@@ -65,7 +60,6 @@ export const teamsFromGroups = (
   });
 };
 
-/** True when two team lists would render and save the same. */
 export const sameTeams = (a: ScoreboardTeam[], b: ScoreboardTeam[]): boolean =>
   a.length === b.length &&
   a.every((team, i) => {

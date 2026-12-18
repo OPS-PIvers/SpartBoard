@@ -7,15 +7,12 @@ import { SubShareContentContext } from '@/context/SubShareContentContextValue';
 import type { WidgetData } from '@/types';
 import { subShareContextValue } from '@/tests/helpers/subShareContext';
 
-// This suite is about which view a substitute gets; the preview has its own.
 vi.mock('./components/VideoActivityPreview', () => ({
   VideoActivityPreview: ({ activity }: { activity: { title: string } }) => (
     <div data-testid="va-preview">{activity.title}</div>
   ),
 }));
 
-// Launching has its own suite; here it only matters that the widget hands the
-// panel the activity and widget it is looking at.
 vi.mock('@/components/subs/SubLaunchPanel', () => ({
   SubLaunchPanel: ({
     kind,
@@ -90,7 +87,6 @@ describe('SubShareVideoActivityWidget', () => {
     expect(panel).toHaveTextContent('va-1');
   });
 
-  // Nothing on screen to start, so nothing to start it with.
   it('offers no launch when the activity did not come along', async () => {
     render(<SubShareVideoActivityWidget widget={widget(open)} />, {
       wrapper: inShare(() => Promise.resolve({ payload: null, denied: false })),
@@ -100,8 +96,6 @@ describe('SubShareVideoActivityWidget', () => {
     expect(screen.queryByTestId('sub-launch')).not.toBeInTheDocument();
   });
 
-  // The share's keys are readable only by the subs it names; anyone else with
-  // the link should be told that, not told the teacher forgot the activity.
   it('says so when the share does not name this reader', async () => {
     render(<SubShareVideoActivityWidget widget={widget(open)} />, {
       wrapper: inShare(() => Promise.resolve({ payload: null, denied: true })),

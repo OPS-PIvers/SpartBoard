@@ -8,7 +8,6 @@ import { IconButton } from '@/components/common/IconButton';
 
 interface GroupReminderCardProps {
   symbol?: RosterGroupSymbol;
-  /** Each line is opt-in; with none the card is a square holding the icon. */
   message?: string;
   name?: string;
   time?: string;
@@ -18,7 +17,6 @@ interface GroupReminderCardProps {
   onDismiss?: () => void;
 }
 
-/** The projected reminder: the icon first, controls kept small. */
 export const GroupReminderCard: React.FC<GroupReminderCardProps> = ({
   symbol,
   message,

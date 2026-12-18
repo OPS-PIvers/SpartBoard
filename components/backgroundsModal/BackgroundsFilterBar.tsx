@@ -9,7 +9,7 @@ interface BackgroundsFilterBarProps {
   onSearchChange: (v: string) => void;
   type: BackgroundType;
   onTypeChange: (t: BackgroundType) => void;
-  availableTypes: BackgroundType[]; // hide chips that don't apply to current rail section
+  availableTypes: BackgroundType[];
   tags: string[];
   selectedTags: string[];
   onToggleTag: (tag: string) => void;

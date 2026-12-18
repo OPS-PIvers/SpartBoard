@@ -1,9 +1,3 @@
-/**
- * Full-screen placeholder shown to students when their quiz assignment is
- * currently paused. The join URL is still live, but submissions are blocked
- * until the teacher resumes the session.
- */
-
 import React from 'react';
 import { PauseCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -11,9 +5,7 @@ import { QuizSession } from '@/types';
 
 interface QuizPausedPlaceholderProps {
   session: QuizSession;
-  /** Roster PIN for anonymous joiners. Empty for SSO `studentRole` joiners. */
   pin: string;
-  /** The student's class period closed mid-attempt, rather than a teacher pause. */
   periodClosed?: boolean;
 }
 
@@ -23,7 +15,6 @@ export const QuizPausedPlaceholder: React.FC<QuizPausedPlaceholderProps> = ({
   periodClosed = false,
 }) => {
   const { t } = useTranslation();
-  // A one-student pause leaves the session running.
   const stopped = periodClosed || session.status !== 'paused';
   return (
     <div className="min-h-screen bg-brand-blue-dark flex flex-col items-center justify-center p-6 text-center">

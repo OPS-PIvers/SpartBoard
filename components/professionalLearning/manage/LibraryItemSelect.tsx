@@ -83,7 +83,6 @@ const MiniAppItems: React.FC<Props> = (p) => {
   return <ItemSelect {...p} items={own(library)} />;
 };
 
-/** Picks one of the author's own Library items of a kind; only that kind's list loads. */
 export const LibraryItemSelect: React.FC<
   Props & { kind: ActivityPartKind }
 > = ({ kind, ...p }) => {

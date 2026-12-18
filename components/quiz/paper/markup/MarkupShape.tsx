@@ -12,7 +12,6 @@ import {
 
 const { stamp: STAMP, shape: SHAPE, highlight: HIGHLIGHT } = PAPER_MARKUP_STYLE;
 
-/** A stamp glyph centred on `x`,`y`, `size` mm across, drawn as the print draws it. */
 export const StampGlyph: React.FC<{
   symbol: PaperMarkupStamp;
   color: string;
@@ -34,7 +33,6 @@ export const StampGlyph: React.FC<{
   );
 };
 
-/** A highlight, box, circle or stamp; numbers and pins are drawn by `MarkupDisc` on top. */
 export const MarkupShape: React.FC<{ item: PaperMarkupItem }> = ({ item }) => {
   const color = markupColorOf(item);
   const ink = inkOf(color);
@@ -96,7 +94,6 @@ export const MarkupShape: React.FC<{ item: PaperMarkupItem }> = ({ item }) => {
   }
 };
 
-/** A dark disc with a white number and a white halo, as printed. */
 export const MarkupDisc: React.FC<{ disc: DiscPlacement }> = ({ disc }) => {
   const r = disc.d / 2;
   const size = disc.label.length > 1 ? disc.d * 0.6 : disc.d * 0.68;

@@ -1,12 +1,3 @@
-/**
- * Shared layout for the public legal/support pages (/privacy, /terms, /support).
- *
- * These render on ANONYMOUS, no-provider routes so they are publicly viewable
- * without sign-in — Google's OAuth consent / Marketplace review requires the
- * Privacy Policy + Terms URLs to load without authentication.
- *
- * Light-mode, high-legibility (brand uses light mode for public-facing pages).
- */
 import React from 'react';
 
 interface LegalPageLayoutProps {
@@ -26,9 +17,6 @@ export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
   lastUpdated,
   children,
 }) => (
-  // The app locks `body { overflow: hidden; height: 100% }` (dashboard never
-  // scrolls), so a `min-h-screen` page would be clipped. Make this layout its
-  // own viewport-height scroll container instead.
   <div className="flex h-screen flex-col overflow-y-auto bg-slate-50 font-sans text-slate-800">
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-3xl items-center justify-between px-6 py-4">
@@ -77,7 +65,6 @@ export const LegalPageLayout: React.FC<LegalPageLayoutProps> = ({
   </div>
 );
 
-/** Section heading inside legal prose. */
 export const LegalH2: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (
@@ -86,12 +73,10 @@ export const LegalH2: React.FC<{ children: React.ReactNode }> = ({
   </h2>
 );
 
-/** Body paragraph inside legal prose. */
 export const LegalP: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => <p className="mb-4 leading-relaxed text-slate-700">{children}</p>;
 
-/** Bulleted list inside legal prose. */
 export const LegalList: React.FC<{ items: React.ReactNode[] }> = ({
   items,
 }) => (

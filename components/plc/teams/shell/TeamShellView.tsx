@@ -1,5 +1,3 @@
-// Team page shell (T8, T10): header with the What's new / My items pair, search and gear; avatar sub-header; rail.
-
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -41,29 +39,21 @@ export interface TeamShellViewProps {
   myItems: number;
   people: HomeAvatarPerson[];
   memberCount: number;
-  /** "Lead" or "Co-lead" next to the member count. */
   roleLabel?: string | null;
   pages: TeamRailItem[];
-  /** Rail page to highlight; null on off-rail sections like Members. */
   activePage: string | null;
-  /** Label for the current page on phones. */
   activeLabel?: string;
   overlay: TeamOverlay;
   onOverlay: (next: TeamOverlay) => void;
   onPage: (id: string) => void;
   onClose: () => void;
-  /** Rendered in place of the search button while search is open. */
   searchSlot?: React.ReactNode;
-  /** Under the sub-header, e.g. the meeting banner. */
   banner?: React.ReactNode;
   headerPopover?: React.ReactNode;
   subHeaderPopover?: React.ReactNode;
-  /** Pages with their own scroll regions, like Notes. */
   fullBleed?: boolean;
-  /** Phones show the page list instead of the page. */
   showMobileMenu?: boolean;
   onMobileMenu?: () => void;
-  /** Panel id suffix; matches the rail tab. */
   panelId: string;
   children: React.ReactNode;
 }

@@ -28,14 +28,12 @@ export const LevelMeter: React.FC<{
           'h-full rounded-full bg-rose-600',
           !reduced && 'transition-[width] duration-75'
         )}
-        // Reduced motion shows a steady half bar while listening instead of a moving one.
         style={{ width: reduced ? '50%' : `${Math.max(4, pct)}%` }}
       />
     </div>
   );
 };
 
-/** Reads the stream itself so only the meter re-renders each frame. */
 export const LiveLevelMeter: React.FC<{
   stream: MediaStream | null;
   label: string;

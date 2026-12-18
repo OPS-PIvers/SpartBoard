@@ -1,4 +1,3 @@
-// S14-S17: one attached student's shared accommodations, for support staff on the Caseload page.
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,20 +21,14 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { Spinner } from '@/components/common/Spinner';
 export interface SharedAccommodationsEditorProps {
   studentSourcedId: string;
-  /** "Last, First", resolved from ClassLink by the host. */
   studentName: string;
-  /** Heading; defaults to the student's name. */
   title?: string;
-  /** Class id to its display name. */
   classNames: Record<string, string>;
   readAloudAvailable: boolean;
   speechToTextAvailable: boolean;
-  /** A teacher sets each Class's adjustments, never the student-wide set. */
   classOnly?: boolean;
-  /** Swappable for the dev harness. */
   load?: (studentSourcedId: string) => Promise<StaffSharedSets>;
   save?: (input: SaveSharedInput) => Promise<void>;
-  /** C25: saves "Takes tests with Support staff" for a Class; absent hides the switch. */
   setStartHold?: (input: SetStartHoldInput) => Promise<void>;
 }
 

@@ -12,7 +12,6 @@ interface QuizAssignSettingsInlineProps {
   readAloudAvailable?: boolean;
 }
 
-/** Plan D12: one-line assessment settings summary that expands to the Quiz panel. */
 export const QuizAssignSettingsInline: React.FC<
   QuizAssignSettingsInlineProps
 > = ({ value, onChange, hasManualGrading = false, readAloudAvailable }) => {

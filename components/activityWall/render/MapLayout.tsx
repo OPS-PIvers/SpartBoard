@@ -14,7 +14,6 @@ import { AddSpot } from './AddSpot';
 import { showsAddSpots } from './addSpots';
 import type { WallPlacement, WallRenderProps } from './types';
 
-/** Emits the clicked coordinate; markers stop propagation so popups still open. */
 const MapClickSpot: React.FC<{ onAddAt: (p: WallPlacement) => void }> = ({
   onAddAt,
 }) => {
@@ -33,7 +32,6 @@ const markerIcon = divIcon({
   iconAnchor: [9, 9],
 });
 
-/** Map board: OpenStreetMap tiles with one marker per pinned post. */
 export const MapLayout: React.FC<WallRenderProps> = ({
   session,
   submissions,

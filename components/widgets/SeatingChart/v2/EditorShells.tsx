@@ -50,7 +50,6 @@ const ClassChip: React.FC<{ editor: SeatingEditor }> = ({ editor }) => {
       placeholder={known ? undefined : 'Select class'}
       onChange={(id) => {
         if (!id) return;
-        // An older typed list of names is dropped once a class is picked.
         const typed = editor.config.rosterMode === 'custom';
         editor.widgetRoster.selectRoster(
           id,
@@ -145,7 +144,6 @@ const Canvas: React.FC<{
   );
 };
 
-/** Edits inside the widget, with a side panel for Seats and Room. */
 export const ShellDocked: React.FC<ShellProps> = ({
   editor,
   onPrint,

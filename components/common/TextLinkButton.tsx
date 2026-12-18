@@ -1,4 +1,3 @@
-// The one quiet text button: "Clear", "+ Add day", "Import from Notes". Bare bold text, no fill or border.
 import React from 'react';
 import type { LucideIcon } from 'lucide-react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -33,9 +32,7 @@ export const TextLinkButton: React.FC<
     tone?: TextLinkTone;
     size?: TextLinkSize;
     icon?: LucideIcon;
-    /** Underline on hover, for a link that sits inline with other text. */
     underline?: boolean;
-    /** Fills its row instead of sitting inline with the text around it. */
     block?: boolean;
     className?: string;
     ref?: React.Ref<HTMLButtonElement>;

@@ -3,7 +3,6 @@ import { tourFieldAttr } from '@/config/tourAnchors';
 
 export interface AssignedLeftOpenFlagProps {
   title: string;
-  /** Null on a single-line assignment (D15). */
   classLabel: string | null;
   onClose: () => void;
   onLeaveOpen: () => void;
@@ -20,7 +19,6 @@ const BTN_STYLE: React.CSSProperties = {
   fontSize: 'calc(min(12px, 3.5cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** D11: a class still open after its period, pinned above Active with Close and Leave open. */
 export const AssignedLeftOpenFlag: React.FC<AssignedLeftOpenFlagProps> = ({
   title,
   classLabel,

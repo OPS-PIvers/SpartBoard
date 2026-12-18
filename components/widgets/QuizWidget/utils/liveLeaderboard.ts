@@ -18,7 +18,6 @@ const refs = (sessionId: string) => ({
   ),
 });
 
-/** Ranks and scores go on the session doc; names go where only seated students read them. */
 export function publishLiveLeaderboard(
   sessionId: string,
   entries: QuizLeaderboardEntry[]

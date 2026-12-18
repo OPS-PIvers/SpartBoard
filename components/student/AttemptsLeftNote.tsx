@@ -3,15 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { RotateCcw } from 'lucide-react';
 import { Spinner } from '@/components/common/Spinner';
 
-/** After a submission: how many attempts the student has left, and a New attempt button. */
 export const AttemptsLeftNote: React.FC<{
-  /** Null shows only the button. */
   left: number | 'unlimited' | null;
-  /** Starts the next attempt; absent hides the button. */
   onTryAgain?: () => void | Promise<void>;
-  /** Dark live-quiz screens use light text. */
   dark?: boolean;
-  /** The button's colours; outlined brand blue by default. */
   buttonClassName?: string;
   className?: string;
 }> = ({ left, onTryAgain, dark = false, buttonClassName, className = '' }) => {

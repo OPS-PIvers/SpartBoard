@@ -30,7 +30,6 @@ const write = (key: string | null, list: StimulusAnnotation[]) => {
 
 export interface StimulusAnnotations {
   list: StimulusAnnotation[];
-  /** Highlights each span; returns the id of the first new highlight. */
   highlight: (
     spans: AnnotationSpan[],
     color: HighlightColor
@@ -43,7 +42,6 @@ export interface StimulusAnnotations {
 let seq = 0;
 const newId = () => `h${Date.now().toString(36)}${(seq++).toString(36)}`;
 
-/** Per-device highlights for one attempt; a null key keeps them in memory only. */
 export function useStimulusAnnotations(
   storageKey: string | null
 ): StimulusAnnotations {
@@ -51,7 +49,6 @@ export function useStimulusAnnotations(
     key: storageKey,
     list: read(storageKey),
   }));
-  // A new attempt or session gets its own key; reload from storage while rendering.
   let current = state;
   if (state.key !== storageKey) {
     current = { key: storageKey, list: read(storageKey) };

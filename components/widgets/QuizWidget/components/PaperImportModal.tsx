@@ -1,15 +1,3 @@
-/**
- * PaperImportModal — scan in, responses out (plan §6 `PaperImportPanel`).
- *
- * Pick the printed batch and the administration, read a scanned PDF or image
- * locally, then review: the answer key first (mandatory, plan Q19), then the
- * doubtful rows with their crops, spares to assign, and anything that could
- * not be read. Clean sheets need no attention. Nothing leaves the browser but
- * seat numbers, PINs, letters and, on `layoutVersion: 2` batches, the
- * handwritten box crops (handwritten plan D20, D21), plus each straightened
- * page when the teacher keeps pages (kept-pages K5, K6).
- */
-
 import { BubbleLetterButton } from '@/components/quiz/paper/BubbleLetterButton';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
@@ -133,18 +121,14 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
 const IMPORT_CHUNK = 200;
-/** Debounce for parking the review on the batch doc (plan Q26). */
 const SAVE_DELAY_MS = 600;
-/** Kept-page encodes allowed to overlap the next page's read; each holds one 2 MB straightened page. */
 const KEEP_ENCODES_IN_FLIGHT = 2;
 
-/** Callable request fields beyond the sheets: `{ layoutVersion: 2, scanId }` on a v2 batch. */
 export interface PaperImportRequestExtra extends PaperKeptPagesRequestField {
   layoutVersion?: 2;
   scanId?: string;
 }
 
-/** Handwritten-answer additions to the import result (handwritten plan §3.6); absent on v1. */
 export interface PaperImportWrittenResult {
   keptWritten?: { seat: number; questionId: string }[];
   jobsCreated?: number;
@@ -156,17 +140,12 @@ type ImportResult = ImportPaperResponsesResult & PaperImportWrittenResult;
 
 interface PaperImportModalProps {
   quiz: QuizData;
-  /** Owner of the crop uploads; handwriting is not uploaded without it. */
   uid?: string;
   batches: PaperBatch[];
   rosters: ClassRoster[];
-  /** Administrations of this quiz the scan may attach to (plan Q24). */
   assignments: QuizAssignment[];
-  /** Create a fresh paper administration; returns its id. Absent when the administration is locked. */
   onCreateAssignment?: (batchId: string) => Promise<string>;
-  /** Opened from a paper assignment's card: its batch and administration are fixed. */
   lockedAssignmentId?: string;
-  /** Runs once the first import of this scan lands. */
   onImported?: (assignmentId: string) => void;
   onImport: (
     batchId: string,
@@ -174,30 +153,20 @@ interface PaperImportModalProps {
     sheets: ImportPaperSheetPayload[],
     extra: PaperImportRequestExtra
   ) => Promise<ImportResult>;
-  /** Upload one handwriting crop; Storage is create-only (handwritten plan §3.5). */
   onUploadCrop?: (path: string, blob: Blob) => Promise<void>;
-  /** A crop another device uploaded, as a displayable URL; null when unavailable. */
   loadRemoteCrop?: (path: string) => Promise<string | null>;
-  /** `paper-kept-pages` is on for this teacher: offer to keep each student's pages (K6). */
   canKeepPages?: boolean;
-  /** Archives a scan's kept pages to Drive once they are imported; a failure is left to the daily sweep. */
   onArchiveKeptPages?: (scanId: string) => Promise<void>;
-  /** Only changes where the keep-pages hint says the copies go. */
   driveConnected?: boolean;
-  /** Read-only transcription quota, shown before import (D25). */
   checkQuota?: () => Promise<PaperImportQuota>;
-  /** Persist the quiz after the key sheet fills in its answers. */
   onSaveQuiz: (quiz: QuizData) => Promise<void>;
-  /** Park the review on the batch so a closed tab never means rescanning; null clears it. */
   onSavePending?: (
     batchId: string,
     review: PaperPendingReview | null
   ) => Promise<void>;
-  /** Drive picker for copiers that scan to a folder (plan Q17); null when cancelled. */
   onPickFromDrive?: () => Promise<File | null>;
   onClose: () => void;
   onError: (message: string) => void;
-  /** Test seams. */
   rasterize?: (file: Blob) => AsyncGenerator<RasterizedPage>;
   readPage?: typeof readPaperPage;
   cropWritten?: typeof cropWrittenBlob;
@@ -211,14 +180,10 @@ type Step = 'setup' | 'reading' | 'review' | 'importing' | 'done';
 
 const NEW_ADMINISTRATION = '__new__';
 
-// Keyed by seat and question, not scan position, so a resumed review
-// still finds the crops parked for it.
 const cropKey = (seat: number, question: number) => `${seat}:${question}`;
-/** A score row's review crop, kept beside the MC row crops. */
 const scoreCropKey = (seat: number, questionId: string) =>
   `score:${seat}:${questionId}`;
 
-/** A rubric category's review crop: one per category of each scanned rubric page. */
 const rubricCropKey = (
   seat: number,
   questionId: string,
@@ -226,7 +191,6 @@ const rubricCropKey = (
   criterionId: string
 ) => `rubric:${seat}:${questionId}:${page}:${criterionId}`;
 
-/** A blob as a data URL, so a review crop survives being parked with the review. */
 const blobToDataUrl = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -255,14 +219,12 @@ const revokeAll = (urls: ReadonlyMap<string, string>) => {
 
 type CropMime = 'image/webp' | 'image/png';
 
-/** A kept page of this scan; its blob lives in the upload queue and the crop store. */
 interface KeptPageRef {
   seat: number;
   page: number;
   mimeType: CropMime;
 }
 
-/** The pages worth keeping: those of sheets that can import, never a blank sheet's. */
 const keptPagesOf = (
   sheets: readonly AssembledSheet[],
   set: KeptPageSet
@@ -301,7 +263,6 @@ const ROW_REASON_TEXT: Record<RowCheck, string> = {
   blank: 'No mark found',
 };
 
-/** One doubtful score row: the scanned bubbles, then a number or Ungraded (score bubbles D5). */
 const ScoreReviewRow: React.FC<{
   seat: number;
   written: SheetWritten;
@@ -315,7 +276,6 @@ const ScoreReviewRow: React.FC<{
   );
   const ungraded =
     !!written.scoreReviewed && written.score === undefined && draft === '';
-  // A typed number out of range shows only the red border, not the scan's reason.
   const reason =
     draft !== '' && written.scoreReviewed
       ? null
@@ -361,7 +321,6 @@ const ScoreReviewRow: React.FC<{
             onChange={(e) => {
               setDraft(e.target.value);
               const n = Number(e.target.value);
-              // An out-of-range number stays in doubt until it is fixed.
               onScore(e.target.value === '' ? null : valid(n) ? n : 'invalid');
             }}
             aria-invalid={invalid}
@@ -399,14 +358,12 @@ const ScoreReviewRow: React.FC<{
   );
 };
 
-/** A printed level bubble, with the level's label where the quiz still has it. */
 interface RubricBubbleOption {
   levelId: string;
   points: number;
   label?: string;
 }
 
-/** One doubtful rubric category: the scanned row, then a level or Blank (QUIZ_PAPER_RUBRIC_PAGES.md D5). */
 const RubricReviewRow: React.FC<{
   seat: number;
   questionId: string;
@@ -528,7 +485,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
 }) => {
   const [step, setStep] = useState<Step>('setup');
   const [batchId, setBatchId] = useState(batches[0]?.id ?? '');
-  // With earlier administrations, the teacher picks one so a make-up never lands in a new one by default.
   const defaultAssignmentId =
     lockedAssignmentId ?? (assignments.length > 0 ? '' : NEW_ADMINISTRATION);
   const [assignmentId, setAssignmentId] = useState(defaultAssignmentId);
@@ -545,7 +501,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
   );
   const [picker, setPicker] = useState<PickerTarget | null>(null);
   const [picking, setPicking] = useState(false);
-  // The batch list is loaded once, so a discarded review is remembered here.
   const [discarded, setDiscarded] = useState<Set<string>>(new Set());
   const [result, setResult] = useState<ImportResult | null>(null);
   const [replaceSeats, setReplaceSeats] = useState<Set<number>>(new Set());
@@ -553,7 +508,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
   const [importedAssignmentId, setImportedAssignmentId] = useState('');
   const [scanId, setScanId] = useState('');
   const [cropMime, setCropMime] = useState<Map<string, CropMime>>(new Map());
-  // Blob URLs for this scan's crops, or URLs another device's upload came back as.
   const [thumbs, setThumbs] = useState<Map<string, string>>(new Map());
   const [uploads, setUploads] = useState<Map<string, CropUploadStatus>>(
     new Map()
@@ -583,9 +537,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     () => sheetRowQuestionIds(quiz, batch ?? undefined),
     [quiz, batch]
   );
-  // A matching or ordering question takes several rows, so lists by question name it once.
   const questionIds = useMemo(() => [...new Set(rowIds)], [rowIds]);
-  /** What each sheet row printed: its number, bubbles and how they read. */
   const rowMeta = useMemo(() => {
     const out = new Map<
       number,
@@ -617,7 +569,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       letters: CHOICE_LETTERS.slice(0, batch?.choiceCount ?? 2),
       multi: false,
     };
-  // The key sheet grades plain multiple-choice rows only; grouped questions carry their own answers.
   const keyRows = useMemo(
     () =>
       sheetRowInfos(quiz, batch ?? undefined).flatMap((info, row) =>
@@ -627,7 +578,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
   );
   const isV2 = batch?.layoutVersion === 2;
   const canKeep = canKeepPages && !!uid && !!onUploadCrop;
-  // Written answers on paper: the stack holds only written boxes and merges onto device responses.
   const hybrid = assignments.some(
     (a) =>
       a.id === assignmentId &&
@@ -640,7 +590,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       for (const item of map.items) {
         if (item.kind !== 'written') continue;
         out.set(item.questionId, item.label);
-        // Another version printed its own question under the same number.
         for (const v of batch?.versions ?? []) {
           const swapped = v.swaps[item.questionId];
           if (swapped) out.set(swapped, item.label);
@@ -649,13 +598,11 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     }
     return out;
   }, [batch]);
-  /** The printed question number on a rubric page. */
   const rubricLabelOf = (page: number, questionId: string): string => {
     const map = batch?.pageMaps?.find((m) => m.page === page);
     const item = map ? rubricItemsOf(map)[0] : undefined;
     return item?.label ?? writtenLabels.get(questionId) ?? '';
   };
-  /** A category's name and its printed bubbles, left to right, labelled from the quiz's rubric where it has the category. */
   const rubricInfoOf = (
     rubric: SheetRubric,
     criterionId: string
@@ -686,14 +633,12 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     };
   };
   const quizSections = useMemo(() => sessionSectionsFor(quiz), [quiz]);
-  // A bank-pulled question is not on the quiz: the smallest slot value keeps a sent score in range (D13).
   const pointsOf = useMemo(() => {
     const byId = new Map(quiz.questions.map((q) => [q.id, q.points ?? 1]));
     const slotPoints = (quiz.bankSlots ?? []).map((b) => b.points ?? 1);
     const fallback = slotPoints.length ? Math.min(...slotPoints) : undefined;
     return (questionId: string) => byId.get(questionId) ?? fallback;
   }, [quiz]);
-  // The sheets that import: a skipped page drops out as if it were never scanned.
   const importSheets = useMemo(
     () =>
       assembled && batch
@@ -701,7 +646,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         : [],
     [assembled, batch, skipPage]
   );
-  // A review parked for another administration is neither resumed nor overwritten from a locked dialog.
   const parkedElsewhere =
     !!lockedAssignmentId &&
     !!batch?.pendingReview?.assignmentId &&
@@ -747,8 +691,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     };
   }, [isV2, scanId, assembled, uploads, cropMime]);
 
-  // Park the review whenever it changes (Q26). Firestore is the external
-  // system here; the debounce keeps clicking through rows cheap.
   useEffect(() => {
     if (step !== 'review' || !assembled || !onSavePending || !batchId) return;
     if (parkedElsewhere) return;
@@ -808,7 +750,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     return uploader;
   };
 
-  // Queues each kept page behind the crops (K5); a failed page only goes unkept, it never holds up the answers.
   const beginPages = (
     uploader: CropUploader,
     set: KeptPageSet,
@@ -833,7 +774,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     });
   };
 
-  // Starts the background upload of every handwriting crop (D21); a crop is keyed by seat and question.
   const beginWritten = (
     next: AssembleResult,
     blobs: Map<string, Blob>,
@@ -892,7 +832,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           return [writtenCropKey(b.seat, b.questionId), url] as const;
         })
       );
-      // A newer scan or resume owns the review now; its thumbnails share these keys.
       if (uploaderRef.current !== owner) return;
       setThumbs((prev) => {
         const next = new Map(prev);
@@ -924,7 +863,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             }
           : {};
       };
-      // The compact review keeps written states apart from the sheets, so put them back.
       restored = {
         ...restored,
         sheets: restored.sheets.map((s) => ({
@@ -969,7 +907,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       void loadRemoteThumbs(owner, pw.scanId, pw.boxes, blobs);
     }
     if (canKeep) {
-      // Only this browser holds the page blobs; another device resumes without them.
       const set = await cropStore.loadPages(batch.id);
       if (set && (!pw || set.scanId === pw.scanId)) {
         beginPages(
@@ -1012,7 +949,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const byMap = batch.layoutVersion === 2;
     const keep = canKeep && keepPages;
     const tag = paperBatchTag(batch.id);
-    // A multi-page answer is cut page by page, then joined into one crop.
     const multiPage = new Set(
       (batch.pageMaps ?? []).flatMap((m) =>
         m.items.flatMap((i) =>
@@ -1020,7 +956,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         )
       )
     );
-    // Every page each multi-page answer printed on, so a missing page joins as white and reprints line up.
     const printedBoxes = new Map<
       string,
       { page: number; boxMm: PaperRectMm }[]
@@ -1051,7 +986,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         });
         if (read.status === 'ok') {
           for (const row of read.rows) {
-            // Rows read as blank get a crop too: the teacher confirms them before import.
             if (row.doubt || (row.choice === null && !row.marked?.length)) {
               nextCrops.set(
                 cropKey(read.marker.seat, sheetRowOf(read, row, grid)),
@@ -1059,7 +993,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               );
             }
           }
-          // A doubtful score row gets a review crop, as a doubtful MC row does (D5).
           for (const box of read.written) {
             if (!box.score) continue;
             const id = seatQuestionId(batch, read.marker.seat, box.questionId);
@@ -1075,7 +1008,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               );
             }
           }
-          // A doubtful rubric category gets an upright crop of its row (rubric pages D5).
           if (
             read.marker.batchTag === tag &&
             !isPaperKeySeat(batch, read.marker.seat)
@@ -1097,7 +1029,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               }
             }
           }
-          // Blank boxes are cropped too: they are archived as the record of an empty answer (D22).
           if (byMap && !isPaperKeySeat(batch, read.marker.seat)) {
             for (const box of read.written) {
               if (multiPage.has(box.questionId)) {
@@ -1110,7 +1041,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
                     cropWrittenBox(page.page, read.mmToPx, box.boxMm)
                   );
                 } catch {
-                  // A failed cut joins as white, so the other pages keep their place.
                   byPage.delete(read.marker.page);
                 }
                 pieces.set(k, byPage);
@@ -1126,7 +1056,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
               else blobs.delete(k);
             }
           }
-          // K17: the key sheet is never kept; a later scan of a page replaces the earlier one, as its answers do.
           const { marker } = read;
           if (
             keep &&
@@ -1134,7 +1063,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
             !marker.isKeySheet &&
             !isPaperKeySeat(batch, marker.seat)
           ) {
-            // Straightening runs now, while the page is live; its encode finishes in the background.
             if (encoding.length >= KEEP_ENCODES_IN_FLIGHT) {
               await encoding.shift();
             }
@@ -1174,7 +1102,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           else blobs.delete(k);
         })
       );
-      // A page that failed to encode drops out, even when an earlier scan of it worked, as a failed crop does.
       const keptPages = (await Promise.all(kept.values())).filter(
         (p): p is KeptPage => p !== null
       );
@@ -1245,7 +1172,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     }
   };
 
-  /** A choose all row: toggle one letter; `done` settles the row. */
   const setMarked = (
     seat: number,
     question: number,
@@ -1285,7 +1211,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     });
   };
 
-  /** Settle a doubtful score: a number, null for ungraded, or 'invalid' to keep it in doubt (D5). */
   const setScore = (
     seat: number,
     questionId: string,
@@ -1315,7 +1240,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     });
   };
 
-  /** Settle a rubric category: a level, or null to leave it unscored (rubric pages D5). */
   const setRubricLevel = (
     seat: number,
     questionId: string,
@@ -1347,7 +1271,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     });
   };
 
-  /** Settle every row still waiting on one sheet as blank. */
   const markRestBlank = (seat: number, questions: readonly number[]) => {
     const waiting = new Set(questions);
     setAssembled((prev) => {
@@ -1401,10 +1324,7 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     });
   };
 
-  // A batch records choiceOrder only for an authored quiz; a stub's key comes
-  // from the bubbled key sheet and nowhere else.
   const needsKey = !hybrid && !!batch?.keySheetSeat && !batch?.choiceOrder;
-  // No bubbles to grade on a written-only stack, so its key sheet carries nothing.
   const keySheet = hybrid ? null : (assembled?.keySheet ?? null);
   const keyMissing = needsKey && !keySheet;
   const keyIncomplete =
@@ -1437,7 +1357,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
           uploaderRef.current?.status(keptPageKey(p.seat, p.page)) === 'done'
       );
       const seen = new Map(importSheets.map((s) => [s.seat, s.pagesSeen]));
-      // No page set means nothing is replaced, so every seat covers no pages.
       const coveredPages = Object.fromEntries(
         chunk.map((s) => [s.seat, pageScan ? (seen.get(s.seat) ?? []) : []])
       );
@@ -1468,7 +1387,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     };
   };
 
-  // The kept pages of these payload sheets, on pages the import still includes.
   const keptPagesFor = (
     sheets: readonly ImportPaperSheetPayload[]
   ): PaperKeptPagePayload[] => {
@@ -1514,7 +1432,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     };
   };
 
-  // Every crop the payload points at must exist in Storage before the worker looks for it.
   const unuploaded = (payload: readonly ImportPaperSheetPayload[]) =>
     payload.flatMap((sheet) =>
       (sheet.written ?? []).filter(
@@ -1584,8 +1501,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         ).length
       );
       setProgress('');
-      // Key first (Q19): grading reads the quiz, so the key must land before
-      // any response that will be graded against it. Tags ride the same save.
       const now = Date.now();
       let nextQuiz = quiz;
       if (keySheet) nextQuiz = applyKeyToQuiz(quiz, batch, key, now);
@@ -1652,7 +1567,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const writtenKeys = payload.flatMap((s) =>
       (s.written ?? []).map((w) => writtenCropKey(s.seat, w.questionId))
     );
-    // One transcription call per page with ink (D24), so quota counts pages; custom image boxes are never transcribed.
     const imageBoxes = new Set(
       (batch.pageMaps ?? []).flatMap((m) =>
         m.items.flatMap((i) =>
@@ -2035,7 +1949,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const blankWaiting = listed.flatMap((r) =>
       r.check === 'blank' ? [r.answer.question] : []
     );
-    // More than N bubbled in a choose-N section: the first N in order count (E15).
     const overAnswered = overAnsweredSections(
       quizSections,
       new Set([
@@ -2049,11 +1962,9 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
         ),
       ])
     );
-    // Settled scores stay listed, so a typed number never makes its row vanish.
     const scoreRows = (sheet.written ?? []).filter(
       (w) => !!w.scoreDoubt || !!w.scoreReviewed
     );
-    // Settled categories stay listed too, so a picked level never makes its row vanish.
     const rubricRows = (sheet.rubrics ?? []).flatMap((r) =>
       r.picks
         .filter((p) => !!p.doubt || !!p.reviewed)
@@ -2433,7 +2344,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
     const done = keys.filter((k) => uploads.get(k) === 'done').length;
     const failed = keys.filter((k) => uploads.get(k) === 'failed').length;
     const copies = (n: number) => plural(n, 'page copy', 'page copies');
-    // Failures show once the queue settles, so progress and an error never share the line.
     const settled = done + failed === keys.length;
     return (
       <p
@@ -2474,7 +2384,6 @@ export const PaperImportModal: React.FC<PaperImportModalProps> = ({
       ),
     ];
     const blankSheets = importSheets.filter((s) => s.isBlank);
-    // Offered with handwritten answers only, which sit behind their own preview flag.
     const hasWrittenBoxes = !!batch?.pageMaps?.some((m) =>
       m.items.some((item) => item.kind === 'written')
     );

@@ -1,4 +1,3 @@
-// Shared stress inputs (plan: long titles, long unbroken words, 35-student roster, 20+ items).
 import type { ClassRoster, Student } from '@/types';
 
 const FIRST = [

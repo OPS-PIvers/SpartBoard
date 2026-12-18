@@ -1,4 +1,3 @@
-// The monitor and results footer button every assignment widget shares: an icon, a label and a spinner while busy.
 import { Spinner } from '@/components/common/Spinner';
 import React from 'react';
 import type { TourAnchorAttrs } from '@/config/tourAnchors';
@@ -28,7 +27,6 @@ export const MonitorFooterButton: React.FC<{
   onClick: () => void;
   anchor: TourAnchorAttrs;
   tone?: MonitorFooterTone;
-  /** A switch that is on, e.g. Show results while results show. */
   pressed?: boolean;
   busy?: boolean;
   disabled?: boolean;

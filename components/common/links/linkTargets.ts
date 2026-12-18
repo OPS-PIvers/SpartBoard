@@ -1,6 +1,5 @@
 import type { LinkTarget, WidgetType } from '@/types';
 
-/** Widgets whose library items a link can open, and the Firestore collection under `users/{uid}` that holds them. */
 export const LINKABLE_LIBRARIES: Readonly<
   Partial<Record<WidgetType, { collection: string; key: string }>>
 > = {
@@ -21,7 +20,6 @@ export const LINKABLE_LIBRARIES: Readonly<
 export const hasLinkableLibrary = (type: WidgetType): boolean =>
   Object.prototype.hasOwnProperty.call(LINKABLE_LIBRARIES, type);
 
-/** A typed web address as a safe http(s) URL, adding https:// when none is given; null when it isn't one. */
 export function normalizeUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed || /\s/.test(trimmed)) return null;
@@ -39,7 +37,6 @@ export function normalizeUrl(raw: string): string | null {
   }
 }
 
-/** The id of the library item a widget config shows, if any. */
 export function widgetItemId(
   type: WidgetType,
   config: Record<string, unknown> | undefined
@@ -53,7 +50,6 @@ export function widgetItemId(
   return typeof value === 'string' && value ? value : null;
 }
 
-/** Hover text for a link: the address, or the widget and item it opens. */
 export function linkTargetTitle(
   target: LinkTarget,
   toolLabel: (type: WidgetType) => string
@@ -68,10 +64,8 @@ export function linkTargetTitle(
 const ATTR_WIDGET = 'data-link-widget';
 const ATTR_ITEM = 'data-link-item';
 const ATTR_TITLE = 'data-link-title';
-/** href on a Text note link that opens a widget; clicks never follow it. */
 export const WIDGET_LINK_HREF = '#spartboard-widget';
 
-/** Writes a link target onto a note's `<a>`. */
 export function applyTargetToAnchor(
   anchor: HTMLAnchorElement,
   target: LinkTarget
@@ -95,7 +89,6 @@ export function applyTargetToAnchor(
   }
 }
 
-/** Reads the link target from a note's `<a>`; null when it holds no usable link. */
 export function targetFromAnchor(anchor: Element): LinkTarget | null {
   const widgetType = anchor.getAttribute(ATTR_WIDGET);
   if (widgetType) {
@@ -115,7 +108,6 @@ export function targetFromAnchor(anchor: Element): LinkTarget | null {
   return url ? { kind: 'url', url } : null;
 }
 
-/** A task's text split into plain runs and linked runs, each link at the first place its words appear. */
 export function splitLinkedText(
   text: string,
   links: readonly { text: string; target: LinkTarget }[] | undefined

@@ -17,8 +17,6 @@ import * as firestore from 'firebase/firestore';
 import { WidgetData } from '@/types';
 import { subShareContextValue } from '@/tests/helpers/subShareContext';
 
-// --- Module mocks ---
-
 vi.mock('@/context/useAuth');
 vi.mock('@/context/useDashboard');
 vi.mock('@/hooks/useStorage');
@@ -83,8 +81,6 @@ vi.mock('@dnd-kit/utilities', () => ({
   CSS: { Transform: { toString: vi.fn(() => '') } },
 }));
 
-// --- Fixtures ---
-
 const mockUser = { uid: 'test-uid' };
 
 const baseWidget: WidgetData = {
@@ -109,8 +105,6 @@ const makePdf = (overrides: Record<string, unknown> = {}) => ({
   order: 0,
   ...overrides,
 });
-
-// --- Helpers ---
 
 const mockUpdateWidget = vi.fn();
 const mockAddToast = vi.fn();
@@ -155,8 +149,6 @@ function setupMocks({
     }
   );
 }
-
-// --- Tests ---
 
 describe('PdfWidget', () => {
   beforeEach(() => {
@@ -634,14 +626,12 @@ describe('PdfWidget', () => {
       },
     };
 
-    // The URL rides the board snapshot and carries its own Storage token.
     it('shows the teacher’s open document with no way back to a library', () => {
       setupMocks({ pdfDocs: [makePdf()] });
       render(<PdfWidget widget={open} />, { wrapper: InShare });
 
       expect(screen.getByText('Lesson Plan.pdf')).toBeInTheDocument();
       expect(screen.queryByTitle('Back to library')).not.toBeInTheDocument();
-      // No listener against the substitute's own pdfs collection.
       expect(firestore.onSnapshot).not.toHaveBeenCalled();
     });
 

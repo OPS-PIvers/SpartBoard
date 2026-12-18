@@ -1,5 +1,3 @@
-// Team settings: the lead attaches a Google Calendar embed link (T28); everyone else sees nothing here.
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';

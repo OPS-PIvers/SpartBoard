@@ -4,7 +4,6 @@ import { RefreshCw } from 'lucide-react';
 import { useAuth } from '@/context/useAuth';
 import { AuthShell } from './AuthShell';
 
-/** Shown when a district user has no member record and the roster check failed, so we can't tell a student from a teacher. */
 export const RoleUnconfirmedScreen: React.FC = () => {
   const { signOut } = useAuth();
 

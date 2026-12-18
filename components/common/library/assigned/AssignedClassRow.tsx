@@ -15,20 +15,15 @@ import { Button, type ButtonVariant } from '@/components/common/Button';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import type { ClassProgress, ClassSlotKind } from './assignedSplitModel';
 
-/** The status pill beside a class or assignment name; not-yet-open classes have none. */
 export type RowPill = 'open' | 'paused' | 'closed' | null;
 
 export interface AssignedClassRowProps {
-  /** The class in the Quiz view, the assignment in the Class view. */
   title: string;
   pill: RowPill;
   progress: ClassProgress;
-  /** The three fixed action slots; null leaves the slot empty so columns line up. */
   actions: readonly (RowAction | null)[];
-  /** One text button in place of the slots, e.g. a share's Copy link. */
   single?: { label: string; onClick: () => void } | null;
   busy?: boolean;
-  /** Extra items beside the pill, such as the scheduled students count. */
   meta?: React.ReactNode;
   tourIndex: number;
   tourWidgetType: string;
@@ -54,7 +49,6 @@ export interface RowAction {
   onClick: () => void;
 }
 
-/** Close looks nothing like Pause: its own icon and color. */
 type CloseStyle = 'power' | 'lock' | 'door';
 const CLOSE_STYLE: Record<
   CloseStyle,
@@ -66,7 +60,6 @@ const CLOSE_STYLE: Record<
 };
 const CLOSE_OPTION: CloseStyle = 'lock';
 
-// Paul's Assigned colors (#6236) on shared Button variants: go green, look blue, grade red.
 const LOOK: Record<
   ClassSlotKind,
   { icon: LucideIcon; variant: ButtonVariant }
@@ -80,7 +73,6 @@ const LOOK: Record<
   grade: { icon: ClipboardCheck, variant: 'danger-solid' },
   close: CLOSE_STYLE[CLOSE_OPTION],
 };
-// Literal anchor calls so the tour anchor scan finds each one.
 const anchorFor = (kind: ClassSlotKind, widgetType: string, rowKey: string) =>
   kind === 'close'
     ? tourFieldAttr('library-shell.assigned-class-close', widgetType, rowKey)
@@ -93,7 +85,6 @@ const TEXT: React.CSSProperties = {
 const SMALL: React.CSSProperties = {
   fontSize: 'calc(min(11.5px, 3.3cqmin) * var(--widget-text-scale, 1))',
 };
-// Name and buttons on one line, the meter on its own line under them at every size.
 const GRID =
   "grid items-center [grid-template-areas:'name_btn'_'bar_bar'] [grid-template-columns:minmax(0,1fr)_auto]";
 const WORDS = '[text-box:trim-both_cap_alphabetic]';
@@ -104,7 +95,6 @@ const TITLE: React.CSSProperties = {
   lineHeight: 1.3,
 };
 
-/** True when the class name and pill would not fit on one line beside the labeled buttons. */
 const useIconOnly = (
   row: React.RefObject<HTMLDivElement | null>,
   probe: React.RefObject<HTMLDivElement | null>,
@@ -163,7 +153,6 @@ const Pill: React.FC<{ pill: Exclude<RowPill, null> }> = ({ pill }) => (
 
 const pct = (n: number, of: number) => `${of > 0 ? (n / of) * 100 : 0}%`;
 
-/** Not started, working and submitted as one bar in the monitor's order, or the class's timing before it opens. */
 export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
   progress: p,
 }) => {
@@ -228,7 +217,6 @@ export const ProgressColumn: React.FC<{ progress: ClassProgress }> = ({
   );
 };
 
-/** One class of one assignment: name and pill, a fixed progress column and its action slots. */
 export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   title,
   pill,
@@ -244,7 +232,6 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
   const grid = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLDivElement>(null);
   const iconOnly = useIconOnly(grid, probe, !single);
-  // Tapping the row opens the class's work; it never opens, pauses or reopens a class.
   const tap =
     single ??
     actions.find(
@@ -270,7 +257,6 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
         />
       )}
       {!single && (
-        // Unseen copy of the name and the labeled buttons, measured to decide when the words must go.
         <div
           aria-hidden="true"
           inert
@@ -327,7 +313,6 @@ export const AssignedClassRow: React.FC<AssignedClassRowProps> = ({
           </span>
           {pill && <Pill pill={pill} />}
           {meta && (
-            // Hides itself when the meta renders nothing.
             <span
               className="relative z-[1] inline-flex items-center text-slate-500 empty:hidden"
               style={{ ...TEXT, gap: '0.3em' }}

@@ -11,7 +11,6 @@ import type {
   UpdateConfig,
 } from '@/components/settings/schema/types';
 
-// schema-gap: accentColorNullable — "Match Time" clears to undefined and must preview the live themeColor.
 const ClockDateColorField: React.FC<{
   ctx: FieldCtx;
   updateConfig: UpdateConfig;
@@ -55,7 +54,6 @@ const renderDateColorField = (ctx: CustomRenderCtx): React.ReactNode => {
 
 const FACE_FLAG = 'clock-analog-face';
 
-// Analog only: the dial is the time, so Show time does nothing and the date can go.
 const isAnalog = (ctx: FieldCtx): boolean =>
   ctx.canAccessFeature(FACE_FLAG) && ctx.config.clockFace === 'analog';
 
@@ -63,7 +61,6 @@ const hasDial = (ctx: FieldCtx): boolean =>
   ctx.canAccessFeature(FACE_FLAG) &&
   (ctx.config.clockFace === 'analog' || ctx.config.clockFace === 'both');
 
-// Mirrors the widget: beside a dial, time shows when the date is off.
 const timeShown = (ctx: FieldCtx): boolean =>
   ctx.config.showTime !== false ||
   (hasDial(ctx) && !isAnalog(ctx) && ctx.config.showDate === false);
@@ -90,7 +87,6 @@ export default defineSettings<ClockConfig>({
           type: 'toggle',
           label: 'showTime',
           readValue: (ctx) => timeShown(ctx),
-          // The last one on stays on so the clock is never blank.
           disabledWhen: (ctx) =>
             isAnalog(ctx) || (timeShown(ctx) && ctx.config.showDate === false),
         },

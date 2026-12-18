@@ -1,4 +1,3 @@
-// My Classes list behind the course-agenda flag: a linked Course is one row (D3); threads A, B and E fill the stubs it renders.
 import React, { Fragment, useMemo, useState } from 'react';
 import { courseGroups } from '@/utils/course/courseGroups';
 import { AgendaSetup } from './AgendaSetup';
@@ -8,7 +7,6 @@ import { CourseRow } from './CourseRow';
 import { FamilyLinkSetup } from './FamilyLinkSetup';
 import type { CourseClassListProps, CourseRoster } from './types';
 
-/** Course ids never hold a space, so this can't match one. */
 const LINK_EDITOR = ' link';
 
 export function CourseClassList<R extends CourseRoster>({

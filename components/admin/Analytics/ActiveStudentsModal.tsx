@@ -40,7 +40,6 @@ export const ActiveStudentsModal: React.FC<{
     const callable = httpsCallable<{ orgId: string }, ActiveStudentsResponse>(
       functions,
       'getActiveStudentsV1',
-      // The server stops looking up names at 55s; this only covers a cold start on top.
       { timeout: 110_000 }
     );
     callable({ orgId })
@@ -82,7 +81,6 @@ export const ActiveStudentsModal: React.FC<{
       let cmp = 0;
       switch (sortKey) {
         case 'name':
-          // Unnamed rows sort last either way.
           if (!a.name !== !b.name) return a.name ? -1 : 1;
           cmp = a.name.localeCompare(b.name);
           break;

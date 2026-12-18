@@ -14,7 +14,6 @@ const BUCKET_BARS: {
   { key: 'new', label: 'New', className: 'bg-slate-300' },
 ];
 
-/** One line naming how many cards sit in each bucket. */
 export const BucketSummary: React.FC<{
   buckets: FlashcardStudyRow['buckets'];
 }> = ({ buckets }) => (

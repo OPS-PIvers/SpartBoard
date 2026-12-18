@@ -30,7 +30,6 @@ import { completePart, watchPartSessions } from '../data/learningDelivery';
 import { PART_ICONS } from '../manage/partIcons';
 import { StateBadge } from './ModuleRow';
 
-/** The server's own message for a refused Part, or a plain retry line. */
 const failText = (err: unknown): string => {
   const code =
     err && typeof err === 'object' && 'code' in err ? String(err.code) : '';
@@ -53,23 +52,16 @@ interface PartProps {
   doneAt?: number;
   doneText?: string;
   doneScore?: number;
-  /** When the learner checked in to an Event Part. */
   checkedInAt?: number;
-  /** Where the learner stands with a capped Part's attempts. */
   attempts: AttemptStatus | null;
-  /** Who to ask for another attempt. */
   author: string;
-  /** Where an activity Part opens, or null when it has none yet. */
   activityUrl: string | null;
-  /** The learner just came back to this Part from its activity. */
   returned: boolean;
 }
 
-/** The Part a learner came back from, marked by the activity's Back to module link. */
 const returnedPartFromUrl = (): string =>
   new URLSearchParams(window.location.search).get(RETURN_PART_PARAM) ?? '';
 
-/** A code from a presenter's QR link, for the Event Part it opens. */
 const codeFromUrl = (): string =>
   new URLSearchParams(window.location.search).get('code') ?? '';
 
@@ -145,7 +137,6 @@ const PartRow: React.FC<PartProps> = ({
     else void finish();
   };
 
-  // Back to module from the activity lands here: show this Part, then check the work once its activity loads.
   const rowRef = useRef<HTMLLIElement>(null);
   const returnChecked = useRef(false);
   useEffect(() => {
@@ -165,7 +156,6 @@ const PartRow: React.FC<PartProps> = ({
     return () => window.clearTimeout(timer);
   }, [ready]);
 
-  // Coming back from the activity tab checks the work once.
   const checkOnReturn = useEffectEvent(() => {
     setAwaitingReturn(false);
     void finish();
@@ -365,7 +355,6 @@ interface Props {
   onClose: () => void;
 }
 
-/** One module as a staff member takes it, with its activity sessions watched. */
 export const ModuleView: React.FC<Props> = (props) => {
   const { module } = props;
   const [sessions, setSessions] = useState<Map<string, PartSession>>(
@@ -385,7 +374,6 @@ export const ModuleView: React.FC<Props> = (props) => {
   return <ModuleParts {...props} sessions={sessions} />;
 };
 
-/** The module's Parts in order, each done, open or locked (L8). */
 export const ModuleParts: React.FC<
   Props & { sessions: Map<string, PartSession> }
 > = ({ module, progress, dueAt, now, onClose, sessions }) => {

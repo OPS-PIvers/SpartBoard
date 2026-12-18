@@ -47,11 +47,6 @@ interface BloomsTaxonomyConfigurationModalProps {
 export const BloomsTaxonomyConfigurationModal: React.FC<
   BloomsTaxonomyConfigurationModalProps
 > = ({ isOpen, onClose, permission, onSave }) => {
-  // Relies on DashboardProvider being mounted in the tree. Today this modal is
-  // always rendered under AdminSettings → DashboardView, so the provider is
-  // present. If this modal is ever hosted from an admin-only route that does
-  // not mount DashboardProvider, useDashboard() will throw — mount the provider
-  // there or lift addToast to a provider that is always available.
   const { addToast } = useDashboard();
   const BUILDINGS = useAdminBuildings();
   const [config, setConfig] = useState<BloomsTaxonomyGlobalConfig>(() =>
@@ -62,7 +57,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     useBuildingSelection(BUILDINGS);
   const [selectedLevel, setSelectedLevel] = useState<BloomsLevel>('remember');
 
-  // Sync state if permission.config changes externally
   const [prevConfig, setPrevConfig] = useState(permission.config);
   if (permission.config !== prevConfig) {
     setPrevConfig(permission.config);
@@ -85,7 +79,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     }
   };
 
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
   const buildingDefaults = useMemo(
     () => canonicalizeBuildingKeyedRecord(config.buildingDefaults ?? {}),
@@ -115,7 +108,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
     }));
   };
 
-  // Content editor helpers
   const getItemsForLevelCategory = (
     level: BloomsLevel,
     category: ContentCategory
@@ -185,7 +177,6 @@ export const BloomsTaxonomyConfigurationModal: React.FC<
       : [...availableCategories, cat];
     updateBuilding({
       availableCategories: next,
-      // Also remove from defaults if no longer available
       defaultEnabledCategories: defaultEnabled.filter((c) => next.includes(c)),
     });
   };

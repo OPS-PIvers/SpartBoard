@@ -8,7 +8,6 @@ import type {
   LibraryLocation,
 } from './folderView';
 
-/** Dragging folder rows to reorder them among the open folder's subfolders. */
 export interface FolderRowReorder {
   draggingId: string | null;
   hint: FolderDropHint | null;
@@ -24,7 +23,6 @@ export interface LibraryFolderRow {
   label: string;
 }
 
-/** Everything the shell, grid, cards and sidebar need to render the folder view. */
 export interface LibraryFolderViewModel {
   location: LibraryLocation;
   navigate: (location: LibraryLocation) => void;
@@ -35,13 +33,9 @@ export interface LibraryFolderViewModel {
   searchActive: boolean;
   searchScope: 'folder' | 'all';
   setSearchScope: (scope: 'folder' | 'all') => void;
-  /** Folder path label per item id, for rows shown outside their own folder (D4, D5). */
   pathByItemId: Map<string, string>;
-  /** Effective folder of any item in the library, for drag moves and Undo. */
   folderIdOf: (itemId: string) => string | null;
-  /** True when an open folder has no subfolders and no items. */
   emptyFolder: boolean;
-  /** Null when folder rows can't be dragged to reorder. */
   folderReorder: FolderRowReorder | null;
 }
 

@@ -19,15 +19,11 @@ import { hiddenWithConnections } from '@/components/settings/schema/hiddenWithCo
 
 const mode = (ctx: FieldCtx) => ctx.config.mode ?? 'single';
 const isMode = (value: string) => (ctx: FieldCtx) => mode(ctx) === value;
-// While names follow a connected Stations widget, the name source fields would only be overwritten.
 const followsStations = (ctx: FieldCtx) =>
   ctx.followLeader?.type === 'stations';
 const ownsNames = (ctx: FieldCtx) => !followsStations(ctx);
 const isCustomRoster = (ctx: FieldCtx) =>
   ownsNames(ctx) && ctx.config.rosterMode === 'custom';
-// The permission half of the gate; the org-wide switch is a Firestore read, so
-// the fields themselves check it (see settingsFields.tsx). Keeping the switch
-// out of here keeps a live listener out of every settings panel.
 const rosterGroupsPermitted = (ctx: FieldCtx) =>
   ctx.canAccessFeature('roster-groups');
 
@@ -61,7 +57,6 @@ export default defineSettings<RandomConfig>({
           label: 'rosterSource',
           visibleWhen: ownsNames,
         },
-        // schema-gap: connectedNameSource
         {
           key: 'rosterMode',
           type: 'custom',
@@ -95,7 +90,6 @@ export default defineSettings<RandomConfig>({
           rows: 8,
           visibleWhen: isCustomRoster,
         },
-        // schema-gap: rosterImportAndClearActions
         {
           key: 'remainingStudents',
           type: 'custom',
@@ -192,7 +186,6 @@ export default defineSettings<RandomConfig>({
             isMode('groups')(ctx) &&
             (ctx.config.groupingMode ?? 'size') === 'size',
         },
-        // schema-gap: rosterDerivedSlider
         {
           key: 'numGroups',
           type: 'custom',
@@ -212,7 +205,6 @@ export default defineSettings<RandomConfig>({
             ...(value !== true && { recentGroupings: [] }),
           }),
         },
-        // schema-gap: rosterDerivedSlider
         {
           key: 'numHomeGroups',
           type: 'custom',
@@ -220,7 +212,6 @@ export default defineSettings<RandomConfig>({
           visibleWhen: isMode('jigsaw'),
           render: renderHomeGroups,
         },
-        // schema-gap: siblingDerivedSlider
         {
           key: 'numExpertGroups',
           type: 'custom',
@@ -228,7 +219,6 @@ export default defineSettings<RandomConfig>({
           visibleWhen: isMode('jigsaw'),
           render: renderExpertGroups,
         },
-        // schema-gap: rosterGroupMultiSelect
         {
           key: 'lockedRosterGroupIds',
           type: 'custom',
@@ -249,7 +239,6 @@ export default defineSettings<RandomConfig>({
             isMode('groups')(ctx),
           render: renderSaveAsClassGroups,
         },
-        // schema-gap: partnerAction
         {
           key: 'lastResult',
           type: 'custom',
@@ -258,7 +247,6 @@ export default defineSettings<RandomConfig>({
           visibleWhen: (ctx) => isMode('groups')(ctx) && ownsNames(ctx),
           render: renderSendToStations,
         },
-        // schema-gap: partnerAction
         {
           key: 'lastResult',
           type: 'custom',

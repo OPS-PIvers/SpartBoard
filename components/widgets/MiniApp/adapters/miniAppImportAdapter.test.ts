@@ -1,9 +1,3 @@
-/**
- * Tests for miniAppImportAdapter — covers the purely-functional surfaces
- * (title derivation, parse warnings, validation, suggested title, import
- * ordering) so HTML file imports stay stable as the wizard evolves.
- */
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import type { MiniAppItem } from '@/types';
 import {
@@ -70,7 +64,6 @@ describe('miniAppImportAdapter', () => {
     });
 
     it('extracts text safely from nested / malformed tags via DOMParser', () => {
-      // Regex-based tag stripping would be bypassable here; DOMParser is not.
       const html = '<h1>Safe <scr<b>ipt>Title</h1>';
       expect(titleFromHtml(html)).not.toContain('<script');
       expect(titleFromHtml(html).length).toBeGreaterThan(0);
@@ -109,8 +102,6 @@ describe('miniAppImportAdapter', () => {
     });
 
     it('reads file sources and uses the file name for title fallback', async () => {
-      // jsdom's File polyfill doesn't implement `.text()`, so hand-roll a
-      // compatible object that satisfies the subset the adapter uses.
       const file = {
         name: 'FromFile.htm',
         text: () => Promise.resolve('<div>hi</div>'),
@@ -202,12 +193,9 @@ describe('miniAppImportAdapter', () => {
 
       expect(batchSet).toHaveBeenCalledTimes(1);
       const saved: MiniAppItem = batchSet.mock.calls[0][1];
-      // Single row → order is exactly -baseTime.
       expect(saved.order ?? 0).toBeLessThanOrEqual(-before);
       expect(saved.order ?? 0).toBeGreaterThanOrEqual(-after);
-      // Much smaller than MiniAppWidget's -1, -2, ... ordering.
       expect(saved.order ?? 0).toBeLessThan(-1_000_000);
-      // Title the user typed wins over the derived one.
       expect(saved.title).toBe('User Title');
       expect(batchCommit).toHaveBeenCalledOnce();
     });
@@ -222,17 +210,14 @@ describe('miniAppImportAdapter', () => {
             { title: 'Third', html: '<div/>' },
           ],
         },
-        '' // No user title — per-row titles should be kept.
+        ''
       );
       const saved: MiniAppItem[] = batchSet.mock.calls.map((c) => c[1]);
       const orders = saved.map((s) => s.order ?? 0);
       const titles = saved.map((s) => s.title);
-      // Strictly ascending: index 0 (top) has smallest order.
       expect(orders[0]).toBeLessThan(orders[1]);
       expect(orders[1]).toBeLessThan(orders[2]);
-      // All strongly negative.
       orders.forEach((o) => expect(o).toBeLessThan(-1_000_000));
-      // Per-row titles kept in a multi-row import.
       expect(titles).toEqual(['First', 'Second', 'Third']);
     });
   });

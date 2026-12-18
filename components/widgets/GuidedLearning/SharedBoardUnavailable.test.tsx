@@ -12,7 +12,6 @@ const shared = vi.hoisted(() => ({
 
 vi.mock('@/hooks/useSharedBoardItem', () => ({
   useSharedBoardItem: (_kind: string, ownerUid: string | null | undefined) =>
-    // Off for the owner, as the real hook is.
     ownerUid === 'me'
       ? { status: 'off', item: null }
       : { status: shared.status, item: null },
@@ -59,7 +58,6 @@ describe('GuidedLearningWidget on a shared board', () => {
   });
 
   it('hands the viewer their own widget once the owner is stamped as them', () => {
-    // The own widget needs auth, so reaching it throws here; the notice never renders.
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() =>
       renderWidget({

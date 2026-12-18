@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-const UNIT_SIZE = 18; // px
+const UNIT_SIZE = 18;
 const GAP = 2;
 
 interface Block {

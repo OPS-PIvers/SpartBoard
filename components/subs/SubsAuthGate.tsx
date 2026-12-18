@@ -1,15 +1,3 @@
-/**
- * SubsAuthGate — gates the `/subs` portal on Google sign-in restricted to
- * the @orono.k12.mn.us domain.
- *
- * The teacher app's AuthProvider doesn't enforce a domain at sign-in
- * (parents/admins may use personal accounts in edge cases), so we layer
- * an additional check here:
- *   - Not signed in → show the sign-in panel.
- *   - Signed in with non-orono email → sign out, show "Not allowed" panel.
- *   - Signed in with orono email → render the portal.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useEffect } from 'react';
 import { GraduationCap, LogOut, ShieldAlert, UserX } from 'lucide-react';
@@ -45,7 +33,6 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
   } = useAuth();
   const email = user?.email ?? null;
   const oronoEmail = isAllowedEmail(email);
-  // Another licensed district's staff once its District admins preview is open to them.
   const otherDistrict = !oronoEmail && !!orgId && orgId !== OPERATOR_ORG_ID;
   const deciding =
     !!user && !oronoEmail && (!roleResolved || !globalPermissionsLoaded);
@@ -56,12 +43,7 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
       globalPermissionsLoaded &&
       canAccessFeature(DISTRICT_SETTINGS_FEATURE));
 
-  // If a teacher signed in with a non-orono account elsewhere and lands
-  // on /subs, sign them out so the next sign-in attempt enforces the
-  // domain. Fire-and-forget — the auth subscription will re-render us
-  // into the sign-in panel.
   useEffect(() => {
-    // A View as tab keeps its session: the banner's Exit ends it.
     if (
       !loading &&
       user &&
@@ -74,10 +56,8 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
     }
   }, [loading, user, deciding, allowed, signInUnlicensed, signOut]);
 
-  // The same not-licensed screen as the teacher app; its Sign out is the only action.
   if (user && signInUnlicensed) return <UnlicensedScreen />;
 
-  // Rules admit subs by their org member doc, which the first sign-in creates; wait for it.
   if (loading || deciding || (user && allowed && !roleResolved)) {
     return (
       <PortalShell>
@@ -156,7 +136,6 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
     );
   }
 
-  // Admin kill switch: Admin Settings > Access > Features > Substitute sharing.
   if (!canAccessFeature('substitute-sharing')) {
     return <PortalOffPanel />;
   }
@@ -164,7 +143,6 @@ export const SubsAuthGate: React.FC<Props> = ({ children }) => {
   return <>{children}</>;
 };
 
-/** The not-open screen, also shown when the rules refuse the sub directory read. */
 export const PortalOffPanel: React.FC<{ variant?: 'off' | 'notOpen' }> = ({
   variant = 'off',
 }) => {

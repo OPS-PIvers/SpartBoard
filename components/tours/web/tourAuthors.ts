@@ -11,20 +11,17 @@ import { logError } from '@/utils/logError';
 export const TOUR_AUTHORS_COLLECTION = 'tour_authors';
 const STAFF_EMAIL = /^[^@\s]+@orono\.k12\.mn\.us$/;
 
-/** One person on the web tour author list (docs/plans/WEB_TOUR_AUTHORS.md A1). */
 export interface TourAuthor {
   email: string;
   addedBy: string;
   addedAt: number;
 }
 
-/** The email as the list stores it, or null when it isn't a district address. */
 export function authorEmailOf(input: string): string | null {
   const email = input.trim().toLowerCase();
   return STAFF_EMAIL.test(email) ? email : null;
 }
 
-/** Watches the author list, by email, until the returned cleanup runs. Admins only (rules). */
 export function watchTourAuthors(
   onChange: (authors: TourAuthor[]) => void,
   onError: (err: unknown) => void
@@ -54,7 +51,6 @@ export function watchTourAuthors(
   );
 }
 
-/** Adds a district address to the author list. */
 export async function addTourAuthor(
   email: string,
   addedBy: string
@@ -65,7 +61,6 @@ export async function addTourAuthor(
   });
 }
 
-/** Takes a person off the author list; their tours stay. */
 export async function removeTourAuthor(email: string): Promise<void> {
   await deleteDoc(doc(db, TOUR_AUTHORS_COLLECTION, email));
 }

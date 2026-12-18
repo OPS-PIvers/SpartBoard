@@ -4,7 +4,6 @@ import { isImeComposing } from '@/utils/imeComposing';
 import { Toggle } from '@/components/common/Toggle';
 import { handleRadioGroupKeyDown } from '@/components/common/radioGroupKeyNav';
 
-/** The one label style for every assign step row; nested rows show their parent through StepSubRows. */
 export const STEP_LABEL_CLASS =
   'min-w-0 text-sm font-bold text-brand-blue-dark';
 const STEP_LABEL_UNAVAILABLE_CLASS = 'min-w-0 text-sm font-bold text-slate-400';
@@ -30,12 +29,9 @@ export const StepRow: React.FC<{
   label: string;
   hint?: string;
   hintId?: string;
-  /** Id of the control the label names, for a select or input. */
   htmlFor?: string;
   title?: string;
-  /** Greys the label for an option this item can't use. */
   unavailable?: boolean;
-  /** Drops a wide control (a segmented choice) under the label when the row is narrow. */
   wrap?: boolean;
   children?: React.ReactNode;
 }> = ({ label, hint, hintId, htmlFor, title, unavailable, wrap, children }) => (
@@ -62,7 +58,6 @@ export const StepToggleRow: React.FC<{
   unavailable?: boolean;
   hint?: string;
   title?: string;
-  /** Rendered left of the toggle (a number field while the setting is on). */
   field?: React.ReactNode;
   anchor?: TourAnchorAttrs;
 }> = ({
@@ -102,7 +97,6 @@ export const StepToggleRow: React.FC<{
   );
 };
 
-/** Whole-number input that clamps and commits on blur or Enter. */
 export const StepNumberField: React.FC<{
   value: number;
   min: number;
@@ -157,7 +151,6 @@ export const StepNumberField: React.FC<{
   );
 };
 
-/** Indented sub-settings under a parent toggle. */
 export const StepSubRows: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (

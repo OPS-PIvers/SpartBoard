@@ -41,13 +41,11 @@ interface SubRosterPromptProps {
   onLoad: () => void;
 }
 
-/** The sub's way to unlock the share's class lists: a dialog on arrival, then a pill. */
 export const SubRosterPrompt: React.FC<SubRosterPromptProps> = ({
   status,
   teacherName,
   onLoad,
 }) => {
-  // Remembered per status, so a pick that missed files asks again.
   const [dismissed, setDismissed] = useState<SubRosterStatus | null>(null);
 
   if (status === 'none' || status === 'ready') return null;

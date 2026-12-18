@@ -15,7 +15,6 @@ import { useAnalysisKinds } from '@/components/analysis/analysisKinds';
 import { shortClassName } from '@/utils/analysis/buildAnalysisData';
 import { GradebookAnalyzeModal } from './GradebookAnalyzeModal';
 
-/** D27 Analysis tab (ANALYSIS.md D2) for the selected class and grading period. */
 export const GradebookAnalysis: React.FC = () => {
   const gb = useGradebook();
   const kinds = useAnalysisKinds();

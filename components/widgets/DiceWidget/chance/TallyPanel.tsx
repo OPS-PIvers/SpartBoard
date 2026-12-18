@@ -15,7 +15,6 @@ interface TallyPanelProps {
   onClear: () => void;
 }
 
-/** Bar per outcome, so a class can watch the results even out. */
 export const TallyPanel: React.FC<TallyPanelProps> = ({
   widget,
   outcomes,

@@ -1,4 +1,3 @@
-// Writing grades in Quiz's own grader (each draft is a step), with Return and Return for revision in its footer (D11-D14).
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import type {
@@ -49,17 +48,12 @@ export interface WritingGraderProps {
     | 'studentCanViewRecord'
     | 'peerReview'
   >;
-  /** "Last, First" for any student in the class, for partner comments. */
   nameOf?: (uid: string) => string;
-  /** Dev harness only: partner comments built in memory. */
   peerNotesFixture?: (uid: string) => WritingPeerMark[] | undefined;
-  /** Students with at least one turned-in copy. */
   rows: WritingResultRow[];
-  /** Opens on this student's latest copy. */
   initialUid: string | null;
   draftsByStudent: ReadonlyMap<string, WritingDraftWithId[]>;
   teacherUid: string;
-  /** Scoring-guide examples from the teacher's record; the session's rubric has none. */
   rubricExamples?: Record<string, string[]>;
   onSaveFeedback: (
     input: SaveWritingFeedbackInput
@@ -70,7 +64,6 @@ export interface WritingGraderProps {
     studentCanViewRecord: boolean
   ) => Promise<void>;
   onClose: () => void;
-  /** Dev harness only: a record built in memory instead of read from Firestore. */
   recordFixture?: (uid: string) =>
     | {
         chunks: readonly WritingRecordChunk[];
@@ -129,7 +122,6 @@ export const WritingGrader: React.FC<WritingGraderProps> = ({
 
   const draftFor = (uid: string, questionId: string | undefined) =>
     draftAtStep(draftsByStudent.get(uid), questionId);
-  // Step 1 is each student's latest copy, so the step shows that student's own draft number.
   const labels = {
     questionLabel: 'Draft',
     modeQuestion: 'Draft',

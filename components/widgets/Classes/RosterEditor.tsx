@@ -13,12 +13,6 @@ interface EditorProps {
   onBack: () => void;
 }
 
-/**
- * Widget-chromed roster editor. Used inside the Classes widget.
- *
- * The account-level version lives at `components/classes/RosterEditorModal.tsx`.
- * Both consume `useRosterEditorState` so their behavior can't drift.
- */
 export const RosterEditor: React.FC<EditorProps> = ({
   roster,
   onSave,

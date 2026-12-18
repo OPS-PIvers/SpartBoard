@@ -32,9 +32,7 @@ const pad = (r: PaperRectMm, by: number): PaperRectMm => ({
   w: r.w + by * 2,
   h: r.h + by * 2,
 });
-/** The selection outline sits just outside the mark so it never hides the mark's own stroke. */
 const SELECTION_PAD_MM = 1;
-/** The keyboard focus ring sits outside the selection outline, solid where selection is dashed. */
 const FOCUS_PAD_MM = 2;
 
 const CORNER_CURSOR: Record<ResizeCorner, string> = {
@@ -52,7 +50,6 @@ const isFocusVisible = (el: Element) => {
   }
 };
 
-/** The drawing surface over the crop: an SVG in sheet millimetres, so marks scale with the image. */
 export const PaperMarkupLayer: React.FC<{
   editor: PaperMarkupEditor;
   boxMm: PaperRectMm;
@@ -68,7 +65,6 @@ export const PaperMarkupLayer: React.FC<{
   const [roving, setRoving] = useState<string | null>(null);
   const [ringId, setRingId] = useState<string | null>(null);
 
-  // Rendered width, so pins and numbers can stay legible when the image is small.
   useLayoutEffect(() => {
     const el = layerRef.current;
     if (!el) return;
@@ -194,7 +190,6 @@ export const PaperMarkupLayer: React.FC<{
     className: `outline-hidden ${editor.tool === 'select' ? 'cursor-move' : ''}`,
     style: { touchAction: 'none' } as React.CSSProperties,
   });
-  // A stamp's glyph is thin, so its hit area is a full disc, never under MIN_HIT_PX.
   const hitDisc = (at: PaperPointMm, r: number) => (
     <circle
       cx={at.x}
@@ -204,7 +199,6 @@ export const PaperMarkupLayer: React.FC<{
     />
   );
 
-  // A pin's box is its drawn disc, which may be larger than its millimetre size.
   const boundsOf = (item: PaperMarkupItem): PaperRectMm => {
     const disc = item.kind === 'pin' ? discs.get(item.id) : undefined;
     return disc

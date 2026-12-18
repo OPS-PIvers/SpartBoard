@@ -1,4 +1,3 @@
-// Loads one Writing session's results and its grader; WritingResultsView and WritingGrader draw them.
 import React, { useMemo, useState } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useAssignmentPseudonymsMulti } from '@/hooks/useAssignmentPseudonyms';
@@ -26,7 +25,6 @@ import type { StudentResultsActions } from '@/components/widgets/QuizWidget/comp
 export const WritingResults: React.FC<{
   sessionId: string;
   onBack: () => void;
-  /** The assignment page's Students / Results switch, under the header. */
   pageViews?: React.ReactNode;
 }> = ({ sessionId, onBack, pageViews }) => {
   const { user, orgId, canAccessFeature } = useAuth();
@@ -51,7 +49,6 @@ export const WritingResults: React.FC<{
     [gradable]
   );
   const drafts = useWritingAllDrafts(grading ? sessionId : null, gradableUids);
-  // Opens once every copy has loaded, then stays open while new copies arrive.
   const [opened, setOpened] = useState<string | null>(null);
   if (grading && !drafts.loading && opened !== grading) setOpened(grading);
   if (!grading && opened !== null) setOpened(null);

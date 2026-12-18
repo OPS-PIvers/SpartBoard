@@ -38,7 +38,6 @@ const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-/** Up to three words for a word cloud. */
 const firstWords = (text: string): string =>
   text.trim().split(/\s+/).slice(0, 3).join(' ');
 
@@ -101,13 +100,6 @@ const TextAnswerForm: React.FC<{
   );
 };
 
-/**
- * Anonymous, audience-facing poll voting app served at `/poll?code=XXXXX`.
- * The code resolves to a `poll_sessions` doc; the participant signs in
- * anonymously, then follows the teacher's `currentQuestionIndex` in lockstep,
- * writing one `{questionIndex}_{voterId}` vote doc per question. Re-tapping a
- * different option overwrites that question's vote (one per device).
- */
 export const PollVoteApp: React.FC = () => {
   const code = useMemo(
     () =>
@@ -124,8 +116,6 @@ export const PollVoteApp: React.FC = () => {
   const sessionOrgId =
     state.phase === 'ready' ? state.session.orgId : undefined;
 
-  // Sign in anonymously, then resolve the join code to its session doc. Both
-  // are external-system calls — the correct use of an effect.
   useEffect(() => {
     if (!code) {
       dispatch({ type: 'lookupFailed' });
@@ -162,8 +152,6 @@ export const PollVoteApp: React.FC = () => {
     };
   }, [code]);
 
-  // One listener for every question's votes, plus the session doc — the latter
-  // drives both the waiting/closed banners and the teacher's question cursor.
   useEffect(() => {
     if (!sessionId) return;
     const unsubVotes = onSnapshot(
@@ -208,7 +196,6 @@ export const PollVoteApp: React.FC = () => {
     text: string;
   } | null>(null);
 
-  // This device's own typed answer; nobody else's is readable.
   useEffect(() => {
     if (!sessionId || !answerKey) return;
     return onSnapshot(
@@ -224,7 +211,6 @@ export const PollVoteApp: React.FC = () => {
   const castVote = (index: number, questionIndex: number) =>
     saveAnswer(questionIndex, 'votes', { optionIndex: index });
 
-  // Typed answers live in `answers`, which only the teacher and their author can read.
   const castText = (text: string, questionIndex: number) =>
     saveAnswer(questionIndex, 'answers', { text });
 
@@ -236,15 +222,12 @@ export const PollVoteApp: React.FC = () => {
     if (!sessionId || view.k !== 'open' || view.ballot.submitting) return;
     dispatch({ type: 'voteStarted' });
     try {
-      // Prefer the uid from the sign-in credential over reading auth.currentUser
-      // afterward — robust even if the SDK ever deferred the currentUser update.
       let voterUid = uid || auth.currentUser?.uid;
       if (!voterUid) {
         const credential = await signInAnonymously(auth);
         voterUid = credential.user.uid;
         setUid(voterUid);
       }
-      // Votes are keyed by the session's voter id, never the account; typed answers stay owner-only.
       const key = target === 'votes' && voterId ? voterId : voterUid;
       await setDoc(
         doc(db, 'poll_sessions', sessionId, target, `${questionIndex}_${key}`),
@@ -253,9 +236,7 @@ export const PollVoteApp: React.FC = () => {
           ...answer,
           // eslint-disable-next-line react-hooks/purity -- runs in the vote click handler, not render
           votedAt: Date.now(),
-          // Typed answers list newest first by the server's clock, which a student can't set.
           ...(target === 'answers' ? { answeredAt: serverTimestamp() } : {}),
-          // Typed answers carry the session's district outside Orono.
           ...(target === 'answers' && sessionOrgId
             ? { orgId: sessionOrgId }
             : {}),
@@ -263,7 +244,6 @@ export const PollVoteApp: React.FC = () => {
       );
       dispatch({ type: 'voteSaved' });
     } catch (err) {
-      // Only a rules rejection means the poll closed; other errors leave the options tappable.
       const code = (err as { code?: unknown } | null)?.code;
       dispatch({
         type:

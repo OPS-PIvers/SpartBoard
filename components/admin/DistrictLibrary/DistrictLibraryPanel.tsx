@@ -1,4 +1,3 @@
-// Admin Settings > District library (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M29, M31).
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useRef, useState } from 'react';
 import { Library, Upload } from 'lucide-react';
@@ -51,9 +50,7 @@ const formatDate = (ms: number): string =>
 interface PendingUpload {
   fileName: string;
   pkg: ReadDistrictPackage;
-  /** Set for Replace: only this item is updated. */
   onlyId?: string;
-  /** Question ids each replaced item loses and gains. */
   changes: QuestionChanges;
 }
 
@@ -76,7 +73,6 @@ export const DistrictLibraryPanel: React.FC = () => {
   const [actionError, setActionError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [failed, setFailed] = useState<UploadProblem[]>([]);
-  // Added items a failed move left at the top level; the retry files them too.
   const unmovedIds = useRef<string[]>([]);
 
   const byId = useMemo(
@@ -168,7 +164,6 @@ export const DistrictLibraryPanel: React.FC = () => {
           unmovedIds.current = [];
         }
       }
-      // Keep the review open on failure so Add to library retries with the same ids.
       if (result.failed.length === 0) setPending(null);
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Upload failed');
@@ -239,7 +234,6 @@ export const DistrictLibraryPanel: React.FC = () => {
         pending.onlyId ? new Set([pending.onlyId]) : undefined
       )
     : [];
-  // Rows in the package being saved can't be published, retargeted or replaced until it finishes.
   const uploadingIds = new Set(progress ? plan.map((p) => p.entry.id) : []);
   const folderOptions: { id: string; label: string }[] = [];
   const addOptions = (parentId: string | null) => {

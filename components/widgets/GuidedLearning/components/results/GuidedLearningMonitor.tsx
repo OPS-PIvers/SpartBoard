@@ -34,11 +34,9 @@ export interface GlQuestionStat {
   correct: number;
   total: number;
   pct: number | null;
-  /** Answer bars for the question's detail screen. */
   rows: DistributionBarRow[];
 }
 
-/** Whole-number percents of finished students, for the Class average card. */
 export interface GlScoreSummary {
   scores: number[];
   total: number;
@@ -51,17 +49,13 @@ interface Props<R extends GlMonitorRow> {
   status: GlMonitorStatus;
   onBack: () => void;
   loading: boolean;
-  /** Rows for the picked class, already bucketed. */
   rows: R[];
-  /** Class picker and per-class Start/Pause, when there is more than one class. */
   classControls?: ReactNode;
-  /** Rows under the header, e.g. who launched the session. */
   banner?: ReactNode;
   renderDetail: (row: R) => ReactNode;
   renderActions: (row: R, rowIndex: number) => ReactNode;
   questionStats: GlQuestionStat[];
   summary: GlScoreSummary;
-  /** Slide engagement, shown on the Question results screen. */
   engagement?: ReactNode;
   sheet: ResultsSheetExport;
   exportDisabled: boolean;
@@ -76,7 +70,6 @@ const footerButtonStyle = {
   fontSize: 'calc(min(13px, 4.5cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** Guided Learning assignment monitor in the Quiz monitor's self-paced layout. */
 export const GuidedLearningMonitor = <R extends GlMonitorRow>({
   title,
   status,

@@ -25,7 +25,6 @@ import {
 } from './ShowResultsDialog';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
 
-/** Live-tour anchors for another widget's copy of this bar; Quiz's are the default. */
 export interface StudentResultsBulkBarAnchors {
   show: TourAnchorAttrs;
   hide: TourAnchorAttrs;
@@ -43,27 +42,19 @@ import { copyText } from '@/utils/copyText';
 import { Spinner } from '@/components/common/Spinner';
 
 interface StudentResultsBulkBarProps {
-  /** Rows on screen; selected keys outside this list are ignored. */
   responses: QuizResponse[];
   selection: StudentResultsSelection;
   actions: StudentResultsActions;
   classVisibility: QuizScoreVisibility;
   resolveName: (response: QuizResponse) => string;
   addToast: (message: string, type?: Toast['type']) => void;
-  /** Opens the results print with these students ticked; absent hides the action. */
   onPrint?: (responseKeys: string[]) => void;
-  /** Reopens the quiz for these students; resolves true once done. */
   onReopen?: (responseKeys: string[]) => Promise<boolean>;
-  /** Why Reopen is unavailable right now, shown on the disabled button. */
   reopenBlockedReason?: string | null;
-  /** Turns in these unfinished students' saved answers; resolves true once done. */
   onSubmit?: (responseKeys: string[]) => Promise<boolean>;
   anchors?: StudentResultsBulkBarAnchors;
-  /** 'inline' sits flat in a list's header row, with labels only when the widget is wide. */
   variant?: 'banner' | 'inline';
-  /** Shown before the count in the inline variant, such as a Select all checkbox. */
   leading?: React.ReactNode;
-  /** Another widget's Show results levels, and whether it offers protection. */
   levels?: ShowResultsLevel[];
   allowProtection?: boolean;
 }
@@ -196,7 +187,6 @@ export const StudentResultsBulkBar: React.FC<StudentResultsBulkBarProps> = ({
   const iconStyle = inline
     ? { width: 'min(14px, 4.5cqmin)', height: 'min(14px, 4.5cqmin)' }
     : { width: 'min(12px, 4cqmin)', height: 'min(12px, 4cqmin)' };
-  // Inline buttons drop to icons in a narrow widget, keeping the label as the tooltip.
   const label = (text: string) =>
     inline ? <span className="@max-[560px]:hidden">{text}</span> : text;
   const named = (text: string) =>

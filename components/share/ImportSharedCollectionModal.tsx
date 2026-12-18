@@ -52,10 +52,6 @@ export const ImportSharedCollectionModal: FC<
   const handleImport = async () => {
     if (!meta) return;
     setBusy(true);
-    // Guard `setBusy(false)` in a finally so a thrown rejection from
-    // `importSharedCollection` (network failure, rules denial, etc.)
-    // can't leave the Import button permanently disabled/spinning for
-    // the rest of the session.
     let result: Awaited<ReturnType<typeof importSharedCollection>>;
     try {
       result = await importSharedCollection(shareId);

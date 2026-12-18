@@ -17,11 +17,6 @@ interface SavedWidgetDockItemProps {
   dockPosition?: DockPosition;
 }
 
-/**
- * Dock item for a user-saved widget shortcut. In edit mode it surfaces TWO
- * controls so "remove from dock" (the standard X every dock icon shows) and
- * "delete the saved widget entirely" (the trash) stay distinct.
- */
 export const SavedWidgetDockItem: React.FC<SavedWidgetDockItemProps> = ({
   widget,
   isEditMode,
@@ -31,8 +26,6 @@ export const SavedWidgetDockItem: React.FC<SavedWidgetDockItemProps> = ({
   onLongPress,
   dockPosition = 'bottom',
 }) => {
-  // Reuse the shared long-press hook so the saved-widget icon matches the
-  // cancel-on-drag / hold-delay behavior of every other dock icon.
   const longPress = useLongPress(onLongPress, { disabled: isEditMode });
 
   const handleClick = (e: React.MouseEvent) => {

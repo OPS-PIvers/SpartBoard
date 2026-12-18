@@ -1,5 +1,3 @@
-// DEV-only /playground-unpack-dev: Unpack a working widget and swap its words, until the Playground canvas lands.
-
 import React, { useRef, useState } from 'react';
 import { Button } from '@/components/common/Button';
 import { SegmentedControl } from '@/components/common/SegmentedControl';

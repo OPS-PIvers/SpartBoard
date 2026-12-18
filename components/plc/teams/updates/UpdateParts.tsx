@@ -1,5 +1,3 @@
-// Shared pieces of an update: body, attachment and link, and the reaction button (mock: BuildingMock.tsx).
-
 import React from 'react';
 import { ExternalLink, Paperclip, ThumbsUp } from 'lucide-react';
 import { Button } from '@/components/common/Button';

@@ -157,7 +157,6 @@ describe('classActions', () => {
 
 describe('closeText and classBellText', () => {
   const BELL_CLOSE = NOW + 48 * 60_000;
-  // Today's bell for every class, cushion included, as todaysBell returns it.
   const bellClose = () => BELL_CLOSE + 60_000;
   const bell = { openAt: NOW, closeAt: BELL_CLOSE + 60_000 };
 

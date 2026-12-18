@@ -1,5 +1,3 @@
-/** Suggested learning-target chips and "Add all" for the import review (QUIZ_IMPORT_RELIABILITY.md R20). */
-
 import { Button } from '@/components/common/Button';
 import React, { useMemo, useState } from 'react';
 import { Check, Plus, Target } from 'lucide-react';
@@ -23,7 +21,6 @@ import {
 } from '@/utils/quizDocumentImport/suggestedTargets';
 import { Select } from '@/components/common/Select';
 
-/** Hooks the review table gives this panel so tags land in its own question state. */
 export interface SuggestedTargetsSlots {
   header: (
     questions: readonly QuizQuestion[],
@@ -47,7 +44,6 @@ const describe = (s: SuggestedTarget): string =>
 const hasTag = (q: QuizQuestion, tag: QuestionTargetTag): boolean =>
   (q.targets ?? []).some((t) => t.id === tag.id && t.kind === tag.kind);
 
-/** Builds the slots; mounted only when the read found target lines, so other imports start no listeners. */
 const useSuggestedTargetsSlots = (
   suggestions: ReadonlyMap<string, SuggestedTarget>
 ): SuggestedTargetsSlots => {
@@ -69,7 +65,6 @@ const useSuggestedTargetsSlots = (
   );
   const [destIndex, setDestIndex] = useState(0);
   const destination = destinations[destIndex] ?? destinations[0];
-  // Targets made here, until the list listener catches up, so a second click never duplicates one.
   const [created, setCreated] = useState<
     ReadonlyMap<string, QuestionTargetTag>
   >(new Map());
@@ -83,7 +78,6 @@ const useSuggestedTargetsSlots = (
     return resolved.kind === 'existing' ? resolved.tag : null;
   };
 
-  /** Creates what's missing in the chosen list and returns every tag by suggestion key. */
   const ensureTargets = async (
     wanted: readonly SuggestedTarget[]
   ): Promise<Map<string, QuestionTargetTag> | null> => {
@@ -268,7 +262,6 @@ const useSuggestedTargetsSlots = (
   return { header, row };
 };
 
-/** Mounts the listeners only when there are suggestions, then renders the review with the slots. */
 export const WithSuggestedTargets: React.FC<{
   suggestions: ReadonlyMap<string, SuggestedTarget>;
   children: (slots: SuggestedTargetsSlots) => React.ReactNode;

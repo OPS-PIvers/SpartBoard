@@ -1,18 +1,3 @@
-/**
- * PlcMeetingRecordView — the READ-ONLY view of a saved `PlcMeeting`, mounted at
- * `/plc/:id/meeting/:meetingId` (PRD §6.2 — "a saved/loaded meeting record
- * renders read-only with an export button").
- *
- * It loads the record from the meetings slice (`usePlcMeetings`), renders the
- * agenda, attendees, reviewed-assessment summaries (anonymized, from the
- * aggregate rollups — never student names), decisions (with their linked data
- * card), action items (assignee / due / to-do-created), and notes — then offers
- * Sheet / PDF export via the shared `MeetingExportButtons`.
- *
- * Surface: PLC light surface. Muted text uses the light palette
- * (`text-slate-500/600`).
- */
-
 import { plainPromptText } from '@/utils/promptMath';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';

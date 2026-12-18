@@ -7,7 +7,6 @@ import { POSTER_LEVELS } from '../constants';
 import type { NoiseSession } from '../useNoiseSession';
 import { formatDuration } from '../noiseTarget';
 
-// Memoized: the widget re-renders every frame, the session only once a second.
 export const SessionSummary = React.memo<{
   session: NoiseSession;
   widgetId: string;

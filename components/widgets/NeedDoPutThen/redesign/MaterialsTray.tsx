@@ -12,7 +12,6 @@ interface MaterialsTrayProps {
   onToggle: (id: string) => void;
 }
 
-/** The Materials widget's selection tray, floating under the window as one scrolling row. */
 export const MaterialsTray: React.FC<MaterialsTrayProps> = ({
   widgetId,
   widgetType,

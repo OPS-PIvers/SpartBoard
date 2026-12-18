@@ -11,7 +11,6 @@ interface PersonalLearningTargetsModalProps {
   onClose: () => void;
 }
 
-/** Teacher's own target list (`users/{uid}/userProfile/learningTargets`); no mastery cutoffs. */
 export const PersonalLearningTargetsModal: React.FC<
   PersonalLearningTargetsModalProps
 > = ({ isOpen, onClose }) => {

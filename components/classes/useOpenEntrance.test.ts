@@ -13,7 +13,6 @@ describe('useOpenEntrance', () => {
     expect(result.current).toBe(true);
     rerender({ k: 'b:0' });
     expect(result.current).toBe(false);
-    // Switching back to the first class still skips the entrance.
     rerender({ k: 'a:0' });
     expect(result.current).toBe(false);
     rerender({ k: 'a:1' });

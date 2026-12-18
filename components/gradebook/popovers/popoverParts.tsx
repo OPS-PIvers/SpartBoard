@@ -15,7 +15,6 @@ const FOCUS =
 export const INPUT_CLASS =
   'h-9 rounded-lg border border-slate-300 bg-white px-2.5 text-[13px] text-slate-800 focus:border-brand-blue-primary focus:outline-hidden focus:ring-[3px] focus:ring-brand-blue-primary/30';
 
-/** A flag's one-letter mark, as the grid cell draws it; auto flags are outlined. */
 export const FlagChip: React.FC<{ flag: GradebookFlagDef; auto?: boolean }> = ({
   flag,
   auto,
@@ -85,7 +84,6 @@ export const LinkBtn: React.FC<
   />
 );
 
-/** Switch with its label, for Share with student and Counts toward overall. */
 export const Toggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -111,14 +109,12 @@ export const Toggle: React.FC<{
   </label>
 );
 
-/** Flag checklist menu: check, chip, name, auto marker and the flag's key (D14, D15). */
 export const FlagMenuList: React.FC<{
   flags: GradebookFlagDef[];
   active: ActiveFlag[];
   onToggle: (flagId: string) => void;
   disabled?: boolean;
   anchor?: TourAnchorAttrs;
-  /** Anchor for one flag row, keyed by flag id. */
   itemAnchor?: (flagId: string) => TourAnchorAttrs;
 }> = ({ flags, active, onToggle, disabled, anchor, itemAnchor }) => (
   <div {...anchor} role="menu" className="flex flex-col">

@@ -1,38 +1,3 @@
-/**
- * PersonalSpotifyAdaptiveLayout — the shared layout for ALL THREE personal-
- * Spotify variants (default / minimal / small). Generalizes the old
- * "tabs-on-active" model so every variant behaves consistently; the ONLY
- * per-variant difference is the player surface rendered in the player view
- * (and at rest):
- *   - default → PersonalSpotifyNowPlayingTab (centered card)
- *   - minimal → PersonalSpotifyMinimalView   (full-bleed art)
- *   - small   → PersonalSpotifyCompactBar    (horizontal bar)
- *
- * Model (driven by the widget's selected/active state, NOT a separate tab
- * strip per variant):
- *  - At rest (isActive false): show ONLY the player surface. No tabs.
- *  - Active (isActive true): a tab bar appears — Songs | Playlists | search —
- *    with no tab selected by default (player still shown). Songs → Recently
- *    Played, Playlists → user playlists, search icon → an expanding search
- *    input (X to close) with recents shown when the query is empty.
- *  - Selecting a track plays it and returns to the player view (tabs stay,
- *    since the widget is still selected). Music never stops on navigation.
- *
- * Tab-bar placement (matches the two mockups):
- *  - list/search view active → ALL variants: tab bar as a top strip (shrink-0)
- *    with the list filling below (flex-1 min-h-0). The player surface is hidden
- *    while browsing.
- *  - player view active (no tab selected):
- *     - default & small → tab bar as a top strip + the player surface below.
- *     - minimal → the full-bleed art player fills the widget and the tab bar
- *       OVERLAYS the top (absolutely positioned, with a top scrim for
- *       legibility), so the pills float over the art.
- *
- * View + search state lives here; resetting to the player view on
- * (de)activation uses the render-time "adjust state on prop change" pattern,
- * not an effect.
- */
-
 import React, { useState } from 'react';
 import { useSpotifyLibrary } from '@/hooks/useSpotifyLibrary';
 import { useSpotifySearch } from '@/hooks/useSpotifySearch';
@@ -55,11 +20,6 @@ import type { SpotifyPlayablePick } from './PersonalSpotifyLibraryTab';
 import type { MusicLayout } from '@/types';
 import { SectionLabel } from '@/components/common/SectionLabel';
 
-/**
- * Playback props for the player surfaces. The Now Playing card adds
- * onSwitchToLibrary internally; the minimal/compact surfaces ignore the extra
- * fields they don't render (repeat/shuffle), so a single shared shape works.
- */
 export type AdaptiveLayoutPlaybackProps = Omit<
   PersonalSpotifyNowPlayingProps,
   'onSwitchToLibrary'
@@ -98,10 +58,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState('');
 
-  // "Adjust state on prop change" — when the widget becomes active (false→true)
-  // reset to the player view with search closed. Done during render (comparing
-  // the previous isActive stored in state), NOT via useEffect, to avoid an
-  // extra render pass / flash of a stale view.
   const [prevActive, setPrevActive] = useState(isActive);
   if (isActive !== prevActive) {
     setPrevActive(isActive);
@@ -121,9 +77,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     setQuery('');
   };
 
-  // The player surface for this variant — used both at rest and in the player
-  // view. Minimal/compact surfaces no longer take onOpenBrowse (the tab bar now
-  // owns browsing), so they render as pure player surfaces.
   const renderPlayer = () => {
     if (variant === 'minimal') {
       return <PersonalSpotifyMinimalView {...playbackProps} />;
@@ -139,7 +92,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     );
   };
 
-  // At rest → only the player surface, no tab bar (all variants).
   if (!isActive) {
     return <div className="w-full h-full">{renderPlayer()}</div>;
   }
@@ -160,8 +112,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
 
   const isBrowsing = searchOpen || activeView !== 'player';
 
-  // List/search body. flex-1 + min-h-0 lets it fill the remaining height and
-  // scroll internally rather than top-clustering.
   const listBody = (
     <div className="flex-1 min-h-0">
       {searchOpen ? (
@@ -186,8 +136,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     </div>
   );
 
-  // Browsing (a list/search view is open) → top strip + list, for ALL variants.
-  // The player surface is hidden while browsing.
   if (isBrowsing) {
     return (
       <div className="w-full h-full flex flex-col bg-slate-900/60 backdrop-blur-xs">
@@ -197,8 +145,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     );
   }
 
-  // Player view (no tab selected). Minimal overlays the pills over the
-  // full-bleed art; default & small put the strip on top of the player.
   if (variant === 'minimal') {
     return (
       <div className="w-full h-full relative">
@@ -219,10 +165,6 @@ export const PersonalSpotifyAdaptiveLayout: React.FC<Props> = ({
     </div>
   );
 };
-
-// ---------------------------------------------------------------------------
-// Songs (Recently Played)
-// ---------------------------------------------------------------------------
 
 const SongsView: React.FC<{
   currentUri: string | null;
@@ -265,10 +207,6 @@ const SongsView: React.FC<{
   );
 };
 
-// ---------------------------------------------------------------------------
-// Playlists
-// ---------------------------------------------------------------------------
-
 const PlaylistsView: React.FC<{
   currentUri: string | null;
   onPlay: (pick: SpotifyPlayablePick) => void;
@@ -309,10 +247,6 @@ const PlaylistsView: React.FC<{
     </div>
   );
 };
-
-// ---------------------------------------------------------------------------
-// Search results (recents when the query is empty)
-// ---------------------------------------------------------------------------
 
 const SearchView: React.FC<{
   query: string;

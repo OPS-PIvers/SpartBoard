@@ -1,4 +1,3 @@
-// Pure helpers for the folder view (docs/plans/shipped/LIBRARY_FOLDERS.md D1-D10).
 import type { LibraryFolder } from '@/types';
 import type { LibrarySortDir } from './types';
 import { isSourceFolderId } from './sourceFolders';
@@ -16,8 +15,6 @@ export const ROOT_LOCATION: LibraryLocation = {
 export const RECENT_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 export const RECENT_LIMIT = 25;
 
-/** Breadcrumbs longer than this collapse their middle levels into "…". */
-/** Name given to a folder made by holding one item over another (D14). */
 export const NEW_FOLDER_NAME = 'New folder';
 export const BREADCRUMB_MAX_LEVELS = 3;
 
@@ -33,14 +30,12 @@ export function buildFolderIndex(folders: LibraryFolder[]): FolderIndex {
   for (const f of folders) byId.set(f.id, f);
   const childrenOf = new Map<string | null, LibraryFolder[]>();
   for (const f of folders) {
-    // A folder whose parent vanished is treated as top level so it stays reachable.
     const parent =
       f.parentId != null && byId.has(f.parentId) ? f.parentId : null;
     const bucket = childrenOf.get(parent);
     if (bucket) bucket.push(f);
     else childrenOf.set(parent, [f]);
   }
-  // Parent cycles (two-tab moves) are unreachable from the top; hoist one member per cycle.
   const reached = new Set<string>();
   const markFrom = (parent: string | null) => {
     for (const k of childrenOf.get(parent) ?? []) {
@@ -52,7 +47,6 @@ export function buildFolderIndex(folders: LibraryFolder[]): FolderIndex {
   markFrom(null);
   for (const start of [...folders].sort((a, b) => a.order - b.order)) {
     if (reached.has(start.id)) continue;
-    // Walk up to the folder the chain loops back on, so only a cycle member is hoisted.
     const seen = new Set<string>();
     let f = start;
     while (!seen.has(f.id)) {
@@ -73,7 +67,6 @@ export function buildFolderIndex(folders: LibraryFolder[]): FolderIndex {
   return { byId, childrenOf };
 }
 
-/** Folders from the top level down to `folderId`, inclusive. Cycle-safe. */
 export function folderPath(
   folderId: string | null,
   index: FolderIndex
@@ -87,14 +80,12 @@ export function folderPath(
     const folder = index.byId.get(cursor);
     if (!folder) break;
     path.unshift(folder);
-    // Hoisted cycle members sit at the top level, so stop there.
     if (top.has(folder)) break;
     cursor = folder.parentId;
   }
   return path;
 }
 
-/** `folderId` plus every folder beneath it. `null` = the whole library. */
 export function subtreeFolderIds(
   folderId: string | null,
   index: FolderIndex
@@ -112,7 +103,6 @@ export function subtreeFolderIds(
   return ids;
 }
 
-/** Every folder beneath `rootId` as the tree draws it (cycle-safe), excluding `rootId`. */
 export function descendantFolderIds(
   rootId: string,
   folders: LibraryFolder[]
@@ -122,7 +112,6 @@ export function descendantFolderIds(
   return [...ids].filter((id): id is string => id !== null);
 }
 
-/** Resolves an item's folder, treating ids of deleted folders as top level. */
 export function effectiveFolderId(
   folderId: string | null | undefined,
   index: FolderIndex
@@ -135,7 +124,6 @@ export interface FolderTotals {
   items: number;
 }
 
-/** Recursive subfolder and item totals for every folder (D10). */
 export function folderTotals(
   index: FolderIndex,
   itemFolderIds: (string | null)[]
@@ -169,7 +157,6 @@ export function folderTotals(
 const plural = (n: number, noun: ItemNoun): string =>
   `${n} ${n === 1 ? noun[0] : noun[1]}`;
 
-/** "12 sets", "2 folders · 12 sets", or "Empty". */
 export function formatFolderTotals(
   totals: FolderTotals,
   noun: ItemNoun
@@ -196,13 +183,11 @@ const nameCollator = new Intl.Collator(undefined, {
   sensitivity: 'base',
 });
 
-/** Folders follow the active item sort: name, last change, or manual order (D8). */
 export function sortFolders(
   folders: LibraryFolder[],
   sort: { key: string; dir: LibrarySortDir }
 ): LibraryFolder[] {
   const sign = sort.dir === 'desc' ? -1 : 1;
-  // Source folders stay pinned on top in their fixed order (D21).
   const pinned = folders
     .filter((f) => isSourceFolderId(f.id))
     .sort((a, b) => a.order - b.order);
@@ -225,7 +210,6 @@ export type BreadcrumbEntry =
   | { kind: 'folder'; folder: LibraryFolder }
   | { kind: 'gap'; hidden: LibraryFolder[] };
 
-/** `Library › … › Unit 3 › Week 2` (D3). */
 export function breadcrumbEntries(path: LibraryFolder[]): BreadcrumbEntry[] {
   const entries: BreadcrumbEntry[] = [{ kind: 'root' }];
   if (path.length <= BREADCRUMB_MAX_LEVELS) {
@@ -244,7 +228,6 @@ export function folderPathLabel(path: LibraryFolder[]): string {
   return path.map((f) => f.name).join(' › ');
 }
 
-/** Edited or assigned in the last 30 days, newest first, capped (D6). */
 export function pickRecent<T>(
   items: T[],
   recentAt: (item: T) => number | null | undefined,
@@ -259,7 +242,6 @@ export function pickRecent<T>(
     .map((entry) => entry.item);
 }
 
-/** Serialises a location for the last-folder preference. */
 export function locationKey(location: LibraryLocation): string {
   if (location.kind === 'folder') return location.folderId ?? 'root';
   return `:${location.kind}`;
@@ -281,7 +263,6 @@ export function sameLocation(a: LibraryLocation, b: LibraryLocation): boolean {
   return true;
 }
 
-/** Latest assign time per item id, for the Recent view (D6). */
 export function latestAssignedAt<A extends { createdAt?: number }>(
   assignments: A[],
   itemId: (assignment: A) => string | null | undefined
@@ -300,7 +281,6 @@ export interface FolderDropHint {
   place: 'before' | 'after';
 }
 
-/** Target slot among siblings after dropping `fromId` before or after `hint.folderId`; null for no move. */
 export function folderDropIndex(
   siblingIds: readonly string[],
   fromId: string,

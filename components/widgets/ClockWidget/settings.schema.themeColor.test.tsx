@@ -15,10 +15,6 @@ const themeColorField = displayGroup.fields.find(
   (f) => f.key === 'themeColor'
 ) as ColorField<string>;
 
-// Legacy panel showed the 7 WIDGET_PALETTE swatches with no clear/transparent
-// affordance (Settings.tsx pre-migration: WIDGET_PALETTE.map(...)). The
-// generic accentColor field added a "Match" clear swatch that never existed
-// here, so restore parity with `type: 'color'` + `presets: WIDGET_PALETTE`.
 describe('clock themeColor field', () => {
   it('uses the Color field type with the 7-swatch WIDGET_PALETTE', () => {
     expect(themeColorField.type).toBe('color');

@@ -43,7 +43,6 @@ const run = (
 
 describe('createDockCollisionDetection', () => {
   it('lets a dragged folder reorder past a neighbouring tool', () => {
-    // Dragged folder is mostly over toolA but still slightly overlaps its own slot.
     expect(run('folder', 40, ['folder'])[0]).toBe('toolA');
   });
 

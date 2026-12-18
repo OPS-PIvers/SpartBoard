@@ -10,7 +10,6 @@ interface Props {
   viewers: number;
 }
 
-/** One bar per step: how many viewers reached it, with the median time spent there. */
 export const StepFunnel: React.FC<Props> = ({ steps, funnel, viewers }) => {
   const { t } = useTranslation();
   const labels = new Map(

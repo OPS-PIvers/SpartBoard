@@ -19,38 +19,26 @@ import { chipMeasurer, pickGroupLayout } from './groupChipFit';
 interface RandomGroupsProps {
   displayResult: string | string[] | string[][] | RandomGroup[] | null;
   sharedGroups?: SharedGroup[];
-  /** Default group name prefix when a group has no shared-groups entry. */
   groupNamePrefix?: string;
-  /** When true, render chips as draggable + lockable and groups as drop zones. */
   editable?: boolean;
   lockedNames?: string[];
   onToggleLock?: (name: string) => void;
-  /** Persist a new custom name for a group. Called on commit (Enter / blur). */
   onRenameGroup?: (groupId: string, newName: string) => void;
-  /** Persist a new color for a group's header band. */
   onChangeGroupColor?: (groupId: string, color: string | null) => void;
-  /** Give each group its own default color and animal name. */
   groupLooks?: boolean;
-  /** The Display name setting, applied to each chip's text. */
   formatName?: (name: string) => string;
-  /** Window text size multiplier (resolveBaseTextScale). */
   textScale?: number;
 }
 
 interface GroupDropZoneProps {
   groupId: string;
   groupName: string;
-  /** 1-based position, the key of its tour anchors. */
   groupNumber: number;
-  /** Tailwind class for the header band background (e.g. 'bg-blue-500'). */
   headerColorClass: string;
-  /** Header color with no teacher override. */
   defaultColorClass: string;
   children: React.ReactNode;
   editable: boolean;
-  /** When provided AND editable, the title becomes renamable. */
   onRename?: (newName: string) => void;
-  /** When provided AND editable, the palette icon opens a color picker. */
   onChangeColor?: (color: string | null) => void;
 }
 
@@ -82,16 +70,10 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const colorPickerRef = useRef<HTMLDivElement>(null);
   const paletteButtonRef = useRef<HTMLButtonElement>(null);
-  // Tracks whether Escape was pressed so the synchronous blur event that fires
-  // when the input unmounts does not re-invoke commit() with a stale draft.
   const cancelledRef = useRef(false);
   const renameEnabled = editable && !!onRename;
   const colorEnabled = editable && !!onChangeColor;
 
-  // Keep draft in sync when the upstream name changes (e.g. re-randomize
-  // regenerates default names or another collaborator renamed the group).
-  // Adjusts state during render rather than in an effect to avoid the
-  // cascading-render warning per React's "you might not need an effect" guide.
   if (groupName !== lastGroupName) {
     setLastGroupName(groupName);
     if (!editingName) setDraft(groupName);
@@ -104,7 +86,6 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
     }
   }, [editingName]);
 
-  // Close color picker on outside click.
   useEffect(() => {
     if (!colorPickerOpen) return;
     const handlePointerDown = (e: PointerEvent) => {
@@ -117,7 +98,6 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
     return () => document.removeEventListener('pointerdown', handlePointerDown);
   }, [colorPickerOpen]);
 
-  // Portalled outside .widget — stop Escape from bubbling to DashboardView's global handler.
   useEffect(() => {
     if (!colorPickerOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -130,8 +110,6 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [colorPickerOpen]);
 
-  // Recompute popover anchor on open + window resize / scroll so it tracks
-  // the palette button when the user pans the dashboard.
   useEffect(() => {
     if (!colorPickerOpen) return;
     const updateAnchor = () => {
@@ -152,9 +130,6 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   }, [colorPickerOpen]);
 
   const commit = () => {
-    // If Escape was pressed, cancel() already ran and set cancelledRef — bail
-    // out here so the blur event that fires when the input unmounts does not
-    // persist the value the user intended to discard.
     if (cancelledRef.current) {
       cancelledRef.current = false;
       return;
@@ -169,20 +144,11 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
   };
 
   const cancel = () => {
-    // Set the flag BEFORE updating state so that the synchronous blur event
-    // (fired when React removes the focused input from the DOM) sees it and
-    // skips commit().
     cancelledRef.current = true;
     setEditingName(false);
     setDraft(groupName);
   };
 
-  // Open a rename session. Clearing cancelledRef here — at the only two entry
-  // points (pencil button + double-click) — replaces the old reset-in-effect:
-  // resetting a ref belongs in the event handler, not a DOM-sync effect (see
-  // CLAUDE.md). It also covers the rare path where commit() never fires (no
-  // blur at all), which would otherwise leave the flag stuck true and suppress
-  // the next session's commit.
   const startRename = () => {
     cancelledRef.current = false;
     setEditingName(true);
@@ -225,10 +191,6 @@ const GroupDropZone: React.FC<GroupDropZoneProps> = ({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onBlur={(e) => {
-              // Pressing Enter commits and unmounts this input; the browser
-              // then fires a synchronous blur during DOM removal. Bail out if
-              // the input is no longer connected so commit() can't fire a
-              // second time and persist a duplicate rename.
               if (!e.currentTarget?.isConnected) return;
               commit();
             }}
@@ -446,16 +408,12 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
   const shownNames = groups.flatMap((g) =>
     (Array.isArray(g) ? g : (g.names ?? [])).map(show)
   );
-  // Largest group size drives the height-fit signal — a single 10-name
-  // group can dictate that we need taller cards even if the others are
-  // shorter, otherwise that one card overflows.
   const maxChipsPerGroup = groups.reduce((m, g) => {
     const len = Array.isArray(g) ? g.length : (g.names?.length ?? 0);
     return Math.max(m, len);
   }, 1);
   const lockedSet = useMemo(() => new Set(lockedNames ?? []), [lockedNames]);
 
-  // One size for every chip in every group, and the grid that makes it largest.
   const chipFit = pickGroupLayout({
     groupCount: groups.length,
     width: dims.w,
@@ -494,8 +452,6 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
         if (groupId && sharedGroups) {
           const shared = sharedGroups.find((g) => g.id === groupId);
           if (shared) {
-            // Only override the synthetic default when the user has actually
-            // typed a custom name (color-only entries leave name empty).
             if (
               shared.name?.trim() &&
               !(groupLooks && isPlainGroupName(shared.name, i))
@@ -508,14 +464,9 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
 
         if (!groupNames) return null;
 
-        // Stable key — prefer the group's persistent id over index so React
-        // doesn't blow away droppable refs on every re-randomize.
         const key = groupId ?? `${groupNamePrefix}-${i}`;
-        // Use the group's real id (or a synthetic fallback) as the droppable
-        // id. Empty-state groups created by the widget always have an id.
         const dropZoneId = groupId ?? `__no_id__:${i}`;
 
-        // Plain-text branch below keeps its cqw/cqh sizing.
         const rowCount = Math.max(groupNames.length, 1);
         const maxChars = Math.max(1, ...groupNames.map((n) => show(n).length));
         const widthCqw = Math.max(
@@ -529,7 +480,6 @@ export const RandomGroups: React.FC<RandomGroupsProps> = ({
             <div
               className="flex-1 min-h-0 grid overflow-hidden"
               style={{
-                // One chip per row, rows distribute evenly to fill the card.
                 gridAutoRows: 'minmax(0, 1fr)',
                 gap: 'clamp(2px, 0.8cqmin, 6px)',
               }}

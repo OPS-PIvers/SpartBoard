@@ -15,7 +15,6 @@ export default defineSettings<StationsConfig>({
     {
       id: 'content',
       fields: [
-        // schema-gap: stationEditorAndPresetLibrary
         {
           key: 'stations',
           type: 'custom',
@@ -33,7 +32,6 @@ export default defineSettings<StationsConfig>({
     {
       id: 'behavior',
       fields: [
-        // Nexus: this card supplies the one-tap Randomizer add action.
         {
           key: 'stations',
           type: 'partnerWidget',

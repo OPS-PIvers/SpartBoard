@@ -13,7 +13,6 @@ export interface TourCounts {
 const count = (v: unknown) =>
   typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
 
-/** Reads a stats doc written by the tourCounts functions; a missing doc is all zeros. */
 export const parseTourCounts = (data: unknown): TourCounts => {
   const d = (data ?? {}) as Record<string, unknown>;
   return {
@@ -23,11 +22,9 @@ export const parseTourCounts = (data: unknown): TourCounts => {
   };
 };
 
-// Non-breaking spaces keep each count on one line when the row wraps.
 const plural = (n: number, one: string, many: string) =>
   `${n}\u00a0${n === 1 ? one : many}`.replace(/ /g, '\u00a0');
 
-/** "12 views · 9 finished · 4 link-only views"; link views only once the link was ever on. */
 export const countsText = (c: TourCounts, linkOn: boolean): string =>
   [
     plural(c.plays, 'view', 'views'),
@@ -37,7 +34,6 @@ export const countsText = (c: TourCounts, linkOn: boolean): string =>
       : []),
   ].join(' · ');
 
-/** A published tour's play, finish and public link view counts, live; null until loaded or when off. Admins only. */
 export function useTourCounts(
   setId: string,
   enabled: boolean

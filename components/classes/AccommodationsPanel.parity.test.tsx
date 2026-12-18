@@ -52,7 +52,6 @@ const StudentHost = () => {
   );
 };
 
-/** Every control in a panel as role, name and state, in screen order. */
 const controls = (panel: HTMLElement) =>
   [
     ...panel.querySelectorAll(

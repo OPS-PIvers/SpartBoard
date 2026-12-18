@@ -13,7 +13,6 @@ describe('plainMathHtml', () => {
     expect(plainMathHtml(root)).toBe(
       '<p>So <span data-math="\\frac{1}{2}">1/2</span> ok</p>'
     );
-    // The live editor keeps its drawn equation.
     expect(root.querySelector('.ML__latex')).not.toBeNull();
   });
 

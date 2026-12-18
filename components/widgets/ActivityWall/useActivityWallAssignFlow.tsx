@@ -1,4 +1,3 @@
-// The Activity Wall Assign flow, shared by the widget's library and the Library page.
 import React, { useState } from 'react';
 import type { ActivityWallAssignment, ActivityWallLibraryEntry } from '@/types';
 import { useDashboard } from '@/context/useDashboard';
@@ -23,7 +22,6 @@ export function useActivityWallAssignFlow({
   uid: string | undefined;
   assignments: readonly ActivityWallAssignment[];
   saveActivity: ((entry: ActivityWallLibraryEntry) => Promise<void>) | null;
-  /** Opens the wall's editor, where its rules live. */
   onEdit?: (entry: ActivityWallLibraryEntry) => void;
 }): {
   openAssign: ((entry: ActivityWallLibraryEntry) => void) | null;

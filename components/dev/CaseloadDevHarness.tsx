@@ -1,4 +1,3 @@
-// DEV-ONLY: Caseload against fixtures (/caseload-dev, auth bypass): `?empty=1` empty, `?norun=1` no run controls, `?page=supports` Student supports, `?drive=off` Notes before Drive.
 import React, { useMemo, useRef, useState } from 'react';
 import { AuthProvider } from '@/context/AuthContext';
 import { DialogProvider } from '@/context/DialogContext';
@@ -71,7 +70,6 @@ const QUESTIONS: QuizQuestion[] = [
   },
 ] as QuizQuestion[];
 
-// `?shuffled`: the quiz shuffles questions, so each student's numbers follow their own order.
 const QUESTION_ORDER: CaseloadQuestionOrder | null = new URLSearchParams(
   window.location.search
 ).has('shuffled')
@@ -336,10 +334,8 @@ CLASSES.push(SCIENCE);
 const MIN = 60_000;
 type NowFixture = Partial<CaseloadNowRow> &
   Pick<CaseloadNowRow, 'studentSourcedId' | 'sessionId'>;
-/** The All students rows; clocks count from when the page first asks. */
 const NOW_FIXTURES: (NowFixture & {
   minutesLeft?: number;
-  /** Minutes since the student last did something. */
   idle?: number;
 })[] = [
   {
@@ -464,7 +460,6 @@ function nowRows(at: number): CaseloadNowRow[] {
   });
 }
 
-/** All students rows that follow the run buttons. */
 function nowFixture(run: CaseloadRunSource | undefined) {
   let rows: CaseloadNowRow[] | null = null;
   const load = () => {
@@ -473,7 +468,6 @@ function nowFixture(run: CaseloadRunSource | undefined) {
   };
   const wrapped: CaseloadRunSource | undefined = run && {
     ...run,
-    // The open view agrees with All students for the same student.
     live: async (input, withQuestions) => {
       const base = await run.live(input, withQuestions);
       const r = (rows ?? nowRows(Date.now())).find(
@@ -624,7 +618,6 @@ WORK['quiz-2'] = {
   ],
 };
 
-/** Any other work: the class's students, standing as All students shows them. */
 const CARD_TERMS = [
   'Cell wall',
   'Nucleus',
@@ -764,7 +757,6 @@ const VERSIONS: StudentVersionRow[] = [
   },
 ];
 
-/** How each fixture student stands on each piece of work; anything not listed is not started. */
 const PROGRESS: Record<string, Partial<CaseloadStudentWork>> = {
   's1:quiz-1': {
     status: 'done',
@@ -805,7 +797,6 @@ const CLOSED = [
   'va-2',
 ];
 
-/** The session fields getCaseloadStudentV1 sends; fc-1 is a study set, so it lists under Resources. */
 const harnessSession = (
   w: Omit<CaseloadWorkItem, 'studentIds'>,
   classlinkClassId: string
@@ -906,7 +897,6 @@ const LOG: SupportStaffLogRow[] = [
 const PIECE =
   '<p>The river was higher than anyone remembered.</p><p>We carried the boxes up to the second floor.</p>';
 
-/** Run controls against fixtures that change as the buttons are used. */
 function fixtureRun(): CaseloadRunSource {
   const held = new Map<string, CaseloadRunLive>();
   const liveFor = (input: CaseloadRunInput): CaseloadRunLive => {
@@ -931,7 +921,6 @@ function fixtureRun(): CaseloadRunSource {
       ended: false,
       locked: false,
       paused: false,
-      // C25: fixture students who have not started wait for Start.
       waitingForStart: input.kind === 'quiz' && row.status === 'notStarted',
       timed: true,
       deadline: Date.now() + 12 * 60_000,
@@ -1133,7 +1122,6 @@ const set = (override: Record<string, unknown>, startHold = false) => ({
   startHold,
 });
 
-/** The teacher's whole view: Class id, then student key. */
 const TEACHER_SETS = {
   c1: {
     s1: {
@@ -1271,7 +1259,6 @@ const NOTES: Record<string, SupportNoteRow[]> = {
   ],
 };
 
-/** In-memory notes; a saved, changed or deleted note shows at once and nothing leaves the page. */
 function notesFixture(driveOff: boolean): SupportNotesSource {
   const rows: Record<string, SupportNoteRow[]> = structuredClone(NOTES);
   let connected = !driveOff;
@@ -1320,7 +1307,6 @@ function notesFixture(driveOff: boolean): SupportNotesSource {
   };
 }
 
-/** The newest message per student, as getSupportNotesLatestV1 shapes it. */
 const notesLatest = (keys: string[]): Promise<SupportNotesLatest> => {
   const students: SupportNotesLatest['students'] = {};
   for (const key of keys) {

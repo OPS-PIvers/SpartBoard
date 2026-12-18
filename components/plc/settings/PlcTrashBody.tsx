@@ -25,8 +25,6 @@ interface PlcTrashBodyProps {
   plc: Plc;
 }
 
-/** Per-type icon + label keys for a Trash row. Light-surface palette (the Trash
- * view lives inside Settings, on white cards). */
 const TYPE_META: Record<
   PlcTrashItemType,
   { icon: typeof StickyNote; labelKey: string; labelDefault: string }
@@ -77,14 +75,6 @@ function formatDate(ms: number): string {
   }
 }
 
-/**
- * Trash view (Decision 3.1, §6.1) — lives inside Settings. Lists every
- * soft-deleted item across the PLC's content types (notes, to-dos, docs,
- * comments, quizzes, video activities, rubrics) with a per-row Restore action. Restore
- * clears the `deletedAt` tombstone and logs an `item_restored` activity event
- * (handled by `usePlcTrash`). Items are GC'd server-side after 30 days
- * (Wave-4 `gcPlcOrphans`).
- */
 export const PlcTrashBody: React.FC<PlcTrashBodyProps> = ({ plc }) => {
   const { t } = useTranslation();
   const { addToast } = useDashboard();

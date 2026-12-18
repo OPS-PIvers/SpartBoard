@@ -12,7 +12,6 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-// jsdom has no layout, so the point resolves to the element each test names.
 const at = (el: Element | null) => {
   Object.defineProperty(document, 'elementFromPoint', {
     configurable: true,

@@ -1,4 +1,3 @@
-// Writes district Speak word fixes and reads sounds-like spellings through the card lookup.
 import { deleteField, doc, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { FlashcardSpeakReference, SpeakLanguage } from '@/types';
@@ -14,7 +13,6 @@ export type SaveSpeakWordFix = (
   fix: SpeakWordFix | null
 ) => Promise<void>;
 
-/** Merges one word so another admin's fix to a different word survives; null removes it. */
 export const saveSpeakWordFix: SaveSpeakWordFix = async (key, fix) => {
   await setDoc(
     doc(db, 'admin_settings', SPEAK_WORD_FIXES_DOC),
@@ -28,7 +26,6 @@ export type ReadSpeakSpelling = (
   spelling: string
 ) => Promise<FlashcardSpeakReference[] | null>;
 
-/** Reads the spelling in every accent of the language, so the fix reaches every class's sets. */
 export const readSpeakSpelling: ReadSpeakSpelling = async (
   language,
   spelling

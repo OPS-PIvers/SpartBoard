@@ -3,7 +3,6 @@ import { useDashboard } from '@/context/useDashboard';
 import { PartnerCardFrame } from '@/components/settings/PartnerCardFrame';
 import type { FieldProps } from '../FieldProps';
 
-// Card body: the inner control, plus a one-tap add while the partner is off the board.
 export const PartnerWidget: React.FC<FieldProps> = ({
   field,
   ctx,

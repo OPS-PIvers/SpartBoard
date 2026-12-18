@@ -1,15 +1,3 @@
-/**
- * Terms of Service — public page at /terms.
- *
- * ⚠️ A final attorney pass remains advisable before relying on this in
- * production, but the copy below reflects the operator model DECIDED by the
- * owner on 2026-06-22 (see docs/external-availability-legal-review.md):
- * Orono Public Schools operates SpartBoard; external (non-Orono) free-tier
- * users are self-serve and act as their own data controller, responsible for
- * their own use and for not entering student PII without their own legal basis.
- * Orono does not act as a data processor or "school official" for external
- * users and offers no DPA at the free tier.
- */
 import React from 'react';
 import { LegalPageLayout, LegalH2, LegalP, LegalList } from './LegalPageLayout';
 

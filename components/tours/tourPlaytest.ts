@@ -1,7 +1,5 @@
-// Mirror of functions/src/mcp/tourPlaytest.ts; tests/tourPlaytestParity.test.ts keeps them equal.
 import type { GuidedLearningStep } from '@/types';
 
-/** FNV-1a of each step's id and binding, so a playtest goes stale when a step is added, moved or rebound. */
 export function tourPlaytestKey(
   steps: readonly Pick<GuidedLearningStep, 'id' | 'tour'>[]
 ): string {

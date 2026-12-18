@@ -1,4 +1,3 @@
-// The "Level 1" / "Level 2" tag by a student who took a Modified version.
 import React from 'react';
 import { SessionBadge } from '@/components/common/sessionViews/SessionBadge';
 import type { QuizResponse } from '@/types';
@@ -21,7 +20,6 @@ export const ModificationLevelBadge: React.FC<{
   );
 };
 
-/** The Students toolbar's "Mod" button: shows or hides the level tags. */
 export const ModToggle: React.FC<{
   on: boolean;
   onChange: (on: boolean) => void;

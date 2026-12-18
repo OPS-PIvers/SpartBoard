@@ -1,9 +1,3 @@
-/**
- * AssignmentsModal — teacher's view of all assignment sessions for a MiniApp.
- * Allows renaming, ending, and copying links to active sessions.
- * Modeled after VideoActivityWidget/components/Manager.tsx ResultsModal.
- */
-
 import { TextField } from '@/components/common/TextField';
 import { Button } from '@/components/common/Button';
 import { copyText } from '@/utils/copyText';

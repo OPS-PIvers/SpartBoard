@@ -5,7 +5,6 @@ import { AddSpot } from './AddSpot';
 import { showsAddSpots } from './addSpots';
 import type { WallRenderProps } from './types';
 
-/** Word cloud: weighted words, no cards. Sizing follows the render mode. */
 export const WordCloudLayout: React.FC<WallRenderProps> = ({
   submissions,
   mode,

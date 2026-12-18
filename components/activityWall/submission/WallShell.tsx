@@ -13,14 +13,12 @@ interface WallShellProps {
   appearance?: ActivityWallAppearance;
   title?: string;
   prompt?: string;
-  /** Open / Closed chip; omitted while the wall is still loading. */
   open?: boolean;
   imageSize?: WallImageSize;
   onImageSizeChange?: (size: WallImageSize) => void;
   children: React.ReactNode;
 }
 
-/** Full-viewport, chrome-free wall page: compact header over the wall appearance, children fill the rest. */
 export const WallShell: React.FC<WallShellProps> = ({
   appearance,
   title,
@@ -33,7 +31,6 @@ export const WallShell: React.FC<WallShellProps> = ({
   const resolved = appearance ?? ACTIVITY_WALL_DEFAULT_APPEARANCE;
   const isImage = resolved.kind === 'image';
 
-  // Marks the document body chrome-free for the app shell (external DOM system).
   useEffect(() => {
     document.body.dataset.chromeFree = 'true';
     return () => {
@@ -100,7 +97,6 @@ export const WallShell: React.FC<WallShellProps> = ({
   );
 };
 
-/** Centered light card for arrival, not-found, and notice states. */
 export const WallCard: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => (

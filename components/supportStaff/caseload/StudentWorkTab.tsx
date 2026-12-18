@@ -14,7 +14,6 @@ import { CaseloadWorkView } from './CaseloadWorkView';
 import { CaseloadMessage } from './CaseloadMessage';
 import { CaseloadStudentSummary } from './CaseloadStudentDetail';
 
-/** One student's open assignments, a row each; a row opens that student's drilldown. */
 export const StudentWorkTab: React.FC<{
   source: CaseloadSource;
   student: CaseloadRailStudent;

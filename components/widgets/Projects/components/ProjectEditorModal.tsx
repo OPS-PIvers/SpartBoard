@@ -1,12 +1,3 @@
-/**
- * ProjectEditorModal — full-screen editor for a project definition.
- *
- * Two-pane EditorWorkspace matching the Quiz and Video Activity editors: the
- * left context pane carries project details plus the sortable step list, the
- * right detail pane edits whichever step is selected. D16's one-line-per-step
- * paste survives as the list's bulk-add affordance.
- */
-
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { SettingsRow } from '@/components/common/SettingsRow';
 import { Button } from '@/components/common/Button';
@@ -42,7 +33,6 @@ import { LIBRARY_HEADER_ACCENTS } from '@/components/common/library/libraryAccen
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 
-/** ms epoch <-> datetime-local input value (local time, no seconds). */
 const msToLocalInputValue = (ms: number | undefined): string => {
   if (!ms) return '';
   const tzOffsetMs = new Date(ms).getTimezoneOffset() * 60_000;
@@ -77,7 +67,6 @@ interface ProjectEditorModalProps {
   teacherUid: string;
   onSave: (next: ProjectDefinition) => Promise<void>;
   onClose: () => void;
-  /** Opens as a page on the Library page instead of a modal. */
   asPage?: { backLabel: string };
 }
 
@@ -99,8 +88,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   const [saving, setSaving] = useState(false);
   const [rubricBuilderOpen, setRubricBuilderOpen] = useState(false);
 
-  // Re-seed while rendering when a different project opens; an effect would
-  // paint the previous project's fields first.
   const [seededId, setSeededId] = useState(project?.id);
   if (seededId !== project?.id) {
     setSeededId(project?.id);
@@ -125,7 +112,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     );
   }, [draft, project]);
 
-  // New identity on every draft edit — the autosave quiet period restarts on it.
   const draftToken = useMemo(() => [draft], [draft]);
 
   const incompleteNotice = useMemo(() => {
@@ -164,8 +150,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
   };
 
   const applyBulk = (): void => {
-    // Existing steps are passed through so an unchanged line keeps its id —
-    // and with it, every group's progress against that step.
     const parsed = parseStepLines(bulkText, draft.steps);
     if (parsed.length === 0) return;
     patch({ steps: parsed });
@@ -174,8 +158,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     setBulkText('');
   };
 
-  // A snapshot, not a reference: editing the library rubric later must not
-  // silently rescore work already graded.
   const setRubric = (rubric: Rubric | undefined): void => {
     const next = { ...draft };
     if (rubric) {
@@ -188,7 +170,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     setDraft(next);
   };
 
-  // The attached snapshot stays pickable even if its library copy is gone.
   const rubricOptions =
     draft.rubric && !rubrics.some((r) => r.id === draft.rubric?.id)
       ? [draft.rubric, ...rubrics]
@@ -199,8 +180,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
 
   const atStepCeiling = draft.steps.length >= MAX_STEPS;
 
-  // Persist only — the shell owns closing. Steps keep their blank titles: an
-  // unnamed step is one the teacher is still writing, not one to throw away.
   const persistDraft = async (): Promise<void> => {
     if (!draft) return;
     setSaving(true);
@@ -623,7 +602,6 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             existingSnapshot={draft.rubric}
             attachLabel="Use for project"
             onAttach={(rubric) => {
-              // Students can open a project's rubric, so example responses stay behind.
               setRubric(rubric);
               setRubricBuilderOpen(false);
             }}

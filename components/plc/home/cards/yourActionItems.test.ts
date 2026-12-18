@@ -3,7 +3,6 @@ import type { PlcActionItem, PlcNote } from '@/types';
 import { dueBucket, selectMyActionItems, startOfDay } from './yourActionItems';
 
 const DAY = 24 * 60 * 60 * 1000;
-// A fixed "now" at local noon so day-boundary math is unambiguous in tests.
 const NOW = new Date(2026, 5, 18, 12, 0, 0).getTime();
 
 function item(over: Partial<PlcActionItem> = {}): PlcActionItem {
@@ -51,7 +50,6 @@ describe('dueBucket', () => {
   });
 
   it('returns today for a due date later the same day (day-granular)', () => {
-    // 6 hours after noon is still "today", not overdue.
     expect(dueBucket(NOW + 6 * 60 * 60 * 1000, NOW)).toBe('today');
   });
 

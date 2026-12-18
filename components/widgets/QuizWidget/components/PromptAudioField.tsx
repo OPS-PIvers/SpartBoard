@@ -1,4 +1,3 @@
-// The question prompt's recorded audio: a toolbar mic button that opens a popover with the recording's controls.
 import { Button } from '@/components/common/Button';
 import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Play, RotateCcw, Square, Trash2 } from 'lucide-react';
@@ -12,7 +11,6 @@ import { Spinner } from '@/components/common/Spinner';
 
 export type PromptAudioState = ReturnType<typeof usePromptAudio>;
 
-/** Mounts the recorder only where audio can be recorded or already exists. */
 export const PromptAudioHost: React.FC<{
   audio: QuestionAudio | undefined;
   onChange: (audio: QuestionAudio | undefined) => void;
@@ -21,7 +19,6 @@ export const PromptAudioHost: React.FC<{
   <>{children(usePromptAudio(audio, onChange))}</>
 );
 
-// playLimit counts every play, so it is replays + 1; '' is unlimited.
 const REPLAY_OPTIONS = [
   { value: '', label: 'Unlimited' },
   { value: '1', label: 'None' },
@@ -30,7 +27,6 @@ const REPLAY_OPTIONS = [
   { value: '4', label: '3' },
 ];
 
-/** The mic at the end of the prompt toolbar; with a recording it shows its length and opens the controls. */
 export const PromptAudioMicButton: React.FC<{
   state: PromptAudioState;
   canRecord: boolean;
@@ -49,14 +45,12 @@ export const PromptAudioMicButton: React.FC<{
       const wrap = wrapRef.current;
       if (!wrap || !target || wrap.contains(target)) return;
       if (target.closest?.('[data-click-outside-ignore]')) return;
-      // A dialog opened over the editor (like the mic-blocked notice) is not a click away.
       const dialog = target.closest?.('[role="dialog"]');
       if (dialog && !dialog.contains(wrap)) return;
       setOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      // Stop here so the editor modal behind stays open.
       e.stopPropagation();
       if (recording) stopRecording();
       setOpen(false);
@@ -92,7 +86,6 @@ export const PromptAudioMicButton: React.FC<{
       ref={wrapRef}
       className="relative"
       onBlur={(e) => {
-        // Tabbing out closes it, so a later Escape belongs to whatever has focus.
         const next = e.relatedTarget as Node | null;
         if (next && !e.currentTarget.contains(next)) setOpen(false);
       }}
@@ -136,7 +129,6 @@ export const PromptAudioMicButton: React.FC<{
   );
 };
 
-/** Recording, saving or recorded state, inside the mic popover. */
 const PromptAudioPanel: React.FC<{
   state: PromptAudioState;
   canRecord: boolean;

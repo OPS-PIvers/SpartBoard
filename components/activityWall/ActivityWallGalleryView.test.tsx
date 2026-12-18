@@ -56,9 +56,6 @@ vi.mock('firebase/firestore', () => ({
   where: vi.fn(),
 }));
 
-// Builds a stable "path" marker for a mocked ref so onSnapshot can route
-// callbacks by which subscription they belong to, mirroring the real SDK's
-// distinct refs for submissions/session/likes/comments.
 const pathOf = (arg: unknown): string =>
   typeof arg === 'object' && arg !== null && '__path' in arg
     ? (arg as MockRef).__path
@@ -123,8 +120,6 @@ describe('ActivityWallGalleryView', () => {
 
     mockSignInAnonymously.mockResolvedValue({ user: { uid: 'anon-1' } });
 
-    // Default: auth resolves immediately with the existing viewer, mirroring
-    // a signed-in teacher opening the gallery in the same tab.
     mockOnAuthStateChanged.mockImplementation(
       (_auth: unknown, cb: (u: unknown) => void) => {
         cb(mockAuth.currentUser);
@@ -137,9 +132,6 @@ describe('ActivityWallGalleryView', () => {
       data: () => buildShare(),
     });
 
-    // Builds a "collection" ref marker: path segments after the first arg
-    // (db, or a parent doc ref), joined so each subscription gets a
-    // distinguishable path.
     mockCollection.mockImplementation(
       (first: unknown, ...rest: string[]): MockRef => ({
         __path: [pathOf(first), ...rest].filter(Boolean).join('/'),
@@ -151,9 +143,6 @@ describe('ActivityWallGalleryView', () => {
       })
     );
 
-    // Routes each onSnapshot registration by which ref it was called with,
-    // rather than assuming registration order — the component subscribes to
-    // submissions, the session doc, likes, and comments independently.
     mockOnSnapshot.mockImplementation((ref: MockRef, next: unknown) => {
       const path = ref.__path;
       if (path.includes('submissions')) {
@@ -177,9 +166,6 @@ describe('ActivityWallGalleryView', () => {
     render(<ActivityWallGalleryView />);
 
     await waitFor(() => expect(sessionHandler).not.toBeNull());
-    // Session normalizes a blank `mode: 'text'` doc to the wordcloud layout
-    // by default; force the plain "wall" layout so submission bodies render
-    // as full text rather than word-cloud chips.
     act(() => {
       sessionHandler?.({
         exists: () => true,
@@ -189,7 +175,6 @@ describe('ActivityWallGalleryView', () => {
 
     await waitFor(() => expect(submissionsHandler).not.toBeNull());
 
-    // Deliberately out of order, with one pending submission mixed in.
     act(() => {
       submissionsHandler?.({
         docs: [
@@ -205,10 +190,8 @@ describe('ActivityWallGalleryView', () => {
       expect(screen.getByText('content-newest')).toBeInTheDocument()
     );
 
-    // Pending submission is filtered out entirely.
     expect(screen.queryByText('content-pending')).not.toBeInTheDocument();
 
-    // LayoutRouter's default wall layout sorts pinned-first, then oldest-first.
     const main = screen.getByRole('main');
     const rendered = within(main)
       .getAllByText(/^content-/)
@@ -221,10 +204,6 @@ describe('ActivityWallGalleryView', () => {
   });
 
   it('shows the "no longer available" state when the share read is permission-denied', async () => {
-    // A revoked/expired share is now rejected by the Firestore rules, so the
-    // client sees `permission-denied` instead of a readable doc. Verify we
-    // surface the turned-off/expired copy rather than the generic
-    // malformed-link message.
     mockGetDoc.mockRejectedValueOnce(
       Object.assign(new Error('Missing or insufficient permissions.'), {
         code: 'permission-denied',
@@ -409,7 +388,6 @@ describe('ActivityWallGalleryView', () => {
     expect(
       within(card).queryByPlaceholderText('Leave a comment…')
     ).not.toBeInTheDocument();
-    // The count stays visible; the button itself is inert for anonymous viewers.
     expect(within(card).getByLabelText('Like')).toBeDisabled();
   });
 
@@ -442,7 +420,6 @@ describe('ActivityWallGalleryView', () => {
       within(card).getByPlaceholderText('Leave a comment…')
     ).toBeInTheDocument();
     expect(within(card).getByLabelText('Like')).toBeInTheDocument();
-    // The old free-floating list below the wall is gone.
     expect(screen.queryByText(/reactions & comments/i)).not.toBeInTheDocument();
   });
 
@@ -573,7 +550,6 @@ describe('ActivityWallGalleryView', () => {
       image.dispatchEvent(new Event('error'));
     });
 
-    // Give the (absent) state update a tick to land before asserting it never does.
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(
       screen.queryByText(/sign in to your school google account/i)
@@ -646,7 +622,6 @@ describe('ActivityWallGalleryView', () => {
     });
     expect(within(card).getByText(/no comments yet/i)).toBeInTheDocument();
     expect(within(card).queryByLabelText('Like')).not.toBeInTheDocument();
-    // The session said no likes, so the likes subscription is torn down.
     await waitFor(() =>
       expect(subscribedPaths().filter((p) => p.endsWith('/likes')).length).toBe(
         1

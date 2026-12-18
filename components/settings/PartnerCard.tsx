@@ -8,11 +8,9 @@ import { PartnerCardFrame } from './PartnerCardFrame';
 
 export type PartnerCardProps = {
   partner: WidgetType;
-  /** Receives whether the partner is on the board; render the control disabled when it is not. */
   children: (present: boolean) => React.ReactNode;
 };
 
-// Legacy-panel twin of the `partnerWidget` schema field: same card, same gates, hooks instead of FieldCtx.
 export const PartnerCard: React.FC<PartnerCardProps> = ({
   partner,
   children,

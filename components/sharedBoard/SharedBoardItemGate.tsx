@@ -1,5 +1,3 @@
-// A library widget on a Synced or View-Only board that is open on a colleague's item (co-teaching plan D5).
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
@@ -23,17 +21,13 @@ const NOTE = 'min(12px, 3.5cqmin)';
 const ICON = 'min(14px, 4cqmin)';
 
 interface SharedBoardItemPanelProps {
-  /** What the item is, in the button's words: "quiz", "video activity". */
   label: string;
-  /** Why Assign is off, shown in its place. */
   disabledReason?: string;
-  /** Saves the linked copy and returns its id in the viewer's library. */
   onCopy: () => Promise<string>;
   onCopied: (copyId: string) => void;
   children: React.ReactNode;
 }
 
-/** The colleague's item, read-only, with Assign making a copy in the viewer's own library. */
 export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
   label,
   disabledReason,
@@ -104,12 +98,10 @@ export const SharedBoardItemPanel: React.FC<SharedBoardItemPanelProps> = ({
 interface LocalWidgetScopeProps {
   widget: WidgetData;
   onBack: () => void;
-  /** What the board shows, for the way back: "quiz", "video activity". */
   label: string;
   children: (widget: WidgetData) => React.ReactNode;
 }
 
-/** The viewer's own library in this widget, kept off the shared board so the colleague's widget doesn't follow. */
 const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
   widget,
   onBack,
@@ -139,9 +131,7 @@ const LocalWidgetScope: React.FC<LocalWidgetScopeProps> = ({
   </LocalWidgetConfigScope>
 );
 
-/** Handed to the teacher widget while it shows the viewer's own library after Assign. */
 export interface SharedBoardLocal {
-  /** The linked copy to open in Assign once it is in the library; cleared once opened. */
   assignOnOpen?: string;
   onAssignOpened: () => void;
 }
@@ -149,27 +139,18 @@ export interface SharedBoardLocal {
 interface SharedBoardItemGateProps<T> {
   widget: WidgetData;
   kind: SharedBoardItemKind;
-  /** The item the widget shows, or null when it shows the library. */
   itemId: string | null | undefined;
-  /** Whose library the config says the item is in. */
   ownerUid: string | null | undefined;
   label: string;
-  /** Config for the viewer's own library view after Assign. */
   libraryConfig: WidgetConfigRecord;
   renderShared: (
     item: SharedBoardItemDoc<T>,
     onCopied: (copyId: string) => void
   ) => React.ReactNode;
   renderOwn: (widget: WidgetData, local?: SharedBoardLocal) => React.ReactNode;
-  /** In place of the viewer's own widget while the colleague's copy loads (true) or when there is none (false). */
   renderUnavailable?: (loading: boolean) => React.ReactNode;
 }
 
-/**
- * Renders the teacher widget unless another board member's item is open in it.
- * Assign switches this viewer, and only this viewer, to their own library with
- * the copy's assign step open, until they press Back.
- */
 export function SharedBoardItemGate<T>({
   widget,
   kind,
@@ -187,7 +168,6 @@ export function SharedBoardItemGate<T>({
     assignPending: boolean;
   } | null>(null);
 
-  // Kept while the colleague's widget moves on, so an assign or monitor in progress stays put.
   if (own) {
     return (
       <LocalWidgetScope

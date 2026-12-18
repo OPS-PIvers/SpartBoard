@@ -2,7 +2,6 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { RotateCw } from 'lucide-react';
 
-/** Portrait screens can't answer a whiteboard question (D10). */
 export const RotateDeviceGate: React.FC<{ overlay?: boolean }> = ({
   overlay = false,
 }) => {

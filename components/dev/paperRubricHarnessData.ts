@@ -1,5 +1,3 @@
-// DEV-only: a page-map batch ending in a rubric page, plus a painted scan of it, for /paper-test-dev?view=import-rubrics.
-
 import type { ClassRoster, PaperBatch, QuizData, Rubric } from '@/types';
 import { planPaperPages } from '@/utils/paperPageMap';
 import { planRubricPages } from '@/utils/paperRubricPage';
@@ -109,7 +107,6 @@ export const rubricHarnessBatch = (rosters: ClassRoster[]): PaperBatch => ({
 });
 
 const SEAT_MARKS: SyntheticRubricMark[][] = [
-  // Two bubbles in one category and a faint one in another.
   [
     { criterionId: 'c0', levelId: 'c0-l1' },
     { criterionId: 'c0', levelId: 'c0-l3' },
@@ -131,7 +128,6 @@ const SEAT_MARKS: SyntheticRubricMark[][] = [
   ],
 ];
 
-/** A painted scan of three sheets, rubric pages fed every way a copier can. */
 export const rubricHarnessScan = (
   batch: PaperBatch
 ): (() => AsyncGenerator<RasterizedPage>) =>
@@ -171,7 +167,6 @@ export const rubricHarnessScan = (
       for (const page of pages) {
         n += 1;
         yield { pageNumber: n, page, crop: () => '' };
-        // Let the dialog paint between pages, as a real scan does.
         await Promise.resolve();
       }
     }

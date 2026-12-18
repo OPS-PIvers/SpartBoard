@@ -66,7 +66,6 @@ describe('glSetToLiveTour', () => {
       hasLiveTour: true,
       tourSetup: { widgets: [] },
     });
-    // The original owns its Storage files; deleting the tour must not remove them.
     expect(tour.imagePaths).toBeUndefined();
     expect(tour.imageKinds).toBeUndefined();
   });

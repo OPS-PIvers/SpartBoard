@@ -1,5 +1,3 @@
-// DEV-only: the real Quiz grader over paper students with kept scan pages, at /paper-scan-grader-dev (`?sheet=written` for a mixed sheet).
-
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   DashboardContext,
@@ -75,7 +73,6 @@ function seeded(seed: number) {
   };
 }
 
-/** Each student's bubble per row; null is a row left blank. A doubtful row also carries a faint second mark. */
 interface StudentSheet {
   filled: (number | null)[];
   faint: Record<number, number>;
@@ -93,7 +90,6 @@ function studentSheet(
   const faint: Record<number, number> = {};
   faint[4] = ((filled[4] ?? 0) + 1) % choices;
   if (index % 3 === 0) faint[9] = ((filled[9] ?? 0) + 2) % choices;
-  // A row the reader left blank: the student's mark was too light to count.
   if (filled[12] === null) faint[12] = 2;
   return { filled, faint };
 }

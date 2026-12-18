@@ -21,10 +21,6 @@ import { ProjectGroupsManager } from './components/ProjectGroupsManager';
 import { classNamesForEntries } from './projectSteps';
 import { resolveBoardClassId, rosterForClass } from './boardHelpers';
 
-/**
- * R1 — a widget placed before the manager landed carries a `projectId` and no
- * `view`, and must keep showing its tracker rather than jumping to the library.
- */
 const resolveView = (config: ProjectsConfig): 'manager' | 'board' =>
   config.view ?? (config.projectId ? 'board' : 'manager');
 
@@ -42,8 +38,6 @@ export const ProjectsWidget: React.FC<{ widget: WidgetData }> = ({
   const update = (updates: Partial<ProjectsConfig>): void =>
     updateWidget(widget.id, { config: { ...config, ...updates } });
 
-  // In a sub share the library is the substitute's own, and there is nothing in
-  // it: the widget shows the teacher's project or says it did not come along.
   if (inShare && !config.projectId) {
     return (
       <ScaledEmptyState
@@ -55,7 +49,6 @@ export const ProjectsWidget: React.FC<{ widget: WidgetData }> = ({
   }
 
   const view = inShare ? 'board' : resolveView(config);
-  // Landing on the board after editing a class shows that class.
   const openBoard = (projectId: string, classId?: string): void =>
     updateWidget(
       widget.id,
@@ -69,7 +62,6 @@ export const ProjectsWidget: React.FC<{ widget: WidgetData }> = ({
       },
       { pickItem: true }
     );
-  // A Group Maker push still lands through the import dialog; everything else is the group manager.
   const openGroups = (projectId: string): void =>
     config.pendingImport
       ? setSetupProjectId(projectId)
@@ -130,10 +122,6 @@ export const ProjectsWidget: React.FC<{ widget: WidgetData }> = ({
   );
 };
 
-/**
- * Hosts the setup modal against one project's run. Split out so `useProjectRun`
- * only ever mounts for the project actually being set up.
- */
 const SetupGroupsHost: React.FC<{
   widget: WidgetData;
   projectId: string;
@@ -166,7 +154,6 @@ const SetupGroupsHost: React.FC<{
     if (config.pendingImport) {
       updateWidget(widget.id, { config: { ...config, pendingImport: null } });
     }
-    // A hand-built roster resolves no one, which is a tracker, not a failure.
     addToast(
       result.membersResolved === 0
         ? `Added ${result.groupsWritten} groups. These students have no sign-in, so you track them yourself.`
@@ -193,7 +180,6 @@ const SetupGroupsHost: React.FC<{
   );
 };
 
-/** Mounts `useProjectRun` only for the project whose groups are open. */
 const GroupsManagerHost: React.FC<{
   widget: WidgetData;
   projectId: string;
@@ -253,7 +239,6 @@ const GroupsManagerHost: React.FC<{
   );
 };
 
-/** Loads the run the grader walks, so the queue is never mounted empty. */
 const GraderHost: React.FC<{ projectId: string; onClose: () => void }> = ({
   projectId,
   onClose,

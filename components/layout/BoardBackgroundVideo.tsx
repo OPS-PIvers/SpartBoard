@@ -10,16 +10,12 @@ import {
 interface BoardBackgroundVideoProps {
   videoId: string;
   ref: React.Ref<HTMLIFrameElement>;
-  /** Called when the player restarts muted on the plain YouTube loop. */
   onFallback?: () => void;
-  /** Enlarges the player on small screens so YouTube sends 1080p. */
   sharp?: boolean;
 }
 
-/** How long the player may take to connect before the plain YouTube loop takes over. */
 const PLAYER_READY_TIMEOUT_MS = 15_000;
 
-/** Full-viewport ambient YouTube background that loops by seeking, so quality holds. */
 export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
   videoId,
   ref,
@@ -66,7 +62,6 @@ export const BoardBackgroundVideo: React.FC<BoardBackgroundVideoProps> = ({
         if (!cancelled) fallBack();
       }
     );
-    // No destroy(): it removes the iframe React owns. The key below retires it instead.
     return () => {
       cancelled = true;
       window.clearTimeout(readyTimer);

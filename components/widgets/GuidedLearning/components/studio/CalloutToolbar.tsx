@@ -49,7 +49,6 @@ const ALIGN_LABEL_KEYS = {
 const buttonClass =
   'flex h-8 w-8 items-center justify-center rounded-md text-slate-700 transition-colors hover:bg-slate-100 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary disabled:pointer-events-none disabled:opacity-40';
 
-/** Floating pill over a selected callout: edit, resets, kind, colour and delete. */
 export const CalloutToolbar: React.FC<CalloutToolbarProps> = ({
   step,
   onChange,
@@ -76,9 +75,7 @@ export const CalloutToolbar: React.FC<CalloutToolbarProps> = ({
       aria-label={t('glStudio.calloutToolbar')}
       data-testid="gl-callout-toolbar"
       data-gl-callout-toolbar=""
-      // A press here is a button press, never a canvas gesture.
       onPointerDown={(e) => e.stopPropagation()}
-      // Keeps focus on the canvas, so Alt+arrows and typing still work after a click.
       onMouseDown={(e) => e.preventDefault()}
       onDoubleClick={(e) => e.stopPropagation()}
       className="pointer-events-auto flex items-center gap-0.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white/95 p-1 shadow-lg"

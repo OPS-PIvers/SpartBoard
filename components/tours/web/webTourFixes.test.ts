@@ -192,7 +192,6 @@ describe('suggestionFor, applyFix and dismissFix', () => {
       frames: [{ urlPattern: 'https://lms.example.com/frame', index: 0 }],
     });
     expect(checkPasses(next)).toBe(false);
-    // Now in use, so it no longer shows.
     expect(
       suggestionFor(next, next.steps[0], runSuggestions(runs, 5, s.steps))
     ).toBeNull();

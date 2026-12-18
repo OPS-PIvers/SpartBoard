@@ -22,13 +22,10 @@ const DEFAULT_LABELS: RubricScaleLabels = {
   score: 'Score',
 };
 
-/** A scoring guide's Scale: what each Rubric score is worth. Renders nothing without a Scale. */
 export const RubricScaleTable: React.FC<{
   rubric: Rubric;
-  /** Dark surfaces (the student quiz's dark theme) pass false. */
   light?: boolean;
   labels?: RubricScaleLabels;
-  /** Editing: percent boxes, with rows from `reviewFrom` on marked as new. */
   edit?: {
     onPercent: (rubricScore: number, percent: number) => void;
     reviewFrom: number;

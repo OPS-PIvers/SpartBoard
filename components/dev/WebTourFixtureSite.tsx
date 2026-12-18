@@ -1,4 +1,3 @@
-// A small fake website for web tour playback: an in-app route change, a late control, a frame and a full page load.
 import React, { useEffect, useState } from 'react';
 
 export const WEB_TOUR_FIXTURE_PATH = '/web-tour-fixture-dev';
@@ -85,7 +84,6 @@ const Course: React.FC = () => {
   );
 };
 
-/** Dev builds and the spartboard-dev site only; the routes live under one path so a tour can cross them. */
 export const WebTourFixtureSite: React.FC = () => {
   const [path, setPath] = useState(() => window.location.pathname);
   useEffect(() => {

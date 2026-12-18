@@ -1,24 +1,3 @@
-/**
- * QuizStudentApp — the student-facing quiz experience.
- * Accessible at /quiz?code=XXXXXX
- *
- * Flow (anonymous /join):
- *  1. Student is signed in anonymously on mount (no UI).
- *  2. Student enters quiz code + their roster PIN.
- *  3. Student waits in lobby for teacher to start.
- *  4. Questions are shown one by one as teacher advances.
- *  5. Student submits answers; teacher sees results.
- *
- * Flow (SSO `studentRole` from /my-assignments):
- *  1. Student is already signed in via custom token (claims.studentRole).
- *  2. Code is in the URL; PIN is unnecessary — identity = `auth.uid`.
- *  3. We auto-join on mount, bypassing both the PIN form and the period
- *     picker. SSO students are already linked to a class period via their
- *     classId, so classPeriod is irrelevant for the join — the response
- *     doc is keyed by `auth.uid` and the teacher's monitor view resolves
- *     the period from the classId via the roster.
- */
-
 import { QuizPasswordRequiredError } from '@/utils/quizPasswords';
 import { QuizPasswordScreen } from './QuizPasswordScreen';
 import { servedLevelOf } from '@/utils/quizModificationLevels';
@@ -467,26 +446,18 @@ import { staysPastClose } from '@/utils/quizTeacherSubmit';
 import { closeWithPass } from '@/utils/periodAccess';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 
-// How long a turn-in waits for recordings still uploading before it goes ahead.
 const TURN_IN_UPLOAD_WAIT_MS = 8000;
-// A recording saved this recently is still on its first upload in some tab.
 const OUTBOX_RESEND_GRACE_MS = 5 * 60_000;
 const OUTBOX_RESEND_INTERVAL_MS = 60_000;
-// Bounds the callable calls one open page makes for a recording that keeps failing.
 const OUTBOX_MAX_RETRIES_PER_PAGE = 10;
-// How long Submit waits on a slow recording before it offers Submit anyway.
 const SAVING_BLOCK_MS = 30_000;
 
-/** Starts the saving clock on its first call; true once it has run past SAVING_BLOCK_MS. */
 function savingWaitOver(since: { current: number | null }): boolean {
   const now = Date.now();
   since.current ??= now;
   return now - since.current >= SAVING_BLOCK_MS;
 }
 
-// Lazy-load the rich-text editor so the bundle for legacy quiz types isn't
-// pulled into the initial student-app payload. Loaded on first render of a
-// free-response question.
 const QuizGamePlay = React.lazy(() =>
   import('./game/QuizGamePlay').then((m) => ({ default: m.QuizGamePlay }))
 );
@@ -499,21 +470,8 @@ const WrittenResponseEditor = React.lazy(() =>
   }))
 );
 
-// ─── Root component ───────────────────────────────────────────────────────────
-
 interface QuizStudentAppProps {
-  /**
-   * True when rendered inside the Google Classroom add-on iframe. Changes the
-   * results lockout to an in-iframe "see your teacher" screen instead of
-   * redirecting to the standalone /my-assignments page (which isn't designed
-   * for the partitioned iframe). Threaded down to the results screens.
-   */
   embedded?: boolean;
-  /**
-   * Watermark label for the otherwise-nameless studentRole (Classroom SSO)
-   * session. Standalone routes (/join, /quiz, /my-assignments) leave this unset
-   * and fall back to the auth displayName / PIN.
-   */
   watermarkNameOverride?: string;
 }
 
@@ -521,7 +479,6 @@ export const QuizStudentApp: React.FC<QuizStudentAppProps> = ({
   embedded = false,
   watermarkNameOverride,
 }) => {
-  // preview mode — see hooks/usePreviewMode
   const previewMode = usePreviewMode();
   const { t } = useTranslation();
 
@@ -567,12 +524,6 @@ export const QuizStudentApp: React.FC<QuizStudentAppProps> = ({
   );
 };
 
-// ─── Preview lobby ────────────────────────────────────────────────────────────
-
-/** Static read-only preview of the quiz join form — no hooks, no auth, no
- * submission. Mounted when the URL carries `?preview=1` so a teacher can
- * verify what students will see without their Firebase Auth session being
- * touched by `signInAnonymously` or the SSO auto-join path. */
 const QuizPreviewLobby: React.FC = () => {
   const { t } = useTranslation();
   const urlCode =
@@ -601,11 +552,8 @@ const QuizPreviewLobby: React.FC = () => {
   );
 };
 
-// ─── Join flow ────────────────────────────────────────────────────────────────
-
 const QuizJoinFlow: React.FC<{
   isStudentRole: boolean;
-  /** Signed in with a school account, not a PIN (D15). */
   paidDictationAllowed: boolean;
   embedded: boolean;
   watermarkNameOverride?: string;
@@ -618,17 +566,13 @@ const QuizJoinFlow: React.FC<{
   const { t } = useTranslation();
   const params = new URLSearchParams(window.location.search);
   const urlCode = params.get('code') ?? '';
-  // A Schoology launch names the teacher who added the quiz; join only their session.
   const urlTeacher = params.get('teacher') ?? undefined;
 
   const [code, setCode] = useState(urlCode);
   const [pin, setPin] = useState('');
-  // View as student (ADMIN_VIEW_AS.md D15): show an existing response, never join.
   const preview = getStudentPreview();
   const previewSessionId = preview?.kind === 'quiz' ? preview.sessionId : null;
   const previewKey = preview?.kind === 'quiz' ? preview.studentKey : null;
-  // Join flow: SSO gate lookup, PIN form, period picker, auto-join errors.
-  // The gate starts 'pending' when a URL code must be looked up first.
   const [flow, dispatchFlow] = useReducer(
     quizJoinFlowReducer,
     {
@@ -643,11 +587,7 @@ const QuizJoinFlow: React.FC<{
   const selectedPeriod = entry?.selectedPeriod ?? null;
   const ssoGate = flow.gate;
 
-  // SSO joiners auto-join on mount (no PIN). This guard prevents the effect
-  // below from triggering twice in StrictMode and keeps the form invisible
-  // while the lookup+join is in flight.
   const ssoAutoJoinStartedRef = useRef(false);
-  // A Staff-audience link: district Google sign-in, then the same no-PIN join as SSO.
   const [staffLink, setStaffLink] = useState(false);
   const staffGate = useStaffAudienceGate(staffLink);
   const autoJoin = isStudentRole || staffGate.status === 'ok';
@@ -687,14 +627,12 @@ const QuizJoinFlow: React.FC<{
     markedAbsent,
   } = useQuizSessionStudent();
   useQuizScoreOnSubmit(session, myResponse);
-  // A response seen once and then gone means the teacher removed this student.
   const [responseSeenFor, setResponseSeenFor] = useState<string | null>(null);
   if (myResponse && session && responseSeenFor !== session.id) {
     setResponseSeenFor(session.id);
   }
   const hadResponse = !!session && responseSeenFor === session.id;
 
-  // A quiz password: ask for it, then run the same join again.
   const passwordRetryRef = useRef<(() => Promise<void>) | null>(null);
   const joinOrAskPassword = useCallback(
     async (join: () => Promise<void>): Promise<void> => {
@@ -711,20 +649,10 @@ const QuizJoinFlow: React.FC<{
 
   const handleJoin = useCallback(
     async (joinCode: string, joinPin: string) => {
-      // Anon (PIN) joiners must always disambiguate by period — same PIN can
-      // recur across periods, and `pin-{period}-{pin}` is what keys the
-      // response doc. Show the picker whenever the assignment declares any
-      // periods, even when there is only one. (handleJoin is only reached on
-      // the anon path; the SSO auto-join effect short-circuits before render.)
       let sessionInfo: Awaited<ReturnType<typeof lookupSession>>;
       try {
         sessionInfo = await lookupSession(joinCode);
       } catch (err) {
-        // If a previous attempt advanced the form to the period picker and
-        // the next lookup throws (network blip, code re-entered), reset the
-        // form back to the code/PIN screen so the user isn't trapped on a
-        // stale picker showing the hook's `error` text. The hook's own
-        // error state surfaces below the form.
         dispatchFlow({ type: 'lookupFailed' });
         throw err;
       }
@@ -737,7 +665,6 @@ const QuizJoinFlow: React.FC<{
         dispatchFlow({ type: 'periodsNeeded', periods });
         return;
       }
-      // No periods configured — join with classPeriod undefined.
       const join = async () => {
         await joinQuizSession(joinCode, joinPin, undefined);
         dispatchFlow({ type: 'joined' });
@@ -747,7 +674,6 @@ const QuizJoinFlow: React.FC<{
     [lookupSession, joinQuizSession, joinOrAskPassword]
   );
 
-  // Only anonymous joiners pick a period, so the PIN is set; it keys `pin-{period}-{pin}`.
   const handlePeriodPick = useCallback(
     async (period: string) => {
       dispatchFlow({ type: 'periodPicked', period });
@@ -759,12 +685,6 @@ const QuizJoinFlow: React.FC<{
     [joinQuizSession, code, pin, joinOrAskPassword]
   );
 
-  // SSO auto-join: bypass the PIN form AND the period picker entirely. SSO
-  // students arrive with a stable identity (auth.uid via /student/login),
-  // already matched to their class via classId — so the response doc is
-  // keyed by auth.uid and classPeriod is irrelevant for join. The teacher
-  // monitor view can resolve a student's period from their classId via the
-  // roster if it needs to group by period.
   useEffect(() => {
     if (!autoJoin) return;
     if (!urlCode) return;
@@ -774,8 +694,6 @@ const QuizJoinFlow: React.FC<{
 
     const run = async () => {
       try {
-        // Fail-open: a lookup failure falls through to the join below, which
-        // surfaces its own error.
         try {
           const info = await lookupSession(urlCode, urlTeacher);
           const uid = auth.currentUser?.uid;
@@ -815,24 +733,6 @@ const QuizJoinFlow: React.FC<{
           dispatchFlow({ type: 'passwordNeeded', sessionId: err.sessionId });
           return;
         }
-        // Fall back to read-only review mode in two cases so the student can
-        // see their published score / responses / answers:
-        //   1. SessionEndedError — the session is over (the /my-assignments
-        //      Completed path).
-        //   2. AttemptLimitReachedError — the student already completed this
-        //      quiz and is at the attempt cap, but the session is STILL active
-        //      (a Google Classroom async attachment never gets "ended" by a
-        //      live teacher). Without this, a completed student who reopens a
-        //      published assignment hits the generic "attempt limit reached"
-        //      error screen and can never reach the published-results gate —
-        //      the exact symptom of grades being published but invisible until
-        //      the teacher manually ends the session. Re-join threw BEFORE any
-        //      reset, so the response is still `status: 'completed'` and the
-        //      active-session gate renders PublishedScoreReview.
-        // Branch on the typed sentinels rather than the error message — the
-        // latter would silently break the fallback if the copy ever changes.
-        // Other join failures (no such code, network error, etc.) bubble up to
-        // the existing error UI.
         if (
           err instanceof SessionEndedError ||
           err instanceof AttemptLimitReachedError
@@ -846,10 +746,6 @@ const QuizJoinFlow: React.FC<{
               '[QuizStudentApp] subscribeForReview fallback failed:',
               reviewErr
             );
-            // No submission to review → the student is opening a closed
-            // assignment they never took. The hook `error` is now the
-            // misleading "No submission found…"; surface the real join reason
-            // (e.g. "This quiz session has already ended.") with top precedence.
             dispatchFlow({
               type: 'reviewUnavailable',
               message:
@@ -861,13 +757,9 @@ const QuizJoinFlow: React.FC<{
           }
         }
         console.warn('[QuizStudentApp] SSO auto-join failed:', err);
-        // Surface the failure to the UI. The hook's own `error` state will
-        // also be populated, and the render branch below prefers that more
-        // detailed message when available.
         const message =
           err instanceof Error ? err.message : t('quizStudent.join.loadFailed');
         dispatchFlow({ type: 'autoJoinFailed', message });
-        // Re-arm so a retry button (if added later) can re-trigger.
         ssoAutoJoinStartedRef.current = false;
       }
     };
@@ -889,25 +781,9 @@ const QuizJoinFlow: React.FC<{
     }
   }, [previewSessionId, previewKey, previewResponse]);
 
-  // Resolve the SSO gate. SSO students skip it (the auto-join effect handles
-  // them). Otherwise look up the session to learn whether it's ClassLink-
-  // rostered; any failure falls back to the PIN path (fail-open) so a flaky
-  // lookup never blocks a student from joining. Runs only for URL-code joins
-  // (otherwise ssoGate starts at 'pin' and this effect returns immediately).
   useEffect(() => {
     if (ssoGate !== 'pending') return;
-    // SSO students are handled by the auto-join effect, and the render branch
-    // above returns for them before the gate is ever shown — so just skip the
-    // lookup. We deliberately don't setState here: forcing ssoGate to 'pin'
-    // would be a synchronous derived-state reset inside an effect (the
-    // remaining 'pending' value is simply never rendered for SSO students).
     if (isStudentRole) return;
-    // No run-once ref here: the `ssoGate !== 'pending'` guard already stops a
-    // re-run once the gate resolves, and `cancelled` makes StrictMode's
-    // double-invoke safe (run #1 is cancelled, run #2 resolves). A ref set
-    // before the await would instead DEADLOCK under StrictMode — run #2 would
-    // early-return on the ref while run #1's setState is suppressed by
-    // `cancelled`, stranding the student on the 'pending' loader forever.
     let cancelled = false;
     void (async () => {
       try {
@@ -921,7 +797,6 @@ const QuizJoinFlow: React.FC<{
           hasCode: !!urlCode,
           classIds: info?.classIds,
         });
-        // Sign-in stays available on a session closed to PIN joins.
         dispatchFlow({
           type: 'gateResolved',
           gate: ssoOffered
@@ -941,13 +816,6 @@ const QuizJoinFlow: React.FC<{
 
   const isViewOnly = session?.mode === 'view-only';
 
-  // M17 C3 — this student's own accommodation override, read directly from
-  // their pointer doc. A direct `/quiz?code=` visit never mounts
-  // `useStudentAssignments` (that hook only backs `/my-assignments`), so the
-  // student app reads its own pointer here. Only SSO (`studentRole`)
-  // students can be individually targeted (spec §6 non-goal for PIN/anon
-  // joiners) — `auth.currentUser.uid` is their stable pseudonym uid, the
-  // same key `setAssignmentTargetsV1` fans out pointer docs to.
   const myStudentUid = isStudentRole ? (auth.currentUser?.uid ?? null) : null;
   const myPointer = useStudentAssignmentPointer(
     myStudentUid,
@@ -956,10 +824,8 @@ const QuizJoinFlow: React.FC<{
     { sessionId: session?.id, teacherUid: session?.teacherUid, kind: 'quiz' }
   );
   const pointerOverride: StudentOverride | undefined = myPointer?.override;
-  // S16: Student versions arrive from a function, never the pointer; they ride on the override from here.
   const studentVersions = useMyStudentVersions(
     session?.id ?? null,
-    // Versions apply only when student-paced, so other modes never ask.
     isStudentRole &&
       session?.sessionMode === 'student' &&
       session.hasStudentVersions === true,
@@ -973,17 +839,8 @@ const QuizJoinFlow: React.FC<{
         : pointerOverride,
     [pointerOverride, studentVersions.versions]
   );
-  // D28/D34: Spanish students get the Spanish shell; the choice is never persisted.
   useEphemeralAppLanguage(myOverride?.language);
-  // M17 F2 — the pointer's top-level window IS this student's effective one
-  // (the CF folds `override.openAt`/`closeAt` into it); it wins over the session.
   const myEffectiveWindow = resolveEffectiveWindow(session, myPointer);
-  // Push the live served subset into the session hook so submitAnswer can
-  // snapshot it onto the response doc (publish-time scoring reads the
-  // snapshot, surviving a later override removal). Ref write — render-safe.
-  // Gated on pointer resolution: while the subscription is still loading
-  // (`undefined`) a submit must not clear an existing snapshot.
-  // Bank-draw sessions serve one persisted draw per attempt, not the M17 subset.
   const bankSlots =
     session?.bankSlots && session.bankSlots.length > 0
       ? session.bankSlots
@@ -996,11 +853,9 @@ const QuizJoinFlow: React.FC<{
     bankSlots && myResponse
       ? `${myResponse.studentUid}:${myResponse.completedAttempts ?? 0}`
       : null;
-  // The server's draw for this attempt, or a display-only roll for a turned-in attempt that never got one.
   const [localDraw, setLocalDraw] = useState<{
     key: string;
     ids: string[];
-    /** The server wrote these ids. */
     persisted?: boolean;
   } | null>(null);
   let drawIds: string[] | undefined;
@@ -1022,7 +877,6 @@ const QuizJoinFlow: React.FC<{
       drawIds = chosen.ids;
     }
   }
-  // Questions stay pending until the server's draw lands, so no attempt runs on an unsaved roll.
   const dealingKeyRef = useRef<string | null>(null);
   const [drawStalledKey, setDrawStalledKey] = useState<string | null>(null);
   const [drawRefusedKey, setDrawRefusedKey] = useState<string | null>(null);
@@ -1039,7 +893,6 @@ const QuizJoinFlow: React.FC<{
       },
       onRefused: () => setDrawRefusedKey(drawKey),
       onFailure: (err, n) => {
-        // A preview can't save a draw, so it shows a roll; a real attempt waits for the server's.
         if (studentPreviewBlocksWrite()) {
           const chosen = chooseServedDraw(
             undefined,
@@ -1064,9 +917,6 @@ const QuizJoinFlow: React.FC<{
   } else if (myPointer !== undefined) {
     setServedQuestionIds(myOverride?.questionIds ?? null);
   }
-  // Served subset of `session.publicQuestions` for this student (§3a-F).
-  // Every student-facing denominator below derives from this, never from
-  // `session.totalQuestions`/`session.publicQuestions.length` directly.
   const servedPublicQuestions = useMemo(
     () =>
       drawIds
@@ -1085,15 +935,12 @@ const QuizJoinFlow: React.FC<{
     () => servedPublicQuestions.map((q) => q.id),
     [servedPublicQuestions]
   );
-  // Raw `answers.length` over-counts once `unresponded` markers exist.
   const myAnsweredCount = countAnsweredQuestions(
     myResponse?.answers ?? [],
     servedQuestionIdList,
     session?.paperWrittenQuestionIds
   );
 
-  // Subscribe to auth so the view-log effect re-runs when anon sign-in
-  // resolves; `auth.currentUser` alone is non-reactive.
   const [authedUid, setAuthedUid] = useState<string | null>(
     auth.currentUser?.uid ?? null
   );
@@ -1101,7 +948,6 @@ const QuizJoinFlow: React.FC<{
     return onAuthStateChanged(auth, (user) => setAuthedUid(user?.uid ?? null));
   }, []);
 
-  // Per-period gate, re-checked as the clock passes a window edge.
   const { now: periodNow, paused: periodLocked } = usePeriodGate({
     session,
     periodKeys,
@@ -1109,20 +955,10 @@ const QuizJoinFlow: React.FC<{
     active: session?.status !== 'ended',
   });
 
-  // M17 C2 (§3a-D) — clock-skew guard for the mid-attempt window-close
-  // auto-submit below: window comparisons use server-offset time, not raw
-  // Date.now().
   useEffect(() => {
     syncServerTime(authedUid);
   }, [authedUid]);
 
-  // View tracking — log each pageview of a view-only Share link as an
-  // immutable doc in the session's `views/` subcollection. Best-effort and
-  // fire-and-forget; the Firestore rule accepts a single `viewedAt` field.
-  // The `wroteViewRef` guard prevents duplicate writes from React StrictMode
-  // double-invokes in dev and from unrelated session-doc field changes that
-  // re-run the effect (e.g. teacher status flips). The contract is "URL
-  // opens, refresh-inflation accepted" — but a single mount = one write.
   const wroteViewRef = useRef<string | null>(null);
   useEffect(() => {
     if (!isViewOnly || !session?.id || !authedUid) return;
@@ -1133,14 +969,10 @@ const QuizJoinFlow: React.FC<{
     void addDoc(collection(db, 'quiz_sessions', sessionId, 'views'), {
       viewedAt: serverTimestamp(),
     }).catch((err) => {
-      // logError (not warn) so a sustained 100% failure rate — e.g.
-      // schema drift breaking the rule's keys().hasOnly check — surfaces in
-      // any error-level log filter rather than getting lost in warn noise.
       logError('QuizStudentApp.viewLog', err, { sessionId });
     });
   }, [isViewOnly, session?.id, authedUid]);
 
-  // Questions answered with Speech to text in this attempt; saved with the answer.
   const dictatedIdsRef = useRef<{ attempt: number; ids: Set<string> }>({
     attempt: 0,
     ids: new Set(),
@@ -1164,9 +996,6 @@ const QuizJoinFlow: React.FC<{
         liveRevisit?: boolean;
       }
     ) => {
-      // View-only shares never persist responses — the Firestore rule
-      // rejects the write defense-in-depth, but skip it client-side too so
-      // the console stays clean.
       if (isViewOnly) return;
       await submitAnswer(
         questionId,
@@ -1186,7 +1015,6 @@ const QuizJoinFlow: React.FC<{
     [dictatedIdsFor, dictatedAttempt]
   );
 
-  // Uploads around a turn-in: it waits briefly, and a failure after it is handed to the server.
   const [uploadGate] = useState(createTurnInUploadGate);
   const uploadActions = useMemo<UploadSettleActions>(
     () => ({
@@ -1230,9 +1058,6 @@ const QuizJoinFlow: React.FC<{
     ]
   );
 
-  // Tennessen acknowledgment. localStorage is the once-per-device fast path;
-  // `recordingNoticeAckedAt` on the response doc is the durable proof and
-  // carries the ack to a student who continues on another device.
   const noticeAckKey = session?.id
     ? `spart_quiz_recording_ack_${session.id}`
     : null;
@@ -1270,15 +1095,12 @@ const QuizJoinFlow: React.FC<{
     session?.mediaResponseEnabled === true
   );
   const noticeRequired = recordingNotice.settings.enabled;
-  // The session whose mic check passed on this page; a reload asks again.
   const [micReadyFor, setMicReadyFor] = useState<string | null>(null);
   const sessionIdForMic = session?.id ?? null;
   const handleMicReady = useCallback(() => {
     setMicReadyFor(sessionIdForMic);
   }, [sessionIdForMic]);
 
-  // Bytes for takes whose archive failed, so "Try again" re-sends the SAME
-  // artifact (same storagePath) instead of pretending something is retrying.
   const retryableTakesRef = useRef(new Map<string, Blob>());
 
   const sessionOrgId = districtOf(session).orgId;
@@ -1298,7 +1120,6 @@ const QuizJoinFlow: React.FC<{
         mimeType: artifact.mimeType ?? blob.type,
         ...(sessionOrgId ? { orgId: sessionOrgId } : {}),
       };
-      // Kept on the device until SpartBoard has it, so Submit or a closed tab can't lose it.
       await defaultRecordingOutbox()
         .put(job, Date.now())
         .catch(() => undefined);
@@ -1331,7 +1152,6 @@ const QuizJoinFlow: React.FC<{
     ]
   );
 
-  // Sends recordings this device still holds, including ones a closed tab or an early Submit left behind.
   const outboxRetriesRef = useRef(new Map<string, number>());
   const resendOutbox = useEffectEvent(async () => {
     if (!authedUid || isViewOnly) return;
@@ -1349,7 +1169,6 @@ const QuizJoinFlow: React.FC<{
         continue;
       }
       await outbox.remove(entry.artifactId).catch(() => undefined);
-      // The answer on screen catches up, so Submit stops asking to record it again.
       if (
         outcome === 'sent' &&
         entry.sessionId === session?.id &&
@@ -1431,8 +1250,6 @@ const QuizJoinFlow: React.FC<{
         uploadState: 'pending',
       };
 
-      // The metadata lands first, so a mid-upload crash still shows the
-      // student a pending take rather than losing the question silently.
       const takeIndex = await commitRecordingTake({
         questionId,
         artifact,
@@ -1440,8 +1257,6 @@ const QuizJoinFlow: React.FC<{
         micState: take.micState,
         ...(locale ? { locale } : {}),
       });
-      // null means the commit was declined (closed slot, or the response doc
-      // no longer exists) — never upload an artifact no answers row references.
       if (takeIndex === null) return;
 
       await runRecordingUpload(questionId, artifact, take.blob);
@@ -1457,7 +1272,6 @@ const QuizJoinFlow: React.FC<{
     ]
   );
 
-  // One answer entry, up to three artifacts (D19); the entry lands before any upload.
   const handleCommitWhiteboard = useCallback(
     async (questionId: string, take: WhiteboardTake, locale?: string) => {
       if (isViewOnly) return;
@@ -1503,14 +1317,6 @@ const QuizJoinFlow: React.FC<{
     [isViewOnly, markUnresponded]
   );
 
-  // Auto-join only works when a code AND a pin are both known. Since pin comes
-  // from a form field there's no auto-join on URL code alone — the student
-  // must always enter their PIN manually.
-  // (If you want URL-based pin support: ?code=XXXXXX&pin=01 is an option for
-  // future work, but not implemented here to avoid leaking PINs in URL logs.)
-
-  // Teacher skipped this student: the class channel still carries the session,
-  // so the exclusion marker is the only thing that can stop the activity here.
   if (flow.step.kind === 'excluded' || myPointer?.excluded) {
     return <AssignmentExcludedNotice />;
   }
@@ -1538,15 +1344,12 @@ const QuizJoinFlow: React.FC<{
     );
   }
 
-  // Period selection step — shown to anon joiners when the session declares
-  // any class periods. SSO joiners skip this and join via the auto-join effect.
   if (periodStep && !joined) {
     return (
       <StudentPeriodPicker
         periods={periodStep}
         pendingPeriod={loading ? selectedPeriod : null}
         onPick={(period) => {
-          // joinQuizSession re-throws after setting `error`; catch so it isn't unhandled.
           handlePeriodPick(period).catch((err: unknown) => {
             console.warn('[QuizStudentApp] Period join failed:', err);
           });
@@ -1559,19 +1362,7 @@ const QuizJoinFlow: React.FC<{
     );
   }
 
-  // Not yet joined
   if (!joined || !session) {
-    // SSO students never see the PIN form — the auto-join effect above
-    // handles them. Show a quiet loader (or the error if lookup/join
-    // failed) until `joined` flips. Periods picker is rendered earlier in
-    // the function and short-circuits before we reach this branch.
-    //
-    // Precedence: the terminal error wins — set only when the review fallback
-    // found no submission for a CLOSED assignment, it carries the real "…has
-    // already ended." reason over the hook's misleading "No submission found…".
-    // Otherwise prefer the hook `error` (e.g. the friendly "ask your teacher to
-    // enroll you" hint on a class-gate denial), then the auto-join error (which
-    // captures lookupSession failures the hook never sees).
     if (previewSessionId)
       return <FullPageLoader message={t('quizStudent.common.loading')} />;
     if (markedAbsent) return <StudentAbsentScreen title={markedAbsent.title} />;
@@ -1595,8 +1386,6 @@ const QuizJoinFlow: React.FC<{
     if (autoJoin) {
       const ssoError = flow.terminalError ?? error ?? flow.autoJoinError;
       if (ssoError) {
-        // SSO students arrive from /my-assignments or the Classroom add-on —
-        // always the async/self-paced flow, so this surface is LIGHT.
         return (
           <div className="min-h-screen bg-linear-to-b from-white to-slate-100 flex flex-col items-center justify-center gap-4 p-6">
             <AlertCircle className="w-10 h-10 text-red-500" />
@@ -1609,7 +1398,6 @@ const QuizJoinFlow: React.FC<{
       }
       return <FullPageLoader message={t('quizStudent.join.joining')} light />;
     }
-    // SSO gate is still deciding whether this is a ClassLink session.
     if (ssoGate === 'pending') {
       return <FullPageLoader message={t('quizStudent.common.loading')} />;
     }
@@ -1620,9 +1408,6 @@ const QuizJoinFlow: React.FC<{
         />
       );
     }
-    // ClassLink-rostered session: offer Google sign-in by default (keys the
-    // response by the student's own stable auth.uid — no PIN/period fork),
-    // with a PIN escape hatch for students who can't sign in.
     if (ssoGate === 'gate') {
       const nextTarget = `${window.location.pathname}?code=${encodeURIComponent(
         urlCode
@@ -1675,7 +1460,6 @@ const QuizJoinFlow: React.FC<{
         onPinChange={setPin}
         pinTourId="student.quiz.join-pin"
         onSubmit={() => {
-          // joinQuizSession re-throws after setting `error`; catch so it isn't unhandled.
           handleJoin(code, pin).catch((err: unknown) => {
             console.warn('[QuizStudentApp] Join failed:', err);
           });
@@ -1700,9 +1484,7 @@ const QuizJoinFlow: React.FC<{
       sessionNeedsMic(session, session.publicQuestions ?? []),
   });
 
-  // Copy, paste and print blocking and fullscreen while the student is working (CHROME_EXTENSION.md F14).
   const protections = effectivePageProtections(session, myOverride);
-  // A pause or a closed period keeps fullscreen so students don't have to re-enter it.
   const working =
     screen.kind === 'answering' ||
     screen.kind === 'reviewing' ||
@@ -1712,7 +1494,6 @@ const QuizJoinFlow: React.FC<{
   const guards = (
     <PageProtectionGuards
       protections={{
-        // ActiveQuiz and the game block the clipboard on their own answer areas.
         blockClipboard: false,
         blockPrint:
           protections.blockPrint && (working || screen.kind === 'game'),
@@ -1724,7 +1505,6 @@ const QuizJoinFlow: React.FC<{
           myResponse?.allowAnyBrowser !== true,
       }}
       onSchoolProfileBlocked={(blocked) => {
-        // Only a change is written, so a student in the right profile writes nothing.
         if (myResponse && blocked !== (myResponse.profileBlocked === true))
           void setProfileBlocked(blocked).catch(() => undefined);
       }}
@@ -1754,8 +1534,6 @@ const QuizJoinFlow: React.FC<{
         );
       }
 
-      // Per-period session whose period isn't open for this student: a locked
-      // card before they start, the paused screen once they have (answers kept).
       case 'periodLocked':
         return screen.started ? (
           <QuizPausedPlaceholder session={session} pin={pin} periodClosed />
@@ -1794,7 +1572,6 @@ const QuizJoinFlow: React.FC<{
           </div>
         );
 
-      // Self-paced Review game: its own clock, queue and screens (QUIZ_REVIEW_SPLIT.md PR 4).
       case 'game':
         return (
           <React.Suspense
@@ -1814,7 +1591,6 @@ const QuizJoinFlow: React.FC<{
           </React.Suspense>
         );
 
-      // The teacher paused the session; submissions are blocked until Resume.
       case 'paused':
         return <QuizPausedPlaceholder session={session} pin={pin} />;
 
@@ -1828,9 +1604,6 @@ const QuizJoinFlow: React.FC<{
           />
         );
 
-      // Turned in, or at the attempt cap whatever the response status says.
-      // Published results show at once, even while the session is still active,
-      // so an async assignment no live teacher ends still reaches its score.
       case 'submitted': {
         const published = resolveResultsVisibility(session, screen.response);
         const left =
@@ -1911,7 +1684,6 @@ const QuizJoinFlow: React.FC<{
         );
 
       case 'loadingResponse': {
-        // Self-paced / async loads onto the LIGHT quiz that follows; live stays dark.
         const lightLoad = session.sessionMode === 'student';
         return (
           <div
@@ -1937,7 +1709,6 @@ const QuizJoinFlow: React.FC<{
         );
       }
 
-      // A student held at a Stop waits here until the teacher opens the next part.
       case 'heldAtStop':
         return (
           <QuizStopScreen
@@ -1948,7 +1719,6 @@ const QuizJoinFlow: React.FC<{
           />
         );
 
-      // Leaderboard / answer review between questions.
       case 'reviewing':
         return (
           <ReviewPhase
@@ -2072,15 +1842,10 @@ const QuizJoinFlow: React.FC<{
   );
 };
 
-// ─── Waiting room ─────────────────────────────────────────────────────────────
-
 const WaitingRoom: React.FC<{
   session: QuizSession;
-  /** Empty string for SSO `studentRole` joiners — PIN line is hidden. */
   pin: string;
-  /** Served-subset denominator (M17 C3, §3a-F); defaults to the session total. */
   totalQuestions?: number;
-  /** This student's assigned locale, when the session serves one. */
   locale?: string;
 }> = ({ session, pin, totalQuestions, locale }) => {
   const { t } = useTranslation();
@@ -2112,11 +1877,6 @@ const WaitingRoom: React.FC<{
   );
 };
 
-// ─── Success pill (post-submit / complete acknowledgement) ───────────────────
-//
-// The "Quiz complete!" / "Waiting for teacher…" confirmation card. Shared by
-// the self-paced (LIGHT) and teacher-paced (DARK) flows, so the palette is
-// chosen by the `light` flag the caller passes.
 const SuccessPill: React.FC<{ light: boolean; children: React.ReactNode }> = ({
   light,
   children,
@@ -2139,8 +1899,6 @@ const SuccessPill: React.FC<{ light: boolean; children: React.ReactNode }> = ({
   </div>
 );
 
-// ─── Active quiz ──────────────────────────────────────────────────────────────
-
 export const ActiveQuiz: React.FC<{
   session: QuizSession;
   currentQuestion: QuizPublicQuestion | undefined;
@@ -2158,26 +1916,21 @@ export const ActiveQuiz: React.FC<{
       liveRevisit?: boolean;
     }
   ) => Promise<void>;
-  /** Appends one committed take; rejects so the recorder can show the failure. */
   onCommitRecording: (
     questionId: string,
     take: AudioTake,
     locale?: string
   ) => Promise<void>;
-  /** Commits one whiteboard take (picture, log, optional audio); rejects on upload failure. */
   onCommitWhiteboard?: (
     questionId: string,
     take: WhiteboardTake,
     locale?: string
   ) => Promise<void>;
-  /** Re-sends a failed take's own artifact; rejects if it fails again. */
   onRetryRecordingUpload: (
     questionId: string,
     artifact: ResponseArtifact
   ) => Promise<void>;
-  /** Whether this device still holds the bytes for a failed take. */
   canRetryRecordingUpload: (artifactId: string) => boolean;
-  /** This page's view of a take's upload; a pending take this page never sent can't finish. */
   recordingUploadState?: (
     artifactId: string
   ) => 'uploading' | ArtifactUploadState | undefined;
@@ -2185,7 +1938,6 @@ export const ActiveQuiz: React.FC<{
     questionId: string,
     reason: UnrespondedReason
   ) => Promise<void>;
-  /** Tennessen acknowledgment for this assignment; null until acknowledged. */
   noticeAckedAt: number | null;
   onAcknowledgeNotice: () => void;
   noticeRequired?: boolean;
@@ -2197,35 +1949,22 @@ export const ActiveQuiz: React.FC<{
     counts: Record<string, InputSignalCounts>
   ) => Promise<void>;
   onSetHandRaised: (raised: boolean) => Promise<void>;
-  /** Stamps a missing attempt start once a time limit applies. */
   onStartAttemptClock?: () => Promise<void>;
-  /** Locks parts 1..`part` at a Stop; absent in previews, which never lock. */
   onSubmitPart?: (part: number, held: boolean) => Promise<void>;
   handRaised: boolean;
   warningCount: number;
   onRecordStimulusPlay: (playKey: string) => Promise<void>;
   onReportStimulusError: (stimulusId: string) => Promise<void>;
-  /** Per-student pointer override (M17 B4); wired by C3. Absent = session value applies. */
   pointerTabWarningThreshold?: number | 'off';
-  /** This student's pointer override (M17 C3) — question subset, hidden options, extended time. */
   override?: StudentOverride;
-  /** This attempt's bank draw (serving order); wins over `override.questionIds` when set. */
   drawIds?: string[];
-  /** Effective close (M17 F2): pointer top-level `closeAt` when present, else the session's. */
   effectiveCloseAt?: number;
-  /** A question's answer took dictated text. */
   onDictated?: (questionId: string) => void;
-  /** SSO student flagged for read-aloud (override or `readAloudAll`); the light shell decides the rest. */
   readAloudRequested?: boolean;
-  /** Signed-in student's pointer id (D15): lets the paid Speech to text extras run. */
   paidDictationAssignmentId?: string;
-  /** The page requires fullscreen, so leaving fullscreen counts as a tab exit. */
   fullscreenRequired?: boolean;
-  /** Teacher's Live view: follow this question and mirror saved answers; null until one is known. */
   watchQuestionId?: string | null;
-  /** Teacher's Live view: the student has the red tab warning up. */
   watchTabWarning?: boolean;
-  /** Reports the question on screen while the teacher has Live view open. */
   onReportLivePosition?: (state: QuizLiveState) => Promise<void>;
 }> = ({
   session,
@@ -2267,14 +2006,12 @@ export const ActiveQuiz: React.FC<{
 }) => {
   const watching = watchQuestionId !== undefined;
   const { showAlert, showConfirm } = useDialog();
-  // When Submit first found a recording still saving; it offers Submit anyway after a while.
   const savingSinceRef = useRef<number | null>(null);
   const { t } = useTranslation();
   const tRef = useRef(t);
   useLayoutEffect(() => {
     tRef.current = t;
   }, [t]);
-  // Review before submit: this tab's sessionStorage only, so teachers never see marks.
   const reviewStoreKey = reviewStateKey(
     session.id,
     myResponse?._responseKey,
@@ -2289,14 +2026,12 @@ export const ActiveQuiz: React.FC<{
   const [markedIds, setMarkedIds] = useState<ReadonlySet<string>>(
     () => new Set(loadReviewState(reviewStoreKey).marked)
   );
-  // A new attempt, or a response that loads after mount, reads its own saved state.
   useResetOnChange(reviewStoreKey, (key) => {
     const saved = loadReviewState(key);
     setMarkedIds(new Set(saved.marked));
     setReviewOpen(saved.open);
     setReturnToReview(saved.returnTo);
   });
-  // Submitting bumps the attempt in the same write, so the finished attempt's key is cleared on the move.
   const prevReviewKeyRef = useRef(reviewStoreKey);
   useEffect(() => {
     const prev = prevReviewKeyRef.current;
@@ -2335,19 +2070,9 @@ export const ActiveQuiz: React.FC<{
       setHandBusy(false);
     }
   };
-  // Show the "Your teacher unlocked your attempt" modal whenever the
-  // student's response carries `unlocked: true` and they haven't yet
-  // dismissed the prompt in this ActiveQuiz instance. The student keeps
-  // their place and prior answers — dismissing simply reveals the
-  // already-mounted quiz UI underneath.
   const [showResumeModal, setShowResumeModal] = useState(
     () => !!myResponse?.unlocked
   );
-  // Track the previous unlocked value in state (not a ref) so we can
-  // adjust state during render — the CLAUDE.md-blessed alternative to
-  // an effect that watches a prop and calls a setter. Detects the
-  // false→true edge so the prompt re-opens when the teacher unlocks
-  // while the student is still on the active quiz screen.
   const isUnlockedNow = !!myResponse?.unlocked;
   const reopened = isUnlockedNow && myResponse?.unlockKind === 'reopen';
   const unlockedOneExit = isUnlockedNow && !reopened;
@@ -2361,7 +2086,6 @@ export const ActiveQuiz: React.FC<{
 
   const submitForTab = useCallback(
     async (_reason: TabAutoSubmitReason) => {
-      // Flush a pending written-response autosave first (`StudentQuestionView` listens), so the last edits land.
       document.dispatchEvent(new CustomEvent('spartboard:quiz:flush-written'));
       await commitActiveTake();
       await onComplete();
@@ -2370,25 +2094,11 @@ export const ActiveQuiz: React.FC<{
   );
   const tabSubmitNotice = useTabSubmitNotice();
 
-  // M17 C2 (§3a-D) — mid-attempt window close: when `closeAt` passes while
-  // the student has an attempt open, auto-submit what's answered with a
-  // brief NON-BLOCKING notice (never a silent rules rejection — the write
-  // still lands inside the rules' post-closeAt grace window). Polls on an
-  // interval rather than a countdown (Design Contract §4 forbids
-  // countdowns) — this only needs to notice the boundary was crossed, not
-  // display it.
   const [closeAutoSubmitted, setCloseAutoSubmitted] = useState(false);
   const [closeAutoSubmitFailed, setCloseAutoSubmitFailed] = useState(false);
   const [closeAutoSubmitInFlight, setCloseAutoSubmitInFlight] = useState(false);
   const closeAutoSubmitTriggeredRef = useRef(false);
 
-  // `onComplete` must be awaited and its rejection handled — a rules
-  // rejection (e.g. the tab was suspended past the post-closeAt grace
-  // window) or a network failure must never render the success banner,
-  // or the student sees a false "submitted" state while their response
-  // stays in-progress with no way to retry. On failure we reset the
-  // trigger ref so both the next poll tick and the banner's retry button
-  // can attempt the write again.
   const attemptCloseAutoSubmit = useCallback(async () => {
     closeAutoSubmitTriggeredRef.current = true;
     setCloseAutoSubmitInFlight(true);
@@ -2410,11 +2120,7 @@ export const ActiveQuiz: React.FC<{
     }
   }, [onComplete]);
 
-  // M17 F2 — a per-student window shift lands on the pointer doc's top-level
-  // `closeAt`, so an extended student must not be auto-submitted at the
-  // session's close. The session bound still applies server-side (§3a-E).
   const closeAtForAttempt = effectiveCloseAt ?? session.closeAt;
-  // An attempt the teacher handed back (the sweeps' shared rule) stays past the close time.
   const stay = staysPastClose(session, myResponse, closeAtForAttempt);
   useEffect(() => {
     if (typeof closeAtForAttempt !== 'number') return;
@@ -2431,7 +2137,6 @@ export const ActiveQuiz: React.FC<{
     return () => window.clearInterval(id);
   }, [closeAtForAttempt, myResponse?.status, stay, attemptCloseAutoSubmit]);
 
-  // Overall time limit: counts from the server-stamped attempt start, scaled by extended time.
   const myPauses = classPauses(session, myResponse?.classId, {
     uid: myResponse?.studentUid,
     now: getServerNow(),
@@ -2446,7 +2151,6 @@ export const ActiveQuiz: React.FC<{
           myResponse?.supportRun
         )
       : null;
-  // Any open timed attempt without a clock (a limit added mid-assignment, or a row a paper scan created) starts it.
   const attemptNeedsClock = needsAttemptClock(session, myResponse);
   const attemptClockRequestedRef = useRef(false);
   useEffect(() => {
@@ -2463,7 +2167,6 @@ export const ActiveQuiz: React.FC<{
   const timeUpInFlightRef = useRef(false);
   const [timeUpInFlight, setTimeUpInFlight] = useState(false);
   const attemptTimeUpSubmit = useCallback(async () => {
-    // The tab the attempt moved to submits it; this stale copy must not.
     if (timeUpInFlightRef.current || isHandedOff()) return;
     timeUpInFlightRef.current = true;
     setTimeUpInFlight(true);
@@ -2498,21 +2201,13 @@ export const ActiveQuiz: React.FC<{
   const timeUpFailureActive =
     timeUpFailed && !timeUpSubmitted && myResponse?.status !== 'completed';
 
-  // The Visibility Tracker — only active when tabWarningsEnabled
   const tabWarningsEnabled = session.tabWarningsEnabled !== false;
 
-  // Test integrity: when the teacher enabled "Block Copy & Paste", suppress
-  // copy/cut/paste — and drag-and-drop, the other channel for importing text
-  // composed elsewhere — across the question + answer area. Default off
-  // (clipboard allowed). The drop guard is safe alongside the Matching/
-  // Ordering inputs because those use dnd-kit's pointer sensors, not native
-  // HTML5 drag events.
   const blockCopyPaste = effectivePageProtections(
     session,
     override
   ).blockClipboard;
   const quoteEditorRef = useRef<WrittenResponseEditorHandle | null>(null);
-  // Speech to text (D15): any student whose override carries it, signed in or not.
   const speechToText = override?.speechToText === true && !watching;
   const modificationLevel = servedLevelOf(myResponse, override);
   const dictationLangs = useMemo(
@@ -2532,7 +2227,6 @@ export const ActiveQuiz: React.FC<{
       }
     : undefined;
 
-  // For student-paced mode, the student maintains their own local index
   const [localIndex, setLocalIndex] = useState(0);
   const [resumedKey, setResumedKey] = useState<string | null>(null);
 
@@ -2542,7 +2236,6 @@ export const ActiveQuiz: React.FC<{
     ? localIndex
     : session.currentQuestionIndex;
 
-  // Warning counts and auto-submit rules shared with every student app.
   const tabPolicy = useTabStrikePolicy({
     rules: resolveTabStrikeRules({
       settings: session,
@@ -2554,7 +2247,6 @@ export const ActiveQuiz: React.FC<{
     warn: true,
     serverCount: warningCount,
     countStrike: () => reportTabSwitch(),
-    // Teacher-unlocked attempts skip the warning; a teacher reopen has no such rule.
     oneExitLeft: unlockedOneExit,
     submit: submitForTab,
     onSubmitted: tabSubmitNotice,
@@ -2571,28 +2263,10 @@ export const ActiveQuiz: React.FC<{
     fullscreenRequired,
   });
 
-  // Per-student answer shuffle. The session-level `publicQuestions` was
-  // shuffled once teacher-side; we re-shuffle on the client deterministically
-  // by student id so neighbours see different orders but a single student's
-  // order stays stable across reload/back-nav.
-  //
-  // The seed includes `completedAttempts` so retakes get a fresh order: the
-  // counter increments on every transition `in-progress → completed`, so a
-  // student who finishes attempt 1 (counter 0 → 1) and re-joins for attempt
-  // 2 picks up a new seed and walks through a different shuffle. Mid-attempt
-  // refreshes / back-nav keep the same seed (the counter only moves on
-  // submit) so the order stays stable while the attempt is in flight.
-  //
-  // The parent (QuizStudentAppContent) guards `ActiveQuiz` on myResponse
-  // being non-null, so `completedAttempts` here always reflects the real
-  // value — important for retakes, since otherwise the seed would default
-  // to `attempt-0` before the snapshot arrived and visibly reorder once the
-  // correct value appeared.
   const baseShuffleSeed =
     myResponse?.studentUid ?? auth.currentUser?.uid ?? 'anonymous-student';
   const attemptIndex = myResponse?.completedAttempts ?? 0;
   const studentShuffleSeed = `${baseShuffleSeed}:attempt-${attemptIndex}`;
-  // Shuffle settings are read once per attempt, so a teacher's mid-attempt edit can't reorder a student's screen.
   const liveQuestionShuffle = session.shuffleQuestions === true;
   const liveAnswerShuffle = session.shuffleAnswerOptions !== false;
   const [attemptShuffle, setAttemptShuffle] = useState(() => ({
@@ -2608,10 +2282,6 @@ export const ActiveQuiz: React.FC<{
     });
   }
 
-  // M17 C3 — served subset of the session's questions for this student.
-  // Only meaningful in self-paced mode (individually-targeted assignments
-  // are always self-paced; a teacher-paced `currentQuestionIndex` is shared
-  // across the whole class and can't diverge per student).
   const servedPublicQuestions = useMemo(
     () =>
       drawIds
@@ -2619,23 +2289,15 @@ export const ActiveQuiz: React.FC<{
         : serveQuestionSubset(session.publicQuestions, override?.questionIds),
     [session.publicQuestions, override?.questionIds, drawIds]
   );
-  // Every student-facing denominator in this component derives from this,
-  // never from `session.totalQuestions` (M17 spec §3a-F).
   const effectiveTotalQuestions =
     isStudentPaced && (drawIds || override?.questionIds)
       ? servedPublicQuestions.length
       : session.totalQuestions;
 
-  // Question-order shuffle. Only meaningful in self-paced mode — in
-  // teacher-paced/auto sessions every student must be on the SAME question
-  // when the teacher advances `currentQuestionIndex`, so reordering per
-  // student would put the projected screen out of sync with student devices.
-  // Legacy/in-flight sessions without the field default to off.
   const questionOrderShuffleEnabled =
     isStudentPaced && attemptShuffle.questions;
   const orderedPublicQuestions = useMemo(() => {
     if (!questionOrderShuffleEnabled) return servedPublicQuestions;
-    // A section's questions stay together, so each is shuffled on its own.
     if (session.sections?.length) {
       return shuffleWithinSections(
         servedPublicQuestions,
@@ -2652,7 +2314,6 @@ export const ActiveQuiz: React.FC<{
     session.sections,
   ]);
 
-  // Stop checkpoints (QUIZ_IMPORT_VERSIONS.md V20): submitted parts are locked.
   const hasStops = isStudentPaced && sessionHasStops(session);
   const partOf = (q: { id: string } | undefined): number =>
     hasStops && q ? partOfQuestion(session.sections, q.id) : 1;
@@ -2665,7 +2326,6 @@ export const ActiveQuiz: React.FC<{
   const crossesStopRef = useRef(nextCrossesStop);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   crossesStopRef.current = nextCrossesStop;
-  // A reload or a pause remounts this screen; pick up where this tab left off.
   if (
     isStudentPaced &&
     !watching &&
@@ -2682,7 +2342,6 @@ export const ActiveQuiz: React.FC<{
     );
     if (at !== localIndex) setLocalIndex(at);
   }
-  // A rejoin or a just-submitted part lands on the first open question.
   const watchIndex = watchQuestionId
     ? orderedPublicQuestions.findIndex((q) => q.id === watchQuestionId)
     : -1;
@@ -2712,12 +2371,9 @@ export const ActiveQuiz: React.FC<{
     ? orderedPublicQuestions[localIndex]
     : sessionQuestion;
 
-  // Answer-option shuffle. Defaults to ON when the field is absent so legacy
-  // sessions that pre-date this toggle keep their always-on behavior.
   const answerOptionShuffleEnabled = attemptShuffle.answers;
   const currentQuestion = useMemo(() => {
     if (!baseQuestion) return baseQuestion;
-    // The modified rubric grades every pace; the wording only shows when student-paced.
     const served = applyModifiedRubric(
       isStudentPaced
         ? applyHiddenOptions(
@@ -2741,7 +2397,6 @@ export const ActiveQuiz: React.FC<{
     answerOptionShuffleEnabled,
     studentShuffleSeed,
   ]);
-  // True when the words changed; a stimuli-only modified version keeps the prompt.
   const modifiedServed =
     !!baseQuestion &&
     isStudentPaced &&
@@ -2749,7 +2404,6 @@ export const ActiveQuiz: React.FC<{
       applyModifiedWording(baseQuestion, modificationLevel),
       override?.studentVersions
     ).text !== baseQuestion.text;
-  // Live view (QUIZ_LIVE_VIEW.md D12): position is reported only while the teacher's stamp is ahead.
   const liveView = watching ? null : myResponse?.liveView;
   const liveViewUntil = liveView?.until ?? 0;
   useLiveViewReport({
@@ -2759,7 +2413,6 @@ export const ActiveQuiz: React.FC<{
     shuffle: attemptShuffle.questions,
     report: onReportLivePosition,
   });
-  // Unusual-input counters; stamped on the session only with the input-signals flag.
   useInputSignals({
     enabled:
       session.inputSignals === true &&
@@ -2773,7 +2426,6 @@ export const ActiveQuiz: React.FC<{
     save: saveInputSignals,
   });
 
-  // Sections (QUIZ_EXAMVIEW_IMPORT.md E12, E13): the intro shows once per section.
   const [seenSections, setSeenSections] = useState<ReadonlySet<string>>(
     () => new Set()
   );
@@ -2781,10 +2433,8 @@ export const ActiveQuiz: React.FC<{
   const [supportsOpen, setSupportsOpen] = useState(false);
   const [supportsPct, setSupportsPct] = useState(SUPPORTS_PCT_DEFAULT);
   const [clearingAnswer, setClearingAnswer] = useState(false);
-  // The student's accommodation language; the toggle resets to it on advance (§4.6).
   const assignedLocale = override?.language;
   const currentQidForLocale = currentQuestion?.id ?? null;
-  // Stores only an explicit English pick, so a pointer that loads after first render still applies.
   const [localeChoice, setLocaleChoice] = useState<{
     qid: string | null;
     english: boolean;
@@ -2793,7 +2443,6 @@ export const ActiveQuiz: React.FC<{
     setLocaleChoice({ qid: currentQidForLocale, english: false });
   }
   const activeLocale = localeChoice.english ? undefined : assignedLocale;
-  // Per-question English fallback: a question with no reviewed translation just renders English.
   const localizedStrings = currentQuestion
     ? serveLocalizedQuestion(currentQuestion, activeLocale)
     : null;
@@ -2801,18 +2450,14 @@ export const ActiveQuiz: React.FC<{
     !!assignedLocale &&
     !!currentQuestion &&
     serveLocalizedQuestion(currentQuestion, assignedLocale) !== null;
-  // A FIB answered in a translated locale is graded against the teacher's
-  // translated key, which this client never sees — no local verdict here.
   const suppressFibVerdict =
     currentQuestion?.type === 'FIB' && localizedStrings !== null;
 
-  // A localized rendering keeps read-aloud only where the locale has a TTS voice (so/hmn do not).
   const readAloudLocale =
     localizedStrings && ttsLanguageForTranslationLocale(activeLocale)
       ? activeLocale
       : undefined;
 
-  // Read-aloud (docs/plans/shipped/QUIZ_READ_ALOUD.md §6.2): self-paced light shell only.
   const readAloud = useQuizReadAloud({
     enabled:
       readAloudRequested === true &&
@@ -2823,7 +2468,6 @@ export const ActiveQuiz: React.FC<{
     locale: readAloudLocale,
     canonicalQuestions: session.publicQuestions,
     promptRewritten: modifiedServed,
-    // Nothing to read behind the review screen.
     question:
       reviewOn && reviewOpen && !isAttemptSubmitted(myResponse)
         ? undefined
@@ -2835,11 +2479,9 @@ export const ActiveQuiz: React.FC<{
     language: session.language,
   });
   const readAloudOn = readAloud.enabled;
-  // Waits for the response doc so a cross-out never lands under a placeholder key.
   const crossOutUid =
     session.allowCrossOut === true ? myResponse?.studentUid : undefined;
   const crossOutOn = !!crossOutUid;
-  // Student view keeps cross-outs in memory, since it writes nothing anywhere.
   const crossedOut = useCrossedOutChoices(
     crossOutUid && session.id !== STUDENT_VIEW_SESSION_ID
       ? crossOutStorageKey(
@@ -2850,7 +2492,6 @@ export const ActiveQuiz: React.FC<{
       : null
   );
   const passageTools = useQuizPassageTools(session, myResponse);
-  // Speaker + text pane only for image/pdf stimuli with reviewed text (plan §6.2).
   const stimulusReadAloudFor = (
     s: QuizStimulus
   ): StimulusReadAloud | undefined => {
@@ -2869,11 +2510,6 @@ export const ActiveQuiz: React.FC<{
     };
   };
 
-  // ─── Stimuli for the current question ───────────────────────────────────────
-  // Resolved against the session's projected stimuli array. Renderers are
-  // keyed by STIMULUS id (not question id) so a stimulus shared across
-  // consecutive questions doesn't remount/restart when the student advances
-  // within its set.
   const currentStimuli = useMemo(
     () =>
       resolveStimuli(
@@ -2930,10 +2566,6 @@ export const ActiveQuiz: React.FC<{
     [stimulusPlays, attemptIndex]
   );
 
-  // Drafts don't count: a debounced autosave of a written-response in
-  // progress must not flip `submitted` true and shouldn't trigger
-  // `QuizCompleteCard`. Only explicit Submit writes `status: 'submitted'`.
-  // A cleared answer in a choose-N section is saved empty, and doesn't count.
   const inChooseSection =
     !!currentQuestion &&
     !!sectionOfQuestion(session.sections, currentQuestion.id)?.chooseCount;
@@ -2946,11 +2578,6 @@ export const ActiveQuiz: React.FC<{
       )
     : sessionAnswered;
 
-  // M17 C3 — per-student extended-time accommodation (self-paced only, same
-  // reasoning as the subset/hidden-option overrides above).
-  // Speed bonus divides by this same effective limit (M17 C3 F6) — dividing
-  // by the raw limit would inflate an extended-time student's bonus past
-  // 100% and leak the accommodation.
   const effectiveTimeLimit = isStudentPaced
     ? applyTimeMultiplier(
         currentQuestion?.timeLimit ?? 0,
@@ -2958,7 +2585,6 @@ export const ActiveQuiz: React.FC<{
       )
     : (currentQuestion?.timeLimit ?? 0);
   const initialTimeLimit = effectiveTimeLimit;
-  // A self-paced countdown resumes where this tab left it, for this student only.
   const sessionIdForTimer = `${session.id}:${myResponse?._responseKey ?? ''}`;
   const timerCarryFor = (qid: string | undefined) =>
     isStudentPaced && !watching && qid && effectiveTimeLimit > 0
@@ -2967,8 +2593,6 @@ export const ActiveQuiz: React.FC<{
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  // Live answer per question (canonical serialized form): editors read it, autosave writes it, a server copy only seeds it.
-  // Kept answers come back after a pause, closed class or reload.
   const kept = useKeptQuizDrafts(
     watching,
     session.id,
@@ -2976,12 +2600,10 @@ export const ActiveQuiz: React.FC<{
     attemptIndex
   );
   const [answerCache, setAnswerCache] = useState(kept.initialAnswers);
-  // The current question's cached value, for the imperative readers (auto-submit, flush).
   const currentAnswerRef = useRef<{
     qid: string | undefined;
     value: string | undefined;
   }>({ qid: undefined, value: undefined });
-  // Questions edited here: the cache wins over later server snapshots for them.
   const touchedQuestionsRef = useRef(new Set(Object.keys(kept.restored)));
   useKeepQuizDrafts(
     kept.draftKey,
@@ -2989,22 +2611,10 @@ export const ActiveQuiz: React.FC<{
     kept.editedAtRef,
     myResponse?.answers
   );
-  // Questions whose cache entry was seeded from a Firestore saved value
-  // (the seed-from-server block), NOT the student's own typing. The
-  // `WrittenResponseEditor` seeds its `innerHTML` once on mount, so it must
-  // remount when recovered text arrives after an empty mount — but it must
-  // NOT remount when the student types the first character. Keying the
-  // editor on general cache presence conflated the two and stole focus /
-  // reset the caret on the first keystroke; keying on this set flips
-  // `init`→`seeded` only for the recovery case.
   const seededQuestionsRef = useRef<Set<string>>(new Set());
 
-  // Per-question draft autosave timer. Coalesces autosaves for every
-  // answer type — dropping non-written answers on tab close was the
-  // primary source of the originally reported quiz data loss.
   const draftAutosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // This question's countdown and submitted flag; `timedOutFor` fires the timeout submit exactly once.
   const [step, dispatchStep] = useReducer(
     questionStepReducer,
     null,
@@ -3023,9 +2633,7 @@ export const ActiveQuiz: React.FC<{
     (myResponse?.answers ?? []).some(
       (a) => a.questionId === currentQuestion.id && a.timedOut === true
     );
-  // Read-only once its countdown has run out, on a revisit too.
   const timeLocked = questionTimeLocked(isStudentPaced, step, savedTimedOut);
-  // A self-paced countdown keeps running on a revisit until it runs out or the quiz is submitted.
   const timerLive = isStudentPaced
     ? !timeLocked &&
       !watching &&
@@ -3037,54 +2645,31 @@ export const ActiveQuiz: React.FC<{
   const [stimulusDrawerOpen, setStimulusDrawerOpen] = useState(false);
   const [panelPct, setPanelPct] = useStimulusPanelWidth();
 
-  // ─── Gamification state ─────────────────────────────────────────────────────
   const [answerFeedback, setAnswerFeedback] = useState<
     'correct' | 'incorrect' | null
   >(null);
   const [revealedAnswer, setRevealedAnswer] = useState<string | null>(null);
   const [speedBonusEarned, setSpeedBonusEarned] = useState<number | null>(null);
   const [streakCount, setStreakCount] = useState(0);
-  // Speed, streak and sounds are Review game features; a Quiz assessment never uses them.
   const reviewGame = isReviewGame(session);
   const speedBonusOn = reviewGame && session.speedBonusEnabled === true;
   const streakBonusOn = reviewGame && session.streakBonusEnabled === true;
   const soundsOn = reviewGame && session.soundEffectsEnabled === true;
 
-  // Self-paced save errors. `saveError` surfaces a retry banner above the
-  // NEXT/SUBMIT button when `onAnswer`/`onComplete` rejects (offline,
-  // permission-denied, etc.). `advancingRef` is a synchronous re-entry guard
-  // so a tap-storm can't double-fire `handleSubmitAndAdvance` in the window
-  // between calling `setSubmitting(true)` and React committing the render.
   const [saveError, setSaveError] = useState<string | null>(null);
   const advancingRef = useRef(false);
 
-  // Look up any prior answer the student has already saved for the current
-  // question. Used both to hydrate UI state on back-navigation in self-paced
-  // mode and to seed `StructuredQuestionInput` for matching/ordering revisits.
   const savedEntryForCurrent = currentQuestion
     ? (myResponse?.answers ?? []).find(
         (a) => a.questionId === currentQuestion.id
       )
     : undefined;
   const savedAnswerForCurrent = savedEntryForCurrent?.answer ?? null;
-  // Live view remounts seed-once inputs whenever the watched student's saved answer changes.
   const watchRev = watching ? `:${savedEntryForCurrent?.answeredAt ?? 0}` : '';
-  // Synchronize `savedAnswerForCurrent` into a ref from the render body so
-  // the draft-flush effect (deps: []) compares against the live value
-  // instead of the mount-time closure capture. Without this, a student who
-  // types and triggers a save before closing the tab would see the flush
-  // compare draft against null (initial saved value) instead of the actually
-  // persisted draft — almost always benign because most diffs are nonzero,
-  // but a flush-after-no-edit would still spuriously re-write.
   const savedAnswerForCurrentRef = useRef<string | null>(null);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   savedAnswerForCurrentRef.current = savedAnswerForCurrent;
 
-  // Reset `selectedAnswer` on question change. The per-type live values
-  // (what's currently typed/selected) now live in `answerCache` and are
-  // populated by the seed-from-server block below — so there's
-  // nothing per-question to wipe here besides the post-submit display
-  // indicator.
   const hydrateAnswerControls = (): void => {
     setSelectedAnswer(
       alreadyAnswered && savedAnswerForCurrent !== null
@@ -3093,22 +2678,6 @@ export const ActiveQuiz: React.FC<{
     );
   };
 
-  // Seed-from-server for the current question. For any question the
-  // student hasn't locally edited this session, mirror the freshest saved
-  // value into the cache so navigation / refresh / teacher-resume all
-  // recover prior work without dedicated effects. Handles the same load
-  // orders the old lazy-fill did (initial mount before myResponse arrives;
-  // page refresh mid-quiz; teacher resume / late snapshot) plus the
-  // stale-seed-clobber race. Two correctness details:
-  //
-  //   - Refresh, not fill-once: if the saved value changes while the
-  //     question is still untouched, update the cache to match so the
-  //     autosave's saved-equal short-circuit holds and never writes an
-  //     outdated seed back over a newer server answer. Touched questions
-  //     are skipped — the cache wins after the first local edit.
-  //   - Re-read `savedAnswerForCurrentRef.current` inside the updater: if a
-  //     newer snapshot lands between scheduling and React applying it, the
-  //     closure would otherwise lock the stale value into the cache.
   if (
     currentQuestion?.id &&
     savedAnswerForCurrent !== null &&
@@ -3128,19 +2697,6 @@ export const ActiveQuiz: React.FC<{
     });
   }
 
-  // Derived state: full reset on question change, narrow update on alreadyAnswered flips.
-  //
-  // The two branches exist because their triggers race for SSO students:
-  // their response doc is keyed by `auth.uid`, so the `myResponse` listener
-  // fires from the local optimistic write before `setLocalIndex` advances.
-  // If we naively re-ran the full reset on every `alreadyAnswered` flip, the
-  // active submit-and-advance flow would briefly land in `submitted=true` on
-  // the still-current question, swapping the button to the auto-submit
-  // "NEXT QUESTION" fallback and forcing a second click. The narrow branch
-  // skips the `submitted`/hydration updates while a submit is in flight;
-  // when not in flight, we *do* hydrate so a page refresh mid-quiz (where
-  // `myResponse` arrives after the initial mount) still highlights the
-  // student's prior answer instead of leaving NEXT disabled.
   if (currentQuestion?.id !== step.questionId) {
     dispatchStep({
       type: 'question',
@@ -3165,7 +2721,6 @@ export const ActiveQuiz: React.FC<{
     // lockstep means the next non-flight render still has a chance to sync.
     // eslint-disable-next-line react-hooks/refs -- in-flight advance guard while adjusting state
     if (!submitting && !advancingRef.current) {
-      // A render-phase dispatch always re-renders, so only send one that changes state.
       dispatchStep({
         type: 'answeredChanged',
         alreadyAnswered,
@@ -3175,27 +2730,11 @@ export const ActiveQuiz: React.FC<{
     }
   }
 
-  // Auto-submit detection: when the timer hits zero, mark as submitted during render.
   const steppedQuestionId = currentQuestion?.id;
   if (questionTimedOut(step, steppedQuestionId, submitting, timerLive)) {
     dispatchStep({ type: 'timeout', questionId: steppedQuestionId });
   }
 
-  // Keep refs for volatile state used by the countdown / autosave / flush
-  // paths so the timer doesn't restart on every keystroke or selection
-  // change. The current question's live answer is mirrored separately
-  // into `currentAnswerRef` (synced in the render body, above) so this
-  // set only carries the values the cache doesn't represent.
-  //
-  // These are synced by direct assignment in the render body (not a
-  // useEffect): every consumer reads them from an effect or an event
-  // handler that runs AFTER commit, so assigning during render gives
-  // them the freshest value with no staleness window — matching
-  // `submittedRef` / `currentAnswerRef` and the project's ref-sync rule
-  // (CLAUDE.md "useEffect is an escape hatch, not a default"). Using an
-  // effect here would have meant any imperative reader firing in the
-  // same commit (visibility flush, structured input change) would see
-  // the previous render's value.
   const currentQuestionRef = useRef(currentQuestion);
   const promptWrapRef = useRef<HTMLDivElement | null>(null);
   const promptFocusSkippedRef = useRef(false);
@@ -3212,7 +2751,6 @@ export const ActiveQuiz: React.FC<{
   const selectedAnswerRef = useRef(selectedAnswer);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   selectedAnswerRef.current = selectedAnswer;
-  // `locale` is per-call (D18): stamped only while a localized rendering is on screen.
   const answerLocaleRef = useRef<{ qid: string | null; locale?: string }>({
     qid: null,
   });
@@ -3235,21 +2773,10 @@ export const ActiveQuiz: React.FC<{
       stamp ? { ...opts, locale: stamp } : opts
     ).then(() => markQuizDraftSaved(kept.draftKey, qId, answer));
   };
-  // Mirror of `myResponse.status` for the visibility/unmount flush
-  // handlers (which are scoped to `[]` deps and can't read state
-  // directly). Used to short-circuit the flush after the student has
-  // already submitted — without this, the cleanup flush at unmount
-  // re-writes the answer with `status: 'draft'`, downgrading the parent
-  // response from `'completed'` back to `'in-progress'` and silently
-  // breaking the teacher's "Finished" counter.
   const myResponseStatusRef = useRef(myResponse?.status);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   myResponseStatusRef.current = myResponse?.status;
-  // Mirror of the per-question `submitted` state for the imperative
-  // paths (flush handler, structured-input change callbacks) that can't
-  // read state directly.
   const submittedRef = useRef(false);
-  // A written answer or a reopened attempt keeps every revisit edit; other revisits autosave only while Live view watches.
   const revisitAlwaysSaves =
     reopened || (!!currentQuestion && isFreeResponseType(currentQuestion.type));
   const draftLocked =
@@ -3263,7 +2790,6 @@ export const ActiveQuiz: React.FC<{
     );
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   submittedRef.current = draftLocked;
-  // A revisit draft writes only while the teacher's stamp is still ahead at write time.
   const liveRevisitRef = useRef<{ revisit: boolean; until: number }>({
     revisit: false,
     until: 0,
@@ -3274,18 +2800,11 @@ export const ActiveQuiz: React.FC<{
       until: revisitAlwaysSaves ? Number.POSITIVE_INFINITY : liveViewUntil,
     };
   }, [submitted, liveViewUntil, revisitAlwaysSaves]);
-  // A revisit over the word limit keeps its saved answer on every draft path, as Next does.
   const overLimitRevisitRef = useRef(false);
-  // Pending draft tracker for question-change flushes. The state-driven
-  // autosave effect populates this when it schedules a write; a watcher
-  // on `currentQuestion?.id` calls `write()` synchronously when the
-  // question advances, flushing the outgoing question's last edit before
-  // the new question's autosave path clobbers the shared timer slot.
   const pendingDraftRef = useRef<{ qid: string; write: () => void } | null>(
     null
   );
 
-  // Countdown — only runs the interval; auto-submit is handled above.
   useEffect(() => {
     if (timeLeft === null || timeLeft <= 0 || !timerLive || submitting) return;
     const id = setInterval(() => {
@@ -3294,12 +2813,10 @@ export const ActiveQuiz: React.FC<{
     return () => clearInterval(id);
   }, [timeLeft, timerLive, submitting]);
 
-  // Keep this tab's countdown so a revisit or a reload resumes it.
   const timedQuestionId = step.questionId;
   useEffect(() => {
     if (!isStudentPaced || watching || !timedQuestionId || timeLeft === null)
       return;
-    // Never 0 here: only a saved timeout marks the countdown spent, so an unsaved one retries.
     writeQuestionTimer(
       sessionIdForTimer,
       attemptIndex,
@@ -3323,7 +2840,6 @@ export const ActiveQuiz: React.FC<{
     };
   }, [isStudentPaced, watching, sessionIdForTimer, attemptIndex]);
 
-  // Play tick sound for last 5 seconds (separate from state updater)
   useEffect(() => {
     if (
       timeLeft !== null &&
@@ -3336,13 +2852,11 @@ export const ActiveQuiz: React.FC<{
     }
   }, [timeLeft, submitted, soundsOn]);
 
-  // Same last-question rule as handleSubmit, read by the timeout effect below.
   const timeoutFinishesQuizRef = useRef(false);
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   timeoutFinishesQuizRef.current =
     currentIndex >= effectiveTotalQuestions - 1 &&
     !isAttemptSubmitted(myResponse);
-  // With the review step, a last-question timeout opens the review screen instead (M23).
   const timeoutOpensReviewRef = useRef(false);
   const lastQuestionOpen =
     currentIndex >= effectiveTotalQuestions - 1 &&
@@ -3351,7 +2865,6 @@ export const ActiveQuiz: React.FC<{
     timeoutOpensReviewRef.current =
       reviewOn && (lastQuestionOpen || returnToReview);
   }, [reviewOn, lastQuestionOpen, returnToReview]);
-  // Moves a self-paced student on once the timed-out answer is saved.
   const timeoutAdvanceRef = useRef<() => void>(() => undefined);
   const submitPartNow = async (part: number) => {
     if (!onSubmitPart || !myResponse) return;
@@ -3370,7 +2883,6 @@ export const ActiveQuiz: React.FC<{
   useLayoutEffect(() => {
     timeoutAdvanceRef.current = () => {
       if (isStudentPaced && localIndex < effectiveTotalQuestions - 1) {
-        // At a Stop the part submits itself; a mount without parts just moves on.
         if (crossesStopRef.current && onSubmitPart && myResponse) {
           void submitPartNow(partOf(orderedPublicQuestions[localIndex]));
           return;
@@ -3383,36 +2895,20 @@ export const ActiveQuiz: React.FC<{
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   onCompleteRef.current = onComplete;
 
-  // Side-effect: submit the answer when auto-submit is triggered.
   useEffect(() => {
-    // A copy whose attempt moved to another tab must not overwrite it.
     if (!autoSubmitTriggeredFor || isHandedOff()) return;
     const question = currentQuestionRef.current;
     if (!question || question.id !== autoSubmitTriggeredFor) return;
-    // Cancel any pending draft autosave for the same question — same
-    // rationale as handleSubmit/handleSubmitAndAdvance. Without this
-    // clear, the question-change watcher will later fire the captured
-    // draft with `isDraft: true`, downgrading the just-auto-submitted
-    // answer's status back to 'draft' on the next advance.
     if (draftAutosaveTimer.current) {
       clearTimeout(draftAutosaveTimer.current);
       draftAutosaveTimer.current = null;
     }
     pendingDraftRef.current = null;
-    // Pull from the current-answer ref so a half-finished value (typed
-    // essay, partial matching placement, etc.) is preserved on timeout
-    // instead of submitting empty. The guard above already confirmed this
-    // is the active question, so the ref's `qid` matches; check it anyway
-    // and fall back to selectedAnswerRef (the post-explicit-submit value)
-    // for the rare case where the student submitted, didn't touch the
-    // cache afterward, and the timer expired.
     const cached =
       currentAnswerRef.current.qid === autoSubmitTriggeredFor
         ? currentAnswerRef.current.value
         : undefined;
     const answer = cached ?? selectedAnswerRef.current ?? '';
-    // Enforcement lives at the Submit button only — a timeout always writes
-    // through, flagged so the grader sees why the answer is short.
     const answerWords = countWords(answer);
     const timedOutUnderMinimum =
       isFreeResponseType(question.type) &&
@@ -3438,7 +2934,6 @@ export const ActiveQuiz: React.FC<{
             return;
           }
           if (!finishesQuiz) {
-            // Only if the student is still on the question that timed out.
             if (currentQuestionRef.current?.id === autoSubmitTriggeredFor) {
               timeoutAdvanceRef.current();
             }
@@ -3458,7 +2953,6 @@ export const ActiveQuiz: React.FC<{
         },
         (err: unknown) => {
           console.error('[QuizStudentApp] auto-submit failed:', err);
-          // Mid-quiz, stay submitted so NEXT QUESTION still moves on.
           if (!finishesQuiz) return;
           dispatchStep({ type: 'submitFailed' });
           setSaveError(tRef.current('quizStudent.errors.saveAnswer'));
@@ -3466,23 +2960,9 @@ export const ActiveQuiz: React.FC<{
       );
   }, [autoSubmitTriggeredFor]);
 
-  // Per-question draft autosave driven by the live answer cache. The
-  // cache is the only source of truth for in-progress values, so this
-  // single effect now covers every answer type — MC, FIB, short,
-  // essay, matching, ordering. 500 ms debounce coalesces rapid edits.
-  // Explicit Submit / submit-and-advance write the final state through
-  // their own paths; the debounce is purely a write-rate optimization
-  // and a tab-close safety net.
   const currentQid = currentQuestion?.id;
   const cachedDraft =
     currentQid && currentQid in answerCache ? answerCache[currentQid] : null;
-  // Render-time live answer for editors and inputs. Falls back to the
-  // Firestore saved value on the single render between question
-  // navigation and the seed-from-server block populating the cache, so
-  // controlled inputs (MC highlight, FIB value, structured initial
-  // seed) never flicker through an empty state when a saved value is
-  // available. `cachedDraft` (cache-only) is what drives autosave —
-  // they intentionally differ here.
   const liveAnswer = cachedDraft ?? savedAnswerForCurrent ?? null;
   // Mirror only the current question's cached value into the ref for the
   // imperative readers (auto-submit, flush). `cachedDraft` is null when the
@@ -3493,23 +2973,7 @@ export const ActiveQuiz: React.FC<{
     qid: currentQid,
     value: cachedDraft ?? undefined,
   };
-  // Submit-gating value: the cache-backed answer ONLY (no Firestore
-  // fallback). The Submit / NEXT affordances gate on this — not on
-  // `liveAnswer` — so a tap can never fire on a value the student hasn't
-  // committed to the cache: something they typed/selected this session, or
-  // that the seed-from-server seeded from a saved value (resume / revisit).
-  // `liveAnswer` still feeds the inputs/highlights so a saved answer shows
-  // immediately while the submit affordance waits for the cache to back it.
-  // (React coalesces the seed-from-server render-phase update into the same
-  // commit, so today this matches `liveAnswer` in committed renders — but
-  // gating on the cache is the correct statement of intent and stays safe
-  // if that seed ever moves into an effect, where the fallback WOULD reach
-  // a committed render and a fast tap could re-submit-and-advance an answer
-  // the student never re-affirmed.)
   const submittableAnswer = cachedDraft;
-  // Word-limit gate for written questions. Counts the LIVE draft (what the
-  // editor shows) so the message tracks typing rather than the last commit.
-  // Hybrid paper quiz: this written question is answered on the printed sheet.
   const answerOnPaper =
     !!currentQuestion &&
     session.paperWrittenQuestionIds?.includes(currentQuestion.id) === true;
@@ -3522,23 +2986,12 @@ export const ActiveQuiz: React.FC<{
   const wordLimitBlocked = writtenLimit?.blocked === true;
   // eslint-disable-next-line react-hooks/refs -- latest-value ref, read only in handlers/effects
   overLimitRevisitRef.current = submitted && wordLimitBlocked;
-  // The blank a word bank tap fills on a multi-blank question.
   const lastBlankRef = useRef<{ qid: string; index: number } | null>(null);
-  // Convenience cache writer for the editor / input onChange handlers.
-  // Updates the cache for the current question; no-ops if there's no
-  // current question (impossible in practice during render of an
-  // answer slot, but keeps the type signature honest).
   const setCacheForCurrent = (value: string): void => {
     if (!currentQid) return;
-    // Mark the question touched so the seed-from-server block above stops
-    // mirroring later snapshots over this local edit.
     touchedQuestionsRef.current.add(currentQid);
     stampQuizEdit(kept.editedAtRef.current, currentQid);
     setAnswerCache((prev) => ({ ...prev, [currentQid]: value }));
-    // Clear any stale save-error banner once the student resumes editing.
-    // The deliberate-clear banner ("Click Submit to clear it") and other
-    // transient autosave errors otherwise linger on screen after the
-    // student starts typing/selecting again, which is misleading.
     setSaveError(null);
   };
   useEffect(() => {
@@ -3546,25 +2999,11 @@ export const ActiveQuiz: React.FC<{
     const type = currentQuestion?.type;
     if (!qid || !type) return;
     if (draftLocked) return;
-    // A stamp that ran out without being cleared leaves the revisit to Next.
     if (submitted && !revisitAlwaysSaves && liveViewUntil <= getServerNow())
       return;
-    // A revisit over the word limit keeps its saved answer, as Next does.
     if (submitted && wordLimitBlocked) return;
-    // Cache miss — student hasn't touched this question this session
-    // and there's no saved value either. Nothing to write.
     if (cachedDraft === null) return;
-    // Saved-equal short-circuit: don't write what's already on the
-    // server. Handles the "lazy-fill seeded cache from saved value"
-    // case (cache and saved are identical → no-op) and the
-    // "deliberate re-type to identical text" case.
     if (cachedDraft === (savedAnswerForCurrent ?? '')) return;
-    // Deliberate-clear short-circuit: the student cleared a previously-
-    // saved answer. The hook's `isUnsafeBlankDraft` guard would refuse
-    // the write silently, so detect the condition here and surface a
-    // hint to the student instead of queuing a doomed timer. Submit
-    // with the explicit Submit/Next button still bypasses the guard
-    // and lets them persist an empty answer if that's really intended.
     if (cachedDraft === '' && (savedAnswerForCurrent ?? '') !== '') {
       setSaveError(tRef.current('quizStudent.errors.draftStillSaved'));
       return;
@@ -3573,7 +3012,6 @@ export const ActiveQuiz: React.FC<{
     const snapshot = cachedDraft;
     const capturedQid = qid;
     const liveRevisit = submitted;
-    // Captured for this question: the ref may already hold the next question's value on Back.
     const alwaysSave = revisitAlwaysSaves;
     const writeNow = () => {
       if (
@@ -3594,13 +3032,6 @@ export const ActiveQuiz: React.FC<{
             questionId: capturedQid,
             questionType: type,
           });
-          // Surface autosave failures to the student. The
-          // `lastWriteAt == request.time` Firestore rule rejects
-          // writes from clients with stale auth tokens / session
-          // state, and other transient failures (offline, quota)
-          // land here too. Without this setter the student silently
-          // loses keystrokes until the idle-finalize cron sweeps
-          // their last successfully persisted value.
           setSaveError(tRef.current('quizStudent.errors.saveAnswer'));
         });
     };
@@ -3612,14 +3043,6 @@ export const ActiveQuiz: React.FC<{
     pendingDraftRef.current = { qid: capturedQid, write: writeNow };
 
     return () => {
-      // Only clear the timer here. We can't flush from this cleanup
-      // when the question has advanced — React runs cleanups BEFORE
-      // the ref-sync effect updates `currentQuestionRef.current`. The
-      // flush-on-advance happens in the question-change watcher
-      // below, which runs after the ref-sync. handleSubmit /
-      // handleSubmitAndAdvance / the timer-expiry auto-submit effect
-      // all explicitly null `pendingDraftRef.current` so the watcher
-      // skips already-submitted answers.
       if (draftAutosaveTimer.current) {
         clearTimeout(draftAutosaveTimer.current);
         draftAutosaveTimer.current = null;
@@ -3637,13 +3060,6 @@ export const ActiveQuiz: React.FC<{
     savedAnswerForCurrent,
   ]);
 
-  // Question-change watcher: if a draft is pending for the OUTGOING
-  // question when the user advances, flush it synchronously before
-  // the new question's autosave path clobbers the shared timer slot.
-  // The state-driven effect's cleanup also flushes when its own deps
-  // caused the cleanup, but Matching/Ordering pending saves are
-  // scheduled imperatively (not in a tracked effect), so this watcher
-  // is the only path that flushes them on advance.
   useEffect(() => {
     const pending = pendingDraftRef.current;
     if (pending && pending.qid !== currentQuestion?.id) {
@@ -3656,47 +3072,20 @@ export const ActiveQuiz: React.FC<{
     }
   }, [currentQuestion?.id]);
 
-  // Flush pending draft autosave for the current question on unmount,
-  // visibility-hidden, beforeunload, and on the teacher pause event. The
-  // synchronous Firestore write can't be awaited inside an unload
-  // handler, but kicking it off before the page tears down is the best-
-  // effort flush we can do. Covers every answer type — without this the
-  // 500 ms debounce window is enough for tab-close to lose the last
-  // typed character / clicked option / dropped chip.
   useEffect(() => {
     const flush = () => {
-      // Bail if the response has already been finalized at the doc
-      // level (last-question submit / completeQuiz), OR if the current
-      // question was just explicitly submitted locally. The doc-level
-      // check covers the post-completeQuiz unmount path; the
-      // `submittedRef` check covers the per-question-submit + tab-close
-      // race where the listener hasn't yet propagated the just-submitted
-      // answer back into savedAnswerForCurrent, so the saved-equal
-      // bail-out below would otherwise fail and re-write the answer as
-      // a draft — downgrading the just-submitted answer.
       if (myResponseStatusRef.current === 'completed') return;
       if (submittedRef.current || overLimitRevisitRef.current) return;
       const qid = currentQuestionRef.current?.id;
       const type = currentQuestionRef.current?.type;
       if (!qid || !type) return;
 
-      // Read the live value from the narrow current-answer ref. An
-      // `undefined` here means either the student never touched this
-      // question in the current session, or the ref has already advanced to
-      // a different question — either way there's nothing for THIS question
-      // to flush.
       const cacheValue =
         currentAnswerRef.current.qid === qid
           ? currentAnswerRef.current.value
           : undefined;
       if (cacheValue === undefined) return;
       const draft = cacheValue;
-      // Saved-equal short-circuit. Uses the ref-synced saved value so
-      // the [] deps don't freeze the closure. Handles the "never typed"
-      // empty case (saved null, draft '') without short-circuiting on
-      // empty draft alone — a deliberate clear of a previously-saved
-      // answer is allowed through; the #1 guard in submitAnswer
-      // refuses the unsafe blank-over-non-blank case from there.
       if (draft === (savedAnswerForCurrentRef.current ?? '')) return;
 
       const { revisit: liveRevisit, until } = liveRevisitRef.current;
@@ -3718,24 +3107,12 @@ export const ActiveQuiz: React.FC<{
             questionId: qid,
             questionType: type,
           });
-          // Surface flush failures from the visibility-hidden /
-          // flush-written / unmount paths. beforeunload + unmount
-          // cleanup paths see this as a no-op (component already
-          // tearing down — React 19 silently ignores the setter), but
-          // the visibilitychange-hidden path matters: when the student
-          // tabs back in, they see the SaveErrorBanner instead of
-          // silently believing their pre-switch keystrokes saved.
           setSaveError(tRef.current('quizStudent.errors.saveAnswer'));
         });
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') flush();
     };
-    // Custom event from `ActiveQuiz.handleAutoSubmit` so a strike-3
-    // auto-submit lands the latest draft (of any type) before completing
-    // the response. Name preserved for backwards compatibility with the
-    // existing `dispatchEvent('spartboard:quiz:flush-written')` call;
-    // semantically it now flushes whichever type is active.
     document.addEventListener('visibilitychange', onVisibilityChange);
     document.addEventListener('spartboard:quiz:flush-written', flush);
     window.addEventListener('beforeunload', flush);
@@ -3761,8 +3138,6 @@ export const ActiveQuiz: React.FC<{
     write: onAnswerRef,
   });
 
-  // Watch for teacher revealing answers after student already submitted.
-  // Uses "adjusting state during render" pattern to avoid setState-in-effect.
   const currentRevealed = currentQuestion
     ? session.revealedAnswers?.[currentQuestion.id]
     : undefined;
@@ -3770,8 +3145,6 @@ export const ActiveQuiz: React.FC<{
 
   if (currentRevealed !== prevRevealed) {
     setPrevRevealed(currentRevealed);
-    // Written question types have no canonical correct answer — they are
-    // manually graded. Skip the reveal/feedback path entirely.
     const isWritten =
       !!currentQuestion && isFreeResponseType(currentQuestion.type);
     if (
@@ -3782,12 +3155,6 @@ export const ActiveQuiz: React.FC<{
       session.showResultToStudent &&
       answerFeedback === null
     ) {
-      // Read order: selectedAnswer (post-explicit-submit) → cache (timer
-      // auto-submit landed but the response listener hasn't echoed yet)
-      // → Firestore answers as the final fallback. Without the cache
-      // hop, an auto-submitted answer compared against a stale
-      // myResponse can produce a false-incorrect on a correct
-      // submission during the teacher's reveal-snapshot tick.
       const studentAns =
         selectedAnswer ??
         cachedDraft ??
@@ -3814,7 +3181,6 @@ export const ActiveQuiz: React.FC<{
     }
   }
 
-  // Whiteboard questions (D9, D10): stimuli move to a drawer and portrait is gated.
   const isPortrait = useIsPortrait();
   const whiteboardQuestion = isWhiteboardRecording(
     studentRecordingFor(currentQuestion, session)
@@ -3836,7 +3202,6 @@ export const ActiveQuiz: React.FC<{
     if (gatedQuestionId) markDeviceGated(gatedQuestionId);
   }, [gatedQuestionId]);
 
-  // Last attempt's answers, only during a later attempt the teacher allowed them on.
   const previousAttempts = myResponse?.completedAttempts ?? 0;
   const previousAnswers = useMyPreviousAnswers(
     session.id,
@@ -3848,7 +3213,6 @@ export const ActiveQuiz: React.FC<{
       ? `${previousAttempts}:${session.showPreviousVerdicts === true}`
       : null
   );
-  // Bumped by Copy to my answer so the math box, which reads its value once, remounts.
   const [previousCopies, setPreviousCopies] = useState(0);
 
   if (!currentQuestion) {
@@ -3862,12 +3226,6 @@ export const ActiveQuiz: React.FC<{
 
   const handleSubmit = async (answer: string) => {
     if (submitting || submitted) return;
-    // Cancel any pending draft autosave so the flush-on-question-change
-    // path doesn't double-fire submitAnswer with `isDraft: true` after
-    // we explicitly submit. Without this clear, the autosave timer
-    // captured the same (qid, answer) and its cleanup-on-advance fires
-    // a redundant write that DOWNGRADES the just-submitted answer's
-    // status back to 'draft'.
     if (draftAutosaveTimer.current) {
       clearTimeout(draftAutosaveTimer.current);
       draftAutosaveTimer.current = null;
@@ -3878,7 +3236,6 @@ export const ActiveQuiz: React.FC<{
     dispatchStep({ type: 'submit' });
     setSelectedAnswer(answer);
 
-    // Compute speed bonus before submit so it's persisted with the answer
     let computedSpeedBonus: number | undefined;
     if (speedBonusOn && effectiveTimeLimit > 0) {
       const remaining = Math.max(0, timeLeft ?? 0);
@@ -3897,16 +3254,12 @@ export const ActiveQuiz: React.FC<{
     }
     setSubmitting(false);
 
-    // ─── Answer feedback & gamification ──────────────────────────────────────
-    // Check if answer is correct by reading revealedAnswers from session
-    // (teacher-controlled). For student-paced mode, the teacher may auto-reveal.
     if (session.showResultToStudent && !suppressFibVerdict) {
       const revealed = session.revealedAnswers?.[currentQuestion.id];
       if (revealed) {
         const isCorrect = revealMatches(currentQuestion.type, answer, revealed);
         setAnswerFeedback(isCorrect ? 'correct' : 'incorrect');
 
-        // Sound effects
         if (soundsOn) {
           if (isCorrect) {
             playCorrectChime();
@@ -3915,7 +3268,6 @@ export const ActiveQuiz: React.FC<{
           }
         }
 
-        // Streak tracking
         if (isCorrect) {
           const newStreak = streakCount + 1;
           setStreakCount(newStreak);
@@ -3926,19 +3278,16 @@ export const ActiveQuiz: React.FC<{
           setStreakCount(0);
         }
 
-        // Show correct answer text if enabled
         if (session.showCorrectAnswerToStudent) {
           setRevealedAnswer(revealedForDisplay(currentQuestion.type, revealed));
         }
 
-        // Display speed bonus only when the answer was correct
         if (isCorrect && computedSpeedBonus != null && computedSpeedBonus > 0) {
           setSpeedBonusEarned(computedSpeedBonus);
         }
       }
     }
 
-    // Auto-complete if on last question
     if (
       currentIndex >= effectiveTotalQuestions - 1 &&
       !isAttemptSubmitted(myResponse)
@@ -3971,8 +3320,6 @@ export const ActiveQuiz: React.FC<{
     }
   };
 
-  // An open recording slot counts as blank in the submit warning; one prep expiry closed or a dead mic marked is resolved (RR-07).
-  // A recording question locked out of a choose-N section can't be answered, so it never blocks.
   const recordingServedIds =
     drawIds || override?.questionIds
       ? servedPublicQuestions.map((q) => q.id)
@@ -4003,7 +3350,6 @@ export const ActiveQuiz: React.FC<{
     openRecordingIds.has(q.id)
   );
 
-  // Recording questions count by slot: a failed upload is open, a dead mic is resolved.
   const blankCount = (part?: number) => {
     const inPart = (index: number) =>
       part == null || partOf(orderedPublicQuestions[index]) <= part;
@@ -4019,7 +3365,6 @@ export const ActiveQuiz: React.FC<{
     return typed + recording;
   };
 
-  // A recording still uploading blocks a submit for a while; one that failed asks first. Null means blocked, else how many failed recordings the student accepted.
   const checkRecordingsBeforeSubmit = async (
     part?: number
   ): Promise<number | null> => {
@@ -4034,7 +3379,6 @@ export const ActiveQuiz: React.FC<{
         .flatMap((a) => a.artifacts ?? [])
         .map((art) => {
           if (art.uploadState !== 'pending') return art.uploadState;
-          // This page knows before the snapshot does; a pending take it never sent can't finish.
           const here = recordingUploadState?.(art.id);
           return here === 'uploading' ? 'pending' : (here ?? 'failed');
         });
@@ -4071,7 +3415,6 @@ export const ActiveQuiz: React.FC<{
     return ok ? failed.length : null;
   };
 
-  // Blanks never block a submit; the student confirms and may go back instead.
   const confirmSubmitWithBlanks = (blank: number) =>
     showConfirm(
       blank > 0
@@ -4083,40 +3426,13 @@ export const ActiveQuiz: React.FC<{
       }
     );
 
-  // Self-paced unified action: persist the answer, then advance (or complete
-  // on the final question). Skips the per-question feedback banner — teachers
-  // who want feedback should run the quiz in teacher-paced mode and reveal
-  // answers manually.
-  //
-  // `advancingRef` is the synchronous re-entry guard (the `submitting` state
-  // alone has a window between setSubmitting(true) and React committing).
-  // On rejection we surface a retry banner via `saveError` instead of letting
-  // the failure vanish into the console; the student's selection is still
-  // intact (we never reset it on error) so the same tap retries.
-  //
-  // `skipWrite` advances WITHOUT calling `onAnswer`. It's used by the written
-  // editor when the cache has no entry for the question (`submittableAnswer`
-  // is null): the student either never typed (a deliberate skip) or their
-  // saved answer hasn't echoed back into `myResponse` yet. In both cases
-  // writing the editor's empty value would be wrong — at best a meaningless
-  // blank, at worst an explicit-submit blank that CLOBBERS the not-yet-loaded
-  // saved essay (explicit submits bypass the `isUnsafeBlankDraft` autosave
-  // guard). Skipping the write lets the student move on while any saved answer
-  // on the server is preserved untouched. A deliberate clear (cache holds '')
-  // still writes through — `submittableAnswer` is '' there, not null.
   const handleSubmitAndAdvance = async (answer: string, skipWrite = false) => {
     if (advancingRef.current || submitting) return;
-    // Self-paced revisits are intentional re-submissions — let them through
-    // even when `submitted=true`. Teacher-paced still locks after first submit.
     if (submitted && !isStudentPaced) return;
-    // A time-locked question moves on without saving over its sent answer.
     const skipSave = skipWrite || timeLocked;
-    // A skip still keeps unsaved edits, as a draft.
     const pending = pendingDraftRef.current;
     if (skipWrite && !timeLocked && pending?.qid === currentQuestion.id)
       pending.write();
-    // Cancel any pending draft autosave (see handleSubmit for the
-    // double-fire-downgrade rationale).
     if (draftAutosaveTimer.current) {
       clearTimeout(draftAutosaveTimer.current);
       draftAutosaveTimer.current = null;
@@ -4193,14 +3509,12 @@ export const ActiveQuiz: React.FC<{
     }
   };
 
-  // Next with no answer moves on without saving; clearing a saved answer still saves the blank.
   const advanceOrSkip = (answer: string) =>
     void handleSubmitAndAdvance(
       answer,
       submittableAnswer === null || (answer === '' && !savedAnswerForCurrent)
     );
 
-  // The last question of a part: confirm, then lock it and stop unless the next part is open.
   const finishPart = async (part: number) => {
     if (!onSubmitPart || !myResponse) return;
     if ((await checkRecordingsBeforeSubmit(part)) === null) return;
@@ -4223,16 +3537,12 @@ export const ActiveQuiz: React.FC<{
     if (ok) await submitPartNow(part);
   };
 
-  // Recording questions: absent block = every existing quiz, unchanged. The
-  // session marker is the fail-closed gate — `/quiz` has no AuthProvider.
   const recordingConfig = studentRecordingFor(currentQuestion, session);
   const whiteboardConfig = whiteboardQuestion ? recordingConfig : undefined;
   const sideStimuli = whiteboardConfig ? [] : docStimuli;
-  // Even split with a drag divider; ships with the stimulus tabs preview.
   const splitPanel = stimulusTabsOn && sideStimuli.length > 0;
   const questionGap = whiteboardConfig ? 'mb-4' : 'mb-8';
   const aboveStimuli = whiteboardConfig ? [] : inlineStimuli;
-  // "Add to response" only while a written answer is open on screen.
   const quoteReady =
     session.allowStimulusQuotes === true &&
     !!currentQuestion &&
@@ -4260,7 +3570,6 @@ export const ActiveQuiz: React.FC<{
       .filter((a) => (a.artifacts?.length ?? 0) > 0)
       .sort((a, b) => (a.takeIndex ?? 0) - (b.takeIndex ?? 0))
       .at(-1)?.artifacts ?? [];
-  // A whiteboard take carries three artifacts; the spoken recorder only shows audio.
   const latestRecordingArtifact =
     latestTakeArtifacts.find((a) => a.kind === 'audio') ??
     latestTakeArtifacts[0];
@@ -4308,10 +3617,8 @@ export const ActiveQuiz: React.FC<{
       return next;
     });
 
-  // The review screen's Submit: the same completion a last answer runs without the step.
   const handleReviewSubmit = async () => {
     if (advancingRef.current || submitting) return;
-    // A time-up submit owns completion so it is recorded as timed out.
     if (timeUpInFlightRef.current || timeUpTriggeredRef.current) return;
     if (attemptDeadline != null && getServerNow() >= attemptDeadline) {
       await attemptTimeUpSubmit();
@@ -4354,16 +3661,12 @@ export const ActiveQuiz: React.FC<{
 
   const progress = ((currentIndex + 1) / effectiveTotalQuestions) * 100;
 
-  // Choices are pre-shuffled in publicQuestions by the teacher side
-  // Rendered strings only; `currentQuestion` stays canonical for answer conversion.
   const displayQuestion = applyLocalizedStrings(
     currentQuestion,
     localizedStrings
   );
-  // Already served: a modified prompt carries only its own recording.
   const promptAudio = currentQuestion.promptAudio;
   const promptAudioViews = playsUsedFor(promptAudioPlayId(currentQuestion.id));
-  // Only a limited recording needs its plays counted on the response.
   const recordPromptAudioView = promptAudio?.playLimit
     ? () => handleStimulusPlayCompleted(promptAudioPlayId(currentQuestion.id))
     : undefined;
@@ -4373,7 +3676,6 @@ export const ActiveQuiz: React.FC<{
       ? (displayQuestion.choices ?? [])
       : [];
   const choiceLocked = answerLocked;
-  // MA: the chosen options in display form; locked falls back like MC's highlight.
   const multiPicked = isMultiAnswer
     ? new Set(
         parseMultiAnswer(
@@ -4399,18 +3701,8 @@ export const ActiveQuiz: React.FC<{
     );
   };
 
-  // ─── Light / dark theme tokens ──────────────────────────────────────────────
-  // The async / self-paced assignment experience renders LIGHT (matching the
-  // Classroom add-on surfaces and the brand spec's "light mode for student-
-  // facing"); the LIVE / teacher-paced quiz stays dark and immersive. Both
-  // modes share this ActiveQuiz shell, so the surfaces that can appear in
-  // either pull their classes from these tokens. The self-paced-only branches
-  // below (the brand-blue NEXT/SUBMIT buttons and "complete" cards) render only
-  // when `light`, so they use the light palette directly; the violet teacher-
-  // paced affordances and the gamified AnswerFeedbackBanner stay dark.
   const light = isStudentPaced;
   const previousAnswer = previousAnswers?.get(currentQuestion.id);
-  // Only typed answers can be copied; a choice is picked again with one tap.
   const copyPreviousAnswer =
     session.allowPreviousAnswerCopy === true &&
     !recordingConfig &&
@@ -4522,7 +3814,6 @@ export const ActiveQuiz: React.FC<{
     ? 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
     : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 hover:bg-slate-700/50';
   const mathKeyboardOn = currentQuestion.answerKeyboard === 'math';
-  // The math box reads its value once, so remount it when a saved answer is recovered.
   const mathSeedKey = `${currentQuestion.id}:${
     // eslint-disable-next-line react-hooks/refs -- seeded set keys the math box remount
     seededQuestionsRef.current.has(currentQuestion.id) ? 'seeded' : 'init'
@@ -4545,7 +3836,6 @@ export const ActiveQuiz: React.FC<{
     !answerLocked
       ? (choice: string) => {
           const last = lastBlankRef.current;
-          // The next tap fills the next empty blank unless a blank is focused again.
           lastBlankRef.current = null;
           setCacheForCurrent(
             fillWordBankChoice(
@@ -4644,13 +3934,6 @@ export const ActiveQuiz: React.FC<{
       />
     ) : null;
 
-  // `overflow-x-hidden` is a defensive backstop so an oversized child
-  // (a long unbreakable token in a student answer, a misconfigured
-  // grid below a fold, a future refactor that adds a fixed-width
-  // element) can never produce a horizontal scrollbar on an 11"
-  // Chromebook. The max-width caps above keep content well-anchored
-  // on widescreens; this guarantees the narrow-viewport path stays
-  // scroll-free regardless of what's rendered inside.
   return (
     <WordBankFillContext.Provider value={wordBankFill}>
       <div
@@ -4952,8 +4235,6 @@ export const ActiveQuiz: React.FC<{
             className={`flex flex-col w-full min-w-0 ${
               whiteboardConfig ? 'flex-1 px-6 py-4' : 'p-6'
             } ${splitPanel ? 'lg:flex-1 lg:mx-auto' : sideStimuli.length > 0 || supportsPanelOpen ? 'lg:flex-1' : 'mx-auto'} ${
-              // Free Response gets elbow room for long-form writing; structured
-              // inputs read worse stretched across a widescreen.
               whiteboardConfig
                 ? 'max-w-[1700px]'
                 : currentQuestion.type === 'free-response'
@@ -5224,7 +4505,6 @@ export const ActiveQuiz: React.FC<{
                     }
                   >
                     {whiteboardConfig ? (
-                      // The capture stays mounted under the gate so a live take survives rotation.
                       <div
                         className={`relative flex flex-1 flex-col ${
                           whiteboardGated ? 'min-h-64' : ''
@@ -5353,12 +4633,6 @@ export const ActiveQuiz: React.FC<{
                           </p>
                         )}
                         {options.map((opt) => {
-                          // Self-paced revisits stay editable, so the highlight tracks
-                          // the live cache value. When locked, fall back to the
-                          // post-submit `selectedAnswer` indicator; timer auto-submit
-                          // never sets selectedAnswer, so degrade to liveAnswer so the
-                          // student can still see which option was submitted from
-                          // their cached pick.
                           const isLocked = choiceLocked;
                           const lockedRef = selectedAnswer ?? liveAnswer;
                           const isSelected = multiPicked
@@ -5400,7 +4674,6 @@ export const ActiveQuiz: React.FC<{
                           }
                           const pick = () => {
                             if (isLocked) return;
-                            // Choosing a crossed-out option brings it back.
                             if (isCrossedOut)
                               crossedOut.restore(
                                 currentQuestion.id,
@@ -5416,7 +4689,6 @@ export const ActiveQuiz: React.FC<{
                                 )
                               );
                           };
-                          // MA rows are checkboxes: a box glyph and checkbox semantics.
                           const multiProps = multiPicked
                             ? {
                                 role: 'checkbox' as const,
@@ -5424,7 +4696,6 @@ export const ActiveQuiz: React.FC<{
                                 'aria-describedby': `ma-hint-${currentQuestion.id}`,
                               }
                             : {};
-                          // Same index in every locale, since `options` only swaps the strings.
                           const choiceImage =
                             currentQuestion.choiceImages?.length ===
                             options.length
@@ -5432,7 +4703,6 @@ export const ActiveQuiz: React.FC<{
                                   options.indexOf(opt)
                                 ]
                               : '';
-                          // Same number the read-aloud says: the session's order, not this student's shuffle.
                           const sessionIndex =
                             session.publicQuestions
                               ?.find((q) => q.id === currentQuestion.id)
@@ -5503,7 +4773,6 @@ export const ActiveQuiz: React.FC<{
                             </span>
                           );
                           const shownIndex = options.indexOf(opt) + 1;
-                          // A picked option can't be crossed out; picking a crossed-out one restores it.
                           const crossOutButton = crossOutOn && !isLocked && (
                             <CrossOutChoiceButton
                               n={shownIndex}
@@ -5538,7 +4807,6 @@ export const ActiveQuiz: React.FC<{
                               </button>
                             );
                           }
-                          // D2: speaker beside the row, never inside the answer button.
                           const choicePart = readAloudOn
                             ? readAloud.choicePart(opt)
                             : null;
@@ -5598,10 +4866,6 @@ export const ActiveQuiz: React.FC<{
                               (timeLocked ||
                                 autoSubmitTriggeredFor ===
                                   currentQuestion.id) ? (
-                              // Timeout-auto-submit fallback: timer expired without an
-                              // answer; give the student a way to advance. Only fires for
-                              // questions the timer actually ran out on, not back-nav
-                              // revisits (which keep the editable NEXT button below).
                               <Button
                                 {...tourAttr('student.quiz.next')}
                                 onClick={handleNext}
@@ -5961,26 +5225,16 @@ export const ActiveQuiz: React.FC<{
                         )
                       }
                       onAnswerChange={(displayed) => {
-                        // Everything past this line is the English canonical value.
                         const answer = toCanonicalAnswer(
                           currentQuestion,
                           activeLocale,
                           displayed
                         );
-                        // The input remounts per question (keyed by id) and its mount
-                        // effect re-emits the seeded answer. Skip the write when the
-                        // emitted value already matches the cached value: a back-nav
-                        // remount would otherwise mark the question touched (freezing
-                        // out the seed-from-server refresh) and churn the autosave /
-                        // pollute the history log for a no-op overwrite. Genuine
-                        // placements differ from the cache and fall through.
                         if (
                           currentAnswerRef.current.qid === currentQid &&
                           currentAnswerRef.current.value === answer
                         )
                           return;
-                        // Push the live placement into the cache; the autosave
-                        // effect picks it up and debounces the Firestore write.
                         setCacheForCurrent(answer);
                       }}
                       submitting={submitting}
@@ -6034,21 +5288,6 @@ export const ActiveQuiz: React.FC<{
                             }
                           >
                             <WrittenResponseEditor
-                              // The editor seeds its `innerHTML` once on mount (caret
-                              // preservation), so we encode a "recovered text needs
-                              // injecting" boolean in the questionKey. A page refresh
-                              // mid-essay first mounts with value='' (cache empty,
-                              // saved null); when the Firestore snapshot arrives the
-                              // seed-from-server block recovery-seeds the cache, the key
-                              // flips from `…:init` → `…:seeded`, and the editor
-                              // remounts with the recovered text. Without this, the
-                              // student stares at a blank editor while React state
-                              // already holds the recovered value.
-                              //
-                              // Keyed on `seededQuestionsRef` (Firestore-sourced seeds)
-                              // rather than general cache presence: a student's own first
-                              // keystroke also populates `answerCache`, and keying on that
-                              // remounted the editor mid-type, stealing focus and the caret.
                               questionKey={`${currentQuestion.id}:${
                                 // eslint-disable-next-line react-hooks/refs -- seeded set keys the editor remount
                                 seededQuestionsRef.current.has(
@@ -6164,14 +5403,6 @@ export const ActiveQuiz: React.FC<{
                             </>
                           )
                         ) : !submitted ? (
-                          // Teacher-paced has no self-advance, so (unlike self-paced) we
-                          // can safely gate Submit on the cache: disabled while the
-                          // editor is unseeded (`submittableAnswer === null`) — never
-                          // typed, or the saved answer hasn't echoed yet — so a fast tap
-                          // can't write a blank over a not-yet-loaded saved essay. A
-                          // deliberate clear (cache holds '') is non-null, so it stays
-                          // enabled. The button re-enables once the student types or the
-                          // saved answer loads and seeds the cache.
                           <>
                             <button
                               {...tourAttr('student.quiz.submit-answer')}
@@ -6246,8 +5477,6 @@ export const ActiveQuiz: React.FC<{
   );
 };
 
-// ─── Structured question (Matching / Ordering) ───────────────────────────────
-
 const StructuredQuestionInput: React.FC<{
   question: QuizPublicQuestion;
   submitted: boolean;
@@ -6255,28 +5484,17 @@ const StructuredQuestionInput: React.FC<{
   savedAnswer: string | null;
   onSubmit: (answer: string) => void;
   onSubmitAndAdvance: (answer: string) => void;
-  /** Self-paced Next on an unfinished answer; absent when the revisit can't save edits. */
   onSkip?: () => void;
-  /**
-   * Forwarded to the parent so it can keep a ref to the live partial answer.
-   * Timer auto-submit reads from this ref to preserve the student's work
-   * when the clock runs out mid-placement.
-   */
   onAnswerChange?: (answer: string) => void;
   submitting: boolean;
   isStudentPaced: boolean;
   isLastQuestion: boolean;
   onNext: () => void;
   saveError?: string | null;
-  /** Per-item speaker controls (D8); absent when read-aloud is off. */
   readAloud?: ReadAloudItemControls;
-  /** Ordering as one drag-to-order list; older sessions without the stamp use slots. */
   orderingList?: boolean;
-  /** The student and attempt seed for the word bank order. */
   shuffleSeed?: string;
-  /** The last step's label: REVIEW with the review step, else SUBMIT. */
   finishLabel?: string;
-  /** Review step on and the attempt not yet submitted: never show the complete state. */
   reviewPending?: boolean;
 }> = ({
   question,
@@ -6303,16 +5521,10 @@ const StructuredQuestionInput: React.FC<{
   const isMatching = question.type === 'Matching';
   const isList = !isMatching && orderingList === true;
 
-  // Items come from the pre-computed public question fields — no correctAnswer needed
   const leftItems: string[] = isMatching
     ? (question.matchingLeft ?? [])
     : (question.orderingItems ?? []);
 
-  // Live serialized answer driven by the structured input components below.
-  // `canSubmit` derives from this string: every term/slot must be filled
-  // (the structured inputs emit blank segments — `term:` or `||` — when a
-  // zone is empty, so we check for any blank token).
-  // One-list Ordering starts complete, so an untouched list submits the order shown.
   const [listStart] = useState<number[]>(() =>
     isList ? startingOrder(leftItems, savedAnswer) : []
   );
@@ -6325,16 +5537,11 @@ const StructuredQuestionInput: React.FC<{
       ? listStart.map((i) => leftItems[i]).join('|')
       : currentAnswer;
 
-  // Mirror every change up to the parent ref so timer auto-submit can
-  // capture partial placements. We can't use the inline setter (the parent
-  // stores the value in a useRef, not state) so an explicit propagation
-  // call is required.
   const handleAnswerChange = (answer: string) => {
     setCurrentAnswer(answer);
     onAnswerChange?.(answer);
   };
 
-  // Seed the parent with the starting answer so timer auto-submit and autosave keep untouched work.
   useEffect(() => {
     if (initialAnswer) onAnswerChange?.(initialAnswer);
     // Intentionally only on mount — the child component's onChange covers
@@ -6367,10 +5574,6 @@ const StructuredQuestionInput: React.FC<{
     }
   };
 
-  // Self-paced revisits stay editable. We only switch out of the form for
-  // (a) the post-completion "Quiz complete!" placeholder on the last
-  // question, or (b) the timeout fallback when the timer auto-submitted
-  // without an answer.
   const showEditableForm = isStudentPaced
     ? !(submitted && isLastQuestion && !reviewPending) &&
       !(submitted && isAutoSubmitted)
@@ -6450,8 +5653,6 @@ const StructuredQuestionInput: React.FC<{
           {isStudentPaced &&
           isAutoSubmitted &&
           (reviewPending || !isLastQuestion) ? (
-            // Timeout-auto-submit fallback for self-paced: timer expired
-            // without an answer; give the student a way to advance.
             <Button
               {...tourAttr('student.quiz.next')}
               onClick={onNext}
@@ -6479,8 +5680,6 @@ const StructuredQuestionInput: React.FC<{
   );
 };
 
-// ─── Save-error banner (self-paced retry affordance) ────────────────────────
-
 const SaveErrorBanner: React.FC<{ message: string }> = ({ message }) => (
   <div
     role="alert"
@@ -6490,13 +5689,6 @@ const SaveErrorBanner: React.FC<{ message: string }> = ({ message }) => (
     <span>{message}</span>
   </div>
 );
-
-// ─── Written-response post-submit cards ──────────────────────────────────────
-//
-// Reused in two places: between essay questions (waiting state) and after
-// the final question lands (`isWaiting=false`). The "Back to my
-// assignments" CTA is what stops students from feeling stranded on the
-// submitted screen with no way out.
 
 const WrittenSubmittedCard: React.FC<{
   session: AudienceSessionFields;
@@ -6544,8 +5736,6 @@ const ReloadButton: React.FC<{ dark?: boolean }> = ({ dark = false }) => {
     </button>
   );
 };
-
-// ─── Answer feedback banner ──────────────────────────────────────────────────
 
 const AnswerFeedbackBanner: React.FC<{
   feedback: 'correct' | 'incorrect' | null;
@@ -6624,17 +5814,11 @@ const AnswerFeedbackBanner: React.FC<{
   );
 };
 
-// ─── Results screen ───────────────────────────────────────────────────────────
-
-// ─── Review phase (between-question leaderboard / answer review) ────────────
-
 const ReviewPhase: React.FC<{
   session: QuizSession;
   currentQuestion: QuizPublicQuestion;
   myResponse: ReturnType<typeof useQuizSessionStudent>['myResponse'];
-  /** Served-subset denominator (M17 C3, §3a-F); defaults to the session total. */
   totalQuestions?: number;
-  /** The accommodation language this student was served, when any. */
   servedLocale?: string;
 }> = ({
   session,
@@ -6651,7 +5835,6 @@ const ReviewPhase: React.FC<{
     (a) => a.questionId === currentQuestion.id
   );
 
-  // A translated FIB has no client-side key; only the teacher's flag is trustworthy.
   const localizedFib =
     currentQuestion.type === 'FIB' &&
     serveLocalizedQuestion(currentQuestion, servedLocale) !== null;
@@ -6745,14 +5928,10 @@ export const ResultsScreen: React.FC<{
   answeredCount: number;
   totalQuestions: number;
   pin: string;
-  /** Auth uid — used by `StudentLeaderboard` to highlight the SSO student's row. */
   myStudentUid?: string;
-  /** Forwarded to PublishedScoreReview — see QuizStudentAppProps. */
   embedded?: boolean;
   watermarkNameOverride?: string;
-  /** This student's pointer override (M17 C3) — served-subset denominators. */
   override?: StudentOverride;
-  /** This attempt's bank draw; wins over `override.questionIds` when set. */
   drawIds?: string[];
 }> = ({
   session,
@@ -6859,66 +6038,25 @@ export const ResultsScreen: React.FC<{
   );
 };
 
-// ─── Published-score review ──────────────────────────────────────────────────
-//
-// Rendered on the post-end results screen when the teacher has flipped
-// `scoreVisibility` on the session via the archive's "Publish Scores" kebab
-// action. The three modes are progressive disclosure:
-//
-//   - score-only: top card with the percentage + correct/total tally.
-//   - score-and-responses: above + per-question rows showing each of the
-//     student's answers tagged correct (green) or incorrect (red), but
-//     never the canonical correct answer.
-//   - score-responses-and-answers: above + the canonical correct answer
-//     under each row, from the student's own response (older publishes:
-//     `session.revealedAnswers`), resolved by `resolveResultsVisibility`.
-//
-// All data the screen needs already lives on `myResponse` (score + each
-// answer's `isCorrect`) and `session` (publicQuestions, revealedAnswers).
-// We deliberately don't recompute correctness client-side — the teacher's
-// publish step is the only writer for those fields, so a stale-cache
-// student device can't manufacture a "correct" badge that isn't on the
-// authoritative response doc.
-
 export const PublishedScoreReview: React.FC<{
   session: QuizSession;
   myResponse: NonNullable<
     ReturnType<typeof useQuizSessionStudent>['myResponse']
   >;
   visibility: NonNullable<QuizSession['scoreVisibility']>;
-  /** Answer key for this student; falls back to the legacy session copy. */
   revealedAnswers?: Record<string, string>;
-  /** Scoring-guide example responses, published with the answer key. */
   revealedRubricExamples?: RevealedRubricExamples;
-  /** Full rubrics the teacher hid while answering, published with responses. */
   revealedRubrics?: RevealedRubrics;
-  /** Explanations published with the answer key when Show explanations is on. */
   revealedExplanations?: RevealedExplanations;
-  /** Publish time for the watermark; falls back to the session's. */
   publishedAt?: number;
-  /** This student's results protection; falls back to the session's. */
   protection?: ResultsProtection;
   pin: string;
-  /**
-   * Inside the Classroom add-on iframe: on tab-warning lockout, render an
-   * in-iframe "see your teacher" screen instead of redirecting to the
-   * standalone /my-assignments page (which the partitioned iframe can't host).
-   */
   embedded?: boolean;
-  /**
-   * Watermark label for the nameless Classroom SSO session. Falls back to the
-   * auth displayName / PIN / "Student" when unset (standalone routes).
-   */
   watermarkNameOverride?: string;
-  /** This student's pointer override (M17 C3) — served-subset denominators. */
   override?: StudentOverride;
-  /** This attempt's bank draw; wins over `override.questionIds` when set. */
   drawIds?: string[];
-  /** Test seam for the handwriting crop callable. */
   loadPaperCrop?: GetPaperWrittenCropCall;
-  /** Test seam for the scanned page callable. */
   loadPaperPage?: GetPaperPageCall;
-  /** Attempts left and Try again, while the student can submit again. */
   attemptsNote?: React.ReactNode;
 }> = ({
   session,
@@ -6940,14 +6078,13 @@ export const PublishedScoreReview: React.FC<{
   attemptsNote,
 }) => {
   const protection = protectionProp ?? session.protection;
-  useCopyBlock(true); // Published results always block copy, right-click and print.
+  useCopyBlock(true);
   usePrintBlock(true);
   const { t } = useTranslation();
   const liveAttemptN = liveResponse.completedAttempts ?? 0;
   const { attempts: myAttempts, finalScore } = useMyQuizAttempts(
     session.id,
     liveResponse._responseKey,
-    // A grade saved on the latest attempt changes its score and can change the Final score.
     liveAttemptN >= 2
       ? `${liveAttemptN}:${visibility}:${liveResponse.score ?? ''}:${Object.keys(liveResponse.grading ?? {}).length}`
       : null
@@ -6958,7 +6095,6 @@ export const PublishedScoreReview: React.FC<{
     ? myAttemptAsResponse(liveResponse, picked)
     : liveResponse;
   const drawIds = picked ? picked.servedQuestionIds : liveDrawIds;
-  // An earlier attempt had its own random numbers and answers.
   const pickedCalcKey =
     picked && liveResponse._responseKey
       ? calcAttemptKey(liveResponse._responseKey, {
@@ -6974,7 +6110,6 @@ export const PublishedScoreReview: React.FC<{
         picked?.calcAnswers
       )
     : liveRevealedAnswers;
-  // Points lead, as on the score card; percent only when an attempt has no point total.
   const attemptLabel = (
     n: number,
     score: number | null | undefined,
@@ -7002,9 +6137,6 @@ export const PublishedScoreReview: React.FC<{
           },
         ]
       : [];
-  // Async / self-paced assignments (e.g. a Google Classroom attachment) review
-  // their results on a LIGHT surface — matching the add-on + brand spec; a LIVE
-  // teacher-paced quiz that has ended keeps the dark, immersive treatment.
   const light = session.sessionMode === 'student';
   const pageBg = light
     ? 'bg-linear-to-b from-white to-slate-100'
@@ -7029,7 +6161,6 @@ export const PublishedScoreReview: React.FC<{
   const partialText = light ? 'text-amber-700' : 'text-amber-300';
   const answerNeutralText = light ? 'text-slate-700' : 'text-slate-200';
   const trophyCls = light ? 'text-amber-500' : 'text-amber-400';
-  // Trophy belongs to Review games only; Quiz is an assessment.
   const showTrophy = isReviewGame(session);
   const checkIconCls = light ? 'text-emerald-600' : 'text-emerald-400';
   const xIconCls = light ? 'text-red-500' : 'text-red-400';
@@ -7043,7 +6174,6 @@ export const PublishedScoreReview: React.FC<{
 
   const scorePercent =
     typeof myResponse.score === 'number' ? myResponse.score : null;
-  // An earlier attempt's points come from the attempt list, and only when they make its percent.
   const scorePoints = picked
     ? picked.points &&
       typeof picked.score === 'number' &&
@@ -7052,21 +6182,10 @@ export const PublishedScoreReview: React.FC<{
       ? picked.points
       : null
     : publishedScorePoints(myResponse);
-  // Per-question correctness counts come straight off the authoritative
-  // response — no client-side grading. Defensive default: a published
-  // assignment with all-undefined `isCorrect` reads as 0 correct rather
-  // than crashing.
   const answerById = new Map<string, (typeof myResponse.answers)[number]>();
   for (const a of myResponse.answers) {
     answerById.set(a.questionId, a);
   }
-  // "Fully correct" only makes sense for auto-graded types. Counting an
-  // essay or short-answer against this tally produces a misleading "0 of
-  // 1 fully correct" beneath a 70% score for partial-credit work. Count
-  // and label against auto-graded questions only; suppress the line
-  // entirely when the quiz has no auto-graded questions at all. Restricted
-  // to the served subset (M17 §3a-F) — an unmodified question the student
-  // was never served must not count toward this denominator.
   const modificationLevel = servedLevelOf(myResponse, override);
   const wordingLevel =
     session.sessionMode === 'student' ? modificationLevel : 0;
@@ -7078,7 +6197,6 @@ export const PublishedScoreReview: React.FC<{
           override?.questionIds
         )
   ).map((q) =>
-    // The published rubric is already this student's version, so it goes on last.
     applyRevealedRubric(
       applyModifiedRubric(
         applyStudentVersion(
@@ -7110,8 +6228,6 @@ export const PublishedScoreReview: React.FC<{
             questions: publicQuestions,
           },
         ];
-  // Nothing tagged means one "Other questions" group over everything — a
-  // heading that labels the whole list as leftovers. Drop it in that case.
   const hasTargetGroups = reviewGroups.some(
     (group) => group.targets.length > 0
   );
@@ -7122,19 +6238,14 @@ export const PublishedScoreReview: React.FC<{
   const correctCount = myResponse.answers.filter(
     (a) => autoGradedQuestionIds.has(a.questionId) && a.isCorrect === true
   ).length;
-  // A score-on-submit result below the responses level carries no right/wrong to count.
   const hasVerdicts = myResponse.answers.some(
     (a) => typeof a.isCorrect === 'boolean'
   );
-  // A written answer with no grade entry is still owed a teacher grade, so any
-  // score shown here is provisional (M12 decision 8 / RR-06). Detected from the
-  // student's own response — no answer key is exposed to this view.
   const writtenQuestionsById = new Map(
     publicQuestions
       .filter((q) => isFreeResponseType(q.type))
       .map((q) => [q.id, q] as const)
   );
-  // An extra answer in a choose-N section is not scored, so it is never owed a grade.
   const notChosen = new Set(notChosenQuestionIds(myResponse, session.sections));
   const awaitingGrade = myResponse.answers.some((a) => {
     const q = writtenQuestionsById.get(a.questionId);
@@ -7150,9 +6261,6 @@ export const PublishedScoreReview: React.FC<{
     );
   });
 
-  // A committed recording with no grade entry is still owed a teacher grade,
-  // so the score is provisional whether or not the student presses play.
-  // Interim rule until Brief 3.4's per-slot GradeResult lands.
   const mediaEnabled = session.mediaResponseEnabled === true;
   const recordingAwaitingGrade =
     mediaEnabled &&
@@ -7164,9 +6272,7 @@ export const PublishedScoreReview: React.FC<{
     );
 
   const writtenMode = session.writtenReturnMode ?? DEFAULT_WRITTEN_RETURN_MODE;
-  // Client mirror of the callable's D38 check, so a denied request is never sent.
   const mayRequestCrop = showResponses && writtenMode !== 'typed' && !picked;
-  // The server also checks the teacher's flag; a refusal hides the section.
   const keptPages =
     mayRequestCrop && myResponse._responseKey
       ? keptPageRefs(
@@ -7202,30 +6308,15 @@ export const PublishedScoreReview: React.FC<{
     };
   };
 
-  // Decorative watermark (z-50, below modals); the name deters shared screenshots, it doesn't authenticate.
   const watermarkEnabled = protection?.watermarkEnabled === true;
-  // When the session has no `scorePublishedAt` (legacy or mid-publish), fall
-  // back to a per-mount snapshot of `Date.now()`. `useState(fn)` runs `fn`
-  // exactly once at mount, giving us a stable timestamp without calling
-  // `Date.now()` in render (which would violate react-hooks/purity). The
-  // listener will swap in the real publish time on its next snapshot.
   const [fallbackPublishedAt] = useState(() => Date.now());
   const publishedAt =
     publishedAtProp ?? session.scorePublishedAt ?? fallbackPublishedAt;
-  // The Classroom add-on and LTI pass a roster name as the override.
   const watermarkStudentName = useWatermarkStudentName(
     watermarkNameOverride,
     pin
   );
 
-  // ─── Tab-switch warning protection ─────────────────────────────────────────
-  // Listens for visibility/focus loss; each return increments the warning
-  // counter on the response doc and (at threshold) flips `resultsLockedOut`
-  // true. The modal pops only when the count goes UP while the student is
-  // viewing this page — we seed `shownForCount` from the persisted value at
-  // mount so a stale count from a previous session doesn't auto-pop the modal
-  // on first render. Lockout flips trigger a redirect to /my-assignments,
-  // where the row will render in its locked state.
   const tabWarningEnabled = protection?.tabWarningEnabled === true;
   const threshold = protection?.tabWarningThreshold ?? 3;
   const currentWarnings = myResponse.resultsTabWarnings ?? 0;
@@ -7235,9 +6326,6 @@ export const PublishedScoreReview: React.FC<{
   const modalOpen =
     tabWarningEnabled && currentWarnings > shownForCount && !lockedOut;
 
-  // `myResponse._responseKey` is the Firestore doc id, populated at read time
-  // by the session-student listener (see `useQuizSession.ts` L1065). The path
-  // mirrors how the response listener constructs its doc ref.
   const responseKey = myResponse._responseKey;
   useResultsTabWarnings({
     enabled: tabWarningEnabled && Boolean(responseKey),
@@ -7249,17 +6337,6 @@ export const PublishedScoreReview: React.FC<{
       : '',
   });
 
-  // Lockout → redirect. The MyAssignments page will show the locked card.
-  // We set the saved filter to 'completed' first so the student lands on the
-  // tab that actually contains the locked row (active-tab would hide it).
-  // No react-router in this app — match the existing `window.location.assign`
-  // pattern used by `ReturnToAssignmentsButton`.
-  //
-  // Skipped when `embedded`: inside the Classroom add-on iframe, navigating to
-  // the standalone /my-assignments page would load it INSIDE the partitioned
-  // iframe (it expects the /student/login SSO lifecycle, not the add-on
-  // handshake). Instead the render below short-circuits to an in-iframe locked
-  // screen.
   useEffect(() => {
     if (!lockedOut || embedded) return;
     try {
@@ -7271,9 +6348,6 @@ export const PublishedScoreReview: React.FC<{
     window.location.assign('/my-assignments');
   }, [lockedOut, embedded]);
 
-  // In-iframe lockout screen for the Classroom add-on. Mirrors the locked-card
-  // messaging from /my-assignments but stays inside the iframe. Pure terminal
-  // state — no results are rendered once locked.
   if (lockedOut && embedded) {
     return (
       <div className={`h-screen h-dvh overflow-y-auto ${pageBg}`}>
@@ -7293,13 +6367,6 @@ export const PublishedScoreReview: React.FC<{
     );
   }
 
-  // Per-question cards dominate this view (snapshot + teacher
-  // annotations + score + comment block), so the container is sized
-  // generously — written-response reviews benefit much more from
-  // horizontal room than from a tight prose column. The annotation
-  // engine inside each card handles its own internal line lengths.
-  // `overflow-x-hidden` is the same horizontal-scroll backstop the
-  // active-quiz screen uses — see comment there for why.
   return (
     <div
       className={`h-screen h-dvh overflow-y-auto overflow-x-hidden px-4 py-8 sm:px-6 sm:py-12 ${pageBg}`}
@@ -7533,7 +6600,6 @@ export const PublishedScoreReview: React.FC<{
                     const idx = publicQuestionIndex.get(q.id) ?? 0;
                     const ans = answerById.get(q.id);
                     const studentAnswer = ans?.answer ?? '';
-                    // Recap follows the accommodation language, with no toggle (§4.6).
                     const recapStrings = serveLocalizedQuestion(
                       q,
                       override?.language
@@ -7550,12 +6616,6 @@ export const PublishedScoreReview: React.FC<{
                       ? myResponse.grading?.[q.id]
                       : undefined;
                     const slotGrade = myResponse.grading?.[q.id];
-                    // Written-response questions don't have a binary
-                    // right/wrong outcome — a 7/10 essay is partial credit,
-                    // not "incorrect". Suppress the red-X / red-border
-                    // treatment entirely for written types. A full-credit
-                    // essay still shows the ✓ as a positive ack, but never
-                    // a red mark for anything below 100%.
                     const writtenMaxPoints = q.points ?? 1;
                     const writtenIsCorrect =
                       writtenGrade != null &&
@@ -7564,7 +6624,6 @@ export const PublishedScoreReview: React.FC<{
                     const isCorrect = isWritten
                       ? writtenIsCorrect
                       : ans?.isCorrect === true;
-                    // Points per auto-graded question; written answers show their own score.
                     const earned = ans?.earnedPoints;
                     const possible = ans?.possiblePoints;
                     const questionPoints =
@@ -7585,7 +6644,6 @@ export const PublishedScoreReview: React.FC<{
                       : ans?.isCorrect === false && !isPartial;
                     const correctAnswer = (revealedAnswers ??
                       session.revealedAnswers)?.[q.id];
-                    // A recorded answer IS the response; "no response" would lie.
                     const hasRecordedTake =
                       mediaEnabled &&
                       !!responseKey &&
@@ -7812,23 +6870,6 @@ export const PublishedScoreReview: React.FC<{
   );
 };
 
-/**
- * Per-question review surface for written-response questions on the
- * student score-review screen. Shows three things when present:
- *  1. The teacher's frozen snapshot of the student's answer with
- *     highlight marks + margin comments (Phase 2).
- *  2. The points awarded (e.g. "7 / 10").
- *  3. The teacher's overall comment.
- *
- * Falls back to a sanitized render of the student's live answer when
- * the question hasn't been graded yet — useful for self-paced quizzes
- * where the teacher publishes scores in chunks.
- */
-/**
- * Collapsible rubric preview shown while a student is answering a written
- * question — criteria, levels, points, and descriptors. Contains no answer
- * key, so it's safe on the student-safe `QuizPublicQuestion` payload.
- */
 export const CollapsibleRubric: React.FC<{
   rubric: Rubric;
   light?: boolean;
@@ -7911,10 +6952,6 @@ export const CollapsibleRubric: React.FC<{
   );
 };
 
-/**
- * Scored rubric shown in published results — the level + points a student
- * earned per criterion, provisional-marked while any criterion is unscored.
- */
 const ScoredRubricDisplay: React.FC<{
   rubric: Rubric;
   scores: import('@/types').WrittenAnswerRubricScore[];
@@ -7960,7 +6997,6 @@ const ScoredRubricDisplay: React.FC<{
       </div>
     );
   }
-  // Scored with points alone: the rubric is still there to read.
   if (scores.length === 0) return heading;
   return (
     <div className="space-y-1.5">
@@ -8010,7 +7046,6 @@ const ScoredRubricDisplay: React.FC<{
 export interface WrittenAnswerPaperProps {
   view: PaperWrittenView;
   mode: WrittenReturnMode;
-  /** Present only when this student may be served the crop (D38). */
   crop?: Omit<StudentPaperCropProps, 'light'>;
 }
 
@@ -8031,7 +7066,6 @@ const PaperPlaceholderLabel: React.FC<{
   );
 };
 
-/** Handwriting crop, plus the teacher's highlight comments when no typed text shows. */
 const PaperAnswerReview: React.FC<{
   paper: WrittenAnswerPaperProps;
   annotations: WrittenAnswerAnnotation[];
@@ -8106,15 +7140,10 @@ export const WrittenAnswerReview: React.FC<{
   grade: WrittenAnswerGrade | undefined;
   showResponse: boolean;
   maxPoints: number;
-  /** Frozen rubric snapshot for this question, if one was attached. */
   rubricSnapshot?: Rubric;
-  /** Scoring-guide example responses by criterion, once published with answers. */
   rubricExamples?: Record<string, string[]>;
-  /** LIGHT for the async/self-paced review; dark for a live-ended quiz. */
   light?: boolean;
-  /** Set when a recorded take is the response, so "no response" would lie. */
   hideEmptyResponse?: boolean;
-  /** A handwritten paper answer, rendered per the session's return mode. */
   paper?: WrittenAnswerPaperProps;
 }> = ({
   studentAnswer,
@@ -8132,8 +7161,6 @@ export const WrittenAnswerReview: React.FC<{
     return null;
   }
   const hasGrade = !!grade;
-  // `'ms'` annotations index into an audio take, not this text; the playback
-  // card renders those. Anchoring them here would highlight arbitrary spans.
   const annotations =
     grade?.annotationUnit === 'ms' ? [] : (grade?.annotations ?? []);
   const typedAnswer = paper ? (paper.view.transcript ?? '') : studentAnswer;
@@ -8174,10 +7201,6 @@ export const WrittenAnswerReview: React.FC<{
       {hasGrade && (
         <>
           {grade.overallComment && (
-            // Promoted from a tiny footnote to a violet-accented card so
-            // the teacher's written feedback is the most visible thing
-            // after the student's own answer — it's the part students
-            // most need to read.
             <div
               className={`rounded-lg border px-3 py-2.5 ${
                 light
@@ -8279,7 +7302,6 @@ export const WrittenAnswerReview: React.FC<{
   );
 };
 
-/** Revealed key as shown to the student; MA lists its options. */
 function revealedForDisplay(
   type: QuizPublicQuestion['type'] | undefined,
   revealed: string
@@ -8289,7 +7311,6 @@ function revealedForDisplay(
     : revealed;
 }
 
-/** Client-side verdict against a revealed key; Matching and MA compare as sets. */
 function revealMatches(
   type: QuizPublicQuestion['type'] | undefined,
   given: string,
@@ -8322,15 +7343,10 @@ export const QuizSubmittedWaitScreen: React.FC<{
     ReturnType<typeof useQuizSessionStudent>['myResponse']
   >;
   pin: string;
-  /** Completeness-aware numerator; see `utils/quizCompleteness.ts`. */
   answeredCount: number;
-  /** Served-subset denominator (M17 C3, §3a-F); defaults to the session total. */
   totalQuestions?: number;
-  /** Per-student pointer override (M17 B4); absent = session value applies. */
   pointerTabWarningThreshold?: number | 'off';
-  /** Teacher Student view has no assignments page to return to. */
   hideReturnButton?: boolean;
-  /** Attempts left and Try again, while the student can submit again. */
   attemptsNote?: React.ReactNode;
 }> = ({
   session,
@@ -8343,10 +7359,6 @@ export const QuizSubmittedWaitScreen: React.FC<{
   attemptsNote,
 }) => {
   const { t } = useTranslation();
-  // Local variable name avoids shadowing `QuizResponse.autoSubmitted`
-  // (the cron-set flag for idle-finalized responses). This banner is
-  // tab-switch-specific; the cron-finalized case has no banner yet
-  // (deferred UI surface).
   const effectiveTabWarningThreshold = getEffectiveTabWarningThreshold(
     session.tabWarningThreshold,
     pointerTabWarningThreshold
@@ -8448,7 +7460,6 @@ export const QuizSubmittedWaitScreen: React.FC<{
   );
 };
 
-// Students who came from My Assignments (no PIN) or a self-paced quiz get the brand page; live PIN joins stay dark.
 const isBrandSubmitScreen = (session: QuizSession, pin: string): boolean =>
   !pin || session.sessionMode === 'student';
 
@@ -8492,8 +7503,6 @@ const AnsweredCountCard: React.FC<{
     </div>
   );
 };
-
-// ─── Utilities ────────────────────────────────────────────────────────────────
 
 const FullPageLoader: React.FC<{ message: string; light?: boolean }> = ({
   message,

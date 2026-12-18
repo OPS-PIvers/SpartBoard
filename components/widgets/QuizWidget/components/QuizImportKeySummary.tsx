@@ -1,5 +1,3 @@
-/** Answer-key summary at the top of the import review (QUIZ_IMPORT_RELIABILITY.md R19). */
-
 import React from 'react';
 import { AlertCircle, KeyRound } from 'lucide-react';
 import {

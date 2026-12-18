@@ -1,4 +1,3 @@
-// DEV-only: the Quiz assign stepper with the due date flag's When step, for /assign-stepper-dev?view=AssignDueDate.
 /* eslint-disable react-refresh/only-export-components -- default export is a harness preview record */
 import React, { useState } from 'react';
 import type { ClassRoster } from '@/types';
@@ -23,7 +22,6 @@ const ROSTERS: ClassRoster[] = ['Period 1 Math 7', 'Period 2 Math 7'].map(
   })
 );
 
-// Late-day bells so the preview's end of class is still ahead.
 const CTX: AssignPeriodAccessContext = {
   bellOptions: [],
   bellWindow: (roster, date) => {

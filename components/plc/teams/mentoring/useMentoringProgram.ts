@@ -1,5 +1,3 @@
-// Shared data for the mentoring pages: tasks, workspaces and the viewer's own pair.
-
 import { useMemo } from 'react';
 import { useAuth } from '@/context/useAuth';
 import { useMinuteClock } from '@/hooks/useMinuteClock';
@@ -14,7 +12,6 @@ export interface MentoringProgramData {
   uid: string | null;
   tasks: MentoringTask[];
   workspaces: MentoringWorkspace[];
-  /** The viewer's own workspaces (a mentor can have several). */
   mine: MentoringWorkspace[];
   now: number;
   loading: boolean;

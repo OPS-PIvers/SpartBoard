@@ -1,30 +1,3 @@
-/**
- * ViewOnlyShareModal — minimal modal for view-only assignment-mode "Share"
- * flows.
- *
- * Used by widgets when the org-wide assignment mode for that widget is set
- * to `'view-only'`. Drops everything that's pure friction in the view-only
- * case (assignment name input, class picker, mode picker, PLC, settings)
- * and offers a single confirmation. After creation, swaps to a link-display
- * UI with Copy / Open buttons.
- *
- * The auto-generated share name still gets persisted on the underlying
- * session/assignment doc — callers compute it before opening this modal.
- * Teachers who want to rename can do so from the Shared archive's overflow
- * menu (already wired for Mini App; Quiz/VA/GL inherit the assignment-doc
- * `assignmentName` field through the same pattern).
- *
- * Mini App keeps its own custom modal (which doubles as the URL display);
- * this primitive serves the three widgets that route through the shared
- * AssignModal in submissions mode.
- *
- * Built on the shared `Modal` primitive — same dialog-role, focus-trap
- * support (via portal to body), Escape-to-close, body scroll lock, and
- * backdrop-click-to-close that AssignModal uses. Callers conditionally
- * render this component (target → mount, no target → unmount); when
- * mounted the modal is always open, so we pass `isOpen={true}`.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useEffect, useId, useState } from 'react';
 import {
@@ -42,17 +15,11 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface ViewOnlyShareModalProps {
-  /** The thing being shared (quiz title, set title, activity title). */
   itemTitle: string;
-  /** True while the create-session network round trip is in flight. */
   isCreating: boolean;
-  /** Final student-facing URL once the session is minted. Null pre-creation. */
   createdLink: string | null;
-  /** Inline error message to surface in the body. Null when no error. */
   error: string | null;
-  /** Click handler for the confirm button. Should mint the session. */
   onConfirm: () => void;
-  /** Close the modal — also resets the parent's createdLink state. */
   onClose: () => void;
 }
 
@@ -68,11 +35,6 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
   const [copyFailed, setCopyFailed] = useState(false);
   const headerLabelId = useId();
 
-  // Reset the "Copied!" affordance back to "Copy Link" 2s after a successful
-  // copy. Owning the timer in an effect (rather than a bare setTimeout from
-  // inside handleCopy) means React cleans it up if the modal unmounts before
-  // the 2s elapses — no setState-on-unmounted-component warning, no leaked
-  // pending timer.
   useEffect(() => {
     if (!copied) return;
     const id = setTimeout(() => setCopied(false), 2000);
@@ -81,16 +43,11 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
 
   const handleCopy = useCallback(async () => {
     if (!createdLink) return;
-    // A refused copy shows a hint to copy the visible link by hand.
     const ok = await copyText(createdLink);
     setCopied(ok);
     setCopyFailed(!ok);
   }, [createdLink]);
 
-  // Custom coloured header (emerald post-creation, brand-blue pre-creation)
-  // — passed to Modal as `customHeader` so the body's rounded-2xl shell
-  // wraps it cleanly. Modal still owns the close affordance via Escape and
-  // backdrop click; the X button below mirrors the original visual.
   const header = (
     <div
       className={`flex items-center justify-between p-4 rounded-t-2xl text-white ${
@@ -130,13 +87,9 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
       customHeader={header}
       ariaLabelledby={headerLabelId}
       contentClassName="p-5 space-y-4"
-      // overflow-hidden so the coloured header's corners get clipped by the
-      // shell's rounded-2xl. Modal's default shell has bg-white + rounded
-      // but no overflow clip.
       className="overflow-hidden"
     >
       {createdLink ? (
-        /* Post-creation: show link with Copy / Open. */
         <>
           <div className="text-center">
             <p className="font-bold text-brand-blue-dark text-base truncate px-2">
@@ -190,7 +143,6 @@ export const ViewOnlyShareModal: React.FC<ViewOnlyShareModalProps> = ({
           </div>
         </>
       ) : (
-        /* Pre-creation: zero form fields, single confirm button. */
         <>
           <div className="text-center">
             <p className="font-bold text-brand-blue-dark text-base truncate px-2">

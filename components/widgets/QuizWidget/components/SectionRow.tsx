@@ -1,5 +1,3 @@
-/** A section heading in the quiz editor's question list (QUIZ_EXAMVIEW_IMPORT.md E12). */
-
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import React from 'react';
 import { GripVertical, Heading, Trash2 } from 'lucide-react';
@@ -10,9 +8,7 @@ import { IconButton } from '@/components/common/IconButton';
 
 interface SectionRowProps {
   section: QuizSection;
-  /** Questions a student sees under this heading, bank draws counted. */
   questionCount: number;
-  /** Offer the "After this section" Stop menu (not on the last section). */
   canStop?: boolean;
   onUpdate: (id: string, patch: Partial<QuizSection>) => void;
   onRemove: (id: string) => void;
@@ -30,7 +26,6 @@ export const SectionRow: React.FC<SectionRowProps> = ({
   dragHandleListeners,
 }) => {
   const count = section.chooseCount;
-  // A count at or above the total means "all", so the choices stop one short.
   const choices = Array.from(
     { length: Math.max(0, questionCount - 1) },
     (_, i) => i + 1

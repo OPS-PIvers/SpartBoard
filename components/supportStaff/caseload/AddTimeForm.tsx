@@ -7,7 +7,6 @@ const body = {
   fontSize: 'calc(min(12px, 4cqmin) * var(--widget-text-scale, 1))',
 };
 
-/** The minutes field that Add time opens. */
 export const AddTimeForm: React.FC<{
   busy: boolean;
   onAdd: (minutes: number) => void;

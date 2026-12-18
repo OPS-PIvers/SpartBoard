@@ -8,7 +8,6 @@ import {
 import type { GuidedLearningSet } from '@/types';
 import { webTourEditorDevSeed } from './webEditorDevSeed';
 
-// One download per picture while the editor is open, shared by the stage, the outline and the publish check.
 export const PictureCache = createContext<Map<string, Promise<Blob>> | null>(
   null
 );
@@ -28,7 +27,6 @@ export function usePictureBlob(path: string | undefined): {
     let cancelled = false;
     let pending = cache?.get(path);
     if (!pending) {
-      // A dev seed answers from its own pictures; a path it lacks fails as a missing file would.
       const seeded = webTourEditorDevSeed()?.pictures;
       pending = seeded
         ? seeded[path]
@@ -50,7 +48,6 @@ export function usePictureBlob(path: string | undefined): {
   return state.path === path && path ? state : { blob: null, failed: false };
 }
 
-/** Uploads a step picture; the offline dev harness keeps it in its own store instead. */
 export function uploadStepPicture(
   setId: string,
   blob: Blob,
@@ -65,7 +62,6 @@ export function uploadStepPicture(
   return uploadWebTourPicture(setId, blob, type);
 }
 
-/** A step picture's bytes; the offline dev harness reads its own store. */
 export function loadStepPicture(path: string): Promise<Blob> {
   const seeded = webTourEditorDevSeed()?.pictures?.[path];
   return seeded
@@ -73,7 +69,6 @@ export function loadStepPicture(path: string): Promise<Blob> {
     : loadWebTourPicture(path).then((b) => new Blob([b]));
 }
 
-/** Saves the draft; the offline dev harness has no backend to save to. */
 export const saveStepDraft = (
   set: GuidedLearningSet,
   opts?: { base?: number }

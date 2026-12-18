@@ -22,7 +22,6 @@ type WelcomeState = Pick<
   | 'imageError'
 >;
 
-/** Right column while the pinned Welcome card is selected. */
 export const StudioWelcomePanel: React.FC<{ state: WelcomeState }> = ({
   state,
 }) => {

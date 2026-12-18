@@ -58,7 +58,6 @@ function featureRows(offers: (id: GlobalFeature) => boolean): Row[] {
     });
 }
 
-/** Rows grouped in their section order, Other last, names A to Z inside each. */
 function grouped(rows: Row[], order: string[]): Array<[string, Row[]]> {
   const sections = [...order, OTHER];
   return sections
@@ -71,15 +70,12 @@ function grouped(rows: Row[], order: string[]): Array<[string, Row[]]> {
     .filter(([, list]) => list.length > 0);
 }
 
-/** A district admin's own on/off list for the widgets or features their package includes. */
 export const DistrictSwitchesPanel: React.FC<{ kind: Kind }> = ({ kind }) => {
   const { orgId, districtOffLists, districtOffers } = useAuth();
   const [query, setQuery] = useState('');
-  // Saved lists win once the snapshot catches up; until then the tap shows at once.
   const [pending, setPending] = useState<Map<string, boolean>>(new Map());
   const [error, setError] = useState<string | null>(null);
 
-  // Switches wait for the saved lists, so a tap never saves over lists it hasn't read.
   const loaded = !!districtOffLists;
   const saved = {
     widget: districtOffLists?.widgetsOff ?? new Set<string>(),
@@ -106,7 +102,6 @@ export const DistrictSwitchesPanel: React.FC<{ kind: Kind }> = ({ kind }) => {
       : Object.values(FEATURE_CATEGORY_LABELS)
   );
 
-  // Each tap saves one switch; saves run one at a time, so two quick taps both land.
   const change = async (id: string, on: boolean) => {
     if (!orgId || !loaded) return;
     setError(null);
@@ -123,7 +118,6 @@ export const DistrictSwitchesPanel: React.FC<{ kind: Kind }> = ({ kind }) => {
     }
   };
 
-  // Drop optimistic values the saved lists now agree with.
   if ([...pending].some(([id, on]) => on === !saved[kind].has(id))) {
     setPending(
       new Map([...pending].filter(([id, on]) => on !== !saved[kind].has(id)))

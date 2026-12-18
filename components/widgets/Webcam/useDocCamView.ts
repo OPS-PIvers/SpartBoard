@@ -27,7 +27,6 @@ interface Options {
   onSave: (patch: { zoomLevel: number; rotation: DocCamRotation }) => void;
 }
 
-/** Document-camera zoom, pan and rotate for the Camera feed: buttons, wheel, drag and pinch. */
 export function useDocCamView({
   enabled,
   savedZoom,
@@ -84,7 +83,6 @@ export function useDocCamView({
       if (!commitTimer.current) return;
       clearTimeout(commitTimer.current);
       commitTimer.current = null;
-      // Flush the debounced zoom so closing within the delay doesn't drop it.
       onSaveRef.current({
         zoomLevel: viewRef.current.zoom,
         rotation: viewRef.current.rotation,
@@ -133,7 +131,6 @@ export function useDocCamView({
 
   useEffect(() => {
     if (!enabled || !feedEl) return;
-    // Screen px per layout px, so board zoom doesn't skew pan speed or the zoom anchor.
     const screenScale = () =>
       feedEl.offsetWidth > 0
         ? feedEl.getBoundingClientRect().width / feedEl.offsetWidth
@@ -148,7 +145,6 @@ export function useDocCamView({
     };
 
     const onWheel = (e: WheelEvent) => {
-      // Ctrl+wheel stays the board's zoom.
       if (e.ctrlKey || e.metaKey) return;
       e.preventDefault();
       e.stopPropagation();
@@ -182,10 +178,8 @@ export function useDocCamView({
         return;
       if (pointers.size >= 2) return;
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      // Capture every tracked pointer so a release outside the feed still clears it.
       feedEl.setPointerCapture?.(e.pointerId);
       if (pointers.size === 2) {
-        // Keep the window's drag handle from taking the gesture.
         e.stopPropagation();
         pan = null;
         setIsPanning(false);

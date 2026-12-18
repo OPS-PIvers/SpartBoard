@@ -4,18 +4,15 @@ import { PAPER_MARKUP_STYLE, inkOf, markupColorOf } from './markupStyle';
 
 const STAMP = PAPER_MARKUP_STYLE.stamp;
 
-/** A placed pin or comment number. */
 export interface DiscPlacement {
   x: number;
   y: number;
-  /** Drawn diameter in mm, grown so it stays legible on screen. */
   d: number;
   halo: number;
   ink: string;
   label: string;
 }
 
-/** Pins and numbers placed the way the print places them, at least `minMm` across. */
 export function layoutMarkupDiscs(
   items: readonly PaperMarkupItem[],
   numbers: ReadonlyMap<string, number>,

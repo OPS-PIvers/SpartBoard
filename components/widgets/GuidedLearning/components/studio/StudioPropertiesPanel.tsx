@@ -28,15 +28,10 @@ import { SectionLabel } from '@/components/common/SectionLabel';
 
 interface StudioPropertiesPanelProps {
   state: GuidedLearningEditorController;
-  /** Deletes a step; the Studio passes one that offers Undo. */
   onDeleteStep?: (id: string) => void;
-  /** The canvas element, used to find the stage's video for trimming. */
   canvasRef: React.RefObject<HTMLElement | null>;
-  /** Offers the live-tour play mode; building sets with live tours only. */
   canOfferTour?: boolean;
-  /** Saves, closes the Studio and opens the set in the board editor. */
   onEditOnBoard?: () => void;
-  /** The pinned Welcome card is selected. */
   welcomeSelected?: boolean;
 }
 
@@ -52,7 +47,6 @@ const PACES: readonly GuidedLearningWatchPace[] = ['standard', 'calm'];
 const findStageVideo = (canvas: HTMLElement | null) =>
   canvas?.querySelector('video') ?? null;
 
-// Follows the stage's <video> for the current slide so the trim bar can scrub it.
 function useStageVideo(
   canvasRef: React.RefObject<HTMLElement | null>,
   slideKey: string
@@ -91,7 +85,6 @@ const Group: React.FC<{
   </div>
 );
 
-/** Right column: the selected step and its slide, or the activity's settings and the current slide. */
 export const StudioPropertiesPanel: React.FC<StudioPropertiesPanelProps> = ({
   state,
   onDeleteStep,

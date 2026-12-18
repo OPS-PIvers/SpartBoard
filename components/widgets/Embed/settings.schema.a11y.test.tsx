@@ -40,7 +40,6 @@ beforeEach(() => {
   });
 });
 
-// jsdom has no layout, so axe's color-contrast rule can only report "incomplete".
 const STRUCTURAL_ONLY = { rules: { 'color-contrast': { enabled: false } } };
 
 const widget = {
@@ -135,7 +134,6 @@ describe('Embed settings drawer accessibility', () => {
       },
       isLoading: false,
     });
-    // widget.config.mode is 'url' — the raw stored mode the building policy overrides.
     const { getByLabelText, queryByLabelText, queryByRole } = render(
       <SettingsDrawer
         widget={widget}

@@ -1,4 +1,3 @@
-/** DEV-only starting page with two placed images and teacher ink, for the editor and capture harnesses. */
 import type { WhiteboardPlacedImage, WhiteboardStartingPage } from '@/types';
 
 const drawn = (

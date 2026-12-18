@@ -39,7 +39,6 @@ const STATUS_ICON: Record<
 
 const sectionTitle = 'text-xs font-semibold text-slate-700';
 
-/** The editor's Settings tab: publish state, Help visibility and how the tour starts. */
 export const TourEditorSettings: React.FC<{ session: TourEditorSession }> = ({
   session,
 }) => {
@@ -48,7 +47,6 @@ export const TourEditorSettings: React.FC<{ session: TourEditorSession }> = ({
   const v2 = !!useTourEditTarget()?.v2;
   const patchSetup = (patch: Partial<NonNullable<typeof setup>>) => {
     const next = { ...setup, widgets: setup?.widgets ?? [], ...patch };
-    // Firestore rejects undefined, so a cleared flag is removed, not set to undefined.
     if (!next.useTeacherBoard) delete next.useTeacherBoard;
     if (!next.autopilot) delete next.autopilot;
     if (!next.materials) delete next.materials;

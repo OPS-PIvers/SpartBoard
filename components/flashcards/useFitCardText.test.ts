@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fitCardText } from './useFitCardText';
 
-// Fakes layout: the text needs `chars * 0.6em` of width and wraps to more lines when it runs out.
 const makeCard = (
   faceW: number,
   faceH: number,

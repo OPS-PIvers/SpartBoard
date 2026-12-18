@@ -3,16 +3,12 @@ import { shuffleArray } from '@/utils/randomHelpers';
 
 export interface GroupMakerResult {
   groups: RandomGroup[];
-  /** Number of placements that couldn't honor a restriction. Zero is ideal. */
   unsatisfied: number;
 }
 
-// A non-finite size (corrupt config) falls back to 1 so groups are never dropped or zero in number.
 export const safeSize = (groupSize: number): number =>
   Number.isFinite(groupSize) ? Math.max(1, Math.floor(groupSize)) : 1;
 
-// Checks both directions — restriction data read from Firestore isn't guaranteed to be symmetric.
-// `restricted` is built once per student by the caller, not once per bucket.
 function conflictsWithBucket(
   student: Student,
   restricted: ReadonlySet<string>,
@@ -25,19 +21,6 @@ function conflictsWithBucket(
   );
 }
 
-/**
- * Greedy, restriction-aware group maker.
- *
- * Strategy: for each student (in a shuffled order), prefer the smallest
- * group that has free space AND no restricted peer inside. Fall back to
- * any non-full group if no conflict-free option exists, and count those
- * fallback placements so the caller can surface a warning.
- *
- * Greedy is not guaranteed to find a satisfying assignment when one
- * exists, but it runs in O(n·g) and produces good results for realistic
- * classroom sizes (≤ 30 students, ≤ 3 per restriction list). Teachers can
- * simply click Randomize again for a different shuffle order.
- */
 export function makeRestrictedGroups(
   students: Student[],
   groupSize: number
@@ -73,37 +56,11 @@ export function makeRestrictedGroups(
   };
 }
 
-/**
- * Build expert groups for the Jigsaw cooperative-learning structure.
- *
- * Distributes each home group's members across `numExpertGroups` buckets
- * via round-robin assignment with a rotating offset per home group. The
- * offset rotation prevents any single expert group from consistently
- * absorbing the "extra" student when numExpertGroups does not evenly
- * divide the home group size — collisions get spread evenly instead.
- *
- * When `numExpertGroups` equals the home group size this reduces to a
- * straight transpose (position N from each home group → expert N), which
- * is the classic jigsaw structure. When it is smaller, expert groups grow
- * by absorbing wrapped positions; when larger, some expert groups receive
- * fewer members.
- *
- * Home groups are shuffled at creation, so positional assignment is
- * already random — no extra shuffle is needed here.
- *
- * If the result contains a size-1 "expert group" (no peer to compare notes
- * with) AND a larger expert group exists, the orphan is merged into the
- * smallest larger group so every expert has at least one peer. When every
- * expert group is size 1 the caller's degenerate-jigsaw warning toast
- * handles communication; we don't artificially merge in that case.
- */
 export function makeJigsawExpertGroups(
   homeGroups: RandomGroup[],
   numExpertGroups: number
 ): RandomGroup[] {
   if (homeGroups.length === 0) return [];
-  // Math.max(1, NaN) returns NaN, which then makes Array.from({length: NaN})
-  // return [], silently yielding zero expert groups. Guard explicitly.
   const safeK = Number.isFinite(numExpertGroups) ? numExpertGroups : 1;
   const k = Math.max(1, Math.floor(safeK));
 
@@ -131,10 +88,6 @@ export function makeJigsawExpertGroups(
   return balanced;
 }
 
-/**
- * Plain chunking used for custom-names mode, where we have strings only
- * (no IDs, so no restriction lookup). Matches the pre-existing behavior.
- */
 export function makeNameGroups(
   names: string[],
   groupSize: number
@@ -152,19 +105,6 @@ export function makeNameGroups(
   return groups;
 }
 
-/**
- * Round-robin variant of {@link makeNameGroups} that distributes shuffled
- * names into EXACTLY `numGroups` buckets. Preferred over `makeNameGroups`
- * for jigsaw home groups, where teachers think in terms of a target group
- * count ("4 home groups") rather than a target group size — chunk-by-size
- * silently produces fewer groups than requested on awkward divisions
- * (e.g. 30 names / 7 groups yields ⌈30/⌈30/7⌉⌉ = 6 groups).
- *
- * Group sizes differ by at most 1. If `numGroups` exceeds `names.length`
- * we clamp to `names.length` so no empty groups are returned. A non-finite
- * `numGroups` collapses to 1 group, matching the defensive guard in
- * {@link makeJigsawExpertGroups}.
- */
 export function makeNameGroupsByCount(
   names: string[],
   numGroups: number
@@ -183,23 +123,6 @@ export function makeNameGroupsByCount(
   }));
 }
 
-/**
- * Restriction-aware group maker that produces EXACTLY `numGroups`
- * buckets. Equivalent to {@link makeRestrictedGroups} but driven by a
- * target group count instead of a target group size. Used by jigsaw
- * mode where the home-group count is the natural UI parameter.
- *
- * Strategy mirrors {@link makeRestrictedGroups} — greedy "smallest safe
- * bucket": shuffle students, then for each student prefer the smallest
- * bucket with no restricted peer, falling back to the overall smallest
- * bucket if no conflict-free option exists. Fallback placements are
- * counted so the caller can surface a warning. This is NOT pure
- * round-robin — restrictions can push placements off the cyclic order
- * — but the smallest-bucket bias keeps group sizes balanced within 1.
- *
- * If `numGroups` exceeds `students.length` we clamp to `students.length`
- * so no empty groups are returned.
- */
 export function makeRestrictedGroupsByCount(
   students: Student[],
   numGroups: number
@@ -232,39 +155,17 @@ export function makeRestrictedGroupsByCount(
   };
 }
 
-/** Options for `makeGroupsWithLockedCohorts`. Pass exactly one of the sizing fields. */
 export interface LockedCohortOptions {
   students: Student[];
-  /** Student ids that must land in one group together, one array per locked group. */
   lockedCohorts: string[][];
-  /**
-   * Count mode: target number of output groups, locked ones included. Locks
-   * win when the two disagree — the lock checkboxes and the count control are
-   * independent, so a teacher can lock more groups than the count asks for.
-   * Unlocked students still need somewhere to go, and D10 forbids folding them
-   * into a cohort, so the result is then `lockedCohorts.length + 1`.
-   */
   numGroups?: number;
-  /** Size mode: members per group, applied to the unlocked remainder only. */
   groupSize?: number;
 }
 
 export interface LockedCohortResult extends GroupMakerResult {
-  /** Locked cohorts holding a keep-apart pair. The lock wins; the caller warns. */
   lockConflicts: number;
 }
 
-/**
- * Group students while keeping saved cohorts intact
- * (docs/plans/shipped/ROSTER_GROUPS_INTEGRATION.md D10–D13).
- *
- * Each cohort becomes one output group verbatim and is exempt from the sizing
- * control, which governs the remainder only — silently splitting a cohort to
- * hit a target size would defeat the point of locking it. Output order is
- * reshuffled so a locked cohort has no positional tell across days, and a
- * cohort that conflicts with `restrictedStudentIds` is kept together anyway
- * and counted in `lockConflicts`.
- */
 export function makeGroupsWithLockedCohorts({
   students,
   lockedCohorts,
@@ -281,8 +182,6 @@ export function makeGroupsWithLockedCohorts({
   let lockConflicts = 0;
 
   for (const ids of lockedCohorts) {
-    // A student listed in two cohorts belongs to the first — overlapping
-    // groups are allowed on a roster (plan D1) but can't both be honored.
     const members: Student[] = [];
     for (const id of ids) {
       const student = byId.get(id);
@@ -290,7 +189,6 @@ export function makeGroupsWithLockedCohorts({
       claimed.add(id);
       members.push(student);
     }
-    // A cohort whose members are all absent or off-roster yields nothing.
     if (members.length === 0) continue;
     const conflicted = members.some((m) =>
       conflictsWithBucket(
@@ -308,8 +206,6 @@ export function makeGroupsWithLockedCohorts({
   if (remainder.length > 0) {
     if (numGroups !== undefined) {
       const safeK = Number.isFinite(numGroups) ? Math.floor(numGroups) : 1;
-      // Floor of 1: the remainder is non-empty here, and dropping students is
-      // worse than overshooting the requested count (see `numGroups`).
       rest = makeRestrictedGroupsByCount(
         remainder,
         Math.max(1, safeK - cohorts.length)
@@ -332,7 +228,6 @@ export function makeGroupsWithLockedCohorts({
   };
 }
 
-/** One past round of groups for a class (or the custom list), kept for "avoid recent partners". */
 export interface RecentGrouping {
   scope: string;
   groups: { names: string[] }[];
@@ -340,12 +235,10 @@ export interface RecentGrouping {
 
 export const RECENT_GROUPINGS_KEPT = 3;
 const AVOID_REPEAT_TRIES = 200;
-// Caps a board that cycles through many classes.
 const MAX_RECENT_GROUPINGS = 30;
 
 const pairKey = (a: string, b: string) => (a < b ? `${a}\n${b}` : `${b}\n${a}`);
 
-/** Weight of each pair that shared a group lately; the newest round counts most. */
 export function recentPairWeights(
   history: RecentGrouping[]
 ): Map<string, number> {
@@ -365,7 +258,6 @@ export function recentPairWeights(
   return weights;
 }
 
-/** Sum of recent-pair weights for every pair placed together in `groups`. */
 export function repeatScore(
   groups: { names: string[] }[],
   weights: ReadonlyMap<string, number>
@@ -382,7 +274,6 @@ export function repeatScore(
   return score;
 }
 
-/** Runs `make` many times and keeps the result with the fewest recent pairs, never trading away keep-apart rules. */
 export function makeAvoidingRecent<T extends { groups: RandomGroup[] }>(
   make: () => T & { unsatisfied?: number },
   history: RecentGrouping[]
@@ -410,7 +301,6 @@ export function makeAvoidingRecent<T extends { groups: RandomGroup[] }>(
   return best;
 }
 
-/** Adds `groups` as the newest round for `scope`, keeping the last few rounds per scope. */
 export function addRecentGrouping(
   history: RecentGrouping[] | undefined,
   scope: string,
@@ -430,7 +320,6 @@ export function addRecentGrouping(
   ].slice(-MAX_RECENT_GROUPINGS);
 }
 
-/** Replaces the newest round for `scope` with `groups` (or adds one when there is none). */
 export function replaceLastRecentGrouping(
   history: RecentGrouping[] | undefined,
   scope: string,

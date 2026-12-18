@@ -1,4 +1,3 @@
-// A MathLive equation box whose value is plain math text, e.g. "(x+1)/2".
 import React, {
   useEffect,
   useEffectEvent,
@@ -14,9 +13,7 @@ import { loadMathLive } from './loadMathLive';
 import { Spinner } from '@/components/common/Spinner';
 
 export interface MathAnswerFieldProps {
-  /** Plain math text; read once on mount (remount with a `key` to reload). */
   value: string;
-  /** LaTeX to start from instead of `value`, when the caller kept it. */
   initialLatex?: string;
   onChange: (plain: string, latex: string) => void;
   onEnter?: () => void;
@@ -24,9 +21,7 @@ export interface MathAnswerFieldProps {
   ariaLabel: string;
   autoFocus?: boolean;
   className?: string;
-  /** Re-emits a typed-in value in the box's own spelling once loaded, so keys match student answers. */
   normalize?: boolean;
-  /** Extra attributes for the outer box, e.g. a live-tour anchor. */
   anchor?: TourAnchorAttrs;
 }
 
@@ -51,7 +46,6 @@ const MathAnswerField: React.FC<MathAnswerFieldProps> = ({
     onChange(tidyAsciiMath(mf.getValue('ascii-math')), latex);
   });
   const emitEnter = useEffectEvent(() => onEnter?.());
-  // Mount-time seed only; later `value` changes come from this field itself.
   const seed = useEffectEvent(() => ({
     value,
     initialLatex,
@@ -74,7 +68,6 @@ const MathAnswerField: React.FC<MathAnswerFieldProps> = ({
         mf.style.background = 'transparent';
         mf.style.border = 'none';
         mf.style.outline = 'none';
-        // Light colors on dark-mode devices, and no shading behind the fraction being typed.
         mf.style.setProperty(
           '--contains-highlight-background-color',
           'transparent'
@@ -101,7 +94,6 @@ const MathAnswerField: React.FC<MathAnswerFieldProps> = ({
           }
         });
         host.append(current);
-        // Hide the formatting menu: its colors, fonts and text mode don't grade.
         current.menuItems = [];
         fieldRef.current = current;
         setReady(true);
@@ -124,7 +116,6 @@ const MathAnswerField: React.FC<MathAnswerFieldProps> = ({
     };
   }, []);
 
-  // A field removed while focused never fires the blur that hides the keyboard; check before the DOM goes.
   useLayoutEffect(() => {
     const host = hostRef.current;
     return () => {

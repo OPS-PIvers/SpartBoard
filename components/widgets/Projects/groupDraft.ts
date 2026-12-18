@@ -1,9 +1,6 @@
-/** Pure edit model behind the group manager: a draft of one class's groups and the commit it becomes. */
-
 import type { ProjectGroup, ProjectGroupImportEntry, Student } from '@/types';
 import { resolveGroupColor } from './projectSteps';
 
-/** A group member: a roster student, or a stored uid the client has not (yet) named. */
 export interface DraftMember {
   studentId?: string;
   uid?: string;
@@ -12,17 +9,14 @@ export interface DraftMember {
 export interface DraftGroup {
   id: string;
   name: string;
-  /** D33 — absent on a stored group made before colors; the commit deals one by order. */
   color?: string;
   members: DraftMember[];
   isNew: boolean;
 }
 
 export interface GroupDraftContext {
-  /** Stored member uid → roster `Student.id`, from the pseudonym lookup. */
   studentIdByUid: ReadonlyMap<string, string>;
   studentsById: ReadonlyMap<string, Student>;
-  /** Test-class rosters sign students in by email rather than a ClassLink sourcedId. */
   testClass: boolean;
 }
 
@@ -41,7 +35,6 @@ export const memberKey = (
   return studentId ? `s:${studentId}` : `u:${member.uid ?? ''}`;
 };
 
-/** Only students with a sign-in can be a member students see. */
 export const canJoinGroup = (student: Student, testClass: boolean): boolean =>
   Boolean(student.classLinkSourcedId) || (testClass && Boolean(student.email));
 
@@ -57,7 +50,6 @@ export function draftFromGroups(groups: ProjectGroup[]): DraftGroup[] {
     }));
 }
 
-/** Roster students who can join a group and are in none of this draft's groups. */
 export function unassignedStudents(
   draft: DraftGroup[],
   students: Student[],
@@ -75,7 +67,6 @@ export function unassignedStudents(
   );
 }
 
-/** Moves `member` into `targetGroupId`, or out of every group when it is null. */
 export function moveMember(
   draft: DraftGroup[],
   member: DraftMember,
@@ -101,7 +92,6 @@ export function nextGroupName(draft: DraftGroup[]): string {
   return `Group ${n}`;
 }
 
-/** Deals the unassigned students into the smallest groups first, in roster order. */
 export function spreadUnassigned(
   draft: DraftGroup[],
   unassigned: Student[]
@@ -122,7 +112,6 @@ export interface GroupCommit {
   deleteGroupIds: string[];
 }
 
-/** The groups that changed, as full memberships, plus the ones removed. */
 export function buildGroupCommit(
   original: DraftGroup[],
   draft: DraftGroup[],

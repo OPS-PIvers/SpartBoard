@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useDashboard } from '@/context/useDashboard';
 import { startingRosterId } from '@/components/common/useWidgetRoster';
 
-/** The class an import-only action reads (S5): picked here, else the board's class. */
 export function useImportClass(preferredRosterId: string | null = null) {
   const { rosters, activeDashboard } = useDashboard();
   const [picked, setPicked] = useState<string | null>(null);

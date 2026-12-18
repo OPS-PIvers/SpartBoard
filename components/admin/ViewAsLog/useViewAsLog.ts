@@ -73,7 +73,6 @@ interface LogState {
   error: boolean;
 }
 
-/** Newest view-as audit entries, live. Super admins only (rules). */
 export function useViewAsLog(pageCount: number) {
   const max = pageCount * VIEW_AS_LOG_PAGE;
   const [state, setState] = useState<LogState | null>(null);

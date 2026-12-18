@@ -1,5 +1,3 @@
-// Question Banks tab of the PLC Assessments section: lists banks members shared with this PLC.
-
 import { Button } from '@/components/common/Button';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';

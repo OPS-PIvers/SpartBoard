@@ -1,4 +1,3 @@
-// View as student tab gate and banner (docs/plans/shipped/ADMIN_VIEW_AS.md D15).
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { auth } from '@/config/firebase';
 import { Eye } from 'lucide-react';
@@ -16,7 +15,6 @@ import {
   endStudentPreview,
 } from '@/utils/viewAsStudent';
 
-/** True when the preview signed in as a class-roster student, who has a My Assignments page. */
 function useHasMyAssignments(): boolean {
   const [has, setHas] = useState(false);
   useEffect(() => {
@@ -90,7 +88,6 @@ export const StudentPreviewGate: React.FC<{
     void bootStudentPreviewTab();
   }, []);
 
-  // Back and Forward move between the activity and My Assignments in place.
   useEffect(() => {
     const onPop = () =>
       updateViewAsTabState({

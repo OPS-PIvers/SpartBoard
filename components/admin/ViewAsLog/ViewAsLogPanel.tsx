@@ -286,7 +286,6 @@ const FilterSelect: React.FC<{
 const sortedUnique = (values: string[]) =>
   [...new Set(values.filter(Boolean))].sort();
 
-/** Admin Settings > View as log (super admins only): every View as event, with Revert. */
 export const ViewAsLogPanel: React.FC = () => {
   const [pages, setPages] = useState(1);
   const { entries, loading, error, hasMore } = useViewAsLog(pages);

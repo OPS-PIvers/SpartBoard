@@ -11,13 +11,11 @@ const center = (f: FurnitureItem) => ({
   y: f.y + f.height / 2,
 });
 
-// On-screen size, so a desk turned sideways measures as it looks.
 const footprint = (f: FurnitureItem) => {
   const turned = Math.round(((f.rotation % 180) + 180) % 180) === 90;
   return turned ? { w: f.height, h: f.width } : { w: f.width, h: f.height };
 };
 
-// Neighbours touch side by side or on a diagonal; the same piece of furniture always counts.
 export const seatsAreClose = (a: FurnitureItem, b: FurnitureItem): boolean => {
   if (a.id === b.id) return true;
   const ca = center(a);
@@ -30,7 +28,6 @@ export const seatsAreClose = (a: FurnitureItem, b: FurnitureItem): boolean => {
   return Math.hypot(gapX, gapY) <= reach;
 };
 
-// Distance from the front wall, and a piece's size along that direction.
 const depth = (f: FurnitureItem, front: RoomFrontSide) => {
   const c = center(f);
   const p = footprint(f);
@@ -46,7 +43,6 @@ const depth = (f: FurnitureItem, front: RoomFrontSide) => {
   }
 };
 
-// The front row is the first band of seats from the front wall, ending at the first clear gap.
 export const frontRowSeatIds = (
   seats: FurnitureItem[],
   front: RoomFrontSide = 'top'
@@ -72,7 +68,6 @@ export interface RuleBreaks {
 }
 
 export interface SeatResult {
-  /** New seats only; seats in `fixed` are left as they are. */
   placed: Record<string, string>;
   unplaced: string[];
   broken: RuleBreaks;
@@ -113,13 +108,11 @@ const findBreaks = (
 
 const pick = <T>(items: T[]): T => items[getRandomInt(items.length)];
 
-/** Seats `students` in the empty seats, keeping `fixed` seats, and tries to honour the rules. */
 export const seatWithRules = (
   seats: FurnitureItem[],
   students: string[],
   fixed: Record<string, string>,
   rules: SeatingChartRules,
-  /** How many students each piece holds (one by default) and where the front of the room is. */
   opts: { capacity?: (f: FurnitureItem) => number; front?: RoomFrontSide } = {}
 ): SeatResult => {
   const capacity = opts.capacity ?? (() => 1);
@@ -172,7 +165,6 @@ export const seatWithRules = (
         ? [apartOk.filter((s) => frontRow.has(s.id)), apartOk, freeSeats]
         : [apartOk, freeSeats];
       const tier = tiers.find((t) => t.length > 0) ?? freeSeats;
-      // Every open spot is equally likely, so a table of four fills about as often as four desks.
       const seat = pick(
         tier.flatMap((t) =>
           Array.from({ length: left.get(t.id) ?? 1 }, () => t)
@@ -202,7 +194,6 @@ export const seatWithRules = (
   );
 };
 
-/** Drops rules that name students no longer on the roster. */
 export const rulesForRoster = (
   rules: SeatingChartRules | undefined,
   rosterIds: Set<string>

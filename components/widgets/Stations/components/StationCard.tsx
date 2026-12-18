@@ -17,13 +17,9 @@ interface StationCardProps {
   onUnassign: (studentId: string) => void;
   onResetStation: () => void;
   isFull: boolean;
-  /** Active typography class (from `getFontClass`) inherited from widget config. */
   fontClassName?: string;
-  /** Accessible accent override is computed locally; this is text color for body copy (description). */
   bodyTextColor?: string;
-  /** Surface color from widget appearance settings (cardColor). */
   cardColor?: string;
-  /** Surface opacity from widget appearance settings (cardOpacity). */
   cardOpacity?: number;
   widgetId?: string;
   widgetType?: string;
@@ -45,15 +41,7 @@ export const StationCard: React.FC<StationCardProps> = ({
   stationNumber,
 }) => {
   const accent = station.color?.trim() ? station.color : '#10b981';
-  // The card surface uses the station accent (preserving per-station color
-  // coding) and applies `cardOpacity` directly — the same direct mapping the
-  // widget header and unassigned bucket use against `cardColor`. Keeping the
-  // alpha mapping uniform across surfaces means the "Card surface" slider
-  // behaves the same everywhere in the widget.
   const clampedOpacity = Math.max(0, Math.min(1, cardOpacity));
-  // Hard cap the visible surface alpha so the dashed accent border and the
-  // solid-accent count badge never fully merge into the background at the top
-  // of the slider's range.
   const SURFACE_ALPHA_CAP = 0.85;
   const surfaceAlpha = Math.min(SURFACE_ALPHA_CAP, clampedOpacity);
   const surface = hexToRgba(accent, surfaceAlpha);
@@ -62,22 +50,12 @@ export const StationCard: React.FC<StationCardProps> = ({
       ? `${members.length} / ${station.maxStudents}`
       : `${members.length}`;
   const trimmedImageUrl = station.imageUrl?.trim();
-  // Validate the URL with the same safety check `renderCatalystIcon` uses for
-  // the icon-mode case so we don't silently load unsafe URLs (non-https, or
-  // oversized `data:` payloads). If the URL fails the check, fall back to
-  // icon mode so the card still renders cleanly.
   const hasImage = trimmedImageUrl ? isSafeIconUrl(trimmedImageUrl) : false;
-  // Empty-string after trim must also fall back to the default — `??` alone
-  // would keep `''` and break the lucide lookup, so explicitly gate on length.
   const trimmedIconName = station.iconName?.trim();
   const iconName =
     trimmedIconName != null && trimmedIconName.length > 0
       ? trimmedIconName
       : 'LayoutGrid';
-  // Chip column overlay — an internal readability layer (not a user-visible
-  // "card surface"). It uses `cardColor` and is deliberately bumped above
-  // `cardOpacity` so chip text stays legible even when the accent tint behind
-  // it is heavy.
   const chipSurface = hexToRgba(cardColor, Math.min(1, clampedOpacity + 0.25));
 
   return (
@@ -90,11 +68,6 @@ export const StationCard: React.FC<StationCardProps> = ({
         backgroundColor: surface,
         padding: 'min(10px, 4cqmin)',
         gap: 'min(10px, 4cqmin)',
-        // Make the card itself a container-query container so the title,
-        // description, chips, and badges inside size against the CARD's
-        // dimensions rather than the widget's. This is what lets the title
-        // shrink as more stations are added (each card gets narrower) and
-        // the chips fit without scroll.
         containerType: 'size',
       }}
       activeClassName={isFull ? '' : 'border-solid scale-[1.02]'}
@@ -138,17 +111,8 @@ export const StationCard: React.FC<StationCardProps> = ({
           className="relative z-10 flex flex-col items-center justify-center w-full"
           style={{
             gap: 'min(4px, 2cqmin)',
-            // Plate fills the column edge-to-edge at the bottom. Its rounded
-            // corners match the column's rounded corners — the bottom corners
-            // overlap the column's rounded bottom for a clean drawer look,
-            // and the top corners curve into the icon hero area above.
             margin: 0,
             padding: 'min(8px, 4cqmin) min(10px, 5cqmin)',
-            // Plate background and text colors are intentionally fixed (dark
-            // navy + white) rather than themed via cardColor / fontColor so
-            // the title and description remain legible no matter the station
-            // accent color or uploaded image behind them. cardColor still
-            // drives the chip-column surface; fontColor still drives chip text.
             backgroundColor: 'rgba(15, 23, 42, 0.42)',
             backdropFilter: 'blur(min(4px, 2cqmin))',
             WebkitBackdropFilter: 'blur(min(4px, 2cqmin))',
@@ -158,11 +122,6 @@ export const StationCard: React.FC<StationCardProps> = ({
           <div
             className="font-black leading-tight w-full line-clamp-2 wrap-break-word"
             style={{
-              // Cap dropped from 28 → 22 so the title doesn't dominate the
-              // card at typical widget sizes. The 14cqmin coefficient keeps
-              // the cap reachable on the smaller card-relative cqmin (the
-              // card is its own container query container, so cqmin here
-              // is much smaller than the widget-cqmin used pre-refactor).
               fontSize:
                 'calc(min(22px, 14cqmin) * var(--widget-text-scale, 1))',
               color: '#ffffff',
@@ -177,8 +136,6 @@ export const StationCard: React.FC<StationCardProps> = ({
               style={{
                 fontSize:
                   'calc(min(11px, 5.5cqmin) * var(--widget-text-scale, 1))',
-                // Hardcoded for the same readability reason as the title
-                // (see plate `backgroundColor` comment above).
                 color: 'rgba(255, 255, 255, 0.9)',
                 fontWeight: 600,
               }}
@@ -200,9 +157,6 @@ export const StationCard: React.FC<StationCardProps> = ({
           flexGrow: 1,
           flexShrink: 1,
           backgroundColor: chipSurface,
-          // Top padding reserves room for the absolute count badge (top-left)
-          // and reset button (top-right) plus extra breathing room before the
-          // first chip row.
           padding: 'min(36px, 16cqmin) min(8px, 4cqmin) min(8px, 4cqmin)',
         }}
       >
@@ -286,11 +240,6 @@ export const StationCard: React.FC<StationCardProps> = ({
                   onClick={() => onUnassign(student.id)}
                   className={`${studentChipClass} justify-center text-center`}
                   style={{
-                    // Override studentChipStyle's widget-relative cqmin values
-                    // with card-relative ones since the card is now its own
-                    // container query container. Chips stay content-sized and
-                    // flex-wrap onto subsequent rows as space allows — they
-                    // never stretch to fill leftover row space.
                     ...studentChipStyle,
                     fontSize:
                       'calc(min(13px, 7cqmin) * var(--widget-text-scale, 1))',

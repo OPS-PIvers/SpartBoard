@@ -15,7 +15,6 @@ import { useMakeUpStudents, type MakeUpTarget } from './useMakeUpStudents';
 
 const HOUR = 3_600_000;
 
-/** Without a bell schedule: the next weekday at this hour, for an hour. */
 function fallbackTime(nowMs: number): { from: number; until: number } {
   const d = new Date(nowMs);
   d.setMinutes(0, 0, 0);
@@ -28,28 +27,19 @@ export interface AssignmentMakeUpProps {
   title: string;
   classLabel: string;
   accent?: string;
-  /** Who to offer: the class's students who haven't submitted. */
   target: MakeUpTarget & { rosterId: string };
-  /** Where the passes are written. */
   docs: PassDocs;
-  /** The run's hold, when it already closed and only students are scheduled (B3). */
   hold?: PassHold | null;
   rosters: ClassRoster[];
   step?: string;
   scheduleOnly?: boolean;
-  /** Runs once before the first passes are written, e.g. lifting a passed close. */
   beforeSchedule?: () => Promise<void>;
-  /** Runs once the passes are written, e.g. bringing an ended run back; may return how to put it back. */
   afterSchedule?: () => Promise<(() => Promise<void>) | void>;
-  /** Replaces the straight-away close when nobody is left to schedule. */
   onNobody?: () => void;
-  /** Closes the class; runs after any passes are written. */
   close: () => Promise<void>;
-  /** The flow ended: closed, or cancelled with the class left open. */
   onDone: (closed: boolean) => void;
 }
 
-/** M1 to M4 for any kind: on Close, schedule the class's students who didn't submit, then close it. */
 export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   title,
   classLabel,
@@ -66,7 +56,6 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
   close,
   onDone,
 }) => {
-  // What these students held before this dialog wrote, put back if the teacher cancels.
   const [prior, setPrior] = useState<Record<string, HeldPass | null> | null>(
     null
   );
@@ -94,7 +83,6 @@ export const AssignmentMakeUp: React.FC<AssignmentMakeUpProps> = ({
     }
   };
 
-  // Nobody left to schedule: close straight away, as Close did before.
   const started = useRef(false);
   const empty = students != null && students.length === 0;
   useEffect(() => {

@@ -1,4 +1,3 @@
-// The run classes each mounted Projects board shows, so a class switch elsewhere can offer to follow (S13).
 const runClassIds = new Map<string, readonly string[]>();
 
 export function setRunClassIds(widgetId: string, ids: readonly string[]) {

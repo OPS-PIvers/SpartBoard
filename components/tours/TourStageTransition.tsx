@@ -24,7 +24,6 @@ const widgetEl = (id: string): HTMLElement | null =>
 
 const widgetTypeOf = (el: HTMLElement) => el.dataset.tourWidgetType ?? '';
 
-// The widget's dock item, else the dock itself; null when neither is on screen.
 const dockTarget = (type: string): DOMRect | null => {
   const candidates = [
     type
@@ -57,7 +56,6 @@ const play = (
   };
 };
 
-// Widgets a teacher had already minimized have nothing to move.
 const notMinimized = (ids: string[], widgets: WidgetData[] | undefined) => {
   const minimized = new Set(
     (widgets ?? []).filter((w) => w.minimized).map((w) => w.id)
@@ -65,7 +63,6 @@ const notMinimized = (ids: string[], widgets: WidgetData[] | undefined) => {
   return ids.filter((id) => !minimized.has(id));
 };
 
-/** Animates the teacher's widgets into the dock when a tour clears the stage, and back out when it ends. */
 export const TourStageTransition: React.FC = () => {
   const hidden = useTourHidden();
   const widgets = useDashboardCanvasSelector((s) => s.activeDashboard?.widgets);
@@ -125,7 +122,6 @@ export const TourStageTransition: React.FC = () => {
     }
   }, [hidden, getState]);
 
-  // Tour widgets fade in once the teacher's widgets have gone.
   useLayoutEffect(() => {
     if (hidden.size === 0) return;
     for (const w of widgets ?? []) {

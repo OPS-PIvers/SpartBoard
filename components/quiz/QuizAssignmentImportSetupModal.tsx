@@ -1,23 +1,3 @@
-/**
- * QuizAssignmentImportSetupModal — minimal "pick classes" prompt that
- * appears immediately after a teacher pastes a shared-assignment URL.
- *
- * Background: `importSharedAssignment` intentionally drops
- * `rosterIds`/`classIds` from the originator's settings (those refer to
- * rosters in the originator's account). Without this prompt the imported
- * assignment lands paused with no targeting, and teachers don't realize
- * they need to dig into Settings → Class Periods to make it usable.
- *
- * Reuses `AssignClassPicker` so roster selection looks identical to the
- * primary assign flow. Period selection is implicit — derived from the
- * picked rosters via `deriveSessionTargetsFromRosters`, the same helper
- * `createAssignment` uses at first-create time.
- *
- * Built on the shared `Modal` primitive so it inherits `role="dialog"`,
- * `aria-modal="true"`, Escape-to-close, body scroll locking, and portal
- * rendering — no need to re-roll any of those concerns here.
- */
-
 import { Button } from '@/components/common/Button';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -39,12 +19,6 @@ interface QuizAssignmentImportSetupModalProps {
   assignment: QuizAssignment;
   rosters: ClassRoster[];
   onSave: (targets: SessionTargets) => Promise<void> | void;
-  /**
-   * Optional. When omitted (e.g. the PLC import flow, where the modal is
-   * rendered inside the PLC dashboard and there's no convenient way to
-   * hand off to the full settings editor), the "Edit all settings…" link
-   * is hidden — Save / Skip stay as the only actions.
-   */
   onEditAllSettings?: () => void;
   onClose: () => void;
 }
@@ -86,14 +60,6 @@ export const QuizAssignmentImportSetupModal: React.FC<
     }
   };
 
-  // While Save is in flight every dismissal path (Escape, X button,
-  // backdrop click, Skip, Edit-all) becomes a no-op. Without this guard,
-  // any of them would unmount the modal mid-Firestore-write — React then
-  // warns about state updates on an unmounted component, and "Edit all
-  // settings…" specifically would open the full settings modal against
-  // pre-update assignment data. Gating onClose at the Modal boundary
-  // handles Escape + backdrop in one shot; the inline buttons gate
-  // themselves below.
   const guardedClose = () => {
     if (saving) return;
     onClose();

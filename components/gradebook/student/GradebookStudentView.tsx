@@ -56,7 +56,6 @@ const isTyping = (t: EventTarget | null): boolean =>
     t.isContentEditable ||
     t.closest('[role="dialog"],[role="menu"]') !== null);
 
-/** D26 teacher-facing student view: KPIs and a customizable grid of cards. */
 export const GradebookStudentView: React.FC<{ studentUid: string }> = ({
   studentUid,
 }) => {
@@ -66,7 +65,6 @@ export const GradebookStudentView: React.FC<{ studentUid: string }> = ({
   const idx = students.findIndex((s) => s.uid === studentUid);
   const student = idx >= 0 ? students[idx] : null;
   const layout = useStudentCardLayout();
-  // The fixture harness has no auth provider.
   const hasAuth = useContext(AuthContext) !== undefined;
   const [customize, setCustomize] = useState(false);
   const [previewUid, setPreviewUid] = useState<string | null>(null);

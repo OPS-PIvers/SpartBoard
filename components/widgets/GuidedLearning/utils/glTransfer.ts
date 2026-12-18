@@ -1,5 +1,3 @@
-// glTransfer — pure .gl.json export/import helpers with injected network/storage effects.
-
 import { isLiveTourSet } from './liveTour';
 import type { GuidedLearningSet } from '@/types';
 import {
@@ -9,16 +7,12 @@ import {
 
 export const GL_EXPORT_EXTENSION = '.gl.json';
 
-// Per-slide embed ceiling — larger media stays linked online.
 export const GL_MAX_EMBED_BYTES = 25 * 1024 * 1024;
 
-// Whole-export embed ceiling — aborts the export before a giant/unusable file is produced.
 export const GL_MAX_TOTAL_EMBED_BYTES = 100 * 1024 * 1024;
 
-// Thrown when the running total of embedded slide bytes exceeds the export budget.
 export class GlExportBudgetExceededError extends Error {}
 
-// Matches guidedLearningDriveService's file naming.
 export function sanitizeGlFileName(title: string): string {
   return title.replace(/[/\\:*?"<>|]/g, '_').trim() || 'untitled';
 }
@@ -33,7 +27,6 @@ export interface GlTransferResult {
 }
 
 export interface GlRehostResult extends GlTransferResult {
-  // Drive file ids created for image slides, for cleanup on a cancelled import.
   driveFileIds: string[];
 }
 
@@ -53,7 +46,6 @@ export interface DataUriParts {
   bytes: Uint8Array;
 }
 
-// Decode a base64 data URI; null for anything else.
 export function parseDataUri(uri: string): DataUriParts | null {
   const match = DATA_URI_PATTERN.exec(uri);
   if (!match || match[2] !== ';base64') return null;
@@ -82,18 +74,15 @@ export function extensionForMime(mimeType: string): string {
   return MIME_EXTENSIONS[mimeType.toLowerCase()] ?? 'bin';
 }
 
-// Rewrite image slides to data URIs; video/oversize/unfetchable slides keep their link + warn.
 export async function embedSetImages(
   set: GuidedLearningSet,
   fetchMedia: (url: string) => Promise<Blob>
 ): Promise<GlTransferResult> {
   const warnings: string[] = [];
   let totalEmbeddedBytes = 0;
-  // A data URI within the per-file and total budgets, or 'too-big' to keep the link.
   const embed = async (url: string): Promise<string> => {
     const blob = await fetchMedia(url);
     if (blob.size > GL_MAX_EMBED_BYTES) return 'too-big';
-    // Checked before conversion, using base64-inflated size so the budget bounds the actual .gl.json file.
     totalEmbeddedBytes += Math.ceil(blob.size / 3) * 4;
     if (totalEmbeddedBytes > GL_MAX_TOTAL_EMBED_BYTES) {
       throw new GlExportBudgetExceededError(
@@ -153,7 +142,6 @@ export async function embedSetImages(
       `${stepMediaCount} step${stepMediaCount === 1 ? ' uses' : 's use'} uploaded audio/video that stays linked online.`
     );
   }
-  // File refs and thumbnails belong to the exporter's storage — meaningless in a file.
   const exported: GuidedLearningSet = {
     ...set,
     imageUrls,
@@ -165,13 +153,11 @@ export async function embedSetImages(
   return { set: exported, warnings };
 }
 
-// Drive-hosted uploads return an empty storagePath plus the Drive file id.
 export type GlMediaUploader = (
   blob: Blob,
   fileName: string
 ) => Promise<{ url: string; storagePath: string; driveFileId?: string }>;
 
-// Upload data-URI slides; `onUploaded` lets a caller track orphans on a mid-way throw.
 export async function rehostImportedSetImages(
   set: GuidedLearningSet,
   upload: GlMediaUploader,
@@ -224,7 +210,6 @@ export async function rehostImportedSetImages(
       if (uploaded.driveFileId) driveFileIds.push(uploaded.driveFileId);
       onUploaded?.(uploaded.storagePath, uploaded.driveFileId);
     } else {
-      // An unreadable welcome image is dropped; the slides still import.
       delete rehosted.welcomeImageUrl;
       delete rehosted.welcomeImageAlt;
       warnings.push('The welcome image could not be read and was left out.');
@@ -246,12 +231,10 @@ export const hasTourBindings = (
   set: Pick<GuidedLearningSet, 'mode' | 'steps'>
 ) => isLiveTourSet(set);
 
-// Live tours only run from building sets, so a tour file defaults there.
 export const defaultImportDestination = (
   set: Pick<GuidedLearningSet, 'mode' | 'steps'>
 ): ImportDestination => (hasTourBindings(set) ? 'building' : 'personal');
 
-// Mint fresh identity; schemaVersion passes through so legacy files keep legacy semantics.
 export function prepareImportedSet(
   set: GuidedLearningSet,
   authorUid?: string
@@ -272,7 +255,6 @@ export function prepareImportedSet(
   return prepared;
 }
 
-// Parse + structurally check .gl.json text; throws teacher-readable messages.
 export function parseGuidedLearningJson(text: string): GlTransferResult {
   let raw: unknown;
   try {
@@ -313,7 +295,6 @@ export function parseGuidedLearningJson(text: string): GlTransferResult {
   }
   const normalized = normalizeGuidedLearningSet(candidate as GuidedLearningSet);
   const warnings: string[] = [];
-  // A recorded take's file belongs to the exporting set; sharing it would let either copy delete it.
   let droppedTakes = 0;
   const steps = normalized.steps.map((step) => {
     if (step.narration?.source !== 'recorded') return step;

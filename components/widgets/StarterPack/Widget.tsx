@@ -16,14 +16,11 @@ export const StarterPackWidget = ({ isStudentView }: WidgetComponentProps) => {
     user?.uid
   );
 
-  // Combine packs for display
   const allPacks = [...publicPacks, ...userPacks];
 
   const handleExecute = (pack: StarterPack) => {
-    // Call the execution logic with cleanSlate=true
     executePack(pack, true, addWidget, deleteAllWidgets);
 
-    // Fire-and-forget — playCleanUpUnlocked awaits ctx.resume() internally, so don't block the confetti on it.
     void playCleanUpUnlocked();
     void confetti({
       particleCount: 100,

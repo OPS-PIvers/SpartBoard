@@ -167,7 +167,6 @@ describe('ChoiceOptionsEditor pictures', () => {
     expect(seen.q?.imageOnlyAnswers).toBeUndefined();
   });
 
-  // Unpositioned, its hit area stretches over the whole editor and takes every click.
   it('keeps the add button hit area on the button', () => {
     render(<ChoiceHarness initial={mc} upload={vi.fn()} />);
     expect(

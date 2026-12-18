@@ -53,7 +53,6 @@ const Label: React.FC<{ children: React.ReactNode; htmlFor?: string }> = ({
 const sortValue = (s: GradebookSort): string =>
   s.ref ? `${s.key}:${s.ref}` : s.key;
 
-/** Class and period selects, View and Filter menus, and the four icon buttons (D19). */
 export const GradebookSubBar: React.FC<{ onGrid: boolean }> = ({ onGrid }) => {
   const gb = useGradebook();
   const writingEnabled = useAuth().canAccessWidget('writing');

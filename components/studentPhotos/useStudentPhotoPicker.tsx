@@ -6,11 +6,8 @@ import {
 import { useStudentPhotos } from './photoUtils';
 
 export interface StudentPhotoTarget {
-  /** photoKeyFor(student): the same photo follows the student into every class. */
   key: string;
-  /** Saved as the Drive file's name. */
   name: string;
-  /** Used in the confirmation, e.g. "Photo added for Kai." */
   first: string;
 }
 
@@ -19,7 +16,6 @@ export type StudentPhotoNotify = (
   kind: 'success' | 'error'
 ) => void;
 
-/** The one paste, upload and remove picker for student photos, shared by the Seating Chart and Edit Class. */
 export const useStudentPhotoPicker = (options: {
   tourScope: { type: string; field: string };
   notify?: StudentPhotoNotify;

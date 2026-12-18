@@ -1,4 +1,3 @@
-// A format-row button that opens a scrollable popover below it, for settings that don't fit in the row.
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown, type LucideIcon } from 'lucide-react';
@@ -10,9 +9,7 @@ interface Props {
   label: string;
   anchor: TourAnchorAttrs;
   icon?: LucideIcon;
-  /** Icon only in the row; the label stays the button's name. */
   iconOnly?: boolean;
-  /** Panel width in px. */
   width?: number;
   buttonClassName?: string;
   children: React.ReactNode | ((close: () => void) => React.ReactNode);
@@ -33,7 +30,6 @@ export const FormatPopover: React.FC<Props> = ({
   const [rect, setRect] = useState<DOMRect | null>(null);
   const btnRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
-  // A click in a popover opened from this one (in More) keeps this one open.
   useClickOutside(
     panelRef,
     (e) => {

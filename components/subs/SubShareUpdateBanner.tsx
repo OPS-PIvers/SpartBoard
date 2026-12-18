@@ -1,9 +1,3 @@
-/**
- * Tells a sub their teacher pushed new boards, and lets them take them when
- * they are ready. Nothing changes until they press Reload: a teacher updating
- * mid-lesson must not wipe a running timer or a half-taken lunch count.
- */
-
 import { Button } from '@/components/common/Button';
 import React from 'react';
 import { useTranslation } from 'react-i18next';

@@ -11,7 +11,6 @@ import { BELL_CLOSE_CUSHION_MS, type EpochWindow } from '@/utils/periodPlan';
 const plural = (n: number, one: string, many: string) =>
   `${n} ${n === 1 ? one : many}`;
 
-/** "Thu 8:05 AM", or just the time when it is today. */
 export function formatOpensAt(ms: number, nowMs: number): string {
   const at = new Date(ms);
   const time = at.toLocaleTimeString(undefined, {
@@ -28,7 +27,6 @@ const clock = (ms: number) =>
     minute: '2-digit',
   });
 
-/** A ready class's bell time, or null under Manual, which runs only on Start and End. */
 export function classBellText(
   run: Pick<PeriodAccessSessionFields, 'accessMode'>,
   bell: EpochWindow | null | undefined
@@ -37,7 +35,6 @@ export function classBellText(
   return `${clock(bell.openAt)} to ${clock(bell.closeAt - BELL_CLOSE_CUSHION_MS)}`;
 }
 
-/** The row footer's close phrase; Manual closes only when ended or at a due date that locks. */
 export function closeText(
   run: Pick<
     PeriodAccessSessionFields,
@@ -74,7 +71,6 @@ const turnedIn = (submitted: number, total: number | null) =>
     ? `${submitted} of ${total} submitted`
     : `${submitted} submitted`;
 
-/** The row's status word: where its classes stand, never grading or publishing. */
 export interface AccessBadge {
   label: string;
   tone: 'success' | 'warn' | 'info' | 'scheduled' | 'neutral';
@@ -89,7 +85,6 @@ const BADGE_TONE: Record<ClassStatus, AccessBadge['tone']> = {
   closed: 'neutral',
 };
 
-/** One class's status word, as the expanded row and a class filter show it. */
 export function classBadge(c: AssignedClass): AccessBadge {
   return {
     label: CLASS_STATUS_WORD[c.status],
@@ -105,7 +100,6 @@ const named = (word: string, of: AssignedClass[], single: boolean) =>
       ? `${word} · ${of[0].label}`
       : `${word} · ${of.length} classes`;
 
-/** Where the row's classes stand, in the same column as each class's word. */
 export function accessBadge(s: AssignedStatus): AccessBadge {
   const by = (st: ClassStatus) => s.classes.filter((c) => c.status === st);
   const open = by('open');
@@ -124,7 +118,6 @@ export function accessBadge(s: AssignedStatus): AccessBadge {
   return { label: 'Closed', tone: 'neutral' };
 }
 
-/** The grey text beside the status word: counts, what is waiting and when it opens. */
 export function detailText(
   s: AssignedStatus,
   nowMs: number,
@@ -174,7 +167,6 @@ export function detailText(
       break;
     }
     case 'students-scheduled':
-      // The row's "N scheduled for later" count says it.
       break;
     case 'needs-grading':
       parts.push(line.count > 0 ? `${line.count} to grade` : 'Needs grading');
@@ -191,7 +183,6 @@ export function detailText(
       if (line.scoresPublished) parts.push('Scores published');
       break;
   }
-  // The Grade button already says it.
   if (
     line.kind !== 'needs-grading' &&
     s.grading === 'needs-grading' &&
@@ -201,7 +192,6 @@ export function detailText(
   return parts.join(' · ');
 }
 
-/** One class's grey text, without its status word. */
 export function classDetailText(
   c: AssignedClass,
   nowMs: number,
@@ -214,7 +204,6 @@ export function classDetailText(
   return counts ? turnedIn(c.submitted, c.total) : '';
 }
 
-/** D6/D8: the main button's label. */
 export function mainActionLabel(
   action: AssignedMainAction,
   needsGrading: number | null
@@ -245,7 +234,6 @@ export const CLASS_STATUS_WORD: Record<ClassStatus, string> = {
   closed: 'Closed',
 };
 
-/** Per-class buttons in the expanded row (D6). */
 export type ClassActionKind =
   'open' | 'pause' | 'resume' | 'close' | 'reopen' | 'monitor';
 

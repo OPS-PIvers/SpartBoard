@@ -85,7 +85,6 @@ describe('speakEditorState', () => {
     const pending = card({
       speak: { ...readySpeak(), g2pVersion: `${SPEAK_G2P_VERSION}/pending` },
     });
-    // Without its accents recorded the background fill can't take it, so Save does.
     expect(cardNeedsLookup(pending, ['es-419'], {})).toBe(true);
     const waiting = card({
       speak: {
@@ -124,7 +123,6 @@ describe('speakEditorState', () => {
     });
     expect(cardNeedsLookup(oneFailed, ['es-419', 'es-ES'], {})).toBe(false);
     expect(cardNeedsLookup(oneFailed, ['es-ES'], {})).toBe(true);
-    // A flag on the accent that worked doesn't explain a newly added accent.
     const flagged = card({
       speak: {
         ...readySpeak(),
@@ -147,11 +145,9 @@ describe('speakEditorState', () => {
     expect(cardNeedsLookup(none, ['es-419'], {})).toBe(false);
     expect(cardNeedsLookup(none, ['es-419', 'es-ES'], {})).toBe(true);
     expect(cardNeedsLookup(none, ['es-ES'], {})).toBe(true);
-    // Saved before lookups recorded their accents, so it can't say which it covered.
     const legacy = { ...noneSpeak };
     delete legacy.dialects;
     expect(cardNeedsLookup(card({ speak: legacy }), ['es-419'], {})).toBe(true);
-    // One accent failed: the recorded accents say both were tried.
     const oneFailedSpeak: NonNullable<FlashcardCard['speak']> = {
       ...readySpeak(),
       status: 'needs-review',

@@ -22,7 +22,6 @@ interface GroupDetailsProps {
   workLoading: boolean;
   submittedAt?: number;
   submittedLate?: boolean;
-  /** Present when the group has submitted and the teacher may reopen it. */
   onReopen?: () => Promise<void>;
 }
 
@@ -68,7 +67,6 @@ const Quiet: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-slate-500">{children}</p>
 );
 
-/** D35 — members, work and recent events for one expanded row; listeners live only while it is open. */
 export const GroupDetails: React.FC<GroupDetailsProps> = ({
   runId,
   groupId,
@@ -94,7 +92,6 @@ export const GroupDetails: React.FC<GroupDetailsProps> = ({
     runId,
     groupId
   );
-  // Captured once per expand so render stays pure; "2m ago" need not tick.
   const [now] = useState(() => Date.now());
 
   const nameOf = (uid: string): string | undefined =>

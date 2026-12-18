@@ -28,7 +28,6 @@ export const BackgroundsCustomColorPicker: React.FC<
     });
   };
 
-  // Read current dashboard background — if it's a custom color, sync the picker
   const activeCustomValue =
     activeBackground && isCustomBackground(activeBackground)
       ? activeBackground.slice('custom:'.length)
@@ -37,7 +36,6 @@ export const BackgroundsCustomColorPicker: React.FC<
   if (activeCustomValue !== prev) {
     setPrev(activeCustomValue);
     if (activeCustomValue.startsWith('#')) {
-      // A color input requires 6-digit hex; expand 3-digit shorthand (#abc → #aabbcc)
       const normalized =
         activeCustomValue.length === 4
           ? `#${activeCustomValue

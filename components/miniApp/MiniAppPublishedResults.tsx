@@ -1,4 +1,3 @@
-// A student's published Mini App results, at the level the teacher picked.
 import React from 'react';
 import { Check, Trophy, X } from 'lucide-react';
 import type { PublishedMiniAppResult } from '@/types';

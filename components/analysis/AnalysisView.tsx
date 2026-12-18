@@ -62,19 +62,15 @@ import { TextLinkButton } from '@/components/common/TextLinkButton';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 export interface AnalysisCompare {
-  /** The other class's short name ("Period 4"). */
   label: string;
   on: boolean;
   setOn: (on: boolean) => void;
-  /** Other rosters to pick from when there is more than one. */
   options?: { id: string; label: string }[];
   selectedId?: string;
   onSelect?: (id: string) => void;
-  /** Assignment average in the other class, by session id; null while loading. */
   averages: Map<string, number | null> | null;
 }
 
-/** The Class picker on the Analysis page; the Gradebook tab has its class already. */
 export interface AnalysisScope {
   value: string;
   options: { id: string; label: string }[];
@@ -84,26 +80,20 @@ export interface AnalysisScope {
 export interface AnalysisViewProps {
   data: AnalysisData;
   roster: RosterFacts;
-  /** Gradebook categories; null hides the Category filter (ANALYSIS.md D18). */
   categories: { id: string; name: string }[] | null;
   flags: { id: string; name: string }[];
   kinds: { id: GradebookKind; label: string }[];
   method: ProficiencyMethod;
   scale: ProficiencyScale;
   targets: AnalysisTarget[];
-  /** Admin grading periods; the Gradebook tab passes none, as its sub-bar picks the period. */
   periods: GradingPeriod[];
   scope: AnalysisScope | null;
-  /** Accommodations are hidden while privacy is on (D32). */
   privacy: boolean;
   compare: AnalysisCompare | null;
-  /** Without these, a click filters the page to that student or assignment (ANALYSIS.md D18). */
   onOpenStudent?: (uid: string) => void;
   onAnalyze?: (sessionId: string) => void;
   onGrade?: (sessionId: string) => void;
-  /** Page buttons beside Customize cards, such as Proficiency. */
   actions?: React.ReactNode;
-  /** Saves a Reteach group as a Student team; only with one Class selected (ANALYSIS.md D15). */
   onSaveTeam?: (name: string, uids: string[]) => Promise<void>;
 }
 
@@ -221,7 +211,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
     else if (i.sessionId) grade(i.sessionId);
   };
 
-  // ANALYSIS.md D6: progress needs one Class; mixed subjects don't add up.
   const oneClass = !scope || scope.value !== 'all';
   const progressShown = oneClass && !layout.hidden.includes('progress');
   const progress = useMemo(
@@ -288,7 +277,6 @@ export const AnalysisView: React.FC<AnalysisViewProps> = ({
         })),
     [data.columns]
   );
-  // Privacy keeps student names out of the picker; Student teams stay (D23).
   const peopleOptions = useMemo(
     () => [
       ...roster.groups.map((g) => ({

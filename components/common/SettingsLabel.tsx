@@ -11,7 +11,6 @@ interface SettingsLabelProps {
   icon?: LucideIcon | React.ElementType;
   className?: string;
   htmlFor?: string;
-  // 'span' renders a heading for a group of sibling controls (checkbox/chip groups) — a bare <label> would be orphaned; pair with role="group" + aria-labelledby={id}.
   as?: 'label' | 'span';
   id?: string;
   tone?: SettingsLabelTone;

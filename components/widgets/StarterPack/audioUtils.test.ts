@@ -7,8 +7,6 @@ describe('playCleanUpUnlocked', () => {
   let ctx: any;
 
   beforeEach(() => {
-    // jsdom has no Web Audio API — install a minimal constructible stub the
-    // first time, then fetch the module's singleton via getAudioCtx().
     if (!(window as any).AudioContext) {
       (window as any).AudioContext = class MockAudioContext {
         state = 'suspended';
@@ -63,8 +61,6 @@ describe('playCleanUpUnlocked', () => {
     const resumePromise = new Promise<void>((resolve) => {
       resolveResume = resolve;
     });
-    // Mirrors real AudioContext behavior: state flips to 'running' only once
-    // resume() actually settles, not the instant it's called.
     ctx.resume = vi.fn(() =>
       resumePromise.then(() => {
         ctx.state = 'running';
@@ -73,9 +69,6 @@ describe('playCleanUpUnlocked', () => {
 
     const donePromise = playCleanUpUnlocked();
 
-    // Resume has been requested but hasn't settled yet — the chime's audio
-    // graph must NOT be built yet. Building it here means playCleanUp's own
-    // `state === 'suspended'` guard silently drops the sound.
     expect(ctx.resume).toHaveBeenCalledTimes(1);
     expect(ctx.createOscillator).not.toHaveBeenCalled();
 

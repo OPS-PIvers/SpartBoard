@@ -24,7 +24,6 @@ interface CompatibilityResult {
 
 type Props = FieldCtx & { updateConfig: UpdateConfig };
 
-// schema-gap: asyncVerify — Cloud Function check writing isEmbeddable + blockedReason together; url edits reset isEmbeddable.
 const EmbedVerifyControlImpl: React.FC<Props> = ({
   config,
   widget,
@@ -55,7 +54,6 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
     [globalConfig?.whitelistUrls]
   );
 
-  // Reset the stale verify result whenever the teacher edits the URL, matching the legacy input's per-keystroke reset.
   const prevUrlRef = useRef(url);
   useEffect(() => {
     if (prevUrlRef.current === url) return;
@@ -64,7 +62,6 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
     updateConfig({ isEmbeddable: true });
   }, [url, updateConfig]);
 
-  // Tracks the latest url synchronously so an in-flight verify can tell it went stale; assigned in the render body per repo convention, not an effect.
   const currentUrlRef = useRef(url);
   currentUrlRef.current = url;
 
@@ -102,12 +99,10 @@ const EmbedVerifyControlImpl: React.FC<Props> = ({
         CompatibilityResult
       >(functions, 'checkUrlCompatibility');
       const result = await checkCompatibility({ url: verifiedUrl });
-      // The teacher edited the url while this was in flight; discard the stale result.
       if (currentUrlRef.current !== verifiedUrl) return;
       const data = result.data;
 
       if (data.uncertain) {
-        // The probe never reached the site, so leave the saved verdict alone rather than claiming either answer.
         setVerifyStatus('error');
         setErrorMsg(label('verifyErrorGeneric'));
       } else if (data.isEmbeddable) {

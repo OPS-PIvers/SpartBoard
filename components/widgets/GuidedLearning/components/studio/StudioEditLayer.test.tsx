@@ -34,7 +34,6 @@ vi.mock('@/hooks/useStorage', () => ({
 }));
 
 const stageRenders = vi.hoisted(() => ({ count: 0 }));
-// Counts the stage body itself, not the edit layer rendered inside it.
 vi.mock('../GuidedLearningStage', async (importOriginal) => {
   const real = await importOriginal<typeof import('../GuidedLearningStage')>();
   const memo = real.GuidedLearningStage as unknown as {
@@ -49,12 +48,10 @@ vi.mock('../GuidedLearningStage', async (importOriginal) => {
 });
 
 const BOARD = presetById('board');
-// The stage is 720×520 at the page origin showing a same-aspect image, so 1% = 7.2px × 5.2px.
 const at = (xPct: number, yPct: number) => ({
   clientX: xPct * 7.2,
   clientY: yPct * 5.2,
 });
-// The selected step's callout box, well clear of every hotspot.
 const CALLOUT = rect(600, 400, 100, 60);
 
 const STEPS: GuidedLearningStep[] = [
@@ -122,7 +119,6 @@ const buildSet = (): GuidedLearningSet => ({
 const latest: { current: GuidedLearningEditorController | null } = {
   current: null,
 };
-// Stands in for GuidedLearningStudio: it owns the editor state and the canvas tools.
 const harnessRenders = { count: 0 };
 const Harness: React.FC = () => {
   const state = useGuidedLearningEditorState({
@@ -167,7 +163,6 @@ const click = (p: Pt, init: Record<string, unknown> = {}) => {
   down(p, init);
   up(p, init);
 };
-/** Drags without snapping (Ctrl held), through a midpoint so the gesture spans several moves. */
 const drag = (from: Pt, to: Pt) => {
   down(from);
   moveTo([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2], { ctrlKey: true });
@@ -237,7 +232,6 @@ describe('Studio edit layer', () => {
   it('selects an unselected hotspot on click without moving it', () => {
     const before = stepById('poly-1');
     down([70, 68]);
-    // 3px of travel is under the 6px it takes to move an unselected hotspot.
     fireEvent.pointerMove(layer(), {
       pointerId: 1,
       clientX: 70 * 7.2 + 3,
@@ -296,7 +290,6 @@ describe('Studio edit layer', () => {
       clientY: 430,
     });
     const box = stepById('rect-1').calloutBox;
-    // The callout box (600, 400, 100×60) plus the 8×10px drag.
     expect(box?.xPct).toBeCloseTo(608 / 7.2);
     expect(box?.yPct).toBeCloseTo(410 / 5.2);
     expect(box?.wPct).toBeCloseTo(100 / 7.2);
@@ -324,10 +317,8 @@ describe('Studio edit layer', () => {
     const card = document.querySelector<HTMLElement>(
       '[data-gl-callout="rect-1"]'
     );
-    // The card keeps the grab offset; the document is untouched mid-drag.
     expect(card?.style.translate).toBe('-20px -40px');
     expect(stepById('rect-1').calloutBox).toBeUndefined();
-    // Far past the right edge: the card stops flush with the stage.
     fireEvent.pointerMove(layer(), {
       pointerId: 1,
       ctrlKey: true,
@@ -335,7 +326,6 @@ describe('Studio edit layer', () => {
       clientY: 420,
     });
     frames.step();
-    // A zero y is dropped when the browser serializes translate.
     const [x, y = 0] = (card?.style.translate ?? '').split(' ').map(parseFloat);
     expect(x).toBeCloseTo(20);
     expect(y).toBeCloseTo(0);
@@ -432,7 +422,6 @@ describe('Studio edit layer', () => {
   it('snaps a moved region to another region and shows a guide', () => {
     click([70, 68]);
     down([70, 68]);
-    // 0.4% left puts poly-1's right edge at 79.6, within snapping range of pin-1 at 80.
     moveTo([69.6, 68]);
     frames.step();
     expect(screen.getByTestId('gl-studio-guide-x')).toBeInTheDocument();
@@ -459,7 +448,6 @@ describe('Studio edit layer', () => {
     expect(frames.pending()).toBe(1);
     expect(stepById('rect-1')).toEqual(STEPS[0]);
     frames.step();
-    // The frame follows the draft; the document waits for pointerup.
     const frame = screen.getByTestId('gl-studio-selection');
     expect(parseFloat(frame.style.left)).toBeCloseTo(25 * 7.2);
     expect(parseFloat(frame.style.top)).toBeCloseTo(19 * 5.2);
@@ -473,7 +461,6 @@ describe('Studio edit layer', () => {
 
   it('renders the stage at most once per frame across a 60-move drag, as one undo step', () => {
     click([18, 18]);
-    // Hovering first lets the newly selected callout settle before frames are counted.
     moveTo([38, 38]);
     frames.step();
     fireEvent.pointerLeave(layer());
@@ -513,7 +500,6 @@ describe('Studio edit layer', () => {
       counts.push(harnessRenders.count, stageRenders.count);
       end();
     };
-    // Region move.
     during(
       () => down([18, 18]),
       [
@@ -523,7 +509,6 @@ describe('Studio edit layer', () => {
       ],
       () => up([28, 22], { ctrlKey: true })
     );
-    // Region resize from the south-east handle.
     during(
       () => {
         const handle = document.querySelector('[data-gl-handle="se"]');
@@ -540,7 +525,6 @@ describe('Studio edit layer', () => {
       ],
       () => up([50, 44], { ctrlKey: true })
     );
-    // Callout drag.
     during(
       () =>
         fireEvent.pointerDown(layer(), {
@@ -683,7 +667,6 @@ describe('Studio canvas on touch', () => {
     fireEvent.pointerMove(layer(), touch(2, [70, 70]));
     fireEvent.pointerUp(layer(), touch(2, [70, 70]));
     fireEvent.pointerUp(layer(), touch(1, [28, 22]));
-    // A later hover must not keep dragging the step.
     moveTo([60, 60]);
     expect(stepById('rect-1').xPct).toBeCloseTo(35);
     act(() => editor().undo());

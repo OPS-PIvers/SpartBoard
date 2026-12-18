@@ -1,4 +1,3 @@
-// Board collections shown through the shared library folder pieces (move picker, delete dialog, colour row).
 import type { Collection, Dashboard, LibraryFolder } from '@/types';
 import type { LibraryItemNoun } from '@/components/common/library/DeleteFolderDialog';
 import {
@@ -21,7 +20,6 @@ export const collectionAsFolder = (c: Collection): LibraryFolder => {
   };
 };
 
-/** Subcollections at any depth, and boards in the collection or any of them. */
 export const collectionDeleteCounts = (
   collectionId: string,
   collections: readonly Collection[],
@@ -41,7 +39,6 @@ export const collectionDeleteCounts = (
   };
 };
 
-/** A stored collection with its colour mapped onto the shared folder palette (read-time only, nothing is rewritten). */
 export const withPaletteColor = (c: Collection): Collection => {
   const out: Collection = { ...c };
   const color = collectionPaletteHex(c.color);

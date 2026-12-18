@@ -11,7 +11,6 @@ import { playTimerAlert, resumeAudio } from '@/utils/timeToolAudio';
 import { tourAttr } from '@/config/tourAnchors';
 import { Select } from '@/components/common/Select';
 
-// Warn-before-end choices for a block; shown only while Connections are on.
 export const SpecialistWarningFields: React.FC<{
   ctx: CustomRenderCtx;
   idPrefix: string;

@@ -24,19 +24,8 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPath, setCurrentPath] = useState<Point[]>([]);
 
-  // Guards against double-commit when both the canvas's onPointerUp handler (handleEnd)
-  // and the window-level fallback listener (commit) fire for the same pointerup event.
-  // Both handlers see isDrawing=true from their stale closures because React's setState
-  // is async and not visible within the same synchronous event dispatch. This ref is set
-  // synchronously by whichever handler runs first, making the second a no-op.
   const committedRef = useRef(false);
 
-  // Mirror the latest drawing state + props into a ref so the window-level
-  // pointerup/pointercancel safety-net listeners can read current values without
-  // being torn down and re-registered on every pointer move (currentPath changes
-  // on each move). Assigning in the render body keeps the ref in sync with the
-  // latest render per React's "ref synchronization" guidance — an effect would
-  // commit too late and risk a stale closure inside the listeners.
   const drawingStateRef = useRef({
     currentPath,
     paths,
@@ -57,7 +46,6 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     onPathsChange,
   };
 
-  // Draw function
   const draw = useCallback(
     (ctx: CanvasRenderingContext2D, allPaths: Path[], current: Point[]) => {
       ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
@@ -107,7 +95,6 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Reassigning canvas.width/height resets the bitmap even at the same value, so compare first (matches DrawingWidget/useDrawingCanvas.ts).
     if (canvas.width !== canvasWidth) canvas.width = canvasWidth;
     if (canvas.height !== canvasHeight) canvas.height = canvasHeight;
 
@@ -127,18 +114,12 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
   };
 
   const handleStart = (e: React.PointerEvent) => {
-    // Prevent dragging the window (parent DraggableWindow)
     e.stopPropagation();
 
     const targetElement = e.currentTarget as HTMLElement;
     try {
       targetElement.setPointerCapture(e.pointerId);
     } catch (_err) {
-      // Drawing still proceeds without capture — the window-level
-      // pointerup/pointercancel listener below catches the release
-      // when capture isn't available (older Safari touch, iframe
-      // contexts, security-restricted environments). Refusing to
-      // draw at all would lock those users out of annotations.
       console.warn('Failed to set pointer capture in AnnotationCanvas:', _err);
     }
 
@@ -157,9 +138,6 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
 
   const handleEnd = (e: React.PointerEvent) => {
     if (!isDrawing) return;
-    // Guard: mark committed synchronously so the window-level fallback listener
-    // (commit) is a no-op if it fires for the same event. Both handlers see
-    // isDrawing=true from stale closures because setState is async.
     if (committedRef.current) return;
     committedRef.current = true;
     e.stopPropagation();
@@ -181,19 +159,6 @@ export const AnnotationCanvas: React.FC<AnnotationCanvasProps> = ({
     setCurrentPath([]);
   };
 
-  // Window-level pointerup/pointercancel safety net. The element-level
-  // handleEnd is the primary completion path when setPointerCapture
-  // succeeds; this listener catches the release when capture failed
-  // (older Safari touch, iframe contexts, security-restricted
-  // environments) so the stroke can always finalize. Active only while
-  // a stroke is in progress so the listeners don't outlive the gesture.
-  //
-  // committedRef prevents double-commit: when capture succeeds, pointerup
-  // bubbles to window AFTER handleEnd fires (React root delegation runs
-  // before window listeners in the bubbling order). Both handlers see
-  // isDrawing=true from stale closures because setState is async. The ref
-  // is set synchronously in whichever handler fires first, making the
-  // second a no-op.
   useEffect(() => {
     if (!isDrawing) return;
     const commit = () => {

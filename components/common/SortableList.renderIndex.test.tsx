@@ -1,8 +1,3 @@
-/**
- * Focused test for the `index` argument added to SortableList's renderItem
- * (perf: rows previously ran an O(n) findIndex per row per render).
- */
-
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';

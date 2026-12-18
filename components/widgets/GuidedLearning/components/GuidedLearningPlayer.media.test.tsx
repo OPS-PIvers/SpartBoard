@@ -26,7 +26,6 @@ const next: GuidedLearningStep = {
   cursor: { hide: true },
 };
 
-// A 60s clip on a step whose reading time is the 3s floor.
 const mediaSet = (media: Partial<GuidedLearningStep>): GuidedLearningSet => ({
   id: 'media-set',
   title: 'Media',
@@ -62,7 +61,6 @@ const loadSlide = () =>
   fireEvent.load(
     document.querySelector('[data-gl-stage] img') as HTMLImageElement
   );
-// The footer's Play, not the audio card's own.
 const footerPlay = () =>
   screen.getAllByRole('button', { name: /^play$/i }).at(-1) as HTMLElement;
 

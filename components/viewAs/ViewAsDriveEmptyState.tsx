@@ -5,7 +5,6 @@ import { VIEW_AS_DRIVE_UNAVAILABLE } from '@/utils/viewAsDrive';
 import type { ViewAsDriveStatus } from '@/utils/viewAsDrive';
 import { Spinner } from '@/components/common/Spinner';
 
-/** Widget body for a View as tab that has no Drive token. */
 export const ViewAsDriveEmptyState: React.FC<{ status: ViewAsDriveStatus }> = ({
   status,
 }) =>

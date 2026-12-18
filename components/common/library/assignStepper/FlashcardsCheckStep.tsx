@@ -14,16 +14,13 @@ import { StepRow, StepSubRows, StepToggleRow } from './QuizStepRows';
 
 export interface FlashcardsCheckContext {
   cardCount: number;
-  /** Speak is available for this set (flag and language). */
   speakAvailable?: boolean;
-  /** Some cards have no definition, so Write and Test are left out. */
   termOnly?: boolean;
 }
 
 export interface FlashcardsCheckStepProps extends FlashcardsCheckContext {
   value: FlashcardsCheckValue;
   onChange: (value: FlashcardsCheckValue) => void;
-  /** Speak mode's Level, attempts, Strict and Hear it controls. */
   speakRules?: React.ReactNode;
 }
 

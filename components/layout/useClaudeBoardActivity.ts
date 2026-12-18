@@ -14,9 +14,7 @@ import { logError } from '@/utils/logError';
 import { viewAsSuppressesBackgroundWrites } from '@/utils/viewAsTab';
 
 const showTourId = 'board.claude-editing-show' satisfies TourAnchorId;
-// One toast per board while Claude works through a run of edits.
 const TOAST_REPEAT_MS = 90_000;
-// Let the window settle after entering full screen before measuring it.
 const SCREEN_SETTLE_MS = 1000;
 
 const subscribeVisibility = (onChange: () => void) => {
@@ -25,7 +23,6 @@ const subscribeVisibility = (onChange: () => void) => {
 };
 const isTabVisible = () => document.visibilityState === 'visible';
 
-/** "Claude is editing" toast, clearing the Boards list badge on open, and recording the full-screen shape (AI boards D7, D11, D24). */
 export const useClaudeBoardActivity = (): void => {
   const { t } = useTranslation();
   const { user, canAccessFeature } = useAuth();
@@ -38,7 +35,6 @@ export const useClaudeBoardActivity = (): void => {
     markClaudeBoardSeen,
   } = useDashboard();
   const uid = user?.uid;
-  // Only the Claude connector reads boardScreen; optional call for useAuth test doubles.
   const recordScreen = canAccessFeature?.('claude-connector') === true;
   const canWrite =
     Boolean(uid) && !isAuthBypass && !viewAsSuppressesBackgroundWrites();
@@ -75,14 +71,12 @@ export const useClaudeBoardActivity = (): void => {
     );
   }, [loading, dashboards, activeId, addToast, loadDashboard, t]);
 
-  // Opening the board is what clears its badge; keyed by stamp so a later Claude edit clears again.
   const clearedRef = useRef(new Set<string>());
   const unseenKey =
     activeDashboard?.claudeUnseen === true
       ? `${activeDashboard.id}:${activeDashboard.claudeEditedAt ?? 0}`
       : null;
   useEffect(() => {
-    // A background tab hasn't shown the board to anyone yet.
     if (!canWrite || !uid || !activeId || !unseenKey || !visible) return;
     if (clearedRef.current.has(unseenKey)) return;
     clearedRef.current.add(unseenKey);
@@ -95,7 +89,6 @@ export const useClaudeBoardActivity = (): void => {
     });
   }, [canWrite, uid, activeId, unseenKey, visible, markClaudeBoardSeen]);
 
-  // Last full-screen size this tab wrote, so a resize that lands on the same shape writes nothing.
   const recordedRef = useRef<{ w: number; h: number } | null>(null);
   useEffect(() => {
     if (!recordScreen || !canWrite || !uid) return;

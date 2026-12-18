@@ -45,7 +45,6 @@ const SOURCE_LABELS: Record<TourPromptSource, string> = {
   'widget-update': 'Update note',
 };
 
-/** How often teachers start, dismiss or ignore the live tour prompts, from `tour_prompt_days`. */
 export const TourPromptsPanel: React.FC = () => {
   const [range, setRange] = useState<AnalyticsDayRange>(30);
   const [docs, setDocs] = useState<Record<string, unknown>[] | null>(

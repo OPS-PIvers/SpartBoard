@@ -15,11 +15,9 @@ import {
 
 type Stage = 'in' | 'out';
 
-/** The check-in and check-out codes a presenter shows at an Event (L9). */
 export const EventCodes: React.FC<{
   module: LearningModule;
   onClose: () => void;
-  /** Must be stable; a dev harness passes sample codes. */
   load?: typeof loadEventCodes;
 }> = ({ module, onClose, load = loadEventCodes }) => {
   const events = module.parts.filter((p) => p.kind === 'event');

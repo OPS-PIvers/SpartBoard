@@ -20,8 +20,6 @@ interface ScoreboardConfigurationPanelProps {
   onChange: (newConfig: ScoreboardGlobalConfig) => void;
 }
 
-// Must match TEAM_COLORS in ScoreboardItem.tsx — these are the only valid
-// color classes the scoreboard widget knows how to render.
 import { SCOREBOARD_COLORS as AVAILABLE_COLORS } from '@/config/scoreboard';
 import { Card } from '@/components/common/Card';
 
@@ -37,7 +35,6 @@ export const ScoreboardConfigurationPanel: React.FC<
   const BUILDINGS = useAdminBuildings();
   const [selectedBuildingId, setSelectedBuildingId] =
     useBuildingSelection(BUILDINGS);
-  // useAdminBuildings() can return a legacy long-form id; key buildingDefaults off the canonical id.
   const canonicalId = canonicalBuildingId(selectedBuildingId);
 
   const buildingDefaults = canonicalizeBuildingKeyedRecord(

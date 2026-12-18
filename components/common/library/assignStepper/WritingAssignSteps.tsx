@@ -1,4 +1,3 @@
-// The Writing assign stepper's own steps: Writing rules and Integrity (WRITING_ASSIGNMENT.md D8, D10, D11, D4, D7).
 import React from 'react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import {

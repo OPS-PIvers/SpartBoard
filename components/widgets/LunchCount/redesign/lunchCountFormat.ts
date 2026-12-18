@@ -48,7 +48,6 @@ export function formatLunchTime(hour: string, minute: string): string {
   return `${String(parsedHour)}:${String(safeMinute).padStart(2, '0')}`;
 }
 
-/** Today as YYYY-MM-DD in Central time, the same day the sheet row uses. */
 export function getCentralDayKey(at: Date = new Date()): string {
   try {
     return new Intl.DateTimeFormat('en-CA', {
@@ -62,12 +61,10 @@ export function getCentralDayKey(at: Date = new Date()): string {
   }
 }
 
-/** The class part of a sheet row (lunch time and grade), without the reporter's name. */
 export function reportClassKey(lunchTime: string, gradeLabel: string): string {
   return `${lunchTime || '??:??'} - ${gradeLabel || 'Grade ?'}`;
 }
 
-/** What the one-send-per-day marker records: the class part plus the active roster, if any. */
 export function submittedClassKey(
   lunchTime: string,
   gradeLabel: string,
@@ -77,7 +74,6 @@ export function submittedClassKey(
   return rosterId ? `${base} #${rosterId}` : base;
 }
 
-/** The sheet's row key for a resend: a class with no roster adds the sender, so two teachers never share one row. */
 export function sheetRowKey(classKey: string, uid: string): string {
   return classKey.includes(' #') ? classKey : `${classKey} #u:${uid}`;
 }
@@ -91,14 +87,12 @@ interface SubmittedMarker {
   lastSubmittedSends?: Record<string, SentRecord>;
 }
 
-/** What a resend has to carry over, because it replaces the whole sheet row. */
 export interface SentDetails {
   notes: string;
   extraPizza: number;
   sentAt?: number;
 }
 
-/** A send as the board syncs it: when, and whether its notes were blank; never the notes. */
 export interface SentRecord {
   sentAt: number;
   notesBlank: boolean;
@@ -116,7 +110,6 @@ export const sentDetailsEntries = (value: unknown): [string, SentDetails][] =>
       )
     : [];
 
-/** Merges two copies per class: `incoming` wins, unless only `local` holds the send `sends` names; a class `incoming` lacks is kept. */
 export function mergeSentDetails(
   local: unknown,
   incoming: unknown,
@@ -140,7 +133,6 @@ export function mergeSentDetails(
   return merged;
 }
 
-// Entries carry their send time, so a class's notes from an earlier day never prefill today's resend.
 const detailsFromToday = (
   details: SentDetails | undefined
 ): SentDetails | undefined =>
@@ -150,7 +142,6 @@ const detailsFromToday = (
     ? details
     : undefined;
 
-// The notes this copy holds for a class, only when they belong to the send the board last synced.
 const currentDetails = (
   config: SubmittedMarker,
   classKey: string
@@ -165,7 +156,6 @@ const sentToday = (config: SubmittedMarker, widgetId: string): boolean =>
   config.lastSubmittedDate === getCentralDayKey() &&
   config.lastSubmittedWidgetId === widgetId;
 
-/** True when today's send of this class had notes that this copy of the config doesn't hold. */
 export function classLacksSentDetails(
   config: SubmittedMarker,
   widgetId: string,
@@ -179,7 +169,6 @@ export function classLacksSentDetails(
   );
 }
 
-/** True when today's marker lists a class whose notes this copy of the config lacks. */
 export function lacksSentDetails(
   config: SubmittedMarker,
   widgetId: string
@@ -189,7 +178,6 @@ export function lacksSentDetails(
   );
 }
 
-/** True when this widget already sent this class today, so other classes and copies can still submit. */
 export function hasSubmittedToday(
   config: SubmittedMarker,
   widgetId: string,
@@ -202,7 +190,6 @@ export function hasSubmittedToday(
   );
 }
 
-/** The notes and pizza count sent today for this class on this widget, if any. */
 export function sentDetailsToday(
   config: SubmittedMarker,
   widgetId: string,
@@ -216,13 +203,11 @@ export function sentDetailsToday(
       notes: details.notes,
       extraPizza: typeof pizza === 'number' ? pizza : details.extraPizza,
     };
-  // Blank notes need no Drive copy, so a resend can still offer them.
   if (config.lastSubmittedSends?.[classKey]?.notesBlank === true)
     return { notes: '', extraPizza: typeof pizza === 'number' ? pizza : 0 };
   return undefined;
 }
 
-/** The marker to save after a successful submit; it keeps today's earlier classes. */
 export function submittedMarker(
   config: SubmittedMarker,
   widgetId: string,
@@ -248,7 +233,6 @@ export function submittedMarker(
       ...(sameDay ? config.lastSubmittedDetails : undefined),
       [classKey]: { ...details, sentAt },
     },
-    // The pizza count and send record hold no names, so they sync through the board like the marker.
     lastSubmittedPizza: {
       ...(sameDay ? config.lastSubmittedPizza : undefined),
       [classKey]: details.extraPizza,
@@ -287,7 +271,6 @@ export type MenuLine =
   | { kind: 'unavailable' }
   | { kind: 'none' };
 
-// Replaces the legacy face's permanent "Loading": loading only before or during a sync.
 export function menuLine(
   name: string | undefined,
   state: {

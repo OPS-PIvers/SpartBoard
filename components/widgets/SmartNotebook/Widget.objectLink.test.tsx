@@ -16,10 +16,6 @@ vi.mock('@/config/firebase', () => ({
   db: {},
 }));
 
-// Replaced with a minimal stub exposing two buttons that call the same
-// onSaveObjectLink prop the real overlay's LinkTargetPicker uses, so the
-// test can drive the two-writes-for-the-same-pair race directly instead of
-// simulating SVG hotspot selection through the full page editor.
 vi.mock('./components/PageEditorOverlay', () => ({
   PageEditorOverlay: (props: {
     onSaveObjectLink?: (link: NotebookObjectLink) => void;
@@ -114,10 +110,6 @@ describe('SmartNotebookWidget object link concurrency', () => {
     flipped: false,
   } as WidgetData;
 
-  // Stands in for the actual Firestore document. Only handleSaveObjectLink's
-  // own writes touch it — the component's React state (fed by onSnapshot,
-  // fired once below) never refreshes from it, matching a second browser
-  // tab, or a save issued before the first save's snapshot lands.
   let serverObjectLinks: NotebookObjectLink[];
 
   const deepEqual = (a: unknown, b: unknown) =>
@@ -168,8 +160,6 @@ describe('SmartNotebookWidget object link concurrency', () => {
       }
     );
 
-    // Real Firestore semantics for the two field-transform sentinels, applied
-    // against the shared "server" array.
     (firestore.arrayRemove as unknown as Mock).mockImplementation(
       (...values: unknown[]) => ({ __op: 'remove', values })
     );
@@ -249,9 +239,6 @@ describe('SmartNotebookWidget object link concurrency', () => {
   it('removes a link by id even when its fields changed server-side after this session’s snapshot', async () => {
     render(<SmartNotebookWidget widget={mockWidget} />);
 
-    // A concurrent writer (another tab/session) already changed link-1's
-    // fields server-side; this component's local snapshot still holds the
-    // original fields from the initial onSnapshot fired in beforeEach.
     serverObjectLinks = [
       { ...serverObjectLinks[0], targetPage: 5 },
       {

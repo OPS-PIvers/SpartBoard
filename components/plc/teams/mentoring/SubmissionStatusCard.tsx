@@ -1,5 +1,3 @@
-// Program Hub `submissionStatus` card (T34), facilitators only: submitted, late and not started per task.
-
 import { summarizeTask } from '@/utils/mentoring';
 import { SubmissionStatusView } from './ProgramHubCards';
 import type { TeamCardProps } from '@/components/plc/teams/types';

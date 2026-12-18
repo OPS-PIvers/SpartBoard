@@ -8,12 +8,6 @@ export interface RemoteConnection {
   markSynced: () => void;
 }
 
-/**
- * Drives the remote's connection chip + last-synced indicator. Uses the
- * browser online/offline signal as a cheap proxy for Firestore reachability
- * (no new channel); `markSynced` is called whenever a fresh context snapshot
- * is reflected so "updated just now" stays honest.
- */
 export const useRemoteConnection = (): RemoteConnection => {
   const [status, setStatus] = useState<RemoteConnectionStatus>(
     typeof navigator !== 'undefined' && navigator.onLine === false

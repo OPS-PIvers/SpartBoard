@@ -31,70 +31,45 @@ type MenuIcon = React.ComponentType<{
 
 export interface OverflowMenuItem {
   label: string;
-  /** Stable key and tour field; falls back to the label. */
   id?: string;
   icon?: MenuIcon;
   onClick: () => void;
   destructive?: boolean;
   disabled?: boolean;
-  /** Tooltip while disabled. */
   disabledReason?: string;
-  /** Tooltip while enabled. */
   title?: string;
-  /** Spinner in place of the icon while an async action runs. */
   loading?: boolean;
-  /** Shortcut shown at the end of the row, e.g. "Ctrl+D". */
   hint?: string;
-  /** Short gray line under the label. */
   description?: string;
-  /** Check mark at the end of the row, e.g. the current folder. */
   checked?: boolean;
-  /** Asks again in the row with this label before running. */
   confirmLabel?: string;
-  /** Leaves the menu open after running. */
   keepOpen?: boolean;
-  /** Live-tour anchor; wins over the menu-level tagging. */
   anchor?: TourAnchorAttrs;
-  /** Opens these rows in a side menu instead of running `onClick`. */
   submenu?: OverflowMenuItem[];
 }
 
 export interface OverflowMenuProps {
   items: OverflowMenuItem[];
   ariaLabel?: string;
-  /** Replaces the kebab glyph, e.g. vertical dots or a caret. */
   triggerIcon?: LucideIcon;
-  /** Replaces the trigger's default colours and radius. */
   triggerClassName?: string;
-  /** Replaces the icon-only trigger with a labelled one, sized by its content. */
   triggerContent?: React.ReactNode;
-  /** Trigger box size for the icon-only trigger, or extra styles for a labelled one. */
   triggerStyle?: React.CSSProperties;
   iconStyle?: React.CSSProperties;
   triggerTitle?: string;
   triggerAnchor?: TourAnchorAttrs;
   triggerTestId?: string;
-  /** Stretches the trigger to its flex parent's height, e.g. beside a split-button primary. */
   stretch?: boolean;
-  /** Tags each row `tourId` / `tourScope` / item id (or `item-N`). */
   tourId?: TourAnchorId;
   tourScope?: string;
-  /** Tags rows by position: "1", "2", and "2-1" for a side-menu row. */
   itemAnchor?: (path: string) => TourAnchorAttrs | undefined;
-  /** Moves destructive rows to the bottom. */
   destructiveLast?: boolean;
-  /** Controlled open state, for a menu opened from elsewhere. */
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** Opens at a point, e.g. a right-click, and draws no trigger. */
   anchorPoint?: { x: number; y: number };
-  /** Where the menu opens from its trigger; it still flips when there is no room. */
   placement?: 'bottom-end' | 'bottom-start' | 'top-end';
-  /** The panel look; `help` is the larger, rounder Help menu. */
   look?: MenuPanelLook;
-  /** A plain note under the rows, e.g. when a board is shared. */
   footer?: React.ReactNode;
-  /** Places the menu under this element at its width, e.g. a whole dropdown field around the trigger. */
   fieldRef?: React.RefObject<HTMLElement | null>;
 }
 
@@ -114,7 +89,6 @@ export interface OverflowMenuPanelRow {
   hasSub?: boolean;
 }
 
-/** The open menu drawn in place with no trigger or behavior, for the Playground gallery. */
 export const OverflowMenuPanel: React.FC<{
   rows: OverflowMenuPanelRow[];
   look?: MenuPanelLook;
@@ -155,7 +129,6 @@ const focusFirst = (el: HTMLElement | null) =>
     ) ?? el?.querySelector<HTMLElement>('[role="menuitem"]')
   )?.focus();
 
-/** The app's one kebab menu: portalled, side menus, busy rows, arrow keys, Escape and Tab. */
 export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   items,
   ariaLabel = 'More actions',
@@ -214,7 +187,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   const activeSub = open ? sub : null;
 
   const cancelSubClose = () => window.clearTimeout(subCloseTimer.current);
-  // A short grace lets the mouse cross a row on its way into the side menu.
   const closeSubSoon = () => {
     cancelSubClose();
     subCloseTimer.current = window.setTimeout(() => setSub(null), 200);
@@ -234,7 +206,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     setConfirming(null);
   });
 
-  // Document-level so Escape works wherever focus is; stopPropagation keeps it from minimizing the widget.
   useEffect(() => {
     if (!open) return undefined;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -267,7 +238,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
       ? new DOMRect(anchorPoint.x, anchorPoint.y, 0, 0)
       : (fieldRef?.current ?? triggerRef.current)?.getBoundingClientRect();
     if (!rect) return;
-    // Right-aligned to the trigger, or left-aligned when that would run off the left edge.
     const leftAlign =
       placement === 'bottom-start' ||
       (anchorPoint !== undefined &&
@@ -308,7 +278,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     fieldRef,
   ]);
 
-  // Focus enters the menu once it is placed.
   useEffect(() => {
     if (open && pos) focusFirst(menuRef.current);
   }, [open, pos]);
@@ -320,7 +289,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
       setSub(null);
       setConfirming(null);
     };
-    // Only scrolls that move the trigger close it, so a live tour scrolling its own panels leaves it open.
     const onScroll = (e: Event) => {
       const t = e.target;
       if (
@@ -330,7 +298,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
         return;
       if (scrollMovesAnchor(e, triggerRef.current)) closeNow();
     };
-    // A point menu has no trigger, so the click outside is ours to catch.
     const onPointerDown = (e: PointerEvent) => {
       const t = e.target;
       if (
@@ -358,7 +325,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
     setConfirming(null);
   });
 
-  // A menu whose rows all went away closes, so its Escape listener lets go.
   if (open && items.length === 0 && openProp === undefined) {
     setOpenState(false);
     setSub(null);
@@ -366,7 +332,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
   }
   if (items.length === 0) return null;
 
-  // Side menu opens right of its row, or left when the right runs off screen.
   const openSub = (item: OverflowMenuItem, row: HTMLElement) => {
     subParentRef.current = row;
     const rect = row.getBoundingClientRect();
@@ -406,7 +371,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
 
   const onMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     const panel = e.currentTarget;
-    // Stops here, ahead of document-level Escape handlers such as a modal's.
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
@@ -417,7 +381,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
       return;
     }
     if (e.key === 'Tab') {
-      // Portalled to <body>, so a native Tab would jump to the end of the page.
       e.preventDefault();
       close(true);
       return;
@@ -481,7 +444,6 @@ export const OverflowMenu: React.FC<OverflowMenuProps> = ({
           if (!hasSub) return run(item);
           if (blocked) return;
           openSub(item, e.currentTarget);
-          // Keyboard activation (no pointer) moves focus into the side menu.
           if (e.detail === 0)
             requestAnimationFrame(() => focusFirst(subRef.current));
         }}

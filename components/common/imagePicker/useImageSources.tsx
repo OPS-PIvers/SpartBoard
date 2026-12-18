@@ -1,38 +1,28 @@
-// Every way to add one image: upload, paste, drop, Google Drive or an image link.
 import React, { useCallback, useRef, useState } from 'react';
 import { useGooglePicker } from '@/hooks/useGooglePicker';
 import { useGoogleDrive } from '@/hooks/useGoogleDrive';
 import { isImageFile, usePasteFiles } from '../fileAdd/usePasteFiles';
 
 export interface ImageSourcesBase {
-  /** Keeps an image link as a link; otherwise the link is fetched and saved like an upload. */
   keepLinks?: boolean;
-  /** Which files it takes; images by default. */
   acceptFile?: (file: File) => boolean;
   accept?: string;
-  /** Also takes a PDF from every source; the caller's upload handles it. */
   allowPdf?: boolean;
   maxBytes?: number;
   disabled?: boolean;
-  /** Takes several files at once from upload, drop or paste; with upload each one saves and calls onChange, with takeFiles they come as one batch. */
   multiple?: boolean;
-  /** With multiple, gets each batch's counts and replaces the picker's own error line. */
   onBatchDone?: (result: BatchResult) => void;
-  /** Paste reaches the picker anywhere in its dialog, or only inside the picker. */
   pasteScope?: 'dialog' | 'element' | 'off';
-  /** The element paste is scoped to. */
   scopeRef: React.RefObject<HTMLElement | null>;
 }
 
 export type ImageDelivery =
   | {
-      /** Saves the file wherever the caller keeps its images; resolves to the URL, or null when it can't be used. */
       upload: (file: File) => Promise<string | null>;
       onChange: (url: string) => void;
       takeFiles?: never;
     }
   | {
-      /** Hands the files to a caller that saves them itself; resolves true when they were added. */
       takeFiles: (files: File[]) => Promise<boolean>;
       upload?: never;
       onChange?: never;
@@ -44,7 +34,6 @@ const DEFAULT_MAX = 10 * 1024 * 1024;
 
 const isPdfFile = (f: File | Blob): boolean => f.type === 'application/pdf';
 
-/** A message the picker shows as written; anything else shows the generic line. */
 class PickerError extends Error {}
 class TooLargeError extends PickerError {}
 
@@ -56,7 +45,6 @@ export interface BatchResult {
 
 export type RunResult = 'added' | 'skipped' | 'failed';
 
-// Files the app itself saved; a link to one is re-picked from Drive so a later delete can't trash the original.
 const APP_FILE_HOSTS = [
   'lh3.googleusercontent.com',
   'drive.google.com',
@@ -76,7 +64,6 @@ export const isImageLink = (raw: string): boolean => {
 
 const LINK_TIMEOUT_MS = 20_000;
 
-// The link's last path part names the saved file, as an upload's own name would.
 const linkFileName = (link: string): string => {
   try {
     const last = new URL(link).pathname.split('/').filter(Boolean).pop();
@@ -135,10 +122,8 @@ export function useImageSources({
     [disabled]
   );
 
-  // Every source goes through the same type and size check before it saves.
   const save = useCallback(
     async (picked: File[]): Promise<boolean> => {
-      // A caller taking several files skips the ones it can't use and checks sizes itself.
       const batch = takeFiles && multiple;
       const files = batch ? picked.filter(takes) : picked;
       if (files.length === 0) throw new PickerError('Select an image file.');
@@ -160,7 +145,6 @@ export function useImageSources({
     [takes, maxBytes, takeFiles, multiple, upload, onChange]
   );
 
-  // A caller taking files gets them in one batch; a caller with upload saves each file in turn, and the first problem stays on screen.
   const addFiles = useCallback(
     async (files: File[]): Promise<void> => {
       if (files.length === 0) return;
@@ -278,7 +262,6 @@ export function useImageSources({
     },
     onDrop: (e: React.DragEvent) => {
       if (!hasFiles(e)) return;
-      // A file dropped on the picker is the picker's, never the board's too.
       e.preventDefault();
       e.stopPropagation();
       setDragging(false);

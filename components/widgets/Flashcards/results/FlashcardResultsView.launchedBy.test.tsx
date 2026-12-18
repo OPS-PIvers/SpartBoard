@@ -63,8 +63,6 @@ const show = (over: Partial<FlashcardAssignment> = {}) =>
   );
 
 describe('FlashcardResultsView — who started the run', () => {
-  // Flashcards is the one kind whose results view reads the assignment rather
-  // than the session, so the stamp has to be read off the assignment doc.
   it('names the substitute who launched it', () => {
     show({
       launchedBy: {

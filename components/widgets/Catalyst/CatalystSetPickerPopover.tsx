@@ -39,7 +39,6 @@ export const CatalystSetPickerPopover: React.FC<Props> = ({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (isEscapeFromWidgetInput(event)) return;
-      // Portalled outside any `.widget` ancestor — stop it reaching DashboardView's global handler.
       event.stopPropagation();
       onClose();
     };
