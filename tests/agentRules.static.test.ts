@@ -17,6 +17,12 @@ const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as {
   devDependencies?: Record<string, string>;
 };
 
+const sourceFiles = (glob: string): string[] =>
+  execFileSync('git', ['ls-files', glob], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => f && !f.includes('.test.'));
+const read = (f: string) => readFileSync(resolve(root, f), 'utf8');
+
 describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
   it('uses pnpm only: no other lockfile and a preinstall guard', () => {
     for (const f of ['package-lock.json', 'yarn.lock', 'bun.lockb']) {
@@ -107,5 +113,37 @@ describe('agent rules enforced as code (replaces prose in CLAUDE.md)', () => {
         flagIds.some((id) => s.includes(id))
     );
     expect(bad).toEqual([]);
+  });
+
+  it('creates no AudioContext outside the shared audio modules', () => {
+    const allowed = new Set([
+      'utils/timeToolAudio.ts',
+      'utils/quizAudio.ts',
+      'components/dev/widgetGrader/stubs/media.ts',
+      'components/widgets/SoundWidget/Widget.tsx',
+    ]);
+    const hits = ['components/*.ts*', 'utils/*.ts*', 'hooks/*.ts*']
+      .flatMap(sourceFiles)
+      .filter((f) =>
+        /new\s+(window\.)?(AudioContext|webkitAudioContext|AudioContextClass)\b/.test(
+          read(f)
+        )
+      )
+      .filter((f) => !allowed.has(f));
+    expect(hits).toEqual([]);
+  });
+
+  it('gives hover-revealed board controls a touch fallback (baseline only shrinks)', () => {
+    const reveal =
+      /opacity-0[^"'`]*group-hover:opacity-100|group-hover:opacity-100[^"'`]*opacity-0/;
+    const missing = sourceFiles('components/*.tsx')
+      .filter(
+        (f) => reveal.test(read(f)) && !read(f).includes('touch:opacity-100')
+      )
+      .sort();
+    const baseline = JSON.parse(
+      read('tests/fixtures/touchHoverBaseline.json')
+    ) as string[];
+    expect(missing).toEqual(baseline);
   });
 });
