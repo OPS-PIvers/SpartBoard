@@ -1074,6 +1074,18 @@ export const TOUR_ANCHORS = {
     rows: true,
     rowList: 'student-resources',
   },
+  'student.assignments.view-results': {
+    label: 'View results button on a row with attempts left',
+    perField: true,
+    rows: true,
+    rowList: 'student-work',
+  },
+  'student.assignments.new-attempt': {
+    label: 'New attempt button on a row that also shows View results',
+    perField: true,
+    rows: true,
+    rowList: 'student-work',
+  },
   'student.assignments.gallery': {
     label: 'Gallery link on an Activity Wall resource row',
     perField: true,

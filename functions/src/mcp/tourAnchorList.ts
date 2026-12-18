@@ -4483,7 +4483,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "student.assignments.see-all-results",
     "label": "See all results link on the Overview",
-    "scope": "board"
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "student-assignments.page",
+        "kind": "page",
+        "url": "/my-assignments",
+        "path": [],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
   },
   {
     "id": "student.assignments.live-join",
@@ -4526,6 +4537,31 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "scope": "field",
     "row_wildcard": true,
     "row_list": "student-resources",
+    "routes": [
+      {
+        "surface": "student-assignments.page",
+        "kind": "page",
+        "url": "/my-assignments",
+        "path": [],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "student.assignments.view-results",
+    "label": "View results button on a row with attempts left",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "student-work"
+  },
+  {
+    "id": "student.assignments.new-attempt",
+    "label": "New attempt button on a row that also shows View results",
+    "scope": "field",
+    "row_wildcard": true,
+    "row_list": "student-work",
     "routes": [
       {
         "surface": "student-assignments.page",

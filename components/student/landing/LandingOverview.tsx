@@ -104,11 +104,6 @@ export const LandingOverview: React.FC<LandingOverviewProps> = ({
   const [seeAll, setSeeAll] = useState(false);
   const [seeAllResults, setSeeAllResults] = useState(false);
   const results = useContext(LandingResultsContext);
-  // With View results on Up next rows, those rows don't repeat under Results.
-  const resultRows = results?.section
-    ? recentResults(p, checks, nowMs, !results.row)
-    : [];
-  const resultsShown = seeAllResults ? resultRows : resultRows.slice(0, 3);
   const [seeAllRes, setSeeAllRes] = useState(false);
   const resShown = seeAllRes ? p.resources : p.resources.slice(0, 3);
   const now = new Date(nowMs);
@@ -122,6 +117,16 @@ export const LandingOverview: React.FC<LandingOverviewProps> = ({
     fit === null ? undefined : Math.max(3, fit - pinned)
   );
   const shown = seeAll || roomy ? p.work : firstRows;
+  // A row already showing View results on Up next doesn't repeat under Results.
+  const onUpNext = new Set(
+    results?.row ? shown.map((r) => r.assignment.compositeId) : []
+  );
+  const resultRows = results?.section
+    ? recentResults(p, checks, nowMs).filter(
+        (r) => !onUpNext.has(r.assignment.compositeId)
+      )
+    : [];
+  const resultsShown = seeAllResults ? resultRows : resultRows.slice(0, 3);
   const greeting = greetingFor(now.getHours());
   return (
     <>

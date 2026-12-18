@@ -27,6 +27,7 @@ import {
 } from '@/utils/periodAccess';
 import {
   landingAccess,
+  resultsHref,
   workAvailability,
   type DoneItem,
   type LandingRow,
@@ -118,7 +119,7 @@ const LockMark: React.FC = () => (
 );
 
 /** The row's call to action; the whole row is the link, so this is not its own control. */
-const OpenLabel: React.FC<{ action?: 'open' | 'retake' | 'results' }> = ({
+const OpenLabel: React.FC<{ action?: 'open' | 'retake' }> = ({
   action = 'open',
 }) =>
   action === 'retake' ? (
@@ -128,17 +129,6 @@ const OpenLabel: React.FC<{ action?: 'open' | 'retake' | 'results' }> = ({
     >
       <RotateCcw className="hidden h-3.5 w-3.5 sm:block" strokeWidth={2.5} />
       New attempt
-    </span>
-  ) : action === 'results' ? (
-    <span
-      aria-hidden="true"
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white transition group-hover:bg-brand-blue-dark"
-    >
-      <ClipboardCheck
-        className="hidden h-3.5 w-3.5 sm:block"
-        strokeWidth={2.5}
-      />
-      View results
     </span>
   ) : (
     <span
@@ -186,8 +176,8 @@ const OpenRow: React.FC<{
   available?: boolean;
   /** Live mark beside the Open button. */
   live?: boolean;
-  /** New attempt or View results in place of Open, for submitted work with attempts left. */
-  action?: 'open' | 'retake' | 'results';
+  /** New attempt in place of Open; none when the row's buttons sit beside it. */
+  action?: 'open' | 'retake' | 'none';
   tour?: TourAnchorAttrs;
 }> = ({ href, children, available = true, live = false, action, tour }) => (
   <a
@@ -197,7 +187,11 @@ const OpenRow: React.FC<{
   >
     {children}
     {live && <LiveMark />}
-    {available ? <OpenLabel action={action} /> : <LockMark />}
+    {!available ? (
+      <LockMark />
+    ) : action === 'none' ? null : (
+      <OpenLabel action={action} />
+    )}
   </a>
 );
 
@@ -388,13 +382,57 @@ export const WorkRow: React.FC<WorkRowProps> = ({
   if (row.state === 'upcoming' || locked) {
     return <LockedRow tour={tour}>{body}</LockedRow>;
   }
+  if (showResults) {
+    const href = resultsHref(row) ?? a.openHref;
+    return (
+      <div className="flex items-center gap-2 pr-1">
+        <div className="min-w-0 flex-1">
+          <OpenRow href={href} live={live} action="none" tour={tour}>
+            {body}
+          </OpenRow>
+        </div>
+        <div className="flex shrink-0 flex-col items-stretch gap-1.5 sm:flex-row sm:items-center">
+          <a
+            href={href}
+            {...tourFieldAttr(
+              'student.assignments.view-results',
+              'student-assignments',
+              a.compositeId
+            )}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-blue-primary px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-blue-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary focus-visible:ring-offset-2"
+          >
+            <ClipboardCheck
+              className="hidden h-3.5 w-3.5 sm:block"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
+            View results
+          </a>
+          <a
+            href={a.openHref}
+            {...tourFieldAttr(
+              'student.assignments.new-attempt',
+              'student-assignments',
+              a.compositeId
+            )}
+            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-brand-blue-primary bg-white px-3 py-1.5 text-xs font-semibold text-brand-blue-primary transition hover:bg-brand-blue-lighter focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary"
+          >
+            <RotateCcw
+              className="hidden h-3.5 w-3.5 sm:block"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            />
+            New attempt
+          </a>
+        </div>
+      </div>
+    );
+  }
   return (
     <OpenRow
       href={a.openHref}
       live={live}
-      action={
-        showResults ? 'results' : row.state === 'retake' ? 'retake' : 'open'
-      }
+      action={row.state === 'retake' ? 'retake' : 'open'}
       tour={tour}
     >
       {body}
@@ -724,7 +762,7 @@ export const DoneRow: React.FC<DoneRowProps> = ({
   }
   return (
     <a
-      href={a.openHref}
+      href={(item.row && resultsHref(item.row)) ?? a.openHref}
       {...tourFieldAttr(
         'gradebook.student-view.done-row',
         'gradebook',

@@ -8,6 +8,7 @@ import {
   completedWithRetakes,
   hasResultsReady,
   recentResults,
+  resultsHref,
   gradebookItems,
   landingRowState,
   partitionLanding,
@@ -739,5 +740,41 @@ describe('published results shortcuts', () => {
     expect(
       completedWithRetakes(p).map((r) => r.assignment.sessionId)
     ).toContain('r');
+  });
+
+  it('opens a quiz with attempts left in results-only mode, and never offers results that would start a new attempt', () => {
+    const quiz = {
+      assignment: a({ openHref: '/quiz?code=AB12' }),
+      state: 'retake' as const,
+    };
+    expect(resultsHref(quiz)).toBe('/quiz?code=AB12&results=1');
+    const app = {
+      assignment: a({ kind: 'mini-app', openHref: '/miniapp/x' }),
+      state: 'retake' as const,
+    };
+    expect(resultsHref(app)).toBeNull();
+    expect(
+      hasResultsReady(
+        { ...app, assignment: { ...app.assignment, gradingState: 'graded' } },
+        {},
+        NOW
+      )
+    ).toBe(false);
+  });
+
+  it('hides a returned Writing copy whose results the teacher hid for this student', () => {
+    const writing = {
+      assignment: a({ kind: 'writing', compositeId: 'writing:w2' }),
+      state: 'turned-in' as const,
+    };
+    const hiddenChecks: TurnInMap = {
+      'writing:w2': {
+        turnIn: 'turned-in',
+        returned: true,
+        lockedOut: false,
+        resultsOverride: { mode: 'hidden' } as never,
+      },
+    };
+    expect(hasResultsReady(writing, hiddenChecks, NOW)).toBe(false);
   });
 });

@@ -5,6 +5,7 @@ import {
   type SessionKind,
 } from '@/hooks/useStudentAssignments';
 import { areResultsShared, type TurnInMap } from '@/hooks/useStudentTurnIns';
+import { activeResultsOverride } from '@/utils/quizResultsVisibility';
 import { getWindowState, isResourceAvailable } from '@/utils/assignmentWindow';
 import { isMissingStillOpen, type TurnInState } from '@/utils/studentTurnIn';
 import {
@@ -303,6 +304,18 @@ export function gradebookItems(
   );
 }
 
+/** Where a submitted row opens its results; null when opening it would start a new attempt instead. */
+export function resultsHref(row: LandingRow): string | null {
+  const a = row.assignment;
+  if (row.state !== 'retake') return a.openHref;
+  if (a.kind === 'flashcards') return a.openHref;
+  if (a.kind !== 'quiz') return null;
+  const [path, query = ''] = a.openHref.split('?');
+  const params = new URLSearchParams(query);
+  params.set('results', '1');
+  return `${path}?${params.toString()}`;
+}
+
 /** Submitted work whose results the student can open now; Writing counts once returned. */
 export function hasResultsReady(
   row: LandingRow,
@@ -310,16 +323,37 @@ export function hasResultsReady(
   nowMs: number
 ): boolean {
   if (row.state !== 'turned-in' && row.state !== 'retake') return false;
+  if (resultsHref(row) === null) return false;
   const check = checks[row.assignment.compositeId];
   if (check?.lockedOut) return false;
-  if (row.assignment.kind === 'writing') return check?.returned === true;
+  if (row.assignment.kind === 'writing') {
+    const override = activeResultsOverride(check?.resultsOverride, nowMs);
+    return override ? override.mode === 'shown' : check?.returned === true;
+  }
   return areResultsShared(row.assignment, check, nowMs);
 }
 
 const RESULTS_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
 
-const resultsKey = (a: AssignmentSummary): number =>
-  a.resultsAt ?? a.endedAt ?? a.dueAt ?? a.createdAt ?? 0;
+/** When this student's results became visible: their own release, a return, else the class publish. */
+const resultsKey = (
+  row: LandingRow,
+  checks: TurnInMap,
+  nowMs: number
+): number => {
+  const a = row.assignment;
+  const check = checks[a.compositeId];
+  const override = activeResultsOverride(check?.resultsOverride, nowMs);
+  return (
+    (override?.mode === 'shown' ? override.publishedAt : undefined) ??
+    check?.returnedAt ??
+    a.resultsAt ??
+    a.endedAt ??
+    a.dueAt ??
+    a.createdAt ??
+    0
+  );
+};
 
 /** Overview Results: work with results ready in the last two weeks, newest first. */
 export function recentResults(
@@ -333,14 +367,19 @@ export function recentResults(
     .filter(
       (r) =>
         hasResultsReady(r, checks, nowMs) &&
-        nowMs - resultsKey(r.assignment) <= RESULTS_WINDOW_MS
+        nowMs - resultsKey(r, checks, nowMs) <= RESULTS_WINDOW_MS
     )
-    .sort((x, y) => resultsKey(y.assignment) - resultsKey(x.assignment));
+    .sort(
+      (x, y) => resultsKey(y, checks, nowMs) - resultsKey(x, checks, nowMs)
+    );
 }
 
 /** Completed tab rows with submitted work that still has attempts left, newest first. */
 export function completedWithRetakes(p: LandingPartition): LandingRow[] {
-  return [...p.done, ...p.work.filter((r) => r.state === 'retake')].sort(
+  const retakes = p.work.filter(
+    (r) => r.state === 'retake' && resultsHref(r) !== null
+  );
+  return [...p.done, ...retakes].sort(
     (x, y) => doneSortKey(y.assignment) - doneSortKey(x.assignment)
   );
 }

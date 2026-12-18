@@ -613,6 +613,8 @@ const QuizJoinFlow: React.FC<{
   const urlCode = params.get('code') ?? '';
   // A Schoology launch names the teacher who added the quiz; join only their session.
   const urlTeacher = params.get('teacher') ?? undefined;
+  // My Assignments View results: show the submitted attempt, never start a new one.
+  const urlReviewOnly = params.get('results') === '1';
 
   const [code, setCode] = useState(urlCode);
   const [pin, setPin] = useState('');
@@ -791,6 +793,15 @@ const QuizJoinFlow: React.FC<{
         } catch {
           // Ignore — proceed to join.
         }
+        if (urlReviewOnly) {
+          try {
+            await subscribeForReview(urlCode, urlTeacher);
+            dispatchFlow({ type: 'joined' });
+            return;
+          } catch (reviewErr) {
+            console.warn('[QuizStudentApp] results review failed:', reviewErr);
+          }
+        }
         await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
         dispatchFlow({ type: 'joined' });
       } catch (err) {
@@ -863,12 +874,20 @@ const QuizJoinFlow: React.FC<{
     autoJoin,
     urlCode,
     urlTeacher,
+    urlReviewOnly,
     joined,
     joinQuizSession,
     subscribeForReview,
     lookupSession,
     t,
   ]);
+
+  // Drops the View results mark so the reload joins a new attempt.
+  const startNewAttempt = useCallback(() => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('results');
+    window.location.replace(url.toString());
+  }, []);
 
   useEffect(() => {
     if (previewSessionId && previewKey) {
@@ -1829,7 +1848,7 @@ const QuizJoinFlow: React.FC<{
             <AttemptsLeftNote
               left={left}
               dark={!isBrandSubmitScreen(session, pin)}
-              onTryAgain={embedded ? undefined : () => window.location.reload()}
+              onTryAgain={embedded ? undefined : startNewAttempt}
             />
           );
         const marksCleanup = (
