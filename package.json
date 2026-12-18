@@ -10,6 +10,7 @@
     "pnpm": ">=10.0.0"
   },
   "scripts": {
+    "preinstall": "node scripts/requirePnpm.mjs",
     "dev": "node scripts/generate-version.js && vite",
     "dev:prod": "node scripts/generate-version.js && vite --mode prod-local",
     "dev:verify": "node scripts/serve-verify.mjs",
