@@ -416,9 +416,9 @@ async function loadOpenCheck(
     throw new HttpsError('failed-precondition', 'This assignment is closed.');
   if (openAt !== null && nowMs < openAt - WINDOW_GRACE_MS)
     throw new HttpsError('failed-precondition', 'This assignment is not open.');
-  // Per-period sessions: the student's seat names their period, which must be open.
   if (isStudentPaused(session, caller.uid, nowMs))
     throw new HttpsError('failed-precondition', 'Stopped for now.');
+  // Per-period sessions: the student's seat names their period, which must be open.
   if (session.periodAccess && typeof session.periodAccess === 'object') {
     const seatSnap = await sessionRef.collection('seats').doc(caller.uid).get();
     const seat: Record<string, unknown> = seatSnap.exists
