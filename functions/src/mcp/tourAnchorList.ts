@@ -51135,6 +51135,19 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.back",
+    "label": "Back to board button on the Professional Learning page",
+    "scope": "board",
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.tab-required",
     "label": "Required tab on the Professional Learning page",
     "scope": "board",
@@ -53019,6 +53032,34 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "id": "learning.module-open",
     "label": "A module in a Required, Catalog or Completed list on Professional Learning",
     "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.module-copy-link",
+    "label": "Copy link button on a published module row in the Manage tab",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.path-copy-link",
+    "label": "Copy link button on a published path row in the Manage tab",
+    "scope": "board",
     "panel": true,
     "routes": [
       {
