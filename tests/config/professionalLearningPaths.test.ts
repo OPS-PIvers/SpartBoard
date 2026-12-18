@@ -263,7 +263,7 @@ describe('pathProblems', () => {
     );
     expect(pathProblems(p, withDraft)).toEqual([
       'Add a title.',
-      'Select a scored Part for module 1.',
+      'Select a scored part for module 1.',
       'Publish Draft one first.',
       'Module 2 must lead to a module after it.',
       'Select positions for each route from module 2.',

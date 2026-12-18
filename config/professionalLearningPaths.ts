@@ -518,7 +518,7 @@ export function pathProblems(
         (p) => node.next.kind === 'score' && p.id === node.next.partId
       )
     ) {
-      out.push(`Select a scored Part for module ${n}.`);
+      out.push(`Select a scored part for module ${n}.`);
     }
     if (
       (node.next.kind === 'position' || node.next.kind === 'level') &&

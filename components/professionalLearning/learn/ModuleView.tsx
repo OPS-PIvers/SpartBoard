@@ -42,7 +42,7 @@ const failText = (err: unknown): string => {
     code
   ) && message
     ? message
-    : "That Part couldn't be saved. Try again.";
+    : "That part couldn't be saved. Try again.";
 };
 
 interface PartProps {
