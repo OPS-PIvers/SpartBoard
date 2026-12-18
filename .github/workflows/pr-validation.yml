@@ -655,6 +655,7 @@ jobs:
     runs-on: ubuntu-24.04
     continue-on-error: true
     name: Unused locals report
+    timeout-minutes: 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6

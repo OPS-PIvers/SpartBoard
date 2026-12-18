@@ -159,6 +159,7 @@ async function advance(ms: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(ms);
   });
+  await settle();
 }
 
 async function fire(event: Event): Promise<void> {

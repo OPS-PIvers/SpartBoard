@@ -12,6 +12,7 @@ const NESTED = new Set(['functions', 'extension']);
 const line = /^(.+?)\((\d+),(\d+)\): error (TS\d+):/;
 
 const counts = new Map();
+const status = [];
 for (const config of CONFIGS) {
   const run = spawnSync(
     process.execPath,
@@ -25,8 +26,11 @@ for (const config of CONFIGS) {
     ],
     { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }
   );
-  for (const text of (run.stdout ?? '').split('\n')) {
+  const stdout = run.stdout ?? '';
+  let other = 0;
+  for (const text of stdout.split('\n')) {
     const m = line.exec(text);
+    if (m && !CODES.includes(m[4])) other += 1;
     if (!m || !CODES.includes(m[4])) continue;
     const parts = m[1].replaceAll('\\', '/').split('/');
     const folder = (
@@ -37,6 +41,12 @@ for (const config of CONFIGS) {
     row[m[4]] += 1;
     counts.set(folder, row);
   }
+  const exit = run.status ?? `no exit (${run.error?.message ?? run.signal})`;
+  status.push(
+    stdout.trim() === '' && run.status !== 0
+      ? `config ${config}: report unavailable (tsc exit ${exit})`
+      : `config ${config}: tsc exit ${exit}, ${other} other errors`
+  );
 }
 
 const rows = [...counts.entries()].sort(([a], [b]) => a.localeCompare(b));
@@ -51,6 +61,8 @@ const out = [
       `| ${folder} | ${CODES.map((c) => row[c]).join(' | ')} | ${total(row)} |`
   ),
   `| **All** | ${CODES.map((c) => rows.reduce((s, [, r]) => s + r[c], 0)).join(' | ')} | ${rows.reduce((s, [, r]) => s + total(r), 0)} |`,
+  '',
+  ...status.map((text) => `- ${text}`),
   '',
 ].join('\n');
 
