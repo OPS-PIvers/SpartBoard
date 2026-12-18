@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { ArrowLeft, ExternalLink, Sheet } from 'lucide-react';
+import { ExternalLink, Sheet } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
@@ -90,7 +90,6 @@ export const ReportFrame: React.FC<{
   logId: Record<string, string>;
   children: React.ReactNode;
 }> = ({
-  back,
   title,
   sheetName,
   actions,
@@ -130,17 +129,6 @@ export const ReportFrame: React.FC<{
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-wrap items-center gap-3">
-        {back && (
-          <Button
-            variant="quiet"
-            textCase="sentence"
-            icon={<ArrowLeft className="h-4 w-4" />}
-            onClick={back.onClose}
-            {...tourAttr('learning.report-back')}
-          >
-            {back.label}
-          </Button>
-        )}
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           {title}
         </h2>

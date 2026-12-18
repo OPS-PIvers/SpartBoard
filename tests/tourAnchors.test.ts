@@ -91,7 +91,6 @@ describe('tour anchor registry', () => {
     const OPENS_ONLY = new Set([
       'learning.module-assign',
       'learning.path-assign',
-      'learning.assign-back',
       'learning.assign-positions',
       'learning.assign-buildings',
       'learning.assign-person',

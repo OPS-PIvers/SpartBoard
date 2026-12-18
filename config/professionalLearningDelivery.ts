@@ -1,7 +1,8 @@
 import type { BuildingType } from '@/types/organization';
-import type {
-  LearningModule,
-  ModulePart,
+import {
+  PART_KIND_LABELS,
+  type LearningModule,
+  type ModulePart,
 } from '@/config/professionalLearningModules';
 
 export const PL_ASSIGNMENTS_COLLECTION = 'pl_assignments';
@@ -502,3 +503,28 @@ export function attemptStatus(
     waitUntil: ends > now ? ends : null,
   };
 }
+
+export const requirementLine = (part: ModulePart): string => {
+  const req = part.requirement;
+  if (part.kind === 'reflection') return 'Submit your reflection';
+  if (part.kind === 'event') return 'Enter the check-in codes';
+  if (part.kind === 'link') return 'Open the link';
+  if (req.kind === 'score') return `Score ${req.minPercent}% or higher`;
+  if (req.kind === 'submit') return 'Submit to finish';
+  return 'Open to finish';
+};
+
+export const requirementText = (part: ModulePart): string => {
+  const kind = PART_KIND_LABELS[part.kind];
+  const req = part.requirement;
+  if (part.kind === 'reflection') return 'Submit your reflection to finish.';
+  if (part.kind === 'event') {
+    return 'Enter the check-in and check-out codes the presenter shows.';
+  }
+  if (part.kind === 'link') return 'Open the link to finish.';
+  if (req.kind === 'score') {
+    return `Score ${req.minPercent}% or higher on this ${kind} to finish.`;
+  }
+  if (req.kind === 'submit') return `Submit this ${kind} to finish.`;
+  return `Open this ${kind} to finish.`;
+};

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { pieceMarker } from '@/utils/pieceMarker';
+import { trackFrameLoader } from '@/utils/learningFrameReady';
 
 export interface PageLoaderProps {
   label?: string;
@@ -49,6 +50,8 @@ export const LoaderMark: React.FC<{
   const squareRefs = useRef<(SVGRectElement | null)[]>([]);
   const sharedRef = useRef<SVGRectElement>(null);
   const rest = orbit(0);
+
+  useEffect(() => trackFrameLoader(), []);
 
   useEffect(() => {
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;

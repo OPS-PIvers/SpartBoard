@@ -40,7 +40,12 @@ import { StudentTours } from './components/student/tours/StudentTours';
 import {
   CERTIFICATE_CHECK_PATH,
   PROFESSIONAL_LEARNING_PATH,
+  inLearningFrame,
 } from './config/professionalLearning';
+import { EmbeddedContinue } from './components/professionalLearning/EmbeddedContinue';
+import { watchFrameReady } from '@/utils/learningFrameReady';
+
+watchFrameReady();
 
 const GettingStartedWelcome = lazy(() =>
   import('./components/gettingStarted/GettingStartedWelcome').then(
@@ -1420,6 +1425,7 @@ const App: React.FC = () => {
   }
 
   if (pathname === PROFESSIONAL_LEARNING_PATH) {
+    if (inLearningFrame()) return <EmbeddedContinue />;
     return (
       <DialogProvider>
         <AuthProvider>

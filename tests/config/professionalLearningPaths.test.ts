@@ -25,6 +25,7 @@ import {
   routeHours,
   routeLines,
   walkPath,
+  moduleReachesLearner,
   type LearningPath,
   type PathNode,
   type WalkModuleFacts,
@@ -589,5 +590,27 @@ describe('building a path on the map', () => {
     expect(routeTargets(nodes, 'b')).toEqual([FINISH, 'c']);
     expect(routeTargets(nodes, 'a')).toEqual([FINISH, 'b', 'c']);
     expect(routeTargets(nodes, 'c')).toEqual([FINISH]);
+  });
+});
+
+describe('moduleReachesLearner', () => {
+  const node = (moduleId: string) =>
+    ({ moduleId }) as LearningPath['nodes'][number];
+  const m = { id: 'm1', catalog: false };
+  it('reaches Catalog, assigned and Assign to staff modules', () => {
+    expect(moduleReachesLearner({ ...m, catalog: true }, [], [])).toBe(true);
+    expect(moduleReachesLearner(m, [{ moduleId: 'm1' }], [])).toBe(true);
+    expect(
+      moduleReachesLearner({ id: 'staff-quiz-s1', catalog: false }, [], [])
+    ).toBe(true);
+  });
+  it('reaches a module through a Catalog or assigned path only', () => {
+    const p = { id: 'p1', catalog: false, nodes: [node('m1')] };
+    expect(moduleReachesLearner(m, [], [p])).toBe(false);
+    expect(moduleReachesLearner(m, [{ moduleId: 'p1' }], [p])).toBe(true);
+    expect(moduleReachesLearner(m, [], [{ ...p, catalog: true }])).toBe(true);
+  });
+  it('does not reach an unassigned module outside the Catalog', () => {
+    expect(moduleReachesLearner(m, [{ moduleId: 'other' }], [])).toBe(false);
   });
 });

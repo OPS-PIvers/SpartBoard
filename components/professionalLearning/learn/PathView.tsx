@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Award, ArrowRight } from 'lucide-react';
+import { Award, ArrowRight } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { logError } from '@/utils/logError';
@@ -40,7 +40,6 @@ export const PathView: React.FC<Props> = ({
   facts,
   dueAt,
   now,
-  onClose,
   onOpenModule,
 }) => {
   const { config } = useLearningConfig(true);
@@ -78,17 +77,6 @@ export const PathView: React.FC<Props> = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.path-close')}
-        >
-          Back
-        </Button>
-      </div>
       <section className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-5">
         <div className="flex items-start gap-3">
           <h2 className="min-w-0 flex-1 text-lg font-bold text-slate-900">

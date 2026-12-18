@@ -1,6 +1,5 @@
 import React, { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   Map as MapIcon,
   MousePointerClick,
   Plus,
@@ -345,15 +344,6 @@ export const PathEditor: React.FC<Props> = ({
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.path-back')}
-        >
-          Paths
-        </Button>
         <div className="order-last flex min-w-0 basis-full flex-col sm:order-none sm:basis-0 sm:flex-1">
           <h2 className="truncate text-lg font-bold text-slate-900">
             {p.title || (isNew ? 'New path' : 'Untitled path')}

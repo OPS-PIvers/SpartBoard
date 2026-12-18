@@ -21,6 +21,9 @@ export const learningItemUrl = (
 
 export const RETURN_PART_PARAM = 'part';
 
+export const PL_CONTINUE_MESSAGE = 'spartboard:pl-continue';
+export const PL_FRAME_READY_MESSAGE = 'spartboard:pl-frame-ready';
+
 export const learningReturnHref = (
   session: { plModuleId?: unknown; plPartId?: unknown } | null | undefined
 ): string | null => {
@@ -205,3 +208,11 @@ export function matchesSearch(
   const hay = texts.filter(Boolean).join(' ').toLowerCase();
   return words.every((w) => hay.includes(w));
 }
+
+export const inLearningFrame = (): boolean => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+};

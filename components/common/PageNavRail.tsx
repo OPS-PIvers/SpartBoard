@@ -45,7 +45,7 @@ export const PageNavRail: React.FC<PageNavRailProps> = ({
   </nav>
 );
 
-export type PageNavStatusTone = 'alert' | 'live' | 'quiet';
+export type PageNavStatusTone = 'alert' | 'live' | 'quiet' | 'done';
 
 export interface PageNavStatus {
   label: string;
@@ -72,6 +72,7 @@ const LINE_TONE: Record<PageNavStatusTone, string> = {
   alert: 'text-amber-800',
   live: 'text-emerald-700',
   quiet: 'text-slate-500',
+  done: 'font-medium text-emerald-700',
 };
 
 const StatusIcon: React.FC<{ status: PageNavStatus; selected: boolean }> = ({
@@ -93,6 +94,9 @@ interface PageNavButtonProps {
   dot?: boolean;
   nowrapOnPhone?: boolean;
   status?: PageNavStatus;
+  leading?: React.ReactNode;
+  disabled?: boolean;
+  ariaLabel?: string;
 }
 
 export const PageNavButton: React.FC<PageNavButtonProps> = ({
@@ -105,10 +109,14 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
   dot = false,
   nowrapOnPhone = true,
   status,
+  leading,
+  disabled = false,
+  ariaLabel,
 }) => {
   const alertRow = status?.tone === 'alert';
   let tone = 'text-slate-700 hover:bg-slate-100';
   if (selected) tone = 'bg-brand-blue-primary text-white';
+  else if (disabled) tone = 'cursor-not-allowed text-slate-400';
   else if (alertRow)
     tone =
       'bg-amber-50 text-slate-900 ring-1 ring-inset ring-amber-300 hover:bg-amber-100';
@@ -125,17 +133,23 @@ export const PageNavButton: React.FC<PageNavButtonProps> = ({
     <button
       type="button"
       onClick={onClick}
+      disabled={disabled}
+      aria-label={ariaLabel}
       aria-current={selected ? 'page' : undefined}
       {...anchor}
       className={`flex shrink-0 items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] font-semibold focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue-primary ${tone}`}
     >
-      {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
+      {leading ?? (Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />)}
       {status ? (
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {text}
           <span
             className={`flex items-center gap-1.5 text-xs font-normal ${
-              selected ? 'text-white/90' : LINE_TONE[status.tone]
+              selected
+                ? 'text-white/90'
+                : disabled
+                  ? 'text-slate-400'
+                  : LINE_TONE[status.tone]
             }`}
           >
             <StatusIcon status={status} selected={selected} />
