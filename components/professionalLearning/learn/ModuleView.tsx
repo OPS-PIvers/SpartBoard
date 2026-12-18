@@ -293,7 +293,7 @@ const PartPanel: React.FC<PartProps> = ({
           key={activityUrl}
           title={part.title || PART_KIND_LABELS[part.kind]}
           src={activityUrl}
-          className="min-h-[36rem] w-full flex-1 border-0 bg-white"
+          className="min-h-[28rem] w-full flex-1 border-0 bg-white"
           allow="autoplay; fullscreen; microphone; clipboard-write"
           {...tourFieldAttr('learning.part-activity', 'learning', key)}
         />
