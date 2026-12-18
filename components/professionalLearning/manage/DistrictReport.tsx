@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
+import { Select } from '@/components/common/Select';
 import {
   districtReportSheet,
   schoolYearLabel,
@@ -138,19 +139,18 @@ export const DistrictReport: React.FC<{
       title="District report"
       sheetName={`District report ${schoolYearLabel(year)}`}
       actions={
-        <select
-          aria-label="School year"
-          value={year}
-          onChange={(e) => setYear(Number(e.target.value))}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
-          {...tourAttr('learning.report-year')}
-        >
-          {years.map((y) => (
-            <option key={y} value={y}>
-              {schoolYearLabel(y)}
-            </option>
-          ))}
-        </select>
+        <Select
+          label="School year"
+          labelHidden
+          value={String(year)}
+          onChange={(v) => setYear(Number(v))}
+          options={years.map((y) => ({
+            value: String(y),
+            label: schoolYearLabel(y),
+          }))}
+          anchor={tourAttr('learning.report-year')}
+          className="w-32"
+        />
       }
       loaded={report !== null}
       loadError={error}
