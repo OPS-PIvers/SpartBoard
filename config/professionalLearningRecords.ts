@@ -5,6 +5,11 @@ import {
   PELSB_CATEGORIES,
 } from '@/config/professionalLearningModules';
 import { dateText } from '@/config/professionalLearningDelivery';
+import {
+  CERTIFICATE_CHECK_PATH,
+  certificateCheckUrl,
+  qrImageUrl,
+} from '@/config/professionalLearning';
 
 export const PL_RECORDS_COLLECTION = 'pl_records';
 
@@ -122,6 +127,8 @@ const CERTIFICATE_STYLES = `
   .sign span, .code span { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #666666; }
   .code { justify-self: end; text-align: right; }
   .code strong { display: block; font-family: 'Roboto Mono', ui-monospace, Menlo, monospace; font-size: 16px; font-weight: 500; letter-spacing: 0.12em; color: #1d2a5d; margin-top: 2px; }
+  .code img { display: block; width: 0.8in; height: 0.8in; margin: 0 0 6px auto; }
+  .code em { display: block; font-style: normal; font-size: 10.5px; color: #666666; margin-top: 2px; }
   .seal { width: 1.25in; height: 1.25in; }
 `;
 
@@ -140,12 +147,23 @@ const sealSvg = (
 </svg>`;
 
 /** The printable certificate for one record (L24): the snapshot fields only, never answers or a score. */
-export function certificateDocument(r: LearningRecord): {
+export function certificateDocument(
+  r: LearningRecord,
+  /** The site's origin, for the QR code and check link; none leaves them off. */
+  origin = ''
+): {
   title: string;
   styles: string;
   body: string;
 } {
   const e = escapeHtml;
+  const check =
+    origin && r.certificateCode
+      ? `<img src="${e(qrImageUrl(certificateCheckUrl(origin, r.certificateCode)))}" alt="" />`
+      : '';
+  const checkAt = origin
+    ? `<em>Check at ${e(origin.replace(/^https?:\/\//, ''))}${CERTIFICATE_CHECK_PATH}</em>`
+    : '';
   const facts: [string, string][] = [
     ['Date completed', dateText(r.completedAt)],
     ['Clock hours', r.hours > 0 ? String(r.hours) : ''],
@@ -183,8 +201,52 @@ export function certificateDocument(r: LearningRecord): {
   <div class="foot">
     <div class="sign"><strong>${e(r.sponsor)}</strong><span>Sponsor</span></div>
     ${sealSvg(r.provider, new Date(r.completedAt).getFullYear())}
-    <div class="code"><span>Certificate code</span><strong>${e(r.certificateCode)}</strong></div>
+    <div class="code">${check}<span>Certificate code</span><strong>${e(r.certificateCode)}</strong>${checkAt}</div>
   </div>
 </div></div></div>`,
   };
+}
+
+/** The public fields of a certificate, as its check page shows them (L24). */
+export type CheckedCertificate = Omit<
+  LearningRecord,
+  'id' | 'email' | 'moduleId' | 'startedAt' | 'score' | 'certificateCode'
+>;
+
+export function parseCertificate(data: unknown): CheckedCertificate | null {
+  if (!data || typeof data !== 'object') return null;
+  const d: Record<string, unknown> = { ...data };
+  if (typeof d.completedAt !== 'number') return null;
+  const r = parseRecord('', { ...d, moduleId: '' });
+  if (!r) return null;
+  return {
+    participant: r.participant,
+    title: r.title,
+    provider: r.provider,
+    hours: r.hours,
+    category: r.category,
+    topics: r.topics,
+    objective: r.objective,
+    sponsor: r.sponsor,
+    completedAt: r.completedAt,
+    kind: r.kind,
+    moduleTitles: r.moduleTitles,
+  };
+}
+
+/** A checked certificate's fields in the order the printed one shows them, empty ones left out. */
+export function certificateFields(c: CheckedCertificate): [string, string][] {
+  const fields: [string, string][] = [
+    ['Participant', c.participant],
+    ['Title', c.title],
+    ['Provider', c.provider],
+    ['Date completed', dateText(c.completedAt)],
+    ['Clock hours', c.hours > 0 ? String(c.hours) : ''],
+    ['Category', categoryText(c.category)],
+    ['Topics', topicsText(c.topics)],
+    ['Includes', c.moduleTitles.join(', ')],
+    ['Objective', c.objective],
+    ['Sponsor', c.sponsor],
+  ];
+  return fields.filter(([, v]) => v);
 }

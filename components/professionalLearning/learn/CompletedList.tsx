@@ -33,7 +33,8 @@ const RecordRow: React.FC<{
     try {
       // A beforePrint hook makes the print wait for the certificate's web fonts.
       printHtmlDocument({
-        ...certificateDocument(record),
+        ...certificateDocument(record, window.location.origin),
+        awaitImages: true,
         beforePrint: () => undefined,
       });
     } catch (err) {

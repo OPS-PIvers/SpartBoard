@@ -1,5 +1,13 @@
+import { readCertificateCode } from '@/config/professionalLearning';
+import {
+  CODE_ALPHABET_SIZE,
+  CODE_LENGTH,
+  certificateCode as serverCode,
+} from '@/functions/src/plProgressLogic';
 import { describe, expect, it } from 'vitest';
 import {
+  certificateFields,
+  parseCertificate,
   categoryText,
   certificateDocument,
   keepCertifiedText,
@@ -108,5 +116,42 @@ describe('a path record', () => {
       kind: 'module',
       moduleTitles: [],
     });
+  });
+});
+
+describe('the certificate check', () => {
+  it('reads only codes the server can make', () => {
+    for (let i = 0; i < 50; i++) {
+      const code = serverCode(
+        Uint8Array.from({ length: CODE_LENGTH }, () =>
+          Math.floor(Math.random() * CODE_ALPHABET_SIZE)
+        )
+      );
+      expect(readCertificateCode(code.toLowerCase())).toBe(code);
+    }
+    expect(readCertificateCode('ABCD-EFGH-JKMN')).toBe('ABCDEFGHJKMN');
+    expect(readCertificateCode('ABCDEFGHJKM0')).toBe('');
+    expect(readCertificateCode('ABC')).toBe('');
+  });
+
+  it('puts a QR code and the check link on the printed certificate', () => {
+    const r = parseRecord('r1', raw);
+    if (!r) throw new Error('no record');
+    const body = certificateDocument(r, 'https://spartboard.web.app').body;
+    expect(body).toContain(
+      encodeURIComponent(
+        'https://spartboard.web.app/learning/check/ABCDEFGHJKMN'
+      )
+    );
+    expect(body).toContain('Check at spartboard.web.app/learning/check');
+    expect(certificateDocument(r).body).not.toContain('<img');
+  });
+
+  it('shows only the public fields of a stored certificate', () => {
+    const c = parseCertificate({ ...raw, code: 'X', email: 'x' });
+    if (!c) throw new Error('no certificate');
+    expect(Object.keys(c)).not.toContain('email');
+    expect(certificateFields(c).map(([k]) => k)).toContain('Participant');
+    expect(parseCertificate({ title: 'x' })).toBeNull();
   });
 });
