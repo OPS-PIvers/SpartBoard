@@ -4,8 +4,12 @@ import {
   certificateCode,
   CODE_LENGTH,
   checkInEvent,
+  attemptNumber,
   completePart,
   completionDocs,
+  failedAttempt,
+  grantAttempt,
+  isStuck,
   eventCode,
   eventStage,
   readEventCodes,
@@ -382,5 +386,147 @@ describe('Event Parts', () => {
     expect(checkInEvent(withEvent, null, input('read'), 1)).toBe(
       'not-self-serve'
     );
+  });
+});
+
+describe('attempt caps', () => {
+  const HOUR = 3600_000;
+  const capped: PlModule = {
+    ...module,
+    parts: module.parts.map((p) =>
+      p.id === 'quiz'
+        ? {
+            ...p,
+            requirement: { ...p.requirement, maxAttempts: 2, waitHours: 24 },
+          }
+        : p
+    ),
+  };
+  const quiz = capped.parts[2];
+  const started = completePart(capped, null, input('read'), 100);
+  if (typeof started === 'string') throw new Error(started);
+  const low = (attempt: number | null, submittedAt: number) => ({
+    submitted: true,
+    pct: 50,
+    attempt,
+    submittedAt,
+  });
+
+  it('records a missed score so the cap and the wait can count it', () => {
+    expect(completePart(capped, started, input('quiz'), 200, low(1, 150))).toBe(
+      'score-low'
+    );
+    const after = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(1, 150),
+      200
+    );
+    expect(after.attempts).toEqual({
+      quiz: { used: 1, failedAt: 150, extra: 0 },
+    });
+    expect(after.parts).toEqual(started.parts);
+    expect(isStuck(quiz, after)).toBe(false);
+  });
+
+  it('refuses an attempt that comes before the wait is over', () => {
+    const after = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(1, 150),
+      200
+    );
+    const early = {
+      submitted: true,
+      pct: 90,
+      attempt: 2,
+      submittedAt: 150 + HOUR,
+    };
+    expect(completePart(capped, after, input('quiz'), 300, early)).toBe(
+      'too-soon'
+    );
+    const later = { ...early, submittedAt: 150 + 25 * HOUR };
+    const done = completePart(capped, after, input('quiz'), 300, later);
+    expect(typeof done === 'string' ? done : done.parts.quiz.score).toBe(90);
+  });
+
+  it('is stuck past the cap until the author gives another attempt', () => {
+    const one = failedAttempt(started, input('quiz'), capped, low(1, 150), 200);
+    const two = failedAttempt(
+      one,
+      input('quiz'),
+      capped,
+      low(2, 150 + 30 * HOUR),
+      300
+    );
+    expect(isStuck(quiz, two)).toBe(true);
+    const third = {
+      submitted: true,
+      pct: 90,
+      attempt: 3,
+      submittedAt: 150 + 60 * HOUR,
+    };
+    expect(completePart(capped, two, input('quiz'), 400, third)).toBe('stuck');
+    const granted = grantAttempt(capped, 'quiz', two, 500);
+    if (typeof granted === 'string') throw new Error(granted);
+    expect(granted.attempts?.quiz.extra).toBe(1);
+    expect(isStuck(quiz, granted)).toBe(false);
+    const done = completePart(capped, granted, input('quiz'), 600, third);
+    expect(typeof done === 'string' ? done : done.parts.quiz.score).toBe(90);
+  });
+
+  it('gives no attempt to someone who still has some', () => {
+    expect(grantAttempt(capped, 'quiz', started, 500)).toBe('not-stuck');
+    expect(grantAttempt(capped, 'gone', started, 500)).toBe('not-found');
+  });
+
+  it('counts the same submission once when the activity keeps no count', () => {
+    const one = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(null, 150),
+      200
+    );
+    expect(attemptNumber(one, 'quiz', low(null, 150))).toBe(1);
+    expect(attemptNumber(one, 'quiz', low(null, 150 + 30 * HOUR))).toBe(2);
+  });
+
+  it('leaves an uncapped Part alone', () => {
+    expect(completePart(module, started, input('quiz'), 200, low(9, 150))).toBe(
+      'score-low'
+    );
+  });
+
+  it('reads attempts back from progress', () => {
+    const after = failedAttempt(
+      started,
+      input('quiz'),
+      capped,
+      low(1, 150),
+      200
+    );
+    expect(readProgress(after)?.attempts).toEqual(after.attempts);
+    expect(
+      readModule({
+        status: 'published',
+        version: 1,
+        parts: [
+          {
+            id: 'q',
+            kind: 'quiz',
+            itemId: 'x',
+            requirement: {
+              kind: 'score',
+              minPercent: 80,
+              maxAttempts: 99,
+              waitHours: -3,
+            },
+          },
+        ],
+      })?.parts[0].requirement
+    ).toEqual({ kind: 'score', minPercent: 80, maxAttempts: 10 });
   });
 });

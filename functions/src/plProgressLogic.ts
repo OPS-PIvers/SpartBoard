@@ -4,7 +4,13 @@ export interface PlPart {
   id: string;
   kind: string;
   itemId: string;
-  requirement: { kind: string; minPercent: number };
+  /** maxAttempts 0 is unlimited; waitHours 0 is no wait (L15). */
+  requirement: {
+    kind: string;
+    minPercent: number;
+    maxAttempts?: number;
+    waitHours?: number;
+  };
 }
 
 export interface PlModule {
@@ -40,6 +46,16 @@ export interface PlPartDone {
 export interface ActivityResult {
   submitted: boolean;
   pct: number | null;
+  /** Which attempt this is, when the activity counts them. */
+  attempt?: number | null;
+  submittedAt?: number | null;
+}
+
+/** A learner's failed attempts on a capped Part (L15); extra is what its author granted. */
+export interface PlAttempts {
+  used: number;
+  failedAt: number;
+  extra: number;
 }
 
 export interface PlProgress {
@@ -50,6 +66,7 @@ export interface PlProgress {
   parts: Record<string, PlPartDone>;
   /** When the learner entered each Event Part's check-in code (L9). */
   checkedIn?: Record<string, number>;
+  attempts?: Record<string, PlAttempts>;
   startedAt: number;
   updatedAt: number;
   completedAt: number | null;
@@ -80,6 +97,19 @@ export const sessionVariant = (part: PlPart): string =>
 export const CHECKED_REQUIREMENTS: readonly string[] = ['submit', 'score'];
 export const MAX_REFLECTION = 5000;
 
+export const MAX_ATTEMPTS = 10;
+export const MAX_WAIT_HOURS = 168;
+const wholeIn = (v: unknown, max: number): number =>
+  typeof v === 'number' && Number.isFinite(v)
+    ? Math.min(max, Math.max(0, Math.round(v)))
+    : 0;
+
+const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
+  const a = wholeIn(maxAttempts, MAX_ATTEMPTS);
+  const w = wholeIn(waitHours, MAX_WAIT_HOURS);
+  return { ...(a ? { maxAttempts: a } : {}), ...(w ? { waitHours: w } : {}) };
+};
+
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
 
@@ -103,6 +133,7 @@ export function readModule(data: unknown): PlModule | null {
         requirement: {
           kind: typeof req.kind === 'string' ? req.kind : 'none',
           minPercent: typeof req.minPercent === 'number' ? req.minPercent : 0,
+          ...attemptLimits(req.maxAttempts, req.waitHours),
         },
       });
     }
@@ -150,7 +181,9 @@ export type CompleteError =
   | 'not-submitted'
   | 'score-pending'
   | 'score-low'
-  | 'not-checked-in';
+  | 'not-checked-in'
+  | 'stuck'
+  | 'too-soon';
 
 /** The progress after a learner finishes one Part, or why they can't. */
 export function completePart(
@@ -194,6 +227,8 @@ export function completePart(
   if (part.kind === 'reflection' && !text) return 'text-required';
   if (checked) {
     if (!result?.submitted) return 'not-submitted';
+    const capped = attemptsCheck(part, prior, result);
+    if (capped) return capped;
     if (part.requirement.kind === 'score') {
       if (result.pct === null) return 'score-pending';
       if (result.pct < part.requirement.minPercent) return 'score-low';
@@ -215,9 +250,124 @@ export function completePart(
     state: finished ? 'completed' : 'in-progress',
     parts,
     ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
+    ...(prior?.attempts ? { attempts: prior.attempts } : {}),
     startedAt: prior?.startedAt ?? now,
     updatedAt: now,
     completedAt: finished ? now : null,
+  };
+}
+
+/** How many attempts a learner has on a capped Part, counting what its author granted; 0 is unlimited. */
+export const attemptsAllowed = (
+  part: PlPart,
+  prior: PlProgress | null
+): number =>
+  (part.requirement.maxAttempts ?? 0) > 0
+    ? (part.requirement.maxAttempts ?? 0) +
+      (prior?.attempts?.[part.id]?.extra ?? 0)
+    : 0;
+
+/** Which attempt a result is: the activity's own count, else one past the last failed one unless it is that same submission. */
+export function attemptNumber(
+  prior: PlProgress | null,
+  partId: string,
+  result: ActivityResult
+): number {
+  const kept = prior?.attempts?.[partId];
+  const counted = kept?.used ?? 0;
+  if (typeof result.attempt === 'number' && result.attempt > 0) {
+    return Math.max(result.attempt, counted);
+  }
+  const same =
+    !!kept &&
+    typeof result.submittedAt === 'number' &&
+    result.submittedAt === kept.failedAt;
+  return same ? counted : counted + 1;
+}
+
+/** Why a scored attempt can't count: past the cap, or sooner than the wait after the last failed one. */
+export function attemptsCheck(
+  part: PlPart,
+  prior: PlProgress | null,
+  result: ActivityResult
+): 'stuck' | 'too-soon' | null {
+  if (part.requirement.kind !== 'score') return null;
+  const allowed = attemptsAllowed(part, prior);
+  if (allowed > 0 && attemptNumber(prior, part.id, result) > allowed) {
+    return 'stuck';
+  }
+  const failedAt = prior?.attempts?.[part.id]?.failedAt ?? 0;
+  const waitMs = (part.requirement.waitHours ?? 0) * 3600_000;
+  if (
+    waitMs > 0 &&
+    failedAt > 0 &&
+    typeof result.submittedAt === 'number' &&
+    result.submittedAt > failedAt &&
+    result.submittedAt < failedAt + waitMs
+  ) {
+    return 'too-soon';
+  }
+  return null;
+}
+
+/** The progress after a scored attempt falls short, so the cap and the wait can count it. */
+export function failedAttempt(
+  prior: PlProgress | null,
+  input: { moduleId: string; partId: string; assignmentId: string | null },
+  module: PlModule,
+  result: ActivityResult,
+  now: number
+): PlProgress {
+  const kept = prior?.attempts?.[input.partId];
+  return {
+    moduleId: input.moduleId,
+    moduleVersion: module.version,
+    assignmentId: prior?.assignmentId ?? input.assignmentId,
+    state: 'in-progress',
+    parts: prior?.parts ?? {},
+    ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
+    attempts: {
+      ...prior?.attempts,
+      [input.partId]: {
+        used: attemptNumber(prior, input.partId, result),
+        failedAt: result.submittedAt ?? now,
+        extra: kept?.extra ?? 0,
+      },
+    },
+    startedAt: prior?.startedAt ?? now,
+    updatedAt: now,
+    completedAt: null,
+  };
+}
+
+/** Whether a learner has used every attempt on a capped Part they haven't finished. */
+export const isStuck = (part: PlPart, progress: PlProgress | null): boolean => {
+  const allowed = attemptsAllowed(part, progress);
+  return (
+    allowed > 0 &&
+    !progress?.parts[part.id] &&
+    (progress?.attempts?.[part.id]?.used ?? 0) >= allowed
+  );
+};
+
+/** The progress after an author gives a stuck learner one more attempt, or why they can't. */
+export function grantAttempt(
+  module: PlModule,
+  partId: string,
+  prior: PlProgress | null,
+  now: number
+): PlProgress | 'not-found' | 'not-stuck' {
+  const part = module.parts.find((p) => p.id === partId);
+  if (!part) return 'not-found';
+  if (!prior || !isStuck(part, prior)) return 'not-stuck';
+  const kept = prior.attempts?.[partId] ?? { used: 0, failedAt: 0, extra: 0 };
+  return {
+    ...prior,
+    attempts: {
+      ...prior.attempts,
+      [partId]: { ...kept, extra: kept.extra + 1 },
+    },
+    updatedAt: now,
   };
 }
 
@@ -239,6 +389,7 @@ export function checkInEvent(
     assignmentId: prior?.assignmentId ?? input.assignmentId,
     state: 'in-progress',
     parts: prior?.parts ?? {},
+    ...(prior?.attempts ? { attempts: prior.attempts } : {}),
     checkedIn: { ...prior?.checkedIn, [part.id]: now },
     startedAt: prior?.startedAt ?? now,
     updatedAt: now,
@@ -303,6 +454,19 @@ export function readProgress(data: unknown): PlProgress | null {
       if (typeof at === 'number') checkedIn[id] = at;
     }
   }
+  const attempts: Record<string, PlAttempts> = {};
+  if (d.attempts && typeof d.attempts === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.attempts);
+    for (const [id, raw] of entries) {
+      if (!raw || typeof raw !== 'object') continue;
+      const t: Record<string, unknown> = { ...raw };
+      attempts[id] = {
+        used: num(t.used, 0),
+        failedAt: num(t.failedAt, 0),
+        extra: num(t.extra, 0),
+      };
+    }
+  }
   return {
     moduleId: d.moduleId,
     moduleVersion: num(d.moduleVersion, 1),
@@ -310,6 +474,7 @@ export function readProgress(data: unknown): PlProgress | null {
     state: d.state === 'completed' ? 'completed' : 'in-progress',
     parts,
     ...(Object.keys(checkedIn).length ? { checkedIn } : {}),
+    ...(Object.keys(attempts).length ? { attempts } : {}),
     startedAt: num(d.startedAt, 0),
     updatedAt: num(d.updatedAt, 0),
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,

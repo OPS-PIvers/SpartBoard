@@ -14,6 +14,7 @@ import { isGlobalFeatureGranted } from './featureGrant';
 import { plCanEdit, plEditorRole } from './plRoles';
 import { plOwner, readSessionEntries, SESSION_COLLECTIONS } from './plSessions';
 import {
+  isStuck,
   readAssignment,
   readModule,
   readProgress,
@@ -53,6 +54,8 @@ export interface PlPartResults {
 
 export interface PlModuleReport extends PlModuleCounts {
   minGroup: number;
+  /** People who have used every attempt on a capped Part (L15). */
+  stuck: number;
   parts: PlPartResults[];
 }
 
@@ -208,7 +211,10 @@ export async function buildModuleReport(
       );
     })
   );
-  return { ...counts, minGroup: MIN_RESPONSES, parts };
+  const stuck = [...progress.values()].filter((p) =>
+    (module?.parts ?? []).some((part) => isStuck(part, p))
+  ).length;
+  return { ...counts, minGroup: MIN_RESPONSES, stuck, parts };
 }
 
 /** The path report: where everyone on the path has got to and which routes they took. */

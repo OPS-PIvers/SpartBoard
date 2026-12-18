@@ -12,6 +12,7 @@ import {
 } from '@/config/professionalLearningModules';
 import {
   MAX_REFLECTION,
+  attemptStatus,
   dateText,
   hoursText,
   learnerState,
@@ -19,6 +20,7 @@ import {
   partSessionUrl,
   partStates,
   SESSION_PART_KINDS,
+  type AttemptStatus,
   type LearningProgress,
   type PartSession,
   type PartState,
@@ -52,6 +54,10 @@ interface PartProps {
   doneScore?: number;
   /** When the learner checked in to an Event Part. */
   checkedInAt?: number;
+  /** Where the learner stands with a capped Part's attempts. */
+  attempts: AttemptStatus | null;
+  /** Who to ask for another attempt. */
+  author: string;
   /** Where an activity Part opens, or null when it has none yet. */
   activityUrl: string | null;
 }
@@ -66,6 +72,13 @@ const timeText = (ms: number) =>
     minute: '2-digit',
   });
 
+const whenText = (ms: number) =>
+  new Date(ms).toLocaleString(undefined, {
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+
 const PartRow: React.FC<PartProps> = ({
   moduleId,
   part,
@@ -75,6 +88,8 @@ const PartRow: React.FC<PartProps> = ({
   doneText,
   doneScore,
   checkedInAt,
+  attempts,
+  author,
   activityUrl,
 }) => {
   const [text, setText] = useState('');
@@ -179,7 +194,7 @@ const PartRow: React.FC<PartProps> = ({
             Open link
           </Button>
         )}
-        {state === 'open' && activity && activityUrl && (
+        {state === 'open' && activity && activityUrl && !attempts?.stuck && (
           <Button
             textCase="sentence"
             icon={<ExternalLink className="h-4 w-4" />}
@@ -267,25 +282,44 @@ const PartRow: React.FC<PartProps> = ({
           {doneText}
         </p>
       )}
-      {state === 'open' && activity && activityUrl && partNeedsWork(part) && (
-        <div className="flex items-center justify-end gap-3">
-          <span className="text-sm text-slate-600">
-            {part.requirement.kind === 'score'
-              ? `Score ${part.requirement.minPercent}% or higher.`
-              : 'Submit the activity.'}
-          </span>
-          <Button
-            variant="outline"
-            textCase="sentence"
-            isLoading={busy}
-            disabled={busy}
-            onClick={() => void finish()}
-            {...tourFieldAttr('learning.part-check', 'learning', key)}
-          >
-            Check my work
-          </Button>
-        </div>
+      {state === 'open' && attempts?.stuck && (
+        <p className="text-sm font-medium text-slate-700">
+          {`You have used all ${attempts.allowed} attempts. Ask ${author || 'the module’s author'} for another attempt.`}
+        </p>
       )}
+      {state === 'open' &&
+        activity &&
+        activityUrl &&
+        partNeedsWork(part) &&
+        !attempts?.stuck && (
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+            <span className="text-sm text-slate-600">
+              {[
+                part.requirement.kind === 'score'
+                  ? `Score ${part.requirement.minPercent}% or higher.`
+                  : 'Submit the activity.',
+                attempts && attempts.allowed > 0
+                  ? `Attempt ${attempts.next} of ${attempts.allowed}.`
+                  : '',
+                attempts?.waitUntil
+                  ? `Your next attempt opens ${whenText(attempts.waitUntil)}.`
+                  : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            </span>
+            <Button
+              variant="outline"
+              textCase="sentence"
+              isLoading={busy}
+              disabled={busy}
+              onClick={() => void finish()}
+              {...tourFieldAttr('learning.part-check', 'learning', key)}
+            >
+              Check my work
+            </Button>
+          </div>
+        )}
       {state === 'open' && !available && (
         <p className="text-sm text-slate-600">
           This Part isn&apos;t available yet.
@@ -381,6 +415,8 @@ export const ModuleParts: React.FC<
             doneText={progress?.parts[part.id]?.text}
             doneScore={progress?.parts[part.id]?.score}
             checkedInAt={progress?.checkedIn?.[part.id]}
+            attempts={attemptStatus(part, progress?.attempts?.[part.id], now)}
+            author={module.ownerName}
             activityUrl={partSessionUrl(
               part,
               sessions.get(part.id),

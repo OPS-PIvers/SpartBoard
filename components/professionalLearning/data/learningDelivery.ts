@@ -214,6 +214,18 @@ export async function loadEventCodes(
   return (await call({ moduleId, partId, fresh })).data;
 }
 
+/** Gives a learner one more attempt on each capped Part they are out of attempts on (L15). */
+export async function grantAttempt(
+  moduleId: string,
+  email: string
+): Promise<number> {
+  const call = httpsCallable<
+    { moduleId: string; email: string },
+    { granted: number }
+  >(functions, 'plGrantAttemptV1');
+  return (await call({ moduleId, email })).data.granted;
+}
+
 /** The staff session for each activity Part of a module. */
 export function watchPartSessions(
   moduleId: string,

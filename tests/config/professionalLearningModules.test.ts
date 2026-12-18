@@ -7,6 +7,29 @@ import {
 } from '@/config/professionalLearningModules';
 
 describe('parseModule', () => {
+  it("keeps a score Part's attempt cap and wait in range", () => {
+    const m = parseModule('m9', {
+      parts: [
+        {
+          id: 'q',
+          kind: 'quiz',
+          itemId: 'x',
+          requirement: {
+            kind: 'score',
+            minPercent: 80,
+            maxAttempts: 40,
+            waitHours: 0,
+          },
+        },
+      ],
+    });
+    expect(m.parts[0].requirement).toEqual({
+      kind: 'score',
+      minPercent: 80,
+      maxAttempts: 10,
+    });
+  });
+
   it('keeps a well-formed module', () => {
     const m = parseModule('m1', {
       ownerEmail: 'Author@orono.k12.mn.us',

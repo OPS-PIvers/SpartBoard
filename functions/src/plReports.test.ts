@@ -152,6 +152,7 @@ describe('buildModuleReport', () => {
       assigned: { people: 2, finished: 1, inProgress: 0, notStarted: 1 },
       others: { finished: 0, inProgress: 1 },
       minGroup: 5,
+      stuck: 0,
       parts: [],
     });
   });

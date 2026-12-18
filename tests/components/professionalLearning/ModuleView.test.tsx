@@ -208,4 +208,61 @@ describe('ModuleView', () => {
     expect(screen.getByText(/^Checked in at/)).toBeTruthy();
     window.history.replaceState(null, '', '/');
   });
+
+  it('counts attempts on a capped quiz Part and says who to ask when they run out', () => {
+    const HOUR = 3600_000;
+    const capped = {
+      ...module,
+      ownerName: 'Pat Lee',
+      parts: [
+        {
+          id: 'quiz',
+          kind: 'quiz' as const,
+          title: 'Privacy check',
+          itemId: 'q1',
+          requirement: {
+            kind: 'score' as const,
+            minPercent: 80,
+            maxAttempts: 3,
+            waitHours: 24,
+          },
+        },
+      ],
+    };
+    const now = 100 * HOUR;
+    const { rerender } = render(
+      <ModuleView
+        module={capped}
+        progress={parseProgress('m1', {
+          attempts: { quiz: { used: 1, failedAt: now - 2 * HOUR, extra: 0 } },
+        })}
+        dueAt={null}
+        now={now}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        /^Score 80% or higher\. Attempt 2 of 3\. Your next attempt opens/
+      )
+    ).toBeTruthy();
+    rerender(
+      <ModuleView
+        module={capped}
+        progress={parseProgress('m1', {
+          attempts: { quiz: { used: 3, failedAt: now - 30 * HOUR, extra: 0 } },
+        })}
+        dueAt={null}
+        now={now}
+        onClose={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByText(
+        'You have used all 3 attempts. Ask Pat Lee for another attempt.'
+      )
+    ).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Open activity' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Check my work' })).toBeNull();
+  });
 });

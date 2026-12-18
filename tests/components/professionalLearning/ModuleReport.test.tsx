@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock('@/components/professionalLearning/data/learningDelivery', () => ({
   loadModuleReport: mocks.load,
+  grantAttempt: vi.fn(),
 }));
 vi.mock('@/utils/reportSheet', () => ({ createReportSheet: mocks.sheet }));
 
@@ -26,6 +27,7 @@ const REPORT: Report = {
   assigned: { people: 12, finished: 7, inProgress: 3, notStarted: 2 },
   others: { finished: 1, inProgress: 0 },
   minGroup: 5,
+  stuck: 0,
   parts: [
     {
       partId: 'p1',
@@ -71,6 +73,65 @@ describe('ModuleReport', () => {
       )
     ).toBe('https://docs.google.com/spreadsheets/d/x');
     expect(mocks.sheet.mock.calls[0][1]).toBe('Circles report');
+  });
+
+  it('counts people out of attempts and gives one person another', async () => {
+    mocks.load.mockResolvedValue({ ...REPORT, stuck: 2 });
+    const grant = vi.fn().mockResolvedValue(1);
+    render(
+      <ModuleReport
+        module={{ id: 'm1', title: 'Circles' }}
+        onClose={vi.fn()}
+        grant={grant}
+      />
+    );
+    expect(await screen.findByText('Out of attempts')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: 'pat@x.org' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Give another attempt' })
+    );
+    expect(
+      await screen.findByText('pat@x.org has another attempt.')
+    ).toBeTruthy();
+    expect(grant).toHaveBeenCalledWith('m1', 'pat@x.org');
+  });
+
+  it('shows why an attempt could not be given', async () => {
+    mocks.load.mockResolvedValue({ ...REPORT, stuck: 1 });
+    const grant = vi
+      .fn()
+      .mockRejectedValue(
+        new Error('This person still has attempts left on this module.')
+      );
+    render(
+      <ModuleReport
+        module={{ id: 'm1', title: 'Circles' }}
+        onClose={vi.fn()}
+        grant={grant}
+      />
+    );
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'pat@x.org' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Give another attempt' })
+    );
+    expect(
+      await screen.findByText(
+        'This person still has attempts left on this module.'
+      )
+    ).toBeTruthy();
+  });
+
+  it('hides the attempts card when nobody is out of attempts', async () => {
+    mocks.load.mockResolvedValue(REPORT);
+    render(
+      <ModuleReport module={{ id: 'm1', title: 'Circles' }} onClose={vi.fn()} />
+    );
+    await screen.findByText('Not started');
+    expect(screen.queryByText('Out of attempts')).toBeNull();
   });
 
   it('says when the report fails', async () => {

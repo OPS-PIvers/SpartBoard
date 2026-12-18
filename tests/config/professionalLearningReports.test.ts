@@ -18,6 +18,7 @@ describe('module report', () => {
         assigned: { people: 0, finished: 0, inProgress: 0, notStarted: 0 },
         others: { finished: 0, inProgress: 0 },
         minGroup: 5,
+        stuck: 0,
         parts: [],
       }
     );
@@ -42,6 +43,10 @@ describe('module report', () => {
     });
     const [summary, questions] = moduleReportSheet('Circles', report);
     expect(summary.rows).toContainEqual(['Not started', 1]);
+    expect(summary.rows.some((r) => r[0] === 'Out of attempts')).toBe(false);
+    expect(
+      moduleReportSheet('Circles', { ...report, stuck: 3 })[0].rows
+    ).toContainEqual(['Out of attempts', 3]);
     expect(summary.rows).toContainEqual(['Part 1 average', 80]);
     expect(summary.rows).toContainEqual([
       'Video average',

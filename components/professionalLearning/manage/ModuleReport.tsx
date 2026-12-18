@@ -1,10 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { tourAttr } from '@/config/tourAnchors';
+import { Button } from '@/components/common/Button';
+import { TextField } from '@/components/common/TextField';
+import { logError } from '@/utils/logError';
 import {
   moduleReportSheet,
+  type ModuleReport as ModuleReportData,
   type PartResults,
 } from '@/config/professionalLearningReports';
 import type { LearningModule } from '@/config/professionalLearningModules';
-import { loadModuleReport } from '../data/learningDelivery';
+import { grantAttempt, loadModuleReport } from '../data/learningDelivery';
 import { ReportCard, ReportFrame, Stat, StatusCards } from './ReportParts';
 import { share, useReport } from './useReport';
 
@@ -77,13 +82,87 @@ const PartCard: React.FC<{
   );
 };
 
+const grantFailText = (err: unknown): string => {
+  const message = err instanceof Error ? err.message : '';
+  return /attempts left|full email/.test(message)
+    ? message
+    : "That attempt couldn't be given. Try again.";
+};
+
+/** How many people are out of attempts, and a way to give one person another (L15). */
+const AttemptsCard: React.FC<{
+  moduleId: string;
+  stuck: number;
+  grant: (moduleId: string, email: string) => Promise<number>;
+}> = ({ moduleId, stuck, grant }) => {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ text: string; ok: boolean } | null>(null);
+  const submit = async () => {
+    const who = email.trim();
+    setBusy(true);
+    setNote(null);
+    try {
+      await grant(moduleId, who);
+      setEmail('');
+      setNote({ text: `${who} has another attempt.`, ok: true });
+    } catch (err) {
+      logError('ProfessionalLearning grant attempt', err, { moduleId });
+      setNote({ text: grantFailText(err), ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <ReportCard label="Attempts">
+      <Stat label="Out of attempts" value={stuck} />
+      <form
+        className="flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void submit();
+        }}
+      >
+        <TextField
+          type="email"
+          label="Email"
+          placeholder="name@district.org"
+          value={email}
+          onChange={setEmail}
+          className="w-72"
+          anchor={tourAttr('learning.report-grant-email')}
+        />
+        <Button
+          type="submit"
+          textCase="sentence"
+          isLoading={busy}
+          disabled={busy || !email.trim()}
+          {...tourAttr('learning.report-grant-attempt')}
+        >
+          Give another attempt
+        </Button>
+      </form>
+      {note && (
+        <p
+          role={note.ok ? 'status' : 'alert'}
+          className={`text-sm font-medium ${note.ok ? 'text-emerald-700' : 'text-brand-red-primary'}`}
+        >
+          {note.text}
+        </p>
+      )}
+    </ReportCard>
+  );
+};
+
 /** A published module's report (L28, L36): where assigned staff are, and each scored Part's group results. */
 export const ModuleReport: React.FC<{
   module: Pick<LearningModule, 'id' | 'title'>;
   onClose: () => void;
-}> = ({ module, onClose }) => {
+  grant?: (moduleId: string, email: string) => Promise<number>;
+  load?: (moduleId: string) => Promise<ModuleReportData>;
+}> = ({ module, onClose, grant = grantAttempt, load = loadModuleReport }) => {
   const { report, error } = useReport(
-    loadModuleReport,
+    load,
     module.id,
     'ProfessionalLearning module report'
   );
@@ -100,6 +179,13 @@ export const ModuleReport: React.FC<{
       {report && (
         <>
           <StatusCards counts={report} />
+          {report.stuck > 0 && (
+            <AttemptsCard
+              moduleId={module.id}
+              stuck={report.stuck}
+              grant={grant}
+            />
+          )}
           {report.parts.map((p, i) => (
             <PartCard
               key={p.partId}

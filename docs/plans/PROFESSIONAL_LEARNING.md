@@ -173,6 +173,7 @@ Choices made while building, which change the sketch above:
 - **B24 (PR 14).** A building admin (an active `building_admin` member of the district) gets the same Reports tab with no role, titled Building report. It holds only required training, counting only staff in their own buildings (legacy building ids included), and lists only those buildings. It has no hours. Someone who is also a Manager or site admin sees the district report.
 - **B25 (PR 15).** The check page is `/learning/check/<code>`, anonymous and outside the flag, since anyone a staff member hands a certificate to must open it. It reads `pl_certificates/{code}` (public get, as in Phase 1) and shows only the printed fields. A typed code is read without case, spaces or dashes, and a code the server could never make is not looked up. The printed certificate adds a QR code and the check link under its code; the QR picture comes from the same service as the board's QR codes.
 - **B26 (PR 16).** An Event Part has a When and where line and Must attend as its requirement. Its module's editors open Event codes from the Manage tab: a six-letter check-in code and check-out code with a QR each, kept server-only in `pl_event_codes/{moduleId}` and made by `plEventCodesV1`. New codes replace both; anyone already checked in stays checked in. The QR opens the module with the code filled in. `plProgressV1` takes the typed code: the check-in code records the time in the progress doc's `checkedIn`, and the check-out code finishes the Part only after a check-in. An Event is never locked behind earlier Parts, since it meets on its day, but its requirement still gates the Parts after it. The connector can draft Event Parts.
+- **B27 (PR 17).** The UI says attempts, never tries, as the copy guard requires. A score Part can cap attempts (1 to 5, or unlimited) and set a wait after a missed score (1 to 72 hours). `plProgressV1` reads the quiz or video's own attempt number and submit time. A missed score on a capped Part is kept in the progress doc's `attempts` as the attempts used and when the last one failed, and the same submission is counted once. An attempt past the cap is refused as out of attempts, and one submitted before the wait ends doesn't count. The learner sees Attempt 2 of 3 and when the next attempt opens; out of attempts, they see who to ask. The module report shows only a count of people out of attempts, in line with L36, and its editors give one person another attempt by typing their email (`plGrantAttemptV1`). The connector can set both limits.
 
 ## Phases
 
@@ -195,7 +196,7 @@ Choices made while building, which change the sketch above:
 3. **Licensure and upkeep:**
    - Licensure profile and its filters (L19).
    - Repeats (L14).
-   - Tries cap and Stuck (L15).
+   - Tries cap and Stuck (L15): PR 17.
    - Reminders (L29).
    - Event part with codes (L9): PR 16.
    - The public check page (L24): PR 15.

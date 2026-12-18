@@ -28,12 +28,20 @@ export interface PartDone {
   score?: number;
 }
 
+export interface PartAttempts {
+  used: number;
+  failedAt: number;
+  extra: number;
+}
+
 export interface LearningProgress {
   moduleId: string;
   state: 'in-progress' | 'completed';
   parts: Record<string, PartDone>;
   /** When the learner entered each Event Part's check-in code (L9). */
   checkedIn?: Record<string, number>;
+  /** Missed-score attempts on capped Parts, and any the author gave back (L15). */
+  attempts?: Record<string, PartAttempts>;
   startedAt: number;
   completedAt: number | null;
 }
@@ -116,11 +124,26 @@ export function parseProgress(
       if (typeof at === 'number') checkedIn[id] = at;
     }
   }
+  const attempts: Record<string, PartAttempts> = {};
+  if (d.attempts && typeof d.attempts === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.attempts);
+    for (const [id, raw] of entries) {
+      if (!raw || typeof raw !== 'object') continue;
+      const a: Record<string, unknown> = { ...raw };
+      const n = (v: unknown) => (typeof v === 'number' ? v : 0);
+      attempts[id] = {
+        used: n(a.used),
+        failedAt: n(a.failedAt),
+        extra: n(a.extra),
+      };
+    }
+  }
   return {
     moduleId,
     state: d.state === 'completed' ? 'completed' : 'in-progress',
     parts,
     checkedIn,
+    attempts,
     startedAt: typeof d.startedAt === 'number' ? d.startedAt : 0,
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
   };
@@ -356,3 +379,39 @@ export function partSessionUrl(
 /** Whether finishing a Part needs the learner's submitted work, not just opening it. */
 export const partNeedsWork = (part: ModulePart): boolean =>
   part.requirement.kind === 'submit' || part.requirement.kind === 'score';
+
+export interface AttemptStatus {
+  /** Attempts the learner gets, counting any the author gave back; 0 is unlimited. */
+  allowed: number;
+  /** The attempt the learner is on next. */
+  next: number;
+  stuck: boolean;
+  /** When the wait after a missed score ends, if it hasn't. */
+  waitUntil: number | null;
+}
+
+/** Where a learner stands with a scored Part's attempt cap and wait (L15), or null when it has neither. */
+export function attemptStatus(
+  part: ModulePart,
+  attempts: PartAttempts | undefined,
+  now: number
+): AttemptStatus | null {
+  const req = part.requirement;
+  if (req.kind !== 'score' || (!req.maxAttempts && !req.waitHours)) {
+    return null;
+  }
+  const used = attempts?.used ?? 0;
+  const allowed = req.maxAttempts
+    ? req.maxAttempts + (attempts?.extra ?? 0)
+    : 0;
+  const ends =
+    req.waitHours && attempts?.failedAt
+      ? attempts.failedAt + req.waitHours * 3600_000
+      : 0;
+  return {
+    allowed,
+    next: used + 1,
+    stuck: allowed > 0 && used >= allowed,
+    waitUntil: ends > now ? ends : null,
+  };
+}

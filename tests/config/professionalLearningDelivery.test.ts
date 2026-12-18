@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { eventCodeUrl } from '@/config/professionalLearning';
 import {
   assignmentReaches,
+  attemptStatus,
   catalogFits,
   dueAtFromDate,
   filterCatalog,
@@ -222,5 +223,56 @@ describe('Event Parts', () => {
     expect(eventCodeUrl('https://x.app', 'm 1', 'AB2345')).toBe(
       'https://x.app/learning?module=m%201&code=AB2345'
     );
+  });
+});
+
+describe('attempt caps', () => {
+  const HOUR = 3600_000;
+  const part = (requirement: ModulePart['requirement']): ModulePart => ({
+    id: 'q',
+    kind: 'quiz',
+    title: '',
+    itemId: 'x',
+    requirement,
+  });
+  const capped = part({
+    kind: 'score',
+    minPercent: 80,
+    maxAttempts: 2,
+    waitHours: 24,
+  });
+
+  it('is null for a Part with no cap or wait', () => {
+    expect(
+      attemptStatus(part({ kind: 'score', minPercent: 80 }), undefined, 0)
+    ).toBeNull();
+    expect(attemptStatus(part({ kind: 'submit' }), undefined, 0)).toBeNull();
+  });
+
+  it('counts attempts, the wait and attempts the author gave back', () => {
+    expect(attemptStatus(capped, undefined, 0)).toEqual({
+      allowed: 2,
+      next: 1,
+      stuck: false,
+      waitUntil: null,
+    });
+    const one = { used: 1, failedAt: 10 * HOUR, extra: 0 };
+    expect(attemptStatus(capped, one, 12 * HOUR)?.waitUntil).toBe(34 * HOUR);
+    expect(attemptStatus(capped, one, 40 * HOUR)?.waitUntil).toBeNull();
+    const two = { used: 2, failedAt: 40 * HOUR, extra: 0 };
+    expect(attemptStatus(capped, two, 90 * HOUR)?.stuck).toBe(true);
+    expect(attemptStatus(capped, { ...two, extra: 1 }, 90 * HOUR)).toEqual({
+      allowed: 3,
+      next: 3,
+      stuck: false,
+      waitUntil: null,
+    });
+  });
+
+  it('reads attempts from progress and limits from a module', () => {
+    expect(
+      parseProgress('m', { attempts: { q: { used: 2, failedAt: 5 }, x: 'no' } })
+        .attempts
+    ).toEqual({ q: { used: 2, failedAt: 5, extra: 0 } });
   });
 });
