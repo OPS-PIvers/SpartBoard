@@ -130,7 +130,7 @@ export const BoardContextMenu: React.FC<BoardContextMenuProps> = ({
   if (isAdmin) {
     items.push({
       label: t('boardsModal.menu.saveAsTemplate', {
-        defaultValue: 'Save as Template',
+        defaultValue: 'Save as template',
       }),
       icon: LayoutTemplate,
       action: onSaveAsTemplate,

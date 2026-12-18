@@ -100,7 +100,10 @@ export const DriveStudentPhotosProvider: React.FC<{
     };
   }, [enabled, driveService]);
 
-  const save = useCallback(
+  // Saves for one photo key run one after another, so each sees the previous file.
+  const saveChains = useRef(new Map<string, Promise<unknown>>());
+
+  const saveNow = useCallback(
     async (key: string, image: Blob, nameHint: string) => {
       if (!driveService) throw new Error('Connect Google Drive to add photos.');
       const small = await shrinkPhoto(image);
@@ -127,7 +130,20 @@ export const DriveStudentPhotosProvider: React.FC<{
     [driveService]
   );
 
-  const remove = useCallback(
+  const enqueue = useCallback(<T,>(key: string, task: () => Promise<T>) => {
+    const prev = saveChains.current.get(key) ?? Promise.resolve();
+    const run = prev.catch(() => undefined).then(task);
+    saveChains.current.set(key, run);
+    return run;
+  }, []);
+
+  const save = useCallback(
+    (key: string, image: Blob, nameHint: string) =>
+      enqueue(key, () => saveNow(key, image, nameHint)),
+    [enqueue, saveNow]
+  );
+
+  const removeNow = useCallback(
     async (key: string) => {
       const old = entriesRef.current?.get(key);
       if (!old || !driveService) return;
@@ -139,6 +155,11 @@ export const DriveStudentPhotosProvider: React.FC<{
       forget(old);
     },
     [driveService]
+  );
+
+  const remove = useCallback(
+    (key: string) => enqueue(key, () => removeNow(key)),
+    [enqueue, removeNow]
   );
 
   const api = useMemo<StudentPhotosApi>(
