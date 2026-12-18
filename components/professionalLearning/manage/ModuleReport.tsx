@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useContext, useState } from 'react';
+import { AuthContext } from '@/context/AuthContextValue';
 import { tourAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { TextField } from '@/components/common/TextField';
@@ -226,6 +227,8 @@ export const ModuleReport: React.FC<{
   load = loadModuleReport,
   remind = remindNotFinished,
 }) => {
+  const auth = useContext(AuthContext);
+  const remindOn = auth?.canAccessFeature('pl-reminder-emails') ?? false;
   const { report, error } = useReport(
     load,
     module.id,
@@ -244,7 +247,7 @@ export const ModuleReport: React.FC<{
       {report && (
         <>
           <StatusCards counts={report} />
-          {report.assigned.people > report.assigned.finished && (
+          {remindOn && report.assigned.people > report.assigned.finished && (
             <RemindCard
               moduleId={module.id}
               open={report.assigned.people - report.assigned.finished}

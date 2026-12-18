@@ -118,6 +118,7 @@ export const TOUR_CONDITION_FEATURES: readonly string[] = [
   'paper-score-bubbles',
   'paper-written-hybrid',
   'personal-spotify',
+  'pl-reminder-emails',
   'plc-docs-toolbar',
   'plc-goal-coach',
   'plc-meeting-ai-notes',

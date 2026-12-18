@@ -12676,6 +12676,8 @@ export type GlobalFeature =
   | 'staff-audience'
   /** Professional Learning: staff PD modules, records and certificates (docs/plans/PROFESSIONAL_LEARNING.md L31). */
   | 'professional-learning'
+  /** Professional Learning emails: assigned, due soon, Monday digest and Email a reminder (L29). */
+  | 'pl-reminder-emails'
   /** District library: admin-published quizzes and banks teachers add as linked copies (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M26-M31). */
   | 'district-library'
   /** One Import from any file, URL, page Send or paste into SpartBoard (docs/plans/IMPORT.md D29). */
