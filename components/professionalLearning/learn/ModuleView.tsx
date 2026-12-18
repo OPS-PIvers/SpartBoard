@@ -28,6 +28,7 @@ import {
   partNeedsWork,
   partSessionUrl,
   partStates,
+  requirementLine,
   requirementText,
   SESSION_PART_KINDS,
   type AttemptStatus,
@@ -44,8 +45,17 @@ import { completePart, watchPartSessions } from '../data/learningDelivery';
 import { PART_ICONS } from '../manage/partIcons';
 import { StateBadge } from './ModuleRow';
 
-/** How the module's Parts sit beside the open one: a rail on the left, or a row of steps across the top. */
-export type PlayerLayout = 'rail' | 'steps';
+/** A Part's line in the rail: its requirement, or its result once done. */
+const railRequirement = (
+  part: ModulePart,
+  state: PartState,
+  score: number | undefined
+): string =>
+  state === 'done'
+    ? score !== undefined
+      ? `Done · Score ${Math.round(score)}%`
+      : 'Done'
+    : requirementLine(part);
 
 /** The server's own message for a refused Part, or a plain retry line. */
 const failText = (err: unknown): string => {
@@ -208,13 +218,11 @@ const PartPanel: React.FC<PartProps> = ({
   }, [playable]);
 
   // A frame that never reports ready still shows after a short wait.
-  const fallbackTimer = useRef<number | undefined>(undefined);
-  const onFrameLoad = () => {
-    window.clearTimeout(fallbackTimer.current);
-    const url = activityUrl ?? null;
-    fallbackTimer.current = window.setTimeout(() => setReadyUrl(url), 8000);
-  };
-  useEffect(() => () => window.clearTimeout(fallbackTimer.current), []);
+  useEffect(() => {
+    if (!activityUrl) return;
+    const timer = window.setTimeout(() => setReadyUrl(activityUrl), 8000);
+    return () => window.clearTimeout(timer);
+  }, [activityUrl]);
 
   // Continue from an activity opened in its own tab lands here: check the work once.
   const returnChecked = useRef(false);
@@ -311,7 +319,6 @@ const PartPanel: React.FC<PartProps> = ({
             key={activityUrl}
             title={part.title || PART_KIND_LABELS[part.kind]}
             src={activityUrl}
-            onLoad={onFrameLoad}
             className={`w-full flex-1 border-0 bg-white ${frameReady ? '' : 'invisible'}`}
             allow="autoplay; fullscreen; microphone; clipboard-write"
             {...tourFieldAttr('learning.part-activity', 'learning', key)}
@@ -468,7 +475,6 @@ interface Props {
   dueAt: number | null;
   now: number;
   onClose: () => void;
-  layout?: PlayerLayout;
 }
 
 /** One module as a staff member takes it, with its activity sessions watched. */
@@ -511,7 +517,6 @@ export const ModuleParts: React.FC<
   now,
   sessions,
   sessionsReady = true,
-  layout = 'rail',
   onClose,
 }) => {
   const states = partStates(module.parts, progress);
@@ -565,6 +570,7 @@ export const ModuleParts: React.FC<
       icon: null as (typeof PART_ICONS)[keyof typeof PART_ICONS] | null,
       title: 'Overview',
       sub: '',
+      req: '',
       state: 'open' as PartState,
       n: 0,
     },
@@ -576,6 +582,7 @@ export const ModuleParts: React.FC<
         states[i] === 'locked'
           ? `${PART_KIND_LABELS[p.kind]} · Locked`
           : PART_KIND_LABELS[p.kind],
+      req: railRequirement(p, states[i], progress?.parts[p.id]?.score),
       state: states[i],
       n: i + 1,
     })),
@@ -584,6 +591,7 @@ export const ModuleParts: React.FC<
       icon: null as (typeof PART_ICONS)[keyof typeof PART_ICONS] | null,
       title: 'Finish',
       sub: allDone ? '' : 'Locked',
+      req: '',
       state: (allDone ? 'done' : 'locked') as PartState,
       n: -1,
     },
@@ -616,7 +624,7 @@ export const ModuleParts: React.FC<
     </span>
   );
 
-  const itemButton = (it: (typeof items)[number], compact: boolean) => {
+  const itemButton = (it: (typeof items)[number]) => {
     const isSelected = selected === it.id;
     const locked = it.state === 'locked';
     return (
@@ -630,9 +638,7 @@ export const ModuleParts: React.FC<
             : `${it.title}${locked ? ', locked' : ''}`
         }
         onClick={() => setSelected(it.id)}
-        className={`flex w-full items-center gap-3 text-left transition-colors [-webkit-tap-highlight-color:transparent] ${
-          compact ? 'rounded-lg px-3 py-2' : 'px-4 py-3'
-        } ${
+        className={`flex w-full items-center gap-3 px-4 py-3 text-left transition-colors [-webkit-tap-highlight-color:transparent] ${
           isSelected
             ? 'bg-brand-blue-primary text-white'
             : locked
@@ -645,12 +651,8 @@ export const ModuleParts: React.FC<
       >
         {marker(it, isSelected)}
         <span className="flex min-w-0 flex-1 flex-col">
-          <span
-            className={`text-sm font-semibold break-words ${compact ? 'whitespace-nowrap' : ''}`}
-          >
-            {it.title}
-          </span>
-          {it.sub && !compact && (
+          <span className="text-sm font-semibold break-words">{it.title}</span>
+          {it.sub && (
             <span
               className={`flex items-center gap-1.5 text-xs ${isSelected ? 'text-white/80' : locked ? 'text-slate-400' : 'text-slate-600'}`}
             >
@@ -658,6 +660,18 @@ export const ModuleParts: React.FC<
                 <it.icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
               )}
               {it.sub}
+            </span>
+          )}
+          {it.req && (
+            <span
+              className={`text-xs ${isSelected ? 'text-white/80' : locked ? 'text-slate-400' : it.state === 'done' ? 'font-medium text-emerald-700' : 'font-medium text-slate-700'}`}
+              {...tourFieldAttr(
+                'learning.part-rail-requirement',
+                'learning',
+                String(it.n)
+              )}
+            >
+              {it.req}
             </span>
           )}
         </span>
@@ -752,34 +766,6 @@ export const ModuleParts: React.FC<
     overview
   );
 
-  if (layout === 'steps') {
-    return (
-      <div
-        data-module-player="steps"
-        className="flex min-h-full flex-1 flex-col"
-      >
-        <div className="flex flex-col gap-2 border-b border-slate-200 bg-white px-4 py-3">
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="min-w-0 flex-1 text-sm font-semibold break-words text-slate-900">
-              {module.title || 'Untitled module'}
-            </p>
-            <p className="text-xs font-medium text-slate-600">
-              {`${doneCount} of ${module.parts.length} parts done`}
-            </p>
-          </div>
-          <ol aria-label="Parts" className="flex gap-1 overflow-x-auto pb-1">
-            {items.map((it) => (
-              <li key={it.id || 'overview'} className="shrink-0">
-                {itemButton(it, true)}
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div className="flex flex-1 flex-col bg-slate-50">{panel}</div>
-      </div>
-    );
-  }
-
   return (
     <div
       data-module-player="rail"
@@ -799,7 +785,7 @@ export const ModuleParts: React.FC<
         </div>
         <ol className="flex flex-col divide-y divide-slate-100">
           {items.map((it) => (
-            <li key={it.id || 'overview'}>{itemButton(it, false)}</li>
+            <li key={it.id || 'overview'}>{itemButton(it)}</li>
           ))}
         </ol>
       </nav>

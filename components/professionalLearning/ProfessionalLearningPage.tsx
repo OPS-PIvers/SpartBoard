@@ -18,7 +18,7 @@ import { useLearnerData, type LearnerData } from './useLearnerData';
 import { RequiredList } from './learn/RequiredList';
 import { CatalogList } from './learn/CatalogList';
 import { CompletedList } from './learn/CompletedList';
-import { ModuleView, type PlayerLayout } from './learn/ModuleView';
+import { ModuleView } from './learn/ModuleView';
 import { PathView } from './learn/PathView';
 import { Spinner } from '@/components/common/Spinner';
 import { learnerCycle } from '@/config/professionalLearningDelivery';
@@ -105,8 +105,7 @@ const LearnerArea: React.FC<{
   tab: Exclude<LearningTab, 'manage' | 'paths' | 'reports'>;
   opened: Opened;
   onOpen: (next: Opened) => void;
-  layout: PlayerLayout;
-}> = ({ tab, opened, onOpen, layout }) => {
+}> = ({ tab, opened, onOpen }) => {
   const data = useLearnerData();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -163,7 +162,6 @@ const LearnerArea: React.FC<{
         progress={cycle.progress}
         dueAt={cycle.dueAt}
         now={now}
-        layout={layout}
         onClose={() => onOpen({ moduleId: null, pathId: path?.id ?? null })}
       />
     );
@@ -229,10 +227,6 @@ export const ProfessionalLearningPage: React.FC = () => {
     ...(role === 'manager' || buildingAdmin ? [REPORTS_TAB] : []),
   ];
   const shown: LearningTab = tabs.some((t) => t.key === tab) ? tab : 'required';
-  const layout: PlayerLayout =
-    new URLSearchParams(window.location.search).get('layout') === 'steps'
-      ? 'steps'
-      : 'rail';
 
   useEffect(() => {
     const onPop = () => setOpened(openedFromUrl());
@@ -328,12 +322,7 @@ export const ProfessionalLearningPage: React.FC = () => {
                 />
               )
             ) : (
-              <LearnerArea
-                tab={shown}
-                opened={opened}
-                onOpen={open}
-                layout={layout}
-              />
+              <LearnerArea tab={shown} opened={opened} onOpen={open} />
             )}
           </div>
         </main>

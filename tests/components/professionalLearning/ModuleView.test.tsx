@@ -86,6 +86,34 @@ describe('ModuleView', () => {
     expect(screen.getByRole('button', { name: 'Open link' })).toBeTruthy();
   });
 
+  it("shows each Part's requirement in the rail, and Done once it is done", () => {
+    const { unmount } = render(
+      <ModuleView
+        module={module}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    const rail = screen.getByRole('navigation', { name: 'Parts' });
+    expect(rail.textContent).toContain('Open the link');
+    expect(rail.textContent).toContain('Submit your reflection');
+    unmount();
+    render(
+      <ModuleView
+        module={module}
+        progress={parseProgress('m1', { parts: { read: { at: 5 } } })}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    const after = screen.getByRole('navigation', { name: 'Parts' });
+    expect(after.textContent).not.toContain('Open the link');
+    expect(after.textContent).toContain('Done');
+  });
+
   it('opens on the next Part once one is done, with Next part on the done one', () => {
     render(
       <ModuleView
