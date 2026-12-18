@@ -1,4 +1,3 @@
-// Which student uids a teacher may grade in a project: any class they teach in ClassLink, or a test class they run.
 import { HttpsError } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import {
@@ -22,7 +21,6 @@ import { RosterUnavailableError } from './rosterUnavailable';
 
 export interface ClassStudents {
   uids: Set<string>;
-  /** Set when ClassLink could not answer; the uids then hold only what the test classes vouch for. */
   degraded: RosterUnavailableError | null;
 }
 
@@ -42,7 +40,6 @@ export function __resetClassLinkSweepCache(): void {
   sweepCache.clear();
 }
 
-/** The owner's verified email, or null for a missing or unverified account. */
 async function verifiedOwnerEmail(ownerUid: string): Promise<string | null> {
   let owner;
   try {
@@ -92,7 +89,6 @@ async function sweepOwnerClasses(
   return { email, classlinkUids, degraded };
 }
 
-/** One ClassLink sweep per owner for 90 s, shared by every group class id; failures and empty results are not kept. */
 function cachedOwnerSweep(
   ownerUid: string,
   hmacSecret: string
@@ -116,7 +112,6 @@ function cachedOwnerSweep(
   return entry.sweep;
 }
 
-/** Pseudonym uids of every student in a class `ownerUid` teaches; `classId` only hints at a test class to read. */
 export async function loadClassStudentUids(
   db: admin.firestore.Firestore,
   ownerUid: string,
@@ -134,7 +129,6 @@ export async function loadClassStudentUids(
   const owner = { email: sweep.email };
   const degraded = sweep.degraded;
 
-  // Test classes: the ones on the owner's rosters, plus the group's own class id.
   const owned = await loadOwnedRosterClasses(db, ownerUid);
   const testClassIds = [
     ...new Set([
@@ -151,12 +145,10 @@ export async function loadClassStudentUids(
     for (const email of membership.keys())
       uids.add(computeTestStudentUid(email, hmacSecret));
   }
-  // ClassLink down and no test class matched: nothing to go on, so let the caller retry.
   if (degraded && uids.size === 0) throw degraded;
   return { uids, degraded };
 }
 
-/** Pseudonym uids enrolled in `classId`, only when `ownerUid` teaches it in ClassLink or may run it as a test class. */
 export async function loadTaughtClassStudentUids(
   db: admin.firestore.Firestore,
   ownerUid: string,
@@ -176,7 +168,6 @@ export async function loadTaughtClassStudentUids(
   for (const member of test.membership.keys())
     uids.add(computeTestStudentUid(member, hmacSecret));
   if (uids.size > 0) return none;
-  // A test class read that failed leaves an empty answer unsettled, so the caller retries.
   const settled = (): ClassStudents => ({
     uids,
     degraded:
@@ -189,7 +180,6 @@ export async function loadTaughtClassStudentUids(
   const tenantUrl = CLASSLINK_TENANT_URL.value();
   if (!clientId || !clientSecret || !tenantUrl) return settled();
   try {
-    // Only students of `classId`, and nobody unless ClassLink lists the owner as its teacher.
     const membership = await loadClassLinkMembership(
       email,
       [classId],

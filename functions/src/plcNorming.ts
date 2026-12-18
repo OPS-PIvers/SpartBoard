@@ -1,4 +1,3 @@
-// PLC norming flags: anonymized copies of flagged answers for PLC norming (docs/plans/shipped/PLC_NORMING_FLAGS.md).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import {
   onDocumentDeleted,
@@ -59,10 +58,8 @@ export interface NormingDeps {
   db: Firestore;
   newId: () => string;
   now: () => number;
-  /** Null when the transit object is gone (archived or never uploaded). */
   readTransit: (storagePath: string) => Promise<Buffer | null>;
   readDrive: (teacherUid: string, fileId: string) => Promise<Buffer>;
-  /** Re-encodes to m4a with all container metadata dropped. */
   stripAudio: (bytes: Buffer) => Promise<Buffer>;
   saveAudio: (storagePath: string, bytes: Buffer) => Promise<void>;
   deleteAudio: (storagePath: string) => Promise<void>;
@@ -102,7 +99,6 @@ export function parseNormingRequest(raw: unknown): NormingRequest {
   };
 }
 
-/** Private pointer id; one flag per teacher per answer slot. */
 export function normingSourceId(
   uid: string,
   sessionId: string,
@@ -115,7 +111,6 @@ export function normingSourceId(
     .digest('hex');
 }
 
-/** Mirrors `plcCanEditContent` in firestore.rules: members except viewers. */
 export function canFlagInPlc(plc: Data | undefined, uid: string): boolean {
   if (!plc) return false;
   const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
@@ -168,7 +163,6 @@ interface StoredAnswer {
 const notAvailable = (msg: string) =>
   new HttpsError('failed-precondition', msg);
 
-/** Picks what to copy from the answer, deriving everything from stored data. */
 export function extractNormingContent(
   session: Data,
   response: Data,
@@ -516,15 +510,12 @@ export async function setPlcNormingFlag(
   return { normingId, level: req.level };
 }
 
-// ── Lifecycle ───────────────────────────────────────────────────────────────
-
 export interface CleanupDeps {
   db: Firestore;
   deleteAudio: (storagePath: string) => Promise<void>;
   deleteAudioPrefix: (prefix: string) => Promise<void>;
 }
 
-/** Uids present in `before.memberUids` but not `after.memberUids`. */
 export function departedMemberUids(
   before: Data | undefined,
   after: Data | undefined
@@ -550,7 +541,6 @@ async function deleteCopies(
   }
 }
 
-/** Deletes a departed teacher's copies, pointers and audio in one PLC. */
 export async function cleanupNormingForMembers(
   deps: CleanupDeps,
   plcId: string,
@@ -593,7 +583,6 @@ export async function cleanupNormingForPlc(
   await Promise.all(sources.docs.map((d) => d.ref.delete()));
 }
 
-/** Voice identifies a student, so audio copies of their answers go; text copies stay. */
 export async function cleanupNormingForResponse(
   deps: CleanupDeps,
   sessionId: string,
@@ -629,16 +618,12 @@ export async function cleanupNormingSourcesForSession(
     .collection(NORMING_SOURCES)
     .where('sessionId', '==', sessionId)
     .get();
-  // Response deletes may run after this, so drop audio copies here too.
   const keys = new Set(sources.docs.map((d) => str(d.data().responseKey)));
   for (const key of keys) {
     await cleanupNormingForResponse(deps, sessionId, key);
   }
 }
 
-// ── Default deps + entry points ─────────────────────────────────────────────
-
-// Same caps as the archive transcode; the wall clock stays under the 60 s callable timeout.
 const NORMING_AUDIO_OUTPUT_BYTES = 8 * 1024 * 1024;
 const NORMING_TRANSCODE_MS = 40_000;
 

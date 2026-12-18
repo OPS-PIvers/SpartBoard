@@ -1,4 +1,3 @@
-// Archives a scan's kept pages to Drive right after the import, so they don't wait for the daily sweep (K13 keeps the sweep as the retry).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import type { Firestore } from 'firebase-admin/firestore';

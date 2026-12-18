@@ -1,11 +1,8 @@
-// Prompt and response checks for Draft with AI in the Flashcards set editor (generateWithAI type `flashcards`).
-
 export const FLASHCARD_DRAFT_DEFAULT = 10;
 export const FLASHCARD_DRAFT_MAX = 50;
 const MAX_TERM_CHARS = 500;
 const MAX_DEFINITION_CHARS = 1_000;
 
-/** The requested card count, clamped to 1..50 (10 when absent or invalid). */
 export function flashcardDraftCount(raw: unknown): number {
   const n =
     typeof raw === 'number' && Number.isFinite(raw) ? Math.floor(raw) : NaN;
@@ -31,7 +28,6 @@ Return JSON only: { "title": "...", "cards": [{ "term": "...", "definition": "..
 const clean = (raw: unknown, max: number): string =>
   typeof raw === 'string' ? raw.replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
-/** Usable cards from the model's reply: both sides filled, no duplicate terms, at most `count`. */
 export function validateFlashcardDrafts(
   raw: unknown,
   count: number

@@ -160,7 +160,6 @@ describe('refreshVerifiedClasses', () => {
       classlinkAt: 1,
       lms: ['schoology:9'],
     };
-    // loadConfirmableTeacherClassIds reads a truncated list as null.
     h.taught = null;
     const out = await refreshVerifiedClasses(
       db as never,

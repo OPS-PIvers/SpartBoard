@@ -25,7 +25,7 @@ function block(rel: number): Buffer {
   body[0] = 0x81;
   body.writeInt16BE(rel, 1);
   body[3] = 0x80;
-  body[4] = 0x08; // Opus TOC: config 1 (20 ms), one frame.
+  body[4] = 0x08;
   body[5] = 0x00;
   return el([0xa3], body);
 }
@@ -87,14 +87,12 @@ describe('webm duration', () => {
     expect(
       fixed.subarray(HEAD.length + delta).equals(file.subarray(HEAD.length))
     ).toBe(true);
-    // Re-injecting replaces the old value rather than adding a second one.
     const again = injectDuration(fixed, 1500);
     expect(again.length).toBe(fixed.length);
     expect(readDuration(again)).toBe(1500);
   });
 
   it('gives up quickly on many late-failing fake Cluster ids', () => {
-    // Each block hides a Cluster id plus Timecode, so every backward try walks to a bad final block.
     const fake = Buffer.concat([
       Buffer.from([0x81, 0x00, 0x00, 0x80]),
       Buffer.from([0x1f, 0x43, 0xb6, 0x75]),

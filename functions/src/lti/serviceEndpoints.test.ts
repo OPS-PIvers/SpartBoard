@@ -1,32 +1,8 @@
-/**
- * Tests for the teacher-side LTI service callables:
- *
- *   ltiResolveNamesForAssignmentV1 — NRPS name resolution. The security-critical
- *   invariant is the gate: names go ONLY to the teacher who owns the session.
- *   Also pins that members map onto the SAME pseudonym uid that keys the response
- *   docs (`ltiStudentUid`).
- *
- *   ltiPushGradesForAssignmentV1 — AGS grade push from the dashboard, gated on
- *   session OWNERSHIP (not a launch-minted token). Pins the gate + that the
- *   resource link is taken from the session's server-captured `ltiAttachment`
- *   (never the client) and each score is clamped to [0, maxPoints].
- *
- *   ltiSignDeepLinkResponseV1 — signs a tool-signed LtiDeepLinkingResponse.
- *   Gated on the caller being a signed-in teacher (Regression: this callable
- *   was `invoker: 'public'` with NO `request.auth` check at all, unlike its
- *   siblings above — any unauthenticated caller could mint a signed deep-link
- *   response for an arbitrary Schoology return URL).
- *
- * The session-gated two are `kind`-aware (quiz_sessions vs video_activity_sessions).
- */
-
 /* eslint-disable @typescript-eslint/require-await -- mock async handlers mirror
    the async Admin-SDK / network surface without awaiting anything. */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
-// ── Mocks (hoisted) ─────────────────────────────────────────────────────────
-// Staff is decided by an org member doc (districtStaff.ts); here any verified non-student token is staff.
 const districtStaffMock = vi.hoisted(() =>
   vi.fn(
     (
@@ -61,7 +37,6 @@ vi.mock('firebase-functions/params', () => ({
   defineSecret: () => ({ value: () => 'test-hmac-secret' }),
 }));
 
-// Configurable Firestore state.
 let sessionDoc: { exists: boolean; data: () => unknown };
 let contextDocs: Array<{ id: string; data: () => unknown }>;
 let gradeLinks: Map<string, Record<string, unknown>>;
@@ -104,7 +79,6 @@ vi.mock('../firebaseAdmin', () => ({
         data: () => gradeLinks.get(path),
       }),
     }),
-    // Backs the bridged-uid alias lookup; `docStore` doubles as its store.
     getAll: async (...refs: { path: string }[]) =>
       refs.map((r) => ({
         exists: gradeLinks.has(r.path),
@@ -130,14 +104,11 @@ vi.mock('./ags', async (orig) => ({
   postScore: postScoreMock,
 }));
 
-// Real RSA signing is irrelevant to the auth-gate + payload-shaping tests
-// below — stub it so the fake secret value doesn't need to be a real PEM.
 const { signToolJwtMock } = vi.hoisted(() => ({
   signToolJwtMock: vi.fn().mockResolvedValue('signed.jwt.value'),
 }));
 vi.mock('./toolKey', () => ({ signToolJwt: signToolJwtMock }));
 
-// Imported AFTER the mocks so the module picks them up.
 import {
   ltiResolveNamesForAssignmentV1,
   ltiPushGradesForAssignmentV1,
@@ -225,7 +196,6 @@ describe('ltiResolveNamesForAssignmentV1 — security gate', () => {
   });
 
   it('rejects a verified district Google account with no staff member doc', async () => {
-    // Students share the staff domain, so only the member doc check stops them.
     districtStaffMock.mockResolvedValueOnce(false);
     await expectCode(
       callResolve({
@@ -369,9 +339,6 @@ describe('ltiResolveNamesForAssignmentV1 — resolution', () => {
   });
 
   it('also keys names on the BRIDGED uid so linked-section students are named', async () => {
-    // A student whose section is linked launches under their ClassLink uid, so
-    // their response doc is not keyed by the sub-derived uid NRPS yields. The
-    // resolver must emit both, or the monitor renders them as "Student".
     contextDocs = [
       {
         id: 'ctx-1',
@@ -402,7 +369,6 @@ describe('ltiResolveNamesForAssignmentV1 — resolution', () => {
       givenName: 'Ada',
       familyName: 'L',
     });
-    // The sub-keyed entry stays: an unbridged relaunch still resolves.
     expect(res.names[subUid]).toEqual({ givenName: 'Ada', familyName: 'L' });
   });
 
@@ -429,15 +395,6 @@ describe('ltiResolveNamesForAssignmentV1 — resolution', () => {
     );
   });
 
-  // Regression (#2433 round-3 review): fetchNrpsMembers now throws on a
-  // page-2+ refused redirect instead of silently breaking with a partial
-  // roster. Before that fix, this scenario (page 1 succeeds, page 2 is a
-  // refused redirect) would have returned contextsFetched=1 — treated as a
-  // successful, if incomplete, resolution. Now it must propagate as a
-  // context-level failure, and since it's the only context, the callable's
-  // all-failed guard fires — exercising the behavioral change through the
-  // actual callable, not just fetchNrpsMembers in isolation (see nrps.test.ts
-  // for the unit-level coverage of the throw itself).
   it('throws `unavailable` when a context resolves page 1 but hits a refused redirect on page 2 (SSRF guard)', async () => {
     contextDocs = [
       {
@@ -561,7 +518,6 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
       data: {
         sessionId: 's1',
         maxPoints: 20,
-        // Over-cap on purpose → must clamp to 20.
         grades: [{ pseudonymUid: 'uid-A', pointsEarned: 999 }],
       },
     });
@@ -581,13 +537,6 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
     });
   });
 
-  // Regression (#2433 round-4 review): the conditional spread
-  // `...(r.isRedirect ? { isRedirect: true } : {})` omitted the key
-  // entirely whenever postScore's isRedirect was false, leaving
-  // `result.isRedirect` `undefined` for ordinary successes and failures
-  // alike — not explicit `false`. A future retry guard written as
-  // `result.isRedirect === false` (the natural way to confirm
-  // retry-safety) would silently never fire against `undefined`.
   it('sets isRedirect:false explicitly on the GradeResult for an ordinary successful push', async () => {
     gradeLinks.set('lti_grade_links/uid-A/resources/rl-1', {
       teacherUid: 'teacher-1',
@@ -607,10 +556,6 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
     expect(res.results[0]).toHaveProperty('isRedirect', false);
   });
 
-  // Regression (#2433 round-3 review): postScore's isRedirect signal was
-  // computed but never threaded through GradeResult — a future retry keyed
-  // on status:0 would have retried a redirect attack, resending the bearer
-  // token toward the redirect target on every attempt.
   it('propagates isRedirect:true onto the GradeResult when postScore refuses a redirect (SSRF guard)', async () => {
     gradeLinks.set('lti_grade_links/uid-A/resources/rl-1', {
       teacherUid: 'teacher-1',
@@ -641,10 +586,6 @@ describe('ltiPushGradesForAssignmentV1 — push', () => {
       },
     });
     expect(res.pushed).toBe(0);
-    // Regression (#2433 round-5 review): this early-exit return omitted
-    // isRedirect, leaving it undefined instead of explicit false — same
-    // footgun as the postScore-path return above, for a caller that keys a
-    // future retry guard on `result.isRedirect === false`.
     expect(res.results[0]).toMatchObject({
       ok: false,
       reason: 'student never launched',
@@ -731,10 +672,6 @@ describe('ltiSignDeepLinkResponseV1 — security gate', () => {
     title: 'Fractions Quiz',
   };
 
-  // Regression: this callable had NO `request.auth` check at all — any
-  // unauthenticated caller could reach signToolJwt and mint a tool-signed
-  // deep-link response for an arbitrary Schoology return URL. Before the fix
-  // this call resolved successfully instead of rejecting.
   it('rejects an unauthenticated caller', async () => {
     await expectCode(callSign({ data: goodData }), 'unauthenticated');
     expect(signToolJwtMock).not.toHaveBeenCalled();

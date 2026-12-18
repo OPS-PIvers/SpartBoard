@@ -1,4 +1,3 @@
-// `web-tour/open` (WEB_TOURS_HELP_PANEL.md H4): the tour webTourLoadV1 returns, checked like a page's handoff.
 import {
   parseMarkupShapes,
   parsePictureTarget,
@@ -57,7 +56,6 @@ function pictureOf(v: unknown): WebTourPictureBytes | null {
   return { mime, data, w, h };
 }
 
-/** The step with the conditions the server sent beside it (E6); anything malformed is left off. */
 function withConditions(
   step: HandoffTargetStep,
   raw: unknown
@@ -76,7 +74,6 @@ function withConditions(
   };
 }
 
-/** The step with the markup and target the server sent with its picture; anything malformed is left off. */
 function withMarkup(step: HandoffTargetStep, raw: unknown): HandoffTargetStep {
   if (!isObj(raw)) return step;
   const markup =
@@ -95,21 +92,17 @@ function withMarkup(step: HandoffTargetStep, raw: unknown): HandoffTargetStep {
   };
 }
 
-/** The step with the page the admin set on it, sent beside the steps; anything malformed is left off. */
 function withOpenUrl(step: HandoffTargetStep, raw: unknown): HandoffTargetStep {
   const openUrl = typeof raw === 'string' ? openablePage(raw) : null;
   return openUrl ? { ...step, web: { ...step.web, openUrl } } : step;
 }
 
-/** The step marked to light every control like its target, when the server named it. */
 function withPickAny(step: HandoffTargetStep, on: boolean): HandoffTargetStep {
   return on ? { ...step, web: { ...step.web, pickAny: true } } : step;
 }
 
-/** Each step's own clues by id, so a run's suggested fixes keep only the site's clues (C15). */
 export type StepLocators = Record<string, WebTourLocator>;
 
-/** The tour to play from step 1, or null when the reply isn't a tour the extension would accept from a page. */
 export function openedTour(
   setId: string,
   raw: unknown
@@ -122,10 +115,8 @@ export function openedTour(
       ? raw.pickAny.filter((id): id is string => typeof id === 'string')
       : []
   );
-  // The server sends a picture's markup with the picture (webTourLoadV1).
   const pictureMarkup = (id: string): unknown =>
     isObj(raw.pictures) ? raw.pictures[id] : undefined;
-  // Message steps stay in their place (X9); a step that is neither is dropped.
   const kept = raw.steps
     .filter(
       (s): s is HandoffTargetStep | MessageStep =>

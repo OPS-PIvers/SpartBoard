@@ -12,14 +12,12 @@ const ACTIONS: readonly OverlayAction[] = [
   'pick',
 ];
 
-/** A frame's clues for a fix: a valid locator without frames, which the step keeps. */
 const isFix = (v: unknown): boolean =>
   !!v &&
   typeof v === 'object' &&
   !('frames' in v) &&
   parseWebTourLocator(v) !== null;
 
-/** A frame's report, checked field by field since the frame runs beside an untrusted page. */
 export function isFrameReport(msg: unknown): msg is FrameReport {
   if (!msg || typeof msg !== 'object') return false;
   const m = msg as Record<string, unknown>;

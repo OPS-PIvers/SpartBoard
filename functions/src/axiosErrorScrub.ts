@@ -21,7 +21,6 @@ function isStream(v: unknown): v is { destroy: () => void } {
   );
 }
 
-/** Drops the request config (auth headers, params, body) and raw request from an AxiosError so a rethrown error cannot leak them. */
 export function scrubAxiosError(err: unknown): void {
   if (typeof err !== 'object' || err === null) return;
   const e = err as Scrubbable;
@@ -34,7 +33,6 @@ export function scrubAxiosError(err: unknown): void {
   if (e.response) {
     const { status, statusText, headers } = e.response;
     let { data } = e.response;
-    // A stream body is the raw IncomingMessage, whose `req` still holds the request headers.
     if (isStream(data)) {
       data.destroy();
       data = undefined;

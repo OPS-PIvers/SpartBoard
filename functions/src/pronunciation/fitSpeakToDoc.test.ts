@@ -14,7 +14,6 @@ const PATH = 'users/teacher-uid-0123456789/flashcard_sets/set-id-0123456789';
 const docBytes = (set: unknown) =>
   new TextEncoder().encode(PATH).length + 1 + 32 + firestoreBytes(set);
 
-// The longest tokens the model can emit, so every reference is as big as it can be.
 const LONGEST = [...VOCAB_TOKENS]
   .filter((t) => !t.startsWith('<') && t !== '??')
   .sort(
@@ -44,7 +43,6 @@ const worstSpeak = (term: string): FlashcardCardSpeak => ({
   refs: [
     espeak('es-419'),
     espeak('es-ES'),
-    // Every Spanish voice read the word its own way.
     ...PRONUNCIATION_VOICES.es.map((_, i) =>
       voice(i < 4 ? 'es-ES' : 'es-419', i + 1)
     ),
@@ -80,11 +78,9 @@ describe('fitSpeakToDoc', () => {
 
   it('brings the largest Speak set under the budget', () => {
     const big = set(64, 40);
-    // Several times Firestore's 1 MiB cap before shedding.
     expect(docBytes(big)).toBeGreaterThan(4 * 1024 * 1024);
     const fitted = fitSpeakToDoc(PATH, big);
     expect(docBytes(fitted)).toBeLessThanOrEqual(SPEAK_DOC_BUDGET_BYTES);
-    // The caller's set is not changed.
     expect(big.cards[0].speak.refs).toHaveLength(10);
   });
 
@@ -93,7 +89,6 @@ describe('fitSpeakToDoc', () => {
     const voiceBytes = firestoreBytes(
       big.cards[0].speak.refs.filter((r) => r.source === 'voice')
     );
-    // Room for all but about 100 cards' voice readings.
     const fitted = fitSpeakToDoc(PATH, big, docBytes(big) - 100 * voiceBytes);
     const voices = fitted.cards.map(
       (c) => c.speak.refs.filter((r) => r.source === 'voice').length
@@ -144,7 +139,6 @@ describe('fitSpeakToDoc', () => {
           definition,
         })),
       };
-      // The stub keeps its term, so leave room for that.
       if (docBytes(bare) * 2 > SPEAK_DOC_BUDGET_BYTES) continue;
       expect(docBytes(fitSpeakToDoc(PATH, big))).toBeLessThanOrEqual(
         SPEAK_DOC_BUDGET_BYTES

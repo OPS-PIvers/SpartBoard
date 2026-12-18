@@ -1,4 +1,3 @@
-// Guided Learning tools: read, view and edit the teacher's sets, and building and Help Center sets for admins.
 import { isLiveAdmin } from '../authz';
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -59,11 +58,9 @@ export interface GlSet extends Record<string, unknown> {
 export const PERSONAL = 'guided_learning';
 export const BUILDING = 'building_guided_learning';
 export const MAX_STEPS = 200;
-/** Raw bytes; base64 adds a third and Claude caps an image near 5 MB. */
 export const MAX_SLIDE_BYTES = 3_500_000;
 export const MAX_DOC_BYTES = 900_000;
 const MAX_SCAN = 500;
-// Step media that points at files the set owns; carried from the stored step, never taken from Claude.
 const CARRIED_FIELDS = [
   'audioStoragePath',
   'videoStoragePath',
@@ -261,7 +258,6 @@ const isStorageUrl = (url: string) => {
   }
 };
 
-/** Step text is one paragraph, or two separated by one blank line. */
 export function assertStepText(at: string, text: string): void {
   const parts = text.split('\n\n');
   if (parts.length > 2 || parts.some((p) => !p.trim() || p.includes('\n')))
@@ -270,7 +266,6 @@ export function assertStepText(at: string, text: string): void {
     );
 }
 
-/** Checks the edited steps against the importer's rules and merges in media the stored steps own. */
 export function mergeSteps(
   existing: readonly Step[],
   input: readonly StepInput[],
@@ -357,7 +352,6 @@ export function mergeSteps(
           : action === 'select' || action === 'type'
             ? 'string'
             : 'undefined';
-      // A type or select step with no value is handed to the teacher; the dry run warns.
       const handedBack = want === 'string' && value === undefined;
       if (typeof value !== want && !handedBack)
         throw new ToolError(
@@ -366,7 +360,6 @@ export function mergeSteps(
     }
     if (s.tour?.anchor === 'board.whole' && s.tour.action !== 'observe')
       throw new ToolError(`${at}.tour: "board.whole" steps observe.`);
-    // The runner measures a drag on the widget window and a resize on its corner handle.
     const wants = { drag: 'widget.window', resize: 'widget.resize-handle' };
     if (
       (s.tour?.action === 'drag' || s.tour?.action === 'resize') &&
@@ -375,7 +368,6 @@ export function mergeSteps(
       throw new ToolError(
         `${at}.tour: ${s.tour.action} steps point at "${wants[s.tour.action]}:<type>".`
       );
-    // A whole-board step plays as a plain card, which has no control to wait on.
     if (s.tour?.anchor === 'board.whole' && s.tour.doneWhen)
       throw new ToolError(
         `${at}.tour.doneWhen: a "board.whole" step can't wait on a result. Put doneWhen on the step whose control does the thing.`
@@ -419,7 +411,6 @@ export function mergeSteps(
       for (const key of CARRIED_FIELDS) {
         if (prior[key] !== undefined) merged[key] = prior[key];
       }
-      // A replaced media link no longer owns the uploaded file.
       if (s.audioUrl !== prior.audioUrl) delete merged.audioStoragePath;
       if (s.videoUrl !== prior.videoUrl) delete merged.videoStoragePath;
     }
@@ -427,7 +418,6 @@ export function mergeSteps(
   });
 }
 
-/** The app's stamp: 5 with a callout box, 4 with callout size or tone, else 3. */
 export function requiredSchemaVersion(steps: readonly Step[]): number {
   if (steps.some((s) => s.calloutBox !== undefined)) return 5;
   return steps.some((s) => CALLOUT_STYLE_FIELDS.some((k) => s[k] !== undefined))
@@ -439,7 +429,6 @@ const usesSpotlight = (s: Step) =>
   s.interactionType === 'spotlight' ||
   s.interactionType === 'pan-zoom-spotlight';
 
-/** Fills question steps' Learning Targets field from the standards and learning_targets each input step sent. */
 export async function applyStepTargets(
   ctx: ToolContext,
   steps: Step[],
@@ -462,7 +451,6 @@ export async function applyStepTargets(
   });
 }
 
-/** Steps as Claude sees them: the files a step owns stay server-side. */
 export function publicStep(step: Step) {
   const out: Record<string, unknown> = { ...step };
   delete out.audioStoragePath;
@@ -487,7 +475,6 @@ export interface SetRow {
   updatedAt: unknown;
 }
 
-/** list_guided_learning's filter: every search word in the title, in any order, newest first. */
 export function filterSetRows(
   rows: readonly SetRow[],
   opts: {
@@ -520,7 +507,6 @@ export async function assertAccess(
   }
 }
 
-/** The caller's district for building sets; undefined is Orono, whose sets stay unstamped as the Studio leaves them. */
 export async function buildingDistrict(
   ctx: ToolContext
 ): Promise<string | undefined> {
@@ -535,7 +521,6 @@ export async function buildingDistrict(
   return orgId && orgId !== 'orono' ? orgId : undefined;
 }
 
-/** A stored building set's district, read as the rules do: no orgId (or "orono") is Orono. */
 export function setDistrict(orgId: unknown): string | undefined {
   return typeof orgId === 'string' && orgId !== '' && orgId !== 'orono'
     ? orgId
@@ -559,7 +544,6 @@ export async function loadSet(
       ctx.db.doc(`${BUILDING}/${setId}`).get(),
       buildingDistrict(ctx),
     ]);
-    // Another district's set reads as missing, as the Studio's library never lists it.
     if (!snap.exists || setDistrict(snap.get('orgId')) !== district)
       throw new ToolError(
         'That set was not found. Use list_guided_learning with source "building" or "help_center".'
@@ -626,7 +610,6 @@ const EDITABLE = [
   'tourSetup',
   'helpCenter',
 ] as const;
-// Slide fields an update may change; never snapshotted, so a restore keeps the current slides and the files behind them.
 const SLIDE_FIELDS = [
   'imageUrls',
   'imageKinds',
@@ -684,7 +667,6 @@ export async function saveSet(
       anchorRequests
     );
     stage?.(batch, saved);
-    // Fails if the set changed since it was read, so a Studio save in between is never overwritten.
     batch.update(ctx.db.doc(`${BUILDING}/${saved.id}`), changed, {
       lastUpdateTime: loaded.updateTime,
     });
@@ -703,7 +685,6 @@ export async function saveSet(
       )
     )
       throw new ToolError(CONFLICT);
-    // The previous version is kept before the Drive file changes, so a failed save can still be undone.
     await batch.commit();
     await replaceDriveJson(
       await driveTokenFor(ctx.uid),
@@ -801,7 +782,6 @@ export interface SlideChanges {
   replace_slides?: { slide_index: number; image: string }[];
 }
 
-/** Checks slide changes against the set before anything uploads. */
 export function checkSlideChanges(set: GlSet, input: SlideChanges): void {
   const replaced = input.replace_slides ?? [];
   if (!input.add_slides?.length && replaced.length === 0) return;
@@ -820,7 +800,6 @@ export function checkSlideChanges(set: GlSet, input: SlideChanges): void {
   }
 }
 
-/** The set with uploaded slides swapped in and appended; `uploaded` holds replacements first, then additions. */
 export function applySlideChanges(
   set: GlSet,
   input: SlideChanges,
@@ -873,7 +852,6 @@ export interface EditInput {
   steps?: StepInput[];
 }
 
-/** Whether a revision's steps still point at slides the set has; tour steps don't use slides. */
 export const revisionStepsFitSlides = (
   set: Pick<GlSet, 'mode' | 'imageUrls'>,
   steps: readonly Pick<Step, 'imageIndex'>[]
@@ -881,7 +859,6 @@ export const revisionStepsFitSlides = (
   set.mode === 'tour' ||
   steps.every((s) => !(s.imageIndex >= (set.imageUrls?.length ?? 0)));
 
-/** restore_revision for Guided Learning; called from tools.ts. */
 export async function restoreGuidedLearningRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -903,7 +880,6 @@ export async function restoreGuidedLearningRevision(
   return saveSet(ctx, loaded, next, 'restore');
 }
 
-// Guided Learning slides upload to the uploader's hotspot_images folder; building sets may hold any admin's.
 export function glSlideStoragePath(
   url: URL,
   bucketName: string,
@@ -1230,14 +1206,12 @@ export function registerGuidedLearningTools(
                 }),
               }
             : loaded;
-        // Steps are checked against the new slide count before any picture is copied.
         applyEdit(slidesFor(refs), input);
         await reserveWrite(ctx);
         let working = loaded;
         let token: string | null = null;
         let newDriveIds: string[] = [];
         let newPaths: string[] = [];
-        // Copies made for this edit go when it didn't save, so no link-shared copy is left behind.
         const discardNew = async () => {
           if (token) {
             const drive = token;
@@ -1299,7 +1273,6 @@ export function registerGuidedLearningTools(
         try {
           return await saveSet(ctx, loaded, next, 'update', requests);
         } catch (err) {
-          // saveSet's ToolErrors come before the set changes; any other failure may have landed.
           if (err instanceof ToolError) await discardNew();
           throw err;
         }

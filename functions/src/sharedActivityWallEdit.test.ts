@@ -1,4 +1,3 @@
-// Unit tests for a Synced collaborator editing another member's Activity Wall.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -60,7 +59,6 @@ function makeDeps(docs: Record<string, Doc>): SharedWallEditDeps {
   return {
     db: db as unknown as SharedWallEditDeps['db'],
     now: () => 1000,
-    // A student's own Google account shares the domain but holds no staff member doc.
     isStaff: (email: string) => Promise.resolve(email !== STUDENT_EMAIL),
     unverifiedClassIds: (uid, ids) => {
       const list = docs[`verified_classes/${uid}`]?.ids;
@@ -187,7 +185,6 @@ describe('handleSaveSharedActivityWall', () => {
       input({ changes: {}, myClassIds: ['class-c'] })
     );
     expect(result.classIds).toEqual(['class-a', 'class-c']);
-    // A class already on the colleague's own list needs no check, so a removal still lands.
     docs['verified_classes/colleague-1'] = { ids: [] };
     await expectCode(
       handleSaveSharedActivityWall(
@@ -402,7 +399,6 @@ describe('handleSaveSharedActivityWall', () => {
       ),
       'permission-denied'
     );
-    // A View-Only share has no collaborators; even its host can't edit a member's wall here.
     await expectCode(
       handleSaveSharedActivityWall(
         makeDeps(

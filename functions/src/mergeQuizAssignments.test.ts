@@ -99,14 +99,12 @@ function seed(): Record<string, StubData> {
       targetStudents: [{ sourcedId: 's2' }, { sourcedId: 's3' }],
     },
   });
-  // a1: u1 (1/2), u2 (2/2), u4 joined only.
   out['quiz_sessions/a1/responses/u1'] = done('u1', ['A', 'A'], T + 100);
   out['quiz_sessions/a1/responses/u2'] = done('u2', ['A', 'B'], T + 100);
   out['quiz_sessions/a1/responses/u4'] = {
     studentUid: 'u4',
     status: 'joined',
   };
-  // a2: u2 again (0/2, later), u3 new, with media and an attempt copy.
   out['quiz_sessions/a2/responses/u2'] = done('u2', ['B', 'A'], T + 500);
   out['quiz_sessions/a2/responses/u3'] = {
     ...done('u3', ['A', 'B'], T + 600),
@@ -347,7 +345,6 @@ describe('applyMerge', () => {
     expect(out).toEqual({ targetId: 'a1', merged: 1 });
     const get = (p: string) => stub.get(p);
 
-    // u2 takes the a2 result; u3 moves over with its media, attempts, seat, ledger, mark and pointer.
     expect(get('quiz_sessions/a1/responses/u2')?.submittedAt).toBe(T + 500);
     expect(get('quiz_sessions/a1/responses/u1')?.submittedAt).toBe(T + 100);
     const u3 = get('quiz_sessions/a1/responses/u3');
@@ -374,7 +371,6 @@ describe('applyMerge', () => {
     expect(get('student_assignments/u3/items/a1')?.sessionId).toBe('a1');
     expect(get('student_assignments/u2/items/a1')?.sessionId).toBe('a1');
 
-    // Classes: c1 stays whole (a1 gave it to everyone); c2 stays narrowed to assigned students.
     expect(get('quiz_sessions/a1')).toMatchObject({
       classIds: ['c1', 'c2'],
       studentTargetClassIds: ['c2'],
@@ -384,7 +380,6 @@ describe('applyMerge', () => {
       mergedFrom: [{ id: 'a2', createdAt: T + 10, mergedAt: T + 9999 }],
     });
 
-    // The merged-away assignment is gone with everything under it.
     for (const p of [
       'quiz_sessions/a2',
       'quiz_sessions/a2/responses/u3',
@@ -675,7 +670,6 @@ describe('applyMerge', () => {
     ])
       expect(env.stub.has(path)).toBe(false);
     expect(env.removedMedia).toEqual(['quiz_response_media/a1/pin-p1-42/']);
-    // The source's result sits under the kept assignment's key, so the student rejoins onto it.
     expect(env.stub.has('quiz_sessions/a1/responses/pin-period_1-42')).toBe(
       false
     );
@@ -790,7 +784,6 @@ describe('applyMerge', () => {
     });
     expect(env.stub.get('quiz_attempt_ledger/a1__ipad')?.by).toBe('43');
     expect(env.stub.get('gradebook_marks/a1__ipad')?.comment).toBe('43');
-    // The moved student's own sign-in docs leave with the source.
     expect(env.stub.has('quiz_attempt_ledger/a2__ipad')).toBe(false);
     expect(env.stub.has('gradebook_marks/a2__ipad')).toBe(false);
   });

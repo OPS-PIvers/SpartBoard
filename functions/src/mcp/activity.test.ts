@@ -1,6 +1,3 @@
-// Coverage for the Claude connector's write-budget, activity log and
-// pre-edit revision snapshot helpers (CC-D9, CC-D16) — load-bearing for
-// every write every connector tool makes, previously untested.
 import { describe, expect, it } from 'vitest';
 import type * as admin from '../firebaseAdmin';
 import { makeStubFirestore } from '../testing/stubFirestore';
@@ -24,9 +21,6 @@ function makeCtx(stub: ReturnType<typeof makeStubFirestore>): ToolContext {
   };
 }
 
-/** A batch that commits each `set` immediately against the stub store — the
- * functions under test never rely on multi-op atomicity, only on the shape
- * of what gets written. */
 function fakeBatch(): admin.firestore.WriteBatch {
   return {
     set: (
@@ -77,7 +71,6 @@ describe('reserveWrite', () => {
     expect(stub.get('users/u1/claude_usage/1970-01-02')).toMatchObject({
       writes: 1,
     });
-    // Yesterday's doc is untouched.
     expect(stub.get('users/u1/claude_usage/1970-01-01')).toMatchObject({
       writes: DAILY_WRITE_LIMIT,
     });

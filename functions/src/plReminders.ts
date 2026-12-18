@@ -1,4 +1,3 @@
-// Professional Learning reminder emails (docs/plans/PROFESSIONAL_LEARNING.md L29), sent through the mail collection.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentCreated } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -55,7 +54,6 @@ function assignmentRow(
   };
 }
 
-/** Everything needed to say who has open required work: assignments, published titles, staff and progress. */
 async function loadWork(db: Db, moduleId?: string) {
   const base = db.collection('pl_assignments');
   const snap = await (
@@ -91,7 +89,6 @@ const granted = (db: Db, feature: string, email: string, uid = '') =>
     return false;
   });
 
-/** Whether a person may get Professional Learning mail: the page and its reminder emails are both on for them. */
 function flagChecker(db: Db) {
   const cache = new Map<string, Promise<boolean>>();
   return (email: string) => {
@@ -107,7 +104,6 @@ function flagChecker(db: Db) {
   };
 }
 
-/** Queues one email; the id makes it send once, so a retry or a second run is a no-op. */
 async function queue(
   db: Db,
   id: string,
@@ -135,7 +131,6 @@ async function queue(
 
 const mailKey = (email: string) => email.replace(/[/]/g, '_');
 
-/** One email to each person a new required assignment reaches (L29). */
 export async function sendAssignedEmails(
   db: Db,
   assignmentId: string,
@@ -166,7 +161,6 @@ export async function sendAssignedEmails(
   return sent;
 }
 
-/** One due-soon email per person and assignment, and on Mondays a digest of everything open (L29). */
 export async function sendScheduledReminders(
   db: Db,
   now: number,
@@ -217,7 +211,6 @@ export const plAssignedEmails = onDocumentCreated(
 
 export const plLearningReminders = onSchedule(
   {
-    // Daily at 07:00 in Minnesota; Mondays also send the weekly digest.
     schedule: 'every day 07:00',
     timeZone: 'America/Chicago',
     memory: '512MiB',
@@ -236,11 +229,9 @@ export const plLearningReminders = onSchedule(
   }
 );
 
-/** A Manager or the module's Author reminds everyone assigned who hasn't finished, once a day (L29). */
 export const plRemindNotFinishedV1 = onCall(
   { memory: '512MiB', cors: ALLOWED_ORIGINS, invoker: 'public' },
   async (request) => {
-    // A view-as tab never counts as an editor, as in the rules' plSees.
     if (await assertViewAsAllowed(request, { read: true })) {
       throw new HttpsError('permission-denied', 'Open your own account.');
     }

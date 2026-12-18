@@ -1,4 +1,3 @@
-// Unit tests for server-graded Flashcards Check submissions (docs/plans/shipped/FLASHCARDS.md §7).
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -987,7 +986,6 @@ describe('handleSubmitFlashcardCheck speak mode', () => {
       refs: [{ dialect: 'es-419', tokens: ['a'], stress: [] }],
     },
   });
-  // c4 has no usable reading, so it is never asked or graded.
   const SPEAK_CARDS = [...CARDS.slice(0, 3).map(spoken), CARDS[3]];
   const speakSession = () =>
     session({ checkMode: 'speak', cards: SPEAK_CARDS });

@@ -1,4 +1,3 @@
-// The side panel's Focus tab (CHROME_EXTENSION.md F8, F12): start a session on this tab's site and run the teacher's sessions.
 import React, { useEffect, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import {
@@ -63,7 +62,6 @@ export const sendFocus = async (
   }
 };
 
-/** Why a typed site was refused, in the teacher's terms. */
 function typedSiteError(text: string): string {
   if (
     /^(https?:\/\/)?(drive|docs)\.google\.com\/(open|uc)\b/i.test(text.trim())
@@ -147,7 +145,6 @@ export const FocusTab: React.FC<{
   const [armed, setArmed] = useState<string | null>(null);
 
   useEffect(() => {
-    // Catches up on sessions started or ended elsewhere since the panel opened.
     void onReload();
     const tick = setInterval(() => setNow(Date.now()), TICK_MS);
     const refresh = setInterval(() => void onReload(), REFRESH_MS);
@@ -157,7 +154,6 @@ export const FocusTab: React.FC<{
     };
   }, [onReload]);
 
-  // Until the teacher edits the list, it follows the tab they are on.
   const tabSite = siteForTab(tab?.url);
   const sites = edited ?? (tabSite ? [tabSite] : []);
   const chosen =
@@ -207,7 +203,6 @@ export const FocusTab: React.FC<{
     setEdited(null);
   };
 
-  // Release and End take a second press, since side panels may not show confirm dialogs.
   const act = (action: 'extend' | 'release' | 'end', s: FocusPanelSession) => {
     const key = `${action}:${s.sessionId}`;
     if (action !== 'extend' && armed !== key) {

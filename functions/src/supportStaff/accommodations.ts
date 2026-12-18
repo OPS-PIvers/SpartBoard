@@ -1,4 +1,3 @@
-// S14-S18: shared accommodations (student-wide set plus per-Class adjustments), their callables and the re-fan.
 import {
   HttpsError,
   onCall,
@@ -58,7 +57,6 @@ import {
 
 const KEY_SET = new Set<string>(SUPPORT_ACCOMMODATION_KEYS);
 const MAX_ID = 200;
-/** Newest pointers a re-fan looks at; a school year rarely holds more for one student. */
 const REFAN_POINTER_LIMIT = 300;
 const REFAN_CONCURRENCY = 5;
 
@@ -68,14 +66,12 @@ const isKey = (k: unknown): k is SupportAccommodationKey =>
 const idString = (v: unknown): string | null =>
   typeof v === 'string' && v.length > 0 && v.length <= MAX_ID ? v : null;
 
-/** A grant's `studentSourcedId` is a ClassLink id or, for dev mock classes, "test:" plus the email. */
 export function refForStudentKey(studentSourcedId: string): StudentTargetRef {
   return studentSourcedId.startsWith('test:')
     ? { kind: 'test', email: studentSourcedId.slice(5) }
     : { kind: 'classlink', sourcedId: studentSourcedId };
 }
 
-/** Only the standing keys, each re-validated by the assign path's sanitizer. */
 export function sanitizeStandingFields(
   raw: unknown
 ): Partial<Record<SupportAccommodationKey, unknown>> {
@@ -87,7 +83,6 @@ export function sanitizeStandingFields(
   return out;
 }
 
-/** A stored doc read back defensively; null when absent. */
 export function readAccommodationsDoc(
   data: unknown
 ): SupportAccommodationsDoc | null {
@@ -146,7 +141,6 @@ export function parsePatch(raw: unknown): AccommodationsPatch {
   return { set, clear: [...new Set(clear)] };
 }
 
-/** Applies a patch; only real changes get a stamp, and `carryIn` adds only settings nobody has set (S15). */
 export function applyPatch(
   prev: SupportAccommodationsDoc | null,
   base: Pick<SupportAccommodationsDoc, 'studentSourcedId' | 'classlinkClassId'>,
@@ -181,7 +175,6 @@ export function applyPatch(
     for (const key of patch.clear) {
       const had = override[key] !== undefined;
       delete override[key];
-      // A Class clear also turns off the student-wide setting there; a student-wide clear just removes it.
       if (isClass && !cleared.has(key)) {
         cleared.add(key);
         stamp(key);
@@ -198,7 +191,6 @@ export function applyPatch(
       cleared: isClass ? [...cleared] : [],
       changes,
       carriedIn: isClass && (carryIn || prev?.carriedIn === true),
-      // C25: the mark has its own callable; a settings save keeps it.
       ...(prev?.startHold ? { startHold: true } : {}),
       ...(prev?.startHoldChange
         ? { startHoldChange: prev.startHoldChange }
@@ -210,7 +202,6 @@ export function applyPatch(
   };
 }
 
-/** Current-year doc or null; a last-year set never applies (S12). */
 async function loadSet(
   db: Firestore,
   studentSourcedId: string,
@@ -225,7 +216,6 @@ async function loadSet(
   return doc && doc.schoolYear === schoolYearOf(now) ? doc : null;
 }
 
-/** Drops grants whose Class roster doc is gone (a deleted Class ends access at once). */
 async function withRosters(
   db: Firestore,
   grants: SupportStaffGrant[]
@@ -243,7 +233,6 @@ async function withRosters(
   );
 }
 
-/** Live grants naming this student, across every staff member and teacher. */
 export async function liveGrantsForStudent(
   db: Firestore,
   studentSourcedId: string,
@@ -261,7 +250,6 @@ export async function liveGrantsForStudent(
   );
 }
 
-/** Keeps grants whose Class ClassLink still lists the teacher and the student on; one check per pair. */
 async function liveOnly(
   grants: SupportStaffGrant[],
   isLive: ClassLive
@@ -281,7 +269,6 @@ async function liveOnly(
 const pairKey = (teacherUid: string, classId: string) =>
   `${teacherUid}\u0000${classId}`;
 
-/** The response doc whose presence means the student has started (S18). */
 async function hasStarted(
   db: Firestore,
   kind: AssignmentKind,
@@ -306,7 +293,6 @@ async function hasStarted(
   return (await session.collection(sub).doc(uid).get()).exists;
 }
 
-/** The empty directory a re-fan passes: it only refreshes students the assignment already targets. */
 const NO_NEW_TARGETS: TargetAuthorizationContext = {
   classIdBySourcedId: new Map(),
   classIdByTestEmail: new Map(),
@@ -315,20 +301,16 @@ const NO_NEW_TARGETS: TargetAuthorizationContext = {
 
 export interface RefanDeps {
   hmacSecret: string;
-  /** Swappable in tests; defaults to the assign path's handler. */
   setTargets?: typeof handleSetAssignmentTargets;
-  /** Only grants that pass it widen the re-fan's scope. */
   isLive: ClassLive;
 }
 
-/** S18: pushes changed settings into this student's unstarted work in Classes a live grant names. */
 export async function refanSupportAccommodations(
   db: Firestore,
   deps: RefanDeps,
   studentSourcedId: string,
   changed: SupportAccommodationKey[],
   now: number,
-  /** A Class change reaches only that Class; null (student-wide) reaches every Class with a grant. */
   onlyClassId: string | null
 ): Promise<{ updated: number; skippedStarted: number }> {
   const result = { updated: 0, skippedStarted: 0 };
@@ -398,7 +380,6 @@ export async function refanSupportAccommodations(
       else delete next[k];
     }
     if (JSON.stringify(next) === JSON.stringify(current)) return;
-    // The handler re-derives targeting from targetMode, so pass the stored one or skip.
     const assignment = await db
       .collection('users')
       .doc(p.teacherUid as string)
@@ -430,7 +411,6 @@ export async function refanSupportAccommodations(
     result.updated += 1;
   };
 
-  // Open class-mode runs that reach the Class but hold no pointer for this student yet.
   type KindSession = {
     kind: CaseloadKind;
     id: string;
@@ -489,14 +469,12 @@ export async function refanSupportAccommodations(
       .collection(ASSIGNMENT_COLLECTION_BY_KIND[s.kind])
       .doc(assignmentId)
       .get();
-    // Plain class runs store no targetMode; only a 'students' run or a stored target list is not class-wide.
     const mode: unknown = assignment.get('targetMode');
     const stored: unknown = assignment.get('targetStudents');
     if (mode === 'students') return;
     if (mode === undefined && Array.isArray(stored) && stored.length > 0)
       return;
     if (mode !== undefined && mode !== 'class') return;
-    // The live grant already vouched that ClassLink lists the student in this Class.
     const ctx: TargetAuthorizationContext =
       ref.kind === 'classlink'
         ? {
@@ -506,7 +484,6 @@ export async function refanSupportAccommodations(
         : {
             ...NO_NEW_TARGETS,
             classIdByTestEmail: new Map([[ref.email, g.classlinkClassId]]),
-            // The grant route checks test-class membership when the grant is created.
             testClassAuthorized: true,
           };
     const res = await setTargets(
@@ -590,7 +567,6 @@ export interface SupportCaller {
   email: string;
 }
 
-/** One stored set as a client sees it. */
 export type ClientSet = Pick<
   SupportAccommodationsDoc,
   'override' | 'cleared' | 'changes' | 'carriedIn' | 'startHold'
@@ -608,7 +584,6 @@ const toClient = (doc: SupportAccommodationsDoc | null): ClientSet | null =>
     : null;
 
 export interface TeacherAccommodationsResult {
-  /** Keyed by Class id, then student key; only students a live grant names in the caller's Class. */
   classes: Record<
     string,
     Record<string, { wide: ClientSet | null; cls: ClientSet | null }>
@@ -651,7 +626,6 @@ async function getSets(
   return out;
 }
 
-/** The teacher's view: every student a live grant names in one of their Classes. */
 export async function handleGetTeacherAccommodations(
   db: Firestore,
   caller: SupportCaller,
@@ -696,7 +670,6 @@ export async function handleGetTeacherAccommodations(
   return { classes };
 }
 
-/** The staff view of one attached student: the student-wide set and each Class they share. */
 export async function handleGetStaffAccommodations(
   db: Firestore,
   caller: SupportCaller,
@@ -750,12 +723,9 @@ export async function handleGetStaffAccommodations(
 
 export interface SaveAccommodationsInput {
   studentSourcedId: string;
-  /** Null edits the student-wide set (support staff only). */
   classlinkClassId: string | null;
-  /** The Class's teacher; absent or the caller means the caller edits as that teacher. */
   teacherUid: string | null;
   patch: AccommodationsPatch;
-  /** S15: the teacher's roster defaults, added only where nobody has set a value yet. */
   carryIn: boolean;
 }
 
@@ -793,7 +763,6 @@ export function parseSaveInput(raw: unknown): SaveAccommodationsInput {
   };
 }
 
-/** Who may change this set: the Class's teacher (a live grant in their Class names the student) or attached staff. */
 export async function authorizeSave(
   db: Firestore,
   caller: SupportCaller,
@@ -857,7 +826,6 @@ export async function handleSaveAccommodations(
   isLive: ClassLive
 ): Promise<{ changed: SupportAccommodationKey[] }> {
   const auth = await authorizeSave(db, caller, input, now, isLive);
-  // A student-wide change is recorded only in Classes a live grant still reaches.
   const reached =
     input.classlinkClassId === null ? await liveOnly(auth.grants, isLive) : [];
   const ref = db
@@ -865,7 +833,6 @@ export async function handleSaveAccommodations(
     .doc(
       supportAccommodationsId(input.studentSourcedId, input.classlinkClassId)
     );
-  // S15: a carried-in roster default never beats a setting the student-wide set already holds.
   const wide = input.carryIn
     ? await loadSet(db, input.studentSourcedId, null, now)
     : null;
@@ -902,7 +869,6 @@ export async function handleSaveAccommodations(
   });
   if (changed.length === 0) return { changed };
 
-  // S22: a student-wide change is recorded once per Class it reaches, so each teacher's record shows it.
   const classes =
     input.classlinkClassId === null
       ? [
@@ -937,12 +903,10 @@ export async function handleSaveAccommodations(
     });
   }
   await batch.commit();
-  // Carried-in roster defaults were already applied at assign time, so they need no re-fan.
   if (!input.carryIn) await refan(changed);
   return { changed };
 }
 
-/** Signed-in, verified staff caller who passes the `support-staff` flag. */
 async function supportCaller(
   db: Firestore,
   request: CallableRequest
@@ -959,7 +923,6 @@ async function supportCaller(
   return { uid: request.auth.uid, email };
 }
 
-/** `{}` returns the teacher's view; `{studentSourcedId}` returns the staff view of that student. */
 export const getSupportAccommodationsV1 = onCall(
   {
     memory: '256MiB',

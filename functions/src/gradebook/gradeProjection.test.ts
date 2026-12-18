@@ -96,7 +96,6 @@ beforeEach(() => {
   __setClassEnrollmentCheck(allEnrolled);
 });
 
-/** Only these `owner/class/student` triples are on a roster. */
 const rosterOf =
   (...allowed: string[]): ClassEnrollmentCheck =>
   (owner, classId, student) =>
@@ -451,7 +450,6 @@ describe('projectRow', () => {
     await projectRow(db, row(), null, NOW);
     const before = stub.get(PATH);
     expect(before?.standards).not.toBeNull();
-    // Teacher t2 projects into the same class, including under t1's session id.
     await projectRow(
       db,
       row({ ownerUid: 't2', sessionId: 'x1', rawPct: 100, points: 10 }),

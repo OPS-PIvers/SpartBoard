@@ -6,6 +6,7 @@ import reactPlugin from 'eslint-plugin-react';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import prettierConfig from 'eslint-config-prettier';
 import globals from 'globals';
+import noComments from '../eslint-rules/noComments.mjs';
 import { createRequire } from 'module';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -14,10 +15,10 @@ const reactVersion = createRequire(import.meta.url)(
   'react/package.json'
 ).version;
 
-// The extension's own pass (D4): its tsconfig carries the Chrome types the root program doesn't have.
 export default tseslint.config(
   { ignores: ['dist/**', 'node_modules/**', '**/*.config.mjs'] },
   js.configs.recommended,
+  noComments,
   ...tseslint.configs.recommendedTypeChecked,
   {
     files: ['**/*.{ts,tsx}'],

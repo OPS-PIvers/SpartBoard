@@ -18,7 +18,7 @@ const member = (overrides: Partial<MemberDocFields> = {}): MemberDocFields => ({
 });
 
 const cfManaged = { source: PROVENANCE_SOURCE };
-const preExisting = {}; // No source marker → pre-Phase-4 admin
+const preExisting = {};
 const preExistingWithOtherSource = { source: 'manual' };
 
 describe('ADMIN_ROLES', () => {
@@ -181,8 +181,6 @@ describe('computeAdminAction', () => {
   });
 
   it('case 10: pre-existing admin doc with wrong source field (e.g. source: "manual") on a would-be-update → noop', () => {
-    // Member is active domain_admin and should be mirrored, but the admin
-    // doc has a foreign provenance marker. We must NOT clobber it.
     const action = computeAdminAction(
       member({ roleId: 'building_admin', status: 'active' }),
       member({ roleId: 'domain_admin', status: 'active' }),
@@ -219,10 +217,6 @@ describe('computeAdminAction', () => {
       NOW
     );
 
-    // Both eligible, same roleId → update still fires because the caller
-    // also wraps this with a short-circuit. `computeAdminAction` itself
-    // treats stable-admin states as an update opportunity, so assert that
-    // here — the outer trigger is what suppresses no-op rewrites.
     expect(action.type).toBe('update');
   });
 
@@ -302,8 +296,6 @@ describe('computeAdminAction', () => {
   });
 
   it('additional: delete member doc with CF-created admin doc but no prior eligibility → noop', () => {
-    // Edge case: member was never admin-eligible (e.g., status never
-    // 'active'), then deleted. Nothing to mirror.
     const action = computeAdminAction(
       member({ roleId: 'teacher', status: 'active' }),
       null,

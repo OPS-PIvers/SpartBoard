@@ -1,4 +1,3 @@
-// PLC goal coach callable: checks a draft goal against the district rubric (docs/plans/shipped/TEAMS_REDESIGN.md T22).
 import './functionsInit';
 import { ANTHROPIC_API_KEY } from './secrets';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -57,7 +56,6 @@ export interface GoalCoachDeps {
   isTeacher: (token: Token) => Promise<boolean>;
   charge: (token: Token, uid: string) => Promise<AiUsageCharge>;
   refund: (charge: AiUsageCharge) => Promise<void>;
-  /** Counts an admin's check with no limit checks. */
   record: (token: Token, uid: string) => Promise<AiUsageCharge>;
   generate: (prompt: string, rubric: GoalCoachCriterion[]) => Promise<string>;
 }
@@ -93,7 +91,6 @@ export function parseGoalCoachRequest(raw: unknown): GoalCoachRequest {
   };
 }
 
-/** Active member: listed in memberUids and not marked removed in the members map. */
 export function isPlcMember(plc: Data | undefined, uid: string): boolean {
   if (!plc) return false;
   const memberUids = Array.isArray(plc.memberUids) ? plc.memberUids : [];
@@ -129,7 +126,6 @@ async function loadContext(db: Firestore, plcId: string, plc: Data) {
   });
 }
 
-/** Membership, then the flag and quota, then one model call; a failed call refunds its charge. */
 export async function runGoalCoach(
   req: GoalCoachRequest,
   uid: string,
@@ -173,7 +169,6 @@ export async function runGoalCoach(
   }
 }
 
-/** Admins skip the quota, but a flag switched off still stops them. */
 export async function adminSkipsGoalCoachQuota(
   db: Firestore,
   token: Token,
@@ -185,7 +180,6 @@ export async function adminSkipsGoalCoachQuota(
       db.collection('global_permissions').doc(id).get()
     )
   );
-  // An excluded admin falls to the teacher gate, which refuses them.
   return flags.every(
     (d) => d.data()?.enabled !== false && !isExcludedFrom(d.data(), token.email)
   );

@@ -1,5 +1,3 @@
-// What the teacher reads after a send: the server's own refusal when it gave one, else a plain reason.
-
 import type { ApiFailure } from '../spartboardApi';
 import type { SendReply } from './messages';
 import { SchoologyReadError } from './readResult';

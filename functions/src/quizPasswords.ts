@@ -1,4 +1,3 @@
-// Quiz passwords: a class password and per-student ones, kept where students can't read them and checked here.
 import { needsPassword } from './quizPasswordGate';
 import { timingSafeEqual } from 'node:crypto';
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
@@ -16,23 +15,19 @@ type Firestore = admin.firestore.Firestore;
 export const QUIZ_PASSWORDS_FEATURE = 'assignment-passwords';
 export const PASSWORD_MAX_LENGTH = 40;
 export const MAX_STUDENT_PASSWORDS = 200;
-/** Wrong passwords a student may enter in one window before a wait. */
 export const PASSWORD_TRY_LIMIT = 10;
 export const PASSWORD_TRY_WINDOW_MS = 15 * 60 * 1000;
 const PASSWORD_TRIES = 'password_tries';
-/** Wrong tries for the whole quiz, so new accounts can't guess the class password forever. */
 export const SESSION_TRY_LIMIT = 150;
 const SESSION_TRIES_DOC = '_session';
 const MAX_ID_LENGTH = 200;
 
-/** The owner-only doc beside the answer key: `users/{teacher}/quiz_assignments/{session}/key/passwords`. */
 export const passwordsDocPath = (teacherUid: string, sessionId: string) =>
   `users/${teacherUid}/quiz_assignments/${sessionId}/key/passwords`;
 
 export interface StoredQuizPasswords {
   everyone: string | null;
   byUid: Record<string, string>;
-  /** Passwords set in the assign stepper, by student ref key, so the stepper can show them again. */
   byRef: Record<string, string>;
 }
 
@@ -62,7 +57,6 @@ export function readStoredPasswords(raw: unknown): StoredQuizPasswords {
   };
 }
 
-/** A typed password, trimmed; null clears; anything else invalid throws. */
 export function cleanPassword(raw: unknown): string | null {
   if (raw === null) return null;
   if (typeof raw !== 'string')
@@ -77,7 +71,6 @@ export function cleanPassword(raw: unknown): string | null {
   return v;
 }
 
-/** Students type on Chromebooks and phones: case and outer spaces never count. */
 const normalizeForCompare = (v: string) => v.trim().toLowerCase();
 
 export function passwordMatches(expected: string, typed: string): boolean {
@@ -86,7 +79,6 @@ export function passwordMatches(expected: string, typed: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-/** The password this student must enter: their own one wins, and the class one then no longer works. */
 export function expectedPassword(
   stored: StoredQuizPasswords,
   uid: string
@@ -96,12 +88,9 @@ export function expectedPassword(
 
 export interface SetQuizPasswordsInput {
   sessionId: string;
-  /** Present to set (string) or clear (null) the class password; absent leaves it. */
   everyone?: string | null;
-  /** Assign-stepper students by ref key; `refsComplete` drops the ones left out. */
   byRef: Record<string, string | null>;
   refsComplete: boolean;
-  /** Monitor students by uid (Schedule for later). */
   byUid: Record<string, string | null>;
 }
 
@@ -148,14 +137,11 @@ function refFromKey(key: string) {
 
 export interface PasswordPlan {
   stored: StoredQuizPasswords;
-  /** Session marker writes. */
   passwordAll: boolean;
   passwordStudents: Record<string, true>;
-  /** Students who must enter their password again. */
   revoke: string[];
 }
 
-/** Applies one change set to the stored passwords and says what the session must carry. */
 export function planPasswordChange(
   prior: StoredQuizPasswords,
   input: SetQuizPasswordsInput,
@@ -195,7 +181,6 @@ export function planPasswordChange(
     }
   }
   for (const [uid, pw] of Object.entries(input.byUid)) {
-    // A monitor password replaces any stepper one for the same student.
     for (const key of Object.keys(byRef)) {
       if (uidOf(key) === uid) delete byRef[key];
     }
@@ -252,7 +237,6 @@ export async function handleSetQuizPasswords(
   if (adds) {
     if (!(await featureAllowed()))
       throw new HttpsError('permission-denied', 'Quiz passwords are off.');
-    // Only a quiz whose questions sit behind the class gate can keep them from a student without the password.
     if (session.questionsInContent !== true)
       throw new HttpsError(
         'failed-precondition',
@@ -293,7 +277,6 @@ export async function handleSetQuizPasswords(
   return { ok: true };
 }
 
-/** The live 15-minute try window from a tries doc, or a fresh one. */
 function triesWindow(
   data: Record<string, unknown> | undefined,
   now: number
@@ -350,7 +333,6 @@ export async function handleUnlockQuiz(
     const all = triesWindow(allTriesSnap.data(), now);
     if (mine.count >= PASSWORD_TRY_LIMIT)
       return { ok: false, waitMinutes: waitMinutes(mine.windowStart, now) };
-    // Past the quiz-wide cap a student still gets one try, so guessers can't lock the class out.
     if (all.count >= SESSION_TRY_LIMIT && mine.count > 0)
       return { ok: false, waitMinutes: waitMinutes(all.windowStart, now) };
     const expected = expectedPassword(

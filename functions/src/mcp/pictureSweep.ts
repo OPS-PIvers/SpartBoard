@@ -1,4 +1,3 @@
-// Daily trash of week-old pictures teachers shared with Claude, before the doc TTL drops the only pointer to them.
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import * as logger from 'firebase-functions/logger';
 import * as admin from '../firebaseAdmin';
@@ -12,7 +11,6 @@ import { sweepOldPictures } from './pictureUploads';
 
 export const claudePictureSweep = onSchedule(
   {
-    // Daily 02:45 America/Chicago, outside classroom hours.
     schedule: '45 2 * * *',
     timeZone: 'America/Chicago',
     memory: '256MiB',

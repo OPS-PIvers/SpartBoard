@@ -1,4 +1,3 @@
-// Support notes (CASELOAD_REDESIGN.md C13 to C17): pointers in Firestore, text only ever in the writer's Drive.
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { Firestore } from 'firebase-admin/firestore';
 import { isDistrictStaffToken } from '../districtStaff';
@@ -30,7 +29,6 @@ export interface NotesCaller {
   email: string;
 }
 
-/** What a callable knows about the request's ID token. */
 export interface NotesAuth {
   uid: string;
   token: {
@@ -46,14 +44,10 @@ export type OwnFileCheck = 'ok' | 'needs-drive' | 'invalid';
 export interface NotesDeps {
   now: number;
   isLive: ClassLive;
-  /** A person's display name at read time; never stored. */
   teacherName: (uid: string) => Promise<string>;
-  /** The note file's text read with its writer's stored token; null when the file or the access is gone. */
   readNote: (writerUid: string, driveFileId: string) => Promise<string | null>;
-  /** The caller's own file: theirs, plain text, not in the trash and shared with nobody. */
   checkOwnFile: (uid: string, driveFileId: string) => Promise<OwnFileCheck>;
   driveConnected: (uid: string) => Promise<boolean>;
-  /** View as: pointers are listed, but no text is read and nothing is marked opened. */
   viewAs?: boolean;
 }
 
@@ -72,7 +66,6 @@ function readId(v: unknown, label: string): string {
   return v as string;
 }
 
-/** Signed-in district staff who pass both `support-staff` and `support-notes` (C24). */
 export async function assertNotesCaller(
   db: Firestore,
   auth: NotesAuth | null | undefined
@@ -97,7 +90,6 @@ export async function assertNotesCaller(
   return { uid: auth.uid, email };
 }
 
-/** The Classes the caller reaches one student through: as Support staff, and as the Class's teacher. */
 interface Scope {
   staffKeys: Set<string>;
   taughtKeys: Set<string>;
@@ -114,7 +106,6 @@ function addToScope(scope: Scope, g: SupportStaffGrant, caller: NotesCaller) {
   if (g.teacherUid === caller.uid) scope.taughtKeys.add(keyOf(g));
 }
 
-/** Keeps grants whose roster doc exists and whose Class ClassLink still lists the teacher and student on. */
 async function liveOnly(
   db: Firestore,
   grants: SupportStaffGrant[],
@@ -193,7 +184,6 @@ function readPointer(data: unknown): SupportNotePointer | null {
   };
 }
 
-/** C16: the writer, Support staff with a live grant in one of the note's Classes, or a chosen teacher who still teaches one. */
 export function canReadNote(
   note: SupportNotePointer,
   caller: NotesCaller,
@@ -232,7 +222,6 @@ export function parseSaveNoteInput(raw: unknown): SaveSupportNoteInput {
 
 const notesCol = (db: Firestore) => db.collection(SUPPORT_NOTES_COLLECTION);
 
-/** Records a pointer to a note the caller has already saved in their own Drive (C15). */
 export async function handleSaveSupportNote(
   db: Firestore,
   auth: NotesAuth | null | undefined,
@@ -263,7 +252,6 @@ export async function handleSaveSupportNote(
         'You can’t reply to this note.'
       );
     }
-    // C14: a reply goes to the same readers.
     ({ classKeys, readerUids } = parent);
   } else {
     const reach = [...new Set([...scope.staffKeys, ...scope.taughtKeys])];
@@ -271,7 +259,6 @@ export async function handleSaveSupportNote(
     const chosen = new Set(input.teacherUids ?? teachers);
     for (const uid of chosen)
       if (!teachers.has(uid)) bad('That teacher can’t read this note.');
-    // The caller's own Classes always carry their note to the Support staff there.
     if (scope.taughtKeys.size > 0) chosen.add(caller.uid);
     classKeys = reach.filter((k) => chosen.has(teacherOf(k))).sort();
     readerUids = [...chosen].sort();
@@ -300,7 +287,6 @@ export async function handleSaveSupportNote(
   const ref = notesCol(db).doc();
   const batch = db.batch();
   batch.create(ref, pointer);
-  // C21: the log says a note was written, never what it says.
   for (const key of classKeys) {
     addLogEntry(db, batch, {
       action: 'note-written',
@@ -329,7 +315,6 @@ async function inBatches<T, R>(
   return out;
 }
 
-/** Display names as "Last, First", one lookup per person. */
 async function namesFor(
   uids: string[],
   emails: Map<string, string>,
@@ -375,7 +360,6 @@ const readText = (p: SupportNotePointer, deps: NotesDeps) =>
     ? Promise.resolve(null)
     : deps.readNote(p.writerUid, p.driveFileId).catch(() => null);
 
-/** One student's notes and replies the caller may read, with each file's text read from its writer's Drive (C16). */
 export async function handleListSupportNotes(
   db: Firestore,
   auth: NotesAuth | null | undefined,
@@ -435,7 +419,6 @@ export async function handleListSupportNotes(
   };
 }
 
-/** The caller's own note or reply, still in this school year; anything else is refused. */
 async function ownPointer(
   db: Firestore,
   caller: NotesCaller,
@@ -476,7 +459,6 @@ const logNote = (
   }
 };
 
-/** The writer swaps their note's text for a new file in their own Drive; the old file is theirs to trash. */
 export async function handleEditSupportNote(
   db: Firestore,
   auth: NotesAuth | null | undefined,
@@ -494,7 +476,6 @@ export async function handleEditSupportNote(
   };
   const { ref, p } = await ownPointer(db, caller, input.id, deps.now);
   if (input.driveFileId === p.driveFileId) bad('That file is already in use.');
-  // Losing the student also ends editing what was written about them.
   const scope = await studentScope(db, caller, p.studentSourcedId, deps);
   if (emptyScope(scope)) {
     throw new HttpsError('permission-denied', 'Not attached to this student.');
@@ -523,7 +504,6 @@ export async function handleEditSupportNote(
 
 const BATCH_OPS = 400;
 
-/** The writer deletes their reply, or their note with every reply under it. */
 export async function handleDeleteSupportNote(
   db: Firestore,
   auth: NotesAuth | null | undefined,
@@ -539,7 +519,6 @@ export async function handleDeleteSupportNote(
           (d) => d.get('studentSourcedId') === p.studentSourcedId
         )
       : [];
-  // Replies go first, so a failure part way never leaves replies without their note.
   for (let i = 0; i < replies.length; i += BATCH_OPS) {
     const batch = db.batch();
     for (const d of replies.slice(i, i + BATCH_OPS)) batch.delete(d.ref);
@@ -563,7 +542,6 @@ export async function handleDeleteSupportNote(
 const seenRef = (db: Firestore, email: string) =>
   db.collection(SUPPORT_NOTES_SEEN_COLLECTION).doc(email);
 
-/** When the reader last opened each student's notes this school year; 0 when never. */
 async function lastOpenedFor(
   db: Firestore,
   readerEmail: string,
@@ -579,7 +557,6 @@ async function lastOpenedFor(
   return (sid) => (typeof seen[sid] === 'number' ? seen[sid] : 0);
 }
 
-/** C17: the caller opened this student's notes, which clears the marker. */
 export async function markNotesOpened(
   db: Firestore,
   readerEmail: string,
@@ -588,7 +565,6 @@ export async function markNotesOpened(
 ): Promise<void> {
   const ref = seenRef(db, readerEmail);
   const year = schoolYearOf(now);
-  // A new school year starts the map over.
   const sameYear = (await ref.get()).get('schoolYear') === year;
   await ref.set(
     { readerEmail, schoolYear: year, seen: { [studentSourcedId]: now } },
@@ -596,7 +572,6 @@ export async function markNotesOpened(
   );
 }
 
-/** The caller's live grants, as Support staff and as the teacher. */
 async function callerGrants(
   db: Firestore,
   caller: NotesCaller,
@@ -612,7 +587,6 @@ async function callerGrants(
     .filter((g): g is SupportStaffGrant => g !== null);
 }
 
-/** Pointers in any of the Classes, kept when `keep` says so. */
 async function pointersIn(
   db: Firestore,
   classKeys: string[],
@@ -631,7 +605,6 @@ async function pointersIn(
   return pointers;
 }
 
-/** Each named student's scope, from the grants whose Class is still live. */
 async function scopesFor(
   db: Firestore,
   caller: NotesCaller,
@@ -656,7 +629,6 @@ async function scopesFor(
   return scopes;
 }
 
-/** C17: unread notes per student, for the rail dots and the sidebar counts. */
 export async function handleSupportNotesUnread(
   db: Firestore,
   auth: NotesAuth | null | undefined,
@@ -680,7 +652,6 @@ export async function handleSupportNotesUnread(
   );
   if (pointers.size === 0) return out;
 
-  // Only students with something new pay for the live Class check.
   const students = new Set(
     [...pointers.values()].map((p) => p.studentSourcedId)
   );
@@ -698,7 +669,6 @@ export async function handleSupportNotesUnread(
 
 const MAX_LATEST_STUDENTS = 200;
 
-/** Each named student's newest readable note or reply with its text, plus thread and unread counts. Opens nothing. */
 export async function handleSupportNotesLatest(
   db: Firestore,
   auth: NotesAuth | null | undefined,

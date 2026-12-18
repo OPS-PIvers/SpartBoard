@@ -22,8 +22,6 @@ import { isRevokedMemberStatus, isSiteSuperAdmin } from './authz';
 import { loadConfirmableTeacherClassIds } from './studentIdentity';
 import { assertViewAsAllowed } from './viewAsGuard';
 
-// Admin-only drill-down behind the Active Students KPIs: teachers come from assignments opened and imported rosters; names come live from ClassLink.
-
 const MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 const IN_CHUNK = 10;
 const IN_QUERY_MAX = 30;
@@ -32,7 +30,6 @@ const PAGE_LIMIT = 200;
 const MAX_PAGES = 10;
 const API_TIMEOUT_MS = 20000;
 const QUERY_CONCURRENCY = 8;
-// Lookups stop starting new work at these marks so the call returns inside the client's 110s timeout.
 const NAME_LOOKUP_BUDGET_MS = 55000;
 const QUERY_BUDGET_MS = 35000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
@@ -52,7 +49,6 @@ export interface ActiveStudentRow {
   lastSignInMs: number;
 }
 
-/** Students whose last sign-in falls in the rolling 30-day window, newest first. */
 export function selectMonthlyActive(
   students: readonly ActiveStudentInput[],
   now: number
@@ -62,7 +58,6 @@ export function selectMonthlyActive(
     .sort((a, b) => b.lastSignInMs - a.lastSignInMs);
 }
 
-/** Sections to fetch from ClassLink: a greedy cover of the unnamed students first, then the rest as fallbacks. */
 export function orderSectionsForNameLookup(
   students: readonly ActiveStudentInput[],
   rosteredSections: ReadonlySet<string>,
@@ -103,7 +98,6 @@ export function orderSectionsForNameLookup(
   return [...cover, ...byCount.filter((id) => left.has(id))];
 }
 
-// Student records that mark opening or submitting an assignment, keyed by the student's auth uid.
 interface OpenSource {
   group: 'responses' | 'submissions';
   sessions: string;
@@ -150,7 +144,6 @@ export interface AssignmentOpen {
   openedMs: number;
 }
 
-/** Latest open per (student, teacher). */
 export function latestOpensByStudent(
   opens: readonly AssignmentOpen[]
 ): Map<string, Map<string, number>> {
@@ -166,7 +159,6 @@ export function latestOpensByStudent(
   return out;
 }
 
-/** Adds the teachers who imported each student's classes, so a student with no recent assignment still shows their teachers. */
 export function addRosterTeachers(
   opensByStudent: Map<string, Map<string, number>>,
   students: readonly ActiveStudentInput[],
@@ -176,7 +168,6 @@ export function addRosterTeachers(
     const byTeacher = opensByStudent.get(s.uid) ?? new Map<string, number>();
     for (const id of s.sectionIds) {
       for (const teacherUid of rosterOwners.get(id) ?? []) {
-        // Dated by the later of their open and the sign-in, so the daily list keeps every class teacher.
         byTeacher.set(
           teacherUid,
           Math.max(byTeacher.get(teacherUid) ?? 0, s.lastSignInMs)
@@ -257,7 +248,6 @@ async function collectAssignmentOpens(
         }
       }, settle(src.sessions));
   });
-  // Flashcard progress is keyed by uid alone, so find sessions for these students' sections and read their recent progress.
   const flashcardSessions = new Map<
     string,
     admin.firestore.DocumentReference
@@ -335,7 +325,6 @@ interface ActiveStudentsResult {
   students: ActiveStudentRow[];
 }
 
-// Per-instance caches so reopening the modal doesn't repeat the full fan-out, and names found by an unfinished walk carry over.
 const resultCache = new Map<string, ActiveStudentsResult>();
 const nameCache = new Map<string, { name: string; at: number }>();
 const inFlight = new Map<string, Promise<ActiveStudentsResult>>();
@@ -445,7 +434,6 @@ async function computeActiveStudents(
   );
   const allSections = [...new Set(active.flatMap((s) => s.sectionIds))];
 
-  // Teachers and names don't depend on each other, so both run at once.
   const [teachers, names] = await Promise.all([
     loadTeachers(db, active, allSections, now - MONTH_MS, queryDeadline),
     loadNames(db, active, allSections, queryDeadline, deadline),
@@ -472,7 +460,6 @@ async function computeActiveStudents(
       namesByUid: names.namesByUid,
     }),
   };
-  // Unfinished results expire after a minute, so a later open fills more names from nameCache.
   resultCache.set(orgId, result);
   return result;
 }
@@ -506,7 +493,6 @@ async function loadTeachers(
   };
 }
 
-/** Fills display names for these teacher uids; false when a lookup failed. */
 async function addTeacherNames(
   teacherNames: Map<string, string>,
   uids: readonly string[]
@@ -540,7 +526,6 @@ export async function loadNames(
 }> {
   let partial = false;
   const namesByUid = new Map<string, string>();
-  // Sections teachers imported as rosters, with the importing teachers; these are walked first for names.
   const rosteredSections = new Set<string>();
   const rosterOwners = new Map<string, Set<string>>();
   await mapWithConcurrency(
@@ -587,7 +572,6 @@ export async function loadNames(
   if (!hmacSecret || !clientId || !clientSecret || !tenantUrl) {
     return { partial: true, namesByUid, rosterOwners: new Map() };
   }
-  // Roster docs are client-written, so ClassLink confirms each owner teaches the class; runs alongside the name walk.
   const verified = verifyRosterOwners(rosterOwners, deadline, {
     classlinkClientId: clientId,
     classlinkClientSecret: clientSecret,
@@ -608,7 +592,6 @@ export async function loadNames(
     };
   }
   const wanted = new Set(unnamed.map((s) => s.uid));
-  // Classes nobody imported come last, for students no imported class covers.
   const otherSections = new Set(
     unnamed
       .flatMap((st) => st.sectionIds)
@@ -679,7 +662,6 @@ export async function loadNames(
             break;
           }
         }
-        // Full pages up to the cap mean later students were never read.
         if (!finished) partial = true;
       } catch (err) {
         partial = true;
@@ -694,7 +676,6 @@ export async function loadNames(
   return { partial: partial || v.partial, namesByUid, rosterOwners: v.owners };
 }
 
-/** Keeps only (class, teacher) pairs ClassLink confirms; an owner it can't check is dropped. */
 export async function verifyRosterOwners(
   rosterOwners: ReadonlyMap<string, ReadonlySet<string>>,
   deadline: number,
@@ -720,7 +701,6 @@ export async function verifyRosterOwners(
         partial = true;
         return;
       }
-      // An outage leaves names out, so the list says it is partial; a too-long list just stays unconfirmed.
       const taught = await loadConfirmableTeacherClassIds(u.email, creds).catch(
         () => {
           partial = true;
@@ -733,7 +713,6 @@ export async function verifyRosterOwners(
   return { partial, owners: keepTaughtOwners(rosterOwners, taughtBy) };
 }
 
-/** Roster owners whose ClassLink class list includes that class. */
 export function keepTaughtOwners(
   rosterOwners: ReadonlyMap<string, ReadonlySet<string>>,
   taughtBy: ReadonlyMap<string, ReadonlySet<string>>

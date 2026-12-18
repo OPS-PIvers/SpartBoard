@@ -1,9 +1,7 @@
-// How far one student is on one piece of work, and when they last did something, for every Caseload kind.
 import { stripTagsOnce } from '../writingResponseState';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import type { CaseloadKind } from './caseload';
 
-// Drops tags until none are left, so a split tag can't survive one pass.
 function plainLabel(html: string): string {
   let text = html;
   let prev;
@@ -28,24 +26,18 @@ export interface CaseloadBuckets {
 export interface CaseloadProgress {
   unit: CaseloadProgressUnit;
   done: number;
-  /** Null when the work has no fixed count, such as words written. */
   total: number | null;
-  /** Flashcards study: cards by streak, as the Flashcards monitor shows them. */
   buckets?: CaseloadBuckets;
 }
 
-/** What a session tells about every student's progress, read once per session. */
 export interface SessionProgressInfo {
   total: number | null;
   cardIds: string[];
-  /** Each item's id and short label, for one student's drilldown. */
   items: { id: string; label: string }[];
   threshold: number;
-  /** Flashcards: a study set or a Check. */
   flashcardKind: 'study' | 'check' | null;
 }
 
-/** Mirrors DEFAULT_FLASHCARD_MASTERY_THRESHOLD in utils/flashcardSchedule.ts. */
 const DEFAULT_MASTERY = 3;
 
 const asRecord = (v: unknown): Doc =>
@@ -60,7 +52,6 @@ const ms = (v: unknown): number | null => {
   return t && typeof t.toMillis === 'function' ? t.toMillis() : null;
 };
 
-/** Each kind's per-period content doc, read only when the session keeps its items there. */
 const CONTENT: Partial<
   Record<CaseloadKind, { flag: string; doc: string; field: string }>
 > = {
@@ -85,7 +76,6 @@ const ITEMS_FIELD: Partial<Record<CaseloadKind, string[]>> = {
 
 const LABEL_MAX = 160;
 
-/** A live session's item count doesn't change, so polls reuse it for a while. */
 const INFO_TTL_MS = 10 * 60_000;
 const infoCache = new Map<string, { at: number; info: SessionProgressInfo }>();
 
@@ -157,7 +147,6 @@ async function readProgressInfo(
   };
 }
 
-/** Guided Learning keeps slide progress apart from the submitted response. */
 export async function readGlProgress(
   db: Firestore,
   sessionId: string,
@@ -181,12 +170,10 @@ const answeredLive = (e: unknown): boolean => {
   );
 };
 
-/** Mirrors buildStudyRows and checkCardsDone in utils/flashcardResults.ts. */
 function flashcardProgress(
   d: Doc,
   info: SessionProgressInfo
 ): CaseloadProgress {
-  // A card subset applies to Checks only, as in studentCardsOf.
   const subset =
     info.flashcardKind === 'check'
       ? list(d.cardSubset).filter((id): id is string => typeof id === 'string')
@@ -224,7 +211,6 @@ function flashcardProgress(
   };
 }
 
-/** The student's progress from their own doc; null when the kind has nothing to count. */
 export function progressOf(
   kind: CaseloadKind,
   d: Doc | null,
@@ -270,7 +256,6 @@ export function progressOf(
   }
 }
 
-/** When the student last did something on this work. */
 export function activeAtOf(
   kind: CaseloadKind,
   d: Doc | null,
@@ -311,19 +296,15 @@ export function activeAtOf(
 export type CaseloadDetailState =
   'done' | 'open' | 'new' | 'learning' | 'familiar' | 'mastered';
 
-/** One item of one student's work: a card, a slide or a video question. */
 export interface CaseloadDetailItem {
   label: string;
   state: CaseloadDetailState;
-  /** Video Activity: the student's answer. */
   answer?: string | null;
-  /** Video Activity: the verdict the student was already shown, when there was one. */
   correct?: boolean | null;
 }
 
 const ANSWER_MAX = 500;
 
-/** Item by item, for one student's drilldown; null for kinds with their own answer view. */
 export function detailOf(
   kind: CaseloadKind,
   d: Doc | null,

@@ -1,4 +1,3 @@
-// Server mirror of PII_WIDGET_FIELDS and widgetPiiKeys in utils/dashboardPII.ts; tests/mcpBoardSharePII.test.ts keeps them equal.
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 type Doc = Record<string, unknown>;

@@ -1,4 +1,3 @@
-// Bundled Lexend (OFL, extension/fonts/OFL.txt), so the panel, overlay and pill match SpartBoard.
 const FACES: { file: string; unicodeRange: string }[] = [
   {
     file: 'fonts/lexend-latin.woff2',
@@ -14,7 +13,6 @@ const FACES: { file: string; unicodeRange: string }[] = [
 
 const LOADED = Symbol.for('spartboard.lexend.loaded');
 
-/** Adds Lexend to the document once; a site whose CSP blocks extension fonts keeps the system sans fallback. */
 export function loadLexend(doc: Document = document): void {
   const fonts = doc.fonts as FontFaceSet & { [LOADED]?: true };
   if (typeof FontFace !== 'function' || !fonts || fonts[LOADED]) return;

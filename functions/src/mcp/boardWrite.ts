@@ -1,4 +1,3 @@
-// Board writes for create_board and edit_board, plus board revision restore (AI_BOARDS D1, D3, D15–D19, D21, D22, D24).
 import { randomUUID } from 'node:crypto';
 import * as admin from '../firebaseAdmin';
 import {
@@ -77,11 +76,9 @@ export const MAX_WIDGETS_PER_BOARD = 20;
 export const MAX_OPS_PER_CALL = 30;
 export const MAX_BOARD_NAME = 100;
 export const MAX_WIDGET_TITLE = 80;
-/** Under Firestore's 1 MiB document cap, with room for the board's other fields. */
 const MAX_BOARD_BYTES = 900_000;
 const MAX_ERRORS = 10;
 const COMMIT_ATTEMPTS = 3;
-/** utils/migration.ts has no config migration steps yet; tests/mcpBoardBackgroundsCopy.test.ts fails when one is added. */
 const CONFIG_VERSION = 0;
 
 const isObject = (value: unknown): value is Doc =>
@@ -111,7 +108,6 @@ const FULL_LAYOUT = {
   zones: [{ id: 'full', x: 0, y: 0, w: 1, h: 1 }],
 } as const;
 
-/** Class-based widgets use the class picked in SpartBoard; Claude never sets one (D18). */
 const CLASS_WIDGETS = new Set([
   'random',
   'seating-chart',
@@ -120,9 +116,7 @@ const CLASS_WIDGETS = new Set([
   'lunchCount',
   'scoreboard',
 ]);
-/** Server-owned Embed fields: the app's link check writes them, and a new link resets them. */
 const EMBED_CHECK_KEYS = new Set(['isEmbeddable', 'blockedReason']);
-/** What summarizeSettings puts in place of a value Claude was not shown in full. */
 const SUMMARY_MARKER =
   /^\[(embedded file|private link|nested settings|class group)\]$|… \(\d+ characters\)$|^… and \d+ more$/;
 
@@ -185,10 +179,8 @@ export type BoardOp =
   | { op: 'rename'; name: string }
   | { op: 'set_background'; background: string };
 
-/** One problem with one requested change; collected so Claude sees every fix at once. */
 class OpProblem extends Error {}
 
-/** Settings with a seating chart's room_layout built into furniture. */
 function expanded(type: string, settings: Doc | undefined): Doc | undefined {
   try {
     return expandRoomLayout(type, settings);
@@ -198,7 +190,6 @@ function expanded(type: string, settings: Doc | undefined): Doc | undefined {
   }
 }
 
-/** room_layout and room_plan build new-editor room units, so they need the teacher's seating-chart-v2 access. */
 async function assertRoomLayoutAllowed(
   ctx: ToolContext,
   settings: Doc | undefined
@@ -219,18 +210,15 @@ async function assertRoomLayoutAllowed(
     );
 }
 
-/** Everything a call reads once and every op shares. */
 interface WriteSession {
   ctx: ToolContext;
   access: WidgetAccessContext;
   screen: ScreenShape;
   library: Map<string, Promise<Doc | null>>;
   notes: Set<string>;
-  /** Items this call put on widgets, as `users/{uid}/board_item_picks` keys (hooks/useSharedBoardItem.ts). */
   picks: Set<string>;
 }
 
-/** The shared-board item kind (utils/sharedBoardItems.ts) for each library kind a board copy can carry. */
 const PICK_KINDS: Readonly<Record<string, string>> = {
   quiz: 'quiz',
   video_activity: 'videoActivity',
@@ -253,7 +241,6 @@ async function openSession(
   };
 }
 
-/** A snap layout or template id, else the layout the call already chose. */
 function resolveZone(
   layoutId: string | undefined,
   zoneId: string,
@@ -293,7 +280,6 @@ const geometry = (rect: PlacedRect) => ({
   aspectRatio: rect.aspectRatio,
 });
 
-/** Settings keys Claude may send: no class or student state, no library ids, no round-tripped summaries. */
 function guardSettings(type: string, settings: Doc | undefined): void {
   if (!settings) return;
   const itemKey = LIBRARY_ITEM_KEYS[type]?.key;
@@ -357,7 +343,6 @@ const ZERO: Readonly<Record<string, unknown>> = {
   array: [],
 };
 
-/** Claude's value with the student state get_board never showed taken from the stored value (list items matched by id), or zeroed on new items. */
 export function keepHidden(
   claude: unknown,
   stored: unknown,
@@ -400,7 +385,6 @@ export function keepHidden(
   return out;
 }
 
-/** Claude's settings with nested student state kept from the stored config (D18). */
 function hasNestedHidden(value: unknown, depth = 0): boolean {
   if (depth > 20 || typeof value !== 'object' || value === null) return false;
   return Object.entries(value).some(
@@ -429,13 +413,11 @@ function withHidden(
   );
 }
 
-/** Settings get_board showed cut down can't be replaced whole: Claude would drop what it never saw. */
 function assertShown(type: string, settings: Doc, stored: Doc): void {
   const tooLarge =
     summarizeSettings(type, stored).settings_too_large_to_show === true;
   for (const key of Object.keys(settings)) {
     const value = stored[key];
-    // A long, embedded or private string was shown cut down, so a "replacement" would drop the rest.
     if (typeof value === 'string') {
       if (!shownInFull(value, 2))
         throw new OpProblem(
@@ -451,10 +433,8 @@ function assertShown(type: string, settings: Doc, stored: Doc): void {
   }
 }
 
-/** Scoreboard teams that are a class's students or groups; get_board never shows their real names. */
 function hasClassTeams(config: Doc): boolean {
   if (str(config.liveQuizWidgetId)) return true;
-  // An empty list on a saved board is quiz-built teams kept in the teacher's Drive.
   if (Array.isArray(config.teams) && config.teams.length === 0) return true;
   return (
     Array.isArray(config.teams) &&
@@ -468,7 +448,6 @@ function hasClassTeams(config: Doc): boolean {
   );
 }
 
-/** Embed links keep the teacher's form (the widget converts edit links when it draws); a new link resets the link check. */
 function embedPatch(settings: Doc, previous?: Doc): Doc {
   if (!('url' in settings)) return {};
   const raw = str(settings.url).trim();
@@ -514,7 +493,6 @@ async function libraryItem(
   return data;
 }
 
-/** The config fields that put a library item on its widget, the way the widget's own library picker sets them (D16). */
 async function libraryPatch(
   session: WriteSession,
   type: string,
@@ -533,7 +511,6 @@ async function libraryPatch(
   switch (type) {
     case 'quiz':
       session.notes.add(NOTE_ASSIGN);
-      // A new quiz leaves any assignment or session the widget showed for the old one.
       return {
         view: 'manager',
         managerTab: 'library',
@@ -560,7 +537,6 @@ async function libraryPatch(
     case 'guided-learning':
       return { view: 'player', playerSetId: id, playerSetOwnerUid: uid };
     case 'miniApp': {
-      // Apps over 1 MB keep their HTML in Drive; the widget downloads it.
       const htmlFile =
         typeof item.html === 'string' && !item.html && isObject(item.htmlFile)
           ? item.htmlFile
@@ -587,7 +563,6 @@ async function libraryPatch(
   }
 }
 
-/** Top-level widget defaults other than size and config, as addWidget spreads them. */
 function topDefaults(type: string): Doc {
   const raw: unknown = WIDGET_CONFIG_RUNTIME.defaults[type];
   if (!isObject(raw)) return {};
@@ -652,7 +627,6 @@ const maxZ = (widgets: Doc[]): number =>
   widgets.reduce((max, w) => Math.max(max, num(w.z)), 0);
 
 function bumped(widget: Doc, patch: Doc): Doc {
-  // The app reads a missing version as 1, so the bump must outrank that.
   return { ...widget, ...patch, version: Math.max(1, num(widget.version)) + 1 };
 }
 
@@ -661,7 +635,6 @@ interface Applied {
   changes: string[];
 }
 
-/** Applies every op to a copy of the board; any problem refuses the whole call so a board never half-changes. */
 async function applyOps(
   session: WriteSession,
   board: Doc,
@@ -749,7 +722,6 @@ async function applyOps(
               throw new OpProblem(
                 'these scoreboard teams come from a class; change them in SpartBoard'
               );
-            // A built room replaces all furniture, so only the keys it writes skip the check.
             const built =
               !!op.settings &&
               (ROOM_LAYOUT_KEY in op.settings || ROOM_PLAN_KEY in op.settings);
@@ -780,7 +752,6 @@ async function applyOps(
             if (type === 'seating-chart' && 'furniture' in checked.settings)
               config = pruneSeats(config);
           }
-          // The item the widget already shows: keep its live assignment or session.
           if (
             op.library_item_id &&
             op.library_item_id !== libraryItemOf(type, current)?.id
@@ -905,7 +876,6 @@ function problemError(problems: string[]): ToolError {
   );
 }
 
-/** Firestore refuses undefined, which a default or a merged config can carry. */
 export function withoutUndefined<T>(value: T): T {
   if (Array.isArray(value))
     return value.map((v: unknown) =>
@@ -930,7 +900,6 @@ function assertFits(board: Doc): void {
 
 const INK_LEFT_OUT = 'claudeInkLeftOut';
 
-/** The board as it was, for 30 days; legacy inline ink is left out of a board near the size cap (D21). */
 export function revisionData(board: Doc): { data: Doc; inkLeftOut: boolean } {
   const data: Doc = { ...board };
   delete data.id;
@@ -956,7 +925,6 @@ export function revisionData(board: Doc): { data: Doc; inkLeftOut: boolean } {
 
 const claudeStamp = (board: Doc, now: number) => ({
   claudeEditedAt: now,
-  // A board Claude made that the teacher hasn't opened yet still reads "Made with Claude".
   claudeAction:
     board.claudeAction === 'created' && board.claudeUnseen === true
       ? 'created'
@@ -979,7 +947,6 @@ export interface EditResult {
   before: Doc;
   changes: string[];
   notes: string[];
-  /** Null when nothing needed changing, so nothing was saved. */
   revisionId: string | null;
 }
 
@@ -987,9 +954,7 @@ interface Change {
   board: Doc;
   changes: string[];
   notes?: string[];
-  /** Library items the teacher put on the board in this change, so a live share publishes them. */
   picks?: string[];
-  /** Nothing to save: the board already looks this way. */
   unchanged?: boolean;
 }
 
@@ -1000,24 +965,20 @@ const NO_WRITE_CODES = new Set<unknown>([
   'permission-denied',
 ]);
 
-/** Errors that guarantee the batch did not land, so the reserved allowance can be given back. */
 const writeDidNotLand = (err: unknown): boolean =>
   isPreconditionFailure(err) ||
   NO_WRITE_CODES.has((err as { code?: unknown })?.code);
 
-/** The board allowance one call reserved, and whether a commit may have landed. */
 interface BoardSpend {
   reservedAt: number | null;
   maybeLanded: boolean;
 }
 
-/** Gives the reserved allowance back unless a write may have landed. */
 const refundUnlanded = async (ctx: ToolContext, spend: BoardSpend) => {
   if (spend.reservedAt !== null && !spend.maybeLanded)
     await refundBoardOp(ctx, spend.reservedAt).catch(() => undefined);
 };
 
-/** One board write: the previous version, the board, its live share and the log, retried when SpartBoard saved meanwhile. */
 async function commitBoardChange(
   ctx: ToolContext,
   boardId: string,
@@ -1056,7 +1017,6 @@ async function commitBoardAttempts(
     const stored = snap.data();
     if (!snap.exists || !isObject(stored)) throw new ToolError(missing);
     const shared = await shareStateOf(ctx, stored, snap.createTime?.toMillis());
-    // Co-teachers' edits live on the share until this teacher opens the board, so Claude starts from there.
     const before = withShareContent(stored, shared.share);
     const next = await change(before);
     if (next.unchanged) {
@@ -1093,7 +1053,6 @@ async function commitBoardAttempts(
       {
         ...(name !== str(stored.name) ? { name } : {}),
         ...(background !== str(stored.background) ? { background } : {}),
-        // A chosen background ends the app's claim on it.
         ...(background !== str(stored.background) &&
         isObject(stored.settings) &&
         stored.settings.backgroundFromApp
@@ -1101,7 +1060,6 @@ async function commitBoardAttempts(
               'settings.backgroundFromApp': admin.firestore.FieldValue.delete(),
             }
           : {}),
-        // The share is stamped as this teacher's write, so their board must carry co-teachers' style and ink too.
         ...Object.fromEntries(
           SHARED_BOARD_FIELDS.filter(
             (key) =>
@@ -1166,7 +1124,6 @@ async function commitBoardAttempts(
   }
 }
 
-/** Applies ops, keeps the previous version and logs the change. */
 export async function editBoard(
   ctx: ToolContext,
   boardId: string,
@@ -1195,7 +1152,6 @@ export async function editBoard(
 const SAME_GEOMETRY = 1e-6;
 const GEOMETRY_KEYS = ['xProp', 'yProp', 'wProp', 'hProp'] as const;
 
-/** Snaps the board's widgets onto the best-fitting snap layout or nearest zones; settings and content stay as they are (D2). */
 export async function tidyBoard(
   ctx: ToolContext,
   boardId: string,
@@ -1272,7 +1228,6 @@ export interface CreateResult {
   notes: string[];
 }
 
-/** New boards at the top of the Boards list, outside any collection unless one is named (D19). */
 export async function createBoards(
   ctx: ToolContext,
   inputs: readonly NewBoardInput[],
@@ -1394,7 +1349,6 @@ export async function createBoards(
   return { boards, notes: [...session.notes] };
 }
 
-/** Student, class and session state recorded since the revision stays as it is now (D18). */
 function withCurrentState(saved: Doc, now: Doc | undefined): Doc {
   if (!now || !isObject(saved.config) || !isObject(now.config)) return saved;
   const config = keepHidden(
@@ -1405,7 +1359,6 @@ function withCurrentState(saved: Doc, now: Doc | undefined): Doc {
   return { ...saved, config };
 }
 
-/** Ink a trimmed revision left out stays as it is now instead of being wiped. */
 function withCurrentInk(saved: Doc, now: Doc | undefined): Doc {
   if (!now) return saved;
   const out: Doc = { ...saved };
@@ -1421,7 +1374,6 @@ function withCurrentInk(saved: Doc, now: Doc | undefined): Doc {
   return out;
 }
 
-/** Puts a board's widgets, name and background back as they were; live sharing, collection and pin stay as they are now. */
 export async function restoreBoard(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot
@@ -1442,7 +1394,6 @@ export async function restoreBoard(
       );
       const current = new Map(boardWidgets(before).map((w) => [str(w.id), w]));
       const inkLeftOut = saved[INK_LEFT_OUT] === true;
-      // Every restored widget outranks the open tab's copy, so SpartBoard takes it.
       const widgets: Doc[] = boardWidgets(saved).map((w) => ({
         ...withCurrentState(
           inkLeftOut ? withCurrentInk(w, current.get(str(w.id))) : w,

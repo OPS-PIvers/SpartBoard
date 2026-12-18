@@ -1,4 +1,3 @@
-// Server-side pieces of district isolation: who counts as staff, who gets an /admins doc, and whose district a call books to.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as admin from './firebaseAdmin';
 
@@ -28,7 +27,6 @@ import {
 
 const NOW = '2026-12-12T00:00:00.000Z';
 
-/** Member docs by path. */
 function fakeDb(
   members: Record<string, admin.firestore.DocumentData>
 ): admin.firestore.Firestore {

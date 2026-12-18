@@ -1,4 +1,3 @@
-// Dev only: functions may write only Drive files under the dev folder or made by this instance, never a prod file. Mirrors utils/devDriveWriteGuard.ts.
 import { safeErr } from './safeLog';
 
 function projectId(): string | undefined {
@@ -15,7 +14,6 @@ function projectId(): string | undefined {
 
 export const IS_DEV_PROJECT = projectId() === 'spartboard-dev';
 
-/** The root Drive folder the app files into; dev keeps its own so it never touches prod files. */
 export const DRIVE_APP_FOLDER = IS_DEV_PROJECT
   ? 'SpartBoard Dev'
   : 'SpartBoard';
@@ -30,7 +28,6 @@ const FILE_API_HOSTS = new Set([
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const DRIVE_META_URL = 'https://www.googleapis.com/drive/v3/files';
 const MAX_DEPTH = 8;
-// Sheets, Docs and Slides create files outside the dev folder, so dev marks them. Only dev writes this, and dev can't write prod files.
 const DEV_FILE_TAG = 'spartboardDevFile';
 const META_FIELDS = 'name,parents,trashed,properties';
 const FILE_PATTERNS = [
@@ -56,7 +53,6 @@ export class DevProdDriveWriteError extends Error {
   }
 }
 
-// Drive couldn't say where the file is, so the write is refused without claiming it is a prod file.
 export class DevDriveCheckError extends Error {
   constructor() {
     super('Could not check this Drive file. Try again.');
@@ -69,7 +65,6 @@ function hrefOf(input: string | URL | Request): string {
   return input instanceof URL ? input.href : input.url;
 }
 
-/** True for a request that would change a Drive, Sheets, Docs or Slides file. */
 export function isFileApiWrite(
   input: string | URL | Request,
   init?: RequestInit
@@ -85,7 +80,6 @@ export function isFileApiWrite(
   }
 }
 
-/** The existing file a Google API write changes, or null for a write that only makes a new file. */
 export function writeTargetFileId(href: string): string | null {
   let path: string;
   try {
@@ -109,7 +103,6 @@ interface FileMeta {
   properties?: Record<string, string>;
 }
 
-/** True when the file is the dev folder, sits inside it, or carries dev's mark. */
 export async function isInDevFolder(
   fileId: string,
   fetchMeta: (id: string) => Promise<FileMeta | null>,
@@ -138,7 +131,6 @@ function authHeader(input: string | URL | Request, init?: RequestInit): string {
 
 type Fetch = typeof fetch;
 
-/** For Drive writes sent without fetch (axios): throws on dev unless the file is dev's own. */
 export async function assertDevDriveWritable(
   accessToken: string,
   fileId: string
@@ -159,7 +151,6 @@ export async function assertDevDriveWritable(
   if (!ok) throw new DevProdDriveWriteError();
 }
 
-/** Wraps fetch so dev functions can read prod files but write only dev's own. */
 export function installDevDriveWriteGuard(
   target: { fetch: Fetch } = globalThis,
   devFolder: string = DRIVE_APP_FOLDER
@@ -203,7 +194,6 @@ export function installDevDriveWriteGuard(
       );
       if (!res.ok) throw new Error(`Drive metadata ${res.status}`);
     } catch (err) {
-      // The file still works in this instance; only a restart would lose it.
       console.warn('Could not mark a new Drive file as dev-made', safeErr(err));
     }
   };
@@ -217,7 +207,7 @@ export function installDevDriveWriteGuard(
     try {
       body = (await res.clone().json()) as Record<string, unknown>;
     } catch {
-      return; // Not a JSON body, so nothing to remember.
+      return;
     }
     if (typeof body.id === 'string') createdHere.add(body.id);
     for (const key of API_FILE_ID_KEYS) {
@@ -243,7 +233,6 @@ export function installDevDriveWriteGuard(
     try {
       ok = await canWrite(fileId, authHeader(input, init));
     } catch (err) {
-      // An expired token fails the write itself too, and the caller's refresh-on-401 needs to see it.
       if (err instanceof MetadataAuthError) return original(input, init);
       throw new DevDriveCheckError();
     }

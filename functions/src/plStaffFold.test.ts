@@ -123,7 +123,6 @@ describe('foldSession', () => {
   });
 });
 
-/** A tiny Firestore stand-in that records writes. */
 function fakeDb(docs: Record<string, Record<string, unknown>>) {
   const writes: { op: string; path: string; data: unknown }[] = [];
   const ref = (path: string) => ({

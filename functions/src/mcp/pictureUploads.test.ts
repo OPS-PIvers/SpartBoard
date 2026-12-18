@@ -99,7 +99,6 @@ const collection = (c: string) => ({
       (k) => k.startsWith(`${c}/`) && !k.slice(c.length + 1).includes('/')
     ).where(_f, _op, v),
 });
-// A createdAt-ordered query over the docs `match` picks.
 const makeQuery = (match: (path: string) => boolean) => {
   const query = (cutoff: number, n: number, after?: string) => ({
     where: (_f: string, _op: '<', v: number) => query(v, n, after),
@@ -124,7 +123,6 @@ const makeQuery = (match: (path: string) => boolean) => {
   });
   return query(Infinity, Infinity);
 };
-// Collection-group query over users/*/<name>.
 const collectionGroup = (name: string) =>
   makeQuery((k) => k.split('/').length === 4 && k.split('/')[2] === name);
 const db = {

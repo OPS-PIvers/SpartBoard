@@ -1,4 +1,3 @@
-// A published tour read as steps beside the website (docs/plans/shipped/TOURS_10X.md S4).
 import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Check, Link2, Pencil, Play } from 'lucide-react';
 import {
@@ -29,9 +28,7 @@ export const TourStepsPane: React.FC<{
   onBack: () => void;
   onStart: () => void;
   starting: boolean;
-  /** Another tour is starting, so this one waits. */
   disabled: boolean;
-  /** Admins can open the tour in the editor. */
   admin?: boolean;
 }> = ({ tour, onBack, onStart, starting, disabled, admin = false }) => {
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');

@@ -74,7 +74,6 @@ describe('tour list', () => {
     expect(toursForPanel(tours, 'a.example', 'b.example').others).toHaveLength(
       1
     );
-    // A page that isn't a website has no tours of its own.
     expect(toursForPanel(tours, '', '').here).toEqual([]);
   });
 

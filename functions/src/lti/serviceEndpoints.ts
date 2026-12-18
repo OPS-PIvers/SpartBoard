@@ -1,16 +1,3 @@
-// Schoology LTI 1.3 — Advantage service callables (Deep Linking + AGS + NRPS).
-//
-//   ltiSignDeepLinkResponseV1     — sign the LtiDeepLinkingResponse the picker POSTs
-//                                   back to Schoology to attach a quiz. Gated on the
-//                                   caller being a signed-in teacher (no session to
-//                                   own yet at this point in the flow).
-//   ltiPushGradesForAssignmentV1  — push AGS scores for an assignment, gated to the
-//                                   teacher who launched it.
-//   ltiResolveNamesForAssignmentV1 — NRPS name resolution, gated to the teacher who
-//                                   launched the session.
-//
-// All three sign/authenticate with the tool private key (Secret Manager).
-
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import { defineSecret } from 'firebase-functions/params';
 import { randomBytes } from 'node:crypto';
@@ -54,7 +41,6 @@ import {
   wantsFinalScores,
 } from '../gradebook/finalScorePush';
 
-/** The Firestore session collection a launch `kind` targets. */
 function sessionCollectionForKind(kind: LtiSessionKind): string {
   return kind === 'va'
     ? VIDEO_ACTIVITY_SESSIONS_COLLECTION
@@ -66,7 +52,6 @@ const STUDENT_PSEUDONYM_HMAC_SECRET = defineSecret(
   'STUDENT_PSEUDONYM_HMAC_SECRET'
 );
 
-// ── ltiSignDeepLinkResponseV1 ───────────────────────────────────────────────
 export const ltiSignDeepLinkResponseV1 = onCall(
   {
     region: 'us-central1',
@@ -76,11 +61,6 @@ export const ltiSignDeepLinkResponseV1 = onCall(
   },
   async (request) => {
     await assertViewAsAllowed(request, { outward: true });
-    // SECURITY: the picker only calls this after Google/Firebase sign-in
-    // (LtiDeepLinkPicker gates on `teacherReady`) — require and validate auth
-    // the same way as the sibling callables, or any unauthenticated caller
-    // could mint a tool-signed deep-link response for an arbitrary Schoology
-    // return URL.
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
@@ -113,9 +93,6 @@ export const ltiSignDeepLinkResponseV1 = onCall(
       typeof data.maxPoints === 'number' && data.maxPoints > 0
         ? data.maxPoints
         : undefined;
-    // Optional due date (epoch ms). The builder validates + converts it to the
-    // LTI `submission.endDateTime` (end-of-day UTC); an invalid value is dropped
-    // there, so we only need the coarse number coercion here.
     const dueAtMs = typeof data.dueAt === 'number' ? data.dueAt : undefined;
 
     const custom: Record<string, string> = { kind };
@@ -125,7 +102,6 @@ export const ltiSignDeepLinkResponseV1 = onCall(
         throw new HttpsError('invalid-argument', 'Invalid quiz code.');
       }
       custom.quiz_code = code;
-      // Codes aren't owner-bound; launches resolve only to the signer's sessions.
       custom.teacher_uid = request.auth.uid;
     } else {
       const sid = typeof data.sessionId === 'string' ? data.sessionId : '';
@@ -133,7 +109,6 @@ export const ltiSignDeepLinkResponseV1 = onCall(
         throw new HttpsError('invalid-argument', 'Invalid session id.');
       }
       custom.session_id = sid;
-      // Session ids can be recreated after deletion; launches file only under the signer's session.
       custom.teacher_uid = request.auth.uid;
     }
 
@@ -162,18 +137,11 @@ export const ltiSignDeepLinkResponseV1 = onCall(
   }
 );
 
-// ── ltiPushGradesForAssignmentV1 ────────────────────────────────────────────
 interface GradeResult {
   pseudonymUid: string;
   ok: boolean;
   status?: number;
   reason?: string;
-  /**
-   * True when the failure was the SSRF guard refusing a redirect, distinct
-   * from an ordinary platform error — caller-visible so any future retry
-   * logic keyed on status:0 can exclude this case explicitly (retrying would
-   * resend the bearer token toward the redirect target).
-   */
   isRedirect?: boolean;
 }
 
@@ -187,11 +155,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
   },
   async (request) => {
     await assertViewAsAllowed(request, { outward: true });
-    // SECURITY: gated on session OWNERSHIP — the teacher pushes from the
-    // dashboard Results view, signed in with their own SpartBoard account (same
-    // model as the NRPS name resolver). Mirrors getPseudonymsForAssignmentV1:
-    // require a verified district teacher token, then verify the caller
-    // teaches the session below. No launch-minted credential needed.
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
@@ -221,8 +184,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
 
     const db = admin.firestore();
 
-    // SECURITY GATE: the caller must own the session. Same opaque error for
-    // "no session" and "not your session" so we don't reveal session existence.
     const sessSnap = await db
       .collection(sessionCollectionForKind(kind))
       .doc(sessionId)
@@ -237,9 +198,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
       );
     }
 
-    // The resource-link id is derived from the session's server-captured LTI
-    // attachment — never trusted from the client — so a teacher can only ever
-    // push to the line item their own Schoology launch created.
     const resourceLinkId =
       sess?.ltiAttachment && typeof sess.ltiAttachment === 'object'
         ? ((sess.ltiAttachment as { resourceLinkId?: unknown })
@@ -252,7 +210,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
       );
     }
 
-    // AB-389: with `source: 'final-scores'` the grades and scale come from the gradebook, never the client.
     const final = fromFinal
       ? await finalScorePushPlan(db, {
           kind,
@@ -294,10 +251,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
         scopes: [AGS_SCOPE_SCORE],
       });
     } catch (err) {
-      // The one network dependency most likely to fail org-wide (Schoology
-      // token endpoint down / key misconfig / scope denied). Log a greppable
-      // line and surface a clean error instead of leaking the raw mint failure
-      // — mirrors the NRPS resolver's token-mint handling.
       console.error('[ltiPushGrades] AGS token mint failed:', safeErr(err));
       throw new HttpsError(
         'internal',
@@ -310,8 +263,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
       post: postOnce,
     });
 
-    // Resolve each student's OWN line item (per-section for linked/merged courses)
-    // from the grade-sync key written at their launch, then POST the score.
     const results: GradeResult[] = await Promise.all(
       rawGrades.map(async (g): Promise<GradeResult> => {
         const entry = (g ?? {}) as {
@@ -347,7 +298,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           teacherUid?: string;
           ags?: { lineitem?: string };
         };
-        // Grade links are bound to the session owner at launch; pre-stamp links are tolerated until relaunch.
         if (
           link.teacherUid !== undefined &&
           link.teacherUid !== sessTeacherUid
@@ -380,12 +330,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
           pseudonymUid,
           ok: r.ok,
           status: r.status,
-          // Always set explicitly — postScore's isRedirect is never
-          // undefined, so the previous conditional spread only ever
-          // omitted the key on `false`, leaving result.isRedirect
-          // `undefined` for ordinary failures instead of `false`. Any
-          // future retry guard written as `result.isRedirect === false`
-          // would silently never fire against an `undefined` value.
           isRedirect: r.isRedirect,
         };
       })
@@ -401,12 +345,6 @@ export const ltiPushGradesForAssignmentV1 = onCall(
   }
 );
 
-/**
- * Add a second entry for every NRPS-resolved uid that has a sticky ClassLink
- * bridge, keyed by the bridged uid. Best-effort and additive: a read failure
- * leaves the sub-keyed entries untouched, so names degrade exactly as they did
- * before the bridge existed rather than disappearing.
- */
 async function aliasBridgedUids(
   db: admin.firestore.Firestore,
   names: Record<string, { givenName: string; familyName: string }>
@@ -432,17 +370,6 @@ async function aliasBridgedUids(
   }
 }
 
-// ── ltiResolveNamesForAssignmentV1 ──────────────────────────────────────────
-//
-// Teacher-side name resolution for Schoology students — the NRPS analogue of
-// `getPseudonymsForAssignmentV1` (the ClassLink resolver). Given a quiz session
-// the caller TEACHES, fetch the persisted NRPS membership URL(s) for that
-// session, mint an NRPS-scoped service token, GET the membership roster(s), and
-// map each member's LTI `sub` → the SAME pseudonym uid that keys the response
-// docs → their name. Names are returned to the teacher's browser and NEVER
-// persisted (mirrors ClassLink: nothing about a name comes to rest in
-// Firestore). Gated on session ownership, so a teacher only ever resolves their
-// own session's contexts.
 export const ltiResolveNamesForAssignmentV1 = onCall(
   {
     region: 'us-central1',
@@ -455,8 +382,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
     if (!request.auth) {
       throw new HttpsError('unauthenticated', 'Sign in required.');
     }
-    // Teachers only: verified district email, no studentRole — defense in depth
-    // on top of the session-ownership gate below.
     if (!(await isDistrictTeacher(request.auth.token))) {
       throw new HttpsError('permission-denied', 'Teacher account required.');
     }
@@ -472,8 +397,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
 
     const db = admin.firestore();
 
-    // SECURITY GATE: the caller must own the session. Same opaque error for
-    // "no session" and "not your session" so we don't reveal session existence.
     const sessSnap = await db
       .collection(sessionCollectionForKind(kind))
       .doc(sessionId)
@@ -495,7 +418,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
       .collection('contexts')
       .get();
     if (ctxSnap.empty) {
-      // Non-LTI session (or no student has launched yet) — nothing to resolve.
       return { names: {} };
     }
 
@@ -521,9 +443,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
       );
     }
 
-    // Union every context filed under this session (a multi-section attach has
-    // more than one). A per-context fetch failure is logged and skipped — a
-    // partial map is strictly better than none.
     const names: Record<string, { givenName: string; familyName: string }> = {};
     let withName = 0;
     let contextsFetched = 0;
@@ -534,7 +453,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
         ? request.auth.token.email
         : '';
     for (const doc of ctxSnap.docs) {
-      // Contexts filed for a previous owner of a recycled session id are not ours.
       if (
         !(await contextOwnedBy(
           db,
@@ -554,7 +472,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
       try {
         const members = await fetchNrpsMembers(url, accessToken);
         contextsFetched += 1;
-        // A launch-filed context only shows a link named the caller; Schoology must list them as its teacher now.
         if (!isActiveInstructor(members, callerEmail)) {
           notInstructor += 1;
           continue;
@@ -576,13 +493,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
       }
     }
 
-    // If EVERY context with a URL failed, this is a real NRPS outage (scope
-    // denied on the membership endpoint, expired/invalid URL, platform down) —
-    // NOT the benign "no LTI students" case (which already returned {} above
-    // when there were no contexts). Throw so the client's catch fires
-    // (observability + cache eviction → retry on the next monitor open) instead
-    // of silently rendering every student as "Student", which is byte-identical
-    // to an empty resolve.
     if (contextsFetched === 0 && contextsFailed > 0) {
       throw new HttpsError(
         'unavailable',
@@ -590,22 +500,8 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
       );
     }
 
-    // Alias every name onto the student's BRIDGED uid too. A student whose
-    // section is linked to a ClassLink class launches under their ClassLink
-    // pseudonym (classlinkBridge.ts), so their response doc is NOT keyed by the
-    // sub-derived uid this map was built with — and the ClassLink name resolver
-    // can't reach them either, because a Schoology-created session's classIds
-    // hold `schoology:<contextId>`, not a real ClassLink class id. Without this
-    // alias every bridged student renders as "Student". The bridge docs hold
-    // only pseudonym-to-pseudonym mappings, so no PII is read here.
-    // Counted BEFORE aliasing: the alias adds a second key per bridged student,
-    // which would silently inflate the member count in the diagnostics below.
     const total = Object.keys(names).length;
     await aliasBridgedUids(db, names);
-    // Members present but ZERO names = the platform connected yet is WITHHOLDING
-    // names (the NRPS name-release / privacy config — the one unknown this whole
-    // feature depends on). Warn (not info) so it's greppable/alertable: the fix
-    // is in the Schoology app config, not the code.
     if (total > 0 && withName === 0) {
       console.warn(
         `[ltiResolveNames] session=${sessionId} platform returned ${total} ` +
@@ -613,7 +509,6 @@ export const ltiResolveNamesForAssignmentV1 = onCall(
       );
     }
 
-    // PII-free diagnostics: counts only, never names.
     console.log(
       `[ltiResolveNames] session=${sessionId} contexts=${ctxSnap.size} ` +
         `fetched=${contextsFetched} failed=${contextsFailed} notInstructor=${notInstructor} ` +

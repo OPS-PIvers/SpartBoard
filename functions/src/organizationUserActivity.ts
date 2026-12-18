@@ -1,17 +1,3 @@
-/**
- * Org-scoped "Last active" lookup.
- *
- * Returns `{ email → lastSignInMs | null }` for every member of an organization
- * by batch-reading `admin.auth().getUsers()` metadata. This is the same signal
- * the Analytics page uses (Firebase Auth `lastSignInTime`), projected through
- * the org's member list so the Users tab can render an accurate "Last active"
- * column for every row — not just the currently signed-in user.
- *
- * Why a callable instead of a client read: Firebase Auth metadata is only
- * reachable via the Admin SDK, so we need the function tier. The callable is
- * scoped to a single orgId and gated on the caller being an admin-tier member
- * of that org.
- */
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import { type MemberRecord } from './organizationInvites';
@@ -37,32 +23,16 @@ export interface OrgUserActivityEntry {
 
 export interface OrgUserActivityResponse {
   activity: OrgUserActivityEntry[];
-  /**
-   * `true` when one or more `admin.auth().getUsers()` batches failed (e.g. Auth
-   * outage, transient 5xx, rate limit). The `activity` array still reflects all
-   * data we DID retrieve — emails belonging to a failed batch are returned with
-   * `lastActiveMs: null`, indistinguishable on the wire from "never signed in".
-   *
-   * Consumers MUST inspect this flag and surface a "data is incomplete — refresh
-   * to retry" affordance when it is `true`, otherwise users will mistake an Auth
-   * outage for a roster of inactive members.
-   */
   partial: boolean;
-  /** Number of `getUsers` batches that failed. `0` when `partial` is `false`. */
   failedBatchCount: number;
 }
 
-// Admin-tier roles that can view the org's member activity. Broader than the
-// invite/reset-password admin set (super + domain only) because building admins
-// can already read the members list today — exposing `lastActive` to them is
-// not a new information leak, it's just filling in the column.
 const ACTIVITY_ROLE_IDS: readonly string[] = [
   'super_admin',
   'domain_admin',
   'building_admin',
 ];
 
-// `admin.auth().getUsers()` caps each call at 100 identifiers.
 const AUTH_LOOKUP_BATCH = 100;
 
 function parsePayload(data: unknown): OrgUserActivityPayload {
@@ -127,7 +97,6 @@ async function listMembers(
   });
 }
 
-/** Auth lookups the org may make: a linked uid, else an address on a domain verified for this org alone (planted foreign rows stay null). */
 export function activityIdentifiers(
   members: MemberRow[],
   exclusiveDomains: ReadonlySet<string>
@@ -150,7 +119,6 @@ function chunk<T>(items: T[], size: number): T[][] {
   return out;
 }
 
-// Token refresh tracks an open tab; sign-in alone goes stale under long-lived sessions.
 function parseLastSignIn(metadata: admin.auth.UserMetadata): number | null {
   const times = [metadata.lastSignInTime, metadata.lastRefreshTime]
     .map((raw) => (raw ? Date.parse(raw) : NaN))
@@ -175,7 +143,6 @@ export const getOrgUserActivity = onCall<OrgUserActivityPayload>(
         'Caller must have a verified email.'
       );
     }
-    // Unverified claims can't prove ownership of the caller's address (email/password sign-in allows a self-reported one) — same rail as resolveOrgForUser.ts / isAdmin().
     if (request.auth.token.email_verified !== true) {
       throw new HttpsError(
         'permission-denied',
@@ -205,15 +172,10 @@ export const getOrgUserActivity = onCall<OrgUserActivityPayload>(
       else emailLookups.add(l.email);
     }
 
-    // Populate from Auth in parallel batches. Each getUsers call returns only
-    // users that exist — invited-but-never-signed-in members simply don't
-    // appear, so we initialize the map with null and overwrite as results land.
     const lastActive = new Map<string, number | null>();
     for (const email of emails) lastActive.set(email, null);
 
     const batches = chunk(lookups, AUTH_LOOKUP_BATCH);
-    // Track per-batch failures so we can surface `partial: true` to the caller
-    // instead of silently masking an Auth outage as "everyone is inactive".
     type BatchOutcome =
       | { ok: true; result: admin.auth.GetUsersResult }
       | { ok: false; error: unknown };
@@ -259,9 +221,6 @@ export const getOrgUserActivity = onCall<OrgUserActivityPayload>(
 
     const partial = failedBatchCount > 0;
     if (partial) {
-      // Structured fields so Cloud Logging can group/alert on this. Logged at
-      // `error` level (not `warn`) because a partial response means at least
-      // one row in the admin UI will mis-display until refresh.
       console.error('[getOrgUserActivity] partial response', {
         orgId,
         totalBatches: batches.length,

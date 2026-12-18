@@ -1,4 +1,3 @@
-// Serves the bench pages: https on two origins (tours only open https) and the http launcher on a listed origin.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
@@ -9,9 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const PAGES = path.join(path.dirname(fileURLToPath(import.meta.url)), 'pages');
 export const HTTPS_PORT = 8443;
-/** The cross-site iframe's origin, served from the same files. */
 export const OTHER_PORT = 8444;
-/** A dev listing origin, so the launcher may message the extension. */
 export const LAUNCH_PORT = 3001;
 export const SITE = `https://localhost:${HTTPS_PORT}`;
 export const LAUNCHER = `http://localhost:${LAUNCH_PORT}/launch.html`;
@@ -22,7 +19,6 @@ const TYPES: Record<string, string> = {
   '.js': 'text/javascript',
 };
 
-/** A slow server: the second report page takes this long to answer. */
 const SLOW_PAGE_MS = 1200;
 
 function handler(req: http.IncomingMessage, res: http.ServerResponse) {
@@ -86,7 +82,6 @@ export async function startServers(): Promise<() => Promise<void>> {
     servers.map((s) => new Promise((r) => s.once('listening', r)))
   );
   return async () => {
-    // Keep-alive connections would otherwise hold the process open for minutes.
     for (const s of servers) s.closeAllConnections();
     await Promise.all(
       servers.map((s) => new Promise((r) => s.close(() => r(null))))

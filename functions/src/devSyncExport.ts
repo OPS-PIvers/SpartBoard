@@ -1,4 +1,3 @@
-// Prod-only: serves spartboard-dev's "Sync from prod" an allowlisted read of admin config and one admin's own materials.
 import { onRequest } from 'firebase-functions/v2/https';
 import { GoogleAuth, OAuth2Client } from 'google-auth-library';
 import * as admin from './firebaseAdmin';
@@ -24,16 +23,13 @@ import {
   type RestDocument,
 } from './devSyncFromProd';
 
-// The runtime identity of every spartboard-dev function; only its Google-signed ID tokens are accepted.
 export const DEV_SYNC_CALLER =
   '258543092004-compute@developer.gserviceaccount.com';
 
-// Prod accounts whose own materials may be copied to dev; any dev code can ask for these, so keep it to people who sync.
 export const MATERIALS_SYNC_EMAILS: readonly string[] = [
   'paul.ivers@orono.k12.mn.us',
 ];
 
-// Fields that never leave prod even inside an exported config doc (student emails).
 export const EXPORT_DROPPED_FIELDS: Record<string, readonly string[]> = {
   'admin_settings/user_roles': ['students'],
 };
@@ -49,7 +45,6 @@ const ORG_SUBS = new Set<string>(ORG_SUBCOLLECTIONS);
 
 type ListKind = 'whole' | 'sketches' | 'members';
 
-/** Which filter a list path gets, or null when the path is not exportable. */
 export function exportListKind(path: unknown): ListKind | null {
   if (typeof path !== 'string') return null;
   if (CONFIG.has(path) || path === 'organizations') return 'whole';
@@ -60,7 +55,6 @@ export function exportListKind(path: unknown): ListKind | null {
   return ORG_SUBS.has(m[2]) ? 'whole' : null;
 }
 
-/** Checks the request body shape against the allowlists. */
 export function parseExportRequest(body: unknown): ExportRequest | null {
   if (!body || typeof body !== 'object') return null;
   const b = body as Record<string, unknown>;
@@ -94,7 +88,6 @@ export function parseExportRequest(body: unknown): ExportRequest | null {
 
 const idTokens = new OAuth2Client();
 
-/** True when the bearer token is a Google-signed ID token for this endpoint from the dev functions identity. */
 export async function isDevCaller(
   authorization: string | undefined
 ): Promise<boolean> {
@@ -129,7 +122,6 @@ function relPath(doc: RestDocument): string {
   return doc.name.split('/documents/')[1] ?? '';
 }
 
-/** The prod uid of a Google-signed-in account, or null; never trusts the user-writable users/{uid}.email field. */
 async function prodUidFor(email: string): Promise<string | null> {
   try {
     const user = await admin.auth().getUserByEmail(email);

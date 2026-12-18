@@ -195,7 +195,6 @@ describe('send worker', () => {
     });
     await worker.navigated(7, 0, ARTICLE);
     expect(deps.inject).not.toHaveBeenCalled();
-    // The toolbar and right-click still send.
     expect(await worker.sendFromBrowser(7)).toBe(true);
     expect(deps.tell).toHaveBeenCalledWith(7, {
       type: 'send/now',

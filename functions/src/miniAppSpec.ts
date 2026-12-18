@@ -1,4 +1,3 @@
-// One Mini App spec for every creation path (docs/plans/shipped/MINI_APP_RESULTS.md D14).
 import type { MiniAppQuestionType } from './miniAppGrading';
 
 export const QUESTION_TYPE_HELP: Record<MiniAppQuestionType, string> = {
@@ -22,7 +21,6 @@ const CHAT_RULES = `## Build it in the chat first
 - Put \`preview_script\` from get_mini_app_spec first inside \`<head>\`. Outside SpartBoard it shows the Submit button and stands in for SpartBoard, so the teacher can try submitting; it shows what would be sent and saves nothing.
 - Save the HTML exactly as the teacher tried it, preview script included. SpartBoard removes the script when it saves the app; add it back after get_mini_app before showing an edit in the chat.`;
 
-/** For teachers without Mini App results: the original Submit protocol. */
 export const MINI_APP_BASIC_SPEC = `# SpartBoard Mini App spec
 
 ${CLASSROOM_RULES}
@@ -100,7 +98,6 @@ document.getElementById('send').addEventListener('click', () => {
 Manifest: \`{ questions: [{ id: 'q1', type: 'numeric', prompt: 'What is 3/4 of 20?' }, { id: 'q2', type: 'tf', prompt: '2/4 equals 1/2' }] }\`
 Answer key: \`{ questions: { q1: { correct: 15 }, q2: { correct: true } } }\``;
 
-/** For teachers with Mini App results on (flag and Mini App submissions). */
 export const MINI_APP_RESULTS_SPEC = `# SpartBoard Mini App spec
 
 ${CLASSROOM_RULES}
@@ -129,6 +126,5 @@ JSON only, no other text:
 \`{ "title": "...", "html": "...", "collects_results": true, "manifest": { "questions": [...] }, "answer_key": { "questions": { ... } } }\`
 When \`collects_results\` is false, leave \`manifest\` and \`answer_key\` out.`;
 
-/** The block copied into the claude-skills repo's references/mini-apps.md. */
 export const skillReferenceMarkdown = (): string =>
   `<!-- Generated from SpartBoard functions/src/miniAppSpec.ts; edit it there. -->\n\n${MINI_APP_RESULTS_SPEC}\n`;

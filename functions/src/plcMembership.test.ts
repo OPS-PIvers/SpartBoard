@@ -1,4 +1,3 @@
-// Unit tests for server-side PLC membership changes: planner, payload parsing and the transaction runner.
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({

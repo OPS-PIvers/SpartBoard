@@ -1,11 +1,3 @@
-// Unit tests for the delegated paper-print read path
-// (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md §5.1).
-//
-// Two things are worth pinning here and nothing else is: the §4 authorization
-// ladder — this is the app's first act-for-another-teacher path, so each of the
-// five checks has to fail on its own — and the D5 PII boundary, because a
-// student's PIN is a join credential and the roster JSON this reads carries it.
-
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -64,7 +56,6 @@ const caller: DelegatedPrintCaller = {
 
 interface State {
   docs: Record<string, Doc>;
-  /** Server create/update millis per doc path; every doc defaults to 100. */
   times?: Record<string, { create?: number; update?: number }>;
   collections: Record<string, { id: string; data: Doc }[]>;
 }
@@ -75,8 +66,6 @@ function makeDb(state: State): Db {
   const collectionRef = (path: string): Record<string, unknown> => {
     const self: Record<string, unknown> = {
       doc: (id: string) => docRef(`${path}/${id}`),
-      // Query builders are identity here — each test supplies exactly the rows
-      // the real query would have matched.
       where: () => self,
       orderBy: () => self,
       limit: () => self,
@@ -114,12 +103,10 @@ const member = (role: string, displayName: string) => ({
   displayName,
 });
 
-/** Paper sheets on, both teachers active members, the quiz shared. */
 function baseState(overrides: Partial<State> = {}): State {
   return {
     docs: {
       'admin_settings/paper_answer_sheets': { enabled: true },
-      // The target started this PLC, which counts as joining it themselves.
       [`plcCreators/${PLC_ID}`]: { creatorUid: TARGET_UID, rootCreateMs: 100 },
       [`plcs/${PLC_ID}`]: {
         members: {
@@ -142,7 +129,6 @@ function baseState(overrides: Partial<State> = {}): State {
 const DRIVE_FILE_ID = 'drive-quiz-file';
 const ROSTER_FILE_ID = 'drive-roster-file';
 
-/** The target holds their own copy, with a roster carrying PINs and emails. */
 function stateWithCopy(extra: Partial<State> = {}): State {
   const base = baseState(extra);
   return {
@@ -223,10 +209,6 @@ const codeOf = async (p: Promise<unknown>): Promise<string> => {
   }
   return 'resolved';
 };
-
-// ---------------------------------------------------------------------------
-// §4 authorization ladder — each rung fails on its own.
-// ---------------------------------------------------------------------------
 
 describe('authorization ladder', () => {
   it('rejects an unauthenticated caller', async () => {
@@ -389,10 +371,6 @@ describe('authorization ladder', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// The target must have joined the PLC themselves; a bare memberUids listing is not enough.
-// ---------------------------------------------------------------------------
-
 describe('target membership evidence', () => {
   const TARGET_EMAIL = 'away@orono.k12.mn.us';
   const INVITE = `plc_invitations/${PLC_ID}_${TARGET_EMAIL}`;
@@ -403,7 +381,6 @@ describe('target membership evidence', () => {
     respondedAt: 150,
   };
 
-  /** A target the lead listed without their consent: no creator record, invite or group seat. */
   function forgedState(): State {
     const state = stateWithCopy();
     state.docs[`plcCreators/${PLC_ID}`] = {
@@ -420,7 +397,6 @@ describe('target membership evidence', () => {
     } as unknown as ReturnType<typeof admin.auth>);
   });
 
-  /** An older PLC whose index has no creator recorded yet. */
   function legacyState(targetJoinedAt: number): State {
     const state = stateWithCopy();
     delete state.docs[`plcCreators/${PLC_ID}`];
@@ -569,10 +545,6 @@ describe('target membership evidence', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// What comes back
-// ---------------------------------------------------------------------------
-
 describe('print context', () => {
   it('never returns a student PIN or email', async () => {
     const result = await run(stateWithCopy());
@@ -607,7 +579,6 @@ describe('print context', () => {
     });
     expect(result.contentSource).toBe('synced-group');
     expect(result.quiz.title).toBe('Unit 3 Common Assessment');
-    // The quiz id stays THEIR id — a batch binds to the copy, not the group.
     expect(result.quiz.id).toBe('their-quiz-id');
   });
 
@@ -617,7 +588,6 @@ describe('print context', () => {
     expect(result.contentSource).toBe('synced-group');
     expect(result.rosters[0].students).toEqual([]);
     expect(result.rosters[0].loadError).toBe('no-drive-access');
-    // The count survives the failed read, so the picker can still size a stack.
     expect(result.rosters[0].studentCount).toBe(2);
   });
 
@@ -626,10 +596,8 @@ describe('print context', () => {
     expect(result.hasCopy).toBe(false);
     expect(result.quizId).toBeNull();
     expect(result.driveReachable).toBe(false);
-    // Their copy is deferred to their own sign-in, so the run still has
-    // canonical questions to print from.
     expect(result.contentSource).toBe('synced-group');
-    expect(result.quiz.questions.length).toBeGreaterThan(0); // A pre-release client only enables Print when `blocked` is null.
+    expect(result.quiz.questions.length).toBeGreaterThan(0);
     expect(result.blocked).toBeNull();
   });
 
@@ -639,8 +607,6 @@ describe('print context', () => {
     expect(result.contentSource).toBe('synced-group');
   });
 
-  // Which quiz a batch belongs to is the query's job now; what is pinned here
-  // is the newest-first order and the attribution the warning reads from.
   it('lists the batches already printed for this quiz, newest first', async () => {
     const state = stateWithCopy({
       collections: {

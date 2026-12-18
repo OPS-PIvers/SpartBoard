@@ -1,4 +1,3 @@
-// SSRF regression tests for checkUrlCompatibility.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('firebase-functions/v2/https', () => {

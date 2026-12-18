@@ -79,7 +79,6 @@ describe('web-tour/start', () => {
     expect(
       toPlayback(parsed.message as WebTourCheckStartMessage)
     ).toMatchObject({ check: true, runId: 'r-1' });
-    // A check needs its run id, and only a plain one.
     expect(parse({ ...valid(), type: 'web-tour/check' }).kind).toBe('invalid');
     expect(
       parse({ ...valid(), type: 'web-tour/check', runId: '<b>' }).kind

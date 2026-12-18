@@ -125,12 +125,10 @@ describe('handleGetMyPreviousAnswers', () => {
       isCorrect: false,
       rightPicks: ['C'],
     });
-    // Choice points could reveal the key size.
     expect(byId.get('q1')?.earnedPoints).toBeUndefined();
     expect(byId.get('q2')?.earnedPoints).toBeUndefined();
     expect(byId.get('q2')?.possiblePoints).toBeUndefined();
     expect(byId.get('q4')).toMatchObject({ isCorrect: true, earnedPoints: 1 });
-    // An ungraded written answer gets no mark and no score.
     expect(byId.get('q3')).toEqual({
       questionId: 'q3',
       answer: '<p>An essay</p>',

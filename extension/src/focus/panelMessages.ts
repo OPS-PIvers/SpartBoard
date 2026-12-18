@@ -1,4 +1,3 @@
-// The side panel's Focus tab talks to the worker, which calls focusPanelV1 with the Chrome token (CHROME_EXTENSION.md F12, H7).
 import {
   FOCUS_MAX_MINUTES,
   FOCUS_MAX_SITES,
@@ -24,7 +23,6 @@ const isObj = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 const isId = (v: unknown): v is string => typeof v === 'string' && ID.test(v);
 
-/** Checks a panel request before the worker sends it on; anything else is dropped. */
 export function parseFocusPanelMessage(msg: unknown): FocusPanelMessage | null {
   if (!isObj(msg) || msg.type !== 'focus/panel' || !isObj(msg.body))
     return null;
@@ -64,7 +62,6 @@ export function parseFocusPanelMessage(msg: unknown): FocusPanelMessage | null {
 
 const LEVELS: readonly FocusLevel[] = ['monitor', 'redirect', 'lock'];
 
-/** The list reply, with anything malformed dropped so the panel never renders it. */
 export function parseFocusPanelList(raw: unknown): FocusPanelListReply | null {
   if (
     !isObj(raw) ||
@@ -91,13 +88,11 @@ export function parseFocusPanelList(raw: unknown): FocusPanelListReply | null {
   return { canStart: raw.canStart === true, classes, sessions };
 }
 
-/** Shared hosts where the whole site would open far more than the teacher meant. */
 const keepsPath = (site: FocusSite) =>
   site.host === 'docs.google.com' ||
   site.host === 'sites.google.com' ||
   (site.host === 'drive.google.com' && site.path.startsWith('/file/d/'));
 
-/** The site the tab suggests: one Google file or Google Site stays just that, anything else is its whole site. */
 export function siteForTab(url: string | undefined): FocusSite | null {
   const site = url ? parseFocusSite(url) : null;
   if (!site) return null;
@@ -106,7 +101,6 @@ export function siteForTab(url: string | undefined): FocusSite | null {
 
 export const siteLabel = (site: FocusSite) => `${site.host}${site.path}`;
 
-/** "12 min left", rounded up so a session never reads 0 while it still runs. */
 export function minutesLeft(endsAt: number, now: number): string {
   const min = Math.max(0, Math.ceil((endsAt - now) / 60_000));
   return min <= 1 ? '1 min left' : `${min} min left`;

@@ -1,11 +1,3 @@
-/**
- * The AI reader for quiz document import
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D3, D18, D19, D20).
- *
- * The rule the whole feature rests on is "extract, never invent": a wrong
- * answer key gets marked on a student's paper, so anything the model was not
- * sure of has to arrive keyless and flagged rather than guessed.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -73,8 +65,6 @@ import {
   extractQuizFromDocumentV1,
 } from './quizDocumentExtract';
 
-// ── Minimal Firestore fake (docs + transactions with set-merge) ────────────
-
 function makeDb(seed: Record<string, Record<string, unknown>> = {}) {
   const docs = new Map<string, Record<string, unknown>>(Object.entries(seed));
   const applyMerge = (
@@ -124,13 +114,10 @@ function makeDb(seed: Record<string, Record<string, unknown>> = {}) {
   return { db: db as unknown as Firestore, docs };
 }
 
-// ── Fixtures ───────────────────────────────────────────────────────────────
-
 const PDF_MIME = 'application/pdf';
 const DOCX_MIME =
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
-/** What Gemini answers for a tidy two-question test with a key. */
 const GOOD_RESPONSE = JSON.stringify({
   title: 'Unit 3 Test',
   questions: [
@@ -164,7 +151,6 @@ function request(over: Partial<{ fileName: string; mimeType: string }> = {}) {
   };
 }
 
-/** Narrows a plain-mode result, which is never a test set. */
 function asQuiz(result: AiExtractedQuiz | ExtractedTestSet): AiExtractedQuiz {
   if ('kind' in result) throw new Error('expected a plain quiz');
   return result;
@@ -194,8 +180,6 @@ const teacher = {
   emailVerified: true,
   studentRole: false,
 };
-
-// ── Request parsing ────────────────────────────────────────────────────────
 
 describe('documentMimeType', () => {
   it('accepts a PDF or Word file by declared type or by name', () => {
@@ -244,8 +228,6 @@ describe('parseExtractDocumentRequest', () => {
   });
 
   it('rejects an oversized payload on its encoded length, before decoding', () => {
-    // Bounding the base64 first is what stops a caller spending the
-    // function's memory just to be told the file is too big.
     const huge = 'A'.repeat(Math.ceil((MAX_DOCUMENT_BYTES * 4) / 3) + 100);
     expect(() =>
       parseExtractDocumentRequest({
@@ -266,8 +248,6 @@ describe('parseExtractDocumentRequest', () => {
     ).toThrow(/data is required/);
   });
 });
-
-// ── The extract-never-invent rules ─────────────────────────────────────────
 
 describe('normalizeAiQuiz figure boxes (D13)', () => {
   const question = (figures: unknown) => ({
@@ -295,7 +275,6 @@ describe('normalizeAiQuiz figure boxes (D13)', () => {
   });
 
   it('drops a box that encloses nothing', () => {
-    // A zero-width box would crop an empty image the student cannot see.
     const quiz = normalizeAiQuiz(
       question([{ page: 1, x: 0.1, y: 0.2, width: 0, height: 0.3 }]),
       'fallback'
@@ -364,7 +343,6 @@ describe('normalizeAiQuiz', () => {
             text: 'What colour is the sky?',
             type: 'MC',
             options: [{ letter: 'A', text: 'Blue' }],
-            // A paraphrase would silently mark the wrong option correct.
             correctAnswer: 'The colour blue',
             warnings: [],
           },
@@ -412,7 +390,6 @@ describe('normalizeAiQuiz', () => {
       },
       'fallback'
     );
-    // Free response is graded by hand; a stored answer would grade it wrong.
     expect(quiz.questions[0].correctAnswer).toBe('');
   });
 
@@ -508,8 +485,6 @@ describe('buildDocumentResponseSchema', () => {
   });
 
   it('declares the figure box, without which no picture is ever returned', () => {
-    // The schema is the only thing that tells the model figures exist; a
-    // missing field makes the whole picture import a silent no-op.
     const box =
       buildDocumentResponseSchema().properties?.questions?.items?.properties
         ?.figures?.items;
@@ -627,8 +602,6 @@ describe('choose all that apply', () => {
   });
 });
 
-// ── Gates, limits and quota ────────────────────────────────────────────────
-
 describe('extractQuizFromDocument', () => {
   beforeEach(() => vi.clearAllMocks());
 
@@ -691,7 +664,6 @@ describe('extractQuizFromDocument', () => {
       { ...teacher, emailVerified: false },
       deps
     );
-    // A self-reported address must not buy the admin bypass inside the gate.
     expect(deps.isImportGranted).toHaveBeenCalledWith('teacher-1', null);
     expect(deps.isGeminiGranted).toHaveBeenCalledWith('teacher-1', null);
     expect(deps.isAiReaderGranted).toHaveBeenCalledWith('teacher-1', null);
@@ -705,7 +677,6 @@ describe('extractQuizFromDocument', () => {
     await expect(
       extractQuizFromDocument(request(), teacher, deps)
     ).rejects.toThrow(/Split it and import the parts/);
-    // An over-long file must cost neither a request nor a use of the quota.
     expect(deps.extract).not.toHaveBeenCalled();
     expect(deps.chargeQuiz).not.toHaveBeenCalled();
   });
@@ -735,7 +706,6 @@ describe('extractQuizFromDocument', () => {
       pdfPageCount: vi.fn(() => Promise.resolve(MAX_DOCUMENT_PAGES)),
     });
     await extractQuizFromDocument(request(), teacher, deps);
-    // D19 — a 20-page test is one use, same as a one-page one.
     expect(deps.chargeQuiz).toHaveBeenCalledTimes(1);
   });
 
@@ -787,7 +757,6 @@ describe('extractQuizFromDocument', () => {
       extractQuizFromDocument(request(), teacher, deps)
     ).rejects.toThrow(/took too long/);
     expect(deps.extract).not.toHaveBeenCalled();
-    // Nothing reached Gemini, so the teacher keeps the daily use.
     expect(deps.chargeQuiz).not.toHaveBeenCalled();
   });
 
@@ -817,9 +786,6 @@ describe('extractQuizFromDocument', () => {
   });
 });
 
-// ── Versioned tests (QUIZ_IMPORT_VERSIONS V7, V11, V12) ────────────────────
-
-/** Pass 1 for the reference file's shape: four versions, a split, rubrics. */
 const MAP_RESPONSE = {
   title: 'Unit 3 FRQ',
   sections: [
@@ -923,7 +889,6 @@ describe('normalizeDocumentMap', () => {
     const map = normalizeDocumentMap(MAP_RESPONSE, 26, 'file');
     expect(map.groups).toEqual([
       { kind: 'parallel', name: 'Unit 3 FRQ', versions: [0, 1] },
-      // Version A is already grouped, so the retake keeps only C.
       { kind: 'retake', name: 'Unit 3 FRQ Retake', versions: [2] },
       {
         kind: 'split',
@@ -1095,7 +1060,6 @@ describe('extractQuizFromDocument, versioned mode', () => {
 
   const versionedRequest = () => ({ ...request(), versions: true });
 
-  /** Answers each call by what its prompt asks for. */
   function routedGenerate(mapResponse: unknown = MAP_RESPONSE) {
     return vi.fn((_bytes: Buffer, _mime: string, prompt: string) =>
       Promise.resolve(
@@ -1129,7 +1093,6 @@ describe('extractQuizFromDocument, versioned mode', () => {
 
     expect(deps.chargeQuiz).toHaveBeenCalledTimes(1);
     expect(deps.extract).not.toHaveBeenCalled();
-    // One map call, five versions, three rubrics.
     expect(generate).toHaveBeenCalledTimes(9);
     expect(slicePdf).toHaveBeenCalledWith(expect.any(Buffer), [19, 20, 21]);
 
@@ -1141,7 +1104,6 @@ describe('extractQuizFromDocument, versioned mode', () => {
       'Version Split Pt 2',
     ]);
     expect(set.versions[0].questions).toHaveLength(1);
-    // The slice's page 1 is the split's page 19.
     expect(set.versions[3].questions[0].figures[0].page).toBe(19);
     expect(set.rubrics).toHaveLength(3);
     expect(set.rubrics[0].criteria[1].notes).toEqual([
@@ -1288,8 +1250,6 @@ describe('versioned prompts', () => {
     expect(buildDocumentMapSchema().required).toContain('sections');
   });
 });
-
-// ── Quota ──────────────────────────────────────────────────────────────────
 
 describe('chargeQuizQuota', () => {
   const NOW = Date.UTC(2026, 8, 21);

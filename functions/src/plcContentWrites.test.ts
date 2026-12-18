@@ -1,4 +1,3 @@
-// Unit tests for plcContentWriteV1: request parsing, the transaction runner and the caller gates.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 interface Hoisted {
@@ -251,7 +250,6 @@ describe('runPlcContentWrites', () => {
 
   it('a set over an existing doc is checked as an update', async () => {
     const { db } = setup({ 'plcs/p/quizzes/q1': quiz('q1', 'lead') });
-    // A fresh create payload changes sharedBy, which the update rule freezes.
     expect(
       await codeOf(
         runPlcContentWrites(

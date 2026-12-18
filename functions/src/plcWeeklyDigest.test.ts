@@ -1,54 +1,21 @@
-// Unit tests for the opt-in weekly PLC digest `plcWeeklyDigest` (Wave 4 —
-// PRD §5 / §8 / §2.3, Decision 2.3).
-//
-// Two layers, mirroring the established functions-test posture
-// (`gcPlcOrphans.test.ts` / `plcInviteEmails.test.ts`):
-//
-//   1. PURE HELPERS — `escapeHtml`, `isDigestOptIn`, `isWithinDigestWindow`,
-//      `collectRecipientEmails`, `describeDigestEvent`, `buildPlcDigestEmail`.
-//      These carry the load-bearing invariants (opt-in default OFF, window
-//      bounds, HTML escaping, NO duplicate recipients) and need no Firestore.
-//
-//   2. SWEEP — `runPlcWeeklyDigest` driven against an in-memory stub Firestore
-//      that emulates the Admin SDK surface the sweep uses
-//      (collection().limit().get(), activity().orderBy().limit().get(),
-//      collection('mail').doc(id).set(data)). Proves the acceptance criteria:
-//        - kill switch OFF → no mail queued;
-//        - ON + opted-in PLC with recent activity → EXACTLY ONE /mail doc per
-//          PLC (NO per-member fan-out — one doc, one `to: [...]` list);
-//        - opted-out PLC skipped;
-//        - opted-in but no recent activity → skipped.
-//
-// The project's Firestore emulator can't boot in this environment (see project
-// notes); CI/dev-preview runs the rules-emulator suite. The Admin-SDK sweep is
-// pure I/O over a documented surface, so a faithful stub pins the behaviour.
-
 import { describe, it, expect, vi } from 'vitest';
 
-// Mock firebase-admin so the module-level `functionsInit` side effect no-ops.
 vi.mock('./firebaseAdmin', () => ({
   apps: [{ name: '[DEFAULT]' }],
   initializeApp: vi.fn(),
-  // The sweep paginates with admin.firestore.FieldPath.documentId(); expose it
-  // as the '__name__' sentinel so the stub ColRef.orderBy gets a stable value
-  // (the stub sorts any non-'createdAt' orderBy by doc id).
   firestore: Object.assign(vi.fn(), {
     FieldPath: { documentId: vi.fn(() => '__name__') },
   }),
 }));
 
-// `./functionsInit` calls `setGlobalOptions` at import time.
 vi.mock('firebase-functions/v2', () => ({
   setGlobalOptions: vi.fn(),
 }));
 
-// `onSchedule` returns the handler directly so the module imports without
-// registering a real scheduled trigger.
 vi.mock('firebase-functions/v2/scheduler', () => ({
   onSchedule: (_opts: unknown, handler: () => Promise<void>) => handler,
 }));
 
-// `firebase-functions/logger` is referenced inside the sweep.
 vi.mock('firebase-functions/logger', () => ({
   info: vi.fn(),
   warn: vi.fn(),
@@ -71,7 +38,6 @@ import {
 
 const NOW = 1_700_000_000_000;
 
-// Stands in for Firebase Auth plus the staff check: only these uids have a verified staff address.
 const STAFF_BY_UID: Record<string, string> = {
   u1: 'lead@school.org',
   u2: 'member@school.org',
@@ -83,10 +49,6 @@ const resolveStaff = (uids: string[]) =>
     [...new Set(uids.flatMap((u) => STAFF_BY_UID[u] ?? []))].sort()
   );
 const day = 24 * 60 * 60 * 1000;
-
-// ===========================================================================
-// 1. Pure helpers
-// ===========================================================================
 
 describe('escapeHtml', () => {
   it('escapes the five HTML-significant characters', () => {
@@ -271,10 +233,6 @@ describe('buildPlcDigestEmail', () => {
   });
 });
 
-// ===========================================================================
-// 2. Sweep against a stub Firestore (Admin SDK surface)
-// ===========================================================================
-
 interface StubDoc {
   id: string;
   data: Record<string, unknown>;
@@ -282,14 +240,6 @@ interface StubDoc {
   updates?: StubDoc[];
 }
 
-/**
- * In-memory Firestore mirroring the Admin SDK surface `runPlcWeeklyDigest`
- * uses:
- *   db.collection('global_permissions').doc('plc-digest').get()
- *   db.collection('plcs').limit(n).get()
- *   plcRef.collection('activity').orderBy('createdAt','desc').limit(n).get()
- *   db.collection('mail').doc(id).set(data)
- */
 function makeStubDb(seed: {
   digestEnabled?: boolean;
   digestConfig?: Record<string, unknown>;
@@ -358,7 +308,6 @@ function makeStubDb(seed: {
           return opts.desc ? bv - av : av - bv;
         });
       } else if (opts.orderField != null) {
-        // documentId() ordering — sort by doc id ascending (pagination cursor).
         rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       }
       if (opts.afterId !== undefined) {
@@ -499,8 +448,6 @@ describe('runPlcWeeklyDigest — switch ON', () => {
     expect(counts.mailQueued).toBe(1);
     expect(mail.size).toBe(1);
     const [[, doc]] = [...mail.entries()];
-    // ONE doc carrying ALL three recipients in BCC (no per-member fan-out) —
-    // and no recipient exposed in `to` (this run has no configured `from`).
     expect(doc.bcc).toEqual([
       'lead@school.org',
       'member@school.org',

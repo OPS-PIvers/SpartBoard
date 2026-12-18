@@ -1,4 +1,3 @@
-// Mirror of isAdminPreviewFeature in config/featureDefaults.ts; config/featureDefaults.test.ts keeps it in sync.
 export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'quiz-read-aloud',
   'speech-to-text',
@@ -122,7 +121,6 @@ export const ADMIN_PREVIEW_FEATURES: readonly string[] = [
   'widget-links',
 ];
 
-// Mirror of `missingDocPublic: true` flags and their `defaultMinTier` (null = none); config/featureDefaults.test.ts keeps it in sync.
 export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
   Record<string, string | null>
 > = {
@@ -157,7 +155,6 @@ export const PUBLIC_MISSING_DOC_FEATURES: Readonly<
   'group-settings': null,
 };
 
-/** Who a missing `global_permissions` doc lets in, as the client's `canAccessFeature` decides it. */
 export type MissingDocAccess =
   | { audience: 'everyone'; minTier: string | null }
   | { audience: 'admins' }
@@ -175,6 +172,5 @@ export function missingDocAccess(featureId: string): MissingDocAccess {
     : { audience: 'nobody' };
 }
 
-/** Plan D7: admins pass a default-off flag (preview, or admin-default like `guided-learning-ai`) that has no saved doc yet. */
 export const adminPassesMissingDoc = (featureId: string): boolean =>
   ADMIN_PREVIEW_FEATURES.includes(featureId);

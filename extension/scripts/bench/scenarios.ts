@@ -1,23 +1,14 @@
-// The benchmark's tours: each step is the element a teacher clicks, recorded with the real clue capturer.
-
 export interface BenchStep {
-  /** Playwright selector for the step's target (open shadow roots are pierced). */
   target: string;
-  /** Path pattern of the page the step plays on, when it differs from the start page. */
   path?: string;
-  /** The iframe holding the target, by its id in the top page. */
   frame?: 'ed' | 'wd';
-  /** How the learner plays it: `skip` never clicks it, `rush` clicks it right after the last click without waiting for its spotlight (TOURS_10X.md P7). */
   play?: 'skip' | 'rush';
-  /** Off-target controls the learner presses first, while the step is lit; each press is timed. */
   presses?: string[];
-  /** The control comes later than the waiting chip's delay, so the chip shows and then reopens (TOURS_10X.md P4). */
   waits?: boolean;
 }
 
 export interface BenchScenario {
   name: string;
-  /** What the page stresses. */
   about: string;
   start: string;
   steps: BenchStep[];

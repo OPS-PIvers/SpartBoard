@@ -1,4 +1,3 @@
-// Firestore triggers and the scheduled worker that keep `grade_index` and `student_grades` current (GRADEBOOK.md D10, D37).
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { stampModificationLevel } from '../quizModificationStamp';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
@@ -51,7 +50,6 @@ import {
   type WriteEvent,
 } from './gradeSessionTriggers';
 
-// Project rows and every Grades-tab projection are checked against the owner's live class roster.
 const ROSTER_SECRETS = [
   CLASSLINK_CLIENT_ID,
   CLASSLINK_CLIENT_SECRET,
@@ -63,10 +61,8 @@ const PROJECTION_OPTS = {
   secrets: ROSTER_SECRETS,
   timeoutSeconds: CLASSLINK_FUNCTION_TIMEOUT_SECONDS,
 };
-// Config edits re-project whole classes, so they get the long timeout.
 const FANOUT_OPTS = { ...PROJECTION_OPTS, timeoutSeconds: 540 };
 
-/** Per-student doc handler body, exported for tests. */
 export async function handleStudentDocWrite(
   kind: GradeKind,
   event: WriteEvent
@@ -85,13 +81,11 @@ export async function handleStudentDocWrite(
       try {
         await applyDocWrite(db, write);
       } catch (err) {
-        // Let the recompute worker heal the row instead of dropping the update.
         await markSessionDirty(db, kind, sessionId);
         throw err;
       }
     });
   }
-  // Runs whether or not the index is on: a legacy map keeps a released grade unreadable to members.
   if (kind === 'projects')
     await failUnlessStale(event.time, async () => {
       await migrateLegacyProjectOverrides(
@@ -107,7 +101,6 @@ const studentDocTrigger = (kind: GradeKind) =>
   onDocumentWritten(
     {
       ...TRIGGER_OPTS,
-      // Projects retry so a failed legacy override migration runs again.
       ...(kind === 'projects'
         ? {
             secrets: ROSTER_SECRETS,
@@ -120,7 +113,6 @@ const studentDocTrigger = (kind: GradeKind) =>
     (event) => handleStudentDocWrite(kind, event)
   );
 
-/** Quiz responses also feed the attempt history, which runs whether or not the index is on. */
 export async function handleQuizResponseWrite(
   event: WriteEvent
 ): Promise<void> {
@@ -128,7 +120,6 @@ export async function handleQuizResponseWrite(
   const parsed = event.time ? Date.parse(event.time) : NaN;
   const eventAt = Number.isFinite(parsed) ? parsed : Date.now();
   const before = dataOf(event.data?.before);
-  // The turn-in stamp lands first, so both steps below read the server's time; a stale failure is dropped.
   let after = dataOf(event.data?.after);
   await failUnlessStale(event.time, async () => {
     after = await stampModificationLevel(
@@ -157,7 +148,6 @@ export async function handleQuizResponseWrite(
     }),
     handleStudentDocWrite('quiz', event),
   ]);
-  // Both steps run first; a failed attempt copy then fails the event so it retries.
   await failUnlessStale(event.time, () => {
     if (attempt.status === 'rejected') throw attempt.reason;
     if (index.status === 'rejected') throw index.reason;
@@ -173,7 +163,6 @@ export const gradeIndexQuizResponse = onDocumentWritten(
   },
   (event) => handleQuizResponseWrite(event)
 );
-// A teacher grade on an earlier quiz attempt's copy; runs whether or not the index is on.
 export const quizAttemptGradeWrite = onDocumentWritten(
   {
     ...TRIGGER_OPTS,
@@ -195,13 +184,11 @@ export const quizAttemptGradeWrite = onDocumentWritten(
     );
   }
 );
-/** Video responses get the server's turn-in stamp before the index step. */
 export async function handleVideoResponseWrite(
   event: WriteEvent
 ): Promise<void> {
   const { sessionId, docId } = event.params;
   const parsed = event.time ? Date.parse(event.time) : NaN;
-  // A failed stamp retries the event rather than indexing the student's own time.
   await failUnlessStale(event.time, async () => {
     await stampTurnIn(
       admin.firestore(),
@@ -224,7 +211,6 @@ export const gradeIndexVideoResponse = onDocumentWritten(
   },
   (event) => handleVideoResponseWrite(event)
 );
-/** Guided Learning responses get the server's turn-in stamp before the index step, as video does. */
 export async function handleGuidedLearningResponseWrite(
   event: WriteEvent
 ): Promise<void> {
@@ -258,7 +244,6 @@ export const gradeIndexMiniAppSubmission = studentDocTrigger('mini-app');
 export const gradeIndexWallSubmission = studentDocTrigger('activity-wall');
 export const gradeIndexWritingResponse = studentDocTrigger('writing');
 
-/** Key or tag edits live off the session, so they queue the session themselves. */
 export async function handleSideDocWrite(
   kind: GradeKind,
   sessionId: string,
@@ -369,7 +354,6 @@ const POINTER_KINDS = new Set<string>([
   'writing',
 ]);
 
-/** Individual targeting changes who is assigned and their due date (D25), so the session is rebuilt. */
 export async function handlePointerWrite(event: WriteEvent): Promise<void> {
   const before = dataOf(event.data?.before);
   const after = dataOf(event.data?.after);
@@ -399,7 +383,6 @@ export const gradeIndexStudentPointer = onDocumentWritten(
   (event) => handlePointerWrite(event)
 );
 
-/** A row write refreshes that student's Grades-tab projection. */
 export async function handleRowWrite(event: WriteEvent): Promise<void> {
   const before = dataOf(event.data?.before) as IndexRow | undefined;
   const after = dataOf(event.data?.after) as IndexRow | undefined;
@@ -412,7 +395,6 @@ export async function handleRowWrite(event: WriteEvent): Promise<void> {
       unavailable = err;
     }
   });
-  // The roster service being down retries the event instead of dropping the update.
   const failure = unavailable;
   if (failure) await failUnlessStale(event.time, () => Promise.reject(failure));
 }
@@ -423,7 +405,6 @@ async function projectRowWrite(
   before: IndexRow | undefined
 ): Promise<void> {
   const db = admin.firestore();
-  // Deleting a pre-kind row that a kind-keyed row replaced clears only an entry the replacement moved.
   const replacementId = before
     ? rowId(before.kind || 'quiz', before.sessionId, before.studentUid)
     : '';
@@ -442,7 +423,6 @@ async function projectRowWrite(
   if (!row) return;
   await removeFlagsOnScore(
     db,
-    // Marks keep the pre-kind id.
     legacyRowId(row.sessionId, row.studentUid),
     after ?? null,
     before ?? null
@@ -463,7 +443,6 @@ export async function handleMarkWrite(event: WriteEvent): Promise<void> {
     const studentUid =
       typeof mark?.studentUid === 'string' ? mark.studentUid : '';
     if (!sessionId || !studentUid) return;
-    // Every kind's row for this session and student; projectRow keeps only the mark owner's.
     const rows = await db
       .collection(GRADE_INDEX)
       .where('sessionId', '==', sessionId)
@@ -492,7 +471,6 @@ export const gradeIndexColumn = onDocumentWritten(
   (event) => handleColumnWrite(event)
 );
 
-/** A class switching configuration or Course proficiency (ANALYSIS.md D12) re-projects that class. */
 export async function handleClassSettingsWrite(
   event: WriteEvent
 ): Promise<void> {
@@ -521,7 +499,6 @@ export const gradeIndexClassSettings = onDocumentWritten(
   (event) => handleClassSettingsWrite(event)
 );
 
-/** A personal configuration edit re-projects every class that uses it. */
 export async function handleConfigWrite(event: WriteEvent): Promise<void> {
   const { uid, configId } = event.params;
   await guarded('config', { uid, configId }, async () => {
@@ -544,7 +521,6 @@ export const gradeIndexConfig = onDocumentWritten(
   (event) => handleConfigWrite(event)
 );
 
-/** A PLC or district configuration edit re-projects every class linked to it. */
 export async function handleSharedConfigWrite(
   source: 'plc' | 'district',
   id: string

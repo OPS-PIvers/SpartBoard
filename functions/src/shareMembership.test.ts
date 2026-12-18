@@ -1,4 +1,3 @@
-// Unit tests for shareMembershipV1: board and collection link joins and leaves mirror their firestore.rules gates.
 import { describe, it, expect, vi } from 'vitest';
 
 const authUsers = vi.hoisted(() => new Map<string, Record<string, unknown>>());

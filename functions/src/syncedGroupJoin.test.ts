@@ -1,6 +1,3 @@
-// Share-link joins for synced quiz and video-activity groups: a share only
-// invites into a group its author currently participates in.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({

@@ -5,28 +5,21 @@ import type {
   ExtractedQuiz,
 } from '@/utils/quizDocumentImport/types';
 
-/** Quiz-level Schoology settings SpartBoard has an equivalent for (SCHOOLOGY_QUIZ_IMPORT Q12). */
 export interface SchoologyQuizSettings {
   shuffleQuestions?: boolean;
   timeLimitMinutes?: number;
   attempts?: number;
 }
 
-/** What a Schoology reader hands the inbox; `quiz.images` stays empty until the pictures are downloaded. */
 export interface SchoologyRead {
   quiz: ExtractedQuiz;
-  /** Every picture the questions use; each question's `imageIds` are these URLs. */
   imageUrls: string[];
-  /** Question numbers imported as "needs a look" placeholders (Q6). */
   unsupported: number[];
   settings: SchoologyQuizSettings;
-  /** A Resources item's folders, collection first; course items file under the course name instead. */
   folderPath?: string[];
 }
 
-/** Thrown when Schoology's page or data no longer has the shape a reader expects. */
 export class SchoologyReadError extends Error {
-  /** True when Schoology refused or didn't answer, rather than answering in a shape the reader doesn't know. */
   readonly transport: boolean;
   constructor(detail: string, transport = false) {
     super(`Couldn't read this quiz: ${detail}`);
@@ -40,14 +33,12 @@ export interface HtmlContent {
   imageUrls: string[];
 }
 
-/** Schoology rich text to plain lines plus the pictures it shows. */
 export function htmlContent(html: string, origin?: string): HtmlContent {
   if (!/[<&]/.test(html)) return { text: html.trim(), imageUrls: [] };
   const doc = new DOMParser().parseFromString(html, 'text/html');
   const imageUrls = Array.from(doc.getElementsByTagName('img'))
     .map((img) => {
       const src = img.getAttribute('src') ?? '';
-      // A lazy image keeps its real address in data-src behind a data: placeholder.
       const lazy = img.getAttribute('data-src');
       return lazy && (!src || src.startsWith('data:')) ? lazy : src;
     })
@@ -65,7 +56,6 @@ export function absoluteUrl(src: string, origin?: string): string {
   }
 }
 
-/** The images in answer parts the quiz shows as text; each one moves to the question with a note. */
 export function partImages(
   parts: readonly HtmlContent[],
   where: string
@@ -85,7 +75,6 @@ const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 export const asOptions = (texts: readonly string[]): ExtractedOption[] =>
   texts.map((text, index) => ({ letter: LETTERS[index] ?? '', text }));
 
-/** A question SpartBoard has no type for: its prompt, kept as a written question to look at. */
 export function placeholderQuestion(
   number: number,
   content: HtmlContent,
@@ -106,7 +95,6 @@ export function placeholderQuestion(
   };
 }
 
-/** `term:match` pairs; a colon or pipe would break the stored key, so those pairs are left out. */
 export function matchingKey(pairs: readonly (readonly [string, string])[]): {
   answer: string;
   warnings: string[];
@@ -126,11 +114,9 @@ export function matchingKey(pairs: readonly (readonly [string, string])[]): {
   return { answer: kept.join('|'), warnings };
 }
 
-/** Ordering items joined with `|`, which can't appear inside one. */
 export const orderingKey = (items: readonly string[]): string =>
   items.map((item) => item.replace(/\|/g, '/').trim()).join('|');
 
-/** Gathers the result, numbering questions in order and collecting their pictures. */
 export function finishRead(
   title: string,
   questions: ExtractedQuestion[],

@@ -1,4 +1,3 @@
-/** Keeps the last tour loads briefly, so View steps then Start fetches pictures once. */
 export function createTourLoadCache(
   now: () => number,
   ttlMs = 120_000,

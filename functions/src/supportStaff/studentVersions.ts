@@ -1,4 +1,3 @@
-// S16-S18, S20: Student versions on Quiz. Only these functions read or write `student_versions`.
 import { needsPassword } from '../quizPasswordGate';
 import {
   onCall,
@@ -58,7 +57,6 @@ const ID_RE = /^[\w-]{1,64}$/;
 const DRIVE_ID_RE = /^[\w-]{10,200}$/;
 const str = (v: unknown): v is string => typeof v === 'string' && v !== '';
 
-/** Validates editor content; throws on anything else so a bad payload never half-saves. */
 export function sanitizeStudentVersionContent(
   raw: unknown
 ): StudentVersionContent {
@@ -104,7 +102,6 @@ export function sanitizeStudentVersionContent(
   return { text, stimuli };
 }
 
-/** A live stored version, or null for malformed or last-year docs. */
 export function liveVersion(
   data: unknown,
   now: number
@@ -126,7 +123,6 @@ export function liveVersion(
   return d as StudentVersionDoc;
 }
 
-/** S16: the versions one student gets, latest per question, with no author. */
 export function servedFor(
   docs: readonly StudentVersionDoc[],
   studentSourcedId: string
@@ -164,7 +160,6 @@ async function staffCaller(request: CallableRequest): Promise<Caller> {
   const auth = request.auth;
   if (!auth) throw new HttpsError('unauthenticated', 'Sign in required.');
   const email = auth.token.email;
-  // Students share the staff domain, so the role claim is what keeps them out.
   if (
     !email ||
     auth.token.studentRole === true ||
@@ -194,22 +189,17 @@ async function quizSessionIds(
   return snap.docs.map((d) => d.id);
 }
 
-/** Students ClassLink enrolls in the teacher's class now, or null when ClassLink no longer lists that teacher on it. */
 export type ClassEnrollment = (
   teacherUid: string,
   classlinkClassId: string
 ) => Promise<Set<string> | null>;
 
-/** What the Class and assignment checks read; production passes every field. */
 export interface VersionDeps {
   enrollment?: ClassEnrollment;
-  /** A student's pseudonym uid, to read their pointer (a skip removes the quiz). */
   studentUid?: (studentSourcedId: string) => string;
-  /** Trust any roster testClassId; otherwise it must name a real mock class doc. */
   mockClasses?: boolean;
 }
 
-/** A roster testClassId counts only on dev or when the mock class doc exists (as classStillTaught). */
 async function mockClassReal(
   db: Firestore,
   classId: string,
@@ -223,7 +213,6 @@ async function mockClassReal(
   ).exists;
 }
 
-/** The quiz is in the teacher's library or one of their assignments. */
 async function assertTeacherQuiz(
   db: Firestore,
   teacherUid: string,
@@ -235,7 +224,6 @@ async function assertTeacherQuiz(
   throw new HttpsError('permission-denied', 'Not your quiz.');
 }
 
-/** The teacher owns a ClassLink (or real mock) roster for this Class, and ClassLink enrolls every named student. */
 async function assertTeacherClass(
   db: Firestore,
   teacherUid: string,
@@ -259,7 +247,6 @@ async function assertTeacherClass(
   }
 }
 
-/** Staff (S3, S4): their live-grant students in this Class whom a run of this quiz reaches, by Caseload's assignedInClass rule. */
 async function staffStudentsForQuiz(
   db: Firestore,
   staffEmail: string,
@@ -311,7 +298,6 @@ async function staffStudentsForQuiz(
         )
       : []
   ).filter((sess) => sess.get('teacherUid') === teacherUid);
-  // S4: a student counts when one run reaches them in this Class (Caseload's rule, skips included).
   const assigned = new Set<string>();
   await Promise.all(
     grants.flatMap((g) =>
@@ -340,14 +326,12 @@ async function staffStudentsForQuiz(
   return new Set([...assigned].filter((sid) => !enrolled || enrolled.has(sid)));
 }
 
-/** Marks the teacher's sessions of this quiz so their students ask for Student versions. */
 async function markSessions(db: Firestore, teacherUid: string, quizId: string) {
   const ids = await quizSessionIds(db, teacherUid, quizId);
   if (ids.length === 0) return;
   const snaps = await db.getAll(
     ...ids.map((id) => db.collection('quiz_sessions').doc(id))
   );
-  // Never recreate a deleted session, and skip ones already marked.
   const todo = snaps.filter(
     (s) => s.exists && s.get('hasStudentVersions') !== true
   );
@@ -386,7 +370,6 @@ function needStr(raw: unknown, field: string): string {
   return raw;
 }
 
-/** Docs of the same author, question and student under another id (saved before the id carried the teacher). */
 async function sameKeyRefs(
   db: Firestore,
   teacherUid: string,
@@ -501,7 +484,6 @@ export async function handleRemoveStudentVersion(
   const snap = await ref.get();
   const v = liveVersion(snap.data(), now);
   if (!v) return { removed: false };
-  // S17: the teacher removes any version on their quiz; staff remove their own.
   if (v.teacherUid !== caller.uid && v.authorEmail !== caller.email) {
     throw new HttpsError('permission-denied', 'Not yours to remove.');
   }
@@ -536,7 +518,6 @@ export async function handleRemoveStudentVersion(
   return { removed: true };
 }
 
-/** S17: the teacher puts an older saved version back in use; it becomes the latest. */
 export async function handleChooseStudentVersion(
   db: Firestore,
   caller: Caller,
@@ -612,7 +593,6 @@ export async function handleListStudentVersions(
   };
 }
 
-/** Question prompts (no key) of the copy frozen at assign time; staff need them to write a version. */
 export type FrozenQuizQuestions = (
   teacherUid: string,
   sessionId: string,
@@ -683,7 +663,6 @@ export async function handleStudentVersionQuestions(
   if (!studentSourcedId || !reachable || !deps.studentUid) {
     return { quizId, questions };
   }
-  // The student's Modified version, so a Student version is written over the wording they get.
   const pointer = (
     await db
       .doc(
@@ -702,7 +681,6 @@ export async function handleStudentVersionQuestions(
   };
 }
 
-/** One question's prompt and each Modified version's wording (Level 2 with its fallback). */
 export interface StudentVersionQuestion {
   id: string;
   text: string;
@@ -712,19 +690,13 @@ export interface StudentVersionQuestion {
 const servedDocId = (sessionId: string, uid: string) =>
   `served__${sessionId}__${uid}`;
 
-/**
- * The calling student's versions for one session. S18: frozen at the first call after
- * they join, so work in progress never changes; versions saved after they joined are left out.
- */
 export async function handleGetMyStudentVersions(
   db: Firestore,
   studentUid: string,
   sessionId: string,
   hmacSecret: string,
   now: number,
-  /** Whether Support staff is still on for the quiz's teacher; off serves nothing. */
   featureOn: (teacherUid: string) => Promise<boolean>,
-  /** View as previews a student; it reads but never freezes their set. */
   readOnly = false
 ): Promise<{ versions: StudentVersionServed }> {
   const servedRef = versionsCol(db).doc(servedDocId(sessionId, studentUid));
@@ -744,7 +716,6 @@ export async function handleGetMyStudentVersions(
     response.exists && typeof joinedAt === 'number' ? joinedAt : null;
   const attempt: unknown = response.get('completedAttempts');
   const attemptNo = typeof attempt === 'number' ? attempt : 0;
-  // A frozen set holds for one attempt; a reset or a new attempt is new work (S18).
   if (
     served.exists &&
     served.get('schoolYear') === schoolYearOf(now) &&
@@ -753,7 +724,6 @@ export async function handleGetMyStudentVersions(
   ) {
     return { versions: (served.get('versions') as StudentVersionServed) ?? {} };
   }
-  // An attempt already under way when the first ask arrives keeps the class wording.
   const answers: unknown = response.get('answers');
   const underWay = Array.isArray(answers) && answers.length > 0;
   let versions: StudentVersionServed = {};
@@ -798,7 +768,6 @@ const callableOpts = {
   memory: '256MiB' as const,
   invoker: 'public',
 };
-// The ClassLink class check can take several sequential requests.
 const staffOpts = {
   ...callableOpts,
   timeoutSeconds: 120,
@@ -833,7 +802,6 @@ function liveDeps(): VersionDeps {
 
 const FEATURE_CACHE_MS = 60_000;
 
-/** Caches one teacher's answer briefly so a class joining at once shares one Auth lookup and flag check. */
 export function cachePerTeacher(
   check: (teacherUid: string) => Promise<boolean>,
   now: () => number = Date.now
@@ -874,7 +842,6 @@ const liveFeatureOn = cachePerTeacher(checkFeatureOn);
 const dataOf = (request: CallableRequest) =>
   (request.data ?? {}) as Record<string, unknown>;
 
-// A saved version changes what a student is served, so View as needs it unlocked (outward).
 export const saveStudentVersionV1 = onCall(staffOpts, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   const caller = await staffCaller(request);
@@ -898,7 +865,6 @@ export const removeStudentVersionV1 = onCall(callableOpts, async (request) => {
   );
 });
 
-// Choosing changes what a student is served, so View as needs it unlocked (outward).
 export const chooseStudentVersionV1 = onCall(callableOpts, async (request) => {
   await assertViewAsAllowed(request, { outward: true });
   const caller = await staffCaller(request);
@@ -946,7 +912,6 @@ export const getMyStudentVersionsV1 = onCall(
   async (request) => {
     await assertViewAsAllowed(request, { read: true });
     const auth = request.auth;
-    // Only ClassLink students have a pseudonym uid a version can be matched to.
     if (!auth || auth.token.studentRole !== true) return { versions: {} };
     const sessionId = needStr(
       (request.data as { sessionId?: unknown })?.sessionId,
@@ -967,7 +932,6 @@ export const getMyStudentVersionsV1 = onCall(
   }
 );
 
-/** A new run of a quiz that already has Student versions gets the marker too. */
 export const markStudentVersionSessionV1 = onDocumentCreated(
   { document: 'quiz_sessions/{sessionId}', memory: '256MiB' },
   async (event) => {

@@ -1,9 +1,3 @@
-// controlSubAssignmentV1 — a substitute pauses or ends the one run they
-// started (docs/plans/shipped/SUB_SHARE_COLLECTIONS.md §3.6). They cannot write the
-// teacher's session docs, and the plan chose a callable over widening the
-// update rules, so the write runs here as admin once the caller is proven to
-// be the monitor the launch stamped.
-
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import * as admin from './firebaseAdmin';
 import './functionsInit';
@@ -45,7 +39,6 @@ const ASSIGNMENTS: Record<ControlKind, string> = {
   flashcards: 'flashcard_assignments',
 };
 
-/** Responses read per page on Resume; a sub-launched class is one class. */
 const RESPONSE_PAGE = 400;
 const IDLE_REFRESH_CUTOFF_MS = 5 * 60 * 1000;
 const BATCH_LIMIT = 450;
@@ -60,14 +53,12 @@ function timestampMillis(value: unknown): number | null {
 
 export interface ControlSubAssignmentInput {
   shareId: string;
-  /** The run to act on — the id `launchSubAssignmentV1` returned. */
   sessionId: string;
   kind: ControlKind;
   action: ControlAction;
 }
 
 export interface ControlSubAssignmentResult {
-  /** What the run is now, so the sub's panel can say so. */
   state: ControlState;
 }
 
@@ -79,7 +70,6 @@ export const liveSubControlDeps: SubControlDeps = {
   now: () => Date.now(),
 };
 
-/** Every response doc, paged by id so a large class is not cut off at one page. */
 async function listAllResponses(
   db: admin.firestore.Firestore,
   sessionId: string
@@ -99,7 +89,6 @@ async function listAllResponses(
   }
 }
 
-/** Mirror of the teacher's Resume: writes made before the run goes active keep the idle sweep off paused students. */
 async function refreshIdleResponses(
   db: admin.firestore.Firestore,
   sessionId: string,
@@ -158,8 +147,6 @@ export async function handleControlSubAssignment(
   const snap = await sessionRef.get();
   const session = snap.data();
   if (!snap.exists || !session) denied('That run no longer exists.');
-  // The teacher on the run and the teacher on the share must be the same
-  // person, or a sub could reach another teacher's session by its id.
   if (session.teacherUid !== hostUid) {
     denied('That run does not belong to this share.');
   }
@@ -178,7 +165,6 @@ export async function handleControlSubAssignment(
   if (deps.now() >= until) denied('Your time on that run has ended.');
 
   const now = deps.now();
-  // Ending twice is the same end; pausing something already over is not.
   const over =
     session.status === 'ended' ||
     (kind === 'guidedLearning' &&
@@ -187,7 +173,6 @@ export async function handleControlSubAssignment(
   if (over && action !== 'end') denied('That run has already ended.');
   if (over) return { state: 'ended' };
   const patches = controlPatches(kind, action, now);
-  // A repeat pause keeps the open pause's start but still repairs the assignment.
   const repeatPause =
     action === 'pause' &&
     session.status === 'paused' &&
@@ -203,12 +188,10 @@ export async function handleControlSubAssignment(
         : null;
     if (spans) patches.session.pauseSpans = spans;
   }
-  // An ended quiz drops its live answer reveals, since students can read the session doc.
   if (kind === 'quiz' && action === 'end') {
     patches.session.revealedAnswers = admin.firestore.FieldValue.delete();
   }
   const batch = db.batch();
-  // A repeat pause writes only if no Resume landed since the read, so its kept pausedAt is still open.
   if (repeatPause && snap.updateTime) {
     batch.update(sessionRef, patches.session, {
       lastUpdateTime: snap.updateTime,
@@ -232,7 +215,6 @@ export async function handleControlSubAssignment(
     throw err;
   }
 
-  // The turn-in queue submits open work after the write grace, as for the teacher's End.
   return { state: patches.state };
 }
 

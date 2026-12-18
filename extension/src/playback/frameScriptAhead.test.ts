@@ -7,7 +7,6 @@ import {
 } from './frameScript';
 import { SETTLE_QUIET_MS } from '@/components/tours/playbackEngine';
 
-// Counts searches, so a test can prove none runs inside a press.
 const searches = vi.hoisted(() => ({ n: 0 }));
 vi.mock('./locate', async (importOriginal) => {
   const real = await importOriginal<typeof import('./locate')>();
@@ -69,7 +68,6 @@ const seek: Extract<FrameCommand, { type: 'wt:seek' }> = {
   ],
 };
 
-// jsdom can't make trusted events, so the frame's document listener is called directly.
 const press = (type: string, el: Element) =>
   Object.create(MouseEvent.prototype, {
     isTrusted: { value: true },
@@ -84,7 +82,6 @@ const press = (type: string, el: Element) =>
     },
   }) as MouseEvent;
 
-/** Installs a seeker and returns the listeners it put on the document and on targets. */
 function setUp(cmd = seek) {
   document.body.innerHTML =
     '<button>Alpha</button><button>Beta</button><button>Gamma</button><button>Delta</button>';
@@ -115,7 +112,6 @@ function setUp(cmd = seek) {
   return { reports, onDoc, onTarget, button, pressDoc };
 }
 
-// Watched elements are found when the frame is idle, never inside the press.
 const resolved = () => vi.advanceTimersByTimeAsync(400);
 
 const aheadReports = (reports: FrameReport[]) =>
@@ -162,7 +158,6 @@ describe('frame seeker catch-up (TOURS_10X.md P2)', () => {
     vi.useFakeTimers();
     const { reports, onTarget, pressDoc, button } = setUp();
     await resolved();
-    // The learner presses Alpha; the frame moves on to Beta but searches only after the page answers.
     const down = press('pointerdown', button('Alpha'));
     onTarget.get('pointerdown')!(down);
     expect(reports.map((r) => r.type)).toEqual(['wt:found', 'wt:acted']);
@@ -222,7 +217,6 @@ describe('frame seeker catch-up (TOURS_10X.md P2)', () => {
       for (const type of ['pointerdown', 'mousedown', 'click'])
         onDoc.get(type)?.(press(type, el));
     };
-    // Before the frame has looked again, neither the old node nor the new one counts.
     pressEl(old);
     pressEl(fresh);
     await vi.advanceTimersByTimeAsync(SETTLE_QUIET_MS + 20);
@@ -250,7 +244,6 @@ describe('frame seeker catch-up (TOURS_10X.md P2)', () => {
       clock.setAttribute('data-tick', String(i));
       await vi.advanceTimersByTimeAsync(30);
     }
-    // Three seconds of a ticking page: a handful of retries, not one per tick.
     expect(searches.n - before).toBeLessThanOrEqual(5);
     expect(searches.n - before).toBeGreaterThan(0);
   });
@@ -263,7 +256,6 @@ describe('frame seeker catch-up (TOURS_10X.md P2)', () => {
     });
     const box = document.createElement('div');
     document.body.append(box);
-    // A few seconds of a page changing without the control: the frame looks less and less often.
     for (let i = 0; i < 60; i++) {
       box.setAttribute('data-tick', String(i));
       await vi.advanceTimersByTimeAsync(50);

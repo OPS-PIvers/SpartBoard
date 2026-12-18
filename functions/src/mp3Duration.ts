@@ -1,5 +1,3 @@
-// MP3 length from frame headers, so cached TTS files can report a duration without decoding.
-
 const BITRATES_V1_L3 = [
   0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320,
 ];
@@ -11,7 +9,6 @@ const SAMPLE_RATES: Record<number, number[]> = {
   2: [22050, 24000, 16000],
   0: [11025, 12000, 8000],
 };
-/** Cloud TTS encodes MP3 at 32 kbps, which is 4 bytes per millisecond. */
 const TTS_MP3_BYTES_PER_MS = 4;
 
 function id3v2Length(bytes: Uint8Array): number {
@@ -31,7 +28,6 @@ function id3v2Length(bytes: Uint8Array): number {
   return 10 + size + footer;
 }
 
-/** Sums MPEG Layer III frames; null when no valid frame is found. */
 export function mp3DurationMs(bytes: Uint8Array): number | null {
   let offset = id3v2Length(bytes);
   let seconds = 0;
@@ -60,7 +56,6 @@ export function mp3DurationMs(bytes: Uint8Array): number | null {
   return frames > 0 ? Math.round(seconds * 1000) : null;
 }
 
-/** Duration from object metadata, else estimated from the object size at the TTS bitrate. */
 export function storedDurationMs(
   metaValue: unknown,
   size: unknown

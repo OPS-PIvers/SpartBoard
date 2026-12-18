@@ -1,4 +1,3 @@
-// Professional Learning module and path drafts for Authors and Managers (docs/plans/PROFESSIONAL_LEARNING.md L17); mirrors ModuleEditor and PathEditor saves.
 import * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -85,7 +84,6 @@ async function loadAccess(ctx: ToolContext, now = Date.now()): Promise<Access> {
   return access;
 }
 
-/** Whether this person may draft modules and paths here: the flag plus an Author or Manager role. */
 export async function learningOn(ctx: ToolContext): Promise<boolean> {
   const { flag, role } = await loadAccess(ctx);
   return flag && role !== null;
@@ -112,7 +110,6 @@ interface Loaded {
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** A module or path this person may edit; anything else reads as not found. */
 async function readEditable(
   ctx: ToolContext,
   role: PlEditorRole,
@@ -238,7 +235,6 @@ function summary(id: string, data: Record<string, unknown>) {
   };
 }
 
-/** Activity Parts that are new or changed must use an item in this person's own Library. */
 async function assertLibraryItems(
   ctx: ToolContext,
   parts: readonly StoredPart[],
@@ -314,7 +310,6 @@ interface ModuleFields extends DetailsInput {
   parts: PartInput[];
 }
 
-/** The stored module doc, or the problems that stop it saving. */
 async function moduleDoc(
   ctx: ToolContext,
   input: ModuleFields,
@@ -358,7 +353,6 @@ interface PathFields extends DetailsInput {
   steps: StepInput[];
 }
 
-/** The modules a path names, as the path builder sees them. */
 async function stepModules(
   ctx: ToolContext,
   role: PlEditorRole,
@@ -375,7 +369,6 @@ async function stepModules(
     const data = snap.exists ? (snap.data() ?? {}) : null;
     if (!data || data.staffLink === true) return;
     const editable = plCanEdit(role, ctx.email, str(data.ownerEmail));
-    // An Author's path holds only their own modules, as the path editor lists them.
     if (!editable && data.status !== 'published') return;
     out.set(ids[i], {
       title: str(data.title),
@@ -443,7 +436,6 @@ async function titlesOf(
   );
 }
 
-/** restore_revision for modules and paths; called from tools.ts. */
 export async function restoreLearningRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot

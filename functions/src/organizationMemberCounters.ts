@@ -5,16 +5,10 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 
 const LEDGER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-// Mirrors the guard in organizationMembersSync.ts so this module is safe to
-// load standalone (tests) or alongside the main bundle.
 if (!admin.apps.length) {
   admin.initializeApp();
 }
 
-/**
- * Subset of `types/organization.ts` MemberRecord needed to compute counter
- * deltas. Kept local because `functions/tsconfig.json` `rootDir` is `src`.
- */
 export interface CounterMemberFields {
   email?: string;
   buildingIds?: string[];
@@ -26,11 +20,6 @@ export interface CounterDeltas {
   emailDomainDeltas: Map<string, number>;
 }
 
-/**
- * Extract the lowercase domain portion of an email (no leading `@`). Mirrors
- * scripts/recount-org-members.js `emailDomain()` so the trigger agrees with
- * the reconcile tool on bucket identity.
- */
 export function emailDomain(email: unknown): string {
   if (typeof email !== 'string') return '';
   const at = email.lastIndexOf('@');
@@ -41,19 +30,6 @@ export function emailDomain(email: unknown): string {
     .toLowerCase();
 }
 
-/**
- * Pure delta computation for one member-doc change. Kept pure so the full
- * transition matrix can be unit-tested without an emulator.
- *
- * Conventions:
- *  - The org counter changes by +1 (create), -1 (delete), 0 (update).
- *  - Per-building and per-domain maps contain only non-zero deltas — entries
- *    present in both `before.buildingIds` and `after.buildingIds` cancel out
- *    and are dropped before returning.
- *  - Duplicate building ids in either array increment the delta per entry,
- *    matching the recount script's one-increment-per-occurrence behavior.
- *  - Empty-string building ids and missing emails are ignored.
- */
 export function planMemberCounterDeltas(
   before: CounterMemberFields | null,
   after: CounterMemberFields | null
@@ -89,13 +65,6 @@ export function planMemberCounterDeltas(
   return { orgDelta, buildingDeltas, emailDomainDeltas };
 }
 
-/**
- * Given the current `/organizations/{orgId}/domains` collection, find the
- * doc id whose `domain` field matches the email-domain bucket. The stored
- * field may or may not include a leading `@` (the UI writes with `@`, but
- * the recount script tolerates either), so both shapes are considered.
- * Returns `null` when no domain doc matches.
- */
 export function resolveDomainDocId(
   bucket: string,
   domainDocs: { id: string; domain: unknown }[]
@@ -111,43 +80,10 @@ export function resolveDomainDocId(
   return null;
 }
 
-/**
- * Firestore trigger that maintains the denormalized `users` counters on
- *   /organizations/{orgId}
- *   /organizations/{orgId}/buildings/{buildingId}
- *   /organizations/{orgId}/domains/{domainId}
- *
- * Design notes:
- *  - Uses `FieldValue.increment()` against `update()` (not `set({merge:true})`)
- *    on building and domain docs so a deleted building/domain is NOT
- *    resurrected if a stale member doc still references it; the per-path
- *    `update` fails with "No document to update", which we log and skip.
- *  - The org doc always exists, so its increment uses `update()`. If this
- *    increment fails (rules tightened, org doc deleted mid-flight, transient
- *    error), we treat it as an ALL-OR-NOTHING signal: we log a structured
- *    `error` (with the per-building / per-domain deltas that were skipped
- *    plus an `action_required:run scripts/recount-org-members.js` marker for
- *    log-based alerting) and RETURN without applying any per-building or
- *    per-domain writes. Applying just the per-path deltas after the org
- *    write fails would drift the counters in opposite directions — exactly
- *    the situation this trigger exists to prevent.
- *  - NEVER throws. Throwing from the handler triggers Firestore's
- *    handler-level retry, which on a counter trigger would deterministically
- *    double-apply every per-path increment that succeeded before the throw.
- *    We log and swallow exceptions instead. Note that this only suppresses
- *    handler-retry duplication — Firestore/Eventarc delivery is itself
- *    at-least-once; a ledger doc keyed by `event.id` (TTL 7 days) makes a
- *    duplicate delivery a no-op. `scripts/recount-org-members.js` is the authoritative
- *    reconcile tool for any drift (predated writes, partial failures, or
- *    the duplicate-delivery case).
- */
 export const organizationMemberCounters = onDocumentWritten(
   'organizations/{orgId}/members/{emailLower}',
   async (event) => {
     const { orgId, emailLower: rawEmailLower } = event.params;
-    // Defensive normalization, matching organizationMembersSync. Phase 1
-    // rules enforce lowercase doc ids, but lowercasing again is cheap
-    // insurance against a future rule relaxation.
     const emailLower =
       typeof rawEmailLower === 'string' ? rawEmailLower.toLowerCase() : '';
     const change = event.data;
@@ -183,7 +119,6 @@ export const organizationMemberCounters = onDocumentWritten(
 
     const db = admin.firestore();
 
-    // Ledger doc keyed by event id: a redelivered event fails create() and is skipped.
     if (event.id) {
       try {
         await db
@@ -208,7 +143,6 @@ export const organizationMemberCounters = onDocumentWritten(
           );
           return;
         }
-        // Ledger unavailable: count as before rather than drop the change.
         logger.warn(
           'organizationMemberCounters: ledger write failed; counting anyway',
           {
@@ -246,11 +180,6 @@ export const organizationMemberCounters = onDocumentWritten(
             action_required: 'run scripts/recount-org-members.js',
           }
         );
-        // Bail without throwing — throwing would trigger Firestore handler
-        // retry, and any per-path writes that succeed before the next org
-        // failure would double-apply on the retry. Returning gives clean
-        // drift (org-only stale, no per-path writes) plus a loud error log
-        // that log-based alerting can match on `action_required`.
         return;
       }
     }

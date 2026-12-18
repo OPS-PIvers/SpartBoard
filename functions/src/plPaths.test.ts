@@ -23,7 +23,6 @@ import { readPath } from './plPathLogic';
 
 type Docs = Record<string, Record<string, unknown>>;
 
-/** A small Firestore stand-in: doc reads, equality and array-contains queries, getAll and transactions that apply their writes. */
 function fakeDb(docs: Docs) {
   const writes: { op: string; path: string; data: Record<string, unknown> }[] =
     [];

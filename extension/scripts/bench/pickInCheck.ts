@@ -1,5 +1,3 @@
-// Runs a check whose second step can't be found through the real extension, presses Pick the right control on the tip, clicks the real control, and prints what the editor's side receives.
-// Usage: node scripts/build.ts --bench && node scripts/bench/pickInCheck.ts
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -46,7 +44,6 @@ await editor.evaluate(
   ([id, msg]) => {
     const w = window as unknown as { got: unknown[] };
     w.got = [];
-    // The editor holds its recorder link open during a check, so a fix from the site can land.
     const rec = chrome.runtime.connect(id, { name: 'web-tour-recorder' });
     rec.onMessage.addListener((m: unknown) => {
       w.got.push(m);
@@ -86,7 +83,6 @@ await editor.evaluate(
         title: 'Create an assignment',
         steps: [
           step('a', 'button', '+ Create'),
-          // The site renamed this control, so the recorded clues no longer find it.
           step('b', 'menuitem', 'Homework task'),
         ],
         press: { a: '', b: '' },
@@ -96,10 +92,8 @@ await editor.evaluate(
 );
 const site = await opened;
 await site.waitForURL(PAGE, { timeout: 10000 });
-// Long enough for the missing step to time out.
 await site.waitForTimeout(Number(process.env.WAIT_MS ?? 9000));
 await site.screenshot({ path: path.join(OUT, 'pick-1-stopped.png') });
-// The tip sits in a closed shadow root, so Pick the right control is pressed by position.
 {
   const [x, y] = (process.env.PICK_XY ?? '750,90').split(',').map(Number);
   await site.mouse.click(x, y);

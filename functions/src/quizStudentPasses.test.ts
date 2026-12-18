@@ -70,7 +70,6 @@ describe('quizPassChanges', () => {
     expect([...removed.passes]).toEqual([['u1', null]]);
     expect(removed.hold).toEqual({ until: NOW, students: {} });
 
-    // The monitor moved this student's time, so the pass is the teacher's now.
     const moved = quizPassChanges({
       ...base,
       hold,

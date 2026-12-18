@@ -99,7 +99,6 @@ describe('trustedTurnInMs', () => {
         'submittedAt'
       )
     ).toBe(90_000);
-    // An honest turn-in's commit lag keeps the claim, so the Late flag doesn't move.
     expect(
       trustedTurnInMs(
         { submittedAt: 100, turnIn: { at: 190, claimed: 100 } },
@@ -164,7 +163,6 @@ describe('scoreQuizResponse', () => {
     expect(
       scoreQuizResponse({}, { ...response, paperBatchId: 'b1' }, ctx).onPaper
     ).toBe(true);
-    // A whole-class paper stack keeps its usual Late and Missing.
     expect(
       scoreQuizResponse({}, { ...response, paperBatchId: 'b2' }, ctx).onPaper
     ).toBeUndefined();
@@ -396,7 +394,6 @@ describe('scoreQuestions: written answers on paper', () => {
     ];
     const plain = scoreQuestions({ questions, answers: forged });
     expect(plain).toMatchObject({ awaiting: false, earned: 1, max: 6 });
-    // Even on an imported paper response, an MC answer is never owed a written grade.
     const imported = scoreQuestions({
       questions,
       answers: forged.slice(0, 2),
@@ -712,7 +709,6 @@ describe('scoreGuidedLearningResponse', () => {
       },
       stepTargets
     );
-    // c is unanswered (counts 0/1); d is not a question step.
     expect(r.targetEvidence).toEqual([
       {
         targetId: 't1',

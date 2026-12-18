@@ -417,7 +417,6 @@ describe('drainDirtySessions when the class roster is unavailable', () => {
     for (let i = 0; i < 8; i++) {
       __resetProjectRosterCache();
       await drainDirtySessions(typed);
-      // Pretend the backoff has passed so the next run retries it.
       const queued = stub.get('grade_index_sessions/projects__t1_p1');
       expect(queued).toBeDefined();
       stub.store.set('grade_index_sessions/projects__t1_p1', {

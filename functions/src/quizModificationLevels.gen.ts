@@ -1,26 +1,18 @@
 // Generated from utils/quizModificationLevels.ts by tests/serverMirrorParity.test.ts; rerun it with UPDATE_MODIFICATION_LEVELS_COPY=1.
-// Quiz modification levels (docs/plans/QUIZ_MODIFICATION_LEVELS.md, ADR 0020); copied into functions, so no imports.
-
-/** The `GlobalFeature` that shows the level switch in the editor and at assign. */
 export const MODIFICATION_LEVELS_FEATURE = 'modification-levels';
 
-/** Which Modified version a student gets. */
 export type ModificationLevel = 1 | 2;
-/** A student's served level: 0 for the original question. */
 export type ServedModificationLevel = 0 | ModificationLevel;
 
-/** A Modified version's parts; Level 1 keeps them as the question's flat `modified*` fields. */
 export interface ModifiedVersionParts<Audio = unknown, RubricT = unknown> {
   text?: string;
   stimulusIds?: string[];
   promptAudio?: Audio;
-  /** Random-number FIB: the answer when the modified prompt types its own numbers. */
   answer?: string;
   rubricSnapshot?: RubricT;
   rubricId?: string;
 }
 
-/** The question fields a level reads; QuizQuestion and QuizPublicQuestion both fit. */
 export interface LevelledQuestion<Audio = unknown, RubricT = unknown> {
   modifiedText?: string;
   modifiedStimulusIds?: string[];
@@ -31,7 +23,6 @@ export interface LevelledQuestion<Audio = unknown, RubricT = unknown> {
   modifiedLevel2?: ModifiedVersionParts<Audio, RubricT>;
 }
 
-/** The student's level from an override: Level 2 only alongside modified questions, so an older reader serves Level 1. */
 export function modificationLevelOf(
   override:
     | { modifiedQuestions?: unknown; modificationLevel?: unknown }
@@ -42,7 +33,6 @@ export function modificationLevelOf(
   return override.modificationLevel === 2 ? 2 : 1;
 }
 
-/** The level a response was served: saved on it when the student started, else the override's (older responses). */
 export function servedLevelOf(
   response: { modificationLevel?: unknown } | null | undefined,
   override: Parameters<typeof modificationLevelOf>[0]
@@ -53,7 +43,6 @@ export function servedLevelOf(
     : modificationLevelOf(override);
 }
 
-/** The override fields for a level; Level 2 keeps `modifiedQuestions` so an older reader serves Level 1. */
 export function modificationLevelFields(level: ServedModificationLevel): {
   modifiedQuestions?: true;
   modificationLevel?: 2;
@@ -66,11 +55,9 @@ export function modificationLevelFields(level: ServedModificationLevel): {
 
 const hasText = (s: string | undefined): boolean => !!s?.trim();
 
-/** True when this part set has a wording or recording of its own. */
 const ownsPrompt = (p: ModifiedVersionParts | undefined): boolean =>
   !!p && (hasText(p.text) || !!p.promptAudio);
 
-/** Level 1's parts as written on the question's flat fields. */
 export function level1Parts<A, R>(
   q: LevelledQuestion<A, R>
 ): ModifiedVersionParts<A, R> {
@@ -84,10 +71,6 @@ export function level1Parts<A, R>(
   return out;
 }
 
-/**
- * The parts a level gets. Level 2 falls back to Level 1 part by part: the wording (with its
- * recording and typed answer), the stimuli and the rubric.
- */
 export function modifiedPartsFor<A, R>(
   q: LevelledQuestion<A, R>,
   level: ModificationLevel
@@ -108,7 +91,6 @@ export function modifiedPartsFor<A, R>(
   return out;
 }
 
-/** A level's wording when it has one; undefined serves the original wording. */
 export function modifiedTextFor(
   q: LevelledQuestion,
   level: ServedModificationLevel
@@ -118,7 +100,6 @@ export function modifiedTextFor(
   return hasText(text) ? text : undefined;
 }
 
-/** Level 2 without its empty parts; undefined when nothing is left. */
 export function compactLevel2<P extends ModifiedVersionParts>(
   level2: P | undefined
 ): P | undefined {
@@ -132,7 +113,6 @@ export function compactLevel2<P extends ModifiedVersionParts>(
   return Object.keys(out).length > 0 ? (out as P) : undefined;
 }
 
-/** True when Level 2 differs from Level 1 in any part. */
 export function hasLevel2Version(q: LevelledQuestion): boolean {
   const l2 = q.modifiedLevel2;
   return (
@@ -140,7 +120,6 @@ export function hasLevel2Version(q: LevelledQuestion): boolean {
   );
 }
 
-/** True when the question has any Modified version. */
 export function hasModifiedVersion(q: LevelledQuestion): boolean {
   return (
     hasText(q.modifiedText) ||
@@ -151,10 +130,6 @@ export function hasModifiedVersion(q: LevelledQuestion): boolean {
   );
 }
 
-/**
- * The question with a level's parts on the flat Level 1 fields, so code that reads
- * `modified*` serves and grades that level. Level 0 and 1 come back unchanged.
- */
 export function withModificationLevel<Q extends LevelledQuestion<A, R>, A, R>(
   q: Q,
   level: ServedModificationLevel
@@ -182,7 +157,6 @@ export function withModificationLevel<Q extends LevelledQuestion<A, R>, A, R>(
   return out;
 }
 
-/** A stored answer key's calc for a level: Level 2 grades with its own typed answer, `level2Answer`. */
 export function calcForLevel<
   C extends { modifiedAnswer?: string; level2Answer?: string },
 >(calc: C, level: ServedModificationLevel): C {

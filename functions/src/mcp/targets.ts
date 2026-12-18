@@ -1,4 +1,3 @@
-// Learning Targets field on questions: MN standards plus the teacher's own and PLC targets, as the editor's TargetPicker tags them.
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { ToolError, type ToolContext } from './activity';
@@ -11,7 +10,6 @@ import {
 } from './standards';
 
 export const MAX_LEARNING_TARGETS_PER_QUESTION = 10;
-/** LEARNING_TARGET_LIST_CAP in types.ts. */
 const TARGET_LIST_CAP = 1000;
 const MAX_PLCS = 30;
 
@@ -67,7 +65,6 @@ function parseTargets(raw: unknown): StoredTarget[] {
   );
 }
 
-/** Mirrors tagFromTarget in utils/learningTargets.ts. */
 export function tagFromTarget(
   t: StoredTarget,
   kind: 'personal' | 'plc',
@@ -83,7 +80,6 @@ export function tagFromTarget(
 const tagMatches = (t: TargetTag, key: string) =>
   keyOf(t.label) === key || (t.code !== undefined && keyOf(t.code) === key);
 
-/** Teacher-facing wording of a question's non-standard targets, as get_* returns them. */
 export const learningTargetLabels = (
   targets: TargetTag[] | undefined
 ): string[] =>
@@ -126,7 +122,6 @@ function findInSources(sources: Source[], key: string): TargetTag | undefined {
   return undefined;
 }
 
-/** Appends new targets to My targets in a transaction, reusing any added meanwhile. */
 async function addPersonalTargets(
   ctx: ToolContext,
   labels: string[]
@@ -171,7 +166,6 @@ export type ApplyTargets = (
   input: TargetInput
 ) => TargetTag[] | undefined;
 
-/** Loads what `inputs` reference, adds missing My targets, and returns a per-question applier; `known` tags still match after a rename. */
 export async function prepareTargets(
   ctx: ToolContext,
   inputs: TargetInput[],

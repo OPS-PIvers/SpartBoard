@@ -1,4 +1,3 @@
-// Reads boards for the connector's board tools and describes them for Claude (AI_BOARDS D6, D8, D11).
 import type * as admin from '../firebaseAdmin';
 import { ToolError, type ToolContext } from './activity';
 import {
@@ -26,7 +25,6 @@ export const MAX_BOARDS_SCANNED = 500;
 export const MAX_WIDGETS_LISTED = 60;
 export const MAX_WIDGETS_CHECKED = 100;
 const MAX_CHECK_LINES = 30;
-/** A board edited in SpartBoard this recently may be on screen in class (D8). */
 export const IN_USE_WINDOW_MS = 5 * 60 * 1000;
 
 const BOARD_ID = /^[A-Za-z0-9_-]{1,128}$/;
@@ -39,7 +37,6 @@ const str = (value: unknown): string =>
 
 export const boardsPath = (uid: string) => `users/${uid}/dashboards`;
 
-/** Board ids are path segments; anything else could address another document. */
 export function assertBoardId(boardId: string): void {
   if (!BOARD_ID.test(boardId))
     throw new ToolError(`Board ${boardId} was not found.`);
@@ -77,7 +74,6 @@ export interface BoardScreen extends ScreenShape {
   source: 'request' | 'recorded' | 'default';
 }
 
-/** The requested screen, else the one the app recorded on the profile, else 16:9 (D11). */
 export async function resolveBoardScreen(
   ctx: ToolContext,
   requested?: ScreenShape
@@ -103,20 +99,17 @@ export async function resolveBoardScreen(
   return { ...normalizeScreen(), source: 'default' };
 }
 
-/** Edited in SpartBoard (not by Claude) in the last few minutes, so it may be on screen (D8). */
 export function inUseNote(board: Doc, now = Date.now()): string | null {
   const updatedAt = num(board.updatedAt);
   if (updatedAt === null) return null;
   const claudeAt = num(board.claudeEditedAt);
   if (claudeAt !== null && claudeAt >= updatedAt) return null;
   const ago = now - updatedAt;
-  // updatedAt is the browser's clock, so a stamp a little in the future still counts.
   if (Math.abs(ago) > IN_USE_WINDOW_MS) return null;
   const minutes = Math.max(1, Math.round(ago / 60000));
   return `Changed in SpartBoard ${minutes} minute${minutes === 1 ? '' : 's'} ago, so it may be on screen in class. Check with the teacher before changes students would see.`;
 }
 
-/** Library item each widget can show, by the config key that holds its id (D16). */
 export const LIBRARY_ITEM_KEYS: Readonly<
   Record<string, { kind: string; key: string }>
 > = {
@@ -139,7 +132,6 @@ export function libraryItemOf(
   return id ? { kind: ref.kind, id } : null;
 }
 
-// Pulled from Drive at load and scrubbed before Firestore (utils/dashboardPII.ts); never shown even if a stale doc has them.
 const PII_KEYS = new Set([
   'firstNames',
   'lastNames',
@@ -158,7 +150,6 @@ const PII_KEYS = new Set([
   'lastSubmittedDetails',
   'assignments',
 ]);
-// Student, class and session state; Claude never sees or writes it (D18).
 const STUDENT_KEY =
   /student|roster|names$|assign|session|result|response|submission|attendance|classid|completed|remaining|picked|history|pin$|pins$|scores?$|votes?$|seatingrule|subshare|plcsheet|email|periodname|teachername|joincode|sharecode|owneruid|authoruid|participant/i;
 export const MAX_STRING = 300;
@@ -197,7 +188,6 @@ function summarizeValue(value: unknown, depth: number): unknown {
   return out;
 }
 
-/** False when get_board showed this setting cut down, so Claude can't send a whole replacement for it. */
 export function shownInFull(value: unknown, depth = 1): boolean {
   if (typeof value === 'string')
     return (
@@ -218,10 +208,8 @@ export function shownInFull(value: unknown, depth = 1): boolean {
   );
 }
 
-/** Widget-specific fields whose ordinary-looking keys hold student names. */
 function redactStudentFields(type: string, config: Doc): Doc {
   if (type !== 'scoreboard' || !Array.isArray(config.teams)) return config;
-  // A quiz-synced scoreboard has one team per student, named after them.
   if (str(config.liveQuizWidgetId)) {
     const rest = { ...config };
     delete rest.teams;
@@ -244,7 +232,6 @@ function redactStudentFields(type: string, config: Doc): Doc {
   };
 }
 
-/** The widget's settings Claude can work with: schema keys only, no student data, long values cut. */
 export function summarizeSettings(type: string, raw: unknown): Doc {
   if (!isObject(raw)) return {};
   const config = redactStudentFields(type, raw);
@@ -254,7 +241,6 @@ export function summarizeSettings(type: string, raw: unknown): Doc {
   const out: Doc = {};
   for (const [key, value] of Object.entries(config)) {
     if (!props || !Object.hasOwn(props, key) || hiddenKey(key)) continue;
-    // The library item is reported by id; an inline copy (a mini-app's code) is not settings.
     if (key === itemKey && isObject(value)) continue;
     if (value === undefined || value === null || value === '') continue;
     out[key] = summarizeValue(value, 1);
@@ -277,7 +263,6 @@ const TIDY_LAYOUTS: readonly SnapZoneLayout[] = [
   ...SNAP_ZONE_LAYOUTS,
 ];
 
-/** The snap zone a widget sits on exactly, if any. */
 export function zoneOf(
   rect: Rect,
   screen: ScreenShape
@@ -350,13 +335,11 @@ export interface BoardPicture {
   layout_check: string[];
   wireframe: WireframeImage;
   widgets_not_listed: number;
-  /** Floor plans of new-editor Seating Charts on the board, so Claude can check a room it drew. */
   rooms: Buffer[];
 }
 
 const MAX_ROOM_PICTURES = 2;
 
-/** Widgets with their place on the screen, a plain layout check, and the wireframe image (D6). */
 export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
   const raw = boardWidgets(board);
   const layout = raw.map(layoutWidget);
@@ -389,7 +372,6 @@ export function describeBoard(board: Doc, screen: ScreenShape): BoardPicture {
     };
   });
 
-  // The gap search grows steeply with widget count, so a runaway board is checked in part.
   const { gaps, overlaps, chromeCollisions } = analyze(
     layout.slice(0, MAX_WIDGETS_CHECKED),
     screen
@@ -503,7 +485,6 @@ export async function loadCollections(
   );
 }
 
-/** "Outer / Inner" path of a collection, guarding against cycles. */
 export function collectionPath(
   id: string | null,
   rows: Map<string, CollectionRow>

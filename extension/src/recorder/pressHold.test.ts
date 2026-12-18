@@ -9,7 +9,6 @@ import {
 } from 'vitest';
 import { canHold, createPressHold, DRAG_PX, MAX_HOLD_MS } from './pressHold';
 
-// As in Chrome, a pointer event is a mouse event; the shared jsdom mock is not.
 class ChromePointerEvent extends MouseEvent {
   readonly pointerId: number;
   readonly pointerType: string;
@@ -27,7 +26,6 @@ afterAll(() => {
   window.PointerEvent = sharedMock;
 });
 
-// jsdom can't make trusted events, so the test marks the ones a person made.
 const real = new WeakSet<Event>();
 const isReal = (e: Event) => real.has(e);
 
@@ -64,7 +62,6 @@ const setup = () => {
       })
     );
   const hold = createPressHold(window, isReal);
-  // Like the recorder, hold starts from a window capture listener on the press.
   let release: () => void = () => undefined;
   const onDown = (e: Event) => {
     if (isReal(e) && !hold.holding()) release = hold.hold(e as MouseEvent);
@@ -142,7 +139,6 @@ describe('press hold', () => {
     const release = start(link);
     vi.advanceTimersByTime(MAX_HOLD_MS);
     expect(seen.map((s) => s.type)).toEqual(['pointerdown']);
-    // A later press starts its own hold, which the late release can't end.
     start(link);
     release();
     expect(hold.holding()).toBe(true);

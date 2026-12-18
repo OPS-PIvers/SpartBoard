@@ -49,7 +49,6 @@ describe('part results', () => {
 
 type Docs = Record<string, Record<string, unknown>>;
 
-/** A Firestore stand-in over a path-to-data map. */
 function fakeDb(docs: Docs) {
   const under = (prefix: string) =>
     Object.entries(docs).filter(

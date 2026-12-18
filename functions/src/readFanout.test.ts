@@ -92,7 +92,6 @@ describe('server read counts per trigger invocation', () => {
       after: response(),
     });
     console.log('READS grade signed-in', stub.reads.length);
-    // +2 on a row's first write only: the check for its pre-kind id.
     expect(stub.reads.length).toBeLessThanOrEqual(8);
   });
 

@@ -4,6 +4,7 @@ import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import prettierConfig from 'eslint-config-prettier';
 import globals from 'globals';
+import noComments from '../eslint-rules/noComments.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -26,16 +27,10 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // no-ops and are omitted here.)
 export default tseslint.config(
   {
-    // Only `src/` is part of the functions TS program (tsconfig `include: ["src"]`).
-    // Everything else (compiled `lib/`, this flat config, vitest config, etc.)
-    // must stay out of the type-aware pass or the parser errors with
-    // "not found in any provided project".
     ignores: [
       '**/lib/**',
       'deploy/**',
       '**/node_modules/**',
-      // One-off ops scripts (e.g. run-migrate-plcs.cjs) aren't part of the
-      // `src/` TS program, so keep them out of the type-aware pass.
       '**/scripts/**',
       '**/*.config.js',
       '**/*.config.mjs',
@@ -43,6 +38,7 @@ export default tseslint.config(
     ],
   },
   js.configs.recommended,
+  noComments,
   ...tseslint.configs.recommendedTypeChecked,
   {
     files: ['src/**/*.ts'],

@@ -1,4 +1,3 @@
-// Who may connect Claude (CC-D5) and whether the connector gate is open (CC-D7).
 import type * as admin from '../firebaseAdmin';
 import {
   normalizeEmailDomain,
@@ -18,10 +17,8 @@ export interface Eligibility {
   orgId?: string | null;
 }
 
-// Re-exported so callers and their test mocks keep one import site.
 export { isDeactivatedOperatorMember };
 
-/** Active staff member via the email's verified domain, or a SpartBoard admin who is not deactivated. */
 export async function isActiveOrgMemberOrAdmin(
   db: Firestore,
   email: string
@@ -45,7 +42,6 @@ export async function isConnectorFeatureGranted(
   email: string,
   uid: string
 ): Promise<boolean> {
-  // Lazy: quizMediaArchive pulls heavy deps the OAuth endpoints don't otherwise need.
   const { isGlobalFeatureGranted } = await import('../featureGrant');
   return isGlobalFeatureGranted(db, CONNECTOR_FEATURE_ID, email, uid);
 }

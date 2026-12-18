@@ -13,14 +13,12 @@ export interface Size {
   h: number;
 }
 
-/** Room kept around the target so the picture shows where it sits. */
 const MARGIN_PX = 200;
 const MIN_CROP: Size = { w: 640, h: 360 };
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
-/** A crop as 0-1 fractions of the picture it was cut from. */
 export interface CropFraction {
   x: number;
   y: number;
@@ -30,7 +28,6 @@ export interface CropFraction {
 
 export const FULL_CROP: CropFraction = { x: 0, y: 0, w: 1, h: 1 };
 
-/** A crop in screenshot pixels as fractions of the screenshot. */
 export const cropFraction = (crop: Rect, image: Size): CropFraction => {
   const r = (n: number) => Math.round(clamp(n, 0, 1) * 10000) / 10000;
   return {
@@ -41,7 +38,6 @@ export const cropFraction = (crop: Rect, image: Size): CropFraction => {
   };
 };
 
-/** Blur boxes drawn on a crop (percent of the crop), moved onto the screen it was cut from. */
 export const blurInOriginal = <
   T extends { xPct: number; yPct: number; wPct: number; hPct: number },
 >(
@@ -56,7 +52,6 @@ export const blurInOriginal = <
     hPct: b.hPct * crop.h,
   }));
 
-/** The target plus its surroundings, in viewport (CSS) pixels. */
 export function cropCss(target: Rect, viewport: Size): Rect {
   const want = {
     w: Math.max(target.width + 2 * MARGIN_PX, MIN_CROP.w),
@@ -74,7 +69,6 @@ export function cropCss(target: Rect, viewport: Size): Rect {
   };
 }
 
-/** The target plus its surroundings, in screenshot pixels; the whole picture when the target is unknown. */
 export function cropRect(
   target: Rect | null,
   viewport: Size,
@@ -93,7 +87,6 @@ export function cropRect(
   };
 }
 
-/** Where the target sits in its cropped picture (0-1 of the picture) and the picture's CSS width, for previews drawn to scale. */
 export function pictureTarget(
   target: Rect,
   viewport: Size
@@ -118,7 +111,6 @@ export function pictureTarget(
   };
 }
 
-/** The target's place in the top viewport as 0-1 fractions, used only to break ties at playback. */
 export function toBox(
   target: Rect,
   viewport: Size
@@ -133,14 +125,12 @@ export function toBox(
   };
 }
 
-/** A frame as `webNavigation.getAllFrames` reports it. */
 export interface FrameInfo {
   frameId: number;
   parentFrameId: number;
   url: string;
 }
 
-/** Frames from the top page down to the target's frame, each as its address pattern and place among its siblings. */
 export function framePath(
   frames: readonly FrameInfo[],
   frameId: number
@@ -166,7 +156,6 @@ export function framePath(
   return out;
 }
 
-/** Moves a rect from a frame's viewport into its parent's, given the frame element's content box there. */
 export const offsetRect = (r: Rect, by: { x: number; y: number }): Rect => ({
   ...r,
   x: r.x + by.x,

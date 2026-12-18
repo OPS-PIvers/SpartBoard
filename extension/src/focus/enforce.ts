@@ -1,4 +1,3 @@
-// Redirect and Lock decisions (docs/plans/CHROME_EXTENSION.md F2, F9, F10): pure, so the Chrome glue stays thin.
 import { FOCUS_ALWAYS_ALLOWED_HOSTS } from '@/utils/focus/contract';
 import { matchFocusUrl } from '@/utils/focus/allowlist';
 import {
@@ -13,11 +12,9 @@ export interface TabInfo {
   url: string;
   active: boolean;
   lastAccessed: number;
-  /** Another page opened this tab (a popup or link target), so a blank page in it is allowed. */
   opened: boolean;
 }
 
-/** True while the session holds the student at Redirect or Lock; Monitor never blocks. */
 export const isBlocking = (
   state: FocusLocalState | null | undefined,
   now: number
@@ -30,7 +27,6 @@ export const isLocking = (
 ): state is FocusLocalState =>
   isBlocking(state, now) && state.session.level === 'lock';
 
-/** A web address outside the allowlist, or a non-web page that could show one; `ownPages` is `chrome.runtime.getURL('')`. */
 export const isBlockedUrl = (
   url: string,
   state: FocusLocalState,
@@ -39,15 +35,12 @@ export const isBlockedUrl = (
   opened = false
 ) => isBlockedTopLevel(url, state.session.sites, origins, ownPages, opened);
 
-/** The focus page, optionally with the notice that a site was blocked. */
 export const focusPageUrl = (base: string, notice = false) =>
   notice ? `${base}?notice=blocked` : base;
 
-/** A parked tab's page; the original address rides in its own URL so a restart or update keeps it (F10). */
 export const parkedUrl = (base: string, original: string) =>
   `${base}?parked=${encodeURIComponent(original)}`;
 
-/** The address a parked tab returns to, or null when `url` isn't a parked page or carries no web address. */
 export function parkedOriginal(url: string, base: string): string | null {
   if (!url.startsWith(`${base}?`)) return null;
   const original = new URLSearchParams(url.slice(base.length + 1)).get(
@@ -64,7 +57,6 @@ export function parkedOriginal(url: string, base: string): string | null {
   }
 }
 
-/** Our own focus page, with or without a query; parked pages included. */
 export const isFocusPage = (url: string, base: string) =>
   url === base || url.startsWith(`${base}?`);
 
@@ -73,13 +65,8 @@ export type ReturnPlan =
   | { kind: 'switch'; closeTabId: number; toTabId: number; toWindowId: number }
   | { kind: 'focus-page'; tabId: number };
 
-/**
- * Where a blocked navigation sends the student (F2 Redirect): back to the page the tab was on when it was allowed,
- * else to the most recent allowed tab (closing the blocked one), else the tab becomes the focus page.
- */
 export function returnPlan(
   tabId: number,
-  /** Where the tab was before the blocked navigation (an allowed page or our own page), if known. */
   currentUrl: string | undefined,
   tabs: readonly TabInfo[],
   state: FocusLocalState,
@@ -112,7 +99,6 @@ export function returnPlan(
     : { kind: 'focus-page', tabId };
 }
 
-/** Tabs to park now: open on a blocked site while Redirect or Lock holds the student. */
 export const tabsToPark = (
   tabs: readonly TabInfo[],
   state: FocusLocalState,
@@ -121,7 +107,6 @@ export const tabsToPark = (
 ) =>
   tabs.filter((t) => isBlockedUrl(t.url, state, origins, ownPages, t.opened));
 
-/** Parked tabs to restore: all of them once nothing blocks, else those a newly added site now allows. */
 export function tabsToRestore(
   tabs: readonly TabInfo[],
   blocking: FocusLocalState | null,
@@ -139,7 +124,6 @@ export function tabsToRestore(
   return out;
 }
 
-/** Hosts the Lock rules let through: the session's sites, sign-in and this listing's SpartBoard hosts (F9). */
 export function lockAllowedHosts(
   state: FocusLocalState,
   origins: readonly string[]

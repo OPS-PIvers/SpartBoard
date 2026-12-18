@@ -1,4 +1,3 @@
-// plcTeamItemsV1 mirrors the firestore.rules checks for PLC updates, goals, links, tasks, to-dos and activity.
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const deactivated = vi.hoisted(() => ({ value: false }));
@@ -99,9 +98,7 @@ describe('passesGate', () => {
     expect(passesGate(p, 'mem', 'manager')).toBe(false);
     expect(passesGate(p, 'co', 'manager')).toBe(true);
     expect(passesGate(p, 'gone', 'manager')).toBe(false);
-    // A members entry without memberUids grants nothing.
     expect(passesGate(p, 'out', 'reader')).toBe(false);
-    // Legacy map-less PLC: the lead still manages; others edit.
     const legacy = { leadUid: 'lead', memberUids: ['lead', 'x'] };
     expect(passesGate(legacy, 'lead', 'manager')).toBe(true);
     expect(passesGate(legacy, 'x', 'editor')).toBe(true);
@@ -192,7 +189,6 @@ describe('updates', () => {
     expect(await reason(post({ ...draft, requiresAck: 'yes' }))).toBe(
       'invalid'
     );
-    // Extra draft fields never reach the stored doc.
     expect(await reason(post({ ...draft, authorUid: 'mem' }))).toBe('ok');
   });
 

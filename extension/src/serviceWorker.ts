@@ -83,27 +83,21 @@ import { IMPORT_INBOX_EVENT, SEND_CONTENT_FILE } from './send/messages';
 import { parseSendSettings, SEND_SETTINGS_KEY } from './send/settings';
 import { chromeStudentModeDeps, createStudentMode } from './studentMode';
 
-// The listing's exact origins, inlined at build time so a bundle carries only its own.
 declare const __SPART_ORIGINS__: readonly string[];
 
 const origins = __SPART_ORIGINS__;
-// This listing's SpartBoard functions (WEB_TOURS_HELP_PANEL.md H7).
 declare const __SPART_FUNCTIONS__: string;
 
-// This listing's focus-push public key; empty until FS5, so student devices poll only.
 declare const __SPART_VAPID_KEY__: string;
 
-// Student devices answer only the managed-profile ping; every staff feature and background call stays off.
 const studentMode = createStudentMode(chromeStudentModeDeps);
 const isStudentDevice = () => studentMode.get();
-/** A district profile on a device the admin hasn't marked as a student's. */
 const staffFeatures = async () =>
   !(await isStudentDevice()) && (await getChromeProfile()) === 'staff';
 
 const api: ApiDeps = {
   base: __SPART_FUNCTIONS__,
   ...chromeTokens,
-  // Tour loads carry pictures, so they get longer than Focus's 15 seconds.
   fetch: (input, init) =>
     fetch(input, { ...init, signal: AbortSignal.timeout(45_000) }),
   online: () => navigator.onLine,
@@ -119,9 +113,7 @@ const runs = createRunRecorder({
   },
 });
 
-// Pages following a tour's progress, by set id; a restarted worker loses them and the page reconnects.
 const watchers = new Map<string, Set<chrome.runtime.Port>>();
-// The protocol each watching page reads; a page from before protocol 4 never says.
 const watcherProtocols = new WeakMap<chrome.runtime.Port, number>();
 const toPage = (port: chrome.runtime.Port, msg: WebTourPortPost) => {
   const out = progressForPage(msg, watcherProtocols.get(port) ?? 0);
@@ -145,14 +137,11 @@ const playback = createPlaybackController({
 });
 const tourLoads = createTourLoadCache(() => Date.now());
 
-/** Loads a published tour and arms it, in `tab` when that's already on the tour's site (H5). */
 async function openPublished(
   setId: string,
   tab?: chrome.tabs.Tab | null
 ): Promise<{ ok: true; tabId: number } | { ok: false; why: TourFailure }> {
-  // A View steps load moments ago is the same tour, so Start reuses its pictures.
   const kept = tourLoads.get(setId);
-  // Interactive, since a click started it and Chrome may need to ask once.
   const loaded =
     kept !== undefined
       ? { ok: true as const, value: kept }
@@ -178,7 +167,6 @@ const loadList = async () =>
     TourListCache | undefined;
 
 const tourList = createTourListWorker({
-  // The protocol lets the server list cross-site tours only to an extension that plays them (X13).
   list: async (interactive) =>
     (await isStudentDevice())
       ? { ok: false, why: 'no-access' }
@@ -194,19 +182,16 @@ const tourList = createTourListWorker({
       ? chrome.storage.local.set({ [TOUR_LIST_KEY]: list })
       : chrome.storage.local.remove(TOUR_LIST_KEY),
   tabs: () => chrome.tabs.query({}),
-  // No text clears the tab's own badge back to the global one, which a student's focus countdown uses.
   setBadge: (tabId, text) =>
     chrome.action.setBadgeText(text ? { tabId, text } : { tabId }),
   now: () => Date.now(),
 });
 
-// Send to SpartBoard (IMPORT D14-D16): staff with `universal-import` get the edge tab, the right-click item and the side panel section.
 const SEND_MENU_ID = 'spartboard-send';
 const send = createSendWorker({
   origins,
   isStaff: staffFeatures,
   status: () => callSpartBoard(api, 'importStatusV1', {}),
-  // A click sent it, so Chrome may ask to sign in once.
   send: (request) => callSpartBoard(api, 'importInboxV1', request, true),
   loadStatus: async () =>
     (await chrome.storage.session.get(SEND_STATUS_KEY))[SEND_STATUS_KEY] as
@@ -233,7 +218,6 @@ const send = createSendWorker({
     (await chrome.tabs.get(tabId).catch(() => null))?.url,
   syncMenu: async (on) => {
     await chrome.contextMenus.removeAll();
-    // A staff answer that lands after the policy changed must not bring the item back.
     if (on && !(await isStudentDevice()))
       chrome.contextMenus.create({
         id: SEND_MENU_ID,
@@ -242,7 +226,6 @@ const send = createSendWorker({
         documentUrlPatterns: ['https://*/*', 'http://*/*'],
       });
   },
-  // Declared below; only called after the worker has started.
   schoologyEnabled: () => schoology.enabled(),
   boardTabs: async () => {
     const tabs = await chrome.tabs.query({
@@ -279,7 +262,6 @@ const send = createSendWorker({
     const [result] = await chrome.scripting.executeScript({
       target: { tabId },
       world: 'MAIN',
-      // The board cancels the event when it opens the Import screen.
       func: (name: string) =>
         !window.dispatchEvent(new CustomEvent(name, { cancelable: true })),
       args: [IMPORT_INBOX_EVENT],
@@ -302,7 +284,6 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   answer.then(reply, () => reply({ ok: false, why: 'offline' }));
   return true;
 });
-// The side panel's Send section: only our own panel, an extension page rather than a tab, may ask.
 chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   if (sender.id !== chrome.runtime.id || sender.tab) return false;
   const answer = send.panel(message);
@@ -312,7 +293,6 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
 });
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== SEND_MENU_ID || tab?.id === undefined) return;
-  // The top page can't see a selection made inside an embedded frame, so Chrome's copy of it is sent.
   void send.sendFromBrowser(
     tab.id,
     info.frameId && info.frameUrl
@@ -329,12 +309,10 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(
   }
 );
 
-// Schoology quiz import (SCHOOLOGY_QUIZ_IMPORT Q4, Q8): staff with the flag get a Send button on quiz pages.
 const schoology = createSchoologyWorker({
   origins,
   isStaff: staffFeatures,
   status: () => callSpartBoard(api, 'schoologyImportStatusV1', {}),
-  // A click sent it, so Chrome may ask to sign in once.
   send: (request) =>
     callSpartBoard(api, 'schoologyImportInboxV1', request, true),
   loadStatus: async () =>
@@ -342,9 +320,7 @@ const schoology = createSchoologyWorker({
       { enabled: boolean; at: number } | undefined,
   saveStatus: (status) => chrome.storage.session.set({ [STATUS_KEY]: status }),
   inject: async (tabId) => {
-    // With the Send edge tab showing, it reads single quizzes and this script keeps only the checklists (IMPORT D14).
     const url = (await chrome.tabs.get(tabId).catch(() => null))?.url;
-    // Only when the edge tab shows there, so hiding it brings back the quiz button.
     const universal = !!url && (await send.stateFor(url)).show;
     await chrome.scripting
       .executeScript({
@@ -399,7 +375,6 @@ const schoology = createSchoologyWorker({
     const [result] = await chrome.scripting.executeScript({
       target: { tabId },
       world: 'MAIN',
-      // SchoologyReviewHost cancels the event when it hears it.
       func: (name: string) =>
         !window.dispatchEvent(new CustomEvent(name, { cancelable: true })),
       args: [SCHOOLOGY_REVIEW_EVENT],
@@ -427,33 +402,28 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
 chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, url }) => {
   void schoology.navigated(tabId, frameId, url);
 });
-// Resources moves between folders in the page, changing only the part after `#`.
 chrome.webNavigation.onReferenceFragmentUpdated.addListener(
   ({ tabId, frameId, url }) => {
     void schoology.navigated(tabId, frameId, url);
   }
 );
-// Materials moves into a subfolder with pushState, so the checklist is built again.
 chrome.webNavigation.onHistoryStateUpdated.addListener(
   ({ tabId, frameId, url }) => {
     void schoology.navigated(tabId, frameId, url);
   }
 );
 
-// Focus sessions (CHROME_EXTENSION.md F3, F5): every district profile asks; the server's roster lookup refuses staff, who never enforce.
 const scope = self as unknown as PushScope & {
   addEventListener(
     type: 'push' | 'pushsubscriptionchange',
     listener: (event: { waitUntil(p: Promise<unknown>): void }) => void
   ): void;
 };
-// Focus calls run one at a time, so a stalled connection must not hold the queue.
 const focusApi: ApiDeps = {
   ...api,
   fetch: (input, init) =>
     fetch(input, { ...init, signal: AbortSignal.timeout(15_000) }),
 };
-// Redirect and Lock (F2, F10): blocked navigations, parked tabs, Lock's rules and fullscreen.
 const enforcer = createChromeEnforcer({
   origins,
   load: chromeFocusDeps.load,
@@ -468,7 +438,6 @@ const focus = createFocusClient({
   ownPages: chrome.runtime.getURL(''),
   protocol: FOCUS_ENFORCE_PROTOCOL,
   email: getChromeEmail,
-  // A student device follows Focus only while the admin switch is on; the server answers no until then.
   studentDevice: isStudentDevice,
   status: (body) => callSpartBoard(focusApi, 'focusStatusV1', body),
   report: (body) => callSpartBoard(focusApi, 'focusReportV1', body),
@@ -485,10 +454,8 @@ const handle = createExternalHandler({
   getProfile: getChromeProfile,
   getInstall,
   isStudentDevice,
-  // Starting ends any other tour first, so its exit reaches its run before a new run begins.
   startWebTour: async (message, fromTabId) => {
     const parsed = toPlayback(message);
-    // A check plays in the tour's one site tab, the same one its fixes and recordings use.
     const site = parsed.check
       ? await siteTabOf(
           message.tour.setId,
@@ -498,12 +465,10 @@ const handle = createExternalHandler({
           ].filter(Boolean)
         )
       : null;
-    // A run that only plays up to a step ends on the site, so it has no tab to go back to.
     const run =
       parsed.check && fromTabId !== undefined && parsed.stopAt === undefined
         ? { ...parsed, editorTabId: fromTabId }
         : parsed;
-    // Resume: the site tab is still on the page of the step the editor says it is at, so the run carries on from there.
     const from = run.tour.steps[run.stepIndex];
     const at =
       run.resume && site !== null && run.stepIndex > 0 && from && !from.message
@@ -513,7 +478,6 @@ const handle = createExternalHandler({
       at !== null && site !== null && matchesUrlPattern(from.urlPattern, at)
         ? await playback.resume(run, site, at)
         : await playback.start(
-            // Anything else starts over from the tour's start page.
             run.resume ? { ...run, stepIndex: 0 } : run,
             site ?? undefined
           );
@@ -536,7 +500,6 @@ const handle = createExternalHandler({
     const opened = await openPublished(setId);
     return opened.ok ? opened.tabId : null;
   },
-  // A new sign-in drops the cached "no", so the next Schoology page asks SpartBoard again.
   signIn: async (ask) => {
     const signedIn = !!(await chromeTokens.getToken(ask));
     if (ask && signedIn)
@@ -548,7 +511,6 @@ const handle = createExternalHandler({
 
 chrome.runtime.onMessageExternal.addListener(
   (message, sender, sendResponse) => {
-    // Untrusted senders get no reply at all, so the channel closes at once.
     if (!isTrustedSender(sender, origins)) return false;
     handle(message, sender).then(
       (reply) => sendResponse(reply ?? { ok: false, error: 'refused' }),
@@ -559,7 +521,6 @@ chrome.runtime.onMessageExternal.addListener(
 );
 
 installRecorder(origins, staffFeatures);
-// A student device drops the cached tour list. A policy change redraws every tab's tour count.
 const studentModeReady = (changed = false) =>
   isStudentDevice().then((on) =>
     on || changed ? tourList.refresh() : undefined
@@ -574,7 +535,6 @@ chrome.storage.onChanged.addListener((_changes, area) => {
 });
 
 chrome.runtime.onConnectExternal.addListener((port) => {
-  // Recording, fixes and tour progress are staff tools; a student device closes every port.
   if (studentMode.now()) {
     port.disconnect();
     return;
@@ -603,7 +563,6 @@ chrome.runtime.onConnectExternal.addListener((port) => {
     port.disconnect();
     return;
   }
-  // Progress is staff-only like the tours themselves (D3).
   const allowed = staffFeatures();
   port.onMessage.addListener((raw: unknown) => {
     void allowed.then((ok) => {
@@ -616,7 +575,6 @@ chrome.runtime.onConnectExternal.addListener((port) => {
       const set = watchers.get(msg.setId) ?? new Set();
       set.add(port);
       watchers.set(msg.setId, set);
-      // A page that reconnects after the worker idled catches up on the step it missed.
       return playback.replay(msg.setId).then((missed) => {
         for (const m of missed) toPage(port, m);
       });
@@ -627,7 +585,6 @@ chrome.runtime.onConnectExternal.addListener((port) => {
   });
 });
 
-// Messages from our own content scripts in a tab that is playing a tour.
 chrome.runtime.onMessage.addListener((message: unknown, sender) => {
   const tabId = sender.tab?.id;
   if (
@@ -655,7 +612,6 @@ chrome.runtime.onMessage.addListener((message: unknown, sender) => {
   return false;
 });
 
-// T7: re-inject on every new document or frame, and re-seek on in-app route changes.
 chrome.webNavigation.onCommitted.addListener(({ tabId, frameId, url }) => {
   playback.committed(tabId, frameId, url).catch(() => undefined);
 });
@@ -664,7 +620,6 @@ chrome.webNavigation.onHistoryStateUpdated.addListener(
     void playback.historyChanged(tabId, frameId, url);
   }
 );
-// Hash-routed apps change only the fragment.
 chrome.webNavigation.onReferenceFragmentUpdated.addListener(
   ({ tabId, frameId, url }) => {
     void playback.historyChanged(tabId, frameId, url);
@@ -677,7 +632,6 @@ chrome.alarms.onAlarm.addListener(({ name }) => {
   if (name === FOCUS_TICK_ALARM) void focus.tick();
 });
 
-// The Tours tab (H5): only our own side panel, an extension page rather than a tab, may ask.
 chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   if (sender.id !== chrome.runtime.id || sender.tab) return false;
   const msg = parseTourPanelMessage(message);
@@ -688,7 +642,6 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
     | TourStepsReply
     | { status: ExtensionUpdateStatus }
   > => {
-    // Any profile may update, so a wrong-profile panel isn't stuck on an old version.
     if (msg.type === 'tours/update') return { status: await checkForUpdate() };
     if (await isStudentDevice()) return { ok: false, why: 'no-access' };
     const profile = await getChromeProfile();
@@ -696,7 +649,6 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
     if (profile !== 'staff') return { ok: false, why: 'signed-out' };
     if (msg.type === 'tours/steps') {
       const kept = tourLoads.get(msg.setId);
-      // Interactive, since a click asked for it and Chrome may need to ask once.
       const loaded =
         kept !== undefined
           ? { ok: true as const, value: kept }
@@ -730,17 +682,14 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   return true;
 });
 
-// The Focus tab (F12): same senders as the Tours tab; staff profiles only, the server checks the rest.
 chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   if (sender.id !== chrome.runtime.id || sender.tab) return false;
   const msg = parseFocusPanelMessage(message);
   if (!msg) return false;
-  // Opening the panel pulls this profile's own session at once, even for a profile refused earlier.
   if (msg.body.action === 'list') void focus.check(true);
   const answer = async (): Promise<FocusPanelReply> =>
     (await staffFeatures())
-      ? // Only a button press may show Chrome's sign-in prompt; opening the panel lists quietly.
-        callSpartBoard(
+      ? callSpartBoard(
           api,
           'focusPanelV1',
           msg.body,
@@ -751,7 +700,6 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, reply) => {
   return true;
 });
 
-// H6: the badge counts this site's tours from the cached list, refreshed every 6 hours and when the panel opens.
 void chrome.action.setBadgeBackgroundColor({ color: '#2d3f89' });
 void chrome.alarms.get(TOUR_LIST_ALARM).then((alarm) => {
   if (alarm) return;
@@ -772,9 +720,7 @@ chrome.tabs.onUpdated.addListener((tabId, change, tab) => {
   if (change.url !== undefined || change.status === 'complete')
     void tourList.badge(tabId, tab.url);
   if (change.url !== undefined && tab.active) void focus.observe();
-  // Catches what the navigation events can't, such as a prerendered page being shown.
   if (change.url !== undefined) blockedNavigation(tabId, change.url, true);
-  // A prerendered page that is shown fires no new commit, so it gets the Send button here.
   if (change.url !== undefined) void send.changedInPlace(tabId, 0, change.url);
   if (change.status === 'complete') void enforcer.tabShown(tabId);
 });
@@ -783,9 +729,7 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   enforcer.tabClosed(tabId);
 });
 
-// Focus sessions: the 5-minute check, a push wake-up, sign-in and tab changes.
 void ensureFocusCheckAlarm();
-// A push carries no data; it only means "check now" (F5).
 scope.addEventListener('push', (event) => event.waitUntil(focus.check()));
 scope.addEventListener('pushsubscriptionchange', (event) =>
   event.waitUntil(focus.check())
@@ -800,13 +744,11 @@ chrome.windows.onFocusChanged.addListener((windowId) => {
   void focus.observe();
   void enforcer.windowChanged();
 });
-// Leaving or entering fullscreen changes the window's bounds (Lock's cover, F2).
 chrome.windows.onBoundsChanged.addListener(() => {
   void focus.observe();
   void enforcer.windowChanged();
 });
 
-// Redirect and Lock: a blocked top-level navigation is sent back and counts as a try (F2, F4).
 function blockedNavigation(
   tabId: number,
   url: string,
@@ -825,13 +767,11 @@ const isShownTopFrame = (d: { frameId: number; documentLifecycle?: unknown }) =>
   d.frameId === 0 && String(d.documentLifecycle) !== 'prerender';
 chrome.webNavigation.onBeforeNavigate.addListener((d) => {
   if (!isShownTopFrame(d)) return;
-  // The tab still shows the page it is leaving, which is where Redirect sends it back.
   void chrome.tabs.get(d.tabId).then(
     (tab) => blockedNavigation(d.tabId, d.url, false, tab.url),
     () => blockedNavigation(d.tabId, d.url, false)
   );
 });
-// A tab a page opened (a sign-in popup) may sit on about:blank until it shows a real page; one the student opened may not.
 chrome.webNavigation.onCreatedNavigationTarget.addListener((d) =>
   enforcer.opened(d.tabId)
 );

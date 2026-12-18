@@ -1,4 +1,3 @@
-// Video activity tools (plan: "Tools", PR 3). Content lives in the teacher's Drive; metadata in Firestore.
 import type * as admin from '../firebaseAdmin';
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { randomUUID } from 'node:crypto';
@@ -216,7 +215,6 @@ async function saveActivity(
   return { result, saved: content };
 }
 
-/** restore_revision for video activities; called from tools.ts. */
 export async function restoreVideoRevision(
   ctx: ToolContext,
   rev: admin.firestore.DocumentSnapshot

@@ -1,8 +1,5 @@
-// Injected into a student's tab (T8, F2): the "blocked" notice and Lock's "Return to fullscreen" cover; wording waits on Paul (G5).
-
 export type PageNoticeKind = 'notice' | 'cover' | 'none';
 
-/** Runtime message the cover's button sends; the worker answers by making the window fullscreen. */
 export const FOCUS_FULLSCREEN_MESSAGE = 'focus/fullscreen';
 
 export const NOTICE_TEXT = "That site isn't part of focus time.";
@@ -26,11 +23,9 @@ interface CoverCopy {
   over: string;
   released: string;
   closeTab: string;
-  /** `{name}` is the teacher's name. */
   teacherNamed: string;
   teacher: string;
   minuteOne: string;
-  /** `{n}` is the minutes left. */
   minutes: string;
   liveSite: string;
   sites: string;
@@ -117,7 +112,6 @@ const COVER_COPY: Record<'es' | 'fr' | 'de', CoverCopy> = {
   },
 };
 
-/** The notice, cover and focus page wording for a browser UI language such as "es-419"; English for anything else. */
 export function coverCopyFor(ui: string | undefined): CoverCopy {
   const base = (ui ?? '').toLowerCase().split('-')[0];
   return base === 'es' || base === 'fr' || base === 'de'
@@ -125,10 +119,6 @@ export function coverCopyFor(ui: string | undefined): CoverCopy {
     : ENGLISH;
 }
 
-/**
- * Runs in the page through `chrome.scripting.executeScript({ func })`, so it must reference nothing outside itself.
- * One host element per page, closed shadow root, inline styles only (CSSOM writes pass strict page CSPs).
- */
 export function showPageNotice(
   kind: PageNoticeKind,
   noticeText: string,
@@ -136,7 +126,6 @@ export function showPageNotice(
   coverText: string,
   message: string
 ): void {
-  // Separate hosts, so a notice never replaces a cover.
   const HOST_ID =
     kind === 'notice' ? 'spartboard-focus-notice' : 'spartboard-focus-cover';
   document.getElementById(HOST_ID)?.remove();
@@ -214,14 +203,12 @@ export function showPageNotice(
   button.addEventListener('click', () => {
     void chrome.runtime.sendMessage({ type: message });
   });
-  // The button is the cover's only control; Tab and clicks must not leave focus on the page behind it.
   box.tabIndex = -1;
   box.addEventListener('keydown', (e) => {
     if (e.key !== 'Tab') return;
     e.preventDefault();
     button.focus();
   });
-  // Deferred and capped, so a page with its own focus trap can't ping-pong with it.
   let refocuses: number[] = [];
   box.addEventListener('focusout', (e) => {
     if (!host.isConnected || root.contains(e.relatedTarget as Node | null))

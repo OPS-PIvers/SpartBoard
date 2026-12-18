@@ -1,4 +1,3 @@
-// Dev-only: writes mock student work onto a real assignment session, in the shapes the student app and its server write.
 import * as admin from '../firebaseAdmin';
 import { STUDENT_SUBCOLLECTION } from '../gradebook/gradeIndex';
 import { testMemberName } from '../testClassNames';
@@ -19,14 +18,12 @@ export type FillKind =
   | 'writing'
   | 'activity-wall';
 
-/** One answer-key row; formats match `QuizQuestion.correctAnswer` for each type. */
 export interface FillKeyQuestion {
   id: string;
   type: string;
   correctAnswer: string;
   incorrectAnswers: string[];
   points?: number;
-  /** Learning target code, so a student's strength follows the target. */
   target?: string;
 }
 
@@ -34,13 +31,10 @@ export interface FillStudent {
   uid: string;
   email: string;
   classId: string;
-  /** Period label the student app stamps from `classPeriodByClassId`. */
   classPeriod?: string;
-  /** First and last name, as the test class lists them. */
   name?: string;
 }
 
-/** Where the run is, which decides the mix of work. */
 export type FillPhase = 'scheduled' | 'live' | 'paused' | 'ended';
 
 export type WorkState = 'none' | 'progress' | 'late' | 'done';
@@ -63,8 +57,6 @@ const WRITTEN_ANSWERS = [
   'It changed color and gave off a smell, which are both signs of a reaction.',
   'The data in the table shows the trend gets bigger each time.',
 ];
-
-// ── Deterministic randomness, so a rerun writes the same work ────────────
 
 export function hashSeed(s: string): number {
   let h = 2166136261;
@@ -91,7 +83,6 @@ export function rng(key: string): Rand {
 const clamp = (x: number, lo: number, hi: number): number =>
   Math.min(hi, Math.max(lo, x));
 
-/** Each mock student is steady across assignments: a strong student stays strong. */
 export function studentAbility(uid: string, target?: string): number {
   const r = rng(`profile:${uid}`);
   const ability = 0.52 + r() * 0.44;
@@ -106,7 +97,6 @@ export function studentDiligence(uid: string): number {
   return r();
 }
 
-/** A plausible wrong answer in the same format as the right one. */
 export function wrongAnswer(q: FillKeyQuestion, r: Rand): string {
   const pick = <T>(xs: T[]): T => xs[Math.floor(r() * xs.length)];
   switch (q.type) {
@@ -158,7 +148,6 @@ export function answerFor(
     : { answer: wrongAnswer(q, r), isCorrect: false };
 }
 
-/** The phase a session is in right now, read the way the teacher sees it. */
 export function sessionPhase(session: Doc, now: number): FillPhase {
   const status = session.status;
   const openAt = typeof session.openAt === 'number' ? session.openAt : null;
@@ -170,7 +159,6 @@ export function sessionPhase(session: Doc, now: number): FillPhase {
   return 'live';
 }
 
-/** One student's state: past runs are mostly done, live runs are a mix. */
 export function pickState(
   phase: FillPhase,
   uid: string,
@@ -195,11 +183,9 @@ export interface PlannedWork {
   uid: string;
   state: WorkState;
   data: Doc;
-  /** Docs under the student's doc, by path below it. */
   children?: Record<string, Doc>;
 }
 
-/** Builds each student's response doc; `none` students get no doc, like a student who never opened it. */
 export function planWork(input: {
   kind: FillKind;
   sessionId: string;
@@ -229,7 +215,6 @@ export function planWork(input: {
     if (state === 'none') continue;
     const r = rng(`work:${sessionId}:${st.uid}`);
     const live = phase === 'live' || phase === 'paused';
-    // Live work happened in the last hour; past work landed before the due date, or after it when late.
     const doneAt = live
       ? now - Math.floor((5 + r() * 50) * MINUTE)
       : state === 'late'
@@ -258,7 +243,6 @@ export function planWork(input: {
     };
     const inProgress = state === 'progress';
     if (kind === 'activity-wall') {
-      // A post is there or it isn't; the doc id stands in as the post id when it is written.
       if (inProgress) continue;
       out.push({
         uid: st.uid,
@@ -289,7 +273,6 @@ export function planWork(input: {
       continue;
     }
     if (kind === 'mini-app') {
-      // An app has no saved progress: a student has submitted once or not at all.
       if (inProgress) continue;
       const graded = answers.map((a, i) => ({
         id: a.questionId,
@@ -343,7 +326,6 @@ export function planWork(input: {
       continue;
     }
     if (kind === 'flashcards') {
-      // A Check taken as a multiple choice test; the server grades on submit, so done work carries its grade.
       const at = (i: number) => answers[i]?.answeredAt ?? doneAt;
       out.push({
         uid: st.uid,
@@ -445,7 +427,6 @@ export function planWork(input: {
       completedAttempts: inProgress ? 0 : 1,
       preSyncVersion: 0,
     };
-    // Past written answers are mostly graded; a few wait so the grader has work.
     const written = key.filter((q) => q.type === 'free-response');
     if (!live && !inProgress && written.length > 0 && r() < 0.8) {
       data.grading = Object.fromEntries(
@@ -473,7 +454,6 @@ export function planWork(input: {
   return out;
 }
 
-/** One student's Writing piece: a draft in progress, or a submitted copy that past runs mostly grade and return. */
 function writingWork(
   st: FillStudent,
   state: WorkState,
@@ -542,7 +522,6 @@ function writingWork(
     turnedInAt: t.doneAt,
     turnedInBy: 'student',
   };
-  // Past pieces are mostly scored and returned; a few wait so the grader has work.
   if (!t.live && max > 0 && r() < 0.8) {
     const gradedAt = Math.min(t.now - 30 * MINUTE, t.doneAt + DAY);
     const pointsAwarded = clamp(
@@ -583,7 +562,6 @@ function writingWork(
   };
 }
 
-/** Students the session reaches in the sample classes, minus the real mock student. */
 export async function sessionStudents(
   db: Firestore,
   orgId: string,
@@ -623,7 +601,6 @@ export async function sessionStudents(
       });
     }
   }
-  // Picked-students runs only reach the students holding a pointer.
   if (session.individualTargeting === true && out.length > 0) {
     const refs = out.map((s) =>
       db.doc(`student_assignments/${s.uid}/items/${sessionId}`)
@@ -638,13 +615,10 @@ export interface FillResult {
   written: number;
   skipped: number;
   phase: FillPhase;
-  /** Response keys still in progress on a live quiz, for the teacher's pause. */
   inProgressKeys: string[];
-  /** Each reached student's state, `none` included. */
   states: { uid: string; email: string; classId: string; state: WorkState }[];
 }
 
-/** Writes work for students who have none yet, so a refill never overwrites live testing. */
 export async function fillSession(
   db: Firestore,
   input: {
@@ -657,9 +631,7 @@ export async function fillSession(
     skipEmail: string;
     uidFor: (email: string) => string;
     now: number;
-    /** Replace work already there, for a sample rerun. */
     overwrite?: boolean;
-    /** The student's doc id when it is not their uid (Mini Apps key by a per-assignment pseudonym). */
     docIdFor?: (uid: string, sessionId: string) => string;
   }
 ): Promise<FillResult> {

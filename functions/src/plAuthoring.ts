@@ -1,4 +1,3 @@
-// Professional Learning modules and paths as the connector writes them; mirrors parseModule, moduleProblems, pathProblems and orderNodes in config/.
 import {
   FINISH,
   MAX_PATH_MODULES,
@@ -47,7 +46,6 @@ export type PlPartKind = (typeof PL_PART_KINDS)[number];
 export type PlActivityKind = (typeof PL_ACTIVITY_KINDS)[number];
 export type PlRequirementKind = 'none' | 'view' | 'submit' | 'score';
 
-/** Requirements each Part kind can carry (L8), as REQUIREMENT_OPTIONS in config/. */
 export const PL_REQUIREMENTS: Record<PlPartKind, readonly PlRequirementKind[]> =
   {
     quiz: ['none', 'submit', 'score'],
@@ -61,7 +59,6 @@ export const PL_REQUIREMENTS: Record<PlPartKind, readonly PlRequirementKind[]> =
     event: ['none', 'submit'],
   };
 
-/** Where each activity kind lives in the author's Library. */
 export const PL_LIBRARY: Record<PlActivityKind, string> = {
   quiz: 'quizzes',
   'video-activity': 'video_activities',
@@ -96,7 +93,6 @@ export interface PartInput {
   };
 }
 
-/** Catalog fields modules and paths share. */
 export interface DetailsInput {
   title: string;
   objective?: string;
@@ -140,7 +136,6 @@ const attemptLimits = (maxAttempts: unknown, waitHours: unknown) => {
   return { ...(a ? { maxAttempts: a } : {}), ...(w ? { waitHours: w } : {}) };
 };
 
-/** The district's positions and tags (pl_config/settings). */
 export interface PlConfig {
   positions: { id: string; name: string }[];
   tags: string[];
@@ -164,7 +159,6 @@ export function readPlConfig(data: unknown): PlConfig {
   return { positions, tags };
 }
 
-/** A module's hours in quarter hours, as parseModule keeps them. */
 export const quarterHours = (hours: number): number =>
   Math.round(Math.min(PL_MAX_HOURS, Math.max(0, hours)) * 4) / 4;
 
@@ -172,7 +166,6 @@ const unique = <T>(list: readonly T[] | undefined): T[] => [
   ...new Set(list ?? []),
 ];
 
-/** The stored catalog fields, plus what stops them from saving. */
 export function buildDetails(
   input: DetailsInput,
   config: PlConfig
@@ -214,7 +207,6 @@ export function buildDetails(
   };
 }
 
-/** Stored Parts from the tool's Parts, keeping the ids of Parts that were there before. */
 export function buildParts(
   inputs: readonly PartInput[],
   previous: readonly StoredPart[],
@@ -275,7 +267,6 @@ export function buildParts(
   return { parts, problems };
 }
 
-/** Parts a score route can read: Quiz or Video Activity Parts that need a submission or score. */
 export const scoredPartIds = (parts: readonly StoredPart[]): string[] =>
   parts
     .filter(
@@ -319,7 +310,6 @@ export function readStoredParts(data: unknown): StoredPart[] {
   });
 }
 
-/** One step of a path as the tool takes it: the module, then where its routes lead (a module id or "finish"). */
 export type ThenInput =
   | { kind: 'continue'; to: string }
   | {
@@ -342,11 +332,9 @@ export type ThenInput =
 
 export interface StepInput {
   module_id: string;
-  /** Leave out to go on to the next step, or finish after the last one. */
   then?: ThenInput;
 }
 
-/** What the server knows of each module a path names. */
 export interface StepModule {
   title: string;
   isPath: boolean;
@@ -369,7 +357,6 @@ export const nextTargets = (next: PathNext): string[] =>
       ? [next.pass, next.otherwise]
       : [...next.branches.map((b) => b.to), next.otherwise];
 
-/** Nodes in route order, as orderNodes in config/: the start first, each after every node leading to it, routes left to right. */
 export function orderNodes(nodes: readonly StoredNode[]): StoredNode[] {
   const index = new Map(nodes.map((n, i) => [n.id, i]));
   const outs = nodes.map((n, i) =>
@@ -412,7 +399,6 @@ export function orderNodes(nodes: readonly StoredNode[]): StoredNode[] {
   return order.map((i) => nodes[i]);
 }
 
-/** True when some route leads back to a module it came from. */
 function hasLoop(nodes: readonly StoredNode[]): boolean {
   const byId = new Map(nodes.map((n) => [n.id, n]));
   const state = new Map<string, 'open' | 'done'>();
@@ -445,7 +431,6 @@ function reachable(nodes: readonly StoredNode[]): Set<string> {
   return out;
 }
 
-/** Stored nodes from the tool's steps, in route order, keeping the node ids modules had before; or what stops them. */
 export function buildNodes(
   steps: readonly StepInput[],
   previous: readonly StoredNode[],
@@ -584,7 +569,6 @@ export function buildNodes(
   return { nodes: problems.length ? [] : orderNodes(nodes), problems };
 }
 
-/** A stored path's steps as the tool shows them: module ids in place of node ids. */
 export function stepsOf(nodes: readonly StoredNode[]): StepInput[] {
   const moduleOf = new Map(nodes.map((n) => [n.id, n.moduleId]));
   const to = (t: string) =>

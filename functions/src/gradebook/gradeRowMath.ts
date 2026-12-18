@@ -1,4 +1,3 @@
-// Pure builders for grade index rows, one per activity kind (docs/plans/shipped/GRADEBOOK.md D10, D11, D15, D25).
 import type { ServedModificationLevel } from '../quizModificationLevels.gen';
 import { calcAttemptKey } from '../quizCalculated';
 import {
@@ -51,7 +50,6 @@ const asStrings = (v: unknown): string[] =>
     : [];
 const round2 = (n: number): number => Math.round(n * 100) / 100;
 
-/** Millis from a number, Firestore Timestamp or ISO string; null otherwise. */
 export function toMillis(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
   if (typeof v === 'string' && v.length > 0) {
@@ -65,10 +63,8 @@ export function toMillis(v: unknown): number | null {
   return null;
 }
 
-/** A vouched claim this close to the server's time stands, so an honest turn-in's commit lag never moves it. */
 export const TURN_IN_SLACK_MS = 15_000;
 
-/** The server's turn-in time when its stamp vouches for this submission, else the claim, never earlier than the stamp. */
 export function trustedTurnInMs(
   response: Doc,
   field: 'submittedAt' | 'completedAt'
@@ -101,7 +97,6 @@ const TITLE_FIELDS: Record<GradeKind, string[]> = {
   writing: ['title'],
 };
 
-/** Session fields every row carries; `assignment` supplies quiz per-class due dates. */
 export function parseSessionMeta(
   kind: GradeKind,
   sessionId: string,
@@ -147,7 +142,6 @@ export function parseSessionMeta(
   };
 }
 
-/** Pointer override beats the class's due date, which beats the session's. */
 export function effectiveDueAt(
   meta: SessionMeta,
   classId: string | null,
@@ -169,7 +163,6 @@ export function effectiveDueAt(
   );
 }
 
-/** One entry per turn-in: entries sharing a turn-in time are one submission re-counted, so the latest number stands. */
 function onePerTurnIn(list: readonly IndexAttempt[]): IndexAttempt[] {
   const top = new Map<number, number>();
   for (const a of list)
@@ -177,7 +170,6 @@ function onePerTurnIn(list: readonly IndexAttempt[]): IndexAttempt[] {
   return list.filter((a) => a.at <= 0 || top.get(a.at) === a.n);
 }
 
-/** Adds this attempt's score to the ledger kept on the row; a regrade replaces the same attempt. */
 export function mergeAttempts(
   previous: readonly IndexAttempt[],
   score: RowScore
@@ -206,17 +198,14 @@ export interface AssembleInput {
   previousAttempts: readonly IndexAttempt[];
   assigned: boolean;
   pointerDueAt: number | null;
-  /** The student's own close, off their pointer. */
   pointerCloseAt?: number | null;
   now: number;
-  /** Keeps `createdAt` stable across rebuilds when the session has none. */
   previousCreatedAt?: number | null;
 }
 
 export function assembleRow(input: AssembleInput): IndexRow {
   const { meta } = input;
   let score = input.score;
-  // A student-written classId outside the session's classes never picks the due date.
   const classId =
     score.classId && meta.classIds.includes(score.classId)
       ? score.classId
@@ -227,7 +216,6 @@ export function assembleRow(input: AssembleInput): IndexRow {
   const attempts = isCompletionOnly(meta.kind)
     ? []
     : mergeAttempts(input.previousAttempts, score);
-  // During a retake the cell keeps the last submitted attempt (D11).
   const last = attempts[attempts.length - 1];
   if (score.state === 'in-progress' && last) {
     score = {
@@ -281,8 +269,6 @@ export function assembleRow(input: AssembleInput): IndexRow {
   };
 }
 
-// ── Question-based scoring (quiz, video activity) ─────────────────────────
-
 function addEvidence(
   acc: Map<string, TargetEvidence>,
   targets: readonly QuestionTargetSnapshot[],
@@ -313,17 +299,11 @@ export interface QuestionScoreInput {
   manualGrades?: Record<string, ManualGrade>;
   fibAnswersByQuestion?: Record<string, FibExtras>;
   sectionsRaw?: unknown;
-  /** Teacher picks of which answers count, by choose-N section id. */
   countedChoices?: Record<string, string[]>;
-  /** Server-imported paper response (paperBatchId / paperWrittenBatchId), so its `paperTranscript` is trusted. */
   paperAttested?: boolean;
-  /** Hybrid paper quiz: written questions answered on a printed sheet. */
   paperWrittenQuestionIds?: readonly string[];
-  /** The response doc id; fixes the student's random numbers. */
   responseKey?: string;
-  /** The Modified version the student gets; a typed-number answer on the key grades them. */
   modificationLevel?: ServedModificationLevel;
-  /** The session uses the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
 }
 
@@ -335,7 +315,6 @@ export interface QuestionScore {
   evidence: TargetEvidence[];
 }
 
-/** Points, max and per-target evidence for one attempt over its served questions. */
 export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
   const total = scoreResponseTotal({
     questions: input.questions,
@@ -353,7 +332,6 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
   });
   const evidence = new Map<string, TargetEvidence>();
   for (const t of total.questions) {
-    // Evidence only from graded work; unanswered questions still count against the target.
     if (!t.counted || t.state === 'awaiting-grade' || t.state === 'no-key')
       continue;
     addEvidence(
@@ -374,7 +352,6 @@ export function scoreQuestions(input: QuestionScoreInput): QuestionScore {
   };
 }
 
-/** Key questions, with teacher-private tags from the assignment snapshot filled in. */
 export function keyQuestions(
   keyRaw: unknown,
   snapshotRaw: unknown = [],
@@ -405,7 +382,6 @@ export function keyQuestions(
     );
 }
 
-/** A stored score is a whole percent; when the exact points round to it, use them so 30/43 stays 30 and not 70% of 43. */
 function exactStored(
   stored: number,
   q: QuestionScore
@@ -420,7 +396,6 @@ function pctOf(earned: number, max: number): number | null {
   return max > 0 ? Math.round((earned / max) * 100) : null;
 }
 
-/** Mirrors getAssignmentWidgetKind: Review sessions stay out of the gradebook (QUIZ_REVIEW_SPLIT D13). */
 export function isReviewQuiz(session: Doc, assignment: Doc = {}): boolean {
   const pick = (f: string) => asString(session[f]) || asString(assignment[f]);
   const widgetKind = pick('widgetKind');
@@ -431,7 +406,6 @@ export function isReviewQuiz(session: Doc, assignment: Doc = {}): boolean {
   return ['teacher', 'auto', 'game'].includes(pick('sessionMode'));
 }
 
-/** Per-student publish: a `resultsOverride` wins over the session's publish state. */
 export function isPublished(session: Doc, perStudent: Doc): boolean {
   const mode = asString(asRecord(perStudent.resultsOverride).mode);
   if (mode === 'shown') return true;
@@ -443,16 +417,13 @@ export interface QuizContext {
   questions: GroupQuestion[];
   fibAnswersByStudent: (studentUid: string) => Record<string, FibExtras>;
   overrideQuestionIds: (studentUid: string) => string[];
-  /** The Modified version the teacher gave this student; 0 for the original. */
   modificationLevel?: (
     studentUid: string,
     response?: Doc
   ) => ServedModificationLevel;
-  /** Stacks printed for modification groups. */
   paperCopyBatchIds?: ReadonlySet<string>;
 }
 
-/** Quiz: stored `score` (publish or score-on-submit) when present, else computed live against the key. */
 export function scoreQuizResponse(
   session: Doc,
   response: Doc,
@@ -541,7 +512,6 @@ export function scoreQuizResponse(
   };
 }
 
-/** First VA entry per question by list position; client answeredAt and takeIndex never pick the graded one. */
 export function firstVaEntries<T extends Record<string, unknown>>(
   answers: T[]
 ): T[] {
@@ -551,7 +521,6 @@ export function firstVaEntries<T extends Record<string, unknown>>(
   );
 }
 
-/** Video activity: stored `score` after publish, else live from the key; a key-less question earns nothing. */
 export function scoreVideoResponse(
   session: Doc,
   response: Doc,
@@ -586,9 +555,7 @@ export function scoreVideoResponse(
       : completedAt !== null
         ? 1
         : 0;
-  // A teacher-paced live session only scores the questions it asked.
   const live = asRecord(session.live);
-  // A short answer is teacher-marked, like a Quiz written answer.
   const q = scoreQuestions({
     questions: questions.map((x) =>
       x.type === 'SA' ? { ...x, type: 'free-response' } : x
@@ -607,7 +574,6 @@ export function scoreVideoResponse(
       ? response.score
       : null;
   const classId = asString(response.classId) || null;
-  // Unpublish leaves `score` on the response, so only the publish fields decide.
   const published = isPublished(session, response);
   if (completedAt === null) {
     return {
@@ -623,7 +589,6 @@ export function scoreVideoResponse(
     };
   }
   const max = q.max > 0 ? q.max : null;
-  // A key-less question earns 0, as the answer check and Publish grade it.
   const exact = stored !== null ? exactStored(stored, q) : null;
   const rawPct =
     exact?.rawPct ?? stored ?? (q.awaiting ? null : pctOf(q.earned, q.max));
@@ -644,7 +609,6 @@ export function scoreVideoResponse(
   };
 }
 
-/** Step id → tags from the assignment's frozen `stepTargets` map. */
 export function parseStepTargets(
   raw: unknown
 ): Map<string, QuestionTargetSnapshot[]> {
@@ -656,7 +620,6 @@ export function parseStepTargets(
   return out;
 }
 
-/** One point per tagged question step; an answer not yet marked right or wrong gives no evidence. */
 export function guidedLearningEvidence(
   gradable: Set<string>,
   answers: Doc[],
@@ -679,7 +642,6 @@ export function guidedLearningEvidence(
   );
 }
 
-/** Guided learning: gradable steps are the ones carrying a question; one point each, scored once publish stores `score`. */
 export function scoreGuidedLearningResponse(
   session: Doc,
   response: Doc,
@@ -716,7 +678,6 @@ export function scoreGuidedLearningResponse(
       attemptNumber: null,
     };
   }
-  // `isCorrect` is student-writable until publish grades from the key, so only a stored score counts.
   const rawPct = stored;
   return {
     classId,
@@ -730,13 +691,11 @@ export function scoreGuidedLearningResponse(
       rawPct !== null && max !== null ? round2((rawPct / 100) * max) : null,
     max,
     state: rawPct === null ? 'awaiting-grade' : 'scored',
-    // The server's stamp, never the student's own earlier completedAt.
     submittedAt: trustedTurnInMs(response, 'completedAt') ?? completedAt,
     attemptNumber: null,
   };
 }
 
-/** Flashcards check mode: server-written `score` correct out of `total`. */
 export function scoreFlashcardProgress(session: Doc, progress: Doc): RowScore {
   const submittedAt = toMillis(progress.submittedAt);
   const total = typeof progress.total === 'number' ? progress.total : null;
@@ -759,7 +718,6 @@ export function scoreFlashcardProgress(session: Doc, progress: Doc): RowScore {
   };
 }
 
-/** Projects: one grade per group; a member override replaces the group's points. */
 export function scoreProjectMember(
   grade: Doc,
   group: Doc,
@@ -787,7 +745,6 @@ export function scoreProjectMember(
   };
 }
 
-/** Writing (D14): the returned score that counts, out of the points total or the rubric total; turned-in work awaits one. */
 export function scoreWritingResponse(
   maxPoints: number | null,
   response: Doc
@@ -805,7 +762,6 @@ export function scoreWritingResponse(
   const scored = excused || (points !== null && max !== null);
   return {
     classId: asString(response.classId) || null,
-    // Response grades are written only at Return, which is when the student sees them.
     published: true,
     targetEvidence: [],
     rawPct:
@@ -827,7 +783,6 @@ export function scoreWritingResponse(
   };
 }
 
-/** Completion-only kinds: a checkmark once any submission exists. */
 export function scoreCompletion(
   submittedAt: number | null,
   classId: string | null
@@ -845,7 +800,6 @@ export function scoreCompletion(
   };
 }
 
-/** Mini App results v2: the best attempt's score, or null when it has none (D13). */
 export function scoreMiniAppBest(
   session: Doc,
   submission: Doc,
@@ -861,7 +815,6 @@ export function scoreMiniAppBest(
     maxScore <= 0
   )
     return null;
-  // An app-graded score and max are the student's payload; they wait for the teacher's mark.
   if (best.gradedBy === 'app')
     return {
       classId,
@@ -877,7 +830,6 @@ export function scoreMiniAppBest(
     };
   return {
     classId,
-    // With answers hidden the student never got this score back (D9), so it waits for the teacher to publish.
     published:
       session.showCorrectAnswers !== false ||
       (asString(session.scoreVisibility) !== 'none' &&
@@ -893,13 +845,11 @@ export function scoreMiniAppBest(
   };
 }
 
-/** Kind is part of the id so a same-id session of another kind never holds this row. */
 export const rowId = (
   kind: string,
   sessionId: string,
   studentUid: string
 ): string => `${kind}__${sessionId}__${studentUid}`;
 
-/** Pre-kind row id; also the `gradebook_marks` id. */
 export const legacyRowId = (sessionId: string, studentUid: string): string =>
   `${sessionId}__${studentUid}`;

@@ -1,4 +1,3 @@
-// Connector side of Flashcards Speak (docs/multilingual-pronunciation-engine.md S10): settings, save-time lookup, stamps.
 import type * as admin from '../firebaseAdmin';
 import {
   computeSpeakReferences,
@@ -37,7 +36,6 @@ import { safeErr } from '../safeLog';
 type Firestore = admin.firestore.Firestore;
 const ADMIN_DOC = 'admin_settings/flashcardsSpeak';
 
-/** F22: one read at save time; any failure falls back to the shipped defaults. */
 export async function readSpeakAdminDefaults(
   db: Firestore
 ): Promise<SpeakAdminDefaults> {
@@ -51,7 +49,6 @@ export async function readSpeakAdminDefaults(
   }
 }
 
-/** Applies Claude's choices on top of the resolved settings. */
 export function applySpeakInput(
   language: SpeakLanguage,
   settings: SpeakSettings,
@@ -79,11 +76,9 @@ export function applySpeakInput(
   };
 }
 
-// Voice refs ride along with their dialect's espeak ref, so only espeak refs say which dialects were looked up.
 const espeakRefs = (speak: FlashcardCardSpeak) =>
   speak.refs.filter((ref) => ref.source !== 'voice');
 
-/** A card's references are current for its term, the engine version and the set's dialects. */
 export function cardSpeakCurrent(
   card: FlashcardCard,
   dialects: SpeakDialect[]
@@ -92,7 +87,6 @@ export function cardSpeakCurrent(
   return (
     !!speak &&
     speak.term === card.term &&
-    // The connector never reads voices, so a card waiting on them is as current as it can make it.
     (speak.g2pVersion === SPEAK_G2P_VERSION ||
       speak.g2pVersion === SPEAK_G2P_VOICES_PENDING) &&
     Array.isArray(speak.refs) &&
@@ -109,7 +103,6 @@ const lookupFailed = (card: FlashcardCard): FlashcardCardSpeak => ({
   reasons: ['lookup-failed'],
 });
 
-/** Looks up every card whose references are stale; a failed lookup marks those cards so the next save retries. */
 export async function attachSpeakReferences(
   cards: FlashcardCard[],
   language: SpeakLanguage,
@@ -134,9 +127,7 @@ export async function attachSpeakReferences(
         };
       }),
     });
-    found =
-      // The voice model blocks the event loop for seconds, so the shared connector leaves voices pending for the editor's callable.
-      (await compute(input, undefined, { voices: false })).cards;
+    found = (await compute(input, undefined, { voices: false })).cards;
   } catch (err) {
     console.error('[mcpServer] Speak lookup failed', { err: safeErr(err) });
     found = {};
@@ -155,7 +146,6 @@ export async function attachSpeakReferences(
   );
 }
 
-/** A teacher's confirmation survives a re-lookup that returns the same references. */
 const keepConfirmation = (
   previous: FlashcardCardSpeak | undefined,
   next: FlashcardCardSpeak
@@ -188,12 +178,10 @@ export const countSpeakCards = (cards: FlashcardCard[]): SpeakCounts => {
 
 export interface SpeakSaveResult {
   set: FlashcardSet;
-  /** Present when the teacher has Speak and the language supports it (F21 stamp source). */
   stamp?: SpeakSettings & { unclearConfidence: number };
   counts?: SpeakCounts;
 }
 
-/** Server gate, mirrors canAccessFeature('flashcards-speak'). */
 export async function speakGranted(
   db: Firestore,
   email: string | null,
@@ -203,7 +191,6 @@ export async function speakGranted(
   return isGlobalFeatureGranted(db, FLASHCARDS_SPEAK_FEATURE_ID, email, uid);
 }
 
-/** Resolves Speak for a connector save: settings (written only when Claude passed some or the set has its own), card lookups and the stamp. */
 export async function prepareSpeakSave(
   db: Firestore,
   who: { email: string | null; uid: string },

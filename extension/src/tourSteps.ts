@@ -1,4 +1,3 @@
-// A published web tour read as steps for the side panel (docs/plans/shipped/TOURS_10X.md S4).
 import type { TourMarkupShape, WebTourLocator } from '@/types';
 import {
   hostOf,
@@ -17,9 +16,7 @@ export interface PanelTourSteps {
   title: string;
   host: string;
   steps: StepsViewStep[];
-  /** Each picture as a data URL, by step id. */
   pictures: StepPictures;
-  /** The token of the tour's public link, when it has one that works now. */
   link?: string;
 }
 
@@ -43,7 +40,6 @@ const markupOf = (v: unknown): TourMarkupShape[] =>
 
 const MIMES = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
-/** What `webTourLoadV1` returned, as steps the Steps view draws; null when it isn't a tour. */
 export function panelStepsOf(raw: unknown): PanelTourSteps | null {
   if (!isObj(raw) || !Array.isArray(raw.steps)) return null;
   const pictures: Record<string, StepPictures[string]> = {};
@@ -54,7 +50,6 @@ export function panelStepsOf(raw: unknown): PanelTourSteps | null {
   )
     ? (raw.conditions as Record<string, { showWhen?: unknown }>)
     : {};
-  // Message steps carry no picture, so only the other steps count toward the cap (as the public link does).
   let withTarget = 0;
   const kept = raw.steps
     .slice(0, MAX_STEPS * 2)

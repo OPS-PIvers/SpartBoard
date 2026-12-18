@@ -1,4 +1,3 @@
-// Callables behind the /connect consent page and the Connected apps Disconnect button (CC-D1, CC-D10).
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -63,8 +62,6 @@ export async function authorize(
   const clientId = str(data.clientId);
   const redirectUri = str(data.redirectUri);
   const client = clientId ? await verifyClientId(db, clientId) : null;
-  // Never redirect to a URI the client did not register: that would be an open redirect.
-  // Any-port loopback matching applies only to CIMD clients; registered clients keep exact match.
   const redirectOk =
     client &&
     (isCimdClientId(clientId)
@@ -120,7 +117,6 @@ export async function authorize(
   if (decision !== 'approve') {
     throw new HttpsError('invalid-argument', 'Unknown decision.');
   }
-  // A View as session never mints a grant for the account it is viewing.
   if (caller.token.viewAs != null) {
     throw new HttpsError(
       'permission-denied',

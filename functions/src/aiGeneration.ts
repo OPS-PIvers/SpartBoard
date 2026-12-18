@@ -67,39 +67,19 @@ interface AIData {
     | 'flashcards'
     | 'video-activity-recommend';
   prompt?: string;
-  image?: string; // base64 data
-  /**
-   * Per-type quiz question counts. Only honored for `type === 'quiz'`.
-   * Each entry is the number of questions of that type the teacher
-   * requested. Unspecified types are treated as zero.
-   */
+  image?: string;
   typeCounts?: Partial<Record<QuizGenType, number>>;
-  /** `flashcards` only: how many cards to draft. */
   count?: number;
-  /** Calling widget for shared types (`mini-app`, `ocr`), so each widget has its own admin switch. */
   source?: string;
-  /** `mini-app` only: the current code, which turns the request into an edit of it. */
   html?: string;
   /** `mini-app` only: build a graded app (true), or for an edit the editor's current questions and key. */
   results?: unknown;
-  /** `dashboard-layout` only: answer with a board template instead of 12x12 grid cells. */
   layoutMode?: 'templates';
-  /** `dashboard-layout` template mode only: widget types the teacher can use. */
   allowedWidgets?: unknown;
 }
 
 type QuizGenType = 'MC' | 'FIB' | 'Matching' | 'Ordering' | 'MA';
 
-// Module-scope read caches for `generateWithAI`. Cloud Functions 2nd-gen
-// reuses warm instances, so caching across invocations within a warm
-// instance materially cuts Firestore reads for high-traffic AI features
-// (audit doc, item #3 — was 4–6 reads per call, now 2 transactional reads
-// on warm hits). 5-minute TTL keeps admin demotions and model-config
-// overrides propagating within an acceptable window.
-//
-// NOT cached: `ai_usage/*` counter reads and the in-transaction
-// `global_permissions/*` reads. Those gate rate-limit enforcement and
-// must be transactional to prevent races.
 const READ_CACHE_TTL_MS = 5 * 60 * 1000;
 
 interface AdminStatusCacheEntry {
@@ -107,50 +87,15 @@ interface AdminStatusCacheEntry {
   cachedAt: number;
 }
 
-// Bound on `cachedAdminStatus` size. A warm Cloud Functions instance that
-// sees many distinct callers across its lifetime would otherwise grow this
-// Map unboundedly. At school-district scale this is firmly in "won't
-// matter" territory (low thousands of admins org-wide), but a hard cap
-// closes the long-tail memory growth path that two independent reviewers
-// flagged on PR #1590. `BoundedLruMap` promotes on read so frequently-hit
-// keys survive eviction pressure from one-off callers — this becomes
-// load-bearing once the same pattern is reused on a higher-cardinality key
-// space (e.g. the student-pseudonym path).
 const ADMIN_STATUS_CACHE_MAX = 500;
 const cachedAdminStatus = new BoundedLruMap<string, AdminStatusCacheEntry>(
   ADMIN_STATUS_CACHE_MAX
 );
 
-// --- External (no-org / free-tier) daily AI cap -----------------------------
-//
-// W7: external availability rollout. Callers whose VERIFIED email domain does
-// not resolve to any organization (e.g. personal gmail.com accounts using the
-// public/free tier) get a separate, LOWER daily cap than org/internal users.
-// Org/internal users continue to read `config.dailyLimit ?? DEFAULT_DAILY_LIMIT`
-// exactly as before — see `isExternalCaller` + `pickOverallLimit`.
-
-/**
- * Default overall daily cap applied to ORG/INTERNAL callers when an admin has
- * not configured `dailyLimit`. This is the pre-existing inlined `?? 20`
- * fallback, lifted to a named constant so the external-vs-org split is legible.
- * Its VALUE is unchanged (20), so org users see identical behavior.
- */
 const DEFAULT_DAILY_LIMIT = 20;
 
-/**
- * Default overall daily cap applied to EXTERNAL (no-org / free-tier) callers
- * when an admin has not configured `externalDailyLimit`. Deliberately well
- * below {@link DEFAULT_DAILY_LIMIT} to bound free-tier AI spend.
- */
 const DEFAULT_EXTERNAL_DAILY_LIMIT = 5;
 
-// Module-level domain→orgId resolution cache. The collectionGroup query in
-// `resolveOrgIdForDomain` is identical for every caller on a given domain and
-// rarely changes, so caching it per warm Cloud Functions instance keeps the
-// external/internal classification off the hot path (no extra Firestore read
-// per AI call once warm). Keyed by the lowercased '@domain' string. Bounded so
-// a long-lived instance that sees many unique domains can't grow unboundedly.
-// 5-minute TTL bounds how long a newly-verified domain (org promotion) lags.
 const ORG_RESOLUTION_CACHE_MAX = 500;
 const ORG_RESOLUTION_TTL_MS = READ_CACHE_TTL_MS;
 
@@ -162,16 +107,6 @@ const cachedOrgResolution = new BoundedLruMap<string, OrgResolutionCacheEntry>(
   ORG_RESOLUTION_CACHE_MAX
 );
 
-/**
- * Resolves the caller's org from their VERIFIED token (the `hd` hosted-domain
- * claim first, else the email-domain suffix — same precedence as
- * `resolveOrgForUser`), returning the orgId or `null` when no verified domain
- * is registered to any org. Results are cached per-domain (module-level Map).
- *
- * Pure-ish: the only side effect is the cached Firestore collectionGroup read.
- * `token` is the verified `request.auth.token`; never trust client-supplied
- * data here.
- */
 async function resolveOrgIdForToken(
   db: admin.firestore.Firestore,
   token: { email?: string; hd?: string }
@@ -183,7 +118,7 @@ async function resolveOrgIdForToken(
     const cached = cachedOrgResolution.get(domain);
     if (cached && now - cached.cachedAt < ORG_RESOLUTION_TTL_MS) {
       if (cached.orgId) return cached.orgId;
-      continue; // cached miss for this domain — try the next candidate
+      continue;
     }
     const orgId = await resolveOrgIdForDomain(db, domain);
     cachedOrgResolution.set(domain, { orgId, cachedAt: now });
@@ -192,37 +127,15 @@ async function resolveOrgIdForToken(
   return null;
 }
 
-/**
- * Classifies a caller as EXTERNAL (no org) or INTERNAL (org) from their
- * VERIFIED token, for the purpose of picking the overall daily AI cap. Run
- * this OUTSIDE any Firestore transaction — `resolveOrgIdForToken` issues a
- * collectionGroup read that must not be entangled with a transaction's
- * read/write set (and must not re-run on transaction retries).
- *
- * EMAIL MUST BE VERIFIED before its domain is trusted: this project's Auth also
- * accepts email/password sign-in, so an unverified self-reported `email`/`hd`
- * claim could otherwise be forged to a real org's domain for the higher cap —
- * same gate `studentLoginV1` already enforces before its own domain lookup.
- *
- * FAIL-SAFE TOWARD THE ORG PATH — WITH ONE EXCEPTION: a missing email/domain or
- * a lookup error still fails toward the normal (org) limit (no adversarial
- * signal there), but an unverified email fails the other way, toward `true`
- * (external), since that's exactly the claim an attacker controls.
- *
- * Admins never reach this — the admin-exempt branch at each call site short-
- * circuits before any limit is computed, exactly as before.
- */
 export async function isExternalCaller(
   db: admin.firestore.Firestore,
   token: { email?: string; hd?: string; email_verified?: boolean } | undefined
 ): Promise<boolean> {
-  // No usable token/email → cannot prove "external"; treat as org.
   if (!token || !token.email) return false;
-  // Unverified email can't be trusted to prove org membership — treat as external.
   if (token.email_verified !== true) return true;
   try {
     const orgId = await resolveOrgIdForToken(db, token);
-    return orgId === null; // null org = affirmatively external
+    return orgId === null;
   } catch (error) {
     console.warn(
       'Org resolution failed during AI quota check; treating caller as org.',
@@ -232,19 +145,6 @@ export async function isExternalCaller(
   }
 }
 
-/**
- * Picks the effective OVERALL daily AI cap from the global config given a
- * caller's external/internal classification (from {@link isExternalCaller}):
- *
- *  - INTERNAL (`isExternal === false`) → `config.dailyLimit ?? DEFAULT_DAILY_LIMIT`
- *    — the UNCHANGED legacy path. Org/internal users see identical behavior.
- *  - EXTERNAL (`isExternal === true`)  →
- *    `config.externalDailyLimit ?? DEFAULT_EXTERNAL_DAILY_LIMIT`.
- *
- * Pure + synchronous so it is safe to call inside a Firestore transaction body
- * (no foreign reads). The `dailyLimitEnabled` flag is checked separately by the
- * caller and governs BOTH caps (when disabled, neither caps anyone).
- */
 function pickOverallLimit(
   config: GlobalPermConfig | undefined,
   isExternal: boolean
@@ -255,54 +155,25 @@ function pickOverallLimit(
   return config?.dailyLimit ?? DEFAULT_DAILY_LIMIT;
 }
 
-/**
- * Test-only: reset the module-scope org-resolution cache so tests can observe
- * a cold-start classification sequence.
- */
 export function __resetOrgResolutionCache(): void {
   cachedOrgResolution.clear();
 }
 
-// Test-only re-exports of the W7 quota helpers.
 export {
   isExternalCaller as __isExternalCaller,
   pickOverallLimit as __pickOverallLimit,
   resolveOrgIdForToken as __resolveOrgIdForToken,
   DEFAULT_EXTERNAL_DAILY_LIMIT as __DEFAULT_EXTERNAL_DAILY_LIMIT,
   DEFAULT_DAILY_LIMIT as __DEFAULT_DAILY_LIMIT,
-  // Every AI callable constructs its client through this, so a project-id
-  // resolution regression is a total AI outage. Exported so both the success
-  // and the missing-project-id paths are unit-testable without a deploy.
   vertexClientOptions as __vertexClientOptions,
   VERTEX_LOCATION as __VERTEX_LOCATION,
 };
 
-/**
- * Test-only: reset the module-scope read caches so tests can observe a
- * cold-start read sequence. Underscored prefix makes it obvious this is
- * not a production API.
- */
 export function __resetGenerateWithAICaches(): void {
   resetAiModelConfigCache();
   cachedAdminStatus.clear();
 }
 
-/**
- * Memoized admin lookup. The `admins/{email}` doc rarely changes during a
- * single warm-instance lifetime, so caching for 5 minutes saves one
- * Firestore read per warm `generateWithAI` call. Key is the lowercased
- * email (matches the production read).
- *
- * Trade-offs: TTL bounds both admin demotion lag (cached `true` survives
- * a demotion for up to 5 min — they keep elevated quota briefly) and
- * promotion lag (cached `false` survives a promotion for up to 5 min —
- * they see old limits briefly). Both are acceptable.
- *
- * No try/catch here on purpose. A Firestore failure must throw up to the
- * caller — caching a wrong answer would either grant non-admins admin
- * quotas (false positive) or strip admins of their quotas (false
- * negative), both worse than a temporary 5xx that the client retries.
- */
 async function getCachedAdminStatus(
   db: admin.firestore.Firestore,
   emailLower: string
@@ -313,8 +184,6 @@ async function getCachedAdminStatus(
     if (now - cached.cachedAt < READ_CACHE_TTL_MS) {
       return cached.isAdmin;
     }
-    // Prune stale entries so a long-lived warm instance that sees many
-    // unique callers doesn't accumulate dead Map entries.
     cachedAdminStatus.delete(emailLower);
   }
   const isAdmin = await isLiveAdmin(db, emailLower);
@@ -322,7 +191,6 @@ async function getCachedAdminStatus(
   return isAdmin;
 }
 
-// Caller admin status, gated on email_verified so a self-reported email can't reach the admin-bypass lookup.
 async function resolveCallerIsAdmin(
   db: admin.firestore.Firestore,
   token: { email?: string; email_verified?: boolean }
@@ -332,7 +200,6 @@ async function resolveCallerIsAdmin(
   return getCachedAdminStatus(db, token.email.toLowerCase());
 }
 
-/** Admin status for these flags: an admin on any of their exclude lists is treated as a teacher. */
 async function resolveCallerIsAdminFor(
   db: admin.firestore.Firestore,
   token: { email?: string; email_verified?: boolean },
@@ -347,7 +214,6 @@ async function resolveCallerIsAdminFor(
   );
 }
 
-// Beta-allowlist membership, gated on email_verified for the same reason as resolveCallerIsAdmin.
 function isVerifiedBetaMember(
   token: { email?: string; email_verified?: boolean },
   betaUsers: string[]
@@ -356,10 +222,6 @@ function isVerifiedBetaMember(
   return betaUsers.includes(token.email.toLowerCase());
 }
 
-// Test-only re-exports so the cache contract can be verified without
-// driving through the full `generateWithAI` pipeline (which would require
-// mocking `@google/genai`). The `__` prefix makes the test-only status
-// grep-able.
 export {
   getCachedAdminStatus as __getCachedAdminStatus,
   getGeminiModelConfig as __getGeminiModelConfig,
@@ -367,10 +229,8 @@ export {
   isVerifiedBetaMember as __isVerifiedBetaMember,
 };
 
-// Public Vertex client and model config for AI features outside this file.
 export { vertexClientOptions, getGeminiModelConfig };
 
-/** Per-feature doc id for a `generateWithAI` request; `source` is client-asserted (meters and hides per widget; `gemini-functions` is the hard gate), and an unknown one is refused. */
 export function specificFeatureIdFor(
   genType: string,
   source: unknown
@@ -399,7 +259,6 @@ export function specificFeatureIdFor(
   }
 }
 
-/** Beta for a verified caller from any source the client accepts (list, beta teachers, super admins). */
 async function isVerifiedBetaTeacher(
   db: admin.firestore.Firestore,
   token: { email?: string; email_verified?: boolean },
@@ -411,7 +270,6 @@ async function isVerifiedBetaTeacher(
   return isBetaTeacher(db, betaUsers, token.email.toLowerCase());
 }
 
-/** A saved doc's gate for a non-admin, as the client's `resolvePermissionAccess` decides it. */
 async function assertPermissionAllows(
   db: admin.firestore.Firestore,
   featureId: string,
@@ -450,7 +308,6 @@ async function assertPermissionAllows(
   await assertAudienceAllows(db, perm, token, uid, messages.noAccess);
 }
 
-/** A missing doc's default for a non-admin, from the client's `FEATURE_DEFAULTS` (tier floor included). */
 async function assertMissingDocAllows(
   db: admin.firestore.Firestore,
   featureId: string,
@@ -471,7 +328,6 @@ async function assertMissingDocAllows(
   );
 }
 
-/** Applies a saved doc's `minTier` and `buildings`, as the client's `resolvePermissionAccess` does. */
 async function assertAudienceAllows(
   db: admin.firestore.Firestore,
   perm: { minTier?: unknown; buildings?: unknown },
@@ -490,21 +346,17 @@ async function assertAudienceAllows(
   }
 }
 
-/** An extra per-user daily counter checked in the same transaction as the AI caps. */
 export interface AiExtraCap {
   key: string;
   limit: number;
   message: string;
 }
 
-/** The `ai_usage` docs one successful charge incremented, so a failed run can be refunded. */
 export interface AiUsageCharge {
   docIds: string[];
-  /** Makes the refund once-only; charges saved before this field refund as before. */
   id?: string;
 }
 
-/** Non-admin gate for a dedicated AI function: `gemini-functions`, then the widget's own doc, then both daily caps. */
 async function enforceAiFeatureAccess(
   db: admin.firestore.Firestore,
   token: { email?: string; email_verified?: boolean; orgId?: unknown },
@@ -513,7 +365,6 @@ async function enforceAiFeatureAccess(
   missingDocAllowed: boolean,
   extraCap?: AiExtraCap,
   featureGranted = false,
-  // The extra cap replaces the feature's own daily limit (Import's per-widget limits).
   skipFeatureLimit = false
 ): Promise<AiUsageCharge> {
   const [geminiDoc, specDoc] = await Promise.all([
@@ -551,7 +402,6 @@ async function enforceAiFeatureAccess(
   const specPerm = specDoc.exists
     ? (specDoc.data() as GlobalPermission)
     : undefined;
-  // featureGranted: the caller already checked the flag with its full rules (beta teachers, tier, buildings).
   if (specPerm && !featureGranted) {
     await assertPermissionAllows(db, featureId, specPerm, token, uid, {
       disabled: `${featureId} is currently disabled by an administrator.`,
@@ -574,7 +424,6 @@ async function enforceAiFeatureAccess(
     );
   }
 
-  // W7: classify before the transaction (collectionGroup reads can't run inside it).
   const isExternal = await isExternalCaller(db, token);
   const email = token.email ?? null;
   const district = usageDistrict(token);
@@ -651,7 +500,6 @@ async function enforceAiFeatureAccess(
     id: randomUUID(),
   };
 }
-/** Counts an admin's AI call with no limit checks, so admin use still shows in analytics; never throws. */
 async function recordAiUsage(
   db: admin.firestore.Firestore,
   token: { email?: string; orgId?: unknown },
@@ -693,7 +541,6 @@ async function recordAiUsage(
 
 const REFUND_MARKER_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Gives back one charge from {@link enforceAiFeatureAccess} when the run it paid for failed. */
 async function refundAiUsage(
   db: admin.firestore.Firestore,
   charge: AiUsageCharge
@@ -724,7 +571,6 @@ async function refundAiUsage(
   });
 }
 
-// Shared with PLC meeting notes (functions/src/plcMeetingNotes.ts).
 export {
   enforceAiFeatureAccess,
   recordAiUsage,
@@ -733,7 +579,6 @@ export {
   resolveCallerIsAdminFor,
 };
 
-// Claude rejects a declared media type that doesn't match the bytes, so read it from the data URL or magic bytes.
 export function imageMimeType(image: string): string {
   const declared = /^data:(image\/(?:png|jpeg|gif|webp));base64,/.exec(image);
   if (declared) return declared[1];
@@ -747,7 +592,6 @@ export function imageMimeType(image: string): string {
 export const generateWithAI = onCall(
   {
     memory: '512MiB',
-    // Long enough for Claude to write a mini-app and still fall back to Gemini.
     timeoutSeconds: 300,
     cors: ALLOWED_ORIGINS,
     secrets: [ANTHROPIC_API_KEY],
@@ -763,8 +607,6 @@ export const generateWithAI = onCall(
     }
 
     const uid = request.auth.uid;
-    // Captured once so closures below (e.g. the transaction callback) don't
-    // rely on TS narrowing `request.auth` through a closure, which it can't.
     const callerToken = request.auth.token;
     const email = callerToken.email;
 
@@ -778,46 +620,30 @@ export const generateWithAI = onCall(
     const db = admin.firestore();
     await assertAiTeacherCaller(db, callerToken);
 
-    // 1. Determine specific feature ID if applicable.
-    //
-    // Only include genTypes that are ALSO keys in the promptMap below.
-    // `video-activity` and `guided-learning` are handled by dedicated Cloud
-    // Functions (`generateVideoActivity` / `generateGuidedLearning`) that own
-    // their own usage-counter writes. Including them here was dead code that
-    // silently inflated their per-feature usage counters for any request that
-    // reached this branch with those types — the counters were incremented
-    // before the promptMap lookup threw "Invalid generation type".
     const genType = String(data?.type || '')
       .toLowerCase()
       .trim();
     const specificFeatureId = specificFeatureIdFor(genType, data?.source);
 
-    // Admin (cached 5 min); an admin on either flag's exclude list runs the teacher gate.
     const isAdmin = await resolveCallerIsAdminFor(db, callerToken, [
       'gemini-functions',
       ...(specificFeatureId ? [specificFeatureId] : []),
     ]);
 
-    // W7: classify the caller as external (no org) for the daily-cap branch.
-    // Resolved BEFORE the transaction (collectionGroup read must not be inside
-    // it) and only for non-admins (admins are exempt, so the lookup is wasted
-    // for them). Cached per-domain; fail-safe toward "org" — see helper docs.
     const isExternal = isAdmin
       ? false
       : await isExternalCaller(db, callerToken);
 
     const templateLayout =
       genType === 'dashboard-layout' && data?.layoutMode === 'templates';
-    // Checked before usage is charged, so a bad list costs no generation.
     const allowedWidgets = templateLayout
       ? readAllowedWidgets(data?.allowedWidgets)
       : null;
 
-    const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+    const today = new Date().toISOString().split('T')[0];
 
     try {
       await db.runTransaction(async (transaction) => {
-        // --- Read current usage (needed for both tracking and limits) ---
         const overallUsageRef = db
           .collection('ai_usage')
           .doc(`${uid}_${today}`);
@@ -839,7 +665,6 @@ export const generateWithAI = onCall(
             : 0;
         }
 
-        // --- Rate-limit checks (non-admin only) ---
         if (!isAdmin) {
           const globalPermDoc = await transaction.get(
             db.collection('global_permissions').doc('gemini-functions')
@@ -876,8 +701,6 @@ export const generateWithAI = onCall(
 
           const overallLimitEnabled =
             globalPerm?.config?.dailyLimitEnabled !== false;
-          // W7: external (no-org) callers get the lower external cap; org/
-          // internal callers keep `config.dailyLimit ?? 20` (unchanged).
           const overallLimit = pickOverallLimit(globalPerm?.config, isExternal);
 
           if (overallLimitEnabled && currentOverallUsage >= overallLimit) {
@@ -887,7 +710,6 @@ export const generateWithAI = onCall(
             );
           }
 
-          // --- Check Specific Feature Limit ---
           if (specificFeatureId) {
             const specPermDoc = await transaction.get(
               db.collection('global_permissions').doc(specificFeatureId)
@@ -911,11 +733,6 @@ export const generateWithAI = onCall(
 
               const specLimitEnabled =
                 specPerm.config?.dailyLimitEnabled !== false;
-              // External callers get the external per-feature cap too (same
-              // pickOverallLimit logic as the overall cap), so a per-feature
-              // `externalDailyLimit` is honored rather than silently ignored;
-              // org callers keep `dailyLimit`. The overall cap remains the
-              // primary external throttle.
               const specificLimit = pickOverallLimit(
                 specPerm.config,
                 isExternal
@@ -939,7 +756,6 @@ export const generateWithAI = onCall(
           }
         }
 
-        // --- Increment usage counters (all users including admins) ---
         transaction.set(
           overallUsageRef,
           {
@@ -972,13 +788,10 @@ export const generateWithAI = onCall(
       throw new HttpsError('internal', 'Failed to verify AI usage limits.');
     }
 
-    // Read model config from Firestore (for both admins and non-admins)
     const aiConfig = await getAiModelConfig(db);
     const geminiConfig = aiConfig;
 
     try {
-      // `genType` is already computed above (feature-permission gate); reuse it.
-      // Input size guards
       const maxInputChars = isAiIntegrationId(genType)
         ? maxInputCharsFor(genType, aiConfig.integrationLimits)
         : DEFAULT_MAX_INPUT_CHARS;
@@ -1235,9 +1048,6 @@ Worked example (flashcards app with a "Done" button):
               QUIZ_QUESTION_TYPES,
               data?.typeCounts
             );
-          // Back-compat: if the client didn't send `typeCounts`, fall back
-          // to a sensible default (5 MC) so older clients keep working
-          // until they redeploy with the new payload.
           if (quizTotal <= 0) {
             quizCounts.MC = 5;
           }
@@ -1310,7 +1120,6 @@ Output JSON ONLY in this exact shape:
         : promptDataFn();
 
       const parts: AiPart[] = [{ text: systemPrompt + '\n\n' + userPrompt }];
-      // Add image if provided (for OCR or multi-modal prompts)
       if (data.image) {
         const base64Data = data.image.includes(',')
           ? data.image.split(',')[1]
@@ -1320,17 +1129,12 @@ Output JSON ONLY in this exact shape:
         });
       }
 
-      // Quiz alone uses structured-output (responseSchema) — it has a fixed
-      // shape we want to enforce. Other generators stay on plain JSON mode
-      // because they have looser, type-specific shapes.
       const responseSchema =
         genType === 'quiz'
           ? buildQuizResponseSchema(Number(data?.typeCounts?.MA) >= 1)
           : undefined;
 
-      // The model is chosen per generation type on the Admin Settings AI tab (aiRouter.ts).
       const result = await generateAi(db, {
-        // promptDataFn above only exists for a known generation type.
         integration: genType as AIData['type'],
         claudeTimeoutMs: 180_000,
         parts,
@@ -1346,10 +1150,6 @@ Output JSON ONLY in this exact shape:
 
       const parsed = parseGeminiJson<Record<string, unknown>>(text);
 
-      // Quiz: post-validate and trim per-type quotas. Without this, Gemini
-      // can return a shape that doesn't match the per-type field rules
-      // documented in types.ts (e.g., a "Matching" question with the wrong
-      // pipe encoding) and the editor would silently render garbage.
       if (genType === 'quiz') {
         const { counts: quizCounts, total: quizTotal } =
           normalizeTypeCounts<QuizGenType>(
@@ -1423,9 +1223,6 @@ Output JSON ONLY in this exact shape:
         };
       }
 
-      // Annotate JSON responses with the fallback flag so the client can
-      // surface a one-time admin notice. Underscore-prefixed to make the
-      // marker obvious and avoid colliding with any field Gemini returns.
       return { ...parsed, _modelConfigUsedFallback: geminiConfig.usedFallback };
     } catch (error: unknown) {
       console.error('AI Generation Error Details:', safeErr(error));
@@ -1438,42 +1235,18 @@ Output JSON ONLY in this exact shape:
   })
 );
 
-// ---------------------------------------------------------------------------
-// Video Activity: Caption-based AI question generation
-// ---------------------------------------------------------------------------
-
 type VideoQuestionType = 'MC' | 'FIB' | 'MA';
 
 interface VideoActivityRequestData {
   url: string;
-  /**
-   * Per-type question counts the teacher requested in the AI overlay. The
-   * server requests a slight surplus from Gemini, then post-validates and
-   * trims back to these quotas so hallucinations get dropped instead of
-   * surfacing to the user.
-   */
   typeCounts?: Partial<Record<VideoQuestionType, number>>;
-  /**
-   * Legacy single-count field. Older deployed clients send this instead of
-   * `typeCounts`. Server treats it as `{ MC: questionCount }` during a
-   * staggered functions/frontend deploy so in-flight calls don't break.
-   */
   questionCount?: number;
-  /**
-   * Total video duration in seconds, captured client-side from the YouTube
-   * IFrame player. Used as a hard upper bound on emitted timestamps — any
-   * question Gemini returns with a timestamp beyond this is dropped.
-   * Optional because Gemini will still produce reasonable timestamps without
-   * it, but accuracy is much higher when provided.
-   */
   durationSeconds?: number;
-  /** `'import'` when the editor was opened from a YouTube import; also charges the `video-import-ai` cap when the caller holds that flag. */
   source?: unknown;
 }
 
 export const VIDEO_IMPORT_AI_FEATURE_ID = 'video-import-ai';
 
-/** The admin's `video-import-ai` daily cap, charged beside `video-activity-ai`; switched off it still counts, uncapped. */
 export async function videoImportExtraCap(
   db: admin.firestore.Firestore
 ): Promise<AiExtraCap> {
@@ -1495,7 +1268,6 @@ export async function videoImportExtraCap(
   };
 }
 
-/** True when `source: 'import'` is claimed and the caller really holds the `video-import-ai` flag; a claim without it is charged as a plain video run. */
 export async function videoImportSourceHonored(
   db: admin.firestore.Firestore,
   token: { email?: string; email_verified?: boolean },
@@ -1544,7 +1316,6 @@ interface GeneratedVideoQuestion {
   type: VideoQuestionType;
   correctAnswer: string;
   incorrectAnswers: string[];
-  /** FIB-only: optional alternate accepted answer forms (e.g. ["color", "colour"]). */
   acceptableVariants?: string[];
   timeLimit: number;
 }
@@ -1552,24 +1323,9 @@ interface GeneratedVideoQuestion {
 interface GeneratedVideoActivity {
   title: string;
   questions: GeneratedVideoQuestion[];
-  /**
-   * Optional: `true` when the Cloud Function couldn't read the admin model
-   * config from Firestore and fell back to hardcoded defaults. Lets the
-   * client surface a one-time admin notice without polluting every call.
-   */
   _modelConfigUsedFallback?: boolean;
 }
 
-// ---------------------------------------------------------------------------
-// Video Activity / Quiz AI helpers
-//
-// These helpers are exported (named) but not re-exported through the Firebase
-// callables list — they're internal to this file's two AI generators. Keeping
-// them as pure functions makes the prompt + post-validation logic testable in
-// isolation (no Firestore, no Gemini calls).
-// ---------------------------------------------------------------------------
-
-/** Order matters: this is the per-type emit order in prompts. */
 const VIDEO_QUESTION_TYPES: VideoQuestionType[] = ['MC', 'FIB', 'MA'];
 const QUIZ_QUESTION_TYPES: QuizGenType[] = [
   'MC',
@@ -1598,7 +1354,6 @@ interface NormalizedCounts<T extends string> {
   total: number;
 }
 
-/** Clamp negative/non-finite counts to zero and compute a total. */
 function normalizeTypeCounts<T extends string>(
   allowed: readonly T[],
   raw: Partial<Record<T, number>> | undefined
@@ -1614,26 +1369,11 @@ function normalizeTypeCounts<T extends string>(
   return { counts, total };
 }
 
-/**
- * Ask Gemini for a surplus so hallucinations can be filtered without
- * leaving the teacher short on questions. ~30% extra plus a minimum of +2,
- * capped at 60 so a pathological per-type request (15 of each of 4 quiz
- * types → 60 requested → 80 with surplus) doesn't balloon the prompt past
- * what Gemini can usefully reason about. The per-type stepper UI caps each
- * type at 15, so 60 raw is the worst case we should encounter in practice.
- */
 function bufferedRequestCount(requested: number): number {
   if (requested <= 0) return 0;
   return Math.min(60, Math.ceil(requested * 1.3) + 2);
 }
 
-/**
- * Back-compat shim for in-flight video-activity callers that haven't
- * received the new bundle yet. If the request only contains the legacy
- * `questionCount` field (or both fields are empty), treat it as
- * `{ MC: questionCount }` so we don't reject a payload from an older
- * frontend during a staggered Functions/frontend deploy.
- */
 function legacyVideoTypeCountsFallback(
   typeCounts: Partial<Record<VideoQuestionType, number>> | undefined,
   questionCount: number | undefined
@@ -1799,14 +1539,6 @@ function buildQuizResponseSchema(includeMultiAnswer = false): Schema {
   };
 }
 
-/**
- * Drop malformed entries, drop entries with timestamps outside the video,
- * bucket by type, and trim each bucket to its requested quota. Returns the
- * accepted questions sorted by timestamp.
- *
- * Exported (via export keyword) primarily so a future test file can exercise
- * the validator without needing a Firebase/Gemini harness.
- */
 export function validateAndBucketVideoQuestions(
   raw: unknown,
   counts: Record<VideoQuestionType, number>,
@@ -1846,14 +1578,7 @@ export function validateAndBucketVideoQuestions(
           (a): a is string => typeof a === 'string' && a.trim().length > 0
         )
       : [];
-    // The prompt asks for exactly 3 distractors for MC. Validator floor is
-    // 3 to match — with the `bufferedRequestCount` surplus we'd rather drop
-    // a thin question than render a watered-down 3-option MC.
     if (type === 'MC' && incorrectAnswers.length < 3) continue;
-    // MA stores correct selections pipe-joined in `correctAnswer` and
-    // shows `incorrectAnswers` as the distractor options. A "MA" with no
-    // distractors degenerates into "pick the only choice"; the prompt
-    // asks for 2–4 distractors, so we require at least 2 of each side.
     if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) continue;
     if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
       continue;
@@ -1892,18 +1617,11 @@ export function validateAndBucketVideoQuestions(
   );
 }
 
-/** Pipe-delimited Ordering payloads must have at least 2 non-empty entries. */
 function isValidOrderingList(value: string, minEntries: number): boolean {
   const parts = value.split('|').filter((p) => p.trim().length > 0);
   return parts.length >= minEntries;
 }
 
-/**
- * Matching payloads use `"term1:def1|term2:def2"` per the storage rules in
- * types.ts. The validator must reject pipe-only output (an Ordering-shaped
- * payload that Gemini mislabeled as Matching), so each pair MUST contain a
- * non-empty term and a non-empty definition separated by `:`.
- */
 function isValidMatchingList(value: string, minPairs: number): boolean {
   const parts = value.split('|').filter((p) => p.trim().length > 0);
   if (parts.length < minPairs) return false;
@@ -1924,13 +1642,6 @@ interface ValidatedQuizQuestion {
   timeLimit: number;
 }
 
-/**
- * Quiz counterpart to `validateAndBucketVideoQuestions`. Unlike the video
- * flow (which sorts by `timestamp`), the quiz prompt asks for "easier to
- * harder" progression, so we preserve Gemini's original emit order while
- * still enforcing per-type quotas: iterate raw in order, accept each valid
- * question until that type's bucket fills, drop the rest.
- */
 export function validateAndBucketQuizQuestions(
   raw: unknown,
   counts: Partial<Record<QuizGenType, number>>
@@ -1969,11 +1680,6 @@ export function validateAndBucketQuizQuestions(
           (a): a is string => typeof a === 'string' && a.trim().length > 0
         )
       : [];
-    // The prompts ask for exactly 3 distractors (MC) and 3+ pairs/items
-    // (Matching, Ordering). Validator floors match — with the
-    // `bufferedRequestCount` surplus we'd rather drop a thin question than
-    // render a 3-option MC or a 2-pair Matching that the teacher didn't
-    // ask for.
     if (type === 'MC' && incorrectAnswers.length < 3) continue;
     if (type === 'Matching' && !isValidMatchingList(correctAnswer, 3)) {
       continue;
@@ -1981,7 +1687,6 @@ export function validateAndBucketQuizQuestions(
     if (type === 'Ordering' && !isValidOrderingList(correctAnswer, 3)) {
       continue;
     }
-    // Same floors as the video MA: at least 2 right and 2 wrong options.
     if (type === 'MA' && !isValidOrderingList(correctAnswer, 2)) continue;
     if (type === 'MA' && incorrectAnswers.some((a) => a.includes('|'))) {
       continue;
@@ -2005,15 +1710,10 @@ export function validateAndBucketQuizQuestions(
   return accepted;
 }
 
-/**
- * Uses Gemini's multimodal video understanding to analyze a YouTube video
- * and generate timestamped multiple-choice questions.
- */
 const MAX_YOUTUBE_URL_LENGTH = 2048;
 const YOUTUBE_ID_RE =
   /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|shorts\/|live\/|watch\?(?:[^&#\s]*&)*?v=))([A-Za-z0-9_-]{11})/;
 
-/** The 11-char YouTube id in `url`, or undefined; bounded input and no `.+` backtracking. */
 export function extractYouTubeVideoId(url: unknown): string | undefined {
   if (typeof url !== 'string' || url.length > MAX_YOUTUBE_URL_LENGTH)
     return undefined;
@@ -2073,7 +1773,6 @@ export const generateVideoActivity = onCall(
     }
     const bufferedTotal = bufferedRequestCount(total);
 
-    // Extract video ID from URL
     const videoId = extractYouTubeVideoId(url);
 
     if (!videoId) {
@@ -2092,7 +1791,6 @@ export const generateVideoActivity = onCall(
 
     const db = admin.firestore();
 
-    // Check if user is an admin (unlimited)
     const isAdmin = await resolveCallerIsAdminFor(db, request.auth.token, [
       'gemini-functions',
       'video-activity-ai',
@@ -2186,18 +1884,10 @@ export const generateVideoActivity = onCall(
   })
 );
 
-// ---------------------------------------------------------------------------
-// Video Activity: Admin-gated Gemini audio transcription fallback
-// For videos that do not have captions available.
-// ---------------------------------------------------------------------------
-
 interface AudioTranscriptionRequestData {
   url: string;
-  /** See `VideoActivityRequestData.typeCounts`. */
   typeCounts?: Partial<Record<VideoQuestionType, number>>;
-  /** See `VideoActivityRequestData.questionCount`. */
   questionCount?: number;
-  /** See `VideoActivityRequestData.durationSeconds`. */
   durationSeconds?: number;
 }
 
@@ -2216,17 +1906,6 @@ interface AudioTranscriptionPerm {
   config?: AudioTranscriptionPermConfig;
 }
 
-/**
- * Admin-only fallback: uses Gemini multimodal to transcribe a video that has
- * no captions, then generates timestamped quiz questions.
- *
- * Gated behind global_permissions/video-activity-audio-transcription.
- * Separate daily usage counter to control costs independently.
- *
- * NOTE: Audio/video extraction from YouTube may be subject to YouTube Terms of
- * Service. This feature is disabled by default and must be explicitly enabled
- * by an administrator who accepts the associated risk.
- */
 export const transcribeVideoWithGemini = onCall(
   {
     memory: '1GiB',
@@ -2256,7 +1935,6 @@ export const transcribeVideoWithGemini = onCall(
     const db = admin.firestore();
     await assertAiTeacherCaller(db, request.auth.token);
 
-    // Check feature permission — admin-gated, off by default
     const permDoc = await db
       .collection('global_permissions')
       .doc('video-activity-audio-transcription')
@@ -2289,7 +1967,6 @@ export const transcribeVideoWithGemini = onCall(
       );
     }
 
-    // Check admin status
     const isAdmin = await resolveCallerIsAdminFor(db, request.auth.token, [
       'gemini-functions',
       'video-activity-audio-transcription',
@@ -2330,20 +2007,16 @@ export const transcribeVideoWithGemini = onCall(
     }
 
     if (!isAdmin) {
-      // --- Dual Limit Check (Overall + Specific) ---
       const today = new Date().toISOString().split('T')[0];
       const overallUsageRef = db.collection('ai_usage').doc(`${uid}_${today}`);
       const specificUsageRef = db
         .collection('ai_usage')
         .doc(`${uid}_video-activity-audio-transcription_${today}`);
 
-      // W7: classify external (no-org) vs org caller BEFORE the transaction
-      // (collectionGroup read must not run inside it). Fail-safe toward org.
       const isExternal = await isExternalCaller(db, request.auth.token);
 
       try {
         await db.runTransaction(async (transaction) => {
-          // 1. Check Overall Limit
           const globalPermDoc = await transaction.get(
             db.collection('global_permissions').doc('gemini-functions')
           );
@@ -2351,9 +2024,6 @@ export const transcribeVideoWithGemini = onCall(
             GlobalPermission | undefined;
           const overallLimitEnabled =
             globalPerm?.config?.dailyLimitEnabled !== false;
-          // W7: external callers get the lower external cap; org/internal
-          // callers keep `config.dailyLimit ?? 20` (unchanged). The per-feature
-          // transcription cap below is separate and stays untouched.
           const overallLimit = pickOverallLimit(globalPerm?.config, isExternal);
 
           const overallUsageDoc = await transaction.get(overallUsageRef);
@@ -2367,7 +2037,6 @@ export const transcribeVideoWithGemini = onCall(
             );
           }
 
-          // 2. Check Specific Transcription Limit
           const specLimitEnabled = perm.config?.dailyLimitEnabled !== false;
           const specLimit = perm.config?.dailyLimit ?? 5;
 
@@ -2381,7 +2050,6 @@ export const transcribeVideoWithGemini = onCall(
             );
           }
 
-          // 3. Increment Both
           transaction.set(
             overallUsageRef,
             {
@@ -2459,7 +2127,6 @@ export const transcribeVideoWithGemini = onCall(
     );
 
     try {
-      // Uses the YouTube URL directly, so this always runs on Gemini.
       const result = await generateAi(db, {
         integration: 'video-transcription',
         legacyModel: perm.config?.model,
@@ -2517,8 +2184,6 @@ export const transcribeVideoWithGemini = onCall(
   })
 );
 
-// ─── Guided Learning Generation (Admin Only) ─────────────────────────────────
-
 interface GuidedLearningStep {
   id: string;
   xPct: number;
@@ -2550,7 +2215,6 @@ interface GeneratedGuidedLearning {
   suggestedTitle: string;
   suggestedMode: string;
   steps: GuidedLearningStep[];
-  /** See `GeneratedVideoActivity._modelConfigUsedFallback`. */
   _modelConfigUsedFallback?: boolean;
 }
 
@@ -2560,18 +2224,9 @@ interface GuidedLearningImageInput {
   caption?: string;
 }
 
-/**
- * Multi-image guided-learning generator (rebuilt in #1368 from the original
- * single-image function into a 10-image / 20 MB authoring tool).
- *
- * Admins are uncapped; everyone else needs `global_permissions/guided-learning-ai`
- * saved above admin level (a missing doc keeps it admin-only) and is charged
- * against its daily limit.
- */
 export const generateGuidedLearning = onCall(
   {
     memory: '512MiB',
-    // Room for a 60 s Claude attempt and a full Gemini retry.
     timeoutSeconds: 180,
     cors: ALLOWED_ORIGINS,
     secrets: [ANTHROPIC_API_KEY],
@@ -2581,7 +2236,6 @@ export const generateGuidedLearning = onCall(
     const data = request.data as {
       images?: GuidedLearningImageInput[];
       prompt?: string;
-      // Legacy single-image shape — accepted for backward compatibility.
       imageBase64?: string;
       mimeType?: string;
     };
@@ -2619,7 +2273,7 @@ export const generateGuidedLearning = onCall(
     }
 
     const MAX_IMAGES = 10;
-    const MAX_TOTAL_RAW_BYTES = 20 * 1024 * 1024; // 20 MB raw (~27 MB base64)
+    const MAX_TOTAL_RAW_BYTES = 20 * 1024 * 1024;
     if (images.length > MAX_IMAGES) {
       throw new HttpsError(
         'invalid-argument',
@@ -2635,7 +2289,6 @@ export const generateGuidedLearning = onCall(
           'Every image must include base64 data and mimeType.'
         );
       }
-      // Base64 decodes to ~0.75 bytes per char (minus padding).
       totalRawBytes += Math.ceil((img.base64.length * 3) / 4);
     }
     if (totalRawBytes > MAX_TOTAL_RAW_BYTES) {
@@ -2645,7 +2298,6 @@ export const generateGuidedLearning = onCall(
       );
     }
 
-    // Charged only after the request is known to be well-formed.
     const token = request.auth?.token ?? {};
     if (
       !(await resolveCallerIsAdminFor(db, token, [
@@ -2766,7 +2418,6 @@ Writing:
         throw new Error('Invalid response structure from AI');
       }
 
-      // Ensure all steps have IDs and imageIndex values fall within range.
       parsed.steps = parsed.steps.map((step, i) => ({
         ...step,
         id: step.id || `step-${i + 1}-${Date.now()}`,
@@ -2791,11 +2442,9 @@ Writing:
   })
 );
 
-// Recorder step text (plan P3-3): same `guided-learning-ai` gate and limit as generateGuidedLearning.
 export const draftGuidedLearningStepTextV1 = onCall(
   {
     memory: '512MiB',
-    // Room for a 60 s Claude attempt and a full Gemini retry.
     timeoutSeconds: 180,
     cors: ALLOWED_ORIGINS,
     secrets: [ANTHROPIC_API_KEY],

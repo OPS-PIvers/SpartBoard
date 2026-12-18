@@ -1,5 +1,3 @@
-// Reads a Schoology Assessment from the `/iapi2/test-quiz` JSON its editor loads; questions are Learnosity definitions.
-
 import type { ExtractedQuestion } from '@/utils/quizDocumentImport/types';
 import { joinBlanks, splitBlanks } from '@/utils/quizFibBlanks';
 import {
@@ -23,14 +21,11 @@ import {
 } from './readResult';
 
 export interface AssessmentInput {
-  /** `GET /iapi2/test-quiz/{commonAssessmentId}`. */
   assessment: unknown;
-  /** `GET /iapi2/test-quiz/{activeVersionId}/components`. */
   components: unknown;
   origin?: string;
 }
 
-/** The parts of a Learnosity question definition the readers use. */
 interface LearnosityQuestion {
   type?: string;
   stimulus?: string;
@@ -56,7 +51,6 @@ const at = (v: unknown, ...path: string[]): unknown =>
 const strings = (v: unknown): string[] =>
   Array.isArray(v) ? v.map((x) => (x == null ? '' : String(x))) : [];
 
-/** A Learnosity `{{response}}` is a blank. */
 const RESPONSE = /\{\{\s*response\s*\}\}/g;
 
 function blanksOf(
@@ -72,7 +66,6 @@ function blanksOf(
   };
 }
 
-/** Per blank: the key's answer, then each alternate response's answer. */
 function acceptedPerBlank(def: LearnosityQuestion, count: number): string[][] {
   const main = strings(def.validation?.valid_response?.value);
   const alts = (def.validation?.alt_responses ?? []).map((r) =>
@@ -216,7 +209,6 @@ function written(
   };
 }
 
-/** The key's answers as the plain text the choices are read to. */
 function plainKey(
   def: LearnosityQuestion,
   origin?: string
@@ -243,7 +235,6 @@ function withBlanks(
     : { ...question, warnings: [...question.warnings, mapped.warning] };
 }
 
-/** Dropdown blanks stay dropdown blanks. */
 function clozedropdown(
   number: number,
   def: LearnosityQuestion,
@@ -261,7 +252,6 @@ function clozedropdown(
   );
 }
 
-/** A Learnosity word bank: plain words, or the words of each group. */
 function bankWords(def: LearnosityQuestion, origin?: string): string[] {
   const groups = at(def, 'group_possible_responses', 'groups');
   const words = Array.isArray(groups)
@@ -270,7 +260,6 @@ function bankWords(def: LearnosityQuestion, origin?: string): string[] {
   return words.map((w) => htmlContent(w, origin).text);
 }
 
-/** Drag-into-the-blank questions keep their word bank. */
 function clozeassociation(
   number: number,
   def: LearnosityQuestion,
@@ -306,7 +295,6 @@ const READERS: Record<string, Reader> = {
   plaintext: written,
 };
 
-/** Every string in a value, at any depth. */
 const allStrings = (v: unknown): string[] =>
   typeof v === 'string'
     ? [v]
@@ -321,7 +309,6 @@ const PART_NAMES: Record<string, string> = {
   orderlist: 'ordering items',
 };
 
-/** Images in the parts a reader keeps as text: matching rows, ordering items, word banks and dropdowns. */
 function answerPartImages(
   def: LearnosityQuestion,
   origin?: string
@@ -339,7 +326,6 @@ function answerPartImages(
   return partImages(parts, PART_NAMES[def.type] ?? 'answer options');
 }
 
-/** Every image a question type SpartBoard can't rebuild shows, such as the picture under a label-the-image question. */
 function allImages(def: LearnosityQuestion, origin?: string): string[] {
   const urls: string[] = [];
   const walk = (v: unknown, key: string, parent: string) => {
@@ -357,7 +343,6 @@ function allImages(def: LearnosityQuestion, origin?: string): string[] {
   return [...new Set(urls)];
 }
 
-/** Learnosity keeps one short-answer key outside any blank. */
 function shortTextKey(def: LearnosityQuestion): LearnosityQuestion {
   return def.type === 'shorttext'
     ? {
@@ -418,7 +403,6 @@ export function readAssessment(input: AssessmentInput): SchoologyRead {
     }
     const number = questions.length + 1;
     const pointsField = at(component, 'metadata', 'points');
-    // Number(null) and Number('') are 0, which would make the question worth nothing.
     const pointsRaw =
       typeof pointsField === 'number' ||
       (typeof pointsField === 'string' && pointsField.trim() !== '')

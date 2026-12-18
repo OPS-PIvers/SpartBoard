@@ -88,10 +88,8 @@ describe('liveItems', () => {
 
 describe('dueDateForTasks', () => {
   it('uses the district calendar date, not the UTC date', () => {
-    // 2026-10-07 21:00 Central is already 2026-10-08 in UTC.
     const lateEvening = Date.UTC(2026, 9, 8, 2, 0);
     expect(dueDateForTasks(lateEvening)).toBe('2026-10-07T00:00:00.000Z');
-    // Local midnight in Central.
     expect(dueDateForTasks(Date.UTC(2026, 9, 7, 5, 0))).toBe(
       '2026-10-07T00:00:00.000Z'
     );
@@ -161,7 +159,6 @@ describe('helpers', () => {
         'u1'
       )
     ).toBe(false);
-    // A lingering map entry without memberUids (left or removed) is not a member.
     expect(
       isActivePlcMember({ members: { u1: { status: 'active' } } }, 'u1')
     ).toBe(false);

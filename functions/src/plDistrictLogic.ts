@@ -1,19 +1,14 @@
-// Professional Learning district report (docs/plans/PROFESSIONAL_LEARNING.md L28, L36): hours and required-training completion as counts, by building and position.
 import type { PlMember } from './plProgressLogic';
 import type { PlTopicCounts } from './plLicensureLogic';
 
-/** The first school year with Professional Learning records. */
 export const FIRST_SCHOOL_YEAR = 2026;
-/** Minnesota is UTC-5 on July 1. */
 const JULY_FIRST_OFFSET_MS = 5 * 3600_000;
 
-/** The school year (by its starting calendar year) a moment falls in; years start July 1. */
 export function schoolYearOf(ms: number): number {
   const d = new Date(ms - JULY_FIRST_OFFSET_MS);
   return d.getUTCMonth() >= 6 ? d.getUTCFullYear() : d.getUTCFullYear() - 1;
 }
 
-/** When a school year starts and ends, in ms. */
 export function schoolYearRange(year: number): { start: number; end: number } {
   return {
     start: Date.UTC(year, 6, 1) + JULY_FIRST_OFFSET_MS,
@@ -49,13 +44,11 @@ export interface PlRequiredRow {
 
 export interface PlDistrictReport {
   schoolYear: number;
-  /** A building admin's report covers their own buildings' required training only. */
   scope: 'district' | 'building';
   hours: { total: number; completions: number; people: number };
   byBuilding: PlHoursRow[];
   byPosition: PlHoursRow[];
   required: PlRequiredRow[];
-  /** How many staff still need each mandatory topic (L19); the district report only. */
   topics: PlTopicCounts | null;
 }
 
@@ -72,18 +65,15 @@ export interface PlRequiredItem {
   finished: ReadonlySet<string>;
 }
 
-/** The empty id groups people with no building or no position. */
 export const NONE = '';
 
 const round = (n: number) => Math.round(n * 100) / 100;
 
-/** Sorts named groups, with the no-building or no-position group last. */
 const byName = <T extends PlNamed>(rows: T[]) =>
   rows.sort((a, b) =>
     a.id === NONE ? 1 : b.id === NONE ? -1 : a.name.localeCompare(b.name)
   );
 
-/** Hours and required-training completion for one school year, never naming anyone. */
 export function districtCounts(input: {
   schoolYear: number;
   members: readonly PlMember[];
@@ -91,7 +81,6 @@ export function districtCounts(input: {
   required: readonly PlRequiredItem[];
   buildingName: (id: string) => string;
   positionName: (id: string) => string;
-  /** A building admin's buildings; only their staff and required training count, and no hours. */
   buildings?: ReadonlySet<string>;
 }): Omit<PlDistrictReport, 'topics'> {
   const scope = input.buildings;

@@ -1,7 +1,3 @@
-// Coverage for the `revokeMcpGrantV1` callable behind the Connected apps
-// "Disconnect" button (CC-D10). `authorize`/`mcpAuthorizeV1` are already
-// covered end-to-end in oauth.test.ts; this file is the sibling callable in
-// the same module that had no coverage at all.
 import { describe, expect, it, vi } from 'vitest';
 import { makeStubFirestore } from '../testing/stubFirestore';
 

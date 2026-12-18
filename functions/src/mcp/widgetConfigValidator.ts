@@ -1,4 +1,3 @@
-// Checks Claude's widget settings against the schemas generated from types.ts (AI_BOARDS D14).
 import { randomUUID } from 'node:crypto';
 import type Ajv from 'ajv';
 import type { ErrorObject, ValidateFunction } from 'ajv';
@@ -19,13 +18,11 @@ interface Loaded {
 let loaded: Loaded | null = null;
 let loading: Promise<Loaded> | null = null;
 
-/** Loads the generated schemas and ajv on first use; await it before any sync schema call. */
 export function loadWidgetSchemas(): Promise<Loaded> {
   if (loaded) return Promise.resolve(loaded);
   loading ??= (async () => {
     const [{ WIDGET_CONFIG_SCHEMAS }, { default: AjvClass }] =
       await Promise.all([import('./widgetConfigSchemas.gen'), import('ajv')]);
-    // verbose gives each error its parentSchema, which the messages read; the size cap bounds its cost.
     const ajv = new AjvClass({ allErrors: true, strict: false, verbose: true });
     loaded = { schemas: WIDGET_CONFIG_SCHEMAS, ajv };
     return loaded;
@@ -41,7 +38,6 @@ function ready(): Loaded {
   return loaded;
 }
 
-/** The generated schema definitions, once loaded. */
 export const widgetDefinitions = (): Readonly<Record<string, unknown>> =>
   ready().schemas.definitions;
 
@@ -53,7 +49,6 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 export const hasWidgetSchema = (type: string): boolean =>
   Object.hasOwn(ready().schemas.widgets, type);
 
-/** The widget's schema with no top-level required keys, since Claude sends only what it changes. */
 export function partialWidgetSchema(type: string): Schema | null {
   if (!hasWidgetSchema(type)) return null;
   const schema = { ...ready().schemas.widgets[type] };
@@ -86,7 +81,6 @@ const allowsType = (schema: Schema, type: string): boolean =>
   schema.type === type ||
   (Array.isArray(schema.type) && schema.type.includes(type));
 
-/** True when every `const` property of a union branch (its discriminator) matches the value. */
 function matchesConsts(
   branch: Schema,
   value: Record<string, unknown>
@@ -98,7 +92,6 @@ function matchesConsts(
   });
 }
 
-/** Gives every object that needs a string `id` and lacks one a fresh UUID, so Claude never invents ids. */
 function fillIds(value: unknown, schemaIn: unknown): unknown {
   const schema = resolveRef(schemaIn);
   if (!schema) return value;
@@ -115,7 +108,6 @@ function fillIds(value: unknown, schemaIn: unknown): unknown {
           .filter((b): b is Schema => !!b && allowsType(b, kind))
           .filter((b) => !isObject(value) || matchesConsts(b, value))
       : [];
-    // Only an unambiguous branch is safe to fill from; a mixed union keeps Claude's value as sent.
     return fits.length === 1 ? fillIds(value, fits[0]) : value;
   }
   if (Array.isArray(value)) {
@@ -216,7 +208,6 @@ function describe(type: string, error: ErrorObject): string {
   }
 }
 
-/** Drops the per-branch noise under a failed union, keeping the union's own summary. */
 function summarise(errors: readonly ErrorObject[]): ErrorObject[] {
   const unions = errors
     .filter((e) => e.keyword === 'anyOf' || e.keyword === 'oneOf')
@@ -250,7 +241,6 @@ export type WidgetSettingsCheck =
   | { ok: true; settings: Record<string, unknown> }
   | { ok: false; errors: string[] };
 
-/** Validates Claude's settings for one widget type and fills missing item ids. */
 export function checkWidgetSettings(
   type: string,
   settings: unknown

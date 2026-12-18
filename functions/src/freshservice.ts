@@ -1,4 +1,3 @@
-// FreshService help articles from web tours: admins save the site and folder, the API key lives in Secret Manager.
 import './functionsInit';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { GoogleAuth } from 'google-auth-library';
@@ -15,14 +14,10 @@ type Firestore = admin.firestore.Firestore;
 type Token = { email?: string; [k: string]: unknown };
 
 export const FRESHSERVICE_FEATURE_ID = 'freshservice-sync';
-/** Live tours (Help Center) go to FreshService behind their own admin preview flag. */
 export const LIVE_TOUR_FRESHSERVICE_FEATURE_ID = 'live-tour-freshservice';
-/** Server-only docs (no rules match them): the site and folder, and each tour's article id. */
 export const FRESHSERVICE_CONFIG_DOC = 'freshservice/config';
 export const FRESHSERVICE_ARTICLES = 'freshservice_articles';
-/** Read when a call runs, not bound with defineSecret, so a project without it still deploys and the feature stays off. */
 export const FRESHSERVICE_SECRET = 'FRESHSERVICE_API_KEY';
-/** Callables take up to 10 MB; leave room for the rest of the request. */
 export const MAX_ARTICLE_CHARS = 9_000_000;
 
 export const DOMAIN_RE =
@@ -32,7 +27,6 @@ const MAX_NAME_CHARS = 100;
 const MAX_TERMS = 20;
 const MAX_TAG_CHARS = 32;
 const MAX_KEYWORD_CHARS = 64;
-/** Stops a runaway listing; 500 categories or folders is far past any real site. */
 const MAX_LIST_PAGES = 5;
 const FOLDER_LISTS_AT_ONCE = 5;
 const SET_ID_RE = /^[A-Za-z0-9_-]{1,128}$/;
@@ -46,32 +40,26 @@ export interface FreshserviceConfig extends FreshserviceSite {
   apiKey: string;
 }
 
-/** What the page sees: never the key itself. */
 export interface FreshserviceStatus {
   domain: string;
   folderId: string;
   hasKey: boolean;
 }
 
-/** FreshService folder visibility: 1 everyone, 2 signed-in users, 3 agents only. */
 export type FreshserviceVisibility = 1 | 2 | 3;
 
-/** Where one tour's article goes and how it is labelled. */
 export interface ArticleOptions {
   folderId: string;
   tags: string[];
   keywords: string[];
 }
 
-/** What is saved per tour; tags and keywords are absent until someone picks them in SpartBoard. */
 export interface ArticleRecord {
   articleId: number | null;
   folderId?: string;
   tags?: string[];
   keywords?: string[];
-  /** FreshService's own status as of the last send: 1 draft, 2 published. */
   status?: 1 | 2;
-  /** Where an agent opens the article. */
   url?: string;
 }
 
@@ -87,7 +75,6 @@ export interface FreshserviceCategory {
   folders: FreshserviceFolder[];
 }
 
-/** The site's categories and folders, plus this tour's saved choices. */
 export interface FreshserviceCatalog {
   ready: boolean;
   categories: FreshserviceCategory[];
@@ -95,7 +82,6 @@ export interface FreshserviceCatalog {
   saved: ArticleOptions | null;
 }
 
-/** Which tours a request is for: web tours (the default) or Help Center live tours. */
 export type TourKind = 'web' | 'live';
 
 export type FreshserviceRequest =
@@ -121,12 +107,10 @@ export type FreshserviceRequest =
 const bad = (msg: string) => new HttpsError('invalid-argument', msg);
 const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-/** Tags or keywords: trimmed, de-duplicated without regard to case, and capped. */
 function parseTerms(v: unknown, what: string, maxChars: number): string[] {
   if (v === undefined || v === null) return [];
   if (!Array.isArray(v)) throw bad(`The ${what} are not valid.`);
   const tooMany = () => bad(`Use ${MAX_TERMS} ${what} or fewer.`);
-  // Checked before the loop, so an oversized list costs nothing to turn down.
   if (v.length > MAX_TERMS * 5) throw tooMany();
   const seen = new Set<string>();
   const out: string[] = [];
@@ -164,14 +148,12 @@ function parseOptions(v: unknown): ArticleOptions | undefined {
   };
 }
 
-/** Only a live tour request carries its kind; anything but web or live is refused. */
 function kindOf(v: unknown): { kind?: 'live' } {
   if (v === undefined || v === null || v === 'web') return {};
   if (v === 'live') return { kind: 'live' };
   throw bad('That tour kind is not valid.');
 }
 
-/** The request, checked; throws invalid-argument on anything else. */
 export function parseFreshserviceRequest(data: unknown): FreshserviceRequest {
   const d = (data && typeof data === 'object' ? data : {}) as Record<
     string,
@@ -234,15 +216,11 @@ export function parseFreshserviceRequest(data: unknown): FreshserviceRequest {
 export interface FreshserviceDeps {
   isAdmin: (token: Token) => Promise<boolean>;
   allowed: (token: Token, uid: string) => Promise<boolean>;
-  /** The live tour flag is on for this admin. */
   allowedLive: (token: Token, uid: string) => Promise<boolean>;
-  /** A listed tour author for whom the flag is on. */
   isAuthor: (token: Token) => Promise<boolean>;
   loadSite: () => Promise<FreshserviceSite | null>;
   saveSite: (site: FreshserviceSite, by: string) => Promise<void>;
-  /** The key from Secret Manager; null when the secret or its access grant isn't set up. */
   loadApiKey: () => Promise<string | null>;
-  /** The published copy's title when it is a published tour of this kind; null otherwise. */
   publishedTitle: (setId: string, kind: TourKind) => Promise<string | null>;
   article: (setId: string) => Promise<ArticleRecord | null>;
   saveArticle: (
@@ -262,7 +240,6 @@ const statusOf = (
   hasKey: !!key,
 });
 
-/** The site, folder and key together, or null while any is missing. */
 async function loadConfig(
   deps: FreshserviceDeps
 ): Promise<FreshserviceConfig | null> {
@@ -273,7 +250,6 @@ async function loadConfig(
   return apiKey ? { ...site, apiKey } : null;
 }
 
-/** One call to the FreshService v2 API with basic auth; returns the status and parsed body. */
 async function callApi(
   deps: FreshserviceDeps,
   config: FreshserviceConfig,
@@ -303,7 +279,6 @@ const articleIdOf = (json: unknown): number | null => {
     : null;
 };
 
-/** The article's FreshService status in a send's answer; anything but published reads as a draft. */
 const articleStatusOf = (json: unknown): 1 | 2 =>
   (json as { article?: { status?: unknown } } | null)?.article?.status === 2
     ? 2
@@ -312,7 +287,6 @@ const articleStatusOf = (json: unknown): 1 | 2 =>
 const idOf = (v: unknown): string | null =>
   typeof v === 'number' && Number.isSafeInteger(v) && v > 0 ? String(v) : null;
 
-/** Throws the caller-facing error for a FreshService answer that isn't a success. */
 function assertOk(
   result: { status: number; json?: unknown },
   what: string,
@@ -343,7 +317,6 @@ function assertOk(
   );
 }
 
-/** Every row of a FreshService list, a page at a time. */
 async function listAll(
   deps: FreshserviceDeps,
   config: FreshserviceConfig,
@@ -380,7 +353,6 @@ const savedOptions = (record: ArticleRecord | null): ArticleOptions | null =>
       }
     : null;
 
-/** The site's categories with their folders, and what this tour last used. */
 export async function loadCatalog(
   setId: string,
   deps: FreshserviceDeps
@@ -399,7 +371,6 @@ export async function loadCatalog(
     return id ? [{ id, name: str(cat.name) }] : [];
   });
   const categories: FreshserviceCategory[] = [];
-  // A few at a time: quick for a normal site, and never a burst at FreshService's rate limit.
   for (let at = 0; at < named.length; at += FOLDER_LISTS_AT_ONCE) {
     const batch = await Promise.all(
       named.slice(at, at + FOLDER_LISTS_AT_ONCE).map(async ({ id, name }) => {
@@ -436,7 +407,6 @@ export async function loadCatalog(
   };
 }
 
-/** Makes a category or a folder and returns its id; null while FreshService isn't set up. */
 export async function createPlace(
   req: Extract<
     FreshserviceRequest,
@@ -470,7 +440,6 @@ export async function createPlace(
   return { id };
 }
 
-/** Creates the tour's article as a draft the first time, then updates it in place; a deleted article is made again. */
 export async function sendArticle(
   setId: string,
   html: string,
@@ -491,7 +460,6 @@ export async function sendArticle(
   const existing = record?.articleId ?? null;
   const chosen = options ?? savedOptions(record);
   const folderId = chosen?.folderId ?? config.folderId;
-  // Tags and keywords go only once chosen here, so ones added by hand in FreshService aren't wiped.
   const tags = options?.tags ?? record?.tags;
   const keywords = options?.keywords ?? record?.keywords;
   const fields = {
@@ -523,7 +491,6 @@ export async function sendArticle(
     console.error('[freshserviceV1] send returned no article', { setId });
     throw new HttpsError('unavailable', 'FreshService sent no article back.');
   }
-  // Saved on every send, so the Web tours list knows when the article last matched the tour.
   await deps.saveArticle(
     setId,
     {
@@ -539,7 +506,6 @@ export async function sendArticle(
   return { sent: true, articleId: id };
 }
 
-/** Admin and flag checks, then the action. */
 export async function runFreshservice(
   req: FreshserviceRequest,
   uid: string,
@@ -553,7 +519,6 @@ export async function runFreshservice(
 > {
   const isAdmin = await deps.isAdmin(token);
   const live = 'kind' in req && req.kind === 'live';
-  // A tour author sends and files web tour articles; live tours and the saved site and folder stay with admins (WEB_TOUR_AUTHORS.md B5).
   const ok = live
     ? isAdmin && (await deps.allowedLive(token, uid))
     : isAdmin
@@ -597,12 +562,10 @@ export async function runFreshservice(
 }
 
 const KEY_CACHE_MS = 5 * 60_000;
-/** A missing secret is checked again soon, so setting it up shows at once. */
 const MISSING_CACHE_MS = 15_000;
 let keyCache: { key: string | null; at: number } | null = null;
 let auth: GoogleAuth | null = null;
 
-/** The latest secret version, cached for five minutes; 403 or 404 means not set up yet. */
 async function loadApiKeyFromSecretManager(
   now: number
 ): Promise<string | null> {
@@ -676,7 +639,6 @@ function defaultDeps(db: Firestore): FreshserviceDeps {
       const snap = await db.collection(GL_TOURS_COLLECTION).doc(setId).get();
       if (!snap.exists) return null;
       const web = snap.get('surface') === 'web';
-      // A live tour's snapshot is in tour mode; a web tour never counts as one.
       if (kind === 'live' ? web || snap.get('set.mode') !== 'tour' : !web)
         return null;
       return str(snap.get('set.title'));

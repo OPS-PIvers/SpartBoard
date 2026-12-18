@@ -1,4 +1,3 @@
-// C25: a held student's quiz waits for an adult's Start. The hold doc is the only thing the join rule reads.
 import { HttpsError } from 'firebase-functions/v2/https';
 import type { DocumentReference, Firestore } from 'firebase-admin/firestore';
 import {
@@ -31,7 +30,6 @@ const refuse = (reason: string) =>
 export const startHoldRef = (db: Firestore, uid: string): DocumentReference =>
   db.collection(SUPPORT_START_HOLDS_COLLECTION).doc(uid);
 
-/** A stored hold read back defensively; a doc from an earlier school year holds nobody. */
 export function readStartHold(
   data: unknown,
   now: number
@@ -55,13 +53,11 @@ export function readStartHold(
   };
 }
 
-/** The ClassLink class ids a quiz session reaches, as the join rule reads them. */
 export const sessionClassIds = (session: Doc): string[] =>
   (Array.isArray(session.classIds) ? session.classIds : []).filter(
     (c): c is string => typeof c === 'string'
   );
 
-/** True while this student must wait for a Start on this quiz. */
 export const isWaitingForStart = (
   hold: SupportStartHoldDoc | null,
   session: Doc,
@@ -81,7 +77,6 @@ export interface StartHoldDeps {
 export interface SetStartHoldInput {
   studentSourcedId: string;
   classlinkClassId: string;
-  /** The Class's teacher; null when the caller is that teacher. */
   teacherUid: string | null;
   on: boolean;
 }
@@ -101,7 +96,6 @@ export function parseSetStartHold(raw: unknown): SetStartHoldInput {
   return { studentSourcedId, classlinkClassId, teacherUid, on: r.on };
 }
 
-/** Switches the mark for one student in one Class: the Class's teacher or Support staff attached there. */
 export async function handleSetStartHold(
   db: Firestore,
   caller: SupportCaller,
@@ -109,7 +103,6 @@ export async function handleSetStartHold(
   deps: StartHoldDeps
 ): Promise<{ on: boolean }> {
   const input = parseSetStartHold(raw);
-  // Switching it off needs only the first flag, so nobody is left held if run controls are switched off.
   const flags = input.on
     ? [SUPPORT_STAFF_FEATURE_ID, SUPPORT_STAFF_RUN_FEATURE_ID]
     : [SUPPORT_STAFF_FEATURE_ID];
@@ -191,13 +184,11 @@ export async function handleSetStartHold(
   return { on: input.on };
 }
 
-/** Records an adult's Start for one student on one quiz; returns the held Class it answered and the student's id. */
 export async function recordStart(
   db: Firestore,
   uid: string,
   sessionId: string,
   session: Doc,
-  /** The Class the caller acts in; null lets any held Class of the session count (the teacher). */
   onlyClassId: string | null,
   now: number
 ): Promise<{ classlinkClassId: string; studentSourcedId: string }> {
@@ -223,7 +214,6 @@ export async function recordStart(
   });
 }
 
-/** The teacher's own Start for one student on their own quiz; it needs no grant. */
 export async function handleTeacherStart(
   db: Firestore,
   caller: SupportCaller,
@@ -232,7 +222,6 @@ export async function handleTeacherStart(
 ): Promise<{ ok: true }> {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Doc;
   const sessionId = cleanId(r.sessionId);
-  // The monitor names a student by their pseudonymous uid, which is also the hold's id.
   const studentUid = cleanId(r.studentUid);
   if (!sessionId || !studentUid || studentUid.includes('/'))
     throw new HttpsError('invalid-argument', 'Invalid request.');
@@ -268,13 +257,11 @@ export async function handleTeacherStart(
   return { ok: true };
 }
 
-/** The held student's own check: drops a hold nobody can release any more, then says whether they still wait. */
 export async function handleCheckStartHold(
   db: Firestore,
   uid: string,
   raw: unknown,
   now: number,
-  /** Whether the quiz's teacher can see Start; a hold never bites a quiz whose teacher can't press it. */
   teacherCanStart: (teacherUid: string) => Promise<boolean> = () =>
     Promise.resolve(true)
 ): Promise<{ waiting: boolean; released: boolean }> {
@@ -284,7 +271,6 @@ export async function handleCheckStartHold(
   const snap = await ref.get();
   const hold = readStartHold(snap.data(), now);
   if (!hold) {
-    // The join rule reads any stored doc, so one from an earlier school year must go.
     if (snap.exists) {
       await ref.delete();
       return { waiting: false, released: true };

@@ -1,4 +1,3 @@
-// `node scripts/publish.ts <dev|prod> [--check]`: uploads the built zip and submits it, or with --check writes publish=true|false to GITHUB_OUTPUT (extension/README.md, "Publishing").
 import { appendFileSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';

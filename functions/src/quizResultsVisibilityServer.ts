@@ -1,5 +1,3 @@
-// Server twin of `utils/quizResultsVisibility.ts`: what one student may see of their published results.
-
 export type ServerScoreVisibility =
   'none' | 'score-only' | 'score-and-responses' | 'score-responses-and-answers';
 
@@ -16,7 +14,6 @@ function asVisibility(value: unknown): ServerScoreVisibility {
     : 'none';
 }
 
-// An attempt scored before right/wrong on submit was switched on carries no verdicts to show.
 function hasVerdicts(response: Record<string, unknown> | undefined): boolean {
   const answers = response?.answers;
   return (
@@ -30,7 +27,6 @@ function hasVerdicts(response: Record<string, unknown> | undefined): boolean {
   );
 }
 
-/** Fails closed: anything unreadable resolves to `'none'`. */
 export function resolveServerResultsVisibility(
   session: Record<string, unknown> | undefined,
   response: Record<string, unknown> | undefined,
@@ -48,7 +44,6 @@ export function resolveServerResultsVisibility(
     return { visibility, source: 'student' };
   }
   const visibility = asVisibility(session?.scoreVisibility);
-  // Score on submit: the server graded this attempt, so the score shows before any publish.
   const scoredOnSubmit =
     visibility === 'none' &&
     session?.showScoreOnSubmit === true &&
@@ -73,7 +68,6 @@ export function visibilityIncludesResponses(
   );
 }
 
-/** D38: responses are visible and the return mode includes handwriting. */
 export function studentMaySeeHandwriting(
   session: Record<string, unknown> | undefined,
   response: Record<string, unknown> | undefined,

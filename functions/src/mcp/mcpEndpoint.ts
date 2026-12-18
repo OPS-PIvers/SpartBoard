@@ -1,4 +1,3 @@
-// The Claude connector's MCP endpoint: stateless Streamable HTTP with JSON responses (plan: "Architecture").
 import { onRequest } from 'firebase-functions/v2/https';
 import * as admin from '../firebaseAdmin';
 import '../functionsInit';
@@ -32,7 +31,6 @@ const callCounts = new BoundedLruMap<string, { day: string; count: number }>(
   5000
 );
 
-/** Grant still live, caller still active staff or admin and the gate still open; cached per instance so a normal call reads nothing (CC-D16). */
 export async function isGrantActive(
   db: Firestore,
   claims: AccessClaims,
@@ -51,7 +49,6 @@ export async function isGrantActive(
   return ok;
 }
 
-/** A JSON-RPC call of the sketch canvas's own save tool. */
 export function isCanvasSave(body: unknown): boolean {
   if (typeof body !== 'object' || body === null || Array.isArray(body))
     return false;
@@ -59,7 +56,6 @@ export function isCanvasSave(body: unknown): boolean {
   return b.method === 'tools/call' && b.params?.name === 'save_sketch_canvas';
 }
 
-/** In-memory per-instance ceiling on calls per teacher per day (CC-D16). */
 export function takeCall(uid: string, now = Date.now()): boolean {
   const day = new Date(now).toISOString().slice(0, 10);
   const entry = callCounts.get(uid);
@@ -69,7 +65,6 @@ export function takeCall(uid: string, now = Date.now()): boolean {
   return true;
 }
 
-/** The browser-run script's picture upload; the ticket in the body is its only credential. */
 async function uploadTourPictures(
   db: Firestore,
   method: string,
@@ -101,7 +96,6 @@ async function uploadTourPictures(
   }
 }
 
-/** A picture from a Claude chat or the upload page; the ticket in Authorization is its only credential. */
 async function uploadChatPicture(
   db: Firestore,
   req: {
@@ -156,13 +150,11 @@ function unauthorized(res: Response, description: string): void {
 
 export const mcpServer = onRequest(
   {
-    // Flashcards Speak runs the espeak lookup in-process (S10); about 220 MB once loaded.
     memory: '1GiB',
     timeoutSeconds: 60,
     maxInstances: 10,
     concurrency: 40,
     invoker: 'public',
-    // Drive-backed tools refresh the teacher's stored Google grant.
     secrets: [
       GOOGLE_OAUTH_CLIENT_ID,
       GOOGLE_OAUTH_CLIENT_SECRET,
@@ -209,7 +201,6 @@ export const mcpServer = onRequest(
       unauthorized(res, 'This SpartBoard connection was disconnected');
       return;
     }
-    // Stateless server: no SSE stream to open and no session to delete.
     if (req.method !== 'POST') {
       res
         .status(405)
@@ -221,7 +212,6 @@ export const mcpServer = onRequest(
         });
       return;
     }
-    // Canvas saves count on their own, so an editing session can't use up the admin's connector calls.
     const bucket = isCanvasSave(req.body) ? `${claims.uid}#canvas` : claims.uid;
     if (!takeCall(bucket)) {
       res.status(429).json({
@@ -235,7 +225,6 @@ export const mcpServer = onRequest(
       return;
     }
 
-    // Lazy: keeps the MCP SDK out of every other function's cold start.
     const [
       { McpServer },
       { StreamableHTTPServerTransport },

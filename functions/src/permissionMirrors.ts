@@ -28,7 +28,6 @@ export const betaEmails = (
   ];
 };
 
-/** Beta and excluded emails stripped: the mirror every signed-in caller may read. */
 export const publicView = (d: Record<string, unknown>) => {
   const rest: Record<string, unknown> = { ...d, betaUsers: [] };
   delete rest.excludedUsers;
@@ -46,7 +45,6 @@ const canonical = (v: unknown): unknown => {
   return v;
 };
 
-/** True when both docs exist and differ in nothing but `betaUsers`. */
 export const sameExceptBeta = (
   a: Record<string, unknown> | undefined,
   b: Record<string, unknown> | undefined
@@ -60,7 +58,6 @@ export const sameExceptBeta = (
   return strip(a) === strip(b);
 };
 
-/** Re-reads the live source so stale/reordered events cannot overwrite newer state. */
 export async function sync(
   kind: Kind,
   id: string,
@@ -74,10 +71,8 @@ export async function sync(
   const pub = db.collection(PUBLIC[kind]).doc(id);
   if (live) await pub.set(publicView(live));
   else await pub.delete();
-  // Each person's grant doc holds their own beta grants and their own exclusions.
   const FV = FieldValue;
   const updates = new Map<string, Record<string, unknown>>();
-  // A Beta-list-only write (a teacher opting in or out) touches only the emails that moved, not the whole list.
   const listOnly =
     sameExceptBeta(before, after) &&
     betaEmails(before).join() !== betaEmails(after).join();

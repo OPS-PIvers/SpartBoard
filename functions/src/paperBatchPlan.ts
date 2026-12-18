@@ -1,12 +1,3 @@
-/**
- * Server mirror of `utils/paperSheetPlan.ts` (plan §5.4).
- *
- * `functions/` has `rootDir: "src"`, so the client util cannot be imported —
- * this is a deliberate duplicate. `tests/utils/paperBatchPlanParity.test.ts`
- * imports both and asserts they agree; a silent divergence would mis-seat a
- * whole stack of paper, so edit the two together or that test fails.
- */
-
 import type {
   PaperBoxPages,
   PaperBoxSize,
@@ -25,17 +16,13 @@ import {
 } from './paperRubricPlan';
 import { inEditorOrder, keepsOptionOrder } from './quizChoiceOrder';
 
-/** Mirrors `PaperColumns` in `types.ts`. */
 export type PaperColumns = 1 | 2;
 
-/** Mirrors `ROWS_PER_COLUMN` in `utils/paperSheetLayout.ts`. */
 const ROWS_PER_COLUMN = 25;
-/** Mirrors `DEFAULT_COLUMNS_PER_PAGE`; a batch without the field is two-column. */
 const DEFAULT_COLUMNS_PER_PAGE: PaperColumns = 2;
 
 export const MIN_CHOICE_COUNT = 2;
 export const MAX_CHOICE_COUNT = 5;
-/** Mirrors `MAX_SEAT` in `utils/paperSheetMarker.ts` — 10 seat bits. */
 export const MAX_SEAT = 1023;
 
 export interface PaperQuestion {
@@ -44,28 +31,18 @@ export interface PaperQuestion {
   text?: string;
   correctAnswer: string;
   incorrectAnswers?: string[];
-  /** Mirrors `QuizQuestion.optionOrder`: editor order over `[correctAnswer, ...incorrectAnswers]`. */
   optionOrder?: number[];
-  /** Mirrors `QuizQuestion.paperOwnTest`: letters follow `optionOrder`, never shuffled. */
   paperOwnTest?: boolean;
-  /** Mirrors `QuizQuestion.keepOptionOrder`: MC/MA letters follow the editor order. */
   keepOptionOrder?: boolean;
-  /** Any truthy value marks a recording question, which never prints. */
   recording?: unknown;
-  /** Mirrors `QuizQuestion.answerImages`; only the test paper reads it. */
   answerImages?: { text: string; url: string }[];
-  /** Mirrors `QuizQuestion.imageOnlyAnswers`; only the test paper reads it. */
   imageOnlyAnswers?: { text: string; alt?: string }[];
   maxWords?: number;
-  /** Mirrors `QuizQuestion.points`; sizes a score row. */
   points?: number;
-  /** Mirrors `QuizQuestion.rubricSnapshot`, read tolerantly; prints a rubric page. */
   rubricSnapshot?: unknown;
   paperBoxSize?: PaperBoxSize;
   paperBoxStyle?: PaperBoxStyle;
-  /** Mirrors `QuizQuestion.matchingDistractors`: extra lettered answers. */
   matchingDistractors?: string[];
-  /** Mirrors `QuizQuestion.paperBoxImage`; only its presence matters here. */
   paperBoxImage?: {
     id?: string;
     source?: string;
@@ -115,14 +92,10 @@ export interface PaperBatchDoc {
   choiceOrder?: Record<string, string[]>;
   pagesPerSheet: number;
   columnsPerPage?: PaperColumns;
-  /** Response sheet only: no question text, stimuli or test paper. */
   answersOnly?: true;
-  /** Mirrors `PaperBatch.editorLetters`. */
   editorLetters?: true;
   layoutVersion?: 2;
-  /** Mirrors `PaperBatch.scoreBubbles`. */
   scoreBubbles?: true;
-  /** Mirrors `PaperBatch.rubricPages`. */
   rubricPages?: true;
   pageMaps?: PaperPageMap[];
   createdAt: number;
@@ -139,7 +112,6 @@ export interface PaperBatchInput {
   questions?: readonly PaperQuestion[];
   columnsPerPage?: PaperColumns;
   answersOnly?: true;
-  /** From `planPaperPages`; stamps the batch layoutVersion 2 so every reader uses the maps. */
   pageMaps?: PaperPageMap[];
   createdAt: number;
 }
@@ -161,13 +133,11 @@ export interface PaperWrittenPlan {
   size: PaperBoxSize;
 }
 
-/** One thing the sheet prints, in test order. Mirrors `PaperSheetEntry`. */
 export type PaperSheetEntry =
   | {
       kind: 'mc';
       questionId: string;
       label: string;
-      /** Matching, ordering or choose all: its rows and bubbles. */
       group?: PaperRowGroup;
       parts?: number;
       choices?: number;
@@ -178,9 +148,7 @@ export type PaperSheetEntry =
       label: string;
       size: PaperBoxSize;
       style?: PaperBoxStyle;
-      /** Fill in the blank: one line per blank. */
       blanks?: number;
-      /** Score bubbles: the question's points; absent prints no row. */
       points?: number;
     };
 
@@ -189,16 +157,12 @@ export interface PaperQuizAnalysis {
   sheetChoiceCount: number;
   shortRows: number[];
   written: PaperWrittenPlan[];
-  /** Labels of written questions inside a choose-N section; printing is refused while any remain. */
   writtenRefusals: string[];
   entries: PaperSheetEntry[];
-  /** Matching, ordering and choose all questions that print; only with `groups`. */
   groups: PaperGroupPlan[];
-  /** Mirrors `PaperQuizAnalysis.rubrics`; only with `rubricPages`. */
   rubrics: { questionId: string; label: string; rubric: PaperRubric }[];
 }
 
-/** Mirrors `PaperGroupPlan` in `utils/paperSheetPlan.ts`. */
 export interface PaperGroupPlan {
   questionId: string;
   label: string;
@@ -208,22 +172,15 @@ export interface PaperGroupPlan {
 }
 
 export interface AnalyzePaperQuizOptions {
-  /** Print free-response questions as handwritten boxes. */
   written?: boolean;
-  /** With `written`: fill in the blank prints a write-in line per blank. */
   fib?: boolean;
-  /** The quiz's raw `sections` and `order`, read tolerantly for choose-N sections. */
   sections?: unknown;
   order?: unknown;
-  /** Print matching, ordering and choose all as bubble rows; the caller's client must draw them. */
   groups?: boolean;
-  /** With `written`: free-response boxes print score bubbles. */
   scoreBubbles?: boolean;
-  /** With `written`: a rubric-graded box gets a rubric page instead of score bubbles. */
   rubricPages?: boolean;
 }
 
-/** Mirrors `MAX_ROW_CHOICES` in `utils/paperSheetLayout.ts`. */
 const MAX_ROW_CHOICES = 20;
 
 const GROUP_OF: Readonly<Record<string, PaperRowGroup>> = {
@@ -232,7 +189,6 @@ const GROUP_OF: Readonly<Record<string, PaperRowGroup>> = {
   Ordering: 'order',
 };
 
-/** Mirrors `matchingPairs` in `utils/paperSheetPlan.ts`. */
 export function matchingPairs(correctAnswer: string): [string, string][] {
   return (correctAnswer ?? '')
     .split('|')
@@ -243,13 +199,11 @@ export function matchingPairs(correctAnswer: string): [string, string][] {
     });
 }
 
-/** Mirrors `paperGroupOptions` in `utils/paperSheetPlan.ts`. */
 function paperGroupOptions(question: PaperQuestion): string[] {
   const unique = (list: string[]) => [
     ...new Set(list.filter((t) => t.trim().length > 0)),
   ];
   if (question.type === 'MA') {
-    // Mirrors `multiAnswerOptions`: right options, then the wrong ones.
     return unique([
       ...(question.correctAnswer ?? '')
         .split('|')
@@ -268,7 +222,6 @@ function paperGroupOptions(question: PaperQuestion): string[] {
   ]);
 }
 
-/** Mirrors `paperGroupShape` in `utils/paperSheetPlan.ts`. */
 function paperGroupShape(
   question: PaperQuestion
 ): { group: PaperRowGroup; parts: number; choices: number } | null {
@@ -296,7 +249,6 @@ const pageCountForQuestions = (
 const clampChoices = (n: number): number =>
   Math.min(Math.max(n, MIN_CHOICE_COUNT), MAX_CHOICE_COUNT);
 
-/** Small deterministic PRNG so an option set always shuffles the same way. */
 function seededRandom(seed: string): () => number {
   let h = 0x811c9dc5;
   for (let i = 0; i < seed.length; i += 1) {
@@ -318,10 +270,8 @@ const isTrueFalse = (choices: readonly string[]): boolean =>
     .sort()
     .join('|') === 'false|true';
 
-/** Mirrors `CHOICE_LETTERS` in `utils/paperSheetLayout.ts`. */
 const PLACEHOLDER_LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
-/** True when the options are only the bare letters a paper stub writes, in any order. */
 export const isPlaceholderLetterChoices = (
   choices: readonly string[]
 ): boolean =>
@@ -331,7 +281,6 @@ export const isPlaceholderLetterChoices = (
     .sort()
     .join('|') === PLACEHOLDER_LETTERS.slice(0, choices.length).join('|');
 
-/** The lettered order a question's options print in; seeded by the option set alone, like the client's. */
 export function paperChoiceOrder(
   question: Pick<
     PaperQuestion,
@@ -346,11 +295,9 @@ export function paperChoiceOrder(
     question.correctAnswer,
     ...(question.incorrectAnswers ?? []),
   ].slice(0, MAX_CHOICE_COUNT);
-  // Shuffled letters would print "A. C" and bubble A would mean option C.
   if (isPlaceholderLetterChoices(choices)) {
     return [...choices].sort((a, b) => a.trim().localeCompare(b.trim()));
   }
-  // Mirrors `rowsFromQuestion` (utils/quizChoiceRows.ts) for single-answer questions.
   if (question.paperOwnTest) {
     const rows = [
       ...(question.correctAnswer.trim() ? [question.correctAnswer] : []),
@@ -383,7 +330,6 @@ export function paperChoiceOrder(
   return choices;
 }
 
-/** Mirrors `paperGroupOrder` in `utils/paperSheetPlan.ts`; ordering never prints already in order. */
 export function paperGroupOrder(question: PaperQuestion): string[] {
   const options = paperGroupOptions(question);
   if (keepsOptionOrder(question)) return inEditorOrder(question, options);
@@ -413,7 +359,6 @@ export function paperGroupOrder(question: PaperQuestion): string[] {
 const questionChoiceCount = (question: PaperQuestion): number =>
   clampChoices(1 + (question.incorrectAnswers?.length ?? 0));
 
-/** Mirrors `PAPER_BOX_LINES` / `PAPER_FULL_PAGE_LINES` in `utils/paperWritten.ts`. */
 const PAPER_BOX_LINES: Record<
   Exclude<PaperBoxSize, 'full' | PaperBoxPages | number>,
   number
@@ -440,13 +385,11 @@ const paperBoxLines = (size: PaperBoxSize): number => {
   return PAPER_BOX_LINES[size];
 };
 
-/** Mirrors `paperBoxPages` in `utils/paperWritten.ts`. */
 const paperBoxPages = (size: PaperBoxSize): number => {
   if (isBoxPages(size)) return BOX_PAGES[size];
   return paperBoxLines(size) >= PAPER_FULL_PAGE_LINES ? 1 : 0;
 };
 
-/** Mirrors `isPaperBoxSize`; a number is a custom line count up to a page. */
 export const isPaperBoxSize = (value: unknown): value is PaperBoxSize =>
   typeof value === 'number'
     ? Number.isInteger(value) && value >= 1 && value <= PAPER_FULL_PAGE_LINES
@@ -456,7 +399,6 @@ export const isPaperBoxSize = (value: unknown): value is PaperBoxSize =>
       value === 'full' ||
       isBoxPages(value);
 
-/** Mirrors `isPaperBoxStyle` in `utils/paperWritten.ts`. */
 export const isPaperBoxStyle = (value: unknown): value is PaperBoxStyle =>
   value === 'lines' ||
   value === 'blank' ||
@@ -464,7 +406,6 @@ export const isPaperBoxStyle = (value: unknown): value is PaperBoxStyle =>
   value === 'coordinate' ||
   value === 'image';
 
-/** Mirrors `paperBoxStyleOf`: an image box with no printable image is lines. */
 export function paperBoxStyleOf(question: PaperQuestion): PaperBoxStyle {
   if (!isPaperBoxStyle(question.paperBoxStyle)) return 'lines';
   if (question.paperBoxStyle !== 'image') return question.paperBoxStyle;
@@ -477,7 +418,6 @@ export function paperBoxStyleOf(question: PaperQuestion): PaperBoxStyle {
     : 'lines';
 }
 
-/** Mirrors `defaultPaperBoxSize` in `utils/paperWritten.ts`. */
 export function defaultPaperBoxSize(maxWords?: number): PaperBoxSize {
   if (!maxWords || !Number.isFinite(maxWords) || maxWords <= 0) return 'M';
   const lines = Math.ceil(maxWords / PAPER_WORDS_PER_LINE);
@@ -487,12 +427,6 @@ export function defaultPaperBoxSize(maxWords?: number): PaperBoxSize {
   return 'full';
 }
 
-/**
- * The rows a sheet can carry, and with `written` the handwritten boxes.
- * Non-MC questions and bank slots are dropped, exactly as the client analysis
- * drops them — the exclusion labels it also builds are a UI concern and are
- * not mirrored here.
- */
 export function analyzePaperQuiz(
   questions: readonly PaperQuestion[],
   options: AnalyzePaperQuizOptions = {}
@@ -529,7 +463,6 @@ export function analyzePaperQuiz(
       return;
     }
     if (options.written && options.fib && question.type === 'FIB') {
-      // Mirrors `fibBlankCount`: blanks are joined by U+001F.
       const blanks = (question.correctAnswer ?? '').split('\u001F').length;
       written.push({ questionId: question.id, label, size: blanks });
       entries.push({
@@ -573,11 +506,6 @@ export function analyzePaperQuiz(
   };
 }
 
-// ---------------------------------------------------------------------------
-// Page maps (layoutVersion 2) — mirror of `utils/paperPageMap.ts`
-// ---------------------------------------------------------------------------
-
-/** Mirrors `utils/paperSheetLayout.ts`; the parity test fails if any drifts. */
 const PAGE_HEIGHT_MM = 279.4;
 const PAGE_WIDTH_MM = 215.9;
 const CORNER_WINDOW_H_MM = PAGE_HEIGHT_MM * 0.16;
@@ -612,7 +540,6 @@ const WRITTEN_BOX_BOTTOM_MM = 263;
 const WRITTEN_HEADER_X_MM = 24;
 const WRITTEN_ONE_COLUMN_X_MM = 24;
 const WRITTEN_ONE_COLUMN_W_MM = 58;
-/** Mirrors `MAX_SHEET_PAGE` in `utils/paperSheetMarker.ts`: 6 page bits, the last kept for resource pages. */
 export const MAX_PAGE = 62;
 
 export interface PlanPaperPagesInput {
@@ -621,7 +548,6 @@ export interface PlanPaperPagesInput {
   stems: boolean;
   choiceCount?: number;
   stemLines?: Readonly<Record<string, number>>;
-  /** Mirrors `PlanPaperPagesInput.rubrics`. */
   rubrics?: readonly RubricPageInput[];
 }
 
@@ -639,7 +565,6 @@ const ONE_COLUMN_BOX_BOTTOM_MM = PAGE_HEIGHT_MM - CORNER_WINDOW_H_MM;
 const headerRows = (stems: boolean): number =>
   stems ? WRITTEN_HEADER_ROWS_WITH_STEM : WRITTEN_HEADER_ROWS_NUMBER_ONLY;
 
-/** Mirrors `styleOf` in `utils/paperPageMap.ts`: lines stays absent. */
 const styleOf = (
   entry: WrittenEntry
 ): { style?: PaperBoxStyle; blanks?: number } => ({
@@ -676,7 +601,6 @@ function writtenBlock(
   };
 }
 
-/** Mirrors the constants in `utils/paperScoreRow.ts`. */
 const SCORE_PITCH_MM = 6.5;
 const SCORE_LABEL_W_MM = 19;
 const SCORE_DIVIDER_MM = 0.8;
@@ -684,7 +608,6 @@ const SCORE_GAP_ABOVE_MM = 3;
 const SCORE_LINE_GAP_MM = 1.5;
 const MAX_SCORE_ROW_POINTS = 99;
 
-/** Mirrors `scoreRowLayout` in `utils/paperScoreRow.ts`. */
 function scoreRowLayout(
   points: number,
   widthMm: number
@@ -731,7 +654,6 @@ function scoreRowLayout(
   };
 }
 
-/** Mirrors `withScoreRow` in `utils/paperPageMap.ts`. */
 function withScoreRow(item: WrittenItem, points: number): WrittenItem {
   const layout = scoreRowLayout(points, item.boxMm.w);
   if (!layout) return item;
@@ -755,7 +677,6 @@ function withScoreRow(item: WrittenItem, points: number): WrittenItem {
   };
 }
 
-/** Mirrors `addScoreRows` in `utils/paperPageMap.ts`. */
 function addScoreRows(
   pages: PaperPageItem[][],
   entries: readonly PaperSheetEntry[]
@@ -781,7 +702,6 @@ function addScoreRows(
 const FULL_WIDTH = { x: WRITTEN_BOX_X_MM, w: WRITTEN_BOX_W_MM };
 const ONE_COLUMN = { x: WRITTEN_ONE_COLUMN_X_MM, w: WRITTEN_ONE_COLUMN_W_MM };
 
-/** Mirrors `ownPageLines` in `utils/paperPageMap.ts`. */
 const ownPageLines = (rows: number): number =>
   Math.floor(
     (WRITTEN_BOX_BOTTOM_MM -
@@ -790,7 +710,6 @@ const ownPageLines = (rows: number): number =>
       WRITTEN_LINE_PITCH_MM
   );
 
-/** Mirrors `continuationBlocks` in `utils/paperPageMap.ts`. */
 function continuationBlocks(entry: WrittenEntry): WrittenItem[] {
   return Array.from({ length: paperBoxPages(entry.size) - 1 }, () => ({
     ...writtenBlock(
@@ -824,7 +743,6 @@ function questionSlotsFor(size: PaperBoxSize): number {
   return slots;
 }
 
-/** Mirror of `planQuestionTextPages` in `utils/paperPageMap.ts`. */
 function planQuestionTextPages(
   input: PlanPaperPagesInput
 ): PlanPaperPagesResult {
@@ -890,7 +808,6 @@ function planQuestionTextPages(
       continue;
     }
     const size = entry.size;
-    // A typed fill in the blank gets exactly one line per blank.
     const lines = entry.blanks
       ? entry.blanks
       : questionSlotLines(questionSlotsFor(size));
@@ -930,7 +847,6 @@ function planQuestionTextPages(
   };
 }
 
-/** Mirror of `planPaperPages` in `utils/paperPageMap.ts`; see it for the layout rules. */
 export function planPaperPages(
   input: PlanPaperPagesInput
 ): PlanPaperPagesResult {
@@ -954,7 +870,6 @@ export function planPaperPages(
   };
 }
 
-/** Mirrors `paperRubricInputs`: levels print highest first. */
 export function paperRubricInputs(
   analysis: Pick<PaperQuizAnalysis, 'rubrics'>
 ): RubricPageInput[] {
@@ -999,7 +914,6 @@ function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
     }
   };
 
-  // Mirrors `flowGroupedRun` in `utils/paperPageMap.ts`.
   const flowGroupedRun = (
     run: readonly McEntry[],
     boxFollows: boolean
@@ -1135,7 +1049,6 @@ function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
           grid === 1 ? ONE_COLUMN : FULL_WIDTH
         )
       );
-      // Mirrors the client: an empty row below the box.
       cursor = Math.min(cursor + rows + 1, capacity);
       continue;
     }
@@ -1171,7 +1084,6 @@ function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
         );
       });
       cursor += Math.min(height, chunk.length);
-      // Mirrors the client: an empty row before a written question.
       if (!tail) cursor = capacity;
       else if (boxFollows) cursor = Math.min(cursor + 1, capacity);
     }
@@ -1189,7 +1101,6 @@ function planAnswerPages(input: PlanPaperPagesInput): PlanPaperPagesResult {
 
 const studentLabel = (s: PaperBatchStudent): string => lastFirstOrUnnamed(s);
 
-/** Allocate seats and build the batch record. */
 export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
   const columnsPerPage = input.columnsPerPage ?? DEFAULT_COLUMNS_PER_PAGE;
   const sheets: PaperSheetPlan[] = [];
@@ -1248,7 +1159,6 @@ export function planPaperBatch(input: PaperBatchInput): PaperBatchPlan {
 
   const choiceOrder: Record<string, string[]> = {};
   for (const q of input.questions ?? []) {
-    // No options print on a responses-only sheet, so its letters must match the teacher's own copy.
     const lettered = input.answersOnly ? { ...q, keepOptionOrder: true } : q;
     choiceOrder[q.id] = paperGroupShape(q)
       ? paperGroupOrder(lettered)

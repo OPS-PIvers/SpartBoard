@@ -26,27 +26,20 @@ import { fixStepOf } from './fixStep';
 
 const RECORDING_KEY = 'recorder.tabId';
 const OUTBOX_KEY = 'recorder.outbox';
-// Fixed steps wait here until SpartBoard saves them, like new steps in the outbox.
 const FIXES_KEY = 'recorder.fixes';
 const PICK_KEY = 'recorder.pick';
-// Click to blur picks for this recording, by page url pattern.
 const PICKS_KEY = 'recorder.blurPicks';
 const PICKING_KEY = 'recorder.blurPicking';
-// The fix SpartBoard asked for on the site, shown there as the Page bar.
 const BAR_KEY = 'recorder.bar';
-// A fix or recording waiting for a run that is playing the tour up to its step.
 const WAITING_KEY = 'recorder.waiting';
-// The one site tab each tour's fixes reuse, by set id.
 const SITE_TABS_KEY = 'recorder.siteTabs';
 const CONTENT_FILE = 'recorder.js';
-// captureVisibleTab allows two calls a second.
 const MIN_CAPTURE_GAP_MS = 550;
 const FRAME_REPLY_MS = 1000;
 
 type Outbox = Record<string, RecordedWebStep[]>;
 type Picks = Record<string, string[]>;
 
-/** Open SpartBoard web-step editors, by set id. */
 const ports = new Map<string, Set<chrome.runtime.Port>>();
 const titles = new Map<string, string>();
 let lastCapture = 0;
@@ -77,20 +70,15 @@ const readPick = async (): Promise<RecorderPick | null> => {
     : null;
 };
 
-/** A fix under way on the site: the tab it is in, and the SpartBoard tab to go back to. */
 interface BarFix extends RecorderPick {
   tabId: number;
   editorTabId: number | null;
   n: number;
   retake: boolean;
-  /** Pick the control was pressed there. */
   armed: boolean;
-  /** Recording new steps into the tour; `stepId` is empty and `count` is how many it has added. */
   record?: boolean;
   count?: number;
-  /** Picked from a check on the site: the author stays there and the editor runs the check again. */
   recheck?: boolean;
-  /** The tour was played up to this bar, so it offers Start over. */
   played?: boolean;
 }
 
@@ -125,7 +113,6 @@ async function status(): Promise<RecorderStatus> {
     profile: await getChromeProfile(),
     recordingTabId: await recordingTab(),
     tours,
-    // A fix for a tour that is no longer open in SpartBoard can't be sent.
     pick:
       pick && ports.has(pick.setId)
         ? { ...pick, title: titles.get(pick.setId) ?? '' }
@@ -144,10 +131,8 @@ async function status(): Promise<RecorderStatus> {
 
 let intake: Intake | null = null;
 
-/** A district profile on a device not marked as a student's; the worker passes its own check (studentMode.ts). */
 let staffDevice = async () => (await getChromeProfile()) === 'staff';
 
-/** The intake tab's port; the caller already checked the sender and port name. */
 export function handleIntakePort(port: chrome.runtime.Port): void {
   void staffDevice().then((staff) => {
     if (!staff || !intake) port.disconnect();
@@ -160,9 +145,7 @@ async function startRecording(tabId: number): Promise<boolean> {
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab?.url?.startsWith('https:') || !toUrlPattern(tab.url)) return false;
   if (!(await panelOpen())) return false;
-  // A recording from the side panel takes over from a Page bar; the fix it was for stays pending.
   await endBar(null);
-  // Picks belong to one recording.
   await session.remove([PICKS_KEY, PICKING_KEY]);
   await session.set({ [RECORDING_KEY]: tabId });
   await inject(tabId);
@@ -170,7 +153,6 @@ async function startRecording(tabId: number): Promise<boolean> {
   return true;
 }
 
-/** Whether a side panel is open; the worker can outlive the panel's port, so it asks Chrome. */
 async function panelOpen(): Promise<boolean> {
   const contexts = await chrome.runtime
     .getContexts({ contextTypes: [chrome.runtime.ContextType.SIDE_PANEL] })
@@ -188,7 +170,6 @@ async function stopRecording(): Promise<void> {
   notifyPanel();
 }
 
-/** Injects the recorder; each frame is first told whether it shows a fix's Page bar or a plain recording. */
 async function inject(tabId: number, frameIds?: number[]): Promise<void> {
   const target = frameIds ? { tabId, frameIds } : { tabId, allFrames: true };
   const bar = await readBar();
@@ -238,7 +219,6 @@ const postToEditors = (setId: string, msg: object) =>
     }
   });
 
-/** Takes the Page bar away. With `why`, the fix or recording is over too: SpartBoard is told and comes back to the front. */
 async function endBar(
   why: 'cancelled' | 'failed' | 'done' | null
 ): Promise<void> {
@@ -251,7 +231,6 @@ async function endBar(
       .sendMessage(bar.tabId, { type: 'rec/stopFrame' })
       .catch(() => undefined);
   if (why && bar.record) {
-    // Clicks still being made into steps are counted before SpartBoard hears how many there were.
     await barQueue;
     postToEditors(bar.setId, {
       type: 'recorder/record-ended',
@@ -276,23 +255,19 @@ async function endBar(
   notifyPanel();
 }
 
-// Steps a recording has added, kept apart from the bar so a late click can't bring a finished bar back.
 const BAR_COUNT_KEY = 'recorder.barCount';
 const readBarCount = async (): Promise<number | null> => {
   const n = (await session.get(BAR_COUNT_KEY))[BAR_COUNT_KEY];
   return typeof n === 'number' ? n : null;
 };
-// One click at a time, so a recording's steps reach the tour in the order they were clicked.
 let barQueue: Promise<unknown> = Promise.resolve();
 
-/** Opens the step's page in the tour's one site tab, in front, with the Page bar on it; `record` records new steps instead of fixing one. */
 async function openFix(
   msg: RecorderPick & {
     url: string;
     n: number;
     retake: boolean;
     record?: boolean;
-    /** The editor says the site tab is already at the step, so it is used as it stands. */
     keep?: boolean;
   },
   editorTabId: number | null
@@ -306,14 +281,12 @@ async function openFix(
     await session.set({
       [PICK_KEY]: { setId: msg.setId, stepId: msg.stepId },
     });
-  // The fix click must record, not pick something to blur.
   await session.set({ [PICKING_KEY]: false });
   const sites = (await session.get(SITE_TABS_KEY))[SITE_TABS_KEY] as
     Record<string, number> | undefined;
   const known = sites?.[msg.setId];
   const open =
     known === undefined ? null : await chrome.tabs.get(known).catch(() => null);
-  // A tab already on the step's page keeps what the author set up there.
   const same = msg.keep ? !!open : open?.url === msg.url;
   const tab = await (
     open?.id !== undefined
@@ -339,14 +312,12 @@ async function openFix(
     retake: msg.retake,
     armed: false,
     ...(msg.record ? { record: true, count: 0 } : {}),
-    // A tab kept from an earlier run can be played again from the start.
     ...(msg.keep && same ? { played: true } : {}),
   };
   await session.set({
     [BAR_KEY]: bar,
     [SITE_TABS_KEY]: { ...(sites ?? {}), [msg.setId]: tab.id },
   });
-  // A page that is already loaded gets its bar now; a loading one gets it when it is ready.
   if (same) await inject(tab.id);
   notifyPanel();
   return true;
@@ -358,7 +329,6 @@ const readSites = async (): Promise<Record<string, number>> => {
   return sites && typeof sites === 'object' ? sites : {};
 };
 
-/** The tour's one site tab if it is still open, so a check plays in it too. */
 export async function siteTabOf(
   setId: string,
   hosts?: readonly string[]
@@ -367,11 +337,9 @@ export async function siteTabOf(
   if (known === undefined) return null;
   const tab = await chrome.tabs.get(known).catch(() => null);
   if (!tab || tab.id === undefined) return null;
-  // A tab the author moved to other work is left alone.
   return hosts && !hosts.includes(pageHost(tab.url)) ? null : tab.id;
 }
 
-/** Makes `tabId` the tour's site tab, e.g. the one its check just played in. */
 export async function setSiteTab(setId: string, tabId: number): Promise<void> {
   await session.set({
     [SITE_TABS_KEY]: { ...(await readSites()), [setId]: tabId },
@@ -386,7 +354,6 @@ const readWaiting = async (): Promise<Waiting | null> => {
   return got && typeof got.setId === 'string' ? got : null;
 };
 
-/** Holds a fix or recording until the run playing up to its step gets there; nothing opens and no bar shows yet. */
 async function waitForPlay(
   msg: RecorderPick & { n: number; retake: boolean; record?: boolean },
   editorTabId: number | null
@@ -409,7 +376,6 @@ async function waitForPlay(
   await session.set({ [WAITING_KEY]: waiting, [PICKING_KEY]: false });
 }
 
-/** The run playing up to a step got there in `tabId`: the fix or recording that was waiting gets its Page bar on that tab, as the page stands. */
 export async function arrive(tabId: number, setId: string): Promise<void> {
   const waiting = await readWaiting();
   if (waiting?.setId !== setId) return;
@@ -422,7 +388,6 @@ export async function arrive(tabId: number, setId: string): Promise<void> {
   notifyPanel();
 }
 
-/** A check's Pick the right control: the next click in the check's own tab fixes that step. False when nothing can take the fix. */
 export async function fixHere(
   tabId: number,
   setId: string,
@@ -456,7 +421,6 @@ export async function fixHere(
   return true;
 }
 
-/** Pick the control on the Page bar: the next click on that tab is the fix. */
 async function armBar(sender: chrome.runtime.MessageSender): Promise<void> {
   const bar = await readBar();
   const tabId = sender.tab?.id;
@@ -483,7 +447,6 @@ async function armBar(sender: chrome.runtime.MessageSender): Promise<void> {
   notifyPanel();
 }
 
-/** Sends one recorded click to the tour as it is made, and shows the new count on the bar. */
 async function addBarStep(bar: BarFix, capture: RawCapture): Promise<void> {
   const sent = await send(bar.setId, [await fixStepOf(capture)]).catch(
     () => false
@@ -500,7 +463,6 @@ async function addBarStep(bar: BarFix, capture: RawCapture): Promise<void> {
   }
 }
 
-/** Sends the Page bar's pick as the fix, takes the bar away and brings SpartBoard back to the front. */
 async function finishBarFix(bar: BarFix, capture: RawCapture): Promise<void> {
   const sent = await sendFix(
     { setId: bar.setId, stepId: bar.stepId },
@@ -509,7 +471,6 @@ async function finishBarFix(bar: BarFix, capture: RawCapture): Promise<void> {
   await session.remove(BAR_KEY);
   await stopRecording();
   if (sent && bar.recheck)
-    // After the fix itself, so the editor has saved it before it checks again.
     postToEditors(bar.setId, { type: 'recorder/recheck', setId: bar.setId });
   else if (sent) await focusTab(bar.editorTabId);
   else
@@ -523,7 +484,6 @@ async function finishBarFix(bar: BarFix, capture: RawCapture): Promise<void> {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Where a click inside a frame sits in the top viewport, or null when an ancestor can't place its child. */
 async function placeInTop(
   tabId: number,
   frameId: number,
@@ -557,7 +517,6 @@ async function placeInTop(
   return viewport ? { rect: out, viewport } : null;
 }
 
-/** Records one press; `shot` runs once its picture is taken or skipped, so the frame can let the press reach the page. */
 async function onClick(
   target: CapturedTarget,
   sender: chrome.runtime.MessageSender,
@@ -577,13 +536,11 @@ async function recordClick(
 ): Promise<void> {
   const tabId = sender.tab?.id;
   const frameId = sender.frameId ?? 0;
-  // The page the click happened on, read before any wait lets it navigate.
   const clickedUrl = sender.tab?.url;
   const urlPattern = clickedUrl ? toUrlPattern(clickedUrl) : null;
   if (tabId === undefined || !urlPattern) return;
   if (tabId !== (await recordingTab())) return;
   const bar = await readBar();
-  // A pick from the Page bar needs no side panel.
   const viaBar = !!bar && bar.armed && bar.tabId === tabId;
   if (!viaBar && !(await panelOpen())) {
     await stopRecording();
@@ -595,7 +552,6 @@ async function recordClick(
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab) return;
   const frames = (await chrome.webNavigation.getAllFrames({ tabId })) ?? [];
-  // Only the recorded tab's own screen, still on the clicked page; otherwise no picture.
   const screenshot =
     tab.active && clickedUrl && tab.url === clickedUrl
       ? await captureBlurred(tab, frames, clickedUrl)
@@ -622,7 +578,6 @@ async function recordClick(
     },
   };
   if (viaBar && bar.record) {
-    // A click that couldn't be made into a step never holds up the ones after it, or Done.
     barQueue = barQueue
       .then(() => addBarStep(bar, capture))
       .catch(() => undefined);
@@ -636,7 +591,6 @@ async function recordClick(
   await chrome.runtime
     .sendMessage({ type: 'rec/captured', capture })
     .catch(() => undefined);
-  // A fix takes one click, while its tour is still open to receive it.
   const pick = await readPick();
   if (pick && ports.has(pick.setId)) await stopRecording();
 }
@@ -655,14 +609,12 @@ const picksFor = (picks: Picks, url: string | undefined) => {
 const blurPicking = async (): Promise<boolean> =>
   (await session.get(PICKING_KEY))[PICKING_KEY] === true;
 
-/** A frame's reply, or null when it has no recorder or doesn't answer in time. */
 const ask = (tabId: number, frameId: number, msg: object) =>
   Promise.race([
     chrome.tabs.sendMessage(tabId, msg, { frameId }).catch(() => null),
     sleep(FRAME_REPLY_MS).then(() => null),
   ]);
 
-/** Tells frames whether Click to blur is on, with the picks already made on each one's page. */
 async function syncBlurMode(tabId: number, frameIds?: number[]): Promise<void> {
   const on = await blurPicking();
   const picks = await readPicks();
@@ -703,12 +655,10 @@ async function onBlurPick(
   await session.set({ [PICKS_KEY]: picks });
 }
 
-// One picture at a time, so one click's blur is never lifted by another's.
 let shooting: Promise<unknown> = Promise.resolve();
 
 type Frame = chrome.webNavigation.GetAllFrameResultDetails;
 
-/** The top frame's child frames that hold each unconfirmed frame, by url and sibling index; null when one can't be placed. */
 export function framesToCover(
   frames: readonly Frame[],
   unconfirmed: readonly number[]
@@ -731,7 +681,6 @@ export function framesToCover(
   return [...out.values()];
 }
 
-/** Whether the recorded tab is still the one showing, on the clicked page. */
 const stillShowing = async (tab: chrome.tabs.Tab, clickedUrl: string) => {
   const now = await chrome.tabs.get(tab.id ?? -1).catch(() => null);
   return (
@@ -739,7 +688,6 @@ const stillShowing = async (tab: chrome.tabs.Tab, clickedUrl: string) => {
   );
 };
 
-/** The tab's screen with every frame blurred and the Recording pill hidden; null unless all of it could be blurred. */
 function captureBlurred(
   tab: chrome.tabs.Tab,
   frames: readonly Frame[],
@@ -772,7 +720,6 @@ async function shoot(
     )
   );
   try {
-    // Only the blurred picture may exist: the top frame must confirm, and it blurs any frame that didn't.
     if (ready[targets.findIndex((f) => f.frameId === 0)] !== true) return null;
     const unconfirmed = targets
       .filter((f, i) => f.frameId !== 0 && ready[i] !== true)
@@ -798,7 +745,6 @@ async function shoot(
   }
 }
 
-// The protocol each editor said it reviews; one that never said gets only the clues every page reviews.
 const pageProtocols = new WeakMap<chrome.runtime.Port, number>();
 
 const stepMessage = (
@@ -825,7 +771,6 @@ const postStep = (
     }
   });
 
-/** False when the outbox can't hold the steps, so the panel keeps its copy. */
 async function send(setId: string, steps: RecordedWebStep[]): Promise<boolean> {
   const box = await readOutbox();
   const queued = box[setId] ?? [];
@@ -841,13 +786,11 @@ async function send(setId: string, steps: RecordedWebStep[]): Promise<boolean> {
   return true;
 }
 
-/** Sends the picked click as the new target and picture of the step SpartBoard asked to fix. */
 async function sendFix(
   forPick: RecorderPick,
   step: RecordedWebStep
 ): Promise<boolean> {
   const pick = await readPick();
-  // A click picked for another step never overwrites this one.
   if (
     !pick ||
     !ports.has(pick.setId) ||
@@ -884,13 +827,11 @@ async function ack(setId: string, stepId: string): Promise<void> {
   notifyPanel();
 }
 
-/** Port messages from a trusted SpartBoard tab; the caller already checked the sender and port name. */
 export function handleRecorderPort(port: chrome.runtime.Port): void {
   let attached: string | null = null;
   port.onMessage.addListener((raw) => {
     const msg = parseRecorderPageMessage(raw);
     if (!msg) return;
-    // Recorded before the attach that follows it, so no step goes out first.
     if (msg.type === 'recorder/hello') {
       pageProtocols.set(port, msg.protocol);
       return;
@@ -922,7 +863,6 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
         await session.set({
           [PICK_KEY]: { setId: msg.setId, stepId: msg.stepId },
         });
-        // The fix click must record, not pick something to blur.
         await setBlurPicking(false);
       } else if (
         (msg.type === 'recorder/fix' || msg.type === 'recorder/record') &&
@@ -967,7 +907,6 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
       const closed = attached;
       ports.delete(closed);
       titles.delete(closed);
-      // A fix for a tour no tab has open any more is dropped with it.
       void readPick().then((pick) =>
         pick?.setId === closed && !ports.has(closed)
           ? session.remove(PICK_KEY)
@@ -986,7 +925,6 @@ export function handleRecorderPort(port: chrome.runtime.Port): void {
   });
 }
 
-/** Wires the recorder into the service worker: panel and content-script messages and re-injection; the worker sets the panel behaviour (studentMode.ts). */
 export function installRecorder(
   origins: readonly string[] = [],
   staff?: () => Promise<boolean>
@@ -1008,13 +946,11 @@ export function installRecorder(
       }
       if (isRecorderInternal(msg, 'rec/blurPick'))
         void onBlurPick(msg.selector, msg.on, sender);
-      // The Page bar's own buttons, pressed in the fix's tab.
       if (isRecorderInternal(msg, 'rec/barPick')) void armBar(sender);
       if (isRecorderInternal(msg, 'rec/barCancel'))
         void readBar().then((bar) =>
           bar && bar.tabId === sender.tab?.id ? endBar('cancelled') : undefined
         );
-      // Start over: the bar goes, and the editor plays the tour again from its start page.
       if (isRecorderInternal(msg, 'rec/barRestart'))
         void readBar().then(async (bar) => {
           if (!bar?.played || bar.armed || bar.tabId !== sender.tab?.id) return;
@@ -1037,7 +973,6 @@ export function installRecorder(
       void status().then(reply);
       return true;
     }
-    // Recording starts only here: a press in the side panel, never a page message.
     if (isRecorderInternal(msg, 'rec/start')) {
       void startRecording(msg.tabId).then(reply);
       return true;
@@ -1100,22 +1035,18 @@ export function installRecorder(
     return false;
   });
 
-  // A worker that restarted with no panel open never resumes an old recording.
   void Promise.all([panelOpen(), readBar()]).then(([open, bar]) => {
     if (!open && !bar?.armed) void stopRecording();
   });
 
-  // Recording lasts only while the side panel is open.
   chrome.runtime.onConnect.addListener((port) => {
     if (port.name !== PANEL_PORT || !isPanel(port.sender ?? {})) return;
-    // A pick started from the Page bar carries on without the panel.
     port.onDisconnect.addListener(
       () =>
         void readBar().then((bar) => (bar?.armed ? undefined : stopRecording()))
     );
   });
 
-  // New documents and frames added later get the click listener again.
   chrome.webNavigation.onDOMContentLoaded.addListener((d) => {
     void Promise.all([recordingTab(), readBar()]).then(([tabId, bar]) => {
       if (tabId === d.tabId || bar?.tabId === d.tabId)
@@ -1129,7 +1060,6 @@ export function installRecorder(
     void recordingTab().then((id) => {
       if (id === tabId) void stopRecording();
     });
-    // Closing the site tab ends its fix.
     void readBar().then((bar) =>
       bar?.tabId === tabId ? endBar('cancelled') : undefined
     );

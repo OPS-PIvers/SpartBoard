@@ -4,13 +4,9 @@ import { flushSync } from 'react-dom';
 import type { OverlayRect } from './overlayState';
 import { benchMark } from '../bench';
 
-/** How long the spotlight takes to move from one target to the next. */
 export const GLIDE_MS = 240;
-/** How long the spotlight stays over a target that vanished, so a quick next find glides instead of blinking out. */
 export const HOLD_MS = 600;
-// The glide counts from the frame before it is first drawn, so the spotlight moves on the very frame the target is found.
 const FRAME_MS = 1000 / 60;
-// Room kept around a target that counts as already in view, so the tip below it fits too.
 const VIEW_MARGIN = 24;
 
 const same = (a: OverlayRect | null, b: OverlayRect | null) =>
@@ -34,18 +30,15 @@ const mix = (a: OverlayRect, b: OverlayRect, t: number): OverlayRect => ({
 const reducedMotion = (view: Window) =>
   view.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
-/** The element the locator matched in this frame, and its seek token, shared through the content scripts' isolated world. */
 export const sharedTarget = () => globalThis.__sbWebTourFrame?.target ?? null;
 
 export interface TrackedTarget {
   rect: OverlayRect | null;
-  /** The seek token of the target the spotlight is on or moving to. */
   token: string | null;
 }
 
 const NONE: TrackedTarget = { rect: null, token: null };
 
-/** The element's box, or null once it is gone or has no size (a menu that closed), so the spotlight holds instead of shrinking to a corner. */
 function boxOf(el: Element | null): OverlayRect | null {
   if (!el?.isConnected) return null;
   const r = el.getBoundingClientRect();
@@ -53,7 +46,6 @@ function boxOf(el: Element | null): OverlayRect | null {
   return { x: r.x, y: r.y, width: r.width, height: r.height };
 }
 
-/** A pick-any step's options in the window, as one box around them all; the first option's own box when none are. */
 function boxOfAll(
   el: Element | null,
   els: readonly Element[]
@@ -77,7 +69,6 @@ function boxOfAll(
   return { x: left, y: top, width: right - left, height: bottom - top };
 }
 
-/** Whether the element sits fully inside the window and every scrolling box around it. */
 export function inView(el: Element): boolean {
   const view = el.ownerDocument.defaultView;
   if (!view) return true;
@@ -105,7 +96,6 @@ export function inView(el: Element): boolean {
   return true;
 }
 
-/** Brings a new target into view only when it isn't already, smoothly unless the learner asked for less motion. */
 function reveal(el: Element) {
   const view = el.ownerDocument.defaultView;
   if (!view || inView(el)) return;
@@ -116,7 +106,6 @@ function reveal(el: Element) {
   });
 }
 
-/** Follows the matched target's box every frame while `active`: glides to each new target the moment this frame finds it, and holds over a vanished one for a moment before letting go. */
 export function useTargetRect(active: boolean): TrackedTarget {
   const [tracked, setTracked] = useState<TrackedTarget>(NONE);
   const drawn = useRef<TrackedTarget>(NONE);
@@ -126,7 +115,6 @@ export function useTargetRect(active: boolean): TrackedTarget {
       if (same(rect, was.rect) && token === was.token) return;
       drawn.current = { rect, token };
       if (!same(rect, was.rect)) benchMark('rect', { rect });
-      // Painted in this animation frame rather than the next.
       const next = drawn.current;
       flushSync(() => setTracked(next));
     };
@@ -165,14 +153,12 @@ export function useTargetRect(active: boolean): TrackedTarget {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    // A target found mid-frame is drawn right away, in the frame its page change paints in.
     const shared = (globalThis.__sbWebTourFrame ??= { target: null });
     const onTarget = () => step(performance.now());
     shared.onTarget = onTarget;
     return () => {
       if (shared.onTarget === onTarget) delete shared.onTarget;
       cancelAnimationFrame(raf);
-      // A later activation starts fresh instead of drawing this one's last box for a render.
       setTracked(NONE);
     };
   }, [active]);

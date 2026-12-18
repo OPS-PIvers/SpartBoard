@@ -1,4 +1,3 @@
-// "Hear it" for a teacher's typed IPA: Cloud TTS reads the term with an SSML phoneme tag.
 import { onCall, HttpsError } from 'firebase-functions/v2/https';
 import * as logger from 'firebase-functions/logger';
 import type { TextToSpeechClient } from '@google-cloud/text-to-speech';
@@ -10,7 +9,6 @@ import { isAiTeacherCaller } from '../aiCallerGate';
 import { FLASHCARDS_SPEAK_FEATURE_ID } from './lookup';
 import type { SpeakDialect } from './types';
 
-// Neural2 voices honor <phoneme alphabet="ipa">; Chirp and Studio voices ignore it.
 export const IPA_VOICES: Record<SpeakDialect, string> = {
   'es-ES': 'es-ES-Neural2-A',
   'es-419': 'es-US-Neural2-A',
@@ -36,7 +34,6 @@ const escapeXml = (s: string): string =>
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&apos;');
 
-/** Strips dictionary slashes, brackets and syllable dots the way the lookup does. */
 export const cleanIpa = (ipa: string): string =>
   ipa
     .replace(/[/[\].]/g, '')
@@ -94,7 +91,6 @@ const synthesizeIpa: IpaSynthesizer = async (voice, ssml) => {
     : content;
 };
 
-/** MP3 audio of the term read with the teacher's IPA, base64-encoded. */
 export async function hearIpaAudio(
   input: HearIpaInput,
   synthesize: IpaSynthesizer = synthesizeIpa

@@ -1,4 +1,3 @@
-// Pooled PLC aggregate for Flashcards checks, in the same shape Quiz's PLC views read.
 import {
   AGGREGATE_SCHEMA_VERSION,
   bucketScores,
@@ -23,7 +22,6 @@ export interface SubmittedFlashcardCheck {
   classId?: string;
   score: number | null;
   total: number | null;
-  /** Server-graded by submitFlashcardCheckV1; students cannot write it. */
   answerLog: FlashcardCheckAnswer[];
 }
 
@@ -31,11 +29,9 @@ export interface FlashcardCheckSessionInput {
   id: string;
   teacherUid: string;
   teacherName: string;
-  /** `flashcards` (mastery) checks count as finished with no score. */
   checkMode: string;
   cards: FlashcardCheckCard[];
   submissions: SubmittedFlashcardCheck[];
-  /** The teacher's set-level tags; every card of the set counts toward each. */
   targets?: QuestionTargetSnapshot[];
 }
 
@@ -59,12 +55,10 @@ export function parseFlashcardCheckCards(raw: unknown): FlashcardCheckCard[] {
   });
 }
 
-/** Null unless the progress doc carries a server `submittedAt`. */
 export function parseSubmittedFlashcardCheck(
   raw: Record<string, unknown> | undefined
 ): SubmittedFlashcardCheck | null {
   if (!raw || finite(raw.submittedAt) === null) return null;
-  // A teacher-accepted flag raises the score without flipping answerLog, so count it as right here too.
   const accepted = new Set(
     Array.isArray(raw.flags)
       ? raw.flags.flatMap((f: unknown) => {
@@ -99,7 +93,6 @@ function scoreOf(checkMode: string, s: SubmittedFlashcardCheck): number | null {
   return Math.round((Math.min(s.score, s.total) / s.total) * 100);
 }
 
-/** Counts and averages only; never a student id or a typed answer. */
 export function computeFlashcardAggregate(
   input: FlashcardAggregateInput
 ): AggregatePayload {
@@ -109,7 +102,6 @@ export function computeFlashcardAggregate(
       if (!terms.has(card.id)) terms.set(card.id, card.term);
     }
   }
-  // A card carries every tag of each set it was assigned from; mastery checks have no answers to count.
   const cardTargets = new Map<string, Map<string, QuestionTargetSnapshot>>();
   for (const session of input.sessions) {
     if (session.checkMode === 'flashcards') continue;
@@ -231,7 +223,6 @@ export function computeFlashcardAggregate(
     scoreDistribution: bucketScores(scores),
     sessionCount: sessionIds.length,
     linkedSessionCount: input.sessions.length,
-    // Flashcards checks show results as soon as a student submits.
     publishedSessionCount: input.sessions.length,
     computedFromSessionIds: sessionIds,
     alignment: 'byId',

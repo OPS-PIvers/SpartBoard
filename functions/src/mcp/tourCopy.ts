@@ -1,4 +1,3 @@
-// Mirror of copyProblem in scripts/widget-grader/static/copyGuard.ts, which functions can't import; tests/tourCopyParity.test.ts keeps them equal.
 export const MAX_WORDS = 30;
 
 export const copyProblem = (text: string): string | null => {

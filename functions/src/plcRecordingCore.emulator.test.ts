@@ -1,4 +1,3 @@
-// Runs only under the emulators: firebase emulators:exec --project demo-spartboard --only firestore,storage "pnpm -C functions exec vitest run src/plcRecordingCore.emulator.test.ts"
 import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
 import * as admin from './firebaseAdmin';
 import {
@@ -124,7 +123,6 @@ describe.skipIf(!RUN)('meeting recording against the emulators', () => {
     expect(after?.status).toBe('ready');
     expect(after?.durationMs).toBe(90_000);
     expect(after?.interruptedAtMs).toBeUndefined();
-    // Calling again is a no-op that reports the current state.
     expect(await finalizeAsRecorder(deps, 'rec', {}, plcId, 'r1')).toEqual({
       status: 'ready',
       stopped: false,

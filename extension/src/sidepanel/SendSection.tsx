@@ -1,4 +1,3 @@
-// The side panel's Send to SpartBoard controls (IMPORT D15): send the open page, and where the edge tab shows.
 import React, { useCallback, useEffect, useState } from 'react';
 import { Send, Settings } from 'lucide-react';
 import { Toggle } from '@/components/common/Toggle';
@@ -22,12 +21,10 @@ export interface SendPanel {
   sendPage: () => void;
 }
 
-/** Send's state for the active tab, shared by the panel shell and the Send controls. */
 export function useSendPanel(): SendPanel {
   const tab = useActiveTab();
   const tabId = tab?.id ?? null;
   const [state, setState] = useState<PanelStateReply | null>(null);
-  // Which tab the "can't read" message is about, so it clears on another tab.
   const [problemTab, setProblemTab] = useState<number | null>(null);
 
   const load = useCallback(() => {
@@ -37,7 +34,6 @@ export function useSendPanel(): SendPanel {
     );
   }, [tabId]);
 
-  // The tab's address is part of the key, so moving to another site asks again.
   useEffect(load, [load, tab?.url]);
 
   const set = (change: object) => {
@@ -91,7 +87,6 @@ const Problem: React.FC<{ panel: SendPanel }> = ({ panel }) =>
     </p>
   ) : null;
 
-/** Where the Send button shows, as hairline rows. */
 const SendSettings: React.FC<{
   state: PanelStateReply;
   set: SendPanel['set'];
@@ -132,7 +127,6 @@ const SendSettings: React.FC<{
   </div>
 );
 
-/** A bar pinned to the bottom of the Tours tab, settings behind the gear. */
 export const SendBar: React.FC<{ panel: SendPanel }> = ({ panel }) => {
   const [open, setOpen] = useState(false);
   if (!panel.state?.enabled) return null;

@@ -1007,7 +1007,6 @@ describe('transcribePaperBlankV1', () => {
       attempt: 1,
       boxes: [{ questionId: 'q2', storagePath: crop('q2') }],
     });
-    // A finished job is left alone.
     expect(stub.get(`${JOBS}/scan1_3_1_0`)?.status).toBe('done');
   });
 
@@ -1079,7 +1078,6 @@ describe('transcribePaperBlankV1', () => {
 describe('hybrid responses never take a seat from the student-editable crop path', () => {
   const forged = (q: string, scan = 'scan1') =>
     `paper_written_crops/t1/${scan}/4/${q}.webp`;
-  // A hybrid row: no paperSeat, the import's seat in paperWrittenSeat, and paths forged to seat 4.
   function hybrid(seatFields: StubData = { paperWrittenSeat: 3 }) {
     const store = seed();
     const rest = { ...store[RESPONSE] };

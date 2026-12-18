@@ -1,4 +1,3 @@
-// The student's row in a teacher's class list, read from the teacher's Drive with their offline grant.
 import axios from 'axios';
 import type { Firestore } from 'firebase-admin/firestore';
 import {
@@ -15,7 +14,6 @@ const DRIVE_TIMEOUT_MS = 20000;
 const isDoc = (v: unknown): v is Doc =>
   typeof v === 'object' && v !== null && !Array.isArray(v);
 
-/** Finds the row ClassLink linked to this student; pin and email never leave this file. */
 export function rosterRowOf(
   rosterId: string,
   file: unknown,

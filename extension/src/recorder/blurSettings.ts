@@ -1,4 +1,3 @@
-/** What the recorder blurs on the page before each picture (C5). */
 export interface BlurSettings {
   emails: boolean;
   ids: boolean;
@@ -10,10 +9,8 @@ export interface BlurSettings {
 
 export type BlurCategory = keyof BlurSettings;
 
-/** chrome.storage.local key the side panel writes and the worker reads. */
 export const BLUR_SETTINGS_KEY = 'recorder.blur';
 
-// Table rows and images often hold what the tour teaches, so they start off.
 export const BLUR_DEFAULTS: BlurSettings = {
   emails: true,
   ids: true,
@@ -32,7 +29,6 @@ export const BLUR_CATEGORIES: { key: BlurCategory; label: string }[] = [
   { key: 'images', label: 'Images' },
 ];
 
-/** Stored settings with anything missing or malformed set to its default. */
 export function toBlurSettings(raw: unknown): BlurSettings {
   const got =
     raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
@@ -58,6 +54,5 @@ export async function readBlurSettings(): Promise<BlurSettings> {
   return toBlurSettings((got as Record<string, unknown>)[BLUR_SETTINGS_KEY]);
 }
 
-/** Most elements one page remembers from Click to blur. */
 export const MAX_PICKS_PER_PAGE = 50;
 export const MAX_PICK_SELECTOR = 500;

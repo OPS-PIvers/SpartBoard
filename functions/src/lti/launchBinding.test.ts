@@ -166,7 +166,6 @@ type Handler = (req: unknown, res: FakeRes) => Promise<void>;
 const login = ltiLogin as unknown as Handler;
 const launch = ltiLaunch as unknown as Handler;
 
-/** Runs /lti/login and returns the state, nonce and the cookie pair it set. */
 async function startLogin(cookie?: string, extra: Record<string, string> = {}) {
   const res = fakeRes();
   await login(

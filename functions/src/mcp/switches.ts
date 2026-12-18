@@ -1,4 +1,3 @@
-// Server reads of the connector's `admin_settings` kill switches; only an explicit true turns one on.
 import type * as admin from '../firebaseAdmin';
 import { STATUS_CACHE_MS } from './config';
 import { safeErr } from '../safeLog';
@@ -10,7 +9,6 @@ export const MANAGED_AUTH_SETTINGS_PATH = 'admin_settings/claude_managed_auth';
 
 const cache = new Map<string, { enabled: boolean; at: number }>();
 
-/** Test hook: forget cached switch reads. */
 export function resetSwitchCache(): void {
   cache.clear();
 }

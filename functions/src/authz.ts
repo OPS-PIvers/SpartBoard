@@ -1,14 +1,11 @@
 import type * as admin from './firebaseAdmin';
 
-/** `/admins/{email}` also mirrors building_admin (org-scoped) — bare doc existence isn't proof of super-admin; a missing roleId means a legacy pre-sync doc. */
 export function isSuperAdminRoleId(roleId: unknown, orgId?: unknown): boolean {
-  if (typeof roleId !== 'string') return true; // legacy doc, no mirror marker
-  // A role mirrored from any org but the operator's is scoped to that org, never site-wide.
+  if (typeof roleId !== 'string') return true;
   if (typeof orgId === 'string' && orgId !== OPERATOR_ORG_ID) return false;
   return roleId === 'super_admin' || roleId === 'domain_admin';
 }
 
-/** Site-wide check for an existing /admins doc: a mirror stamped with another org falls back to the operator-org member doc, and a deactivated operator-org member never passes. */
 export async function isSiteWideAdmin(
   db: admin.firestore.Firestore,
   emailLower: string,
@@ -30,7 +27,6 @@ export async function isSiteWideAdmin(
   );
 }
 
-/** True only for a genuine site-wide super/domain admin — see `isSiteWideAdmin`. */
 export async function isSiteSuperAdmin(
   db: admin.firestore.Firestore,
   emailLower: string
@@ -47,18 +43,14 @@ export async function isSiteSuperAdmin(
   );
 }
 
-/** A deactivated member keeps their roleId; like the rules' liveStatus(), anything but active, invited or missing revokes. */
 export function isRevokedMemberStatus(status: unknown): boolean {
   return status !== undefined && status !== 'active' && status !== 'invited';
 }
 
-// Operator org: the fixed path the rules' isMemberSuperAdmin() reads.
 export const OPERATOR_ORG_ID = 'orono';
 
-/** Role ids the strict gate admits; domain_admin and a missing roleId are deliberately out. */
 export const STRICT_SUPER_ADMIN_ROLE_IDS: readonly string[] = ['super_admin'];
 
-/** Strict super admin, mirroring the rules' isMemberSuperAdmin(): an active operator-org super_admin member. */
 export async function isStrictSuperAdmin(
   db: admin.firestore.Firestore,
   emailLower: string
@@ -76,7 +68,6 @@ export async function isStrictSuperAdmin(
   );
 }
 
-/** isStrictSuperAdmin over an operator-org member doc the caller already read (e.g. inside a transaction). */
 export function isStrictSuperAdminData(
   operator: Record<string, unknown> | undefined
 ): boolean {
@@ -90,10 +81,8 @@ export function isStrictSuperAdminData(
   );
 }
 
-/** Custom claim set on a deactivated operator-org member's Auth account, so the uid stays revoked whatever its email claim. */
 export const DEACTIVATED_CLAIM = 'deactivated';
 
-/** True when an ID token carries the deactivation claim. */
 export function hasDeactivatedClaim(token: unknown): boolean {
   return (
     !!token &&
@@ -102,7 +91,6 @@ export function hasDeactivatedClaim(token: unknown): boolean {
   );
 }
 
-/** As the rules' notDeactivated() for an email: true only for an operator-org member doc whose status revokes access. */
 export async function isDeactivatedOperatorMember(
   db: admin.firestore.Firestore,
   email: string
@@ -114,7 +102,6 @@ export async function isDeactivatedOperatorMember(
   return member.exists && isRevokedMemberStatus(member.get('status'));
 }
 
-/** As the rules' notDeactivated() for a caller: no deactivation claim and no revoked operator-org member doc. */
 export async function isLiveCaller(
   db: admin.firestore.Firestore,
   token: unknown
@@ -131,7 +118,6 @@ export async function isLiveCaller(
   );
 }
 
-/** An /admins doc whose holder isn't a deactivated operator-org member; only with `token` does it also refuse the deactivation claim, as the rules' isAdmin() does. */
 export async function isLiveAdmin(
   db: admin.firestore.Firestore,
   email: string,

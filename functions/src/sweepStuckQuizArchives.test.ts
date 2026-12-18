@@ -1,9 +1,3 @@
-// Unit tests for the hourly quiz-media straggler sweep (Brief 3.3).
-//
-// The sweep's contract is narrow: retry anything stuck past 2 hours, leave
-// fresher entries alone, and queue exactly one /mail doc per affected teacher
-// per run — never one per artifact.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -193,8 +187,6 @@ describe('pure helpers', () => {
   });
 
   it('measures the window from the newest of archiveStartedAt / lastAttemptAt', () => {
-    // The exact shape the archival core writes on failure: the original start
-    // survives, and lastAttemptAt records the attempt that just failed.
     expect(
       isStuckArchiveEntry(
         { archiveStatus: 'failed', archiveStartedAt: OLD, lastAttemptAt: NOW },
@@ -739,8 +731,6 @@ describe('runSweepStuckQuizArchives', () => {
     const t1 = mailWrites.find((m) => m.id.includes('-t1-'));
     const text = (t1?.data.message as { text: string }).text;
     expect(text).toContain('question q1');
-    // Every line names a student — the roster name, or Pin{pin} for anonymous
-    // joiners — and never a raw uid.
     expect(text).toContain('Unit 3 — Pin4821: question q1');
     expect(text).toContain('Unit 3 — Ava Nguyen: question q2');
     expect(text).not.toContain('stu-1');

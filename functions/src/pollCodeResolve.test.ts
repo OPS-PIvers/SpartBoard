@@ -66,12 +66,10 @@ const shardMisses = (stub: { get: (p: string) => StubData | undefined }) =>
     Number(stub.get(SHARD_DOC(i))?.misses ?? 0)
   );
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-// A picker that returns each of `picks` in turn, then the last one forever.
 const picks = (...order: number[]) => {
   let i = 0;
   return () => order[Math.min(i++, order.length - 1)];
 };
-// Every shard already at its cap, so the district-wide budget is spent.
 const fullShards = (): Record<string, StubData> =>
   Object.fromEntries(
     Array.from({ length: POLL_CODE_GLOBAL_SHARDS }, (_, i) => [
@@ -201,7 +199,6 @@ describe('resolvePollCode', () => {
     await expect(resolve('sweeper', 'K3F9Q')).rejects.toMatchObject({
       code: 'resource-exhausted',
     });
-    // A retry of a code it already missed is still answered.
     expect(await resolve('sweeper', 'MISS0')).toBeNull();
     expect(await resolve('anon2', 'K3F9Q')).toBe('t1_K3F9Q');
   });
@@ -262,7 +259,6 @@ describe('resolvePollCode', () => {
     await expect(resolve('outsider', 'K3F9Q')).rejects.toMatchObject({
       code: 'resource-exhausted',
     });
-    // A wrong code gets no answer from the rejoin path.
     await expect(resolve('member', 'YYYYY')).rejects.toMatchObject({
       code: 'resource-exhausted',
     });
@@ -276,19 +272,16 @@ describe('resolvePollCode', () => {
         (j) => j?.sessionId ?? null
       );
     expect(await at('kid', 'K3F9Q')).toBe('t1_K3F9Q');
-    // A clean caller's miss spends its one overflow lookup.
     expect(await at('guesser', 'YYYYY')).toBeNull();
     await expect(at('guesser', 'K3F9Q')).rejects.toMatchObject({
       code: 'resource-exhausted',
     });
-    // Each address gets a bounded number of overflow misses, however many uids it uses.
     for (let i = 0; i < POLL_CODE_OVERFLOW_PER_IP; i += 1) {
       await at(`sweep${i}`, `MISS${i}`, '10.9.9.9');
     }
     await expect(at('sweep-next', 'K3F9Q', '10.9.9.9')).rejects.toMatchObject({
       code: 'resource-exhausted',
     });
-    // Another address is unaffected, and a hit gives its overflow slot back.
     expect(await at('kid2', 'K3F9Q', '10.0.0.2')).toBe('t1_K3F9Q');
   });
 
@@ -404,7 +397,6 @@ describe('resolvePollCode', () => {
     expect(stub.has(`poll_joins/${pollJoinId('t1_K3F9Q', 'anon1')}`)).toBe(
       false
     );
-    // One more probe's worth of room on the last shard is enough to get through.
     stub.store.set(SHARD_DOC(order.length - 1), { misses: 0 });
     expect(await resolve('anon1', 'AAAAA', NOW, picks(...order))).toBeNull();
     expect(stub.get(SHARD_DOC(order.length - 1))?.misses).toBe(1);
@@ -464,7 +456,6 @@ describe('resolvePollCode', () => {
       ])
     );
     const { stub } = setup({ ...live, ...seeded });
-    // A seeded generator keeps the shard picks, and so the test, repeatable.
     let seed = 12345;
     const pick = () => {
       seed = (seed * 1103515245 + 12345) % 2147483648;
@@ -493,7 +484,6 @@ describe('resolvePollCode', () => {
     const { stub, resolve } = setup();
     let limitWrites = 0;
     stub.hooks.beforeWrite = (_op, path) => {
-      // The first two limit writes are the reservation; the refund is the third.
       if (path.startsWith('poll_code_limits/') && (limitWrites += 1) > 2) {
         throw new Error('contended');
       }
@@ -759,7 +749,6 @@ describe('claimPollCode', () => {
     widgets: [pollWidget('K3F9Q')],
     ...over,
   });
-  // The holder's own board, linked to the share and showing the code.
   const holderBoard = (over: StubData = {}): StubData => ({
     linkedShareId: 'sb1',
     linkedShareRole: 'owner',
@@ -886,7 +875,6 @@ describe('claimPollCode', () => {
       code: 'permission-denied',
     });
     expect(planted.get('poll_codes/K3F9Q')?.memberUids).toBeUndefined();
-    // The same holds through a Synced collection the claimant hosts.
     const viaCollection = seed(
       board({
         originalAuthor: 'tB',

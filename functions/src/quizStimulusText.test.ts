@@ -1,7 +1,3 @@
-/**
- * extractStimulusReadAloudText (docs/plans/shipped/QUIZ_READ_ALOUD.md §4.2): text layer
- * vs OCR fallback vs needs-manual, plus the OCR quota charge.
- */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const INCREMENT = Symbol('increment');
@@ -64,8 +60,6 @@ import {
 } from './quizStimulusText';
 import type { Firestore } from 'firebase-admin/firestore';
 
-// ── Minimal Firestore fake (docs + transactions with set-merge) ────────────
-
 function makeDb(seed: Record<string, Record<string, unknown>> = {}) {
   const docs = new Map<string, Record<string, unknown>>(Object.entries(seed));
   const applyMerge = (
@@ -115,8 +109,6 @@ function makeDb(seed: Record<string, Record<string, unknown>> = {}) {
   };
   return { db: db as unknown as Firestore, docs };
 }
-
-// ── Deps ──────────────────────────────────────────────────────────────────
 
 const PDF = Buffer.from('%PDF-1.4 fake');
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 0, 0, 0]);

@@ -10,13 +10,10 @@ import {
 
 type Doc = Record<string, unknown>;
 
-/** The virtual seating chart setting Claude sends instead of raw furniture. */
 export const ROOM_LAYOUT_KEY = 'room_layout';
 
-/** The virtual setting for a room drawn piece by piece, from a description or a photo of the real room. */
 export const ROOM_PLAN_KEY = 'room_plan';
 
-/** Room units per foot: a 100 x 80 desk is 2.5 ft by 2 ft. */
 const UNITS_PER_FT = 40;
 const MAX_PLAN_PIECES = 120;
 const FRONT_SIDES = ['top', 'right', 'bottom', 'left'] as const;
@@ -31,7 +28,6 @@ const SKETCH_KEYS = ['type', 'seats', 'label'];
 
 const ft = (units: number) => Math.round((units / UNITS_PER_FT) * 10) / 10;
 
-/** What get_board_guide tells Claude about drawing a room piece by piece. */
 export const SEATING_ROOM_PLAN_GUIDE = {
   setting: ROOM_PLAN_KEY,
   use: "Draw the teacher's real room: from a description, a sketch or a photo they share. Draw every table and desk with sketch, never with x_ft and y_ft, so tables pushed together really touch; pieces is for the board, doors, windows and anything else against a wall. Send it to save_seating_room, which keeps it in the teacher's Saved rooms for every Seating Chart; don't make a board just to show a room. It also works as a Seating widget setting on a board. Use room_layout instead for a standard layout.",
@@ -71,7 +67,6 @@ export const SEATING_ROOM_PLAN_GUIDE = {
   ],
 } as const;
 
-/** What get_board_guide tells Claude about building a room (furniture only, never students: D18). */
 export const SEATING_ROOM_GUIDE = {
   setting: ROOM_LAYOUT_KEY,
   shape: {
@@ -127,10 +122,8 @@ const feet = (value: unknown, lo: number, hi: number, name: string): number => {
   return value;
 };
 
-/** Gaps narrower than this between two tables side by side are closed; wider ones are aisles. */
 const PUSH_GAP = UNITS_PER_FT;
 
-/** How far each slanted end of a trapezoid table tucks under its flipped neighbour, as a share of its width. */
 export const TRAPEZOID_NEST = 0.26;
 
 interface Placed {
@@ -142,7 +135,6 @@ interface Placed {
   rotation: number;
 }
 
-/** Slides seat pieces that sit square and almost touch so they meet edge to edge, as pushed-together tables do. */
 export function pushTogether<T extends Placed>(furniture: T[]): T[] {
   const out = furniture.map((f) => ({ ...f }));
   const square = (f: Placed) => f.rotation % 90 === 0;
@@ -167,7 +159,6 @@ export function pushTogether<T extends Placed>(furniture: T[]): T[] {
         const q = box(b);
         const oy = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0);
         const ox = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0);
-        // Two trapezoids flipped against each other nest: their slanted ends overlap.
         const nests =
           a.type === 'table-trapezoid' &&
           b.type === 'table-trapezoid' &&
@@ -196,7 +187,6 @@ interface SketchPiece extends Doc {
   letter: string;
 }
 
-/** Turns a top-down text drawing into room_plan pieces: each letter's cells are one piece's footprint. */
 export function sketchPieces(
   sketch: unknown,
   roomW: number,
@@ -292,7 +282,6 @@ export function sketchPieces(
   });
 }
 
-/** Seating chart settings with room_plan turned into furniture, a room size and a front side. */
 function expandRoomPlan(rest: Doc, spec: unknown): Doc {
   if (!isObject(spec))
     throw new SeatingRoomProblem('room_plan must be an object');
@@ -405,7 +394,6 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
       throw new SeatingRoomProblem(
         `room_plan.${at}.seats must be a whole number from 1 to 12, on a piece students sit at`
       );
-    // Keep the piece inside the walls as it looks once turned.
     const rad = (rotation * Math.PI) / 180;
     const hw =
       (pw * Math.abs(Math.cos(rad)) + ph * Math.abs(Math.sin(rad))) / 2;
@@ -433,7 +421,6 @@ function expandRoomPlan(rest: Doc, spec: unknown): Doc {
   };
 }
 
-/** Seating chart settings with room_layout or room_plan turned into furniture and a room size. */
 export function expandRoomLayout(
   type: string,
   settings: Doc | undefined
@@ -490,7 +477,6 @@ export function expandRoomLayout(
   return { ...rest, furniture: built.furniture, room: built.room };
 }
 
-/** Drops seats that point at furniture which is gone, so students show as needing a seat. */
 export function pruneSeats(config: Doc): Doc {
   if (!Array.isArray(config.furniture)) return config;
   const ids = new Set(
@@ -504,7 +490,6 @@ export function pruneSeats(config: Doc): Doc {
           )
         )
       : {};
-  // The plan on screen no longer matches the seats, so it is no longer the active one.
   const out: Doc = { ...config, activePlanId: null };
   if (isObject(config.assignments)) out.assignments = keep(config.assignments);
   if (isObject(config.assignmentsByClass))

@@ -1,4 +1,3 @@
-// Unit tests for submitMiniAppResultV1 (docs/plans/shipped/MINI_APP_RESULTS.md D6, D8, D9).
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./firebaseAdmin', () => ({
@@ -310,7 +309,6 @@ describe('handleSubmitMiniAppResult grading and attempts', () => {
       submittedAt: NOW,
       attemptCount: 1,
     });
-    // The teacher-only summary still carries the best attempt for results and the gradebook.
     expect(docs[SUMMARY]).toMatchObject({
       attemptCount: 1,
       best: { score: 1, maxScore: 2, attemptNo: 1 },

@@ -1,4 +1,3 @@
-// Public tour links: every refusal looks the same, the response carries only public fields, and a picture change turns the link off.
 /* eslint-disable @typescript-eslint/require-await -- the fakes stand in for async SDK calls */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,7 +80,6 @@ vi.mock('./firebaseAdmin', () => {
     storage: () => ({
       bucket: () => ({
         name: 'spartboard.appspot.com',
-        // A pinned generation that is no longer live is gone, as without object versioning.
         file: (path: string, opts?: { generation?: string }) => {
           const live = () => {
             const f = fake.files.get(path);
@@ -347,7 +345,6 @@ describe('handlePublicRequest refusals', () => {
       { t: TOKEN, p: 's1' },
       deps(set, ok, { countView })
     );
-    // A refusal is only seen once the reused check has run out.
     __resetResolveCacheForTests();
     await handlePublicRequest({ t: TOKEN }, deps(null, ok, { countView }));
     expect(countView.mock.calls).toEqual([[SET]]);
@@ -644,7 +641,6 @@ describe('the public response', () => {
       cssW: 320,
       target: { x: 0.3, y: 0.3, w: 0.3, h: 0.3 },
     });
-    // A whole-board step shows the legacy slide, which lives on Drive and is never fetched by the function.
     expect(out.tour.steps[1].picture).toBeNull();
     const json = JSON.stringify(out.tour);
     for (const leak of [
@@ -773,7 +769,6 @@ describe('rateLimited', () => {
 });
 
 type Handler = (req: unknown, res: unknown) => Promise<void>;
-// Moves the clock past the reuse of a passed check, for this test only.
 const pastReuseWindow = () => {
   const later = Date.now() + RESOLVE_REUSE_MS;
   vi.spyOn(Date, 'now').mockReturnValue(later);
@@ -858,7 +853,6 @@ describe('tourPublicStepsV1', () => {
       fake.links.set(SET, { ...record(set, { kind: 'live' }) });
       fake.files.set(LIVE_PATH, { bytes: PNG, generation: '1' });
       expect((await call({ t: TOKEN })).statusCode).toBe(200);
-      // Same path and the same download URL in the published copy; only the bytes changed.
       overwrite(LIVE_PATH);
       pastReuseWindow();
       const res = await call({ t: TOKEN, ...extra });
@@ -966,7 +960,6 @@ describe('tourPublicStepsV1', () => {
     });
     expect((await call({ t: TOKEN })).statusCode).toBe(404);
     expect(fake.links.get(SET)?.off).toMatchObject({ reason: 'pictures' });
-    // Publishing the confirmed pictures again does not bring the link back without a new confirm.
     fake.tours.set(SET, { set: webSet(), surface: 'web' });
     expect((await call({ t: TOKEN })).statusCode).toBe(404);
   });

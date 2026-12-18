@@ -1,4 +1,3 @@
-// Minimal in-memory Firestore for the focus session tests; the same tests run against the emulator when FIRESTORE_EMULATOR_HOST is set.
 import type * as admin from '../firebaseAdmin';
 
 type Data = Record<string, unknown>;
@@ -158,7 +157,6 @@ export function createMemoryFirestore(): admin.firestore.Firestore & {
       };
       return b;
     },
-    // Transactions run one at a time, which is what Firestore's retries amount to for these tests.
     runTransaction: <T>(fn: (tx: Record<string, unknown>) => Promise<T>) => {
       const run = txQueue.then(() => runOne(fn));
       txQueue = run.then(

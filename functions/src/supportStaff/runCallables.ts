@@ -1,4 +1,3 @@
-// onCall wrappers for the Support staff run controls (CASELOAD_REDESIGN.md C7 to C11); the logic and gates are in run.ts.
 import {
   onCall,
   HttpsError,
@@ -50,7 +49,6 @@ const OPTIONS = {
   invoker: 'public' as const,
 };
 
-/** Verified district staff; the flags and the grant are checked in run.ts on every call. */
 async function callerOf(
   db: admin.firestore.Firestore,
   request: CallableRequest
@@ -75,7 +73,6 @@ async function callerOf(
 function depsFor(
   db: admin.firestore.Firestore,
   caller: RunCaller,
-  // A write refuses on a ClassLink outage instead of reading it as "no grant".
   throwOnOutage: boolean
 ): RunDeps {
   const secret = STUDENT_PSEUDONYM_HMAC_SECRET.value();
@@ -129,7 +126,6 @@ export const caseloadAddTimeV1 = onCall(OPTIONS, async (request) => {
   return act(request, 'add-time');
 });
 
-/** C25: lets a held student begin this quiz. */
 export const caseloadStartAttemptV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request);
   return act(request, 'start');
@@ -142,7 +138,6 @@ const HOLD_OPTIONS = {
   invoker: 'public' as const,
 };
 
-/** Verified staff for the two callables a classroom teacher also uses. */
 function staffCaller(request: CallableRequest): { uid: string; email: string } {
   const token = request.auth?.token;
   if (!request.auth || !token?.email)
@@ -152,7 +147,6 @@ function staffCaller(request: CallableRequest): { uid: string; email: string } {
   return { uid: request.auth.uid, email: token.email.trim().toLowerCase() };
 }
 
-/** C25: switches "Takes tests with Support staff" for one student in one Class. */
 export const setCaseloadStartHoldV1 = onCall(
   { ...HOLD_OPTIONS, secrets: SECRETS },
   async (request) => {
@@ -170,7 +164,6 @@ export const setCaseloadStartHoldV1 = onCall(
   }
 );
 
-/** C25: the teacher's own Start for one student on their own quiz. */
 export const startHeldStudentV1 = onCall(HOLD_OPTIONS, async (request) => {
   await assertViewAsAllowed(request);
   const db = admin.firestore();
@@ -183,7 +176,6 @@ export const startHeldStudentV1 = onCall(HOLD_OPTIONS, async (request) => {
   });
 });
 
-/** C25: a held student asks whether they still wait; the caller is the student. */
 export const checkStartHoldV1 = onCall(
   { ...HOLD_OPTIONS, maxInstances: 20 },
   async (request) => {
@@ -199,7 +191,6 @@ export const checkStartHoldV1 = onCall(
       request.data,
       Date.now(),
       async (teacherUid) => {
-        // A lookup error throws so the student retries; only a missing account counts as "can't start".
         const user = await admin
           .auth()
           .getUser(teacherUid)
@@ -222,7 +213,6 @@ export const checkStartHoldV1 = onCall(
   }
 );
 
-/** Pause holds the one student's attempt; `paused: false` resumes it. */
 export const caseloadPauseAttemptV1 = onCall(OPTIONS, async (request) => {
   await assertViewAsAllowed(request);
   const paused = (request.data as { paused?: unknown } | null)?.paused;
@@ -230,7 +220,6 @@ export const caseloadPauseAttemptV1 = onCall(OPTIONS, async (request) => {
 });
 
 export const getCaseloadLiveV1 = onCall(
-  // Polled every few seconds while a student's work is open.
   { ...OPTIONS, maxInstances: 40 },
   async (request) => {
     await assertViewAsAllowed(request, { read: true });
@@ -256,7 +245,6 @@ export const getCaseloadLiveV1 = onCall(
   }
 );
 
-// A paper copy reads the teacher's class list from their Drive, so it carries the offline grant secrets.
 const PAPER_OPTIONS = {
   ...OPTIONS,
   secrets: [
@@ -281,7 +269,6 @@ export const getCaseloadPaperCopyV1 = onCall(PAPER_OPTIONS, async (request) => {
   });
 });
 
-/** The Caseload overview: every attached student's open work, polled while the page is open. */
 export const getCaseloadNowV1 = onCall(
   { ...OPTIONS, maxInstances: 40 },
   async (request) => {
@@ -301,7 +288,6 @@ export const getCaseloadNowV1 = onCall(
   }
 );
 
-// Saving the printed copy writes the teacher's stack and a record entry, so read-only View as can't call it.
 export const saveCaseloadPaperCopyV1 = onCall(
   PAPER_OPTIONS,
   async (request) => {

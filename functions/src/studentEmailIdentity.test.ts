@@ -26,7 +26,6 @@ const SECRETS = {
   tenantUrl: 'https://tenant.example',
 };
 
-/** A Firestore stub with /admins docs and mock-class member emails. */
 function fakeDb(admins: string[], mockMembers: string[]) {
   return {
     doc: (path: string) => ({
