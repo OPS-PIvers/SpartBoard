@@ -535,7 +535,6 @@ export function attemptStatus(
   };
 }
 
-/** What a learner does to finish a Part, in one line. */
 /** The requirement as a short line for the module's Part list. */
 export const requirementLine = (part: ModulePart): string => {
   const req = part.requirement;
@@ -547,6 +546,7 @@ export const requirementLine = (part: ModulePart): string => {
   return 'Open to finish';
 };
 
+/** What a learner does to finish a Part, in one line. */
 export const requirementText = (part: ModulePart): string => {
   const kind = PART_KIND_LABELS[part.kind];
   const req = part.requirement;
