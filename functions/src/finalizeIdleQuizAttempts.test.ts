@@ -742,13 +742,14 @@ describe('runFinalizeIdleQuizAttempts - a class the teacher closed (ASSIGNED_TAB
   });
 
   // A let-in student is not frozen, so the plain idle rule turns them in like any idle row.
-  it('turns in a closed class past the grace, but not a reopened or unlocked student', async () => {
+  it('turns in a closed class past the grace, but not a reopened or handed-back student', async () => {
     const { db, responses } = makeStubDb({
       responses: [
         stale('plain', {}),
         stale('pass', {}),
         stale('picked', {}),
         stale('unlocked', { unlocked: true }),
+        stale('reopen', { unlocked: true, unlockKind: 'reopen' }),
         stale('ready', { classId: 'R' }),
         stale('recent', { classId: 'J' }),
       ],
@@ -767,14 +768,15 @@ describe('runFinalizeIdleQuizAttempts - a class the teacher closed (ASSIGNED_TAB
       },
     });
     const result = await runFinalizeIdleQuizAttempts(db, NOW);
-    expect(result.finalized).toBe(2);
+    expect(result.finalized).toBe(3);
     expect(
       Object.fromEntries(responses.map((r) => [r.id, r.data.status]))
     ).toEqual({
       plain: 'completed',
       pass: 'completed',
       picked: 'in-progress',
-      unlocked: 'in-progress',
+      unlocked: 'completed',
+      reopen: 'in-progress',
       ready: 'in-progress',
       recent: 'in-progress',
     });
@@ -894,16 +896,25 @@ describe('runFinalizeIdleQuizAttempts - Manual due date', () => {
     expect(responses[0].data.status).toBe('completed');
   });
 
-  it('waits before the due and for unlocked attempts', async () => {
+  it('waits before the due and for handed-back attempts only', async () => {
     const early = seed({ dueAt: T + MIN }, [
       { id: 'b', data: stale({ classId: 'B' }) },
     ]);
     expect((await runFinalizeIdleQuizAttempts(early.db, T)).finalized).toBe(0);
+    const reopened = seed({}, [
+      {
+        id: 'b',
+        data: stale({ classId: 'B', unlocked: true, unlockKind: 'reopen' }),
+      },
+    ]);
+    expect((await runFinalizeIdleQuizAttempts(reopened.db, T)).finalized).toBe(
+      0
+    );
     const unlocked = seed({}, [
       { id: 'b', data: stale({ classId: 'B', unlocked: true }) },
     ]);
     expect((await runFinalizeIdleQuizAttempts(unlocked.db, T)).finalized).toBe(
-      0
+      1
     );
   });
 

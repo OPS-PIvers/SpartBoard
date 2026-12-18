@@ -452,7 +452,7 @@ import {
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Spinner } from '@/components/common/Spinner';
-import { unlockedAfterClose } from '@/utils/quizTeacherSubmit';
+import { staysPastClose } from '@/utils/quizTeacherSubmit';
 import { closeWithPass } from '@/utils/periodAccess';
 import { LoaderMark, PageLoader } from '@/components/common/PageLoader';
 
@@ -2397,8 +2397,8 @@ export const ActiveQuiz: React.FC<{
   // `closeAt`, so an extended student must not be auto-submitted at the
   // session's close. The session bound still applies server-side (§3a-E).
   const closeAtForAttempt = effectiveCloseAt ?? session.closeAt;
-  // A teacher reopen, or an unlock after the close, extends the attempt past the close time.
-  const stay = reopened || unlockedAfterClose(myResponse, closeAtForAttempt);
+  // An attempt the teacher handed back (the sweeps' shared rule) stays past the close time.
+  const stay = staysPastClose(session, myResponse, closeAtForAttempt);
   useEffect(() => {
     if (typeof closeAtForAttempt !== 'number') return;
     if (myResponse?.status === 'completed') return;
