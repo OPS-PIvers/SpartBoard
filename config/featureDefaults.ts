@@ -2111,6 +2111,17 @@ export const FEATURE_DEFAULTS: Record<GlobalFeature, FeatureDefault> = {
     defaultEnabled: true,
     missingDocPublic: false,
   },
+  'scoreboard-face-edit': {
+    label: 'Scoreboard: rename teams on the widget',
+    icon: PenLine,
+    description: 'Teachers click a team name on the Scoreboard to rename it.',
+    previewWidgets: ['scoreboard'],
+    stage: 'preview',
+    afterLaunch: 'retire',
+    defaultAccessLevel: 'admin',
+    defaultEnabled: true,
+    missingDocPublic: false,
+  },
   'dice-modes': {
     label: 'Dice modes',
     icon: Dices,

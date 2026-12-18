@@ -6533,6 +6533,10 @@ export const TOUR_ANCHORS = {
     label: 'Remove a point for a team in Scoreboard',
     perField: true,
   },
+  'scoreboard.team-name': {
+    label: 'Team name in Scoreboard, renames the team',
+    perField: true,
+  },
   'scoreboard.more-amounts': {
     label: 'Team score in Scoreboard, opens more amounts',
     perField: true,
