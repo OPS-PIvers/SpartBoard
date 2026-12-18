@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { doc, increment, updateDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
+import { isHandedOff } from '@/utils/attemptHandOff';
 
 interface UseResultsTabWarningsArgs {
   /** True only when the session has tab-warning protection enabled AND student isn't already locked. */
@@ -77,6 +78,8 @@ export function useResultsTabWarnings({
     wasHiddenRef.current = false;
 
     const incrementOnce = async () => {
+      // Leaving for the host's pop out isn't a warning.
+      if (isHandedOff()) return;
       pendingDeltaRef.current += 1;
       const nextCount = currentWarningsRef.current + pendingDeltaRef.current;
       const update: Partial<{

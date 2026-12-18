@@ -1,6 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
+import {
+  PageProtectionGuards,
+  ResultsPageGuards,
+} from '@/components/common/PageProtectionGuards';
+import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 import {
   getHandOffState,
   markHandedOff,
@@ -110,10 +114,10 @@ describe('PageProtectionGuards clipboard block', () => {
 describe('FullscreenCover', () => {
   it('covers the page until Start opens fullscreen, then asks to return', async () => {
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
-    expect(screen.getByText('This activity uses fullscreen')).toBeTruthy();
+    expect(screen.getByText('This page requires fullscreen')).toBeTruthy();
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
     expect(requestFullscreen).toHaveBeenCalled();
@@ -139,11 +143,41 @@ describe('FullscreenCover', () => {
       <PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />
     );
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
-    rerender(<PageProtectionGuards protections={OFF} />);
+    await act(async () => {
+      rerender(<PageProtectionGuards protections={OFF} />);
+      await Promise.resolve();
+    });
     expect(exitFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps fullscreen when published results take over from the quiz', async () => {
+    const { rerender } = render(
+      <PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+      await Promise.resolve();
+    });
+    await act(async () => {
+      rerender(
+        <>
+          <PageProtectionGuards protections={OFF} />
+          <ResultsPageGuards
+            protection={{
+              ...RESULTS_PROTECTION_DEFAULTS,
+              fullscreenRequired: true,
+            }}
+            schoolProfile={false}
+          />
+        </>
+      );
+      await Promise.resolve();
+    });
+    expect(exitFullscreen).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('shows a retry line when the browser refuses', async () => {
@@ -152,7 +186,7 @@ describe('FullscreenCover', () => {
     );
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Start' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
       await Promise.resolve();
     });
     expect(screen.getByText("Fullscreen didn't open. Try again.")).toBeTruthy();
@@ -250,7 +284,7 @@ describe('FullscreenCover', () => {
     });
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
     expect(
-      screen.getByRole('dialog', { name: 'This activity uses fullscreen' })
+      screen.getByRole('dialog', { name: 'This page requires fullscreen' })
     ).toBeTruthy();
   });
 
@@ -264,7 +298,7 @@ describe('FullscreenCover', () => {
     });
     render(<PageProtectionGuards protections={{ ...OFF, fullscreen: true }} />);
     expect(
-      screen.getByRole('dialog', { name: 'This activity uses fullscreen' })
+      screen.getByRole('dialog', { name: 'This page requires fullscreen' })
     ).toBeTruthy();
   });
 
@@ -355,5 +389,47 @@ describe('SchoolProfileCover', () => {
         name: 'Return to your school Chrome profile',
       })
     ).toBeInTheDocument();
+  });
+});
+
+describe('ResultsPageGuards', () => {
+  it('covers published results until fullscreen opens when the teacher requires it', async () => {
+    render(
+      <ResultsPageGuards
+        protection={{
+          ...RESULTS_PROTECTION_DEFAULTS,
+          fullscreenRequired: true,
+        }}
+        schoolProfile={false}
+      />
+    );
+    expect(
+      screen.getByRole('heading', { name: 'This page requires fullscreen' })
+    ).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Open' }));
+      await Promise.resolve();
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows nothing for results published without fullscreen or a school profile', async () => {
+    profile.check.mockClear();
+    render(
+      <ResultsPageGuards
+        protection={RESULTS_PROTECTION_DEFAULTS}
+        schoolProfile={false}
+      />
+    );
+    await act(() => Promise.resolve());
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(profile.check).not.toHaveBeenCalled();
+  });
+
+  it('covers published results outside a school Chrome profile', async () => {
+    profile.check.mockResolvedValue('wrong-profile');
+    render(<ResultsPageGuards protection={undefined} schoolProfile />);
+    await act(() => Promise.resolve());
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

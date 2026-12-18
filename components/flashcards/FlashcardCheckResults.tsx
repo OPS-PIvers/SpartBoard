@@ -25,6 +25,8 @@ interface FlashcardCheckResultsProps {
   onTryAgain?: () => Promise<void>;
   /** Shown above Try again; absent hides the count. */
   attemptsLeft?: AttemptsLeft;
+  /** The results open only in a school Chrome profile. */
+  schoolProfile?: boolean;
 }
 
 const answered = (entry: FlashcardAnswerLogEntry): boolean =>
@@ -77,6 +79,7 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
   progressDocPath = null,
   onTryAgain,
   attemptsLeft,
+  schoolProfile = false,
 }) => {
   const { t } = useTranslation();
   const { visibility, protection, publishedAt } =
@@ -141,8 +144,8 @@ const QuizStyleResults: React.FC<FlashcardCheckResultsProps> = ({
       responseDocPath={progressDocPath}
       tabWarnings={progress.resultsTabWarnings ?? 0}
       lockedOut={progress.resultsLockedOut === true}
-      light
       backHref="/my-assignments"
+      schoolProfile={schoolProfile}
     >
       <div className="h-full overflow-y-auto bg-slate-100 px-4 py-6 sm:px-6">
         <div className="mx-auto max-w-2xl">

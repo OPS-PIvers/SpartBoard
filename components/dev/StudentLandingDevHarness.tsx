@@ -17,5 +17,7 @@ export const StudentLandingDevHarness: React.FC = () => (
     classTopFor={readParam('agenda') === '1' ? fixtureClassTop : undefined}
     outsideClassesDemo={readParam('outside') === '1'}
     retakes={readParam('retake') !== null}
+    resultsDemo={readParam('demo') === 'results'}
+    results={readParam('results') === '1'}
   />
 );

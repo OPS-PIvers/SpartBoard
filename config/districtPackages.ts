@@ -178,6 +178,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'assignment-passwords': 'expanded',
   'student-let-in': 'expanded',
   'student-live-tours': 'expanded',
+  'student-results-overview': 'expanded',
   // Grading, recordings, scans, PLCs and the Chrome extension.
   gradebook: 'full',
   analysis: 'full',
@@ -206,6 +207,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'input-signals': 'full',
   'managed-profile-check': 'full',
   'require-school-profile': 'full',
+  'results-fullscreen': 'full',
   'import-extension-send': 'full',
   'web-tours': 'full',
   'live-tour-editing-v2': 'full',

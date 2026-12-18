@@ -133,8 +133,8 @@ const StudentAppInner: React.FC = () => {
   // Wait for auth to initialize before showing lobby
   if (view.kind === 'initializing') {
     return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
-        <div className="text-white">Initializing...</div>
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+        <div className="text-slate-700">Initializing...</div>
       </div>
     );
   }
@@ -172,10 +172,12 @@ const StudentAppInner: React.FC = () => {
 
   if (view.kind === 'frozen') {
     return (
-      <div className="fixed inset-0 z-overlay bg-indigo-900 flex flex-col items-center justify-center p-8 text-center text-white">
+      <div className="fixed inset-0 z-overlay bg-brand-blue-dark flex flex-col items-center justify-center p-8 text-center text-white">
         <Snowflake className="w-20 h-20 mb-6 animate-spin-slow opacity-80" />
         <h1 className="text-4xl font-black mb-4">Eyes on Teacher</h1>
-        <p className="text-indigo-200 text-lg mb-8">Your screen is paused.</p>
+        <p className="text-brand-blue-lighter text-lg mb-8">
+          Your screen is paused.
+        </p>
         <button
           onClick={() => void leaveSession()}
           className="px-6 py-2 bg-white/20 hover:bg-white/30 text-white border border-white/30 rounded-xl text-sm font-bold transition-all"

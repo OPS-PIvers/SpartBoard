@@ -1054,6 +1054,9 @@ export const TOUR_ANCHORS = {
   'student.assignments.see-all-resources': {
     label: 'See all resources link on the Overview',
   },
+  'student.assignments.see-all-results': {
+    label: 'See all results link on the Overview',
+  },
   'student.assignments.live-join': {
     label: 'Join button on a live assignment banner',
     perField: true,
@@ -1070,6 +1073,18 @@ export const TOUR_ANCHORS = {
     perField: true,
     rows: true,
     rowList: 'student-resources',
+  },
+  'student.assignments.view-results': {
+    label: 'View results button on a row with attempts left',
+    perField: true,
+    rows: true,
+    rowList: 'student-work',
+  },
+  'student.assignments.new-attempt': {
+    label: 'New attempt button on a row that also shows View results',
+    perField: true,
+    rows: true,
+    rowList: 'student-work',
   },
   'student.assignments.gallery': {
     label: 'Gallery link on an Activity Wall resource row',
@@ -2527,6 +2542,10 @@ export const TOUR_ANCHORS = {
   },
   'assign-results-protection.threshold': {
     label: 'Warnings before lockout box in the Publish scores window',
+    panel: true,
+  },
+  'assign-results-protection.fullscreen': {
+    label: 'Require fullscreen checkbox in the Publish scores window',
     panel: true,
   },
   'view-only-share.close': {

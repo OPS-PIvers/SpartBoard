@@ -16,6 +16,7 @@ import {
   type MyQuizAttemptsLoader,
 } from '@/hooks/useQuizResponseAttempts';
 import type { QuizResponse, QuizSession, Rubric } from '@/types';
+import { RESULTS_PROTECTION_DEFAULTS } from '@/types';
 import { stripRubricExamples } from '@/utils/rubricGuide';
 import { QuizStopScreen } from '@/components/quiz/QuizStopScreen';
 import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
@@ -560,6 +561,27 @@ export const StudentQuizDevView: React.FC<{ state: StudentQuizStateKey }> = ({
           answers ? 'score-responses-and-answers' : 'score-and-responses'
         }
         revealedAnswers={answers ? RECAP_KEY : undefined}
+        pin=""
+      />
+    );
+  }
+  if (state === 'sq-recap-fullscreen' || state === 'sq-recap-school-profile') {
+    const { session: s, response: r } = recapFixture();
+    const profile = state === 'sq-recap-school-profile';
+    return (
+      <PublishedScoreReview
+        key={state}
+        session={
+          profile
+            ? { ...s, requireSchoolProfile: true, tabWarningsEnabled: true }
+            : s
+        }
+        myResponse={r}
+        visibility="score-and-responses"
+        protection={{
+          ...RESULTS_PROTECTION_DEFAULTS,
+          fullscreenRequired: !profile,
+        }}
         pin=""
       />
     );

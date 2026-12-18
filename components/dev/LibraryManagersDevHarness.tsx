@@ -526,7 +526,10 @@ export const QuizView: React.FC<{
   const setTab = page?.onTabChange ?? setOwnTab;
   const [reopening, setReopening] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const [bulkPub, setBulkPub] = useState(0);
+  // ?publish=1 opens Publish scores at load for screenshots.
+  const [bulkPub, setBulkPub] = useState(() =>
+    new URLSearchParams(window.location.search).get('publish') === '1' ? 1 : 0
+  );
   const [quizzes, setQuizzes] = useState(QUIZZES);
   const [banks, setBanks] = useState(BANKS);
   const moveBank = (bankId: string, folderId: string | null): Promise<void> => {

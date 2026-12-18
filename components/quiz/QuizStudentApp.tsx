@@ -128,6 +128,7 @@ import {
 import { getServerNow, syncServerTime } from '@/utils/serverTime';
 import { quizAttemptsLeft } from '@/utils/studentAttempts';
 import { AttemptsLeftNote } from '@/components/student/AttemptsLeftNote';
+import * as rl from '@/utils/quizResultsLink';
 import {
   classPauses,
   resolveAttemptDeadline,
@@ -435,9 +436,15 @@ import { useMyStudentVersions } from '@/hooks/useMyStudentVersions';
 import { AssignmentExcludedNotice } from '@/components/student/AssignmentExcludedNotice';
 import { StudentBrandBackdrop } from '@/components/student/StudentBrandBackdrop';
 import { resolveEffectiveWindow } from '@/utils/assignmentWindow';
-import { effectivePageProtections } from '@/utils/pageProtections';
+import {
+  effectivePageProtections,
+  resultsRequireSchoolProfile,
+} from '@/utils/pageProtections';
 import { isForeignPointer } from '@/utils/pointerOwnership';
-import { PageProtectionGuards } from '@/components/common/PageProtectionGuards';
+import {
+  PageProtectionGuards,
+  ResultsPageGuards,
+} from '@/components/common/PageProtectionGuards';
 import {
   fillCalcPublicQuestion,
   withAttemptCalcAnswers,
@@ -540,12 +547,12 @@ export const QuizStudentApp: React.FC<QuizStudentAppProps> = ({
 
   if (authFailed || !auth.currentUser) {
     return (
-      <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center gap-4 p-6">
-        <AlertCircle className="w-10 h-10 text-red-400" />
-        <p className="text-slate-300 text-sm text-center">
+      <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-6">
+        <AlertCircle className="w-10 h-10 text-red-600" />
+        <p className="text-slate-700 text-sm text-center">
           {t('quizStudent.join.unableToConnect')}
         </p>
-        <ReloadButton dark />
+        <ReloadButton />
       </div>
     );
   }
@@ -791,6 +798,12 @@ const QuizJoinFlow: React.FC<{
         } catch {
           // Ignore — proceed to join.
         }
+        if (rl.isQuizResultsLink(location.search))
+          return await rl.reviewQuizResults(
+            () => subscribeForReview(urlCode, urlTeacher),
+            dispatchFlow,
+            t('quizStudent.join.loadFailed')
+          );
         await joinQuizSession(urlCode, undefined, undefined, urlTeacher);
         dispatchFlow({ type: 'joined' });
       } catch (err) {
@@ -1594,7 +1607,7 @@ const QuizJoinFlow: React.FC<{
           </div>
         );
       }
-      return <FullPageLoader message={t('quizStudent.join.joining')} light />;
+      return <FullPageLoader message={t('quizStudent.join.joining')} />;
     }
     // SSO gate is still deciding whether this is a ClassLink session.
     if (ssoGate === 'pending') {
@@ -1721,22 +1734,13 @@ const QuizJoinFlow: React.FC<{
   const content = (() => {
     switch (screen.kind) {
       case 'listenerError': {
-        const light = isStudentRole || session.sessionMode === 'student';
         return (
-          <div
-            className={`min-h-screen flex flex-col items-center justify-center gap-4 p-6 ${
-              light ? 'bg-linear-to-b from-white to-slate-100' : 'bg-slate-900'
-            }`}
-          >
-            <AlertCircle
-              className={`w-10 h-10 ${light ? 'text-red-500' : 'text-red-400'}`}
-            />
-            <p
-              className={`text-sm text-center max-w-sm ${light ? 'text-slate-600' : 'text-slate-300'}`}
-            >
+          <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 bg-linear-to-b from-white to-slate-100">
+            <AlertCircle className="w-10 h-10 text-red-500" />
+            <p className="text-sm text-center max-w-sm text-slate-600">
               {error}
             </p>
-            <ReloadButton dark={!light} />
+            <ReloadButton />
           </div>
         );
       }
@@ -1756,15 +1760,15 @@ const QuizJoinFlow: React.FC<{
 
       case 'loadingQuestions':
         return (
-          <div className="min-h-screen bg-brand-blue-dark flex flex-col items-center justify-center gap-4 p-6">
+          <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center gap-4 p-6">
             {!(dealPending && drawRefusedKey === drawKey) && (
               <LoaderMark
-                tone="dark"
+                tone="light"
                 label={t('quizStudent.common.loadingQuestions')}
               />
             )}
             {dealPending && drawRefusedKey === drawKey && (
-              <p className="text-sm text-center text-white/80 max-w-sm">
+              <p className="text-sm text-center text-slate-700 max-w-sm">
                 {t('quizStudent.common.drawRefused')}
               </p>
             )}
@@ -1772,10 +1776,10 @@ const QuizJoinFlow: React.FC<{
               drawRefusedKey !== drawKey &&
               drawStalledKey === drawKey && (
                 <>
-                  <p className="text-sm text-center text-white/80 max-w-sm">
+                  <p className="text-sm text-center text-slate-700 max-w-sm">
                     {t('quizStudent.common.lostConnection')}
                   </p>
-                  <ReloadButton dark />
+                  <ReloadButton />
                 </>
               )}
           </div>
@@ -1786,7 +1790,7 @@ const QuizJoinFlow: React.FC<{
         return (
           <React.Suspense
             fallback={
-              <FullPageLoader message={t('quizStudent.common.loading')} light />
+              <FullPageLoader message={t('quizStudent.common.loading')} />
             }
           >
             <QuizGamePlay
@@ -1828,8 +1832,7 @@ const QuizJoinFlow: React.FC<{
           left === null ? null : (
             <AttemptsLeftNote
               left={left}
-              dark={!isBrandSubmitScreen(session, pin)}
-              onTryAgain={embedded ? undefined : () => window.location.reload()}
+              onTryAgain={embedded ? undefined : rl.startNewQuizAttempt}
             />
           );
         const marksCleanup = (
@@ -1898,22 +1901,12 @@ const QuizJoinFlow: React.FC<{
         );
 
       case 'loadingResponse': {
-        // Self-paced / async loads onto the LIGHT quiz that follows; live stays dark.
-        const lightLoad = session.sessionMode === 'student';
         return (
-          <div
-            className={`min-h-screen flex flex-col items-center justify-center p-6 text-center ${
-              lightLoad
-                ? 'bg-linear-to-b from-white to-slate-100'
-                : 'bg-slate-900'
-            }`}
-          >
+          <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center bg-linear-to-b from-white to-slate-100">
             <div className="mb-4">
-              <LoaderMark tone={lightLoad ? 'light' : 'dark'} />
+              <LoaderMark />
             </div>
-            <p
-              className={`text-sm ${lightLoad ? 'text-slate-500' : 'text-slate-400'}`}
-            >
+            <p className="text-sm text-slate-500">
               {t('quizStudent.common.loadingQuiz')}
             </p>
           </div>
@@ -1951,20 +1944,14 @@ const QuizJoinFlow: React.FC<{
           >
             {recordingNotice.loaded ? (
               <MicrophoneGate
-                light={session.sessionMode === 'student'}
+                light
                 noticeRequired={noticeRequired}
                 noticeAckedAt={noticeAckedAt}
                 onAcknowledgeNotice={handleAcknowledgeNotice}
                 onReady={handleMicReady}
               />
             ) : (
-              <div
-                className={`h-screen h-dvh ${
-                  session.sessionMode === 'student'
-                    ? 'bg-linear-to-b from-white to-slate-100'
-                    : 'bg-slate-900'
-                }`}
-              />
+              <div className="h-screen h-dvh bg-linear-to-b from-white to-slate-100" />
             )}
           </RecordingNoticeDrawingContext.Provider>
         );
@@ -2068,14 +2055,14 @@ const WaitingRoom: React.FC<{
 }> = ({ session, pin, totalQuestions, locale }) => {
   const { t } = useTranslation();
   return (
-    <div className="min-h-screen bg-slate-900 flex flex-col items-center justify-center p-6 text-center">
-      <div className="w-16 h-16 bg-violet-600/20 border border-violet-500/30 rounded-2xl flex items-center justify-center mb-6 animate-pulse">
-        <ClipboardList className="w-8 h-8 text-violet-400" />
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+      <div className="w-16 h-16 bg-brand-blue-lighter border border-brand-blue-primary/20 rounded-2xl flex items-center justify-center mb-6 animate-pulse">
+        <ClipboardList className="w-8 h-8 text-brand-blue-primary" />
       </div>
-      <h1 className="text-2xl font-black text-white mb-2">
+      <h1 className="text-2xl font-black text-slate-900 mb-2">
         {localizedQuizTitle(session, locale)}
       </h1>
-      <p className="text-slate-400 text-sm mb-2">
+      <p className="text-slate-600 text-sm mb-2">
         {t('quizStudent.waiting.title')}
       </p>
       <p className="text-slate-500 text-xs mb-8">
@@ -2084,10 +2071,12 @@ const WaitingRoom: React.FC<{
         })}
       </p>
       {pin && (
-        <div className="p-4 bg-slate-800 rounded-xl">
-          <p className="text-slate-300 text-sm">
+        <div className="p-4 bg-white border border-slate-200 rounded-xl">
+          <p className="text-slate-700 text-sm">
             {t('quizStudent.common.joinedAs')}{' '}
-            <span className="font-semibold text-white font-mono">{pin}</span>
+            <span className="font-semibold text-slate-900 font-mono">
+              {pin}
+            </span>
           </p>
         </div>
       )}
@@ -2097,28 +2086,11 @@ const WaitingRoom: React.FC<{
 
 // ─── Success pill (post-submit / complete acknowledgement) ───────────────────
 //
-// The "Quiz complete!" / "Waiting for teacher…" confirmation card. Shared by
-// the self-paced (LIGHT) and teacher-paced (DARK) flows, so the palette is
-// chosen by the `light` flag the caller passes.
-const SuccessPill: React.FC<{ light: boolean; children: React.ReactNode }> = ({
-  light,
-  children,
-}) => (
-  <div
-    className={`p-4 border rounded-2xl flex items-center justify-center gap-3 ${
-      light
-        ? 'bg-emerald-50 border-emerald-200'
-        : 'bg-emerald-500/15 border-emerald-500/30'
-    }`}
-  >
-    <CheckCircle2
-      className={`w-5 h-5 shrink-0 ${light ? 'text-emerald-600' : 'text-emerald-400'}`}
-    />
-    <p
-      className={`text-sm font-bold ${light ? 'text-emerald-700' : 'text-emerald-300'}`}
-    >
-      {children}
-    </p>
+// The "Quiz complete!" / "Waiting for teacher…" confirmation card.
+const SuccessPill: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="p-4 border rounded-2xl flex items-center justify-center gap-3 bg-emerald-50 border-emerald-200">
+    <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-600" />
+    <p className="text-sm font-bold text-emerald-700">{children}</p>
   </div>
 );
 
@@ -3835,12 +3807,7 @@ export const ActiveQuiz: React.FC<{
   const [previousCopies, setPreviousCopies] = useState(0);
 
   if (!currentQuestion) {
-    return (
-      <PageLoader
-        tone={isStudentPaced ? 'light' : 'dark'}
-        className={isStudentPaced ? 'bg-slate-50' : 'bg-slate-900'}
-      />
-    );
+    return <PageLoader tone="light" className="bg-slate-50" />;
   }
 
   const handleSubmit = async (answer: string) => {
@@ -4382,16 +4349,6 @@ export const ActiveQuiz: React.FC<{
     );
   };
 
-  // ─── Light / dark theme tokens ──────────────────────────────────────────────
-  // The async / self-paced assignment experience renders LIGHT (matching the
-  // Classroom add-on surfaces and the brand spec's "light mode for student-
-  // facing"); the LIVE / teacher-paced quiz stays dark and immersive. Both
-  // modes share this ActiveQuiz shell, so the surfaces that can appear in
-  // either pull their classes from these tokens. The self-paced-only branches
-  // below (the brand-blue NEXT/SUBMIT buttons and "complete" cards) render only
-  // when `light`, so they use the light palette directly; the violet teacher-
-  // paced affordances and the gamified AnswerFeedbackBanner stay dark.
-  const light = isStudentPaced;
   const previousAnswer = previousAnswers?.get(currentQuestion.id);
   // Only typed answers can be copied; a choice is picked again with one tap.
   const copyPreviousAnswer =
@@ -4446,7 +4403,7 @@ export const ActiveQuiz: React.FC<{
         className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-bold border transition-colors disabled:opacity-60 ${
           handRaised
             ? 'bg-brand-red-primary border-brand-red-primary text-white'
-            : 'bg-transparent border-red-400 text-red-300 hover:bg-red-500/10'
+            : 'bg-transparent border-red-300 text-red-700 hover:bg-red-50'
         }`}
       >
         <Hand className="w-4 h-4" aria-hidden />
@@ -4486,24 +4443,17 @@ export const ActiveQuiz: React.FC<{
       setClearingAnswer(false);
     }
   };
-  const appBg = light
-    ? 'bg-linear-to-b from-white to-slate-100'
-    : 'bg-slate-900';
-  const headingText = light ? 'text-slate-900' : 'text-white';
-  const progressTrack = light ? 'bg-slate-200' : 'bg-slate-800';
-  const progressFill = light ? 'bg-brand-blue-primary' : 'bg-violet-500';
-  const unlockedBannerCls = light
-    ? 'bg-amber-50 border-amber-200 text-amber-800'
-    : 'bg-amber-500/20 border-amber-500/40 text-amber-200';
-  const mcSelectedCls = light
-    ? 'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary'
-    : 'border-violet-500 bg-violet-500/20 text-white';
-  const mcCrossedOutCls = light
-    ? 'border-slate-300 bg-slate-200 text-slate-500 hover:border-slate-400'
-    : 'border-slate-800 bg-slate-900 text-slate-500 hover:border-slate-600';
-  const mcUnselectedCls = light
-    ? 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-    : 'border-slate-700 bg-slate-800 text-slate-300 hover:border-slate-500 hover:bg-slate-700/50';
+  const appBg = 'bg-linear-to-b from-white to-slate-100';
+  const headingText = 'text-slate-900';
+  const progressTrack = 'bg-slate-200';
+  const progressFill = 'bg-brand-blue-primary';
+  const unlockedBannerCls = 'bg-amber-50 border-amber-200 text-amber-800';
+  const mcSelectedCls =
+    'border-brand-blue-primary bg-brand-blue-lighter text-brand-blue-primary';
+  const mcCrossedOutCls =
+    'border-slate-300 bg-slate-200 text-slate-500 hover:border-slate-400';
+  const mcUnselectedCls =
+    'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50';
   const mathKeyboardOn = currentQuestion.answerKeyboard === 'math';
   // The math box reads its value once, so remount it when a saved answer is recovered.
   const mathSeedKey = `${currentQuestion.id}:${
@@ -4540,36 +4490,22 @@ export const ActiveQuiz: React.FC<{
           );
         }
       : null;
-  const fibInputCls = light
-    ? 'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-brand-blue-light'
-    : 'bg-slate-800 border-slate-700 text-white focus:border-violet-500';
-  const editorFallbackCls = light
-    ? 'bg-white border-slate-200'
-    : 'bg-slate-800 border-slate-700';
-  const stickyCtaBg = light ? 'bg-white/85' : 'bg-slate-900/85';
-  const typeBadgeCls = light
-    ? currentQuestion.type === 'MC'
+  const fibInputCls =
+    'bg-white border-slate-300 text-slate-900 placeholder-slate-400 focus:border-brand-blue-light';
+  const editorFallbackCls = 'bg-white border-slate-200';
+  const stickyCtaBg = 'bg-white/85';
+  const typeBadgeCls =
+    currentQuestion.type === 'MC'
       ? 'bg-blue-100 text-blue-700'
       : currentQuestion.type === 'FIB'
         ? 'bg-amber-100 text-amber-700'
         : currentQuestion.type === 'Matching'
-          ? 'bg-purple-100 text-purple-700'
+          ? 'bg-orange-100 text-orange-700'
           : currentQuestion.type === 'Ordering'
             ? 'bg-teal-100 text-teal-700'
             : currentQuestion.type === 'MA'
-              ? 'bg-indigo-100 text-indigo-700'
-              : 'bg-rose-100 text-rose-700'
-    : currentQuestion.type === 'MC'
-      ? 'bg-blue-500/20 text-blue-400'
-      : currentQuestion.type === 'FIB'
-        ? 'bg-amber-500/20 text-amber-400'
-        : currentQuestion.type === 'Matching'
-          ? 'bg-purple-500/20 text-purple-400'
-          : currentQuestion.type === 'Ordering'
-            ? 'bg-teal-500/20 text-teal-400'
-            : currentQuestion.type === 'MA'
-              ? 'bg-indigo-500/20 text-indigo-400'
-              : 'bg-rose-500/20 text-rose-400';
+              ? 'bg-emerald-100 text-emerald-700'
+              : 'bg-rose-100 text-rose-700';
 
   const isReviewLocked = (id: string): boolean =>
     partOf(orderedPublicQuestions.find((q) => q.id === id)) <= partsDone ||
@@ -4819,7 +4755,7 @@ export const ActiveQuiz: React.FC<{
               <StimulusRenderer
                 key={s.id}
                 stimulus={s}
-                light={light}
+                light
                 playsUsed={playsUsedFor(s.id)}
                 onPlayCompleted={handleStimulusPlayCompleted}
                 onLoadError={handleStimulusLoadError}
@@ -4873,7 +4809,7 @@ export const ActiveQuiz: React.FC<{
                 >
                   <SupportsPanel
                     supports={supports}
-                    light={light}
+                    light
                     onClose={() => setSupportsOpen(false)}
                   />
                 </div>
@@ -4882,7 +4818,7 @@ export const ActiveQuiz: React.FC<{
                 <SupportsDivider
                   pct={supportsPct}
                   onChange={setSupportsPct}
-                  light={light}
+                  light
                 />
               )}
               {sideStimuli.length > 0 && (
@@ -4890,11 +4826,11 @@ export const ActiveQuiz: React.FC<{
                   {stimulusTabsOn ? (
                     <StimulusTabsPanel
                       stimuli={sideStimuli}
-                      light={light}
+                      light
                       renderStimulus={(s) => (
                         <StimulusRenderer
                           stimulus={s}
-                          light={light}
+                          light
                           onLoadError={handleStimulusLoadError}
                           readAloud={stimulusReadAloudFor(s)}
                           {...passageTools.stimulusProps}
@@ -4910,7 +4846,7 @@ export const ActiveQuiz: React.FC<{
                       >
                         <StimulusRenderer
                           stimulus={s}
-                          light={light}
+                          light
                           onLoadError={handleStimulusLoadError}
                           readAloud={stimulusReadAloudFor(s)}
                           {...passageTools.stimulusProps}
@@ -4923,11 +4859,7 @@ export const ActiveQuiz: React.FC<{
             </div>
           )}
           {splitPanel && (
-            <StimulusPanelDivider
-              pct={panelPct}
-              onChange={setPanelPct}
-              light={light}
-            />
+            <StimulusPanelDivider pct={panelPct} onChange={setPanelPct} light />
           )}
 
           <div
@@ -4971,21 +4903,16 @@ export const ActiveQuiz: React.FC<{
                     disabled={submitting}
                   />
                 ) : (
-                  <span
-                    className={`text-sm font-semibold ${light ? 'text-slate-600' : 'text-slate-300'}`}
-                  >
+                  <span className="text-sm font-semibold text-slate-600">
                     {currentIndex + 1} / {effectiveTotalQuestions}
                   </span>
                 )}
                 {attemptDeadline != null && !isAttemptSubmitted(myResponse) && (
-                  <QuizTimeLimitClock
-                    deadline={attemptDeadline}
-                    light={light}
-                  />
+                  <QuizTimeLimitClock deadline={attemptDeadline} light />
                 )}
                 {supports.length > 0 && (
                   <SupportsButton
-                    light={light}
+                    light
                     open={supportsPanelOpen}
                     onToggle={() => setSupportsOpen((o) => !o)}
                   />
@@ -4998,11 +4925,7 @@ export const ActiveQuiz: React.FC<{
                 )}
               </div>
               {timeLocked && (
-                <div
-                  className={`flex items-center gap-1.5 text-sm font-bold ${
-                    light ? 'text-red-500' : 'text-red-400'
-                  }`}
-                >
+                <div className="flex items-center gap-1.5 text-sm font-bold text-red-500">
                   <Timer className="w-4 h-4" aria-hidden="true" />
                   {t('quizStudent.timer.timeUp')}
                 </div>
@@ -5014,13 +4937,7 @@ export const ActiveQuiz: React.FC<{
                     count: timeLeft,
                   })}
                   className={`flex items-center gap-1.5 text-sm font-bold ${
-                    timeLeft <= 5
-                      ? light
-                        ? 'text-red-500'
-                        : 'text-red-400'
-                      : light
-                        ? 'text-amber-600'
-                        : 'text-amber-400'
+                    timeLeft <= 5 ? 'text-red-500' : 'text-amber-600'
                   }`}
                 >
                   <Timer className="w-4 h-4" aria-hidden="true" />
@@ -5070,12 +4987,12 @@ export const ActiveQuiz: React.FC<{
               <div className="flex flex-wrap items-center">
                 <SectionBreadcrumb
                   progress={sectionState}
-                  light={light}
+                  light
                   onOpen={() => setDirectionsOpen(true)}
                 />
                 {canClearSectionAnswer && (
                   <ClearSectionAnswerButton
-                    light={light}
+                    light
                     busy={clearingAnswer}
                     onClear={() => void handleClearSectionAnswer()}
                   />
@@ -5085,7 +5002,7 @@ export const ActiveQuiz: React.FC<{
             {showSectionIntro && sectionState && (
               <SectionIntroDialog
                 progress={sectionState}
-                light={light}
+                light
                 onClose={closeSectionIntro}
               />
             )}
@@ -5097,7 +5014,7 @@ export const ActiveQuiz: React.FC<{
                   <StimulusRenderer
                     key={s.id}
                     stimulus={s}
-                    light={light}
+                    light
                     playsUsed={playsUsedFor(s.id)}
                     onPlayCompleted={handleStimulusPlayCompleted}
                     onLoadError={handleStimulusLoadError}
@@ -5119,7 +5036,7 @@ export const ActiveQuiz: React.FC<{
                 <QuestionPrompt
                   text={displayQuestion.text}
                   blankCount={currentQuestion.blankCount}
-                  light={light}
+                  light
                   className={`flex-1 ${headingText}`}
                   audio={promptAudio}
                   questionId={currentQuestion.id}
@@ -5143,7 +5060,7 @@ export const ActiveQuiz: React.FC<{
                 <QuestionPrompt
                   text={displayQuestion.text}
                   blankCount={currentQuestion.blankCount}
-                  light={light}
+                  light
                   className={headingText}
                   audio={promptAudio}
                   questionId={currentQuestion.id}
@@ -5161,7 +5078,7 @@ export const ActiveQuiz: React.FC<{
               <div className="space-y-4">
                 <SectionCapNotice
                   progress={sectionState}
-                  light={light}
+                  light
                   canClear={isStudentPaced && !timeLocked}
                 />
                 {saveError && <SaveErrorBanner message={saveError} />}
@@ -5278,7 +5195,7 @@ export const ActiveQuiz: React.FC<{
                             : undefined
                         }
                         latestArtifact={latestRecordingArtifact}
-                        light={light}
+                        light
                         slotClosed={recordingSlotClosed}
                         onPrepExpired={handleRecordingPrepExpired}
                         onCaptureUnavailable={handleRecordingCaptureUnavailable}
@@ -5322,15 +5239,12 @@ export const ActiveQuiz: React.FC<{
                 {!recordingConfig &&
                   (currentQuestion.type === 'MC' ||
                     currentQuestion.type === 'MA') && (
-                    <AnswerImageReloadArea
-                      resetKey={currentQuestion.id}
-                      light={light}
-                    >
+                    <AnswerImageReloadArea resetKey={currentQuestion.id} light>
                       <div className="space-y-3 flex-1">
                         {isMultiAnswer && (
                           <p
                             id={`ma-hint-${currentQuestion.id}`}
-                            className={`text-sm font-semibold ${light ? 'text-slate-500' : 'text-slate-300'}`}
+                            className="text-sm font-semibold text-slate-500"
                           >
                             {t('quizStudent.answer.chooseAll')}
                           </p>
@@ -5378,8 +5292,8 @@ export const ActiveQuiz: React.FC<{
                                 : mcUnselectedCls;
                           } else {
                             cls += isSelected
-                              ? 'border-emerald-500 bg-emerald-500/20 text-emerald-400'
-                              : 'border-slate-700 bg-slate-800/50 text-slate-500 cursor-default';
+                              ? 'border-emerald-500 bg-emerald-50 text-emerald-800'
+                              : 'border-slate-200 bg-slate-50 text-slate-500 cursor-default';
                           }
                           const pick = () => {
                             if (isLocked) return;
@@ -5451,7 +5365,7 @@ export const ActiveQuiz: React.FC<{
                               >
                                 {isSelected && (
                                   <Check
-                                    className={`h-3.5 w-3.5 ${light ? 'text-white' : 'text-slate-900'}`}
+                                    className="h-3.5 w-3.5 text-white"
                                     strokeWidth={3}
                                   />
                                 )}
@@ -5491,7 +5405,7 @@ export const ActiveQuiz: React.FC<{
                             <CrossOutChoiceButton
                               n={shownIndex}
                               crossedOut={isCrossedOut}
-                              light={light}
+                              light
                               disabled={submitting || isSelected}
                               onToggle={() =>
                                 crossedOut.toggle(
@@ -5574,7 +5488,7 @@ export const ActiveQuiz: React.FC<{
                             submitted &&
                             currentIndex >= effectiveTotalQuestions - 1 &&
                             (!reviewOn || quizDone) ? (
-                              <SuccessPill light={light}>
+                              <SuccessPill>
                                 {t('quizStudent.common.quizComplete')}
                               </SuccessPill>
                             ) : submitted &&
@@ -5637,21 +5551,25 @@ export const ActiveQuiz: React.FC<{
                               </>
                             )
                           ) : !submitted ? (
-                            <button
+                            <Button
                               {...tourAttr('student.quiz.submit-answer')}
                               onClick={() =>
                                 submittableAnswer &&
                                 void handleSubmit(submittableAnswer)
                               }
                               disabled={!submittableAnswer || submitting}
-                              className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                              variant="primary"
+                              size="lg"
+                              textCase="sentence"
+                              fullWidth
+                              className="rounded-2xl text-base"
                             >
                               {submitting ? (
                                 <Spinner size="md" />
                               ) : (
                                 t('quizStudent.nav.submitAnswer')
                               )}
-                            </button>
+                            </Button>
                           ) : (
                             <div className="space-y-3">
                               <AnswerFeedbackBanner
@@ -5664,7 +5582,7 @@ export const ActiveQuiz: React.FC<{
                                 streakCount={streakCount}
                                 streakEnabled={streakBonusOn}
                               />
-                              <SuccessPill light={light}>
+                              <SuccessPill>
                                 {currentIndex < effectiveTotalQuestions - 1
                                   ? t('quizStudent.common.waitingForTeacher')
                                   : t('quizStudent.common.quizComplete')}
@@ -5700,7 +5618,7 @@ export const ActiveQuiz: React.FC<{
                           : accentKeys
                       }
                       disabled={answerLocked}
-                      light={light}
+                      light
                     >
                       {hasChoiceBlanks(currentQuestion) ? (
                         <FibChoiceBlanksInput
@@ -5709,7 +5627,7 @@ export const ActiveQuiz: React.FC<{
                           value={liveAnswer ?? ''}
                           onChange={setCacheForCurrent}
                           disabled={answerLocked}
-                          light={light}
+                          light
                         />
                       ) : (currentQuestion.blankCount ?? 0) >= 2 ? (
                         <FibMultiBlankInput
@@ -5720,7 +5638,7 @@ export const ActiveQuiz: React.FC<{
                           value={liveAnswer ?? ''}
                           onChange={setCacheForCurrent}
                           disabled={answerLocked}
-                          light={light}
+                          light
                           inputClassName={fibInputCls}
                           math={mathKeyboardOn}
                           dictation={dictation}
@@ -5790,7 +5708,7 @@ export const ActiveQuiz: React.FC<{
                               dictation={dictation}
                               onPhrase={setCacheForCurrent}
                               disabled={answerLocked}
-                              light={light}
+                              light
                             />
                           )}
                         </div>
@@ -5801,7 +5719,7 @@ export const ActiveQuiz: React.FC<{
                         submitted &&
                         currentIndex >= effectiveTotalQuestions - 1 &&
                         (!reviewOn || quizDone) ? (
-                          <SuccessPill light={light}>
+                          <SuccessPill>
                             {t('quizStudent.common.quizComplete')}
                           </SuccessPill>
                         ) : submitted &&
@@ -5861,7 +5779,7 @@ export const ActiveQuiz: React.FC<{
                           </>
                         )
                       ) : !submitted ? (
-                        <button
+                        <Button
                           {...tourAttr('student.quiz.submit-answer')}
                           onClick={() =>
                             cleanBlankAnswer(submittableAnswer ?? '') &&
@@ -5873,14 +5791,18 @@ export const ActiveQuiz: React.FC<{
                             !cleanBlankAnswer(submittableAnswer ?? '') ||
                             submitting
                           }
-                          className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                          variant="primary"
+                          size="lg"
+                          textCase="sentence"
+                          fullWidth
+                          className="rounded-2xl text-base"
                         >
                           {submitting ? (
                             <Spinner size="md" />
                           ) : (
                             t('quizStudent.nav.submitAnswer')
                           )}
-                        </button>
+                        </Button>
                       ) : (
                         <div className="space-y-3">
                           <AnswerFeedbackBanner
@@ -5891,7 +5813,7 @@ export const ActiveQuiz: React.FC<{
                             streakCount={streakCount}
                             streakEnabled={streakBonusOn}
                           />
-                          <SuccessPill light={light}>
+                          <SuccessPill>
                             {currentIndex < effectiveTotalQuestions - 1
                               ? t('quizStudent.common.waitingForTeacher')
                               : t('quizStudent.common.quizComplete')}
@@ -5984,7 +5906,6 @@ export const ActiveQuiz: React.FC<{
                         !currentQuestion.rubricHidden && (
                           <CollapsibleRubric
                             rubric={displayQuestion.rubricSnapshot}
-                            light={light}
                           />
                         )}
                       {answerOnPaper ? (
@@ -5992,9 +5913,7 @@ export const ActiveQuiz: React.FC<{
                           className={`border rounded-2xl flex items-center gap-3 px-5 py-6 ${editorFallbackCls}`}
                         >
                           <PencilLine className="w-6 h-6 shrink-0 text-brand-blue-primary" />
-                          <p
-                            className={`text-base font-bold ${light ? 'text-brand-blue-dark' : 'text-slate-100'}`}
-                          >
+                          <p className="text-base font-bold text-brand-blue-dark">
                             {t(
                               'quizPaperWritten.writeOnSheet',
                               'Write your answer on your paper response sheet.'
@@ -6005,7 +5924,7 @@ export const ActiveQuiz: React.FC<{
                         <AccentKeysArea
                           accents={accentKeys}
                           disabled={answerLocked}
-                          light={light}
+                          light
                         >
                           <React.Suspense
                             fallback={
@@ -6051,7 +5970,7 @@ export const ActiveQuiz: React.FC<{
                               spellCheck={currentQuestion.noSpellCheck !== true}
                               disabled={answerLocked}
                               blockClipboard={blockCopyPaste}
-                              light={light}
+                              light
                               mathEnabled={mathKeyboardOn}
                               dictation={dictation}
                               ref={quoteEditorRef}
@@ -6139,7 +6058,7 @@ export const ActiveQuiz: React.FC<{
                                   <p
                                     id="word-limit-status"
                                     role="status"
-                                    className={`text-sm font-semibold ${light ? 'text-brand-red-primary' : 'text-red-300'}`}
+                                    className="text-sm font-semibold text-brand-red-primary"
                                   >
                                     {writtenLimit.message}
                                   </p>
@@ -6156,7 +6075,7 @@ export const ActiveQuiz: React.FC<{
                           // enabled. The button re-enables once the student types or the
                           // saved answer loads and seeds the cache.
                           <>
-                            <button
+                            <Button
                               {...tourAttr('student.quiz.submit-answer')}
                               onClick={() =>
                                 void handleSubmit(submittableAnswer ?? '')
@@ -6172,19 +6091,23 @@ export const ActiveQuiz: React.FC<{
                                   ? 'word-limit-status'
                                   : undefined
                               }
-                              className="w-full py-4 bg-violet-600 hover:bg-violet-500 disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                              variant="primary"
+                              size="lg"
+                              textCase="sentence"
+                              fullWidth
+                              className="rounded-2xl text-base"
                             >
                               {submitting ? (
                                 <Spinner size="md" />
                               ) : (
                                 t('quizStudent.nav.submitResponse')
                               )}
-                            </button>
+                            </Button>
                             {writtenLimit?.message && (
                               <p
                                 id="word-limit-status"
                                 role="status"
-                                className={`text-sm font-semibold ${light ? 'text-brand-red-primary' : 'text-red-300'}`}
+                                className="text-sm font-semibold text-brand-red-primary"
                               >
                                 {writtenLimit.message}
                               </p>
@@ -6212,7 +6135,7 @@ export const ActiveQuiz: React.FC<{
                 locale={activeLocale}
                 previous={previousAnswer}
                 showMarks={session.showPreviousVerdicts === true}
-                light={light}
+                light
                 onCopy={copyPreviousAnswer}
                 beside={handBesideNext ? null : raiseHandButton}
               />
@@ -6370,7 +6293,7 @@ const StructuredQuestionInput: React.FC<{
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}
-              light={isStudentPaced}
+              light
               readAloud={readAloud}
             />
           ) : isList ? (
@@ -6379,7 +6302,7 @@ const StructuredQuestionInput: React.FC<{
               initialOrder={listStart}
               onChange={handleAnswerChange}
               disabled={submitting}
-              light={isStudentPaced}
+              light
               readAloud={readAloud}
             />
           ) : (
@@ -6389,7 +6312,7 @@ const StructuredQuestionInput: React.FC<{
               savedAnswer={savedAnswer}
               onChange={handleAnswerChange}
               disabled={submitting}
-              light={isStudentPaced}
+              light
               readAloud={readAloud}
             />
           )}
@@ -6397,15 +6320,15 @@ const StructuredQuestionInput: React.FC<{
           {isStudentPaced && saveError && (
             <SaveErrorBanner message={saveError} />
           )}
-          <button
+          <Button
             {...tourAttr('student.quiz.submit-answer')}
             onClick={handleSubmitStructured}
             disabled={(!canSubmit && !(isStudentPaced && onSkip)) || submitting}
-            className={`w-full py-4 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-all ${
-              isStudentPaced
-                ? 'bg-brand-blue-primary hover:bg-brand-blue-dark font-black shadow-lg active:scale-95'
-                : 'bg-violet-600 hover:bg-violet-500'
-            }`}
+            variant="primary"
+            size="lg"
+            textCase="sentence"
+            fullWidth
+            className="rounded-2xl text-base font-black shadow-lg"
           >
             {submitting ? (
               <Spinner size="md" />
@@ -6426,7 +6349,7 @@ const StructuredQuestionInput: React.FC<{
             ) : (
               t('quizStudent.nav.submitAnswer')
             )}
-          </button>
+          </Button>
         </>
       ) : (
         <div className="animate-in fade-in slide-in-from-bottom-2">
@@ -6450,7 +6373,7 @@ const StructuredQuestionInput: React.FC<{
               <ArrowRight className="w-5 h-5" />
             </Button>
           ) : (
-            <SuccessPill light={isStudentPaced}>
+            <SuccessPill>
               {!isLastQuestion
                 ? t('quizStudent.common.waitingForTeacher')
                 : t('quizStudent.common.quizComplete')}
@@ -6488,7 +6411,7 @@ const WrittenSubmittedCard: React.FC<{
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
-      <SuccessPill light={false}>
+      <SuccessPill>
         {isWaiting
           ? t('quizStudent.common.waitingForTeacher')
           : t('quizStudent.common.responseSubmitted')}
@@ -6504,27 +6427,24 @@ const QuizCompleteCard: React.FC<{ session: AudienceSessionFields }> = ({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-3">
-      <SuccessPill light>{t('quizStudent.common.quizComplete')}</SuccessPill>
+      <SuccessPill>{t('quizStudent.common.quizComplete')}</SuccessPill>
       <ReturnToAssignmentsButton session={session} />
     </div>
   );
 };
 
-const ReloadButton: React.FC<{ dark?: boolean }> = ({ dark = false }) => {
+const ReloadButton: React.FC = () => {
   const { t } = useTranslation();
   return (
-    <button
+    <Button
       {...tourAttr('student.quiz.reload')}
-      type="button"
       onClick={() => window.location.reload()}
-      className={`inline-flex min-h-[44px] items-center px-5 py-2.5 text-sm font-bold rounded-full transition-colors ${
-        dark
-          ? 'bg-white text-slate-900 hover:bg-slate-100'
-          : 'bg-brand-blue-primary text-white hover:bg-brand-blue-dark'
-      }`}
+      textCase="sentence"
+      shape="pill"
+      className="min-h-[44px] px-5 text-sm"
     >
       {t('quizSubmit.tryAgain')}
-    </button>
+    </Button>
   );
 };
 
@@ -6552,25 +6472,25 @@ const AnswerFeedbackBanner: React.FC<{
   return (
     <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2">
       {feedback === 'correct' && (
-        <div className="p-3 bg-emerald-500/20 border border-emerald-500/40 rounded-2xl flex items-center gap-3">
-          <Check className="w-6 h-6 text-emerald-400 shrink-0" />
-          <p className="text-emerald-300 font-bold text-sm">
+        <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3">
+          <Check className="w-6 h-6 text-emerald-700 shrink-0" />
+          <p className="text-emerald-800 font-bold text-sm">
             {t('quizStudent.feedback.correct')}
           </p>
         </div>
       )}
       {feedback === 'incorrect' && (
-        <div className="p-3 bg-red-500/20 border border-red-500/40 rounded-2xl">
+        <div className="p-3 bg-red-50 border border-red-200 rounded-2xl">
           <div className="flex items-center gap-3">
-            <XIcon className="w-6 h-6 text-red-400 shrink-0" />
-            <p className="text-red-300 font-bold text-sm">
+            <XIcon className="w-6 h-6 text-red-600 shrink-0" />
+            <p className="text-red-700 font-bold text-sm">
               {t('quizStudent.feedback.incorrect')}
             </p>
           </div>
           {revealedAnswer && (
-            <p className="text-slate-400 text-xs mt-2 ml-9">
+            <p className="text-slate-600 text-xs mt-2 ml-9">
               {t('quizStudent.feedback.correctAnswer')}{' '}
-              <span className="text-emerald-400 font-semibold">
+              <span className="text-emerald-700 font-semibold">
                 {pictures ? (
                   <AnswerPictureText
                     text={revealedAnswer}
@@ -6585,7 +6505,7 @@ const AnswerFeedbackBanner: React.FC<{
         </div>
       )}
       {speedBonus !== null && speedBonus > 0 && (
-        <div className="flex items-center gap-2 text-amber-400">
+        <div className="flex items-center gap-2 text-amber-700">
           <Zap className="w-4 h-4" />
           <span className="text-xs font-bold">
             {t('quizStudent.feedback.speedBonus', { n: speedBonus })}
@@ -6593,7 +6513,7 @@ const AnswerFeedbackBanner: React.FC<{
         </div>
       )}
       {streakEnabled && streakCount >= 2 && (
-        <div className="flex items-center gap-2 text-orange-400">
+        <div className="flex items-center gap-2 text-orange-700">
           <Flame className="w-4 h-4" />
           <span className="text-xs font-bold">
             {t('quizStudent.feedback.streak', {
@@ -6648,16 +6568,16 @@ const ReviewPhase: React.FC<{
   }
 
   return (
-    <div className="h-screen h-dvh overflow-y-auto bg-slate-900">
+    <div className="h-screen h-dvh overflow-y-auto bg-slate-50">
       <div className="min-h-full flex flex-col items-center justify-center p-6 text-center">
         {/* Question recap */}
-        <p className="text-slate-400 text-xs uppercase tracking-widest mb-3">
+        <SectionLabel as="p" size="xs" weight="semibold" className="mb-3">
           {t('quizStudent.review.progress', {
             current: session.currentQuestionIndex + 1,
             total: totalQuestions ?? session.totalQuestions,
           })}
-        </p>
-        <h2 className="text-lg font-bold text-white mb-6 leading-snug max-w-md whitespace-pre-line">
+        </SectionLabel>
+        <h2 className="text-lg font-bold text-slate-900 mb-6 leading-snug max-w-md whitespace-pre-line">
           <PromptText
             text={
               currentQuestion.text.trim()
@@ -6669,8 +6589,8 @@ const ReviewPhase: React.FC<{
 
         {/* Correct answer */}
         {revealed && (
-          <div className="p-4 bg-emerald-500/15 border border-emerald-500/30 rounded-2xl mb-4 max-w-sm w-full">
-            <p className="text-emerald-400 font-bold text-sm">
+          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl mb-4 max-w-sm w-full">
+            <p className="text-emerald-700 font-bold text-sm">
               <Check className="w-4 h-4 inline-block mr-1 -mt-0.5" />
               <MathText
                 text={revealedForDisplay(currentQuestion.type, revealed)}
@@ -6682,7 +6602,7 @@ const ReviewPhase: React.FC<{
         {/* Student's result */}
         {reviewGame && isCorrect !== null && (
           <div
-            className={`text-lg font-black mb-6 ${isCorrect ? 'text-emerald-400' : 'text-red-400'}`}
+            className={`text-lg font-black mb-6 ${isCorrect ? 'text-emerald-700' : 'text-red-600'}`}
           >
             {isCorrect ? (
               <>
@@ -6705,6 +6625,7 @@ const ReviewPhase: React.FC<{
               myPin={myResponse?.pin ?? ''}
               myStudentUid={myResponse?.studentUid}
               scoreSuffix={getScoreSuffix(session)}
+              light
             />
             <div className="flex items-center gap-2 text-slate-500 text-sm">
               <Spinner size="sm" />
@@ -6773,13 +6694,9 @@ export const ResultsScreen: React.FC<{
       />
     );
   }
-
-  const light = isBrandSubmitScreen(session, pin);
   return (
-    <div
-      className={`relative h-screen h-dvh overflow-y-auto ${light ? 'bg-slate-50' : 'bg-slate-900'}`}
-    >
-      {light && <StudentBrandBackdrop fixed={false} />}
+    <div className="relative h-screen h-dvh overflow-y-auto bg-slate-50">
+      <StudentBrandBackdrop fixed={false} />
       <div className="relative min-h-full flex flex-col items-center justify-center p-6 text-center">
         {isReviewGame(session) ? (
           <Trophy
@@ -6787,25 +6704,16 @@ export const ResultsScreen: React.FC<{
             aria-hidden="true"
           />
         ) : (
-          light && <SubmittedMark light />
+          <SubmittedMark />
         )}
-        <h1
-          className={`text-3xl font-black mb-2 ${light ? 'text-slate-800' : 'text-white'}`}
-        >
+        <h1 className="text-3xl font-black mb-2 text-slate-800">
           {t('quizStudent.results.complete')}
         </h1>
-        <p
-          className={`text-sm mb-8 ${light ? 'text-slate-500' : 'text-slate-400'}`}
-        >
+        <p className="text-sm mb-8 text-slate-500">
           {pin ? (
             <>
               {t('quizStudent.results.greatJobPin')}{' '}
-              <span
-                className={`font-mono font-bold ${light ? 'text-slate-800' : 'text-white'}`}
-              >
-                {pin}
-              </span>
-              !
+              <span className="font-mono font-bold text-slate-800">{pin}</span>!
             </>
           ) : (
             t('quizStudent.results.greatJob')
@@ -6813,7 +6721,6 @@ export const ResultsScreen: React.FC<{
         </p>
 
         <AnsweredCountCard
-          light={light}
           answeredCount={answeredCount}
           total={totalQuestions}
           className="mb-8"
@@ -6833,7 +6740,7 @@ export const ResultsScreen: React.FC<{
                 myPin={pin}
                 myStudentUid={myStudentUid}
                 scoreSuffix={getScoreSuffix(session)}
-                light={light}
+                light
               />
             </div>
           )}
@@ -6985,37 +6892,27 @@ export const PublishedScoreReview: React.FC<{
           },
         ]
       : [];
-  // Async / self-paced assignments (e.g. a Google Classroom attachment) review
-  // their results on a LIGHT surface — matching the add-on + brand spec; a LIVE
-  // teacher-paced quiz that has ended keeps the dark, immersive treatment.
-  const light = session.sessionMode === 'student';
-  const pageBg = light
-    ? 'bg-linear-to-b from-white to-slate-100'
-    : 'bg-slate-900';
-  const headingText = light ? 'text-slate-900' : 'text-white';
-  const subtleText = light ? 'text-slate-500' : 'text-slate-400';
-  const faintText = light ? 'text-slate-400' : 'text-slate-500';
-  const prepText = light ? 'text-slate-600' : 'text-slate-300';
-  const scoreCardCls = light
-    ? 'border-slate-200 bg-white shadow-xs shadow-slate-900/5'
-    : 'border-slate-700 bg-slate-800';
-  const answerCardBase = light ? 'bg-white' : 'bg-slate-800/60';
-  const neutralBorder = light ? 'border-slate-200' : 'border-slate-700';
-  const correctBorder = light ? 'border-emerald-300' : 'border-emerald-500/40';
-  const incorrectBorder = light ? 'border-red-300' : 'border-red-500/40';
-  const numBadgeCls = light
-    ? 'bg-slate-100 text-slate-600'
-    : 'bg-slate-700 text-slate-200';
-  const qTextCls = light ? 'text-slate-900' : 'text-slate-100';
-  const answerCorrectText = light ? 'text-emerald-700' : 'text-emerald-300';
-  const answerIncorrectText = light ? 'text-red-600' : 'text-red-300';
-  const partialText = light ? 'text-amber-700' : 'text-amber-300';
-  const answerNeutralText = light ? 'text-slate-700' : 'text-slate-200';
-  const trophyCls = light ? 'text-amber-500' : 'text-amber-400';
+  const pageBg = 'bg-linear-to-b from-white to-slate-100';
+  const headingText = 'text-slate-900';
+  const subtleText = 'text-slate-500';
+  const faintText = 'text-slate-400';
+  const prepText = 'text-slate-600';
+  const scoreCardCls = 'border-slate-200 bg-white shadow-xs shadow-slate-900/5';
+  const answerCardBase = 'bg-white';
+  const neutralBorder = 'border-slate-200';
+  const correctBorder = 'border-emerald-300';
+  const incorrectBorder = 'border-red-300';
+  const numBadgeCls = 'bg-slate-100 text-slate-600';
+  const qTextCls = 'text-slate-900';
+  const answerCorrectText = 'text-emerald-700';
+  const answerIncorrectText = 'text-red-600';
+  const partialText = 'text-amber-700';
+  const answerNeutralText = 'text-slate-700';
+  const trophyCls = 'text-amber-500';
   // Trophy belongs to Review games only; Quiz is an assessment.
   const showTrophy = isReviewGame(session);
-  const checkIconCls = light ? 'text-emerald-600' : 'text-emerald-400';
-  const xIconCls = light ? 'text-red-500' : 'text-red-400';
+  const checkIconCls = 'text-emerald-600';
+  const xIconCls = 'text-red-500';
 
   const showResponses =
     visibility === 'score-and-responses' ||
@@ -7262,7 +7159,7 @@ export const PublishedScoreReview: React.FC<{
       <div className={`h-screen h-dvh overflow-y-auto ${pageBg}`}>
         <div className="min-h-full flex flex-col items-center justify-center gap-4 p-6 text-center">
           <ShieldAlert
-            className={`h-12 w-12 ${light ? 'text-amber-500' : 'text-amber-400'}`}
+            className="h-12 w-12 text-amber-500"
             aria-hidden="true"
           />
           <h1 className={`text-2xl font-black ${headingText}`}>
@@ -7287,11 +7184,21 @@ export const PublishedScoreReview: React.FC<{
     <div
       className={`h-screen h-dvh overflow-y-auto overflow-x-hidden px-4 py-8 sm:px-6 sm:py-12 ${pageBg}`}
     >
+      {session.mode !== 'view-only' && (
+        <ResultsPageGuards
+          protection={protection}
+          schoolProfile={resultsRequireSchoolProfile(
+            session,
+            override,
+            liveResponse
+          )}
+        />
+      )}
       {watermarkEnabled && (
         <ResultsWatermark
           studentName={watermarkStudentName}
           publishedAt={publishedAt}
-          light={light}
+          light
         />
       )}
       <ResultsTabWarningModal
@@ -7364,12 +7271,8 @@ export const PublishedScoreReview: React.FC<{
                       i > 0 ? `border-l ${neutralBorder}` : ''
                     } ${
                       on
-                        ? light
-                          ? 'bg-brand-blue-lighter text-brand-blue-dark'
-                          : 'bg-slate-600 text-white'
-                        : light
-                          ? 'bg-white text-slate-600 hover:text-slate-900'
-                          : 'bg-slate-800 text-slate-300 hover:text-white'
+                        ? 'bg-brand-blue-lighter text-brand-blue-dark'
+                        : 'bg-white text-slate-600 hover:text-slate-900'
                     }`}
                   >
                     {opt.label}
@@ -7434,11 +7337,7 @@ export const PublishedScoreReview: React.FC<{
                   </p>
                 )}
               {(awaitingGrade || recordingAwaitingGrade) && (
-                <p
-                  className={`mt-2 text-sm font-semibold ${
-                    light ? 'text-amber-700' : 'text-amber-300'
-                  }`}
-                >
+                <p className="mt-2 text-sm font-semibold text-amber-700">
                   {t('quizMediaResponse.playback.provisionalScore')}
                 </p>
               )}
@@ -7467,13 +7366,7 @@ export const PublishedScoreReview: React.FC<{
               {reviewGroups.map((group) => (
                 <div key={group.key} className="flex flex-col gap-3">
                   {session.showLearningTargets === true && hasTargetGroups && (
-                    <div
-                      className={`flex flex-wrap items-center gap-1.5 rounded-xl border px-3 py-2 ${
-                        light
-                          ? 'border-sky-200 bg-sky-50 text-sky-900'
-                          : 'border-sky-500/30 bg-sky-500/10 text-sky-200'
-                      }`}
-                    >
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border px-3 py-2 border-sky-200 bg-sky-50 text-sky-900">
                       <ListChecks className="h-4 w-4 shrink-0" aria-hidden />
                       {group.targets.length > 0 ? (
                         group.targets.map((target) => (
@@ -7484,11 +7377,7 @@ export const PublishedScoreReview: React.FC<{
                                 ? `${target.code} — ${target.label}`
                                 : target.label
                             }
-                            className={`max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-bold ${
-                              light
-                                ? 'border-sky-200 bg-white'
-                                : 'border-sky-400/30 bg-slate-900/30'
-                            }`}
+                            className="max-w-full truncate rounded-full border px-2 py-0.5 text-xs font-bold border-sky-200 bg-white"
                           >
                             {target.code
                               ? `${target.code} · ${target.label}`
@@ -7631,7 +7520,7 @@ export const PublishedScoreReview: React.FC<{
                                   override?.studentVersions
                                 )
                               )}
-                              light={light}
+                              light
                             />
                           </div>
                         )}
@@ -7644,7 +7533,6 @@ export const PublishedScoreReview: React.FC<{
                               maxPoints={q.points ?? 1}
                               rubricSnapshot={q.rubricSnapshot}
                               rubricExamples={revealedRubricExamples?.[q.id]}
-                              light={light}
                               hideEmptyResponse={hasRecordedTake}
                               paper={paperReviewFor(ans, idx + 1)}
                             />
@@ -7668,7 +7556,7 @@ export const PublishedScoreReview: React.FC<{
                                 answerPoints ? ans?.rightPicks : undefined
                               }
                               pictures={publicImageOnlyPictures(q)}
-                              light={light}
+                              light
                             />
                           ) : (
                             <>
@@ -7727,7 +7615,7 @@ export const PublishedScoreReview: React.FC<{
                           {session.showExplanations === true && (
                             <StudentExplanation
                               entry={revealedExplanations?.[q.id]}
-                              light={light}
+                              light
                             />
                           )}
                           {mediaEnabled && responseKey && (
@@ -7743,7 +7631,7 @@ export const PublishedScoreReview: React.FC<{
                                   ? slotGrade.annotations
                                   : undefined
                               }
-                              light={light}
+                              light
                               whiteboardEnabled={
                                 session.whiteboardResponseEnabled === true
                               }
@@ -7765,7 +7653,7 @@ export const PublishedScoreReview: React.FC<{
             sessionId={session.id}
             responseKey={myResponse._responseKey}
             pages={keptPages}
-            light={light}
+            light
             {...(loadPaperPage ? { loadPage: loadPaperPage } : {})}
           />
         )}
@@ -7804,15 +7692,12 @@ export const PublishedScoreReview: React.FC<{
  */
 export const CollapsibleRubric: React.FC<{
   rubric: Rubric;
-  light?: boolean;
-}> = ({ rubric, light = false }) => {
+}> = ({ rubric }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const cardCls = light
-    ? 'border-slate-200 bg-slate-50'
-    : 'border-slate-700 bg-slate-800/60';
-  const headingCls = light ? 'text-slate-900' : 'text-slate-100';
-  const bodyCls = light ? 'text-slate-600' : 'text-slate-300';
+  const cardCls = 'border-slate-200 bg-slate-50';
+  const headingCls = 'text-slate-900';
+  const bodyCls = 'text-slate-600';
   if (!Array.isArray(rubric?.criteria) || rubric.criteria.length === 0) {
     return null;
   }
@@ -7824,7 +7709,7 @@ export const CollapsibleRubric: React.FC<{
         onClick={() => setOpen((o) => !o)}
         className={`flex w-full items-center gap-1.5 px-3 py-2 text-xs font-bold transition-colors ${
           open ? 'rounded-t-xl' : 'rounded-xl'
-        } ${light ? 'hover:bg-slate-100' : 'hover:bg-slate-700/60'} ${headingCls}`}
+        } hover:bg-slate-100 ${headingCls}`}
         aria-expanded={open}
       >
         {open ? (
@@ -7870,7 +7755,7 @@ export const CollapsibleRubric: React.FC<{
           ))}
           <RubricScaleTable
             rubric={rubric}
-            light={light}
+            light
             labels={{
               title: t('quizStudent.rubric.scale'),
               rubricScore: t('quizStudent.written.rubricScore'),
@@ -7892,11 +7777,10 @@ const ScoredRubricDisplay: React.FC<{
   rubric: Rubric;
   scores: import('@/types').WrittenAnswerRubricScore[];
   examples?: Record<string, string[]>;
-  light?: boolean;
-}> = ({ rubric, scores, examples, light = false }) => {
+}> = ({ rubric, scores, examples }) => {
   const { t } = useTranslation();
-  const headingCls = light ? 'text-slate-900' : 'text-slate-100';
-  const bodyCls = light ? 'text-slate-600' : 'text-slate-300';
+  const headingCls = 'text-slate-900';
+  const bodyCls = 'text-slate-600';
   if (!Array.isArray(rubric?.criteria) || rubric.criteria.length === 0) {
     return null;
   }
@@ -7910,7 +7794,7 @@ const ScoredRubricDisplay: React.FC<{
         as="p"
         size="micro"
         tracking="wider"
-        tone={light ? 'muted' : 'onDarkSlate'}
+        tone="muted"
         space="none"
       >
         {t('quizStudent.rubric.label')}
@@ -7919,7 +7803,7 @@ const ScoredRubricDisplay: React.FC<{
         rubric={rubric}
         scores={staleSnapshot ? [] : scores}
         examples={examples}
-        light={light}
+        light
       />
     </div>
   );
@@ -7958,17 +7842,14 @@ const ScoredRubricDisplay: React.FC<{
               </span>
             </div>
             {examples?.[criterion.id] && (
-              <RubricGuideExamples
-                examples={examples[criterion.id]}
-                light={light}
-              />
+              <RubricGuideExamples examples={examples[criterion.id]} light />
             )}
           </div>
         );
       })}
       <RubricScaleTable
         rubric={rubric}
-        light={light}
+        light
         labels={{
           title: t('quizStudent.rubric.scale'),
           rubricScore: t('quizStudent.written.rubricScore'),
@@ -7989,15 +7870,10 @@ export interface WrittenAnswerPaperProps {
 
 const PaperPlaceholderLabel: React.FC<{
   placeholder: PaperWrittenPlaceholder;
-  light: boolean;
-}> = ({ placeholder, light }) => {
+}> = ({ placeholder }) => {
   const { t } = useTranslation();
   return (
-    <p
-      className={`inline-flex items-center gap-1 text-xs font-semibold ${
-        light ? 'text-slate-500' : 'text-slate-300'
-      }`}
-    >
+    <p className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
       {placeholder === 'transcribing' && <Spinner size="xs" />}
       {t(`quizMediaResponse.paperReview.${placeholder}`)}
     </p>
@@ -8008,8 +7884,7 @@ const PaperPlaceholderLabel: React.FC<{
 const PaperAnswerReview: React.FC<{
   paper: WrittenAnswerPaperProps;
   annotations: WrittenAnswerAnnotation[];
-  light: boolean;
-}> = ({ paper, annotations, light }) => {
+}> = ({ paper, annotations }) => {
   const { t } = useTranslation();
   const tagNames = (a: (typeof annotations)[number]) =>
     [...(a.rubricCriteria ?? []), ...(a.bankComments ?? [])]
@@ -8018,9 +7893,7 @@ const PaperAnswerReview: React.FC<{
   const comments = annotations.filter(
     (a) => !!a.comment?.trim() || !!tagNames(a)
   );
-  const labelCls = `text-[10px] font-bold uppercase tracking-wider ${
-    light ? 'text-slate-500' : 'text-slate-300'
-  }`;
+  const labelCls = `text-[10px] font-bold uppercase tracking-wider text-slate-500`;
   return (
     <>
       {paper.view.showCrop && paper.crop ? (
@@ -8031,14 +7904,10 @@ const PaperAnswerReview: React.FC<{
           <p className={labelCls}>
             {t('quizMediaResponse.paperReview.handwriting')}
           </p>
-          <StudentPaperCrop {...paper.crop} light={light} />
+          <StudentPaperCrop {...paper.crop} light />
         </section>
       ) : paper.view.cropUnavailable ? (
-        <p
-          className={`inline-flex items-center gap-1 text-xs font-semibold ${
-            light ? 'text-slate-500' : 'text-slate-300'
-          }`}
-        >
+        <p className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
           <FileScan aria-hidden className="h-3.5 w-3.5" />
           {t('quizMediaResponse.paperReview.unavailable')}
         </p>
@@ -8055,11 +7924,7 @@ const PaperAnswerReview: React.FC<{
             {comments.map((a) => (
               <li
                 key={a.id}
-                className={`rounded-lg border px-3 py-2 text-sm ${
-                  light
-                    ? 'border-slate-200 bg-white text-slate-800'
-                    : 'border-slate-700 bg-slate-800 text-slate-100'
-                }`}
+                className="rounded-lg border px-3 py-2 text-sm border-slate-200 bg-white text-slate-800"
               >
                 {a.comment?.trim() && (
                   <p className="whitespace-pre-wrap">{a.comment}</p>
@@ -8083,8 +7948,6 @@ export const WrittenAnswerReview: React.FC<{
   rubricSnapshot?: Rubric;
   /** Scoring-guide example responses by criterion, once published with answers. */
   rubricExamples?: Record<string, string[]>;
-  /** LIGHT for the async/self-paced review; dark for a live-ended quiz. */
-  light?: boolean;
   /** Set when a recorded take is the response, so "no response" would lie. */
   hideEmptyResponse?: boolean;
   /** A handwritten paper answer, rendered per the session's return mode. */
@@ -8096,7 +7959,6 @@ export const WrittenAnswerReview: React.FC<{
   maxPoints,
   rubricSnapshot,
   rubricExamples,
-  light = false,
   hideEmptyResponse = false,
   paper,
 }) => {
@@ -8124,7 +7986,6 @@ export const WrittenAnswerReview: React.FC<{
         <PaperAnswerReview
           paper={paper}
           annotations={showTyped ? [] : annotations}
-          light={light}
         />
       )}
       {!showTyped ? null : snapshot ? (
@@ -8132,13 +7993,10 @@ export const WrittenAnswerReview: React.FC<{
           mode="read"
           snapshot={snapshot}
           annotations={annotations}
-          light={light}
+          light
         />
       ) : paper?.view.placeholder ? (
-        <PaperPlaceholderLabel
-          placeholder={paper.view.placeholder}
-          light={light}
-        />
+        <PaperPlaceholderLabel placeholder={paper.view.placeholder} />
       ) : hideEmptyResponse ? null : (
         <p className="text-xs text-slate-500 italic">
           {t('quizStudent.results.noResponse')}
@@ -8151,25 +8009,18 @@ export const WrittenAnswerReview: React.FC<{
             // the teacher's written feedback is the most visible thing
             // after the student's own answer — it's the part students
             // most need to read.
-            <div
-              className={`rounded-lg border px-3 py-2.5 ${
-                light
-                  ? 'border-brand-blue-primary/20 bg-brand-blue-lighter'
-                  : 'border-violet-400/40 bg-violet-500/10'
-              }`}
-            >
-              <p
-                className={`text-[10px] font-black uppercase tracking-wider mb-1 ${
-                  light ? 'text-brand-blue-primary' : 'text-violet-300'
-                }`}
+            <div className="rounded-lg border px-3 py-2.5 border-brand-blue-primary/20 bg-brand-blue-lighter">
+              <SectionLabel
+                as="p"
+                size="micro"
+                weight="black"
+                tracking="wider"
+                tone="brand"
+                className="mb-1"
               >
                 {t('quizStudent.written.teacherComment')}
-              </p>
-              <p
-                className={`text-sm leading-relaxed whitespace-pre-wrap ${
-                  light ? 'text-slate-800' : 'text-slate-100'
-                }`}
-              >
+              </SectionLabel>
+              <p className="text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
                 {grade.overallComment}
               </p>
             </div>
@@ -8179,7 +8030,6 @@ export const WrittenAnswerReview: React.FC<{
               rubric={rubricSnapshot}
               scores={grade.rubricScores ?? []}
               examples={rubricExamples}
-              light={light}
             />
           )}
           {rubricSnapshot &&
@@ -8191,40 +8041,28 @@ export const WrittenAnswerReview: React.FC<{
                   as="span"
                   size="micro"
                   tracking="wider"
-                  tone={light ? 'muted' : 'onDarkSlate'}
+                  tone="muted"
                   block={false}
                 >
                   {t('quizStudent.written.rubricScore')}
                 </SectionLabel>
-                <span
-                  className={`font-mono text-sm font-bold ${
-                    light ? 'text-slate-700' : 'text-slate-200'
-                  }`}
-                >
+                <span className="font-mono text-sm font-bold text-slate-700">
                   {formatScore(sumRubricScorePoints(grade.rubricScores))} /{' '}
                   {rubricMaxPoints(rubricSnapshot)}
                 </span>
               </div>
             )}
-          <div
-            className={`flex items-baseline justify-between gap-2 pt-1 border-t ${
-              light ? 'border-slate-200' : 'border-slate-700/60'
-            }`}
-          >
+          <div className="flex items-baseline justify-between gap-2 pt-1 border-t border-slate-200">
             <SectionLabel
               as="span"
               size="micro"
               tracking="wider"
-              tone={light ? 'muted' : 'onDarkSlate'}
+              tone="muted"
               block={false}
             >
               {t('quizStudent.written.score')}
             </SectionLabel>
-            <span
-              className={`font-mono text-base font-black ${
-                light ? 'text-slate-900' : 'text-slate-100'
-              }`}
-            >
+            <span className="font-mono text-base font-black text-slate-900">
               {formatScore(grade.pointsAwarded)} / {maxPoints}
             </span>
           </div>
@@ -8232,19 +8070,11 @@ export const WrittenAnswerReview: React.FC<{
       )}
       {!hasGrade &&
         (showingLiveAnswer ? (
-          <p
-            className={`text-[11px] italic ${
-              light ? 'text-slate-500' : 'text-slate-300'
-            }`}
-          >
+          <p className="text-[11px] italic text-slate-500">
             {t('quizStudent.written.notGraded')}
           </p>
         ) : (
-          <p
-            className={`text-[11px] italic ${
-              light ? 'text-slate-500' : 'text-slate-300'
-            }`}
-          >
+          <p className="text-[11px] italic text-slate-500">
             {t('quizStudent.written.notGradedByTeacher')}
           </p>
         ))}
@@ -8329,34 +8159,20 @@ export const QuizSubmittedWaitScreen: React.FC<{
     effectiveTabWarningThreshold
   );
   const scoreSuffix = getScoreSuffix(session);
-  const light = isBrandSubmitScreen(session, pin);
 
   return (
-    <div
-      className={`relative h-screen h-dvh overflow-y-auto ${
-        light ? 'bg-slate-50' : 'bg-slate-900'
-      }`}
-    >
-      {light && <StudentBrandBackdrop fixed={false} />}
+    <div className="relative h-screen h-dvh overflow-y-auto bg-slate-50">
+      <StudentBrandBackdrop fixed={false} />
       <div className="relative min-h-full w-full flex flex-col items-center justify-center p-6 text-center">
-        <SubmittedMark light={light} />
-        <h1
-          className={`text-3xl font-black mb-2 ${light ? 'text-slate-800' : 'text-white'}`}
-        >
+        <SubmittedMark />
+        <h1 className="text-3xl font-black mb-2 text-slate-800">
           {t('quizStudent.submitted.title')}
         </h1>
-        <p
-          className={`text-sm mb-6 ${light ? 'text-slate-500' : 'text-slate-400'}`}
-        >
+        <p className="text-sm mb-6 text-slate-500">
           {pin ? (
             <>
               {t('quizStudent.submitted.greatWorkPin')}{' '}
-              <span
-                className={`font-mono font-bold ${light ? 'text-slate-800' : 'text-white'}`}
-              >
-                {pin}
-              </span>
-              .
+              <span className="font-mono font-bold text-slate-800">{pin}</span>.
             </>
           ) : (
             t('quizStudent.submitted.greatWork')
@@ -8364,20 +8180,13 @@ export const QuizSubmittedWaitScreen: React.FC<{
         </p>
 
         <AnsweredCountCard
-          light={light}
           answeredCount={answeredCount}
           total={totalQuestions ?? session.totalQuestions}
           className="mb-6"
         />
 
         {tabSwitchAutoSubmitted && (
-          <div
-            className={`max-w-sm mb-6 p-3 rounded-xl text-sm ${
-              light
-                ? 'bg-amber-50 border border-amber-200 text-amber-800'
-                : 'bg-amber-500/20 border border-amber-500/40 text-amber-200'
-            }`}
-          >
+          <div className="max-w-sm mb-6 p-3 rounded-xl text-sm bg-amber-50 border border-amber-200 text-amber-800">
             {t('quizStudent.submitted.autoSubmitted')}
           </div>
         )}
@@ -8391,7 +8200,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
                 myPin={pin}
                 myStudentUid={myResponse.studentUid}
                 scoreSuffix={scoreSuffix}
-                light={light}
+                light
               />
             </div>
           )}
@@ -8400,7 +8209,7 @@ export const QuizSubmittedWaitScreen: React.FC<{
           <div className="mb-2">{attemptsNote}</div>
         ) : (
           <div className="flex items-center gap-2 text-sm text-slate-500">
-            <Spinner size="sm" tone={light ? 'brand' : 'current'} />
+            <Spinner size="sm" tone="brand" />
             {t('quizStudent.submitted.waitingFinal')}
           </div>
         )}
@@ -8421,45 +8230,29 @@ export const QuizSubmittedWaitScreen: React.FC<{
   );
 };
 
-// Students who came from My Assignments (no PIN) or a self-paced quiz get the brand page; live PIN joins stay dark.
-const isBrandSubmitScreen = (session: QuizSession, pin: string): boolean =>
-  !pin || session.sessionMode === 'student';
-
-const SubmittedMark: React.FC<{ light: boolean }> = ({ light }) =>
-  light ? (
-    <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-blue-primary shadow-lg shadow-brand-blue-primary/20">
-      <Check
-        className="h-8 w-8 text-white"
-        strokeWidth={3}
-        aria-hidden="true"
-      />
-    </div>
-  ) : (
-    <CheckCircle2 className="w-16 h-16 text-emerald-400 mb-6" />
-  );
+const SubmittedMark: React.FC = () => (
+  <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-blue-primary shadow-lg shadow-brand-blue-primary/20">
+    <Check className="h-8 w-8 text-white" strokeWidth={3} aria-hidden="true" />
+  </div>
+);
 
 const AnsweredCountCard: React.FC<{
-  light: boolean;
   answeredCount: number;
   total: number;
   className?: string;
   size?: 'md' | 'lg';
-}> = ({ light, answeredCount, total, className = '', size = 'md' }) => {
+}> = ({ answeredCount, total, className = '', size = 'md' }) => {
   const { t } = useTranslation();
   return (
     <div
-      className={`${size === 'lg' ? 'p-6' : 'p-5'} rounded-2xl ${
-        light
-          ? 'min-w-[200px] bg-white border border-slate-200 shadow-xs'
-          : 'bg-slate-800'
-      } ${className}`}
+      className={`${size === 'lg' ? 'p-6' : 'p-5'} rounded-2xl min-w-[200px] bg-white border border-slate-200 shadow-xs ${className}`}
     >
       <p
-        className={`${size === 'lg' ? 'text-5xl' : 'text-4xl'} font-black mb-2 tabular-nums ${light ? 'text-brand-blue-primary' : 'text-white'}`}
+        className={`${size === 'lg' ? 'text-5xl' : 'text-4xl'} font-black mb-2 tabular-nums text-brand-blue-primary`}
       >
         {answeredCount}
       </p>
-      <p className={`text-sm ${light ? 'text-slate-500' : 'text-slate-400'}`}>
+      <p className="text-sm text-slate-500">
         {t('quizStudent.results.answeredOf', { total })}
       </p>
     </div>
@@ -8468,18 +8261,9 @@ const AnsweredCountCard: React.FC<{
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
 
-const FullPageLoader: React.FC<{ message: string; light?: boolean }> = ({
-  message,
-  light = false,
-}) => (
-  <div
-    className={`min-h-screen flex flex-col items-center justify-center gap-4 ${
-      light ? 'bg-linear-to-b from-white to-slate-100' : 'bg-slate-900'
-    }`}
-  >
-    <LoaderMark tone={light ? 'light' : 'dark'} />
-    <p className={`text-sm ${light ? 'text-slate-500' : 'text-slate-400'}`}>
-      {message}
-    </p>
+const FullPageLoader: React.FC<{ message: string }> = ({ message }) => (
+  <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-linear-to-b from-white to-slate-100">
+    <LoaderMark />
+    <p className="text-sm text-slate-500">{message}</p>
   </div>
 );

@@ -82,7 +82,7 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
               {...tourFieldAttr('quiz-grading.strand-chip', 'quiz', c.id)}
               className={`${ROW_BASE} ${
                 on
-                  ? 'bg-violet-50 text-violet-800'
+                  ? 'bg-brand-blue-lighter text-brand-blue-dark'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -90,7 +90,7 @@ export const RubricStrandChips: React.FC<ChipsProps> = ({
                 aria-hidden
                 className={`mt-px flex h-4 w-4 shrink-0 items-center justify-center rounded border ${
                   on
-                    ? 'border-violet-600 bg-violet-600 text-white'
+                    ? 'border-brand-blue-primary bg-brand-blue-primary text-white'
                     : 'border-slate-300 bg-white'
                 }`}
               >
@@ -151,8 +151,8 @@ export const RubricStrandPills: React.FC<PillsProps> = ({
   if (!tags || tags.length === 0) return null;
   const pillCls =
     tone === 'dark'
-      ? 'border-violet-400/50 bg-violet-500/15 text-violet-200'
-      : 'border-violet-200 bg-violet-50 text-violet-700';
+      ? 'border-brand-blue-lighter/50 bg-brand-blue-light/30 text-brand-blue-lighter'
+      : 'border-brand-blue-primary/20 bg-brand-blue-lighter text-brand-blue-primary';
   // Deliberately not a list role: these render inside a button in the
   // grader's highlights rail, where list semantics are dropped anyway. A
   // visually-hidden prefix carries the meaning instead.

@@ -7961,6 +7961,8 @@ export interface ResultsProtection {
    * explicitly so historical assignments stay accurate after the default changes.
    */
   tabWarningThreshold: number;
+  /** Results open only in fullscreen; written only with the results-fullscreen flag. */
+  fullscreenRequired?: boolean;
 }
 
 export const RESULTS_PROTECTION_DEFAULTS: ResultsProtection = {
@@ -12679,6 +12681,8 @@ export type GlobalFeature =
   | 'managed-profile-check'
   /** Focus mode assignments open only in a school-account Chrome profile with the SpartBoard extension. */
   | 'require-school-profile'
+  /** "Require fullscreen" on published results. */
+  | 'results-fullscreen'
   /** Assign to Staff: district Google sign-in links with named results (any assignment type). */
   | 'staff-audience'
   /** Professional Learning: staff PD modules, records and certificates (docs/plans/PROFESSIONAL_LEARNING.md L31). */
@@ -12721,6 +12725,8 @@ export type GlobalFeature =
   | 'quiz-random-numbers'
   | 'quiz-keep-option-order'
   | 'student-live-tours'
+  /** Student Overview shows published results, and Up next rows say View results. */
+  | 'student-results-overview'
   /** Quiz questions get a second Modified version, Level 2, for students with more significant needs. */
   | 'modification-levels'
   /** Support staff attached to chosen students, and their Caseload page (docs/plans/SUPPORT_STAFF.md). */
