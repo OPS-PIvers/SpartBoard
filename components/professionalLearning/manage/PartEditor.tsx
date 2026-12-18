@@ -122,11 +122,13 @@ export const PartEditor: React.FC<Props> = ({
         />
       )}
 
-      {(part.kind === 'reflection' || part.kind === 'upload') && (
+      {(part.kind === 'reflection' ||
+        part.kind === 'upload' ||
+        part.kind === 'event') && (
         <TextAreaField
           value={part.prompt ?? ''}
           onChange={(prompt) => set({ prompt })}
-          label="Prompt"
+          label={part.kind === 'event' ? 'When and where' : 'Prompt'}
           rows={3}
           maxLength={MAX_TEXT}
           anchor={tourFieldAttr('learning.part-prompt', 'learning', key)}
@@ -139,7 +141,10 @@ export const PartEditor: React.FC<Props> = ({
           onChange={setRequirement}
           options={requirementKinds.map((value) => ({
             value,
-            label: REQUIREMENT_LABELS[value],
+            label:
+              part.kind === 'event' && value === 'submit'
+                ? 'Must attend'
+                : REQUIREMENT_LABELS[value],
           }))}
           aria-label={`Requirement for Part ${n}`}
           className="w-56"

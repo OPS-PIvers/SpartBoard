@@ -32,6 +32,8 @@ export interface LearningProgress {
   moduleId: string;
   state: 'in-progress' | 'completed';
   parts: Record<string, PartDone>;
+  /** When the learner entered each Event Part's check-in code (L9). */
+  checkedIn?: Record<string, number>;
   startedAt: number;
   completedAt: number | null;
 }
@@ -107,10 +109,18 @@ export function parseProgress(
       };
     }
   }
+  const checkedIn: Record<string, number> = {};
+  if (d.checkedIn && typeof d.checkedIn === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.checkedIn);
+    for (const [id, at] of entries) {
+      if (typeof at === 'number') checkedIn[id] = at;
+    }
+  }
   return {
     moduleId,
     state: d.state === 'completed' ? 'completed' : 'in-progress',
     parts,
+    checkedIn,
     startedAt: typeof d.startedAt === 'number' ? d.startedAt : 0,
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
   };
@@ -169,7 +179,7 @@ export function learnerState(
 
 export type PartState = 'done' | 'open' | 'locked';
 
-/** Each Part is done, open, or locked behind an earlier Part's unmet requirement (L8). */
+/** Each Part is done, open, or locked behind an earlier Part's unmet requirement (L8); an Event is never locked, since it meets on its day. */
 export function partStates(
   parts: readonly ModulePart[],
   progress: LearningProgress | undefined
@@ -178,7 +188,7 @@ export function partStates(
   let blocked = false;
   return parts.map((p) => {
     if (done[p.id]) return 'done';
-    const state: PartState = blocked ? 'locked' : 'open';
+    const state: PartState = blocked && p.kind !== 'event' ? 'locked' : 'open';
     if (p.requirement.kind !== 'none') blocked = true;
     return state;
   });

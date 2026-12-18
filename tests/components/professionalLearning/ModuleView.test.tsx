@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { ModuleView } from '@/components/professionalLearning/learn/ModuleView';
 import { newModule } from '@/config/professionalLearningModules';
 import { parseProgress } from '@/config/professionalLearningDelivery';
@@ -147,5 +153,59 @@ describe('ModuleView', () => {
     );
     expect(screen.queryByRole('button', { name: 'Open activity' })).toBeNull();
     expect(screen.getByText("This Part isn't available yet.")).toBeTruthy();
+  });
+
+  it('checks in to an Event before an earlier Part is done, then asks for the check-out code', async () => {
+    window.history.replaceState(null, '', '/learning?module=m1&code=abc234');
+    const withEvent = {
+      ...module,
+      parts: [
+        ...module.parts,
+        {
+          id: 'pd',
+          kind: 'event' as const,
+          title: 'Workshop',
+          prompt: 'Oct 14, media center',
+          requirement: { kind: 'submit' as const },
+        },
+      ],
+    };
+    const { rerender } = render(
+      <ModuleView
+        module={withEvent}
+        progress={undefined}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByText('Oct 14, media center')).toBeTruthy();
+    expect(screen.getByLabelText('Check-in code')).toHaveProperty(
+      'value',
+      'abc234'
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Check in' }));
+    await waitFor(() =>
+      expect(completePart).toHaveBeenCalledWith('m1', 'pd', { code: 'abc234' })
+    );
+    rerender(
+      <ModuleView
+        module={withEvent}
+        progress={{
+          moduleId: 'm1',
+          state: 'in-progress',
+          parts: {},
+          checkedIn: { pd: Date.UTC(2026, 9, 14, 20, 30) },
+          startedAt: 1,
+          completedAt: null,
+        }}
+        dueAt={null}
+        now={1}
+        onClose={vi.fn()}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Check out' })).toBeTruthy();
+    expect(screen.getByText(/^Checked in at/)).toBeTruthy();
+    window.history.replaceState(null, '', '/');
   });
 });

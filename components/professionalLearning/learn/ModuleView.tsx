@@ -2,7 +2,7 @@ import React, { useEffect, useEffectEvent, useState } from 'react';
 import { ArrowLeft, Check, ExternalLink } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
-import { TextAreaField } from '@/components/common/TextField';
+import { TextAreaField, TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
 import {
   MODULE_FORMATS,
@@ -50,9 +50,21 @@ interface PartProps {
   doneAt?: number;
   doneText?: string;
   doneScore?: number;
+  /** When the learner checked in to an Event Part. */
+  checkedInAt?: number;
   /** Where an activity Part opens, or null when it has none yet. */
   activityUrl: string | null;
 }
+
+/** A code from a presenter's QR link, for the Event Part it opens. */
+const codeFromUrl = (): string =>
+  new URLSearchParams(window.location.search).get('code') ?? '';
+
+const timeText = (ms: number) =>
+  new Date(ms).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 
 const PartRow: React.FC<PartProps> = ({
   moduleId,
@@ -62,9 +74,13 @@ const PartRow: React.FC<PartProps> = ({
   doneAt,
   doneText,
   doneScore,
+  checkedInAt,
   activityUrl,
 }) => {
   const [text, setText] = useState('');
+  const [code, setCode] = useState(() =>
+    part.kind === 'event' ? codeFromUrl() : ''
+  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [awaitingReturn, setAwaitingReturn] = useState(false);
@@ -72,13 +88,17 @@ const PartRow: React.FC<PartProps> = ({
   const key = String(index + 1);
   const activity = SESSION_PART_KINDS.includes(part.kind);
   const available =
-    part.kind === 'link' || part.kind === 'reflection' || !!activityUrl;
+    part.kind === 'link' ||
+    part.kind === 'reflection' ||
+    part.kind === 'event' ||
+    !!activityUrl;
 
-  const finish = async (reply?: string) => {
+  const finish = async (reply?: { text?: string; code?: string }) => {
     setBusy(true);
     setError(null);
     try {
       await completePart(moduleId, part.id, reply);
+      if (reply?.code) setCode('');
     } catch (err) {
       logError('ProfessionalLearning complete part', err, {
         moduleId,
@@ -192,12 +212,55 @@ const PartRow: React.FC<PartProps> = ({
             textCase="sentence"
             isLoading={busy}
             disabled={busy || !text.trim()}
-            onClick={() => void finish(text)}
+            onClick={() => void finish({ text })}
             {...tourFieldAttr('learning.part-submit', 'learning', key)}
           >
             Submit
           </Button>
         </div>
+      )}
+      {state === 'open' && part.kind === 'event' && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void finish({ code });
+          }}
+        >
+          <p className="text-sm text-slate-600">
+            {checkedInAt
+              ? `Checked in at ${timeText(checkedInAt)}. Enter the check-out code at the end.`
+              : 'Enter the check-in code the presenter shows.'}
+          </p>
+          <div className="flex items-end gap-2">
+            <TextField
+              label={checkedInAt ? 'Check-out code' : 'Check-in code'}
+              labelHidden
+              placeholder={checkedInAt ? 'Check-out code' : 'Check-in code'}
+              value={code}
+              onChange={setCode}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={12}
+              className="w-44"
+              anchor={tourFieldAttr(
+                'learning.part-event-code',
+                'learning',
+                key
+              )}
+            />
+            <Button
+              type="submit"
+              textCase="sentence"
+              isLoading={busy}
+              disabled={busy || !code.trim()}
+              {...tourFieldAttr('learning.part-event-submit', 'learning', key)}
+            >
+              {checkedInAt ? 'Check out' : 'Check in'}
+            </Button>
+          </div>
+        </form>
       )}
       {state === 'done' && doneText && (
         <p className="whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">
@@ -317,6 +380,7 @@ export const ModuleParts: React.FC<
             doneAt={progress?.parts[part.id]?.at}
             doneText={progress?.parts[part.id]?.text}
             doneScore={progress?.parts[part.id]?.score}
+            checkedInAt={progress?.checkedIn?.[part.id]}
             activityUrl={partSessionUrl(
               part,
               sessions.get(part.id),

@@ -518,7 +518,9 @@ const partSchema = z.object({
     .string()
     .max(PL_MAX_TEXT)
     .optional()
-    .describe('For reflection and upload: what staff answer or upload.'),
+    .describe(
+      'For reflection and upload: what staff answer or upload. For event: when and where it meets.'
+    ),
   requirement: z
     .object({
       kind: z.enum(['none', 'view', 'submit', 'score']),
@@ -526,7 +528,7 @@ const partSchema = z.object({
     })
     .optional()
     .describe(
-      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection: submit.'
+      'What completes the Part. quiz: submit or score. video-activity: view, submit or score. guided-learning, mini-app, flashcards: view or submit. link: view. upload, reflection: submit. event: submit, which means attending with both codes.'
     ),
 });
 

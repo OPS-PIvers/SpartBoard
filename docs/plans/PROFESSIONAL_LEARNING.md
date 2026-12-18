@@ -149,7 +149,7 @@ Choices made while building, which change the sketch above:
 - **B1 (PR 1).** Roles and settings are written by site admins (`isSiteAdmin()`), not only super admins. The settings doc is `pl_config/settings`, not an org subcollection, because the feature is Orono-only like `isDistrictStaff()`.
 - **B2 (PR 2).** Activity Parts are Quiz, Video Activity, Guided Learning, Mini App and Flashcards. Writing waits until it can be assigned to staff.
 - **B3 (PR 2).** A score requirement is offered only on Quiz and Video Activity, which save a percent. Guided Learning, Mini App and Flashcards take view or submit.
-- **B4 (PR 2).** The Event Part waits for Phase 3 with the codes (L9). Link, upload and reflection Parts ship now.
+- **B4 (PR 2).** The Event Part waits for Phase 3 with the codes (L9); it ships in PR 16 (B26). Link, upload and reflection Parts ship now.
 - **B5 (PR 2).** The tag list sits in Admin Settings beside positions, written by site admins. Letting Managers keep it (L17) comes with the Manage tab's settings later.
 - **B6 (PR 2).** Modules save straight to `pl_modules` from the editor. Site admins and Managers reach every module, and an Author only their own.
 - **B7 (PR 3).** PR 3 is split. PR 3a ships publishing, the Catalog, Required assignments, the learner lists and Link and Reflection Parts. PR 3b adds activity Parts, checked against the learner's real responses. Upload Parts and the minimum time wait until after PR 3b.
@@ -172,6 +172,7 @@ Choices made while building, which change the sketch above:
 - **B23 (PR 13).** Managers and site admins get a Reports tab with the district report (`functions/src/plDistrict.ts`). It covers one school year at a time, from July 1. Hours sum every record's own hours, so a path's record adds only the path's own hours. A person counts in each of their buildings, and anyone with no member record or building is grouped as No building or No position. Required training means any module or path with an assignment, shown as finished of assigned, and opens to the same counts by building and position. No name appears anywhere in it.
 - **B24 (PR 14).** A building admin (an active `building_admin` member of the district) gets the same Reports tab with no role, titled Building report. It holds only required training, counting only staff in their own buildings (legacy building ids included), and lists only those buildings. It has no hours. Someone who is also a Manager or site admin sees the district report.
 - **B25 (PR 15).** The check page is `/learning/check/<code>`, anonymous and outside the flag, since anyone a staff member hands a certificate to must open it. It reads `pl_certificates/{code}` (public get, as in Phase 1) and shows only the printed fields. A typed code is read without case, spaces or dashes, and a code the server could never make is not looked up. The printed certificate adds a QR code and the check link under its code; the QR picture comes from the same service as the board's QR codes.
+- **B26 (PR 16).** An Event Part has a When and where line and Must attend as its requirement. Its module's editors open Event codes from the Manage tab: a six-letter check-in code and check-out code with a QR each, kept server-only in `pl_event_codes/{moduleId}` and made by `plEventCodesV1`. New codes replace both; anyone already checked in stays checked in. The QR opens the module with the code filled in. `plProgressV1` takes the typed code: the check-in code records the time in the progress doc's `checkedIn`, and the check-out code finishes the Part only after a check-in. An Event is never locked behind earlier Parts, since it meets on its day, but its requirement still gates the Parts after it. The connector can draft Event Parts.
 
 ## Phases
 
@@ -196,7 +197,7 @@ Choices made while building, which change the sketch above:
    - Repeats (L14).
    - Tries cap and Stuck (L15).
    - Reminders (L29).
-   - Session part with codes (L9).
+   - Event part with codes (L9): PR 16.
    - The public check page (L24): PR 15.
 4. **Reports and exports (L28, L36).**
    - PR 11: the module report. A server function counts assigned, started and finished, and sums up each scored Part's results the way the connector's results tools do. It opens from a published module on the Manage tab, with Export to a Google Sheet.

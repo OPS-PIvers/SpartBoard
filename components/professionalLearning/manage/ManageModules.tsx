@@ -1,5 +1,5 @@
 import React, { useContext, useState } from 'react';
-import { BarChart3, Plus, Route, Trash2, Users } from 'lucide-react';
+import { BarChart3, Plus, QrCode, Route, Trash2, Users } from 'lucide-react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { useDialog } from '@/context/useDialog';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
@@ -22,6 +22,7 @@ import { useModules } from '../useModules';
 import { ModuleAssignments } from './ModuleAssignments';
 import { ModuleEditor } from './ModuleEditor';
 import { ModuleReport } from './ModuleReport';
+import { EventCodes } from './EventCodes';
 import { PathReport } from './PathReport';
 import { PathEditor } from './PathEditor';
 
@@ -50,6 +51,17 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
   const [reporting, setReporting] = useState<LearningModule | null>(null);
   const [reportingPath, setReportingPath] = useState<LearningPath | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
+  const [presenting, setPresenting] = useState<LearningModule | null>(null);
+
+  if (presenting) {
+    return (
+      <EventCodes
+        key={presenting.id}
+        module={presenting}
+        onClose={() => setPresenting(null)}
+      />
+    );
+  }
 
   if (reporting) {
     return (
@@ -231,6 +243,20 @@ export const ManageModules: React.FC<{ role: LearningRole }> = ({ role }) => {
                     {meta.join(' · ')}
                   </span>
                 </button>
+                {m.status === 'published' &&
+                  m.parts.some((p) => p.kind === 'event') && (
+                    <IconButton
+                      icon={<QrCode className="h-4 w-4" />}
+                      label={`Event codes for ${m.title || 'Untitled module'}`}
+                      variant="ghost"
+                      onClick={() => setPresenting(m)}
+                      {...tourFieldAttr(
+                        'learning.module-event-codes',
+                        'learning',
+                        m.id
+                      )}
+                    />
+                  )}
                 {m.status === 'published' && (
                   <IconButton
                     icon={<BarChart3 className="h-4 w-4" />}

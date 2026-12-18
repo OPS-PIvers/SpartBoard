@@ -48,13 +48,19 @@ export interface PlProgress {
   assignmentId: string | null;
   state: 'in-progress' | 'completed';
   parts: Record<string, PlPartDone>;
+  /** When the learner entered each Event Part's check-in code (L9). */
+  checkedIn?: Record<string, number>;
   startedAt: number;
   updatedAt: number;
   completedAt: number | null;
 }
 
 /** Parts a learner finishes on the Professional Learning page. */
-export const SELF_SERVE_KINDS: readonly string[] = ['link', 'reflection'];
+export const SELF_SERVE_KINDS: readonly string[] = [
+  'link',
+  'reflection',
+  'event',
+];
 /** Activity Parts with a staff session the module owns, checked against the learner's response (B11, B12). */
 export const SESSION_KINDS: readonly string[] = [
   'quiz',
@@ -143,7 +149,8 @@ export type CompleteError =
   | 'already-completed'
   | 'not-submitted'
   | 'score-pending'
-  | 'score-low';
+  | 'score-low'
+  | 'not-checked-in';
 
 /** The progress after a learner finishes one Part, or why they can't. */
 export function completePart(
@@ -173,10 +180,16 @@ export function completePart(
     return 'not-self-serve';
   }
   const done = prior?.parts ?? {};
-  const gated = module.parts
-    .slice(0, index)
-    .some((p) => p.requirement.kind !== 'none' && !done[p.id]);
+  // An Event happens on its day, so attending it is never locked behind earlier Parts.
+  const gated =
+    part.kind !== 'event' &&
+    module.parts
+      .slice(0, index)
+      .some((p) => p.requirement.kind !== 'none' && !done[p.id]);
   if (gated) return 'locked';
+  if (part.kind === 'event' && !prior?.checkedIn?.[part.id]) {
+    return 'not-checked-in';
+  }
   const text = input.text.trim().slice(0, MAX_REFLECTION);
   if (part.kind === 'reflection' && !text) return 'text-required';
   if (checked) {
@@ -201,10 +214,65 @@ export function completePart(
     assignmentId: prior?.assignmentId ?? input.assignmentId,
     state: finished ? 'completed' : 'in-progress',
     parts,
+    ...(prior?.checkedIn ? { checkedIn: prior.checkedIn } : {}),
     startedAt: prior?.startedAt ?? now,
     updatedAt: now,
     completedAt: finished ? now : null,
   };
+}
+
+/** The progress after a learner enters an Event Part's check-in code, or why they can't. */
+export function checkInEvent(
+  module: PlModule,
+  prior: PlProgress | null,
+  input: { moduleId: string; partId: string; assignmentId: string | null },
+  now: number
+): PlProgress | CompleteError {
+  if (module.status !== 'published') return 'not-available';
+  const part = module.parts.find((p) => p.id === input.partId);
+  if (!part) return 'not-found';
+  if (part.kind !== 'event') return 'not-self-serve';
+  if (prior?.state === 'completed') return 'already-completed';
+  return {
+    moduleId: input.moduleId,
+    moduleVersion: module.version,
+    assignmentId: prior?.assignmentId ?? input.assignmentId,
+    state: 'in-progress',
+    parts: prior?.parts ?? {},
+    checkedIn: { ...prior?.checkedIn, [part.id]: now },
+    startedAt: prior?.startedAt ?? now,
+    updatedAt: now,
+    completedAt: null,
+  };
+}
+
+/** Event code letters: CODE_ALPHABET, short enough to type from across a room. */
+export const EVENT_CODE_LENGTH = 6;
+
+/** Which Event code a learner typed: check-in, check-out, or neither. */
+export function eventStage(
+  codes: { checkIn: string; checkOut: string } | null,
+  typed: string
+): 'in' | 'out' | null {
+  const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!codes || code.length !== EVENT_CODE_LENGTH) return null;
+  if (code === codes.checkIn) return 'in';
+  if (code === codes.checkOut) return 'out';
+  return null;
+}
+
+/** An Event Part's codes from its stored entry, or null. */
+export function readEventCodes(
+  data: unknown,
+  partId: string
+): { checkIn: string; checkOut: string } | null {
+  if (!data || typeof data !== 'object') return null;
+  const raw: unknown = (data as Record<string, unknown>)[partId];
+  if (!raw || typeof raw !== 'object') return null;
+  const e: Record<string, unknown> = { ...raw };
+  return typeof e.checkIn === 'string' && typeof e.checkOut === 'string'
+    ? { checkIn: e.checkIn, checkOut: e.checkOut }
+    : null;
 }
 
 /** A stored progress doc, or null when it is missing or unreadable. */
@@ -228,12 +296,20 @@ export function readProgress(data: unknown): PlProgress | null {
   }
   const num = (v: unknown, fallback: number) =>
     typeof v === 'number' ? v : fallback;
+  const checkedIn: Record<string, number> = {};
+  if (d.checkedIn && typeof d.checkedIn === 'object') {
+    const entries: [string, unknown][] = Object.entries(d.checkedIn);
+    for (const [id, at] of entries) {
+      if (typeof at === 'number') checkedIn[id] = at;
+    }
+  }
   return {
     moduleId: d.moduleId,
     moduleVersion: num(d.moduleVersion, 1),
     assignmentId: typeof d.assignmentId === 'string' ? d.assignmentId : null,
     state: d.state === 'completed' ? 'completed' : 'in-progress',
     parts,
+    ...(Object.keys(checkedIn).length ? { checkedIn } : {}),
     startedAt: num(d.startedAt, 0),
     updatedAt: num(d.updatedAt, 0),
     completedAt: typeof d.completedAt === 'number' ? d.completedAt : null,
@@ -295,6 +371,17 @@ export function certificateCode(bytes: Uint8Array): string {
   if (bytes.length < CODE_LENGTH) throw new Error('Not enough random bytes.');
   let out = '';
   for (let i = 0; i < CODE_LENGTH; i++) {
+    out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
+  }
+  return out;
+}
+
+/** An Event code from random letter indexes (0 to CODE_ALPHABET_SIZE - 1), one letter each. */
+export function eventCode(bytes: Uint8Array): string {
+  if (bytes.length < EVENT_CODE_LENGTH)
+    throw new Error('Not enough random bytes.');
+  let out = '';
+  for (let i = 0; i < EVENT_CODE_LENGTH; i++) {
     out += CODE_ALPHABET[bytes[i] % CODE_ALPHABET.length];
   }
   return out;
