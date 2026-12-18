@@ -4554,7 +4554,18 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     "label": "View results button on a row with attempts left",
     "scope": "field",
     "row_wildcard": true,
-    "row_list": "student-work"
+    "row_list": "student-work",
+    "routes": [
+      {
+        "surface": "student-assignments.page",
+        "kind": "page",
+        "url": "/my-assignments",
+        "path": [],
+        "needs": [
+          "student-data"
+        ]
+      }
+    ]
   },
   {
     "id": "student.assignments.new-attempt",
