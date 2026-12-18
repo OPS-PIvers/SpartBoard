@@ -445,8 +445,10 @@ service cloud.firestore {
       return s.get('status', '') != 'ended' && studentLetInU(s, u);
     }
     // The one class-or-pass check for working: the class is open, or a Let in now pass is running.
+    // A student paused alone (pausedStudents) works for 15 s more, so the page's last save lands.
     function mayWork(s, u, c) {
-      return studentLetInU(s, u) || periodOpen(s, c);
+      return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
+             (studentLetInU(s, u) || periodOpen(s, c));
     }
     function studentLetInU(s, u) {
       return s.get('studentAccess', {}).get(u, 0) > request.time.toMillis() &&
@@ -514,8 +516,9 @@ service cloud.firestore {
              newKeys().hasOnly(['classId']) && periodJoinOk(s, incoming()) && notAbsent(s, uid);
     }
     function seatOpen(coll, sid, s, u) {
-      return s.get('periodAccess', null) == null || studentLetInU(s, u) ||
-             periodOpen(s, dbGet4(coll, sid, 'seats', u).data.get('classId', null));
+      return s.get('pausedStudents', {}).get(u, request.time.toMillis()) > request.time.toMillis() - 15000 &&
+             (s.get('periodAccess', null) == null || studentLetInU(s, u) ||
+              periodOpen(s, dbGet4(coll, sid, 'seats', u).data.get('classId', null)));
     }
 
     // A substitute who launched session `s` from a sub share may monitor that one
@@ -4236,9 +4239,7 @@ service cloud.firestore {
       // (that branch only runs once 'is string' has confirmed the key is
       // present) — matches helpScopeOk()'s scoping idiom above.
       function announcementWriteScopeOk(d) {
-        return d.get('orgId', null) is string
-          ? (isOrgMember(d.orgId) || isSuperAdmin())
-          : isSuperAdmin();
+        return isSuperAdmin() || (d.get('orgId', null) is string && isOrgMember(d.orgId));
       }
       // isAdmin() alone misses a member super admin with no /admins/{email} doc; match the read gate.
       allow create: if (isAdmin() || isSuperAdmin())
@@ -4338,8 +4339,8 @@ service cloud.firestore {
       // announcements (announcementWriteScopeOk(), #3248) and matching this
       // function's own reader counterpart, helpReaderOk().
       function helpScopeOk(d) {
-        return (d.orgId == null && isSuperAdmin())
-          || (d.orgId is string && (isOrgMember(d.orgId) || isSuperAdmin()));
+        return (isSuperAdmin() && (d.orgId == null || d.orgId is string))
+          || (d.orgId is string && isOrgMember(d.orgId));
       }
       function helpShapeOk(d) {
         return d.id == itemId
@@ -4739,7 +4740,7 @@ service cloud.firestore {
       // Teachers can rename, end, re-window or re-period their own sessions
       allow update: if staffSignedIn() &&
         maUpdateOwnerOk(authUid()) &&
-        changedOnly(['assignmentName', 'status', 'endedAt', 'periodAccess', 'studentAccess', 'studentAccessFrom', 'passHold', 'workKind', 'openAt', 'closeAt', 'dueAt', 'classIds', 'rosterIds', 'removedClasses']) &&
+        changedOnly(['assignmentName', 'status', 'endedAt', 'periodAccess', 'studentAccess', 'studentAccessFrom', 'pausedStudents', 'passHold', 'workKind', 'openAt', 'closeAt', 'dueAt', 'classIds', 'rosterIds', 'removedClasses']) &&
         incoming().status in ['active', 'ended'];
 
       // MiniApp student submissions (replaces the legacy Sheets pipeline). Doc id

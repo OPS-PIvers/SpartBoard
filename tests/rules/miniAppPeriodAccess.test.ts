@@ -381,6 +381,20 @@ describe('gate writes on a mini-app session', () => {
     );
   });
 
+  it('lets the owner pause and resume one student, and no student', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: PAST,
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), { pausedStudents: {} })
+    );
+    await assertFails(
+      updateDoc(doc(asStudent(), sessionPath(S)), { pausedStudents: {} })
+    );
+  });
+
   it('lets the owner schedule a student for later and hold the run for them', async () => {
     await assertSucceeds(
       updateDoc(doc(asTeacher(), sessionPath(S)), {
@@ -492,6 +506,27 @@ describe('submissions on a per-period mini-app session', () => {
         doc(asStudent(), submissionPath(S, 'ps-1')),
         submission(STUDENT_UID)
       )
+    );
+  });
+
+  it('refuses a submission from a student paused alone, after the 15 s grace', async () => {
+    await seedSession(S, {
+      accessMode: 'assignment',
+      periodAccess: { [CLASS_B]: period({ label: 'P3' }) },
+      studentAccess: { [STUDENT_UID]: FUTURE },
+      pausedStudents: { [STUDENT_UID]: PAST },
+    });
+    await seedSeat(S, STUDENT_UID, CLASS_B);
+    await assertFails(
+      setDoc(doc(b(), submissionPath(S, 'ps-1')), submission(STUDENT_UID))
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: Date.now(),
+      });
+    });
+    await assertSucceeds(
+      setDoc(doc(b(), submissionPath(S, 'ps-1')), submission(STUDENT_UID))
     );
   });
 

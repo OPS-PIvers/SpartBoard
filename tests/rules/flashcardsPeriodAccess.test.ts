@@ -414,6 +414,40 @@ describe('progress on a per-period flashcard session', () => {
     );
   });
 
+  it('refuses progress from a student paused alone, after the 15 s grace', async () => {
+    await seedSeat(S, STUDENT_UID, CLASS_B);
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: PAST,
+      });
+    });
+    await assertFails(
+      setDoc(doc(b(), progressPath(S, STUDENT_UID)), progress(CLASS_B))
+    );
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: Date.now(),
+      });
+    });
+    await assertSucceeds(
+      setDoc(doc(b(), progressPath(S, STUDENT_UID)), progress(CLASS_B))
+    );
+  });
+
+  it('lets the teacher pause and resume one student, and no student', async () => {
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), {
+        [`pausedStudents.${STUDENT_UID}`]: PAST,
+      })
+    );
+    await assertSucceeds(
+      updateDoc(doc(asTeacher(), sessionPath(S)), { pausedStudents: {} })
+    );
+    await assertFails(
+      updateDoc(doc(b(), sessionPath(S)), { pausedStudents: {} })
+    );
+  });
+
   it('lets the teacher read progress and write the gate regardless of period', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(
