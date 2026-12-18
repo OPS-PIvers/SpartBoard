@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { tourAttr, tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
+import { Spinner } from '@/components/common/Spinner';
 import { TextAreaField, TextField } from '@/components/common/TextField';
 import { logError } from '@/utils/logError';
 import {
@@ -101,6 +102,8 @@ interface PartProps {
   returned: boolean;
   /** Opens the next Part, or null on the last one. */
   onNext: (() => void) | null;
+  /** The module's activity sessions haven't loaded yet. */
+  loading: boolean;
 }
 
 /** The open Part: its activity plays here, in the page. */
@@ -119,6 +122,7 @@ const PartPanel: React.FC<PartProps> = ({
   activityUrl,
   returned,
   onNext,
+  loading,
 }) => {
   const [text, setText] = useState('');
   const [code, setCode] = useState(() =>
@@ -414,7 +418,12 @@ const PartPanel: React.FC<PartProps> = ({
             You finished this part.
           </p>
         )}
-        {state === 'open' && !available && (
+        {state === 'open' && !available && loading && (
+          <div className="flex justify-center py-12">
+            <Spinner />
+          </div>
+        )}
+        {state === 'open' && !available && !loading && (
           <p className="py-12 text-center text-sm text-slate-600">
             This part isn&apos;t available yet.
           </p>
@@ -436,29 +445,45 @@ interface Props {
 /** One module as a staff member takes it, with its activity sessions watched. */
 export const ModuleView: React.FC<Props> = (props) => {
   const { module } = props;
-  const [sessions, setSessions] = useState<Map<string, PartSession>>(
-    () => new Map()
+  const [sessions, setSessions] = useState<Map<string, PartSession> | null>(
+    null
   );
   const hasActivity = module.parts.some((p) =>
     SESSION_PART_KINDS.includes(p.kind)
   );
   useEffect(() => {
     if (!hasActivity) return;
-    return watchPartSessions(module.id, setSessions, (err) =>
+    return watchPartSessions(module.id, setSessions, (err) => {
       logError('ProfessionalLearning watch activities', err, {
         moduleId: module.id,
-      })
-    );
+      });
+      setSessions(new Map());
+    });
   }, [module.id, hasActivity]);
-  return <ModuleParts {...props} sessions={sessions} />;
+  return (
+    <ModuleParts
+      {...props}
+      sessions={sessions ?? new Map()}
+      sessionsReady={!hasActivity || sessions !== null}
+    />
+  );
 };
 
 const OVERVIEW = '';
 
 /** The module's overview and its Parts in order, each done, open or locked (L8), with the selected one playing beside them. */
 export const ModuleParts: React.FC<
-  Props & { sessions: Map<string, PartSession> }
-> = ({ module, progress, dueAt, now, onClose, sessions, layout = 'rail' }) => {
+  Props & { sessions: Map<string, PartSession>; sessionsReady?: boolean }
+> = ({
+  module,
+  progress,
+  dueAt,
+  now,
+  onClose,
+  sessions,
+  sessionsReady = true,
+  layout = 'rail',
+}) => {
   const states = partStates(module.parts, progress);
   const [returnedPart] = useState(returnedPartFromUrl);
   const started = Object.keys(progress?.parts ?? {}).length > 0;
@@ -635,6 +660,7 @@ export const ModuleParts: React.FC<
         window.location.origin
       )}
       returned={part.id === returnedPart}
+      loading={!sessionsReady}
       onNext={nextOf(index)}
     />
   ) : (
