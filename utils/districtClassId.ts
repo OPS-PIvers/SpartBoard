@@ -1,27 +1,33 @@
 // Mirrored in functions/src/districtClassId.ts; tests/utils/districtClassIdParity.test.ts keeps them equal.
+import { OPERATOR_ORG_ID } from '@/config/organization';
 
-const ORONO_ORG_ID = 'orono';
+// LMS ids already carry their source and are globally unique; never qualify them.
+const SOURCE_PREFIXES = ['schoology:', 'classroom:'];
 
 /** True when ids from this district need its prefix: any org but Orono, with no ':' to keep ids unambiguous. */
 function qualifies(orgId: string | null | undefined): orgId is string {
-  if (!orgId || orgId === ORONO_ORG_ID) return false;
+  if (!orgId || orgId === OPERATOR_ORG_ID) return false;
   if (orgId.includes(':')) {
     throw new Error('districtClassId: invalid orgId');
   }
   return true;
 }
 
-/** Class id as stored: Orono (or no org) keeps the raw ClassLink id; other districts get `{orgId}:` once. */
+function isSourcePrefixed(id: string): boolean {
+  return SOURCE_PREFIXES.some((p) => id.startsWith(p));
+}
+
+/** Adds `{orgId}:` once outside Orono; a null or empty orgId returns the raw id, so non-Orono callers must fail closed rather than pass null. */
 export function qualifyClassId(
   orgId: string | null | undefined,
   classId: string
 ): string {
-  if (!qualifies(orgId)) return classId;
+  if (!qualifies(orgId) || isSourcePrefixed(classId)) return classId;
   const prefix = `${orgId}:`;
   return classId.startsWith(prefix) ? classId : `${prefix}${classId}`;
 }
 
-/** The ClassLink id back from a stored one; strips only this district's prefix, so `schoology:` ids survive. */
+/** Strips the issuing district's `{orgId}:`; a null or empty orgId returns the id as is, so non-Orono callers must fail closed rather than pass null. */
 export function rawClassId(
   id: string,
   orgId: string | null | undefined

@@ -30,11 +30,16 @@ describe.each([
     ).toBe('acme:sec-123');
   });
 
-  it('leaves raw and other-source ids unchanged', () => {
+  it('leaves raw and other-district ids unchanged', () => {
     expect(mod.rawClassId('sec-123', 'acme')).toBe('sec-123');
-    expect(mod.rawClassId('schoology:42', 'acme')).toBe('schoology:42');
-    expect(mod.rawClassId('acme:schoology:42', 'acme')).toBe('schoology:42');
     expect(mod.rawClassId('other:sec-123', 'acme')).toBe('other:sec-123');
+  });
+
+  it('never qualifies schoology: or classroom: ids', () => {
+    for (const id of ['schoology:42', 'classroom:7']) {
+      expect(mod.qualifyClassId('acme', id)).toBe(id);
+      expect(mod.rawClassId(id, 'acme')).toBe(id);
+    }
   });
 
   it('rejects an orgId with a colon', () => {
@@ -46,7 +51,14 @@ describe.each([
 describe('districtClassId client/functions parity', () => {
   it('gives the same answer for every case', () => {
     const orgs = ['orono', 'acme', '', null, undefined];
-    const ids = ['sec-1', 'acme:sec-1', 'schoology:9', 'acme:acme:x', ''];
+    const ids = [
+      'sec-1',
+      'acme:sec-1',
+      'schoology:9',
+      'classroom:3',
+      'acme:acme:x',
+      '',
+    ];
     for (const o of orgs) {
       for (const id of ids) {
         expect(server.qualifyClassId(o, id)).toBe(client.qualifyClassId(o, id));
