@@ -115,6 +115,9 @@ const COLOR_STYLES: Record<
 const DEFAULT_POINTS: readonly number[] = [1];
 const DEFAULT_QUICK: readonly number[] = [5, 10];
 
+// Caps the already window-scaled score (1em) at the cell height so it never overflows.
+const FIT_CELL_HEIGHT = 'min(1em, 100cqh)';
+
 const getStyles = (colorClass: ScoreboardColor) => COLOR_STYLES[colorClass];
 
 export const ScoreboardItem = React.memo(
@@ -352,7 +355,7 @@ export const ScoreboardItem = React.memo(
                   } as React.CSSProperties
                 }
               >
-                <div style={{ fontSize: 'min(1em, 100cqh)' }}>{scoreNode}</div>
+                <div style={{ fontSize: FIT_CELL_HEIGHT }}>{scoreNode}</div>
               </div>
               <ScoreHoldButton
                 onTap={() => onUpdateScore(team.id, 1)}
