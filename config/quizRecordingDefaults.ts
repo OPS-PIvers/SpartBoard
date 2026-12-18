@@ -12,35 +12,27 @@ import { WHITEBOARD_PAGE } from '@/components/quiz/whiteboard/whiteboardLogTypes
 
 export const DEFAULT_PREP_SECONDS = 30;
 export const DEFAULT_LIMIT_SECONDS = 60;
-/** Audio ceiling (RR-A1 sub-decision 8). Video/whiteboard ceilings are not built. */
 export const AUDIO_LIMIT_SECONDS_MAX = 300;
 export const AUDIO_LIMIT_SECONDS_MIN = 5;
 export const PREP_SECONDS_MAX = 300;
-/** Whiteboard default take length (QUIZ_WHITEBOARD_RESPONSE D3); its ceiling is audio's. */
 export const WHITEBOARD_DEFAULT_LIMIT_SECONDS = 180;
-/** Polygon side bounds for a whiteboard starting shape. */
 export const WHITEBOARD_POLYGON_SIDES_MIN = 3;
 export const WHITEBOARD_POLYGON_SIDES_MAX = 12;
-/** Starting page caps: placed images, teacher ink strokes and their total points. */
 export const WHITEBOARD_STARTING_IMAGES_MAX = 6;
 export const WHITEBOARD_INK_STROKES_MAX = 200;
 export const WHITEBOARD_INK_POINTS_MAX = 6_000;
 const INK_SIZE_MAX = 64;
 const INK_COLOR = /^#[0-9a-fA-F]{3,8}$/;
 
-/** Fraction of the limit spent in the wrap-up stretch; no grace tail follows it. */
 export const WRAP_UP_FRACTION = 0.1;
-/** Wrap-up never opens later than this, so a short take still gets a warning. */
 export const WRAP_UP_MIN_SECONDS = 5;
 
 const PREP_EXPIRY_VALUES: RecordingPrepExpiry[] = ['auto-start', 'armed'];
-/** Retired choices that ended the question before the student could record; they now start recording. */
 const RETIRED_PREP_EXPIRY: RecordingPrepExpiry[] = [
   'auto-advance',
   'unanswered',
 ];
 
-/** The two choices the editor offers; a retired stored value reads as auto-start. */
 export function effectivePrepExpiry(
   value: RecordingPrepExpiry | undefined
 ): RecordingPrepExpiry {
@@ -63,17 +55,11 @@ function clampInt(value: unknown, min: number, max: number, fallback: number) {
   return Math.min(max, Math.max(min, Math.round(n)));
 }
 
-/** Seconds at which the wrap-up warning opens for a given limit. */
 export function wrapUpThresholdSeconds(limitSeconds: number): number {
   const tenth = Math.round(limitSeconds * WRAP_UP_FRACTION);
   return Math.min(limitSeconds, Math.max(WRAP_UP_MIN_SECONDS, tenth));
 }
 
-/**
- * Coerces a stored/authored block into a usable one. Returns `undefined` for
- * absent input so a legacy question stays legacy — never synthesise a block.
- * The rebuilt object drops the authoring-only `priorTimeLimit` by design.
- */
 export function normalizeRecordingConfig(
   raw: Partial<RecordingConfig> | undefined | null
 ): RecordingConfig | undefined {
@@ -99,7 +85,6 @@ export function normalizeRecordingConfig(
     prepExpiry,
     takeLimit,
   };
-  // Optional keys are omitted when absent, so a legacy block round-trips unchanged.
   if (raw.mode === 'whiteboard' || raw.mode === 'audio') config.mode = raw.mode;
   if (typeof raw.explainAloud === 'boolean') {
     config.explainAloud = raw.explainAloud;
@@ -110,19 +95,16 @@ export function normalizeRecordingConfig(
   return config;
 }
 
-/** `true` unless the block explicitly turned review off (D5). */
 export function recordingReviewEnabled(config: RecordingConfig): boolean {
   return config.review !== false;
 }
 
-/** True when the block is a whiteboard question (absent mode means audio, C5). */
 export function isWhiteboardRecording(
   config: RecordingConfig | undefined
 ): boolean {
   return config?.mode === 'whiteboard';
 }
 
-/** Whiteboard questions use the mic unless the teacher made them draw-only (D2). */
 export function whiteboardUsesMic(config: RecordingConfig): boolean {
   return config.explainAloud !== false;
 }
@@ -138,7 +120,6 @@ function finiteOr(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-/** Ordered `[lo, hi]` with a non-empty span; a reversed or empty range falls back. */
 function orderedRange(
   lo: unknown,
   hi: unknown,
@@ -168,7 +149,6 @@ function normalizePattern(raw: unknown): WhiteboardStartingPattern {
       const [min, max] = orderedRange(p.min, p.max, [0, 10]);
       const step = finiteOr(p.step, 1);
       const span = max - min;
-      // At most 100 ticks keeps the line legible; a bad step falls back to 1/10 of the span.
       const safeStep = step > 0 && span / step <= 100 ? step : span / 10;
       return { kind: 'number-line', min, max, step: safeStep };
     }
@@ -196,7 +176,6 @@ function normalizePattern(raw: unknown): WhiteboardStartingPattern {
 const DRIVE_FILE_ID = /^[A-Za-z0-9_-]+$/;
 const STARTING_IMAGE_HOSTS = ['drive.google.com', 'lh3.googleusercontent.com'];
 
-/** Students load this URL, so only the Drive hosts the stimulus upload produces pass. */
 function isGoogleImageUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
@@ -234,7 +213,6 @@ function normalizeStartingImage(raw: unknown): WhiteboardStartingImage | null {
   };
 }
 
-/** Shrinks a rect to fit the page, keeping its aspect ratio, then slides it inside. */
 export function clampPlacedRect<
   T extends { x: number; y: number; w: number; h: number },
 >(rect: T): T {
@@ -269,7 +247,6 @@ function normalizePlacedImage(raw: unknown): WhiteboardPlacedImage | null {
 const clampTo = (v: number, max: number) =>
   Math.min(max, Math.max(0, Math.round(v)));
 
-/** Valid strokes with integer points on the page, within the stroke and point caps. */
 export function limitStartingInk(raw: unknown): WhiteboardInkStroke[] {
   if (!Array.isArray(raw)) return [];
   const out: WhiteboardInkStroke[] = [];
@@ -302,7 +279,6 @@ export function limitStartingInk(raw: unknown): WhiteboardInkStroke[] {
   return out;
 }
 
-/** Coerces a stored starting page; `undefined` for absent input (a blank page). */
 export function normalizeWhiteboardStartingPage(
   raw: unknown
 ): WhiteboardStartingPage | undefined {
@@ -329,7 +305,6 @@ export function normalizeWhiteboardStartingPage(
   return page;
 }
 
-/** Advisory only — the archival callable is the authoritative `takeLimit` gate. */
 export function takesRemaining(
   config: RecordingConfig,
   takesCommitted: number

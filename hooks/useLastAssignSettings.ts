@@ -4,18 +4,13 @@ import { db, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 import { viewAsDirectSave } from '@/utils/viewAsAudit';
 
-/** One activity's last-used assign rules on the teacher's profile doc (plan D12). */
 export interface LastAssignSettingsSpec<T> {
-  /** Field on `users/{uid}/userProfile/profile`. */
   field: string;
-  /** Keeps only well-typed values; null rejects the stored value. */
   parse: (raw: unknown) => T | null;
-  /** Prefix for logError tags. */
   logTag: string;
 }
 
 export interface LastAssignSettings<T> {
-  /** null until read, or when the teacher has never assigned this activity. */
   lastUsed: T | null;
   loaded: boolean;
   save: (settings: T) => void;
@@ -31,7 +26,6 @@ interface SpecState {
   listeners: Set<Listener>;
 }
 
-// One profile read per teacher per field per page load, shared by every assign surface.
 const states = new Map<string, SpecState>();
 
 function stateFor(field: string): SpecState {
@@ -54,7 +48,6 @@ function readLastUsed<T>(
       .then(() => getDoc(profileRef(uid)))
       .then((snap) => spec.parse(snap.exists() ? snap.get(spec.field) : null))
       .catch((err: unknown) => {
-        // A save may have replaced this entry while the read was in flight.
         if (cache.get(uid) === pending) cache.delete(uid);
         logError(`${spec.logTag}.read`, err);
         return null;
@@ -64,13 +57,11 @@ function readLastUsed<T>(
   return pending;
 }
 
-/** Test hook: forget cached reads between cases; omit `field` to clear every activity. */
 export function resetLastAssignSettingsCache(field?: string): void {
   if (field === undefined) states.forEach((state) => state.cache.clear());
   else states.get(field)?.cache.clear();
 }
 
-/** Reads and writes the teacher's last-used assign rules for one activity; inert when `enabled` is false. */
 export function useLastAssignSettings<T>(
   spec: LastAssignSettingsSpec<T>,
   uid: string | null | undefined,
@@ -86,7 +77,6 @@ export function useLastAssignSettings<T>(
     if (!active || !uid) return;
     let cancelled = false;
     void readLastUsed(spec, uid).then((lastUsed) => {
-      // A save that landed while the read was in flight wins.
       if (!cancelled)
         setState((prev) => (prev?.uid === uid ? prev : { uid, lastUsed }));
     });

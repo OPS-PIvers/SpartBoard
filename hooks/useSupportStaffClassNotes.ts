@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { listSupportStaffRequests } from '@/utils/supportStaff/adminApi';
 
-/** S10: per roster, whether admin-added staff wait on approval or are new since the teacher last looked. */
 export type SupportStaffClassNote = 'waiting' | 'new';
 
 export const useSupportStaffClassNotes = (enabled: boolean) => {
@@ -11,7 +10,6 @@ export const useSupportStaffClassNotes = (enabled: boolean) => {
   const [tick, setTick] = useState(0);
   const refresh = useCallback(() => setTick((n) => n + 1), []);
 
-  // A callable read: the grants are function-only, so there is no listener to open.
   useEffect(() => {
     if (!enabled) return;
     let live = true;

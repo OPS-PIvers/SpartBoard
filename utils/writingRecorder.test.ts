@@ -100,12 +100,10 @@ describe('WritingRecorder', () => {
       rec.confirmClosed(rec.nextClosing.index);
     }
     logs.push(rec.openChunk.log);
-    // The chunks replayed in order give the whole piece, with no start text stored on them.
     const open = openChunkFromLogs(logs);
     expect(open.chunk).toBe(rec.openChunk.index);
     const rest = parseWritingLog(open.log, open.startText.length);
     expect(textAfter(rest.edits, rest.edits.length, open.startText)).toBe(text);
-    // A later page load carries on in the open chunk from the replayed text.
     const again = new WritingRecorder({ ...open, base: null, chunkBytes: 200 });
     again.edit(text, `${text}end`, 0, 'typed', 2 * MIN);
     const more = parseWritingLog(again.openChunk.log, open.startText.length);

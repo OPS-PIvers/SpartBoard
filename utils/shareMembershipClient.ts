@@ -12,13 +12,11 @@ export type ShareMembershipRequest =
   | { action: 'joinCollection'; linkId: string; name?: string }
   | { action: 'leaveCollection'; linkId: string };
 
-// Same wording the share flows showed when these were direct Firestore writes.
 const MESSAGES: Record<string, string> = {
   notAllowed: 'Missing or insufficient permissions.',
   notFound: 'No document to update.',
 };
 
-/** Joins or leaves a shared board or collection link on the server. */
 export async function callShareMembership(
   req: ShareMembershipRequest
 ): Promise<void> {
@@ -41,20 +39,16 @@ export async function callShareMembership(
   }
 }
 
-// Callable codes carry a "functions/" prefix; callers compare against the bare Firestore codes.
 function firestoreCode(code: unknown): unknown {
   return typeof code === 'string' ? code.replace(/^functions\//, '') : code;
 }
 
-/** Who hosts a share, resolved on the server from the host's account. */
 export interface ShareHostInfo {
   hostStaff: boolean;
   hostName?: string;
-  /** The share was created after board `boardId`: someone re-created it at an old id. */
   shareNewer?: boolean;
 }
 
-/** Reads the share host from the server; the share doc's own host name is not trusted. */
 export async function fetchShareHost(
   shareId: string,
   boardId?: string

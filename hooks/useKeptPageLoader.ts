@@ -17,7 +17,6 @@ import {
 
 const noRefresh = (): Promise<string | null> => Promise.resolve(null);
 
-/** The teacher's kept-page loader: Drive once archived, else the session callable; `given` wins (tests, harnesses). */
 export function useKeptPageLoader(
   given: KeptPageLoader | undefined,
   logTag: string

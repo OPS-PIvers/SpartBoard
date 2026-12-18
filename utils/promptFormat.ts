@@ -1,4 +1,3 @@
-// Prompt formatting is stored as plain text marks: **bold**, *italic*, ++underline++, and "• " or "1. " list lines.
 export type PromptFormatTag = 'b' | 'i' | 'u';
 export type PromptFormatNode =
   string | { tag: PromptFormatTag; children: PromptFormatNode[] };
@@ -20,20 +19,15 @@ const MARKS: { mark: string; tags: PromptFormatTag[] }[] = [
 
 const ZWSP = '\u200b';
 const isSpace = (ch: string | undefined) => !!ch && /\s/.test(ch);
-// A mark only opens after a space, a line start or opening punctuation, and only closes before a space,
-// a line end or closing punctuation, so 2**3, (3+2)*5*(1+1) and i++ stay as written.
 const OPEN_BEFORE = new Set([...'([{"\'“‘«/-–—', ZWSP]);
 const CLOSE_AFTER = new Set([...'.,;:!?)]}"\'”’»/-–—', ZWSP]);
 
-/** Whether a mark may close right before `ch` (undefined = line end). */
 export const markMayCloseBefore = (ch: string | undefined): boolean =>
   ch === undefined || isSpace(ch) || CLOSE_AFTER.has(ch);
 
-/** Whether a mark may open right after `ch` (undefined = line start). */
 export const markMayOpenAfter = (ch: string | undefined): boolean =>
   ch === undefined || isSpace(ch) || OPEN_BEFORE.has(ch);
 
-/** Cheap test for any formatting mark, so plain prompts skip parsing. */
 export const mayHavePromptFormat = (text: string): boolean =>
   /\*|\+\+|^• |^\d{1,3}\. /m.test(text);
 
@@ -55,7 +49,6 @@ function findClose(
   mark: string,
   nested = true
 ): number {
-  // A mark that found no close from one spot finds none from a later one, so it is tried once.
   const unclosed = new Set<string>();
   for (let k = from; k <= to - mark.length; k++) {
     if (s[k] === '⟦') {
@@ -74,7 +67,6 @@ function findClose(
     ) {
       return k;
     }
-    // Step over a nested run of another mark, so *a **b** c* closes after c.
     for (const { mark: inner } of nested ? MARKS : []) {
       if (inner === mark || unclosed.has(inner)) continue;
       if (!s.startsWith(inner, k) || !canOpen(s, k, from, inner)) continue;
@@ -132,7 +124,6 @@ function parseRange(s: string, from: number, to: number): PromptFormatNode[] {
   return out;
 }
 
-/** Bold, italic and underline runs in one line; ⟦equations⟧ are never split. */
 export const parsePromptInline = (line: string): PromptFormatNode[] =>
   parseRange(line, 0, line.length);
 
@@ -150,7 +141,6 @@ export const hasPromptList = (text: string): boolean =>
 const flatten = (nodes: PromptFormatNode[]): string =>
   nodes.map((n) => (typeof n === 'string' ? n : flatten(n.children))).join('');
 
-/** The prompt without bold, italic or underline marks; list lines keep their bullet or number. */
 export function stripPromptFormat(text: string): string {
   if (!/\*|\+\+/.test(text)) return text;
   return text
@@ -159,7 +149,6 @@ export function stripPromptFormat(text: string): string {
     .join('\n');
 }
 
-/** The editor's spacer between a mark and a letter or another mark; invisible, so drop it from text output. */
 export const PROMPT_MARK_JOINER = ZWSP;
 
 const escapeHtml = (s: string) =>
@@ -188,7 +177,6 @@ const nodesToHtml = (
     )
     .join('');
 
-/** Escaped HTML for print: marks become strong/em/u, newlines stay newlines; `leaf` turns plain runs into text. */
 export function promptFormatHtml(
   text: string,
   leaf: (s: string) => string = (s) => s

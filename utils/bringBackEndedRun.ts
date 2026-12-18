@@ -4,7 +4,6 @@ import type { QuizAssignment } from '@/types';
 import type { QuizLifecycle } from '@/hooks/useQuizClassActions';
 import { logError } from '@/utils/logError';
 
-/** Brings an ended run back for scheduled students; returns how to end it again, marks restored. */
 export async function bringBackEndedRun(
   a: QuizAssignment,
   lifecycle: QuizLifecycle

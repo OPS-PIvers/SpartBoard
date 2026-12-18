@@ -1,24 +1,10 @@
-/**
- * Whether a quiz's sheet images can be opened by a PLC teammate, and the ask
- * that changes that (docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md D6).
- *
- * Sheet images are uploaded unshared, because `drive.file` lets the owner read
- * their own file with their own token and nobody else read it at all. A
- * teammate printing the owner's stack therefore gets an empty box until the
- * owner says the image may be opened by anyone with the link. Pure apart from
- * its injected Drive calls, so the decision is testable without a token.
- */
-
 import type { PaperSheetStimulus } from '@/types';
 import { isDriveFileId } from './driveAppFolder';
 
-/** The Drive folder the print dialog uploads sheet images to. */
 export const SHEET_IMAGE_FOLDER = 'Assets/PaperSheetStimuli';
 
-/** Where a sheet image can live: uploaded for the sheet, or reused from the quiz's own pictures. */
 export const SHEET_IMAGE_FOLDERS = [SHEET_IMAGE_FOLDER, 'Assets/QuizStimuli'];
 
-/** Drive files behind a quiz's sheet images, each one once. */
 export function sheetImageFileIds(
   stimuli: readonly PaperSheetStimulus[]
 ): string[] {
@@ -29,11 +15,6 @@ export function sheetImageFileIds(
   return [...new Set(ids)];
 }
 
-/**
- * The sheet images a teammate could not open. A file whose permissions cannot
- * be read is left out: the owner is told what to share, not asked to fix
- * something the app is only guessing about.
- */
 export async function findUnsharedSheetImages(
   stimuli: readonly PaperSheetStimulus[],
   isLinkShared: (fileId: string) => Promise<boolean>,
@@ -42,7 +23,6 @@ export async function findUnsharedSheetImages(
   const shared = new Map<string, boolean>();
   await Promise.all(
     sheetImageFileIds(stimuli).map(async (fileId) => {
-      // A synced quiz can name any file, so only the teacher's own sheet-image uploads are offered.
       if (!(await isOwnSheetImage(fileId).catch(() => false))) return;
       shared.set(fileId, await isLinkShared(fileId).catch(() => true));
     })
@@ -52,7 +32,6 @@ export async function findUnsharedSheetImages(
   );
 }
 
-/** What the teacher is being asked to allow, in their own words. */
 export function shareSheetImagesPrompt(
   unshared: readonly PaperSheetStimulus[]
 ): string {
@@ -62,7 +41,6 @@ export function shareSheetImagesPrompt(
     : `${names} are only visible to you, so they print as empty boxes for anyone else in this PLC.`;
 }
 
-/** Share each one, and name any Drive would not. */
 export async function shareSheetImages(
   unshared: readonly PaperSheetStimulus[],
   share: (fileId: string) => Promise<void>

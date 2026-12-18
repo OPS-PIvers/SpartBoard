@@ -1,4 +1,3 @@
-// The window part of an assignment Settings save, shared by Quiz and Flashcards.
 import type { ClassRoster, PeriodAccess } from '@/types';
 import {
   type availabilityFromStored,
@@ -24,12 +23,10 @@ export interface WindowBaseline {
   resolved: ResolvedAvailability;
 }
 
-/** The window as saved, resolved the same way as the edit so unchanged fields are never rewritten. */
 export function windowBaselineFor(
   stored: Parameters<typeof availabilityFromStored>[0],
   rosters: readonly ClassRoster[],
   workKind?: WorkKind,
-  /** False keeps work with no close on a dated close, for hosts without the When step. */
   readsWhenEnded = true
 ): WindowBaseline {
   const value = (
@@ -45,7 +42,6 @@ export function windowBaselineFor(
   };
 }
 
-/** True when any checked class closes at or before it opens. */
 export function windowBackwards(
   availability: AssignAvailability,
   rosters: readonly ClassRoster[]
@@ -58,7 +54,6 @@ export function windowBackwards(
     : closesBeforeOpens(availability.all, rosters, undefined);
 }
 
-/** Unchecking classes down to one, with no date touched: the kept class keeps its own window and due. */
 export function untouchedClassDrop(
   baseline: WindowBaseline,
   resolved: ResolvedAvailability,
@@ -76,11 +71,9 @@ export interface AssignmentWindowEdit {
   openAt?: number | null;
   closeAt?: number | null;
   periodAccessEdits?: PeriodAccessWindowEdits;
-  /** Present only when the due date changed. */
   due?: { dueAt: number | null; perClass?: Record<string, number> };
 }
 
-/** What a Settings save writes for the window; a per-class session edits its rows instead of a shared window. */
 export function assignmentWindowEdit({
   periodAccess,
   perPeriod,
@@ -94,7 +87,6 @@ export function assignmentWindowEdit({
   baseline: WindowBaseline;
   availability: AssignAvailability;
   rosters: readonly ClassRoster[];
-  /** Must match the baseline's. */
   workKind?: WorkKind;
 }): AssignmentWindowEdit {
   const resolved = resolveAvailability(
@@ -111,7 +103,6 @@ export function assignmentWindowEdit({
     const rowEdits: PeriodAccessWindowEdits = resolved.periodPlan
       ? periodAccessWindowEdits(periodAccess ?? {}, baseline.resolved, resolved)
       : {};
-    // Down to one class there is no per-class plan, so the shared window moves the kept rows.
     if (!resolved.periodPlan) {
       const edit: PeriodAccessWindowEdits[string] = {};
       if ('openAt' in changed) edit.openAt = changed.openAt ?? null;

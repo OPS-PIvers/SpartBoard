@@ -1,4 +1,3 @@
-// A cross-board save that didn't land on `failedIds`; the other boards saved.
 export class BoardSaveError extends Error {
   constructor(
     readonly original: unknown,

@@ -159,8 +159,6 @@ describe('mergeDashboardForSave', () => {
   });
 
   it('takes the server value for board fields this device has not touched', () => {
-    // pinBoard / moveBoardToCollection write these with a targeted updateDoc,
-    // so a stale autosave used to revert them.
     const base = board([], { isPinned: false, collectionId: null, order: 0 });
     const local = board([], { isPinned: false, collectionId: null, order: 5 });
     const server = board([], { isPinned: true, collectionId: 'c1', order: 0 });
@@ -169,7 +167,6 @@ describe('mergeDashboardForSave', () => {
 
     expect(merged.isPinned).toBe(true);
     expect(merged.collectionId).toBe('c1');
-    // Reordered locally, so the local value wins over the server's.
     expect(merged.order).toBe(5);
   });
 
@@ -187,8 +184,6 @@ describe('mergeDashboardForSave', () => {
   });
 
   it('takes remote board ink this device has not drawn over', () => {
-    // Board ink is persistent state, so an autosave that did not touch it must
-    // not revert strokes another device drew.
     const ink = (n: number) =>
       ({ objects: [{ id: `o${n}` }], updatedAt: n }) as never;
     const base = board([], { annotationOverlay: ink(1) });
@@ -213,7 +208,6 @@ describe('mergeDashboardForSave', () => {
   });
 
   it('accepts server settings and libraryOrder when the baseline captured them as undefined', () => {
-    // JSON.stringify(undefined) is undefined, so an uncoalesced baseline looked locally edited forever.
     const local = board([]);
     const server = board([], {
       settings: { spotlight: true } as never,
@@ -231,8 +225,6 @@ describe('mergeDashboardForSave', () => {
   });
 
   it('takes a remote config edit for a version-less widget whose local copy is only key-reordered', () => {
-    // Same config content as base, different key order (as Firestore echoes it back) —
-    // must still read as "unchanged locally" so the server's real edit isn't dropped.
     const base = board([
       widget('a', 'x', { config: { text: 'x', color: 'red' } }),
     ]);
@@ -285,7 +277,6 @@ describe('mergeDashboardForSave', () => {
   });
 
   it('takes a remote object-field edit when the local copy is unchanged but key-reordered', () => {
-    // Same content as base, different key order — must still read as "unchanged locally".
     const base = board([], {
       globalStyle: { fontFamily: 'Lexend', fontColor: '#fff' } as never,
     });
@@ -306,8 +297,6 @@ describe('mergeDashboardForSave', () => {
   });
 
   it('takes a remote settings edit when the local copy is unchanged but key-reordered', () => {
-    // Same content as base, different key order (as Firestore echoes a map field back) —
-    // must still read as "unchanged locally" so the server's real settings edit isn't dropped.
     const base = board([], {
       settings: {
         disableCloseConfirmation: true,

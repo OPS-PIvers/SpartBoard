@@ -231,7 +231,6 @@ describe('speak aggregation (F10)', () => {
       total: 3,
     });
     expect(row.masteredPercent).toBeCloseTo(100 / 3);
-    // Unknown tokens are dropped; ties on misses go to the higher miss share.
     expect(row.missedSounds).toEqual(['r', 'e', 'β']);
   });
 

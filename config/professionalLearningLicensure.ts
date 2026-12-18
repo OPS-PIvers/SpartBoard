@@ -1,16 +1,13 @@
-// The private licensure profile (docs/plans/PROFESSIONAL_LEARNING.md L19); only its owner reads or writes it.
 import {
   MANDATORY_TOPICS,
   type MandatoryTopic,
 } from '@/config/professionalLearningModules';
 import type { LearningRecord } from '@/config/professionalLearningRecords';
 
-/** Lives at users/{uid}/userProfile/licensure. */
 export const LICENSURE_DOC_ID = 'licensure';
 
 export type LicenseTier = 3 | 4;
 
-/** PELSB renewal: Tier 3 needs 75 hours over 3 years, Tier 4 needs 125 over 5. */
 export const TIER_RULES: Record<LicenseTier, { hours: number; years: number }> =
   {
     3: { hours: 75, years: 3 },
@@ -21,11 +18,8 @@ export const MAX_APPROVED_HOURS = 500;
 
 export interface LicensureProfile {
   tier: LicenseTier;
-  /** yyyy-mm-dd */
   renewalDate: string;
-  /** Approved hours so far, copied from Keep Certified. */
   approvedHours: number;
-  /** When approvedHours was last changed; later SpartBoard completions count as pending. */
   hoursUpdatedAt: number;
   topicsDone: MandatoryTopic[];
 }
@@ -55,7 +49,6 @@ export function parseLicensure(data: unknown): LicensureProfile | null {
   };
 }
 
-/** The local midnight a yyyy-mm-dd date starts. */
 const dayStart = (date: string, yearsBack = 0): number => {
   const [y, m, d] = date.split('-').map(Number);
   return new Date(y - yearsBack, m - 1, d).getTime();
@@ -64,15 +57,12 @@ const dayStart = (date: string, yearsBack = 0): number => {
 export interface LicensureStatus {
   required: number;
   approved: number;
-  /** SpartBoard hours finished in this renewal window since approved hours were last updated. */
   pending: number;
   stillNeeded: number;
-  /** Topics SpartBoard records cover that the profile doesn't mark done yet. */
   pendingTopics: MandatoryTopic[];
   topicsNeeded: MandatoryTopic[];
 }
 
-/** What the profile and the person's own records add up to (L19). */
 export function licensureStatus(
   profile: LicensureProfile,
   records: readonly LearningRecord[]

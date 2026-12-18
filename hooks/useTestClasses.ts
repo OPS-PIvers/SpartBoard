@@ -45,14 +45,6 @@ const normalizeEmails = (input: string | string[]): string[] => {
   return out;
 };
 
-/**
- * Subscribes to `/organizations/{orgId}/testClasses` — the admin-managed mock
- * class allowlist used by the studentLoginV1 Cloud Function to bypass
- * ClassLink/OneRoster for PII-free SSO testing.
- *
- * Writes (add/update/remove) are gated by Firestore rules to super/domain
- * admins of the org (see `firestore.rules:344`).
- */
 export const useTestClasses = (orgId: string | null) => {
   const { user } = useAuth();
   const [testClasses, setTestClasses] = useState<TestClassRecord[]>([]);
@@ -129,9 +121,6 @@ export const useTestClasses = (orgId: string | null) => {
       trimmedId && trimmedId.length > 0
         ? trimmedId
         : slugOrFallback(input.title, 'testclass');
-    // Guard against slug collisions (explicit ids or auto-slugs that happen
-    // to match an existing class). setDoc without an existence check would
-    // silently overwrite the other admin's class.
     const ref = doc(db, 'organizations', orgId, 'testClasses', id);
     const existing = await getDoc(ref);
     if (existing.exists()) {

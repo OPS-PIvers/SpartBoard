@@ -1,4 +1,3 @@
-// PLC norming flags: level labels, copy parsing and grouping (docs/plans/shipped/PLC_NORMING_FLAGS.md).
 import type {
   PlcNormingCopy,
   PlcNormingLevel,
@@ -21,7 +20,6 @@ export const DEFAULT_NORMING_LABELS: Record<PlcNormingLevel, string> = {
 
 export const NORMING_LABEL_MAX = 40;
 
-/** Stars shown on each chip; Review shows a question mark instead. */
 export const NORMING_LEVEL_STARS: Record<PlcNormingLevel, number> = {
   high: 3,
   medium: 2,
@@ -33,7 +31,6 @@ export function isNormingLevel(v: unknown): v is PlcNormingLevel {
   return (PLC_NORMING_LEVELS as readonly unknown[]).includes(v);
 }
 
-/** Keeps only non-empty string labels for the renameable levels, capped in length. */
 export function parseNormingLevelLabels(
   raw: unknown
 ): PlcNormingLevelLabels | undefined {
@@ -95,7 +92,6 @@ export interface NormingQuestionGroup {
   byLevel: { level: PlcNormingLevel; copies: PlcNormingCopy[] }[];
 }
 
-/** Question order, then High, Medium, Low, Review; empty levels are dropped. */
 export function groupNormingCopies(
   copies: readonly PlcNormingCopy[]
 ): NormingQuestionGroup[] {
@@ -120,7 +116,6 @@ export function groupNormingCopies(
     .sort((a, b) => a.questionIndex - b.questionIndex);
 }
 
-/** Grader lookup key for one flagged answer slot. */
 export function normingFlagKey(
   responseKey: string,
   questionId: string,

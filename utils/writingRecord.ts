@@ -1,4 +1,3 @@
-// Reads a Writing record (D9, D21, D25): the edit log across its chunks, draft marks, and each paste, dictated passage and untyped addition.
 import type { WritingDraft, WritingResponseSummary } from '@/types';
 import {
   parseWritingLog,
@@ -7,23 +6,19 @@ import {
   type WritingEdit,
 } from '@/utils/writingLog';
 
-/** One chunk as stored at `.../log/{index}`. */
 export interface WritingRecordChunk {
   index: number;
   log: string;
 }
 
 export interface JoinedWritingLog extends ParsedWritingLog {
-  /** Edits before each chunk, by chunk index. */
   chunkStarts: number[];
-  /** The text's length where each chunk starts. */
   chunkStartLengths: number[];
 }
 
 const byIndex = (a: WritingRecordChunk, b: WritingRecordChunk) =>
   a.index - b.index;
 
-/** One edit log from its chunks in order; each later chunk starts from the text the earlier ones end on. */
 export function joinWritingLog(
   chunks: readonly WritingRecordChunk[]
 ): JoinedWritingLog {
@@ -36,7 +31,6 @@ export function joinWritingLog(
   };
   let text = '';
   for (const c of [...chunks].sort(byIndex)) {
-    // A missing chunk would misplace every edit after it, so the log ends there.
     if (c.index !== out.chunkStarts.length) break;
     out.chunkStarts.push(out.edits.length);
     out.chunkStartLengths.push(text.length);
@@ -54,7 +48,6 @@ export function joinWritingLog(
   return out;
 }
 
-/** Where a frozen copy sits in the joined log: the count of edits made before it was turned in. */
 export function draftMarkAt(
   joined: JoinedWritingLog,
   chunks: readonly WritingRecordChunk[],
@@ -73,9 +66,7 @@ export function draftMarkAt(
   return Math.min(start + before, joined.edits.length);
 }
 
-/** A paste, a dictated passage, or text added without typing, pasting or Dictate (an extension). */
 export interface WritingRecordInsert {
-  /** Edits before it, for jumping playback there. */
   at: number;
   text: string;
 }
@@ -89,7 +80,6 @@ export interface WritingRecordInserts {
 const isUntyped = (e: WritingEdit) =>
   e.kind === 'sync' && e.ins.trim().length > 0;
 
-/** Every paste, dictated passage and untyped addition the log holds, in order. */
 export function writingInserts(
   edits: readonly WritingEdit[]
 ): WritingRecordInserts {
@@ -104,11 +94,9 @@ export function writingInserts(
   return out;
 }
 
-/** D21: the yearly purge keeps only these tokens, so pastes and untyped text outlive the playback; dictated text is the student's own writing and goes. */
 export const isKeptAfterPurge = (token: string): boolean =>
   token[0] === 'P' || token[0] === 'S';
 
-/** A purged chunk's pastes and untyped additions; their positions mean nothing once the typing is gone. */
 export function purgedInserts(
   chunks: readonly WritingRecordChunk[]
 ): WritingRecordInserts {
@@ -118,7 +106,6 @@ export function purgedInserts(
   return writingInserts(edits);
 }
 
-/** What the Writing record shows: playback, or only the summary once the yearly purge took it. */
 export type WritingRecordState =
   | { kind: 'empty' }
   | { kind: 'purged'; inserts: WritingRecordInserts }
@@ -126,7 +113,6 @@ export type WritingRecordState =
       kind: 'playback';
       log: JoinedWritingLog;
       inserts: WritingRecordInserts;
-      /** D25: the edit the log stopped at, when it filled up. */
       stoppedAt: number | null;
     };
 

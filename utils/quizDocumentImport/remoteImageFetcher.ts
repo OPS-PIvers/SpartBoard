@@ -1,5 +1,3 @@
-// Copies an LMS export's linked picture through `fetchImportImage`, since browsers can't read most image hosts.
-
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 import type { RemoteImageFetcher } from './types';

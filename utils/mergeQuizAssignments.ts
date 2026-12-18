@@ -1,7 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 
-/** Mirrors `MergeBlock` in functions/src/mergeQuizAssignments.ts. */
 export type MergeBlock =
   | 'not-found'
   | 'different-quiz'
@@ -20,7 +19,6 @@ export type MergeBlock =
   | 'student-pass'
   | 'schoology-many';
 
-/** Matches the server's limit for one merge. */
 export const MAX_MERGE_ASSIGNMENTS = 10;
 
 export interface MergeCell {
@@ -59,17 +57,14 @@ export interface MergeApplied {
   merged: number;
 }
 
-// Outlasts the function's 540s limit; the SDK's default is 70s.
 const call = <Req, Res>(data: Req) =>
   httpsCallable<Req, Res>(functions, 'mergeQuizAssignmentsV1', {
     timeout: 560_000,
   })(data).then((r) => r.data);
 
-/** Checks whether these assignments can merge and lists students with results in more than one. */
 export const previewQuizMerge = (assignmentIds: string[]) =>
   call<{ assignmentIds: string[] }, MergePreview>({ assignmentIds });
 
-/** Merges into `targetId`; `keep` names the assignment whose result each listed student keeps. */
 export const applyQuizMerge = (
   assignmentIds: string[],
   targetId: string,

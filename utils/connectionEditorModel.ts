@@ -8,7 +8,6 @@ import { actionDefFor, connectionDefFor } from '@/config/widgetConnections';
 import { getTitle } from '@/utils/widgetHelpers';
 import { TOOLS } from '@/config/tools';
 
-/** A widget's name in connection UI: the teacher's title, else the admin name, else the Dock label. */
 export const connectionWidgetTitle = (
   w: WidgetData,
   adminName?: string
@@ -17,7 +16,6 @@ export const connectionWidgetTitle = (
   const title = getTitle(w);
   const admin = adminName?.trim();
   if (admin) {
-    // Keep a config-derived name (a quiz or guide title) so two such widgets stay apart.
     const generic = getTitle({ ...w, config: {} });
     if (title === generic) return admin;
     return title.startsWith(`${generic}: `)
@@ -29,7 +27,6 @@ export const connectionWidgetTitle = (
   return TOOLS.find((tool) => tool.type === w.type)?.label ?? title;
 };
 
-/** One numbered card in the editor: a step, plus the pause its arrow adds after it. */
 export interface EditorCard {
   step: ConnectionStep;
   pauseSeconds?: number;
@@ -44,11 +41,9 @@ const isPause = (s: ConnectionStep) =>
 
 export interface EditorCards {
   cards: EditorCard[];
-  /** A wait before step 1, kept from older Sequences; the editor has no arrow for it. */
   leadingPause: ConnectionStep[];
 }
 
-/** Saved steps as cards; a pause step becomes the arrow setting of the card before it. */
 export const toCards = (steps: ConnectionStep[]): EditorCards => {
   const cards: EditorCard[] = [];
   const leadingPause: ConnectionStep[] = [];
@@ -67,7 +62,6 @@ export const toCards = (steps: ConnectionStep[]): EditorCards => {
   return { cards, leadingPause };
 };
 
-/** Cards back to saved steps, a pause step after each card whose arrow waits a few seconds. */
 export const fromCards = (
   { cards, leadingPause }: EditorCards,
   newId: () => string
@@ -83,7 +77,6 @@ export const fromCards = (
 export type StepWait =
   { kind: 'ends'; widgetIds: string[] } | { kind: 'next-block' } | null;
 
-/** What a step waits for on its own (a timer ending, the next block), or null when it's instant. */
 export const stepWait = (
   step: ConnectionStep,
   widgets: WidgetData[]
@@ -123,7 +116,6 @@ export const withAdvance = (
   return { step };
 };
 
-/** What runs out to end a loop ("names", "items"), or null when only Stop ends it. */
 export const loopRunsOut = (
   seq: Pick<SequenceConnection, 'steps'>,
   widgets: WidgetData[]
@@ -148,7 +140,6 @@ const clock = (seconds: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** Names a teacher can tell apart: Timers by their set time, others by title, numbered on a clash. */
 export const widgetNames = (
   widgets: WidgetData[],
   timerName: (time: string, name: string) => string,
@@ -176,14 +167,12 @@ export const widgetNames = (
   return names;
 };
 
-/** How a widget joins a step from its "+" button: plays along with the step's widget, or acts at the same moment. */
 export const sideJoinKind = (
   widget: WidgetData,
   mainType: WidgetData['type'] | undefined
 ): 'follow' | 'action' | null => {
   const def = connectionDefFor(widget.type);
   if (!def) return null;
-  // Beside a step widget, a widget with its own step (Randomizer by Stations) joins as a step.
   const mainIsStep = !!(mainType && connectionDefFor(mainType)?.defaultAction);
   if (
     mainType &&

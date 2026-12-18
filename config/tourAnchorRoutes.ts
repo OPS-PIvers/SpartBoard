@@ -13,14 +13,12 @@ export interface TourAnchorRoute {
   label: string;
   widgetType?: string;
   url?: string;
-  /** Anchor refs to click, in order, from the board to a state where this anchor shows. */
   path: string[];
   needs: TourSurfaceNeed[];
 }
 
 const MAX_DEPTH = 12;
 
-/** The anchor that reveals `id` on a surface, then any other anchors that also reveal it. */
 export function innerReveal(
   def: TourSurfaceDef | undefined,
   id: string
@@ -32,7 +30,6 @@ export function innerReveal(
   return { reveal, also };
 }
 
-/** Clicks on one surface that reveal `id`, in order: a side-menu row's own opener comes first. */
 export function revealChain(
   def: TourSurfaceDef | undefined,
   id: string
@@ -52,7 +49,6 @@ export function revealChain(
 
 type AnchorSurfaces = Readonly<Record<string, readonly string[]>>;
 
-/** The surface an opener anchor is clicked on: the explicit parent, or the opener's only surface. */
 export function openerSurface(
   def: TourSurfaceDef,
   anchorSurfaces: AnchorSurfaces = TOUR_ANCHOR_SURFACES
@@ -63,7 +59,6 @@ export function openerSurface(
   return on?.length === 1 ? on[0] : undefined;
 }
 
-/** Clicks from the board that open `surfaceId`, or null when the chain is broken or loops. */
 export function surfacePath(
   surfaceId: string,
   anchorSurfaces: AnchorSurfaces = TOUR_ANCHOR_SURFACES
@@ -86,7 +81,6 @@ export function surfacePath(
     path.unshift(def.opensWith);
     id = openerSurface(def, anchorSurfaces);
     if (!id) return null;
-    // An opener hidden behind a tab or menu on its own surface needs that click first.
     path.unshift(
       ...revealChain(TOUR_SURFACES[id], parseTourAnchorRef(def.opensWith).id)
     );
@@ -94,7 +88,6 @@ export function surfacePath(
   return { path, needs: [...needs] };
 }
 
-/** Whether a surface `ref` renders on is open: another anchor on it shows. */
 export function surfaceShowing(
   ref: string,
   shows: (anchorId: string) => boolean,
@@ -108,7 +101,6 @@ export function surfaceShowing(
   );
 }
 
-/** Every way to reach an anchor: one route per surface it renders on. */
 export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
   const { id } = parseTourAnchorRef(ref);
   return (TOUR_ANCHOR_SURFACES[id] ?? []).flatMap((surface) => {
@@ -130,7 +122,6 @@ export function tourAnchorRoutes(ref: string): TourAnchorRoute[] {
   });
 }
 
-/** Routes the player can walk to reopen an anchor, plus one through each side-menu row that also opens it. */
 export function tourAnchorHealRoutes(ref: string): TourAnchorRoute[] {
   const { id } = parseTourAnchorRef(ref);
   return tourAnchorRoutes(ref).flatMap((route) => {

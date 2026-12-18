@@ -1,4 +1,3 @@
-// Review before submit and Mark for review (docs/plans/shipped/QUIZ_MCA_PRACTICE.md M23–M25).
 import type {
   QuizPublicQuestion,
   QuizResponseAnswer,
@@ -6,14 +5,12 @@ import type {
 } from '@/types';
 import { cleanBlankAnswer } from './quizFibBlanks';
 
-/** Self-paced sessions stamped with the flag end on the review screen; every other mode is unchanged (M25). */
 export function reviewStepActive(
   session: Pick<QuizSession, 'reviewStep' | 'sessionMode'>
 ): boolean {
   return session.reviewStep === true && session.sessionMode === 'student';
 }
 
-/** True when a stored or in-progress answer says something, by the question's wire format. */
 export function hasAnswerContent(
   type: QuizPublicQuestion['type'],
   raw: string | null | undefined
@@ -32,14 +29,12 @@ export type ReviewStatus = 'answered' | 'unanswered' | 'locked';
 
 export interface ReviewRow {
   id: string;
-  /** Position in the student's own order, 0-based. */
   index: number;
   text: string;
   status: ReviewStatus;
   marked: boolean;
 }
 
-/** One row per question in the student's order; a typed answer that has not saved yet still counts. */
 export function reviewRows(
   questions: readonly Pick<QuizPublicQuestion, 'id' | 'type' | 'text'>[],
   answers: readonly Pick<
@@ -70,7 +65,6 @@ export function reviewRows(
   });
 }
 
-/** Counts for the review screen's summary line. */
 export function reviewCounts(rows: readonly ReviewRow[]) {
   return {
     answered: rows.filter((r) => r.status === 'answered').length,

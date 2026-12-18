@@ -26,7 +26,6 @@ import type { FinalScoreOverlay } from '@/utils/gradebook/finalScoreOverlay';
 export interface FinalScoreOverlayTarget {
   kind: GradebookKind;
   sessionId: string | null | undefined;
-  /** The session's owner; the overlay only loads for the owner's own sessions. */
   teacherUid: string | null | undefined;
   dueAt?: number | null;
   closeAt?: number | null;
@@ -39,7 +38,6 @@ const DEFAULT_PICK: SettingsPick = {
   autoFlags: DEFAULT_GRADEBOOK_SETTINGS.autoFlags,
 };
 
-/** First roster (sorted) with a saved configuration decides the flag set; otherwise the built-in defaults. */
 export async function resolveSettingsForRosters(
   uid: string,
   rosterIds: readonly string[]
@@ -90,14 +88,12 @@ function attemptScoresRef(sessionId: string) {
   return collection(db, 'quiz_sessions', sessionId, 'attemptScores');
 }
 
-/** Saved attempt scores by student, from `quiz_sessions/{s}/attemptScores` docs. */
 function toAttemptMap(
   docs: { data: () => Record<string, unknown> }[]
 ): Map<string, GradeAttempt[]> {
   const out = new Map<string, GradeAttempt[]>();
   for (const d of docs) {
     const { studentUid, attempts } = d.data();
-    // A PIN student who rejoined under another key has two docs; count both.
     if (typeof studentUid === 'string' && studentUid && Array.isArray(attempts))
       out.set(studentUid, [
         ...(out.get(studentUid) ?? []),
@@ -113,11 +109,9 @@ function rosterIdsOf(marks: ReadonlyMap<string, GradebookMark>): string[] {
   return [...ids].sort();
 }
 
-/** Harness pages supply a fixed overlay here; the app leaves it null. */
 export const FinalScoreOverlaySourceContext =
   createContext<FinalScoreOverlay | null>(null);
 
-/** D9 overlay for a Results view; null with no listeners unless the gradebook flag is on or it is a quiz, and the teacher owns the session. */
 export function useFinalScoreOverlay(
   target: FinalScoreOverlayTarget
 ): FinalScoreOverlay | null {

@@ -1,4 +1,3 @@
-// The accommodations set for one student, as label and value rows, worded like the editor's own rows.
 import { modificationLevelOf } from '@/utils/quizModificationLevels';
 import type { StudentOverride } from '@/types';
 import { languageDisplayLabel } from '@/utils/languageDisplayLabel';
@@ -15,7 +14,6 @@ export interface SetAccommodation {
 const after = (n: number | 'off', unit: string) =>
   n === 'off' ? 'Never' : `After ${n} ${unit}`;
 
-/** Only the settings that differ from the class, in the editor's order. */
 export function setAccommodations(
   o: StudentOverride,
   startHold = false
@@ -84,7 +82,6 @@ export function setAccommodations(
   return rows;
 }
 
-/** A closed step's one-line value: the set labels, or that nothing differs from the class. */
 export const sectionValue = (
   rows: SetAccommodation[],
   section: AccommodationSection

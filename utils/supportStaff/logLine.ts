@@ -1,4 +1,3 @@
-// One line of the support staff record (S22, C21), worded the same in the Support staff dialog and on both pages.
 import type { TFunction } from 'i18next';
 import type { SupportStaffLogRow } from './contract';
 

@@ -5,7 +5,6 @@ import type { QuizResponse, QuizSession } from '@/types';
 import { studentPreviewBlocksWrite } from '@/utils/viewAsTab';
 import { timestampMillis } from '@/utils/quizTimeLimit';
 
-/** Asks the server to score a submitted attempt when the quiz shows scores on submit. */
 export function useQuizScoreOnSubmit(
   session: Pick<QuizSession, 'id' | 'showScoreOnSubmit'> | null | undefined,
   response:
@@ -22,8 +21,7 @@ export function useQuizScoreOnSubmit(
     session?.showScoreOnSubmit === true &&
     response?.status === 'completed' &&
     typeof response.score !== 'number'
-      ? // A reopened attempt resubmits under the same number, so its submit time tells them apart.
-        `${sessionId}:${response.completedAttempts ?? 0}:${timestampMillis(response.submittedAt) ?? ''}`
+      ? `${sessionId}:${response.completedAttempts ?? 0}:${timestampMillis(response.submittedAt) ?? ''}`
       : null;
   const requested = useRef<string | null>(null);
   useEffect(() => {
@@ -34,7 +32,6 @@ export function useQuizScoreOnSubmit(
       { sessionId: string },
       { score: number | null }
     >(functions, 'scoreQuizOnSubmitV1');
-    // The response listener picks up the score; a failure leaves the wait screen.
     score({ sessionId }).catch((err: unknown) => {
       console.warn('[useQuizScoreOnSubmit] scoring failed:', err);
     });

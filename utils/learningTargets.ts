@@ -47,7 +47,6 @@ export const EMPTY_LEARNING_TARGET_LIST: LearningTargetList = {
   updatedAt: 0,
 };
 
-/** Lines of `CODE | description` or bare `description`; blanks skipped. */
 export function parsePastedTargets(
   text: string
 ): { code?: string; label: string }[] {
@@ -71,14 +70,12 @@ export function parsePastedTargets(
   return out;
 }
 
-/** Downloadable starter file matching `parseTargetsCsv`. */
 export const TARGETS_CSV_TEMPLATE = [
   'label,code,standards,grades,subject',
   '"Cite textual evidence to support analysis",RL.1,9.4.1.1;9.4.2.2,9;10,ELA',
   '"Determine a central idea and trace its development",RI.2,,9,ELA',
 ].join('\n');
 
-/** Triggers a browser download of `text` as `filename`. */
 export function downloadTextFile(
   filename: string,
   text: string,
@@ -96,7 +93,6 @@ export function downloadTextFile(
 const LABEL_HEADERS = new Set(['label', 'target', 'description']);
 const STANDARDS_HEADERS = new Set(['standards', 'standardcodes']);
 
-/** Header row: `label`/`target`/`description` (required); optional `code`, `standards` (`;`-separated), `grades` (`;`-separated), `subject`. */
 export function parseTargetsCsv(text: string): TargetCsvResult {
   const records = parseCsvRecords(text);
   const errors: TargetCsvError[] = [];
@@ -197,7 +193,6 @@ function assertUnderCap(count: number): void {
   }
 }
 
-/** Insert or replace by id; a new id must fit under the cap. */
 export function upsertTarget(
   list: LearningTargetList,
   target: LearningTarget
@@ -238,7 +233,6 @@ export function unarchiveTarget(
   return { ...list, targets, updatedAt: now };
 }
 
-/** Append drafts (blank labels dropped); throws when the result would exceed the cap. */
 export function addTargets(
   list: LearningTargetList,
   drafts: TargetDraft[],
@@ -260,7 +254,6 @@ function isPercentInt(n: unknown): n is number {
   return typeof n === 'number' && Number.isInteger(n) && n >= 0 && n <= 100;
 }
 
-/** Validates ints 0..100 with approaching ≤ proficient. */
 export function setMasteryCutoffs(
   list: LearningTargetList,
   cutoffs: MasteryCutoffs,
@@ -308,7 +301,6 @@ export function tagFromBenchmark(b: StandardBenchmark): QuestionTargetTag {
   };
 }
 
-/** Fallback row for a standard reached only through its benchmarks. */
 export function parentTagFromBenchmarkTag(
   tag: Pick<QuestionTargetTag, 'parentId' | 'parentLabel'>
 ): QuestionTargetTag | null {
@@ -324,7 +316,6 @@ export function parentTagFromBenchmarkTag(
   };
 }
 
-/** Standard-level tag built from any benchmark under that standard. */
 export function tagFromStandard(b: StandardBenchmark): QuestionTargetTag {
   const heading = benchmarkHeading(b);
   return {
@@ -337,7 +328,6 @@ export function tagFromStandard(b: StandardBenchmark): QuestionTargetTag {
 
 export type BenchmarkLookup = Pick<Map<string, StandardBenchmark>, 'get'>;
 
-/** Explicit grades, else the union of linked benchmarks' grades, else null (applies everywhere). */
 export function effectiveGrades(
   target: Pick<LearningTarget, 'grades' | 'standardIds'>,
   catalogById: BenchmarkLookup
@@ -352,7 +342,6 @@ export function effectiveGrades(
   return out.size > 0 ? sortGrades([...out]) : null;
 }
 
-/** Explicit subject, else the linked benchmarks' subject when they agree, else null. */
 export function effectiveSubject(
   target: Pick<LearningTarget, 'subject' | 'standardIds'>,
   catalogById: BenchmarkLookup

@@ -1,5 +1,3 @@
-// Shows a text field's <datalist> suggestions in the app's own list instead of the browser's, keeping the field and its events.
-
 import {
   PANEL_CLASS,
   PANEL_EVENTS,
@@ -53,7 +51,6 @@ const matches = (input: HTMLInputElement): string[] => {
     seen.add(value);
     if (!typed || value.toLowerCase().includes(typed)) out.push(value);
   }
-  // A field that already holds the only match needs no list.
   return out.length === 1 && out[0] === input.value ? [] : out;
 };
 
@@ -113,7 +110,6 @@ const follow = (o: Open) => {
   });
 };
 
-/** Opens or refreshes the list for this field; closes it when nothing matches. */
 const showSuggestions = (input: HTMLInputElement) => {
   const values = matches(input);
   if (!values.length) {
@@ -198,7 +194,6 @@ const isSuggestField = (el: unknown): el is HTMLInputElement =>
   !el.matches(':disabled') &&
   (el.hasAttribute('list') || !!el.dataset[STASH]);
 
-/** Hides the browser's list by parking the field's list id while it has focus. */
 const park = (input: HTMLInputElement) => {
   const id = input.getAttribute('list');
   if (!id) return;
@@ -213,7 +208,6 @@ const unpark = (input: HTMLInputElement) => {
   if (!input.hasAttribute('list')) input.setAttribute('list', id);
 };
 
-/** Installs the app's suggestion list for every field with a <datalist>; returns the uninstaller. */
 export const installSuggestionLists = (): (() => void) => {
   if (installed) return () => undefined;
   installed = true;
@@ -248,7 +242,6 @@ export const installSuggestionLists = (): (() => void) => {
     if (current && e.target !== current.input) closeSuggestions();
   };
 
-  // A click on the field toggles the list, as the browser's does.
   const onClick = (e: MouseEvent) => {
     if (!appPickersEnabled() && !current) return;
     const input = e.target;

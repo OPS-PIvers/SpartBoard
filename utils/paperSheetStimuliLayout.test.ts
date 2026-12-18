@@ -43,7 +43,6 @@ describe('layoutSheetStimuli', () => {
     const [set] = layout.sets;
     expect(set.rows.get('a')?.heightMm).toBe(10);
     expect(set.written.b?.heightMm).toBe(20);
-    // A Full box prints on its own page, with the block in its prompt header.
     expect(set.prompts.c?.heightMm).toBe(30);
     expect([...layout.promptIds]).toEqual(['c']);
     expect(layout.stimulusMm).toEqual({ a: 10, b: 20 });

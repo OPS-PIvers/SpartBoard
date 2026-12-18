@@ -72,7 +72,6 @@ function listen(
   return harness;
 }
 
-/** Speak one phrase: interim words, then the browser finalises it. */
 async function say(text: string): Promise<void> {
   rec().emit([[text, false]]);
   rec().final(text);
@@ -133,7 +132,6 @@ describe('hybrid engine', () => {
     await flush();
     await vi.advanceTimersByTimeAsync(LEAD_IN_ROTATE_MS * 10);
     expect(h.transcribe).not.toHaveBeenCalled();
-    // Idle takes are rotated out, so no long silence builds up.
     expect(FakeMediaRecorder.live.length).toBeLessThanOrEqual(2);
     expect(FakeMediaRecorder.instances.length).toBeGreaterThan(5);
 
@@ -158,7 +156,6 @@ describe('hybrid engine', () => {
     expect(h.onFinal).toHaveBeenLastCalledWith('on the mat');
     expect(h.transcribe).toHaveBeenCalledTimes(1);
 
-    // A later session on this page does not record either.
     h.engine.stop();
     const again = listen();
     await flush();
@@ -229,7 +226,6 @@ describe('hybrid engine', () => {
     await flush();
     expect(h.onFinal).toHaveBeenCalledWith('a very long phrase');
     expect(h.transcribe).not.toHaveBeenCalled();
-    // The next phrase is recorded as usual.
     await say('short one');
     expect(h.transcribe).toHaveBeenCalledTimes(1);
   });
@@ -299,7 +295,6 @@ describe('hybrid engine', () => {
     rec().emit([['the cat sat', false]]);
     h.engine.stop();
     expect(h.onEnd).toHaveBeenCalledTimes(1);
-    // The page unmounts before the stopped session's last clip goes out.
     h.engine.dispose?.();
     await flush();
     expect(h.onFinal).toHaveBeenCalledWith('the cat sat');

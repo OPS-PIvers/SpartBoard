@@ -2,42 +2,8 @@ import * as Y from 'yjs';
 import { toBase64, fromBase64 } from 'lib0/buffer';
 import type { PlcActionItem } from '@/types';
 
-/**
- * CRDT document shape for a PLC note.
- *
- * A note's editable content lives in one `Y.Doc` — `title` and `body` as
- * `Y.Text`, `actionItems` as a `Y.Array` of `Y.Map`. Concurrent edits merge
- * structurally, so the optimistic-version precondition that used to surface a
- * conflict toast has nothing left to guard: two teachers typing in the same
- * note converge instead of racing.
- *
- * The Firestore `PlcNote.body`/`title`/`actionItems` fields stay populated as a
- * read-only mirror of this doc, so search snippets, action-item rollups,
- * markdown preview, trash/restore and the OLF converter keep reading what they
- * always read.
- *
- * This module is pure — no Firestore, no React. The transport lives in
- * `hooks/usePlcNoteCrdt`.
- */
-
-/**
- * Payload ceiling for one `yUpdates` doc, mirroring the rule's
- * `request.resource.data.u.size() <= 200000`. The client must stay under it:
- * a rejected update is gone from the publish buffer by the time the write
- * fails, so the local doc would keep the text while every teammate silently
- * lost it.
- */
 export const MAX_UPDATE_PAYLOAD_CHARS = 200_000;
 
-/**
- * Largest run of text inserted in one transaction, measured in UTF-8 bytes.
- *
- * Yjs encodes text as UTF-8 before the payload is base64-encoded, so a budget
- * in UTF-16 code units silently under-counts every non-Latin script: 64,000
- * CJK characters are one UTF-16 unit each but three UTF-8 bytes each, and
- * encode to ~256,000 base64 chars — over the ceiling. Budgeting bytes keeps a
- * Cyrillic or CJK paste as publishable as an ASCII one.
- */
 const MAX_INSERT_CHUNK_BYTES = 100_000;
 
 const TITLE_KEY = 'title';
@@ -55,7 +21,6 @@ export const noteBody = (doc: Y.Doc): Y.Text => doc.getText(BODY_KEY);
 export const noteActionItems = (doc: Y.Doc): Y.Array<Y.Map<unknown>> =>
   doc.getArray<Y.Map<unknown>>(ACTION_ITEMS_KEY);
 
-/** True once any content has been seeded — guards double-seeding a note. */
 export function isNoteDocEmpty(doc: Y.Doc): boolean {
   return (
     noteTitle(doc).length === 0 &&
@@ -67,15 +32,6 @@ export function isNoteDocEmpty(doc: Y.Doc): boolean {
 const isLowSurrogate = (code: number) => code >= 0xdc00 && code <= 0xdfff;
 const isHighSurrogate = (code: number) => code >= 0xd800 && code <= 0xdbff;
 
-/**
- * Replace a `Y.Text`'s contents with `next` as a minimal splice.
- *
- * Diffing to one delete + one insert (rather than clearing and re-inserting)
- * is what makes concurrent typing merge: an edit at the end of the body leaves
- * a teammate's edit at the top untouched. Indices are UTF-16 code units, matching
- * both `Y.Text` and JS strings, so the boundaries are pulled back off a split
- * surrogate pair to avoid tearing an emoji in half.
- */
 export function applyTextEdit(text: Y.Text, next: string): void {
   const current = text.toJSON();
   if (current === next) return;
@@ -113,10 +69,6 @@ export function applyTextEdit(text: Y.Text, next: string): void {
     if (chunks.length > 0) text.insert(prefix, chunks[0]);
   });
 
-  // A paste bigger than one chunk is split across transactions so each emits
-  // an update that clears the payload ceiling on its own. Merging the whole
-  // paste into one update would get it rejected by the rule, and the
-  // publisher has already dropped it from its buffer by then.
   let at = prefix + (chunks[0]?.length ?? 0);
   for (let i = 1; i < chunks.length; i += 1) {
     const chunk = chunks[i];
@@ -126,7 +78,6 @@ export function applyTextEdit(text: Y.Text, next: string): void {
   }
 }
 
-/** UTF-8 cost of one code point, matching how Yjs encodes text. */
 function utf8Cost(codePoint: number): number {
   if (codePoint <= 0x7f) return 1;
   if (codePoint <= 0x7ff) return 2;
@@ -134,10 +85,6 @@ function utf8Cost(codePoint: number): number {
   return 4;
 }
 
-/**
- * Split a run of text into chunks of bounded UTF-8 size. Walking whole code
- * points means a surrogate pair is never cut in half.
- */
 function splitForInsert(text: string): string[] {
   const chunks: string[] = [];
   let start = 0;
@@ -218,14 +165,6 @@ function mapToActionItem(map: Y.Map<unknown>): PlcActionItem {
   return item;
 }
 
-/**
- * Move maps until the array order matches `targetIds`.
- *
- * Yjs has no move operation, so an out-of-place item is deleted and re-inserted
- * as a clone. That loses a concurrent remote field edit to the moved item, which
- * is the price of the alternative being worse: without this a teammate's drag
- * would leave the order untouched and silently snap back.
- */
 function reorderToMatch(
   yItems: Y.Array<Y.Map<unknown>>,
   targetIds: readonly string[]
@@ -246,14 +185,6 @@ function reorderToMatch(
   }
 }
 
-/**
- * Reconcile the action-item array against `next`, keyed by item id.
- *
- * Patching the matched maps in place rather than replacing the array keeps two
- * teachers ticking off different items from clobbering each other. Appends land
- * at the end, then a final pass reorders the array to match `next` so a drag
- * reorder survives the round trip.
- */
 export function applyActionItems(
   doc: Y.Doc,
   yItems: Y.Array<Y.Map<unknown>>,
@@ -296,7 +227,6 @@ export function applyActionItems(
   });
 }
 
-/** Snapshot the doc as the plain content the rest of the app reads. */
 export function readNoteContent(doc: Y.Doc): PlcNoteCrdtContent {
   return {
     title: noteTitle(doc).toJSON(),
@@ -305,14 +235,6 @@ export function readNoteContent(doc: Y.Doc): PlcNoteCrdtContent {
   };
 }
 
-/**
- * Seed an empty doc from a note's existing Firestore fields.
- *
- * Seeding is NOT idempotent across clients — two clients seeding the same note
- * concurrently would each insert the text and converge on a doubled body. The
- * transport must elect a single seeder (a create-if-absent write of the initial
- * snapshot) before calling this.
- */
 export function seedNoteDoc(doc: Y.Doc, content: PlcNoteCrdtContent): void {
   Y.transact(doc, () => {
     if (content.title) noteTitle(doc).insert(0, content.title);
@@ -323,7 +245,6 @@ export function seedNoteDoc(doc: Y.Doc, content: PlcNoteCrdtContent): void {
   });
 }
 
-/** Firestore holds Yjs binary as base64 — it has no native byte-array field. */
 export const encodeUpdate = (update: Uint8Array): string => toBase64(update);
 export const decodeUpdate = (encoded: string): Uint8Array =>
   fromBase64(encoded);

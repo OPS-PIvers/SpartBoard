@@ -46,7 +46,6 @@ const drive = (): QuizReplicaWriter & {
   saveQuiz: vi.fn().mockResolvedValue('drive-file-1'),
 });
 
-/** `getDocs` answers the "do they already hold a copy?" lookup. */
 const libraryHolds = (quizId: string | null) => {
   (firestore.getDocs as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
     docs: quizId ? [{ id: quizId }] : [],
@@ -112,7 +111,6 @@ describe('reconcilePendingQuizCopies', () => {
       id: QUIZ_ID,
       driveFileId: 'drive-file-1',
       questionCount: 2,
-      // The higher of the join and the pull, so a peer's edit isn't re-pulled.
       sync: { groupId: GROUP_ID, lastSyncedVersion: 6 },
     });
     expect(batchStore.clearPendingQuizCopy).toHaveBeenCalledWith(

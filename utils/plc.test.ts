@@ -11,9 +11,6 @@ import {
 import { Plc, PlcMember } from '@/types';
 
 describe('plc helpers', () => {
-  // Legacy-shape PLC (no `members` map) — exercises the back-compat
-  // fallback path in the helpers that synthesizes membership from the
-  // denormalized arrays.
   const mockPlc = {
     id: 'plc-123',
     name: 'Test PLC',
@@ -32,11 +29,6 @@ describe('plc helpers', () => {
   describe('getPlcMemberEmails', () => {
     it('returns normalized and de-duped member emails', () => {
       const emails = getPlcMemberEmails(mockPlc);
-      // memberUids is the source of truth, so user-4's email is excluded
-      // even though it has a memberEmails entry — its UID isn't in memberUids.
-      // user-1: 'user-1@example.com'
-      // user-2: 'user-2@example.com'
-      // user-3: 'user-1@example.com' (duplicate of user-1 after normalization)
       expect(emails).toHaveLength(2);
       expect(emails).toContain('user-1@example.com');
       expect(emails).toContain('user-2@example.com');
@@ -69,15 +61,9 @@ describe('plc helpers', () => {
   describe('getPlcTeammateEmails', () => {
     it('excludes the caller by uid and by email alias', () => {
       const emails = getPlcTeammateEmails(mockPlc, 'user-1');
-      // memberUids: ['user-1', 'user-2', 'user-3']
-      // filtered teammate uids: ['user-2', 'user-3']
-      // user-2 -> 'user-2@example.com'
-      // user-3 -> 'user-1@example.com' (the caller's email under a UID alias;
-      //          the helper drops it so we don't try to grant the caller a
-      //          permission they already have on the sheet they own).
       expect(emails).toEqual(['user-2@example.com']);
       expect(emails).not.toContain('user-1@example.com');
-      expect(emails).not.toContain('USER-1@example.com '); // not raw casing/whitespace
+      expect(emails).not.toContain('USER-1@example.com ');
     });
 
     it('returns empty array if selfUid is the only member', () => {
@@ -91,9 +77,6 @@ describe('plc helpers', () => {
 
     it('handles selfUid not being in memberUids', () => {
       const emails = getPlcTeammateEmails(mockPlc, 'external-user');
-      // memberUids: ['user-1', 'user-2', 'user-3']
-      // No self-uid match, so the only de-dup happens on email value.
-      // 'external-user' has no email entry, so the alias-self check is a no-op.
       expect(emails).toHaveLength(2);
       expect(emails).toContain('user-1@example.com');
       expect(emails).toContain('user-2@example.com');
@@ -137,10 +120,6 @@ describe('plc helpers', () => {
       expect(emails).toContain('other@example.com');
     });
   });
-
-  // ---------------------------------------------------------------------------
-  // Members map + roles model (T1)
-  // ---------------------------------------------------------------------------
 
   const makeMember = (overrides: Partial<PlcMember>): PlcMember => ({
     uid: 'u',
@@ -223,12 +202,9 @@ describe('plc helpers', () => {
 
     it('synthesizes members from legacy arrays when the map is absent', () => {
       const members = getPlcMembers(mockPlc);
-      // memberUids: ['user-1', 'user-2', 'user-3']
       expect(members.map((m) => m.uid)).toEqual(['user-1', 'user-2', 'user-3']);
-      // Lead uid gets role 'lead'; everyone else 'member'.
       expect(getPlcRole(mockPlc, 'user-1')).toBe('lead');
       expect(getPlcRole(mockPlc, 'user-2')).toBe('member');
-      // Emails are normalized + a best-effort displayName is derived.
       const lead = members.find((m) => m.uid === 'user-1');
       expect(lead?.email).toBe('user-1@example.com');
       expect(lead?.displayName).toBe('user-1');
@@ -237,8 +213,6 @@ describe('plc helpers', () => {
     });
 
     it('treats an empty members map as un-migrated and falls back to arrays', () => {
-      // A backfilled PLC always has at least the lead in `members`, so an
-      // empty `{}` can only mean "not yet migrated" — fall back to the arrays.
       const plc = {
         ...mockPlc,
         members: {},

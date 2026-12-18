@@ -1,13 +1,3 @@
-/**
- * usePresetSubEmails — subscribes to `/preset_sub_emails/{buildingId}` so
- * the ShareLinkCreatorModal's sub-email picker can suggest the building's
- * generic sub accounts (e.g. ohssub@orono.k12.mn.us).
- *
- * Doc shape: `{ emails: string[], updatedAt: number, updatedBy: string }`.
- * Missing docs resolve to an empty list; admins seed them via
- * `components/admin/PresetSubEmailsManager`.
- */
-
 import { useEffect, useState } from 'react';
 import { collection, doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -34,19 +24,6 @@ export function usePresetSubEmails(buildingId: string): PresetSubEmailsState {
       ref,
       (snap) => {
         const data = snap.data();
-        // Normalize once at the source (trim + lowercase) so every consumer
-        // gets an already-canonical value — Firestore array membership and
-        // downstream `.includes()` checks are exact-match, and a legacy or
-        // hand-typed preset can carry stray whitespace/casing. Drop
-        // whitespace-only entries after normalizing — a Firestore entry of
-        // '   ' would otherwise trim to '', pass dedup as the first
-        // occurrence, and reach every consumer as an invisible, permanently
-        // enabled, inert chip (isValidOronoEmail('') is false, so the
-        // add-click always no-ops). Dedup via Set (matches the codebase's
-        // dedup convention elsewhere) after normalizing: legacy case-variant
-        // entries (e.g. 'Sub@x' and 'sub@x') would otherwise collapse to
-        // identical strings, producing duplicate React keys and two inert
-        // chips for one real mailbox.
         const emails = Array.isArray(data?.emails)
           ? [
               ...new Set(
@@ -67,8 +44,6 @@ export function usePresetSubEmails(buildingId: string): PresetSubEmailsState {
     return unsub;
   }, [buildingId]);
 
-  // Derive state during render so we never need a setState-in-effect reset
-  // when buildingId changes (or clears).
   if (!buildingId) return { emails: [], loading: false };
   const canonical = canonicalBuildingId(buildingId);
   if (!snapshot || snapshot.buildingId !== canonical) {
@@ -77,7 +52,6 @@ export function usePresetSubEmails(buildingId: string): PresetSubEmailsState {
   return { emails: snapshot.emails, loading: false };
 }
 
-/** Trimmed, lowercased preset emails from every building doc, for marking which users are subs. */
 export function presetSubEmailSet(
   docs: readonly { emails?: unknown }[]
 ): ReadonlySet<string> {
@@ -95,7 +69,6 @@ export function presetSubEmailSet(
 
 const NO_EMAILS: ReadonlySet<string> = new Set();
 
-/** Every building's preset sub emails; empty and unsubscribed while `enabled` is false. */
 export function useAllPresetSubEmails(enabled: boolean): ReadonlySet<string> {
   const [emails, setEmails] = useState<ReadonlySet<string>>(NO_EMAILS);
   useEffect(() => {

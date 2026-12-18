@@ -1,17 +1,9 @@
-/**
- * Translated FIB answer keys (PR4). Snapshotted onto the teacher-owned
- * assignment doc at assign time — never onto the world-readable session doc
- * and never into the Drive quiz body, which would invalidate the source hash.
- */
-
 import type { QuizQuestion, QuizResponse, QuizTranslation } from '@/types';
 import { fibTranslationIssue } from './quizFibTranslation';
 import type { FibExtras } from './quizFibMatch';
 
-/** `{ [questionId]: { [locale]: acceptedAnswers } }`; the `*` locale holds answers a teacher accepted for everyone. */
 export type LocalizedFibAnswers = Record<string, Record<string, string[]>>;
 
-/** Locale key for answers a teacher accepted in results; they count for every student. */
 export const ANY_LOCALE = '*';
 
 const cleanList = (value: unknown): string[] =>
@@ -19,10 +11,6 @@ const cleanList = (value: unknown): string[] =>
     ? value.filter((a): a is string => typeof a === 'string' && a.trim() !== '')
     : [];
 
-/**
- * Mirrors the publish gate: only a reviewed AND fresh sidecar entry is
- * snapshotted, so a stale or unreviewed translation is never graded against.
- */
 export function collectLocalizedFibAnswers(
   questions: QuizQuestion[],
   byLocale: Record<string, QuizTranslation>,
@@ -44,11 +32,6 @@ export function collectLocalizedFibAnswers(
   return out;
 }
 
-/**
- * Accepted answers for ONE question: the served locale's key plus any answer a
- * teacher accepted. English is accepted by `gradeAnswer` itself. Matching turns
- * lenient only when the served locale is in `lenientLocales` and has a key here.
- */
 export function fibAcceptedAnswers(
   map: LocalizedFibAnswers | null | undefined,
   questionId: string,
@@ -68,7 +51,6 @@ export function fibAcceptedAnswers(
     : [...translated, ...accepted];
 }
 
-/** Translated locales other than the quiz's own language; a World Language quiz stays exact. */
 export function lenientLocalesFor(
   answers: LocalizedFibAnswers,
   quizLanguage: string | undefined
@@ -84,7 +66,6 @@ export function lenientLocalesFor(
   return [...locales].sort();
 }
 
-/** Carries teacher-accepted answers over when a key is rebuilt, for questions that still exist. */
 export function keepTeacherAccepted(
   next: LocalizedFibAnswers,
   previous: LocalizedFibAnswers | null | undefined,
@@ -99,7 +80,6 @@ export function keepTeacherAccepted(
   return out;
 }
 
-/** Per-student override maps from the teacher-owned assignment doc. */
 export interface ServedLocaleSource {
   overridesByStudentUid?: Record<
     string,
@@ -117,17 +97,10 @@ export interface ServedLocaleSource {
       modificationLevel?: 1 | 2;
     }
   > | null;
-  /** Write-once served-language record the CF never clears; survives a de-target. */
   servedLanguageByStudentUid?: Record<string, string> | null;
-  /** Only a student-paced session shows the modified prompt. */
   sessionMode?: string;
 }
 
-/**
- * The locale the TEACHER served this student, never the client-asserted
- * `response.locale` — a student could otherwise claim a locale to widen the
- * accepted answer set. Undefined when no override names one.
- */
 export function servedLocaleForResponse(
   response: Pick<QuizResponse, 'studentUid'> & { sourcedId?: string },
   source: ServedLocaleSource | null | undefined
@@ -146,16 +119,12 @@ export function servedLocaleForResponse(
     : undefined;
 }
 
-/** What every teacher-side grading surface needs to grade a translated FIB. */
 export interface FibGradingContext extends ServedLocaleSource {
   answers?: LocalizedFibAnswers | null;
-  /** Served locales graded with typo leniency, from the assignment doc. */
   lenientLocales?: readonly string[] | null;
-  /** The assignment uses the extra-pick choose-all rule. */
   extraPickScoring?: boolean;
 }
 
-/** The FIB grading context an assignment doc carries. */
 export function fibGradingFromAssignment(
   assignment:
     | (ServedLocaleSource & {
@@ -177,7 +146,6 @@ export function fibGradingFromAssignment(
   };
 }
 
-/** Accepted answers for one response/question pair, scoped to its served locale. */
 export function fibAnswersForResponse(
   ctx: FibGradingContext | null | undefined,
   response: Pick<QuizResponse, 'studentUid'> & { sourcedId?: string },

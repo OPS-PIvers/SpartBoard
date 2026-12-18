@@ -10,7 +10,6 @@ import { bankTargetIndex } from '@/utils/questionBanks';
 import { importSourceKey } from '@/utils/importSource';
 import { buildQuizSearchText } from '@/utils/quizSearchText';
 
-/** Fields preserved across saves so the editor can't drop them. */
 export type PreservedBankMetadata = Partial<
   Pick<
     QuestionBankMetadata,
@@ -18,7 +17,6 @@ export type PreservedBankMetadata = Partial<
   >
 > | null;
 
-/** Firestore rejects `undefined`; drop those keys before any write. */
 export function stripUndefined<T extends object>(value: T): T {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {
@@ -27,7 +25,6 @@ export function stripUndefined<T extends object>(value: T): T {
   return out as T;
 }
 
-/** Metadata doc for `users/{uid}/question_banks/{bankId}` after a Drive save. */
 export function buildBankMetadata(
   bank: QuestionBankData,
   driveFileId: string,
@@ -69,7 +66,6 @@ export interface SyncedBankPayloadInput {
   updatedAt?: number;
 }
 
-/** Full canonical copy for `synced_question_banks/{groupId}`; keys match the rules allowlist. */
 export function syncedBankPayload(
   bank: QuestionBankData,
   input: SyncedBankPayloadInput
@@ -102,7 +98,6 @@ export interface PlcBankHeaderInput {
   now: number;
 }
 
-/** New header row for `plcs/{plcId}/question_banks/{id}`. */
 export function plcBankHeader(
   bank: QuestionBankData,
   input: PlcBankHeaderInput
@@ -121,7 +116,6 @@ export function plcBankHeader(
   };
 }
 
-/** Mutable header fields mirrored onto every PLC row on republish. */
 export function plcBankHeaderPatch(
   bank: QuestionBankData,
   now: number
@@ -137,7 +131,6 @@ export function plcBankHeaderPatch(
   };
 }
 
-/** Linkage after adding `plcId`; `undefined` in means a fresh group. */
 export function withPlcId(
   sync: QuestionBankSyncLinkage | undefined,
   groupId: string,
@@ -147,7 +140,6 @@ export function withPlcId(
   return { groupId, plcIds: [...plcIds, plcId] };
 }
 
-/** Linkage after removing `plcId`; `undefined` when no PLC remains. */
 export function withoutPlcId(
   sync: QuestionBankSyncLinkage,
   plcId: string
@@ -157,27 +149,20 @@ export function withoutPlcId(
 }
 
 export interface BankSource {
-  /** bankSlotKey: syncGroupId for shared banks, bankId otherwise. */
   key: string;
   kind: 'personal' | 'plc' | 'district';
   bankId: string;
-  /** Set when the bank is PLC-shared (own or a teammate's) or from the District library. */
   syncGroupId?: string;
-  /** personal: the signed-in owner of this synced bank; district: the admin who published it. */
   syncOwnerUid?: string;
   title: string;
   questionCount: number;
   targetIds: string[];
   targetCounts: Record<string, number>;
-  /** personal only */
   driveFileId?: string;
-  /** plc only */
   plcId?: string;
   plcName?: string;
   sharedByName?: string;
-  /** district only: the item was unpublished, retargeted away or deleted. */
   unavailable?: boolean;
-  /** district only: the teacher's own Quiz library folder for this bank. */
   districtFolderId?: string;
 }
 
@@ -187,7 +172,6 @@ export interface SharedBankRow {
   entry: PlcQuestionBankEntry;
 }
 
-/** Own banks first, then teammates' shared ones; own shared banks appear once. */
 export function mergeBankSources(
   own: QuestionBankMetadata[],
   shared: SharedBankRow[],
@@ -234,7 +218,6 @@ export function mergeBankSources(
   return sources;
 }
 
-/** District library banks the teacher added, skipping any bank already listed. */
 export function withDistrictBankSources(
   sources: BankSource[],
   links: readonly DistrictBankLinkView[]

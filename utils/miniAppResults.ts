@@ -1,4 +1,3 @@
-// Client side of Mini App results v2 (docs/plans/shipped/MINI_APP_RESULTS.md).
 import { doc, getDoc } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { db, functions } from '@/config/firebase';
@@ -10,7 +9,6 @@ import type {
 } from '@/types';
 import { logError } from '@/utils/logError';
 
-/** Results v2 needs Mini App submissions on in Organization settings. */
 export const miniAppResultsOn = (assignmentMode: AssignmentMode): boolean =>
   assignmentMode === 'submissions';
 
@@ -19,7 +17,6 @@ export interface MiniAppResultsChoice {
   showCorrectAnswers: boolean;
 }
 
-/** D8/D9 defaults: one attempt, score and right or wrong shown. */
 export const DEFAULT_MINI_APP_RESULTS: MiniAppResultsChoice = {
   attemptLimit: 1,
   showCorrectAnswers: true,
@@ -28,7 +25,6 @@ export const DEFAULT_MINI_APP_RESULTS: MiniAppResultsChoice = {
 export const formatMiniAppResultsChoice = (v: MiniAppResultsChoice): string =>
   `${v.attemptLimit === null ? 'Unlimited attempts' : v.attemptLimit === 1 ? '1 attempt' : `${v.attemptLimit} attempts`}${v.showCorrectAnswers ? ', score shown' : ''}`;
 
-/** The teacher's answer key for an app, or null when it has none. */
 export async function loadMiniAppKey(
   uid: string,
   appId: string
@@ -65,7 +61,6 @@ export async function submitMiniAppResult(
   return res.data;
 }
 
-/** Maps a callable failure to the code the frame helper rejects with. */
 export function submitErrorCode(err: unknown): string {
   const code =
     typeof err === 'object' && err !== null && 'code' in err
@@ -84,11 +79,9 @@ const isPermissionDenied = (err: unknown): boolean =>
   'code' in err &&
   String(err.code).endsWith('permission-denied');
 
-/** A student's own submission summary, or their receipt when the summary is teacher-only; null when neither exists. */
 export async function readOwnMiniAppSubmission(
   sessionId: string,
   docId: string,
-  /** The session, when the caller already has it; saves a read. */
   knownSession?: { summaryHidden?: unknown }
 ): Promise<Record<string, unknown> | null> {
   try {
@@ -103,7 +96,6 @@ export async function readOwnMiniAppSubmission(
       (await getDoc(doc(db, 'mini_app_sessions', sessionId))
         .then((s) => s.data())
         .catch(() => undefined));
-    // Only a summaryHidden session refuses the summary on purpose; anything else keeps today's error.
     if (session?.summaryHidden !== true) throw err;
     try {
       const receipt = await getDoc(
@@ -111,14 +103,12 @@ export async function readOwnMiniAppSubmission(
       );
       return receipt.exists() ? receipt.data() : null;
     } catch (receiptErr) {
-      // Every submit writes a receipt, so a refused (missing) one means nothing submitted.
       if (isPermissionDenied(receiptErr)) return null;
       throw receiptErr;
     }
   }
 }
 
-/** Publishes (or with 'none', unpublishes) an ended assignment's results to its students. */
 export async function publishMiniAppScores(
   sessionId: string,
   visibility: QuizScoreVisibility
@@ -131,7 +121,6 @@ export async function publishMiniAppScores(
   return res.data;
 }
 
-/** Shows, hides or returns some students to the class level on an ended assignment. */
 export async function setMiniAppStudentResults(
   input: { sessionId: string; keys: string[] } & (
     | {
@@ -150,7 +139,6 @@ export async function setMiniAppStudentResults(
   return res.data;
 }
 
-/** Results a teacher showed this student alone, or null when there are none or their end date passed. */
 export async function readPublishedMiniAppOverride(
   sessionId: string,
   docId: string
@@ -166,7 +154,6 @@ export async function readPublishedMiniAppOverride(
   }
 }
 
-/** The student's own published results, or null when none were published for them. */
 export async function readPublishedMiniAppResult(
   sessionId: string,
   docId: string
@@ -177,7 +164,6 @@ export async function readPublishedMiniAppResult(
     );
     return snap.exists() ? (snap.data() as PublishedMiniAppResult) : null;
   } catch (err) {
-    // A missing doc reads as refused, since the rule checks its studentUid.
     if (isPermissionDenied(err)) return null;
     throw err;
   }

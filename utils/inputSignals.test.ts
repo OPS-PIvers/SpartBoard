@@ -14,7 +14,6 @@ import {
 const ids = (c: InputSignalCollector, answers?: { answeredAt: number }[]) =>
   describeInputSignals(c.snapshot(), answers).map((f) => f.id);
 
-/** A hand: speeds up, slows down, wobbles off the line. */
 function humanMove(
   c: InputSignalCollector,
   from: [number, number],
@@ -79,7 +78,6 @@ describe('InputSignalCollector pointer', () => {
   });
 });
 
-/** Types `n` letters; `gap` and `dwell` give each key's timing in ms. */
 function type(
   c: InputSignalCollector,
   n: number,

@@ -1,4 +1,3 @@
-// Which of a teacher's classes already have an item open, so Assign can lock them and offer to add new classes instead.
 import type {
   AccessMode,
   ClassRoster,
@@ -15,19 +14,14 @@ import { periodKeyForRoster } from '@/utils/periodPlan';
 import { isClassClosed } from '@/utils/assignedStatus';
 import { getAssignmentWidgetKind } from '@/utils/quizWidgetKind';
 
-/** One assignment of the item being assigned, normalized across kinds. */
 export interface OpenAssignmentInput {
   id: string;
-  /** False once ended ('inactive' or 'ended'). */
   live: boolean;
   createdAt: number;
   rosterIds?: readonly string[];
   periodAccess?: Record<string, PeriodAccess>;
-  /** Whether Assign may add classes to it (Edit classes works on it). */
   canAddClasses: boolean;
-  /** Its work kind or pacing; only the same kind counts when Assign names one. */
   kind?: string;
-  /** Whole-assignment close time, read when a class has no row of its own. */
   closeAt?: number | null;
 }
 
@@ -35,13 +29,9 @@ const sameKind = (a: OpenAssignmentInput, kind: string | undefined) =>
   kind === undefined || a.kind === undefined || a.kind === kind;
 
 export interface OpenAssignmentClasses {
-  /** Roster ids the item is open for. */
   ids: ReadonlySet<string>;
-  /** Their names, in roster order. */
   names: string[];
-  /** The newest open assignment each open class is on. */
   assignmentByClass: ReadonlyMap<string, string>;
-  /** The newest open assignment new classes can join, with its open class names. */
   joinTarget: { id: string; rosterIds: string[]; names: string[] } | null;
 }
 
@@ -56,7 +46,6 @@ const rowFor = (
   )?.[1];
 };
 
-/** Classes still open on one assignment: targeted, and not closed on its own row. */
 function openRosterIds(
   a: OpenAssignmentInput,
   rosters: readonly ClassRoster[],
@@ -113,7 +102,6 @@ export function findOpenAssignmentClasses(
   };
 }
 
-/** A remembered class prefill without the classes a live assignment of the item targets. */
 export const withoutLiveClasses = (
   classIds: readonly string[],
   assignments: readonly OpenAssignmentInput[] | null | undefined,
@@ -127,7 +115,6 @@ export const withoutLiveClasses = (
   return classIds.filter((id) => !live.has(id));
 };
 
-/** A quiz's own device assignments; paper and staff copies don't reach students' lists. */
 export const quizOpenInputs = (
   assignments: readonly QuizAssignment[],
   quizId: string,
@@ -156,7 +143,6 @@ interface ClassTargetedAssignment {
   overridesBySourcedId?: Record<string, unknown>;
 }
 
-/** Any kind's assignments of one item, given which are its and which are still live. */
 export function openInputsFor<A extends ClassTargetedAssignment>(
   assignments: readonly A[],
   rosters: readonly ClassRoster[],
@@ -184,7 +170,6 @@ export function openInputsFor<A extends ClassTargetedAssignment>(
     }));
 }
 
-/** Saves Assign's "Add to the X assignment" through the kind's own Edit classes write; false when it failed (already toasted). */
 export async function addToOpenAssignment<
   A extends ClassTargetedAssignment & { accessMode?: AccessMode },
 >({
@@ -222,7 +207,6 @@ export async function addToOpenAssignment<
   return true;
 }
 
-/** Assign's live-class Edit, or undefined so the Library page's fallback applies. */
 export const editOpenFor = <A extends { id: string }>(
   assignments: readonly A[],
   open: ((assignment: A) => void) | undefined,

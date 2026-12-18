@@ -34,7 +34,6 @@ const writeAttempt = (minBuild: number, at: number): boolean => {
     sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ minBuild, at }));
     return true;
   } catch {
-    // Without storage the loop guard can't hold, so don't force the reload.
     return false;
   }
 };
@@ -50,7 +49,6 @@ const isEditable = (el: Element | null): boolean => {
   return el instanceof HTMLSelectElement;
 };
 
-/** Reads the page's state for the safe-moment check. */
 export const readReloadMoment = (
   hiddenSince: number | null,
   lastInputAt: number,
@@ -70,7 +68,6 @@ export const readReloadMoment = (
   hasEmbed: document.querySelector('iframe') !== null,
 });
 
-/** Reloads a must-reload tab at the first safe moment; until then the update prompt stays up. */
 export const useForceReload = ({
   enabled,
   mustReload,

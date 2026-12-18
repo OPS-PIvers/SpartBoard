@@ -12,11 +12,8 @@ import { logError } from '@/utils/logError';
 
 export interface QuizPlcLinkageForAssign {
   plcLinkage: PlcLinkage | undefined;
-  /** The PLC library group this run pools with, when one matches. */
   plcPoolSyncGroupId: string | undefined;
-  /** The synced group the PLC template hangs off; minted here for an unsynced quiz. */
   plcTemplateSyncGroupId: string | undefined;
-  /** Set when this call minted and linked a new group. */
   mintedSyncGroupId: string | undefined;
 }
 
@@ -27,7 +24,6 @@ interface PoolEntry {
   archived?: boolean;
 }
 
-/** PLC linkage, pool key and template group for any quiz assign that shares with a PLC. */
 export async function resolveQuizPlcLinkageForAssign({
   plc,
   uid,
@@ -39,19 +35,16 @@ export async function resolveQuizPlcLinkageForAssign({
   loadSyncedTranslations,
   logScope,
 }: {
-  /** The picked PLC; undefined when the assign doesn't share with one. */
   plc: Plc | undefined;
   uid: string;
   meta: QuizMetadata;
   data: QuizData;
   plcLibrary: readonly PoolEntry[];
-  /** False for a District library copy, whose canonical teammates can't join. */
   canPromote: boolean;
   attachSyncLinkage: (
     quizId: string,
     linkage: { groupId: string; lastSyncedVersion: number }
   ) => Promise<unknown>;
-  /** Copies the quiz's translations onto a newly minted group, since teammates can't read the owner's files. */
   loadSyncedTranslations: (
     meta: QuizMetadata,
     docBase?: Record<string, unknown>
@@ -67,7 +60,6 @@ export async function resolveQuizPlcLinkageForAssign({
       mintedSyncGroupId: undefined,
     };
   }
-  // Own group when it is in the PLC library, else the library quiz with the same title.
   const plcPoolSyncGroupId = resolvePlcPoolSyncGroupId({
     quizSyncGroupId: meta.sync?.groupId,
     quizTitle: meta.title,
@@ -75,7 +67,6 @@ export async function resolveQuizPlcLinkageForAssign({
   });
   let plcTemplateSyncGroupId = meta.sync?.groupId;
   let mintedSyncGroupId: string | undefined;
-  // An unsynced quiz becomes a synced group so the PLC template has a canonical to point at.
   if (!plcTemplateSyncGroupId && canPromote) {
     const groupId = crypto.randomUUID();
     try {
@@ -105,7 +96,6 @@ export async function resolveQuizPlcLinkageForAssign({
         plcTemplateSyncGroupId = groupId;
         mintedSyncGroupId = groupId;
       } catch (linkageErr) {
-        // Leave the group so no phantom participant points at a quiz that never linked.
         try {
           await callLeaveSyncedQuizGroup(groupId);
         } catch (leaveErr) {
@@ -120,7 +110,6 @@ export async function resolveQuizPlcLinkageForAssign({
         });
       }
     } catch (createErr) {
-      // The assignment still creates; only the PLC template is skipped.
       logError(`${logScope}.promoteSync.create`, createErr, {
         plcId: plc.id,
         quizId: meta.id,

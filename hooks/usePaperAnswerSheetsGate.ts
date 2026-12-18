@@ -1,5 +1,3 @@
-/** Paper answer sheets need both the org rollout switch and the `paper-answer-sheets` flag. */
-
 import { useAuth } from '@/context/useAuth';
 import { usePaperAnswerSheetsSettings } from './usePaperAnswerSheetsSettings';
 

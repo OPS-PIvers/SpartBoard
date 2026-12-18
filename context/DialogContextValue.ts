@@ -1,7 +1,5 @@
 import { createContext } from 'react';
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-
 export type DialogVariant = 'info' | 'warning' | 'error' | 'success' | 'danger';
 
 export interface AlertOptions {
@@ -26,7 +24,6 @@ export interface PromptOptions {
   cancelLabel?: string;
 }
 
-// Internal queued dialog states; `id` is unique per occurrence, used for render keying.
 export interface AlertState {
   id: string;
   kind: 'alert';
@@ -52,8 +49,6 @@ export interface PromptState {
 }
 
 export type DialogState = AlertState | ConfirmState | PromptState;
-
-// ─── Context ──────────────────────────────────────────────────────────────────
 
 export interface DialogContextValue {
   currentDialog: DialogState | null;

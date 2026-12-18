@@ -1,28 +1,9 @@
-/**
- * Reads ExamView's own test file (.tst) into the lines ExamView would print,
- * plus the answer key the file stores, so it takes the same parse as a
- * printed ExamView test (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md).
- *
- * The format is undocumented. What this relies on, from real files:
- *   - A 16-byte `\x1aFSCTST#…#` header, then one zlib stream.
- *   - Each question is a record opened by `FFFFFFFF 01 00 <n>`, an n-byte
- *     reference tag, the record length, 15 more ints and then the question
- *     text as UTF-16 ending at a 0 character.
- *   - 508 bytes before that header: `FFFFFFFF`, with the question type 4
- *     bytes before it and the multiple-choice answer (0 = a) 16 bytes after.
- *   - In the text, 0x0D ends a paragraph, 0x0F marks a picture and 0x10
- *     opens the choice table, whose cells 0x11 separates.
- *   - A picture is `<size> 1 <w> <h>` followed by a packed Windows bitmap.
- */
-
 import type { DocLine, KeyItem } from './types';
 import type { RtfPicture } from './rtfPictures';
 
 const MAGIC = '\x1aFSCTST';
-/** Past this the file is not a test anyone typed; stop before memory runs out. */
 const MAX_INFLATED_BYTES = 256 * 1024 * 1024;
 
-/** ExamView's question types, by the code the file stores. */
 const TYPE_NAMES = [
   'True/False',
   'Modified True/False',
@@ -41,13 +22,10 @@ const TYPE_NAMES = [
 ] as const;
 
 const MULTIPLE_CHOICE = 2;
-/** Short Answer, Problem, Essay, Case and Other: answered in writing. */
 const WRITTEN_TYPES = new Set([9, 10, 11, 12, 13]);
-/** Types ExamView prints with a `____` answer blank before the number. */
 const BLANK_TYPES = new Set([0, 1, 2, 3, 4, 5]);
 
 const PREFIX_BACK = 508;
-/** Far past any real test; bounds the work a damaged file can cause. */
 const MAX_QUESTIONS = 500;
 const MAX_FULL_SCANS = 3;
 const TEXT_AFTER_TAG = 60;
@@ -62,11 +40,8 @@ export const NOT_AN_EXAMVIEW_TEST =
 
 export interface ExamViewTestContent {
   lines: DocLine[];
-  /** Packed bitmaps, for `rtfPictureImages`. */
   pictures: RtfPicture[];
-  /** The answers the file stores, for `mergeAnswerKey`. */
   keyItems: KeyItem[];
-  /** A written item's prompt with its paragraphs, by question number. */
   writtenTexts: Map<number, string>;
   warnings: string[];
 }
@@ -98,11 +73,9 @@ async function inflate(bytes: Uint8Array): Promise<Uint8Array> {
   return out;
 }
 
-/** The zlib stream inside a .tst file, or null when the header is not ExamView's. */
 export function examViewPayload(bytes: Uint8Array): Uint8Array | null {
   const head = String.fromCharCode(...bytes.subarray(0, MAGIC.length));
   if (head !== MAGIC) return null;
-  // The stream starts after a `#` with a valid zlib header (CMF 0x78, checksum % 31).
   for (let i = MAGIC.length + 1; i < Math.min(bytes.length - 1, 64); i++) {
     if (
       bytes[i - 1] === 0x23 &&
@@ -142,7 +115,6 @@ class Reader {
     return at >= 0 && at + 4 <= this.length ? this.view.getInt32(at, true) : 0;
   }
 
-  /** UTF-16 code units from `at` up to a 0 or `end`. */
   units(at: number, end: number): { codes: number[]; end: number } {
     const codes: number[] = [];
     let i = at;
@@ -156,7 +128,6 @@ class Reader {
   }
 }
 
-/** A question header with its type block where it should be. */
 function isHeader(r: Reader, at: number): boolean {
   if (r.u32(at) !== 0xffffffff || r.u32(at + 4) !== 1 || r.u32(at + 8) !== 0)
     return false;
@@ -180,7 +151,6 @@ interface Record {
   type: number;
   answer: number;
   text: number[];
-  /** Where the question's own bytes end, pictures included. */
   end: number;
   textEnd: number;
 }
@@ -188,14 +158,12 @@ interface Record {
 function readRecords(r: Reader): Record[] {
   const headers: number[] = [];
   let at = findHeader(r, 0, 1024 * 1024);
-  // A damaged file gives up after a few whole-file scans rather than freezing the tab.
   let fullScans = 0;
   while (at >= 0 && headers.length < MAX_QUESTIONS) {
     headers.push(at);
     const tagBytes = r.u32(at + 12);
     const length = r.u32(at + 16 + tagBytes);
     const textEnd = r.units(at + 16 + tagBytes + TEXT_AFTER_TAG, r.length).end;
-    // The stored length skips a record's pictures; a bad one falls back to a full scan.
     const guess = length > 0 && at + length < r.length ? at + length : textEnd;
     at = findHeader(r, Math.max(guess, textEnd), guess + 64 * 1024);
     if (at < 0 && fullScans < MAX_FULL_SCANS) {
@@ -219,7 +187,6 @@ function readRecords(r: Reader): Record[] {
 
 const BITS_PER_PIXEL = new Set([1, 4, 8, 16, 24, 32]);
 
-/** The packed bitmaps stored between a question's text and its end, in order. */
 function picturesIn(r: Reader, from: number, to: number): Uint8Array[] {
   const found: Uint8Array[] = [];
   let i = from;
@@ -252,7 +219,6 @@ function picturesIn(r: Reader, from: number, to: number): Uint8Array[] {
   return found;
 }
 
-/** Printable UTF-16 runs of 2+ characters, for the type headings table. */
 function stringsIn(r: Reader, from: number, to: number): string[] {
   const out: string[] = [];
   let i = from;
@@ -275,7 +241,6 @@ function stringsIn(r: Reader, from: number, to: number): string[] {
   return out;
 }
 
-/** Each type's heading and directions as the test prints them. */
 function typeHeadings(
   r: Reader,
   from: number
@@ -298,7 +263,6 @@ function typeHeadings(
 const tidy = (s: string): string => s.replace(/\s+/g, ' ').trim();
 
 interface ParsedText {
-  /** Paragraphs, with a picture's place as `null`. */
   paragraphs: Array<string | null>;
   options: Array<{ letter: string; text: string }>;
 }
@@ -345,7 +309,6 @@ function parseText(codes: readonly number[]): ParsedText {
   return { paragraphs, options };
 }
 
-/** The test as the lines ExamView prints, with its stored key and pictures. */
 export function parseExamViewTest(bytes: Uint8Array): ExamViewTestContent {
   const r = new Reader(bytes);
   const records = readRecords(r);
@@ -377,7 +340,6 @@ export function parseExamViewTest(bytes: Uint8Array): ExamViewTestContent {
       return id;
     });
     const blank = BLANK_TYPES.has(record.type) ? '____ ' : '';
-    // One line, so a part label like "20 A" can't read as a key entry.
     if (WRITTEN_TYPES.has(record.type)) {
       const prompt = paragraphs.filter((p): p is string => p !== null);
       writtenTexts.set(number, prompt.join('\n'));
@@ -411,7 +373,6 @@ export function parseExamViewTest(bytes: Uint8Array): ExamViewTestContent {
       opened = true;
     }
     if (!opened) lines.push({ text: `${blank}${number}.` });
-    // A picture the text never marked still belongs to this question.
     const unplaced = ids.slice(placed);
     if (unplaced.length > 0) lines.push({ text: '', imageIds: unplaced });
     for (const option of options) {
@@ -443,7 +404,6 @@ export function parseExamViewTest(bytes: Uint8Array): ExamViewTestContent {
 export async function readExamViewTest(
   file: Blob
 ): Promise<ExamViewTestContent> {
-  // `FileReader` rather than `Blob.arrayBuffer`, which older Safari does not have.
   const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as ArrayBuffer);

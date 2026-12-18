@@ -1,9 +1,3 @@
-/**
- * Quiz sections and "answer any N of these M" (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md
- * E12–E14). A section owns the order entries after it; a session freezes that
- * into question ids so the player and scoring never need the quiz's `order`.
- */
-
 import { stripTagsOnce } from '@/utils/writingResponseState';
 import type {
   QuizCountedChoices,
@@ -22,7 +16,6 @@ type SectionAnswer = Pick<
 > &
   Partial<Pick<QuizResponseAnswer, 'paperTranscript'>>;
 
-/** Sections in `order`, each with the question ids after it; slot entries bring their whole pool. */
 export function sessionSectionsFor(
   quiz: Pick<QuizData, 'questions'> &
     Partial<Pick<QuizData, 'order' | 'sections'>>,
@@ -57,7 +50,6 @@ export function sessionSectionsFor(
   return out.filter((s) => s.questionIds.length > 0);
 }
 
-/** A section record with a count that can't exceed its questions, and no empty fields. */
 function cleanSection(section: QuizSection): QuizSection {
   const count = section.chooseCount;
   return {
@@ -81,7 +73,6 @@ export function sectionOfQuestion(
   return sections?.find((s) => s.questionIds.includes(questionId));
 }
 
-/** The section's questions this student was served, in section order. */
 export function servedSectionQuestionIds(
   section: QuizSessionSection,
   servedIds?: readonly string[]
@@ -91,7 +82,6 @@ export function servedSectionQuestionIds(
   return section.questionIds.filter((id) => served.has(id));
 }
 
-/** The count a student must answer, never more than they were served. */
 export function effectiveChooseCount(
   section: QuizSessionSection,
   servedIds?: readonly string[]
@@ -103,9 +93,7 @@ export function effectiveChooseCount(
 
 const hasContent = (answer: SectionAnswer): boolean => {
   if (answer.unresponded) return false;
-  // A paper box the scan found empty still carries its crop.
   if (answer.paperTranscript === 'blank') return false;
-  // Student-written, so a malformed value must not throw.
   if (
     Array.isArray(answer.artifacts) &&
     answer.artifacts.some((a) => a?.uploadState !== 'failed')
@@ -114,7 +102,6 @@ const hasContent = (answer: SectionAnswer): boolean => {
   return stripTags(answer.answer ?? '').trim().length > 0;
 };
 
-// Repeats until stable so a tag split by another tag can't survive one pass.
 const stripTags = (html: string): string => {
   let text = html;
   let prev;
@@ -125,7 +112,6 @@ const stripTags = (html: string): string => {
   return text;
 };
 
-/** A question counts toward the section's N once it holds a non-empty answer. */
 export function isSectionAnswered(
   answers: readonly SectionAnswer[],
   questionId: string
@@ -133,11 +119,6 @@ export function isSectionAnswered(
   return answers.some((a) => a.questionId === questionId && hasContent(a));
 }
 
-/**
- * The questions that count in a choose-N section (E14): the teacher's picks
- * first, then the answered ones in section order, then unanswered ones, up to N.
- * More than N answered (an older client, a paper sheet) keeps the first N.
- */
 export function chosenQuestionIds(
   section: QuizSessionSection,
   answers: readonly SectionAnswer[],
@@ -154,7 +135,6 @@ export function chosenQuestionIds(
       chosen.add(id);
     }
   };
-  // A pick counts only while its question still holds an answer.
   if (picked) {
     add(
       served.filter(
@@ -167,7 +147,6 @@ export function chosenQuestionIds(
   return served.filter((id) => chosen.has(id));
 }
 
-/** The teacher's picks for one section, or undefined when none apply to this attempt. */
 export function pickedForSection(
   response: {
     countedChoices?: QuizCountedChoices;
@@ -187,7 +166,6 @@ export function pickedForSection(
   return list.length === ids.length ? list : undefined;
 }
 
-/** Choose-N sections where this finished response answered more than N, for the teacher to pick from. */
 export function overAnsweredResponseSections(
   response: {
     answers?: readonly SectionAnswer[];
@@ -201,7 +179,6 @@ export function overAnsweredResponseSections(
   return (sections ?? []).flatMap((section) => {
     const count = effectiveChooseCount(section, response.servedQuestionIds);
     if (count === undefined) return [];
-    // A passed answer with text still counts as answered here, so the teacher can bring it back.
     const answeredIds = servedSectionQuestionIds(
       section,
       response.servedQuestionIds
@@ -217,7 +194,6 @@ export function overAnsweredResponseSections(
   });
 }
 
-/** Questions a student left out of a choose-N section: out of their total, shown as "Not chosen". */
 export function notChosenQuestionIds(
   response: {
     answers?: readonly SectionAnswer[];
@@ -231,7 +207,6 @@ export function notChosenQuestionIds(
   if (!sections?.some((s) => s.chooseCount)) return [];
   const answers = response.answers ?? [];
   return sections.flatMap((section) => {
-    // Mid-quiz, a section short of N is still open; only a finished one is topped up.
     const count = effectiveChooseCount(section, response.servedQuestionIds);
     if (
       response.status !== 'completed' &&
@@ -247,7 +222,6 @@ export function notChosenQuestionIds(
         section,
         answers,
         response.servedQuestionIds,
-        // A retake in progress still carries the last attempt's number, so its pick waits.
         response.status === 'completed'
           ? pickedForSection(response, section.id)
           : undefined
@@ -259,7 +233,6 @@ export function notChosenQuestionIds(
   });
 }
 
-/** Stamps each response's choose-N omissions for the teacher views; never written back. */
 export function withNotChosen<
   R extends {
     answers?: readonly SectionAnswer[];
@@ -273,7 +246,6 @@ export function withNotChosen<
   responses: readonly R[],
   sections: readonly QuizSessionSection[] | undefined
 ): R[] {
-  // Same array when nothing is stamped, so reference-equality consumers stay stable.
   if (!sections?.some((s) => s.chooseCount)) return responses as R[];
   return responses.map((r) => {
     const ids = notChosenQuestionIds(r, sections);
@@ -281,7 +253,6 @@ export function withNotChosen<
   });
 }
 
-/** False for a question outside the student's served set or left out of a choose-N section. */
 export function isCountedFor(
   response: {
     servedQuestionIds?: readonly string[];
@@ -294,7 +265,6 @@ export function isCountedFor(
   return !served || served.length === 0 || served.includes(questionId);
 }
 
-/** The static max a quiz can score: a choose-N section adds only its N highest point values (E14). */
 export function sectionAwareMaxPoints(
   questions: readonly { id: string; points?: number }[],
   sections: readonly QuizSessionSection[] | undefined
@@ -329,9 +299,7 @@ export function sectionAwareMaxPoints(
 
 export interface SectionProgress {
   section: QuizSessionSection;
-  /** Questions the student was served in this section. */
   total: number;
-  /** How many they must answer; equals `total` without a count. */
   required: number;
   answered: number;
 }
@@ -350,7 +318,6 @@ export function sectionProgress(
   };
 }
 
-/** True when the student has already answered N others in this question's section (E13). */
 export function isLockedByChooseCount(
   sections: readonly QuizSessionSection[] | undefined,
   answers: readonly SectionAnswer[],
@@ -369,7 +336,6 @@ export function isLockedByChooseCount(
   return answered >= count;
 }
 
-/** Sections where a paper sheet answered more than N; the first N in order count (E15). */
 export function overAnsweredSections(
   sections: readonly QuizSessionSection[] | undefined,
   answeredIds: ReadonlySet<string>
@@ -384,7 +350,6 @@ export function overAnsweredSections(
   });
 }
 
-/** "Answer any 2 of these 3 questions.", or null for a section students answer in full. */
 export function chooseLineFor(
   section: QuizSessionSection,
   servedIds?: readonly string[]
@@ -396,7 +361,6 @@ export function chooseLineFor(
     : `Answer any ${count} of these ${total} questions.`;
 }
 
-/** Shuffles questions inside each section, except a keep-order section, and shuffles sectionless runs among themselves. */
 export function shuffleWithinSections<T extends { id: string }>(
   questions: readonly T[],
   sections: readonly QuizSessionSection[] | undefined,
@@ -418,7 +382,6 @@ export function shuffleWithinSections<T extends { id: string }>(
   );
 }
 
-/** Questions each section row owns in `order`: fixed questions plus each bank slot's draw count. */
 export function sectionQuestionCounts(
   order: readonly { kind: string; id: string }[],
   slotCounts: ReadonlyMap<string, number>
@@ -437,7 +400,6 @@ export function sectionQuestionCounts(
   return counts;
 }
 
-/** `order` and `sections` cut down to the questions kept, dropping a section left with none. */
 export function sectionsForQuestions(
   quiz: Pick<QuizData, 'questions' | 'order' | 'sections'>
 ): Pick<QuizData, 'order' | 'sections'> {

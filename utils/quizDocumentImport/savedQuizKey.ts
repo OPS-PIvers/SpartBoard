@@ -1,14 +1,3 @@
-/**
- * Filling answers from a key into a quiz that is already saved
- * (docs/plans/shipped/QUIZ_IMPORT_RELIABILITY.md R17, R26).
- *
- * Only questions still marked `needsKey` are filled. On those, every option
- * sits in `incorrectAnswers` in printed order (see `toQuizData`), so letter n
- * is `incorrectAnswers[n]`. A question that already has an answer is never
- * overwritten; it is listed as skipped, as is a letter the question has no
- * choice for, so the review can say exactly what didn't go in.
- */
-
 import type { QuizQuestion } from '@/types';
 import { multiAnswerKey, type KeyItem } from './types';
 import { keyItemLabel } from './mergeKey';
@@ -16,16 +5,13 @@ import { questionNeedsKey } from '@/utils/quizNeedsKey';
 import { questionFromRows } from '@/utils/quizChoiceRows';
 
 export interface SavedKeySkip {
-  /** The question the entry matched, when it matched one. */
   questionId?: string;
-  /** The key entry as printed, e.g. `2·3` or `5A`. */
   label: string;
   reason: string;
 }
 
 export interface SavedKeyFill {
   questions: QuizQuestion[];
-  /** Ids of the questions that got an answer. */
   filled: string[];
   skipped: SavedKeySkip[];
 }
@@ -34,7 +20,6 @@ const LETTERS = /^[A-F](?:, [A-F])*$/;
 const TRUE = /^(?:t|true)$/i;
 const FALSE = /^(?:f|false)$/i;
 
-/** The question a key entry is for: by printed label where the quiz has one, else by order. */
 function questionFor(
   questions: readonly QuizQuestion[],
   item: KeyItem,
@@ -47,7 +32,6 @@ function questionFor(
   );
   if (labelled !== -1) return labelled;
   if (item.part) return -1;
-  // A sectioned entry falls back to position only when its number is unique in the key.
   if (
     item.section &&
     items.filter((other) => other.item === item.item).length > 1
@@ -60,7 +44,6 @@ function questionFor(
     : -1;
 }
 
-/** The chosen option indexes, or why the answer can't be placed. */
 function chosen(
   q: QuizQuestion,
   answer: string
@@ -108,14 +91,12 @@ function fill(
   }
   const picked = chosen(q, answer);
   if ('reason' in picked) return picked;
-  // Printed position order, so `correctAnswer` and `optionOrder` agree on a choose-all key.
   const indexes = [...picked.indexes].sort((a, b) => a - b);
   if (q.type === 'MC' && indexes.length > 1) {
     return { reason: `key says ${answer}, question takes one answer` };
   }
   const right = indexes.map((i) => q.incorrectAnswers[i]);
   const { needsKey: _needsKey, optionOrder: _order, ...rest } = q;
-  // Keep each option where the paper printed it; a teacher's own test is lettered that way.
   const { optionOrder } = questionFromRows(
     q.incorrectAnswers.map((text, i) => ({
       text,
@@ -135,7 +116,6 @@ function fill(
   };
 }
 
-/** Fills `needsKey` questions from a key; everything else is reported, never changed. */
 export function fillSavedQuizKey(
   questions: readonly QuizQuestion[],
   items: readonly KeyItem[]

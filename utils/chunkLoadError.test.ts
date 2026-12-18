@@ -74,7 +74,6 @@ describe('chunkLoadError', () => {
       window.sessionStorage.clear();
       reloadSpy = vi.fn();
       originalLocation = window.location;
-      // jsdom's location.reload is non-configurable; replace the whole object.
       Object.defineProperty(window, 'location', {
         configurable: true,
         value: { ...originalLocation, reload: reloadSpy },

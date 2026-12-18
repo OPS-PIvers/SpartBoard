@@ -107,7 +107,6 @@ describe('planSheetReprint', () => {
       }),
       quiz(questions)
     );
-    // The written question is not on the sheet, so rows are q1, q2, q3.
     expect(plan).toMatchObject({
       seat: 7,
       questionCount: 3,

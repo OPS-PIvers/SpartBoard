@@ -19,8 +19,6 @@ import {
 } from '@/hooks/usePlcMeetings';
 import { actionItemFromMeetingItem } from '@/utils/plcActionItems';
 
-// ─── Fixtures ───────────────────────────────────────────────────────────────
-
 function makeMeeting(overrides: Partial<PlcMeeting> = {}): PlcMeeting {
   return {
     id: 'm1',
@@ -80,8 +78,6 @@ const CTX: PlcMeetingExportContext = {
   },
 };
 
-// ─── Attendee capture (§6.2 Save / §11) ─────────────────────────────────────
-
 describe('captureAttendeeUids', () => {
   const NOW = 1_000_000;
 
@@ -91,7 +87,6 @@ describe('captureAttendeeUids', () => {
       { uid: 'teach3', lastActiveAt: NOW - 5_000 },
     ];
     const result = captureAttendeeUids(presence, 'lead', NOW);
-    // teach2 + teach3 fresh, plus the facilitator always included.
     expect(result).toEqual(['teach2', 'teach3', 'lead']);
   });
 
@@ -145,8 +140,6 @@ describe('captureAttendeeUids', () => {
     ]);
   });
 });
-
-// ─── Action-item → to-do spawning (§6.2 Act / §3.9) ─────────────────────────
 
 describe('actionItemsNeedingTodos', () => {
   it('selects only items with text and no existing todoId', () => {
@@ -213,7 +206,6 @@ describe('applyTodoBackLinks', () => {
       { id: 'ai2', text: 'b', todoId: 'existing' },
       { id: 'ai3', text: 'c', todoId: 'todo-3' },
     ]);
-    // Immutable: original untouched.
     expect(items[0]).not.toHaveProperty('todoId');
   });
 
@@ -222,14 +214,12 @@ describe('applyTodoBackLinks', () => {
       { id: 'ai1', text: 'Reteach', assigneeUid: 'teach2', dueAt: 123 },
       { id: 'ai2', text: 'Done already', todoId: 't0' },
     ];
-    // First pass: ai1 needs a todo; ai2 is skipped.
     const pending = actionItemsNeedingTodos(items);
     expect(pending.map((i) => i.id)).toEqual(['ai1']);
     const map = new Map(pending.map((i) => [i.id, `todo-for-${i.id}`]));
     const afterFirst = applyTodoBackLinks(items, map);
     expect(afterFirst.find((i) => i.id === 'ai1')?.todoId).toBe('todo-for-ai1');
 
-    // Second pass over the back-linked items spawns nothing (idempotent).
     expect(actionItemsNeedingTodos(afterFirst)).toEqual([]);
   });
 });
@@ -251,8 +241,6 @@ describe('sanitizeActionItemsForWrite', () => {
     });
   });
 });
-
-// ─── Export row builder ─────────────────────────────────────────────────────
 
 describe('buildMeetingExportRows', () => {
   it('renders agenda, attendees, reviewed assessments, decisions, action items', () => {
@@ -280,44 +268,34 @@ describe('buildMeetingExportRows', () => {
     const rows = buildMeetingExportRows(meeting, CTX);
     const flat = rows.map((r) => r.join('|'));
 
-    // Header + facilitator name resolved.
     expect(flat[0]).toContain('6th Math — Meeting Record');
     expect(flat.some((r) => r.startsWith('Facilitator|Ada Lead'))).toBe(true);
 
-    // Agenda.
     expect(flat).toContain('Review Unit 4 CFA');
 
-    // Attendees by name, count header.
     expect(flat.some((r) => r.startsWith('Attendees|2'))).toBe(true);
     expect(flat).toContain('Ada Lead');
     expect(flat).toContain('Bob Teach');
 
-    // Reviewed assessment row with anonymized aggregate summary.
     const assessmentRow = flat.find((r) => r.startsWith('Unit 4 CFA|'));
     expect(assessmentRow).toBeDefined();
-    expect(assessmentRow).toContain('72%'); // rounded team avg
-    expect(assessmentRow).toContain('3'); // teacherCount
-    // Weakest question first (q2 @ 40% lowest).
+    expect(assessmentRow).toContain('72%');
+    expect(assessmentRow).toContain('3');
     expect(assessmentRow).toContain('Divide (40%)');
 
-    // Decision with linked data card.
     const decisionRow = flat.find((r) => r.startsWith('Reteach division|'));
     expect(decisionRow).toContain('Unit 4 CFA — Qq2');
 
-    // Action item with assignee + to-do marker.
     const actionRow = flat.find((r) => r.startsWith('Build exit ticket|'));
     expect(actionRow).toContain('Bob Teach');
     expect(actionRow).toContain('Yes');
 
-    // Notes section.
     expect(flat).toContain('Strong consensus on reteach.');
   });
 
   it('does not leak student names — only anonymized aggregate fields', () => {
     const meeting = makeMeeting({ assessmentIds: ['a1'] });
     const json = JSON.stringify(buildMeetingExportRows(meeting, CTX));
-    // The aggregate fixture carries no teacher or student names; assert the report has
-    // no per-student leakage vector (no "studentDisplayName" surface).
     expect(json).not.toContain('studentDisplayName');
   });
 
@@ -347,8 +325,6 @@ describe('meetingExportTitle', () => {
     expect(title).toContain('Meeting');
   });
 });
-
-// ─── Export network flow ────────────────────────────────────────────────────
 
 describe('exportPlcMeeting', () => {
   beforeEach(() => {
@@ -399,7 +375,6 @@ describe('exportPlcMeeting', () => {
     expect(result.spreadsheetId).toBe('sheet-123');
     expect(result.sheetUrl).toContain('sheet-123');
     expect(result.pdfBlob).toBeUndefined();
-    // One call: the create. PDF export not requested.
     expect(spy).toHaveBeenCalledTimes(1);
     const [url, init] = spy.mock.calls[0];
     expect(url as string).toBe('https://sheets.googleapis.com/v4/spreadsheets');

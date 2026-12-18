@@ -1,4 +1,3 @@
-// Course > section > student grouping for the Results print student picker.
 import type { ClassRoster } from '@/types';
 import type { Course } from '@/utils/course/contract';
 import { courseGroups } from '@/utils/course/courseGroups';
@@ -15,7 +14,6 @@ export type PrintTreeNode =
 
 export const NO_SECTION_NAME = 'No class period';
 
-/** Students grouped by class period, matched to rosters by name, then by Course when a Course holds 2+ of them. */
 export function buildPrintStudentTree(
   rows: readonly { key: string; period: string | null }[],
   rosters: readonly Pick<ClassRoster, 'id' | 'name'>[],

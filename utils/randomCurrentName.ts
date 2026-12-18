@@ -1,6 +1,5 @@
 import type { RandomConfig } from '@/types';
 
-// The shuffle list's Current name: the first name in order that isn't done, locked or set aside.
 export const currentShuffleName = (
   config: Pick<
     RandomConfig,

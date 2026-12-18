@@ -44,7 +44,6 @@ describe('type predicates', () => {
 
   it('reads a passage alongside the question, like a PDF (D16)', () => {
     expect(isDocShapedStimulus('text')).toBe(true);
-    // Nothing plays, so no play limit applies.
     expect(isPlayLimitedType('text')).toBe(false);
   });
 });
@@ -90,7 +89,6 @@ describe('projectSessionStimuli', () => {
     expect(projected).toHaveLength(1);
     expect(projected[0].id).toBe('s1');
     expect(projected[0].label).toBe('');
-    // Source array is untouched.
     expect(quiz.stimuli[0].label).toBe('secret name');
   });
 
@@ -132,9 +130,6 @@ describe('projectSessionStimuli', () => {
   });
 
   it('carries a passage through to the session (D16)', () => {
-    // The projection strips authoring-only fields and blanks the label; a
-    // passage's text is the content itself, so losing it would leave the
-    // student an empty box where the reading should be.
     const projected = projectSessionStimuli({
       questions: [q('a', ['s1'])],
       stimuli: [
@@ -173,7 +168,6 @@ describe('readAloudTextByStimulusId', () => {
       questions: [q('a', ['s1', 's2'])],
       stimuli: [
         stim('s1', { type: 'text', url: '', text: '  The tide pool.  ' }),
-        // An empty passage has nothing to speak.
         stim('s2', { type: 'text', url: '', text: '   ' }),
       ],
     });

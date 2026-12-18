@@ -1,5 +1,3 @@
-// Shared color palette for Scoreboard team chips and Randomizer group
-// headers. Roughly hue-ordered so the picker reads as a rainbow strip.
 export const SCOREBOARD_COLORS = [
   'bg-sky-500',
   'bg-blue-500',
@@ -23,7 +21,6 @@ export const SCOREBOARD_COLORS = [
 
 export type ScoreboardColor = (typeof SCOREBOARD_COLORS)[number];
 
-/** Dark text in each team color, for team-colored text on white. */
 export const SCOREBOARD_TEXT_COLORS: Record<ScoreboardColor, string> = {
   'bg-sky-500': 'text-sky-700',
   'bg-blue-500': 'text-blue-700',
@@ -49,18 +46,8 @@ export const DEFAULT_SCOREBOARD_COLOR: ScoreboardColor = 'bg-blue-500';
 
 const KNOWN_SCOREBOARD_COLORS = new Set<string>(SCOREBOARD_COLORS);
 
-// Module-level "already warned" set so a corrupted-data session that
-// renders 30 teams with the same unknown color value only emits one
-// console.warn instead of 30. Resets across page loads.
 const warnedUnknownColors = new Set<string>();
 
-/**
- * Normalize a persisted color string to a known Scoreboard palette value.
- * Unknown values fall back to the default and emit a one-time
- * `console.warn` so a palette rename / migration miss / third-party
- * import lands on the developer console instead of silently rendering
- * white text on no background.
- */
 export function normalizeScoreboardColor(
   color: string | null | undefined
 ): ScoreboardColor {
@@ -76,7 +63,6 @@ export function normalizeScoreboardColor(
   return DEFAULT_SCOREBOARD_COLOR;
 }
 
-// Spreadsheet-style team label continuing the default A/B: A…Z, AA, AB, …
 export function scoreboardTeamLetter(index: number): string {
   let remaining = index;
   let label = '';
@@ -89,7 +75,6 @@ export function scoreboardTeamLetter(index: number): string {
 
 const normName = (name: string) => name.trim().toLocaleLowerCase();
 
-/** First free default team name; boards that already use letter names keep using letters. */
 export function nextScoreboardTeamName(
   existingNames: readonly string[],
   numbered: (count: number) => string,

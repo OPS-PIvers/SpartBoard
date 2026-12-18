@@ -9,7 +9,6 @@ import type {
 export interface StudentVersionsScope {
   teacherUid: string;
   quizId: string;
-  /** Required for support staff; the teacher may leave it out to list every Class. */
   classlinkClassId?: string;
 }
 
@@ -20,7 +19,6 @@ export interface StudentVersionSave {
   content: StudentVersionContent;
 }
 
-/** The callables behind the hook; the dev harness swaps in fixtures. */
 export interface StudentVersionCalls {
   list: (scope: StudentVersionsScope) => Promise<StudentVersionRow[]>;
   save: (
@@ -30,7 +28,6 @@ export interface StudentVersionCalls {
   remove: (versionId: string) => Promise<void>;
 }
 
-// Created on call, not at import: tests that mock firebase/functions import this module.
 export const callableStudentVersionCalls: StudentVersionCalls = {
   list: async (scope) =>
     (
@@ -59,11 +56,9 @@ export interface StudentVersionsApi {
   error: string | null;
   save: (input: StudentVersionSave) => Promise<void>;
   remove: (versionId: string) => Promise<void>;
-  /** Teacher only: puts an older saved version back in use. */
   choose: (versionId: string) => Promise<void>;
 }
 
-/** S16/S17: the Student versions of one quiz the caller may see, with save and remove. Null scope = off. */
 export function useStudentVersions(
   scope: StudentVersionsScope | null,
   calls: StudentVersionCalls = callableStudentVersionCalls

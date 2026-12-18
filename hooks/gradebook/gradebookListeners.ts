@@ -24,7 +24,6 @@ interface Keyed<T> {
   value: T;
 }
 
-/** Listen while `key` is non-empty; returns null until the first snapshot for that key. */
 export function useKeyedListener<T>(
   key: string,
   subscribe: (
@@ -61,7 +60,6 @@ export const docsOf = <T>(snap: {
   docs: { data: () => DocumentData }[];
 }): T[] => snap.docs.map((d) => d.data() as T);
 
-/** The admin grading periods for the teacher's buildings, oldest first (GRADEBOOK D18). */
 export function useGradingPeriods(
   orgId: string | null,
   buildingIds: readonly string[]
@@ -91,7 +89,6 @@ export function useGradingPeriods(
   }, [periodSets.value, buildingKey]);
 }
 
-/** The district proficiency scale from Admin Settings; the default until it loads. */
 export function useDistrictScale(enabled: boolean): ProficiencyScale {
   const scale = useKeyedListener<ProficiencyScale>(
     enabled ? ORG_GRADEBOOK_SETTINGS_ID : '',

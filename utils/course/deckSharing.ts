@@ -1,8 +1,6 @@
-// Reads and changes an Agenda deck's sharing (docs/plans/COURSE_AND_AGENDA.md D9, D10, D23, D24).
 import type { DrivePermission } from '@/utils/googleDriveService';
 import type { CourseDeckSharing } from './contract';
 
-/** The Drive calls this needs; GoogleDriveService provides them. */
 export interface DeckSharingDrive {
   listFilePermissions(fileId: string): Promise<DrivePermission[]>;
   addLinkReaderPermission(
@@ -18,14 +16,12 @@ export interface DeckState {
   modifiedAt: number | null;
 }
 
-/** The address's domain, lowercased, or null. */
 export function emailDomain(email: string | null | undefined): string | null {
   const at = email?.lastIndexOf('@') ?? -1;
   if (!email || at < 0 || at === email.length - 1) return null;
   return email.slice(at + 1).toLowerCase();
 }
 
-/** 'anyone' when anyone with the link can read, 'domain' when everyone in `domain` can, otherwise 'private'. */
 export function deckSharingOf(
   permissions: readonly DrivePermission[],
   domain: string
@@ -41,7 +37,6 @@ export function deckSharingOf(
   return 'private';
 }
 
-/** D24: the deck's sharing and last-modified time; a part Drive refuses reads as 'unknown' or null. */
 export async function readDeckState(
   drive: DeckSharingDrive,
   fileId: string,
@@ -60,7 +55,6 @@ export async function readDeckState(
   };
 }
 
-/** Thrown when a deck still reads as public after SpartBoard removed what it could (an inherited permission, say). */
 export class DeckStillPublicError extends Error {
   constructor() {
     super('The deck is still shared with anyone who has the link.');
@@ -68,7 +62,6 @@ export class DeckStillPublicError extends Error {
   }
 }
 
-/** D10, D23: 'domain' removes every anyone-with-the-link permission first, then adds the Orono one; 'anyone' adds one and keeps the domain one. */
 export async function setDeckSharing(
   drive: DeckSharingDrive,
   fileId: string,
@@ -78,7 +71,6 @@ export async function setDeckSharing(
   const perms = await drive.listFilePermissions(fileId);
   const d = domain.toLowerCase();
   if (level === 'domain') {
-    // Public access goes first, so a failed add never leaves the deck public.
     for (const p of perms.filter((x) => x.type === 'anyone'))
       await drive.deletePermission(fileId, p.id);
   }

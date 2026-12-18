@@ -1,5 +1,3 @@
-// A take in progress, mirrored to IndexedDB so a crash or reload can still offer it back (D17).
-
 const DB_NAME = 'spartboard-take-recovery';
 const STORE = 'takes';
 
@@ -20,18 +18,14 @@ export interface TakeRecoveryBeginOptions {
 export interface RecoveredTake {
   key: string;
   mimeType: string;
-  /** When capture started; the 24 h expiry counts from here. */
   startedAt: number;
-  /** When the last chunk landed; `updatedAt - startedAt` is the captured length. */
   updatedAt: number;
   chunks: Blob[];
-  /** Serialized drawing log for whiteboard takes (W5); each write replaces it. */
   log?: string;
   micState?: RecoveredMicState;
 }
 
 export interface TakeRecoveryStore {
-  /** Starts a fresh record for this take, replacing any older one under the key. */
   begin: (
     key: string,
     mimeType: string,
@@ -40,10 +34,8 @@ export interface TakeRecoveryStore {
   ) => Promise<void>;
   appendChunk: (key: string, chunk: Blob, at: number) => Promise<void>;
   setLog: (key: string, log: string, at: number) => Promise<void>;
-  /** Null when nothing usable is stored; an expired record is dropped on read. */
   load: (key: string, now: number) => Promise<RecoveredTake | null>;
   remove: (key: string) => Promise<void>;
-  /** Wipes every take for one response, on quiz submit. */
   removeForResponse: (sessionId: string, responseKey: string) => Promise<void>;
   removeExpired: (now: number) => Promise<void>;
 }
@@ -60,7 +52,6 @@ export function isRecoveryExpired(take: RecoveredTake, now: number): boolean {
   return now - take.startedAt >= TAKE_RECOVERY_TTL_MS;
 }
 
-/** Drops anything malformed so a foreign or old record never reaches review. */
 export function parseRecoveredTake(raw: unknown): RecoveredTake | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
@@ -85,7 +76,6 @@ export function parseRecoveredTake(raw: unknown): RecoveredTake | null {
   };
 }
 
-/** True when the record holds something worth offering back. */
 export function hasRecoverableContent(take: RecoveredTake): boolean {
   return take.chunks.some((c) => c.size > 0) || !!take.log;
 }
@@ -151,7 +141,6 @@ function updateRecord(
     const get = store.get(key);
     get.onsuccess = () => {
       const take = parseRecoveredTake(get.result);
-      // A chunk with no begun record belongs to a take already wiped.
       if (take) store.put(patch(take), key);
     };
   }).then(() => undefined);
@@ -207,7 +196,6 @@ export const indexedDbTakeRecoveryStore: TakeRecoveryStore = {
     }).then(() => undefined),
 };
 
-/** For tests and browsers without IndexedDB; lost on reload. */
 export const memoryTakeRecoveryStore = (): TakeRecoveryStore => {
   const byKey = new Map<string, RecoveredTake>();
   const patch = (

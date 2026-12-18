@@ -1,5 +1,3 @@
-// "Spartron" lockup for printed paper sheets: an 8-bit wordmark plus a bubble-sheet glyph.
-
 const GLYPHS: Record<string, readonly string[]> = {
   S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
   P: ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'],
@@ -19,7 +17,6 @@ const GAP = 1;
 const ICON_W = 9;
 const ICON_GAP = 2;
 
-/** Total width of the lockup in pixel units, for callers sizing the box. */
 export const SPARTRON_UNITS_W =
   ICON_W + ICON_GAP + SPARTRON_WORD.length * (GLYPH_W + GAP) - GAP;
 export const SPARTRON_UNITS_H = GLYPH_H;
@@ -43,7 +40,6 @@ function pixelRects(): string {
   return out.join('');
 }
 
-/** A tiny answer sheet: three rows of bubbles with one filled per row. */
 function iconSvg(): string {
   const bubbles: string[] = [];
   const filled = [0, 2, 1];
@@ -59,10 +55,6 @@ function iconSvg(): string {
   return `<rect x="0.15" y="0.15" width="${ICON_W - 0.3}" height="${GLYPH_H - 0.3}" rx="0.6" fill="#fff" stroke="#000" stroke-width="0.3"/>${bubbles.join('')}`;
 }
 
-/**
- * Inline SVG of the wordmark, `heightMm` tall and scaled proportionally.
- * Pure black on white so a 1-bit scan keeps it crisp.
- */
 export function spartronLogoSvg(heightMm: number): string {
   const widthMm = (heightMm * SPARTRON_UNITS_W) / SPARTRON_UNITS_H;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${SPARTRON_UNITS_W} ${SPARTRON_UNITS_H}" width="${widthMm.toFixed(3)}mm" height="${heightMm.toFixed(3)}mm" role="img" aria-label="${SPARTRON_WORD}" shape-rendering="crispEdges" fill="#000">${iconSvg()}${pixelRects()}</svg>`;

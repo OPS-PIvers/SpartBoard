@@ -1,5 +1,3 @@
-// What the teacher's quiz session listeners have delivered, as one reducer in place of separate loading flags.
-
 import type { QuizResponse, QuizSession } from '@/types';
 import type { QuizSessionContent } from '@/utils/quizSessionContent';
 
@@ -10,7 +8,6 @@ export interface QuizTeacherSessionState {
   session: Loadable<QuizSession | null>;
   content: Loadable<QuizSessionContent | null>;
   responses: QuizResponse[];
-  /** The responses listener has delivered at least one snapshot. */
   responsesLoaded: boolean;
 }
 
@@ -34,7 +31,6 @@ export function initialQuizTeacherSessionState(
   };
 }
 
-// A listener error ends the wait but keeps whatever was already delivered.
 function settle<T>(current: Loadable<T | null>): Loadable<T | null> {
   return current.kind === 'loading' ? { kind: 'loaded', value: null } : current;
 }

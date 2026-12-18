@@ -1,7 +1,5 @@
-// Cheap, no-AI target guess for an Import Source (docs/plans/IMPORT.md D2 and the feasibility map).
 import type { ImportBlock, ImportInboxItem, ImportTarget } from './contract';
 
-/** What the teacher handed Import. `text` on a file is any text already read from it, for the guess only. */
 export type ImportSource =
   | { kind: 'file'; fileName: string; mimeType: string; text?: string }
   | { kind: 'url'; url: string }
@@ -9,11 +7,8 @@ export type ImportSource =
   | { kind: 'send'; item: ImportInboxItem };
 
 export interface TargetGuess {
-  /** Every target this Source can feasibly become, in display order. */
   targets: ImportTarget[];
-  /** Preselected; always one of `targets`. */
   guess: ImportTarget;
-  /** Offered instead when none of `targets` is available to this teacher. */
   fallback?: TargetGuess;
 }
 
@@ -38,7 +33,6 @@ const PAGE: ImportTarget[] = [...DOCUMENT, 'embed', 'links'];
 const NUMBERED = /^\s*(?:q(?:uestion)?\s*)?\d{1,3}\s*[.):]\s+\S/i;
 const OPTION = /^\s*\(?[a-e][.)]\s+\S/i;
 
-/** Three or more numbered lines, with a question mark or lettered options among them. */
 export function looksLikeQuestions(lines: readonly string[]): boolean {
   const numbered = lines.filter((l) => NUMBERED.test(l));
   if (numbered.length < 3) return false;
@@ -48,7 +42,6 @@ export function looksLikeQuestions(lines: readonly string[]): boolean {
   );
 }
 
-/** Three or more term/definition pairs: tab-separated lines or a two-column table. */
 export function looksLikeTwoColumns(
   lines: readonly string[],
   blocks: readonly ImportBlock[] = []
@@ -73,7 +66,6 @@ const blockLines = (blocks: readonly ImportBlock[]) =>
     b.type === 'table' ? b.rows.map((r) => r.cells.join('\t')) : [b.text]
   );
 
-/** Quiz for numbered questions, Flashcards for two columns, otherwise `fallback`. */
 function byContent(
   targets: ImportTarget[],
   lines: readonly string[],
@@ -153,7 +145,6 @@ function guessUrl(url: string): TargetGuess {
   return { targets: [...PAGE, 'rubric'], guess: 'embed' };
 }
 
-/** The targets a Source can become and the one to preselect; never calls AI. */
 export function guessTargets(source: ImportSource): TargetGuess {
   switch (source.kind) {
     case 'file':
@@ -172,13 +163,11 @@ export function guessTargets(source: ImportSource): TargetGuess {
     }
     case 'send': {
       const { item } = source;
-      // A reader that found a video lesson (D32) sends it as one, with its text for the rest.
       if (item.video)
         return {
           targets: ['videoActivity', ...DOCUMENT],
           guess: 'videoActivity',
         };
-      // A Schoology rubric (D22) or discussion prompt (D10) becomes only that.
       if (item.rubric)
         return {
           targets: ['rubric'],
@@ -191,13 +180,11 @@ export function guessTargets(source: ImportSource): TargetGuess {
           guess: 'activityWall',
           fallback: guessSentPage(item),
         };
-      // A Google Form becomes a quiz or a poll, nothing else.
       if (item.form)
         return {
           targets: ['quiz', 'poll'],
           guess: 'quiz',
         };
-      // A reader that found a card set (D38) sends it as one.
       if (item.cards?.cards.length)
         return {
           targets: [
@@ -212,7 +199,6 @@ export function guessTargets(source: ImportSource): TargetGuess {
 }
 
 function guessSentPage(item: ImportInboxItem): TargetGuess {
-  // A selection is the content the teacher wants, so it isn't offered as a whole-page embed.
   if (item.selectionOnly)
     return byContent(
       [...DOCUMENT, 'rubric'],

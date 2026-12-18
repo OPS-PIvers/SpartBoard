@@ -77,9 +77,7 @@ describe('backgroundCategories', () => {
       });
 
       it('respects category priority when multiple keywords match', () => {
-        // Classroom (higher priority) vs Space (lower priority)
         expect(resolveCategory('classroom in space')).toBe('Classroom');
-        // Nature (higher priority) vs Seasonal (lower priority)
         expect(resolveCategory('winter forest')).toBe('Nature');
       });
     });

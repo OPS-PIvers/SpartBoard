@@ -7,7 +7,6 @@ export interface GradingPeriodSet extends GradingPeriodSetDoc {
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Local YYYY-MM-DD for a timestamp, matching how admins enter period dates. */
 export function localDateKey(ms: number): string {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -18,7 +17,6 @@ export function isValidPeriod(p: GradingPeriod): boolean {
   return DATE_RE.test(p.start) && DATE_RE.test(p.end) && p.start <= p.end;
 }
 
-/** D18: a column belongs to a period by `dueAt`, falling back to `openAt`, then `createdAt`. */
 export function columnPeriodDate(col: {
   dueAt?: number | null;
   openAt?: number | null;
@@ -33,7 +31,6 @@ export function inPeriod(ms: number | null, period: GradingPeriod): boolean {
   return key >= period.start && key <= period.end;
 }
 
-/** The period containing `now`, else the most recent one that has ended, else the first. */
 export function currentPeriod(
   periods: readonly GradingPeriod[],
   now: number
@@ -56,7 +53,6 @@ export function sortPeriods(
   );
 }
 
-/** The first set (by name) that targets one of the teacher's buildings. */
 export function periodSetForBuildings(
   sets: readonly GradingPeriodSet[],
   buildingIds: readonly string[]

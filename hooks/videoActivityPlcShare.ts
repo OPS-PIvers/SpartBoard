@@ -8,7 +8,6 @@ import type { UseVideoActivityResult } from '@/hooks/useVideoActivity';
 import { rollbackMintedSyncGroup } from '@/utils/plcSyncRollback';
 import { logError } from '@/utils/logError';
 
-/** Share a video activity with a PLC: mint and link a group if unsynced, then write the PLC header, undoing the mint on failure. */
 export async function shareVideoActivityWithPlc({
   uid,
   plcId,
@@ -53,7 +52,6 @@ export async function shareVideoActivityWithPlc({
         lastSyncedVersion: 1,
       });
     } catch (linkageErr) {
-      // Nothing links to the new group yet, so leaving it is the whole rollback.
       try {
         await callLeaveSyncedVideoActivityGroup(syncGroupId);
       } catch (leaveErr) {

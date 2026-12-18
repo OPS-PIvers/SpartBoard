@@ -15,11 +15,9 @@ export type WritingRecordLoad =
   | { kind: 'error' }
   | { kind: 'ready'; chunks: WritingRecordChunk[] };
 
-/** The only chunk ids a save can write (0 to 9), so stray docs are never read. */
 const CHUNK_IDS = Array.from({ length: 10 }, (_, i) => String(i));
 const CHUNK_MAX = 200_000;
 
-/** One piece's edit log chunks, read once when opened; `version` reads them again. */
 export function useWritingRecordChunks(
   sessionId: string,
   studentUid: string,

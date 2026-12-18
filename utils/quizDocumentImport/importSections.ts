@@ -1,5 +1,3 @@
-/** Printed section headings as quiz sections (docs/plans/shipped/QUIZ_EXAMVIEW_IMPORT.md E16). */
-
 import type { ExtractedQuestion } from './types';
 
 const NUMBER_WORDS: Record<string, number> = {
@@ -15,17 +13,14 @@ const NUMBER_WORDS: Record<string, number> = {
   ten: 10,
 };
 
-/** `PICK TWO (2)`, `answer any 3`, `choose 2 of the following`; not "select one answer". */
 const CHOOSE =
   /\b(?:pick|choose|select|answer|complete|do)\s+(?:any\s+|only\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b(?!(?:\s*\(\s*\d{1,2}\s*\))?\s*(?:best\s+|correct\s+)?(?:answers?|choices?|options?|letters?|responses?|words?|terms?)\b)/i;
 
-/** `5 points`, `(3 pts each)`, `-3 points each`. */
 const POINTS =
   /\s*[-–—:,]?\s*\(?\s*\d{1,3}(?:\.\d+)?\s*(?:pts?|points?)\.?(?:\s*each)?\s*\)?/gi;
 
 const SEPARATOR = /\s*[-–—:]\s*/;
 
-/** The count a heading or its directions ask students to answer. */
 export function chooseCountOf(text: string | undefined): number | undefined {
   const m = CHOOSE.exec(text ?? '');
   if (!m) return undefined;
@@ -34,7 +29,6 @@ export function chooseCountOf(text: string | undefined): number | undefined {
   return n && n > 0 ? n : undefined;
 }
 
-/** A heading split into its title and any directions printed on the same line. */
 export function headingParts(name: string): {
   title: string;
   directions?: string;
@@ -52,7 +46,6 @@ export function headingParts(name: string): {
   };
 }
 
-/** Items in a section, counting Part A and Part B of one item once. */
 const itemCount = (
   questions: readonly ExtractedQuestion[],
   indexes: readonly number[]
@@ -62,11 +55,9 @@ export interface ImportSection {
   title: string;
   directions?: string;
   chooseCount?: number;
-  /** Indexes into the extracted questions, in order. */
   questionIndexes: number[];
 }
 
-/** One section per printed heading, or none when the test printed no headings. */
 export function importSections(
   questions: readonly ExtractedQuestion[]
 ): ImportSection[] {
@@ -96,7 +87,6 @@ export function importSections(
       questionIndexes: [index],
     });
   });
-  // A count only means something when it leaves students a choice.
   return out.map((s) => {
     const count =
       chooseCountOf(s.directions) ??

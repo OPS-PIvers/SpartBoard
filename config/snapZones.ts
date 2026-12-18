@@ -1,10 +1,9 @@
-// Pure snap zone data, shared with the board layout engine and its functions/ copy.
 export interface SnapZone {
   id: string;
-  x: number; // 0.0 to 1.0 (Percentage of safe width)
-  y: number; // 0.0 to 1.0 (Percentage of safe height)
-  w: number; // 0.0 to 1.0 (Percentage of safe width)
-  h: number; // 0.0 to 1.0 (Percentage of safe height)
+  x: number;
+  y: number;
+  w: number;
+  h: number;
 }
 
 export interface SnapZoneLayout {

@@ -31,15 +31,11 @@ describe('useFirestore – subscribeToSharedBoard', () => {
     const callback = vi.fn();
     result.current.subscribeToSharedBoard('share-1', callback);
 
-    // Listener is live; nothing torn down yet.
     expect(unsubscribe).not.toHaveBeenCalled();
     expect(errorHandler).toBeDefined();
 
-    // Simulate the listener erroring (e.g. permission denied).
     errorHandler?.(new Error('permission-denied'));
 
-    // The error branch must tear down its own listener so re-subscribing
-    // cannot stack multiple live listeners on the same shared doc.
     expect(unsubscribe).toHaveBeenCalledTimes(1);
     expect(callback).toHaveBeenCalledWith(null, {
       pending: false,

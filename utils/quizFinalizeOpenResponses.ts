@@ -23,13 +23,11 @@ import {
 import { responseInClass } from '@/utils/assignedStatus';
 import { staysOpenAtClose } from '@/utils/staysOpenAtClose';
 
-/** End waits out the students' 120 s write grace (`runOpen` in firestore.rules) before turning work in. */
 export const END_TURN_IN_DELAY_MS = 125_000;
 
 const SESSIONS = 'quiz_sessions';
 const RESPONSES = 'responses';
 
-/** Turns in every unfinished response of an ended quiz session, one transaction each, as every teacher End does. */
 export async function finalizeOpenQuizResponses(
   sessionId: string,
   now: number = Date.now()
@@ -37,14 +35,12 @@ export async function finalizeOpenQuizResponses(
   await finalizeOpen(sessionId, now, isEnded, () => true);
 }
 
-/** Turns in one closed class's unfinished responses (ASSIGNED_TAB D6); `closedAt` is the Close that scheduled it. */
 export async function finalizeClassQuizResponses(
   sessionId: string,
   classKey: string,
   closedAt: number,
   now: number = Date.now()
 ): Promise<void> {
-  // A Reopen, or a later Close with its own timer, makes this one stale.
   const gate: SessionGate = (s) => {
     const row = s?.periodAccess?.[classKey];
     return row?.state === 'closed' && row.closedAt === closedAt;
@@ -72,7 +68,6 @@ async function finalizeOpen(
   const sessionSnap = await getDoc(sessionRef);
   if (!sessionSnap.exists()) return;
   const session = sessionSnap.data() as QuizSession;
-  // A Reopen during the delay wins.
   if (!gate(session)) return;
   let publicQuestions: unknown = session.publicQuestions;
   if (session.questionsInContent === true) {
@@ -97,7 +92,6 @@ async function finalizeOpen(
       where('status', 'in', ['joined', 'in-progress'])
     )
   );
-  // A scanned written-answers row the student never opened stays open (AB-152).
   const docs = open.docs.filter((d) => {
     const r = d.data() as QuizResponse;
     return pick(r, session) && !isUnopenedScanRow(r);
@@ -107,7 +101,6 @@ async function finalizeOpen(
   });
 }
 
-/** Turns in each listed response from a fresh read; throws the first failure after trying them all. */
 export async function turnInResponses(
   docs: readonly QueryDocumentSnapshot[],
   session: { questionIds: readonly string[]; completenessModel?: number },
@@ -118,7 +111,6 @@ export async function turnInResponses(
   const results = await Promise.allSettled(
     docs.map((d) =>
       runTransaction(db, async (tx) => {
-        // A Reopen that lands while these run wins.
         if (whileFrozen) {
           const parent = await tx.get(whileFrozen.ref);
           if (!whileFrozen.gate(parent.data() as QuizSession | undefined))

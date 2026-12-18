@@ -5,12 +5,7 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import type { Collection, Dashboard } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.shareLinkedCollection.test.tsx)
-// ---------------------------------------------------------------------------
-
 vi.mock('./useAuth', () => {
-  // Stable across renders, like the real hooks, so listener effects don't churn.
   const auth = {
     user: {
       uid: 'test-user',
@@ -247,7 +242,6 @@ describe('boards in a shared collection listen only while open (D3)', () => {
     act(() => ctx.current?.loadDashboard('b2'));
     await waitFor(() => expect(active.has('s2')).toBe(true));
     expect(active.has('s3')).toBe(false);
-    // The board shared on its own never re-subscribed on the switches.
     expect(subscribed().filter((s) => s === 'solo-share')).toHaveLength(1);
   });
 

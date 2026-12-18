@@ -1,7 +1,4 @@
-// The fixed words a printed test copy adds around stimuli, in the copy's language.
-
 export interface PaperPrintWords {
-  /** "Use Resource A." or "Use Resources A and B." */
   useResources: (letters: readonly string[]) => string;
   resource: (letter: string) => string;
   question: (row: string | number) => string;
@@ -9,11 +6,8 @@ export interface PaperPrintWords {
   writeOnSheet: string;
   name: string;
   className: string;
-  /** Title over a drag fill in the blank's words. */
   wordBank: string;
-  /** Title over a drop-down blank's choices; `letter` names the blank when there are several. */
   blankChoices: (letter?: string) => string;
-  /** A blank's row label on a fill in the blank question: "Blank a", or "Blank" when it has one. */
   blankTerm: (letter?: string) => string;
   groupTitle: (group: PaperGroupKind) => string;
   groupInstruction: (
@@ -27,7 +21,6 @@ export type PaperGroupKind = 'all' | 'match' | 'order' | 'blank';
 export interface GroupInstructionOpts {
   across: boolean;
   unusedLetters: boolean;
-  /** A fill in the blank's blank count. */
   parts?: number;
   firstRow?: string;
 }
@@ -212,7 +205,6 @@ const WORDS: Record<string, WordSet> = {
   },
 };
 
-/** The words for a language code such as 'es' or 'es-MX'; English when unknown. */
 export function paperPrintWords(language?: string): PaperPrintWords {
   const code = language?.toLowerCase() ?? 'en';
   const w = WORDS[code] ?? WORDS[code.split('-')[0]] ?? WORDS.en;
@@ -258,7 +250,6 @@ export function paperPrintWords(language?: string): PaperPrintWords {
 
 export const ENGLISH_PRINT_WORDS = paperPrintWords();
 
-/** The line under a grouped question's text: on the test paper and on a question-text sheet. */
 export function paperGroupInstruction(
   group: PaperGroupKind,
   opts: GroupInstructionOpts,

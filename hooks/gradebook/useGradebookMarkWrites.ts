@@ -42,7 +42,6 @@ interface PlannedWrite {
   field: GradebookHistoryField;
   historyBefore: unknown;
   historyAfter: unknown;
-  /** Flags a new score removed, logged as their own history entry. */
   flagsHistory?: { before: unknown; after: unknown };
 }
 
@@ -75,7 +74,6 @@ export function blankMark(
   };
 }
 
-/** Flag toggle for a cell: a manual flag flips, an auto flag is suppressed or restored (D15). */
 export function flagPatch(
   mark: GradebookMark,
   flagId: string,
@@ -96,7 +94,6 @@ export function flagPatch(
   };
 }
 
-/** An empty cell for fill down and Mark all: assigned, no work, no score and no manual flag. */
 export function isFillable(cell: GradebookCellData): boolean {
   if (cell.row && (!cell.row.assigned || cell.row.submittedAt !== null)) {
     return false;
@@ -106,7 +103,6 @@ export function isFillable(cell: GradebookCellData): boolean {
   return status === 'empty' || (status === 'scored' && source === 'flag');
 }
 
-/** The empty cells after this student in the grid's current row order (D21 fill down). */
 export function emptyCellsBelow(
   cells: GradebookCellData[],
   studentUid: string
@@ -273,7 +269,6 @@ export function useGradebookMarkWrites(
     [commitOne]
   );
 
-  /** Saves a score and a comment in turn, the second built on the first's result so neither is lost. */
   const saveEdits = useCallback(
     async (
       column: GradebookColumnRef,
@@ -360,7 +355,6 @@ export function useGradebookMarkWrites(
     [single]
   );
 
-  /** D21 fill down: this cell's score (when it changed) plus every empty cell below, as one batch. */
   const fillDown = useCallback(
     async (
       column: GradebookColumnRef,
@@ -386,7 +380,6 @@ export function useGradebookMarkWrites(
     [plan, commit]
   );
 
-  /** D22 Mark all: 0 points or one flag on every empty cell in the column. */
   const markAll = useCallback(
     async (
       column: GradebookColumnRef,
@@ -414,7 +407,6 @@ export function useGradebookMarkWrites(
     [plan, commit, rosterId, uid]
   );
 
-  /** Restores every mark a change touched to its prior state, logged as one batch. */
   const undoBatch = useCallback(
     async (batchId?: string): Promise<string | null> => {
       const entry = gradebookUndoStore.take(undoScope, batchId);

@@ -30,15 +30,12 @@ describe('decidePlcSyncPull', () => {
   });
 
   it('returns "up-to-date" when the local replica is somehow ahead of canonical', () => {
-    // e.g. a just-published edit whose canonical snapshot hasn't landed yet.
     expect(decidePlcSyncPull({ lastSyncedVersion: 6, dirty: false }, 5)).toBe(
       'up-to-date'
     );
   });
 
   it('does NOT report a conflict when canonical is not ahead, even if dirty', () => {
-    // Dirty local edits with no canonical drift are not a sync conflict —
-    // they are simply unpublished. Nothing to pull, so no prompt.
     expect(decidePlcSyncPull({ lastSyncedVersion: 4, dirty: true }, 4)).toBe(
       'up-to-date'
     );

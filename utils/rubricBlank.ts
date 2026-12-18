@@ -12,7 +12,6 @@ const newCriterion = (): RubricCriterion => ({
   levels: [newLevel(0), newLevel(1)],
 });
 
-/** A new untitled rubric with one empty category, for the rubric editors to start from. */
 export const blankRubric = (): Rubric => {
   const now = Date.now();
   return {

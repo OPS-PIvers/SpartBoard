@@ -31,7 +31,6 @@ const EMPTY_JOIN: GradebookRosterJoin = {
 let cacheOwnerUid: string | null = null;
 let cache = new Map<string, Promise<GradebookRosterEntry[]>>();
 
-/** Session cache per roster; cleared when the signed-in teacher changes. */
 function fetchGradebookRoster(
   teacherUid: string,
   rosterId: string
@@ -59,13 +58,11 @@ function fetchGradebookRoster(
   return promise;
 }
 
-/** Test-only: drop the session cache. */
 export function resetGradebookRosterCache(): void {
   cache = new Map();
   cacheOwnerUid = null;
 }
 
-/** Maps a ClassLink or test-class roster's students to stable uids (GRADEBOOK.md D8). */
 export function useGradebookRoster(
   roster: ClassRoster | null | undefined,
   enabled: boolean
@@ -111,12 +108,10 @@ export function useGradebookRoster(
 }
 
 export interface GradebookRostersState {
-  /** Ready once every roster has answered; a failed roster is left out. */
   status: GradebookRosterStatus;
   joins: ReadonlyMap<string, GradebookRosterJoin>;
 }
 
-/** The roster join for several classes at once, as `useGradebookRoster` does for one. */
 export function useGradebookRosters(
   rosters: readonly ClassRoster[],
   enabled: boolean
@@ -163,7 +158,6 @@ export function useGradebookRosters(
   const ready = fetched.key === key;
   const entries = fetched.entries;
   const joins = useMemo(() => {
-    // While a new class list loads, the classes already joined stay.
     const out = new Map<string, GradebookRosterJoin>();
     for (const r of eligible) {
       const e = entries.get(r.id);

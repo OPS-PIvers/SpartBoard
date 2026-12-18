@@ -19,7 +19,6 @@ const displayNames = (displayLocale: string): Intl.DisplayNames => {
   return names;
 };
 
-/** A language tag's name in the teacher's app language (`ru` -> `Russian` in English), for teacher-facing labels. */
 export function languageDisplayLabel(
   tag: string,
   displayLocale: string = appLanguage()

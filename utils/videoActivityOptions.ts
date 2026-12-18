@@ -1,7 +1,6 @@
 import type { VideoActivityPublicQuestion } from '@/types';
 import { seededShuffle } from '@/utils/quizShuffle';
 
-/** Deterministic Fisher–Yates shuffle keyed by the question id. */
 export function shuffleByQuestionId<T>(arr: T[], questionId: string): T[] {
   const out = [...arr];
   let seed = questionId.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0);
@@ -16,7 +15,6 @@ export function shuffleByQuestionId<T>(arr: T[], questionId: string): T[] {
   return out;
 }
 
-/** MC/MA options in display order: one order for the class, or per student when `studentSeed` is set. */
 export const questionOptions = (
   question: VideoActivityPublicQuestion,
   studentSeed?: string | null

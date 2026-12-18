@@ -1,5 +1,3 @@
-/** Scale a duration (ms) by a `StudentOverride.timeMultiplier` (M17 spec §5 C3). */
-
 import type { StudentOverride } from '@/types';
 
 export function applyTimeMultiplier(

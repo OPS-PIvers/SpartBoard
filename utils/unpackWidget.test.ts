@@ -172,9 +172,7 @@ describe('unpackWidget', () => {
     });
 
     expect(hasUndefined(pieces)).toBe(false);
-    // The single-child wrapper with no look of its own is folded away.
     expect(pieces.filter((p) => p.kind === 'box')).toHaveLength(2);
-    // Orders are unique among siblings.
     const siblings = pieces
       .filter((p) => p.parentId === rootPiece.id)
       .map((p) => p.order);
@@ -325,7 +323,6 @@ describe('unpackWidget', () => {
     const button = pieces.find((p) => p.id === start?.parentId);
     expect(title?.origin?.at).toBeUndefined();
     expect(button?.origin?.at).toEqual({ x: 130, y: 50 });
-    // Moved out of the button on its own, the label still clicks the button.
     expect(start?.origin?.at).toEqual({ x: 130, y: 50 });
   });
 

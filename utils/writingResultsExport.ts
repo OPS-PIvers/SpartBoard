@@ -1,4 +1,3 @@
-// Google Sheets export for Writing results, through the shared Quiz exporter.
 import { QuizDriveService } from '@/utils/quizDriveService';
 import { sumRubricScorePoints } from '@/utils/rubricPoints';
 import type {
@@ -8,10 +7,8 @@ import type {
   WritingResponse,
 } from '@/types';
 
-/** The one sheet question that holds the piece's score. */
 export const WRITING_PIECE_ID = 'piece';
 
-/** The returned points, or null when there is no score yet. */
 function returnedPoints(r: WritingResponse): number | null {
   const g = r.grade;
   if (!g || g.excused) return null;
@@ -21,7 +18,6 @@ function returnedPoints(r: WritingResponse): number | null {
   return typeof points === 'number' ? points : null;
 }
 
-/** Quiz-shaped rows: turned in or returned counts as completed; a piece with no returned score is Ungraded. */
 export function writingSheetResponses(
   responses: WritingResponse[],
   graded: boolean
@@ -54,7 +50,6 @@ export function writingSheetResponses(
   });
 }
 
-/** Points from the stored cell; an empty cell is a piece still to grade. */
 export function writingSheetGrade(
   question: QuizQuestion,
   answer: string
@@ -82,7 +77,6 @@ export interface WritingExportOptions {
   teacherName?: string;
 }
 
-/** Creates a results sheet for a Writing assignment and returns its URL; ungraded work has no score column. */
 export function exportWritingResults(
   token: string,
   title: string,

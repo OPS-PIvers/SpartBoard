@@ -8,7 +8,6 @@ import {
 import type { SpeechToTextSettings } from '@/types';
 import type { SpeechToTextAccessRequest } from '@/utils/speechToText/types';
 
-// Asked once per page per assignment; an error or refusal means both extras are off.
 const pending = new Map<string, Promise<SpeechToTextSettings>>();
 const loaded = new Map<string, SpeechToTextSettings>();
 
@@ -40,13 +39,11 @@ function loadSettings(assignmentId: string): Promise<SpeechToTextSettings> {
   return request;
 }
 
-/** Test hook: forget the answers from earlier on this page. */
 export function resetSpeechToTextSettingsCache(): void {
   pending.clear();
   loaded.clear();
 }
 
-/** Which paid Speech to text extras this assignment allows; all off until answered, and with no assignment. */
 export function useSpeechToTextSettings(
   assignmentId: string | undefined
 ): SpeechToTextSettings {

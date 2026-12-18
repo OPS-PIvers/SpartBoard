@@ -1,22 +1,9 @@
-/**
- * Rubric strand tags on a written-answer annotation — the pure part, kept
- * out of the component file so the chips stay fast-refreshable.
- *
- * A tag is an evidence link only: it marks a passage (or an audio timestamp)
- * as evidence for a rubric strand and never scores anything.
- */
-
 import type { Rubric, WrittenAnswerAnnotation } from '@/types';
 
 export type RubricStrandTag = NonNullable<
   WrittenAnswerAnnotation['rubricCriteria']
 >[number];
 
-/**
- * Toggle one strand on an annotation's tag list, kept in rubric order so
- * saved payloads stay stable. Returns `undefined` when the list empties —
- * the field is omitted rather than written as `[]`.
- */
 export function toggleStrandTag(
   current: RubricStrandTag[] | undefined,
   criterionId: string,
@@ -31,7 +18,6 @@ export function toggleStrandTag(
   const criterion = rubric.criteria.find((c) => c.id === criterionId);
   if (!criterion) return current;
   const rubricOrder = new Map(rubric.criteria.map((c, i) => [c.id, i]));
-  // Rubric order first; a strand no longer in the rubric sorts to the end.
   return [...existing, { criterionId, name: criterion.name }].sort((a, b) => {
     const ai = rubricOrder.get(a.criterionId) ?? Number.MAX_SAFE_INTEGER;
     const bi = rubricOrder.get(b.criterionId) ?? Number.MAX_SAFE_INTEGER;
@@ -39,7 +25,6 @@ export function toggleStrandTag(
   });
 }
 
-/** Live name when the strand is still in the rubric, else the snapshot. */
 export function strandLabel(
   tag: RubricStrandTag,
   rubric: Rubric | undefined
@@ -49,7 +34,6 @@ export function strandLabel(
   );
 }
 
-/** Tags whose criterion has left the effective rubric. */
 export function orphanedStrandTags(
   tags: RubricStrandTag[] | undefined,
   rubric: Rubric

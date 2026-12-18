@@ -18,7 +18,6 @@ const fakeBase = (): SpeechEngine => ({
 const opts = { assignmentId: 'a1' };
 const start = { locale: 'en-US', language: 'en' };
 
-// A fresh module per test, so each one starts with the chunk not yet loaded.
 const freshEngine = async (base: SpeechEngine) => {
   const { createLazyHybridEngine } = await import('./lazyHybridEngine');
   return createLazyHybridEngine(base, opts);

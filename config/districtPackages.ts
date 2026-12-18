@@ -1,17 +1,13 @@
-// Which district package (OrgRecord.plan) unlocks each widget and feature; functions/src/districtPackages.ts mirrors it.
 import type { GlobalFeature, WidgetType } from '@/types';
 import type { Plan } from '@/types/organization';
 
-/** A plan, the AI add-on (on top of Live class), AI on Full only, or the operator district only. */
 export type PackageSlot = Plan | 'ai' | 'ai-full' | 'operator';
 
-/** A district's licence: its plan plus whether it bought the AI add-on. */
 export interface DistrictPackage {
   plan: Plan;
   aiAddOn: boolean;
 }
 
-/** The operator district (Orono) is never package-gated. */
 export const OPERATOR_ORG_ID = 'orono';
 
 const PLAN_RANK: Record<Plan, number> = { basic: 0, expanded: 1, full: 2 };
@@ -19,7 +15,6 @@ const PLAN_RANK: Record<Plan, number> = { basic: 0, expanded: 1, full: 2 };
 export const isPlan = (value: unknown): value is Plan =>
   value === 'basic' || value === 'expanded' || value === 'full';
 
-/** Package 1 Classroom tools, 2 Live class, 3 Full; see the second-district plan doc. */
 export const WIDGET_PACKAGES: Record<WidgetType, PackageSlot> = {
   clock: 'basic',
   'time-tool': 'basic',
@@ -96,7 +91,6 @@ export const WIDGET_PACKAGES: Record<WidgetType, PackageSlot> = {
 };
 
 export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
-  // Board-only tools and appearance upgrades.
   'dashboard-sharing': 'basic',
   'dashboard-import': 'basic',
   'substitute-sharing': 'basic',
@@ -134,7 +128,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'import-embed': 'basic',
   'import-link': 'basic',
   'import-straight-to-board': 'basic',
-  // Students on their own devices.
   'live-session': 'expanded',
   'remote-control': 'expanded',
   'anonymous-join': 'expanded',
@@ -179,7 +172,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'student-let-in': 'expanded',
   'student-live-tours': 'expanded',
   'student-results-overview': 'expanded',
-  // Grading, recordings, scans, PLCs and the Chrome extension.
   gradebook: 'full',
   analysis: 'full',
   'student-gradebook': 'full',
@@ -212,7 +204,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'web-tours': 'full',
   'live-tour-editing-v2': 'full',
   'claude-connector': 'full',
-  // The AI add-on.
   'gemini-functions': 'ai',
   'smart-paste': 'ai',
   'smart-poll': 'ai',
@@ -242,7 +233,6 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'help-center-ai': 'ai',
   'plc-meeting-ai-notes': 'ai-full',
   'plc-goal-coach': 'ai-full',
-  // Orono-only for now: Calendar, Tasks, Forms, Classroom and PLC Sheets scopes, Schoology, FreshService, Lunch Count, support staff.
   'google-classroom': 'operator',
   'google-tasks-sync': 'operator',
   'import-google-forms': 'operator',
@@ -259,13 +249,11 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'support-staff-run': 'operator',
 };
 
-/** Whether a package unlocks a slot; a null package is the operator district or a user with no district, never gated here. */
 export function packageAllows(
   pkg: DistrictPackage | null,
   slot: PackageSlot | undefined
 ): boolean {
   if (pkg === null) return true;
-  // An id missing from the tables is treated as Full, so a new key never opens to a smaller package.
   const need = slot ?? 'full';
   switch (need) {
     case 'operator':
@@ -297,7 +285,6 @@ export const packageAllowsFeature = (
     (FEATURE_PACKAGES as Record<string, PackageSlot>)[featureId]
   );
 
-/** A district's package from its org doc; anything unreadable falls back to Classroom tools with no AI. */
 export function packageFromOrgDoc(data: unknown): DistrictPackage {
   const doc = (data ?? {}) as { plan?: unknown; aiEnabled?: unknown };
   return {

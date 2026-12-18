@@ -50,34 +50,16 @@ import {
   WidgetData,
 } from '@/types';
 
-/**
- * Snapshot returned from `loadSharedDashboard` — a normalized Dashboard plus
- * the host-chosen `intendedMode` from the shared doc. Kept separate from the
- * `Dashboard` type because intendedMode is doc-side metadata, not a per-user
- * link field.
- */
 export type SharedBoardSnapshot = Dashboard & {
   intendedMode?: SharedBoardIntendedMode;
-  /** `/linked_collections/{id}` the share belongs to, when part of a shared collection. */
   linkedCollectionId?: string;
-  /** Uid of the teacher who created the share. */
   originalAuthor?: string;
   participants?: Record<string, SharedBoardParticipant>;
 };
 
-/**
- * Singleton pattern for mock storage in bypass mode.
- * This prevents HMR (Hot Module Replacement) issues and ensures proper
- * lifecycle management during development and testing.
- */
 class MockDashboardStore {
   private static instance: MockDashboardStore;
   private dashboards: Dashboard[] = [];
-  // Listeners are keyed by a per-subscription id rather than stored in a Set
-  // keyed by callback reference. A Set would dedupe two subscriptions that
-  // happen to share the same callback reference, so a double-subscribe +
-  // single-unsubscribe could tear down a still-live listener. The id Map
-  // makes each subscription independently tracked and removed.
   private listeners = new Map<
     number,
     (dashboards: Dashboard[], hasPendingWrites: boolean) => void
@@ -101,7 +83,6 @@ class MockDashboardStore {
     );
   }
 
-  // A baseline save echoes after it returns, like a Firestore transaction.
   saveDashboard(dashboard: Dashboard, echoAfterReturn = false): void {
     const index = this.dashboards.findIndex((d) => d.id === dashboard.id);
     if (index >= 0) {
@@ -133,11 +114,6 @@ class MockDashboardStore {
     }
   }
 
-  /**
-   * Register a listener and return its own unsubscribe function. Each call
-   * gets a distinct id, so subscribing the same callback twice yields two
-   * independent registrations and two independent teardowns.
-   */
   addListener(
     callback: (dashboards: Dashboard[], hasPendingWrites: boolean) => void
   ): () => void {
@@ -150,13 +126,9 @@ class MockDashboardStore {
 
   private notifyListeners(): void {
     const sorted = this.getDashboards();
-    // Map.forEach yields (value, key); value is the listener callback.
     this.listeners.forEach((callback) => callback(sorted, false));
   }
 
-  /**
-   * Reset the store - useful for testing and clearing state.
-   */
   reset(): void {
     this.dashboards = [];
     this.listeners.clear();
@@ -165,13 +137,7 @@ class MockDashboardStore {
 
 class MockSharedStore {
   private static instance: MockSharedStore;
-  // Stored docs may carry shared-only fields (intendedMode, originalAuthorName);
-  // typed loosely to match the live Firestore shape without polluting Dashboard.
   private shared: Map<string, Record<string, unknown>> = new Map();
-  // Per-share buckets are keyed by a per-subscription id (not by callback
-  // reference) so that subscribing the same callback to a share twice yields
-  // two independent registrations; a single unsubscribe then removes only one,
-  // leaving the other still firing.
   private listeners: Map<
     string,
     Map<number, (d: Record<string, unknown> | null) => void>
@@ -276,7 +242,6 @@ class MockSharedStore {
 const mockStore = MockDashboardStore.getInstance();
 const mockSharedStore = MockSharedStore.getInstance();
 
-/** A share's Connections without Runs; `shareConnections` is what this client reads, `connections` is for older clients. */
 const shareConnectionFields = (
   board: Pick<Dashboard, 'connections'>,
   replacing = true
@@ -285,7 +250,6 @@ const shareConnectionFields = (
   shareConnections?: WidgetConnection[];
 } => {
   const connections = sharedConnections(board);
-  // A new share skips an empty `connections` but keeps the `shareConnections` marker old clients' stale copies are ignored by.
   return {
     ...(board.connections &&
       (replacing || connections.length > 0) && { connections }),
@@ -293,14 +257,6 @@ const shareConnectionFields = (
   };
 };
 
-/**
- * Normalize a /shared_boards/{shareId} doc payload into a Dashboard the
- * client can consume directly. The shared doc stores the host's display
- * name under `originalAuthorName` (the per-user link bookkeeping field
- * `linkedShareHostName` is intentionally stripped on write — it's
- * per-recipient state, not part of the broadcast). Map it back here so
- * downstream callers see a single canonical field.
- */
 function mapSharedDocToDashboard(
   data: unknown,
   shareId: string
@@ -324,7 +280,6 @@ function mapSharedDocToDashboard(
     connections: rawConnections,
     ...rest
   } = record;
-  // A collaborator can write either list, so only well-formed entries reach the board.
   const rawConns = Array.isArray(rawShareConnections)
     ? rawShareConnections
     : rawConnections;
@@ -346,15 +301,8 @@ function mapSharedDocToDashboard(
   };
 }
 
-/**
- * Bring a raw server doc up to the same shape the snapshot path produces
- * before merging against it. Without this the merge folds an un-migrated
- * legacy doc back in — widgets with no proportional bounds, boards with no
- * `collectionId` — and writes that regression to Firestore.
- */
 const normalizeServerBoard = (board: Dashboard): Dashboard => {
   const withCollections = migrateBoardForCollections(board);
-  // Snapshot-path order: without migrateWidget the merge folds a legacy timer config onto a migrated time-tool widget.
   const typeMigrated = migrateBoardWidgets(withCollections.widgets ?? []);
   const widgets = migrateDashboardWidgets(
     typeMigrated,
@@ -364,15 +312,8 @@ const normalizeServerBoard = (board: Dashboard): Dashboard => {
   return { ...withCollections, widgets };
 };
 
-/** The only Firestore codes that mean "no server round trip happened". */
 const OFFLINE_ERROR_CODES = new Set(['unavailable', 'deadline-exceeded']);
 
-/**
- * Firestore transactions reject outright while offline; a blind write queues
- * instead. Gated on the error code alone — `navigator.onLine === false` may
- * corroborate but must never stand in for it, or a permission-denied
- * transaction while offline would fall through to a blind overwrite.
- */
 const isOfflineError = (err: unknown): boolean => {
   const code = (err as { code?: unknown } | null)?.code;
   return typeof code === 'string' && OFFLINE_ERROR_CODES.has(code);
@@ -385,21 +326,11 @@ interface DeferredSave {
   onFailed?: (err: unknown) => void;
 }
 
-/**
- * Another device may have written since this one last synced; merge inside
- * the transaction so that write survives. The merge runs on every baselined
- * save rather than only when `updatedAt` moved: this device's own merged
- * write advances the server timestamp to a value it then treats as its own,
- * so a timestamp gate would let the very next save blind-write over the edit
- * that was just folded in. When the server still matches the baseline the
- * merge is a no-op by construction.
- */
 const commitMergedSave = (
   docRef: DocumentReference,
   dashboard: Dashboard,
   baseline: SaveBaseline,
   updatedAt: number,
-  // Queued retries pass this so a superseded or deleted board is never written back.
   shouldWrite?: () => boolean
 ) =>
   runTransaction(db, async (tx) => {
@@ -417,15 +348,12 @@ const commitMergedSave = (
 interface BoardWrite {
   docRef: DocumentReference;
   dashboard: Dashboard;
-  // Present: merged per widget against the server copy; absent: written whole.
   baseline?: SaveBaseline;
 }
 
-// Below Firestore's 500-write and 10 MiB per-commit limits.
 const MAX_BOARDS_PER_TRANSACTION = 400;
 const MAX_TRANSACTION_CHARS = 8 * 1024 * 1024;
 
-// Splits writes into commits Firestore accepts; nearly always one.
 const chunkBoardWrites = (writes: BoardWrite[]): BoardWrite[][] => {
   const chunks: BoardWrite[][] = [];
   let chunk: BoardWrite[] = [];
@@ -448,7 +376,6 @@ const chunkBoardWrites = (writes: BoardWrite[]): BoardWrite[][] => {
   return chunks;
 };
 
-// One transaction for several boards, so a cross-board change lands on all of them or none.
 const commitMergedSaves = (writes: BoardWrite[], updatedAt: number) =>
   runTransaction(db, async (tx) => {
     const snaps = await Promise.all(
@@ -467,7 +394,6 @@ const commitMergedSaves = (writes: BoardWrite[], updatedAt: number) =>
     });
   });
 
-/** Resolves when `promise` settles or after `ms`, whichever is first. */
 const settleWithin = (promise: Promise<unknown>, ms: number) =>
   new Promise<void>((resolve) => {
     const timer = setTimeout(resolve, ms);
@@ -479,7 +405,6 @@ const settleWithin = (promise: Promise<unknown>, ms: number) =>
       });
   });
 
-/** Waits 2s, 4s, 8s … up to 30s before the next offline retry, or less if the browser comes back online. */
 const waitToRetry = (attempt: number) =>
   new Promise<void>((resolve) => {
     const done = () => {
@@ -493,7 +418,6 @@ const waitToRetry = (attempt: number) =>
 
 export const useFirestore = (
   userId: string | null,
-  /** False under `share-content-safeguards`: a re-shared legacy board's widgets never stand in for picks. */
   legacyPickFallback = true
 ) => {
   const dashboardsRef = useMemo(
@@ -517,9 +441,7 @@ export const useFirestore = (
     );
   }, [dashboardsRef]);
 
-  // Offline saves per board, oldest first; each later save on that board queues behind them.
   const deferredSavesRef = useRef(new Map<string, DeferredSave[]>());
-  // A signed-out or switched account must not keep retrying the previous one's saves.
   useEffect(() => {
     const queues = deferredSavesRef.current;
     return () => queues.clear();
@@ -544,13 +466,10 @@ export const useFirestore = (
       queues.set(dashboard.id, queue);
       void (async () => {
         let attempt = 0;
-        // The save that queued this just failed offline, so wait before the first retry.
         await waitToRetry(attempt++);
-        // Stops once a whole-board write replaced this queue.
         while (queues.get(dashboard.id) === queue && queue.length > 0) {
           const next = queue[0];
           try {
-            // A board created offline is a queued whole write; let it reach the server before merging against it.
             await settleWithin(waitForPendingWrites(db), 30_000);
             await commitMergedSave(
               docRef,
@@ -585,7 +504,6 @@ export const useFirestore = (
       onDeferredWriteFailed?: (err: unknown) => void,
       shouldWrite?: () => boolean
     ): Promise<void> => {
-      // A queued offline save for this board must land first, or this one would merge against a server that never saw it.
       if (deferredSavesRef.current.has(dashboard.id)) {
         deferSave(
           docRef,
@@ -605,9 +523,7 @@ export const useFirestore = (
           shouldWrite
         );
       } catch (err) {
-        // Queued, not awaited: waiting would hang the caller's save and its saving indicator for the whole outage.
         if (!isOfflineError(err)) throw err;
-        // An abandoned write must not be queued.
         if (shouldWrite && !shouldWrite()) return;
         deferSave(
           docRef,
@@ -626,7 +542,6 @@ export const useFirestore = (
     []
   );
 
-  // What the server held before this board's queued offline saves, so a snapshot can tell their deletions from another device's additions.
   const deferredSaveBaseline = useCallback(
     (dashboardId: string): SaveBaseline | undefined =>
       deferredSavesRef.current.get(dashboardId)?.[0]?.baseline,
@@ -638,12 +553,9 @@ export const useFirestore = (
       dashboard: Dashboard,
       baseline?: SaveBaseline,
       onDeferredWriteFailed?: (err: unknown) => void,
-      // True writes only when the board is absent and resolves 0 when it already exists.
       createOnly = false,
-      // Checked inside the merge transaction; false drops the write.
       shouldWrite?: () => boolean
     ): Promise<number> => {
-      // View as never autosaves boards (plan D11); the tab edits a local copy.
       if (isViewAsTab) return Date.now();
       if (isAuthBypass) {
         if (
@@ -666,7 +578,6 @@ export const useFirestore = (
         });
       }
       if (!baseline) {
-        // The whole board supersedes any queued offline save of it.
         deferredSavesRef.current.delete(dashboard.id);
         await setDoc(docRef, { ...dashboard, updatedAt });
         return updatedAt;
@@ -687,7 +598,6 @@ export const useFirestore = (
   const saveDashboards = useCallback(
     async (
       dashboards: Dashboard[],
-      // Boards with a baseline merge per widget like saveDashboard; the rest are written whole.
       baselines?: ReadonlyMap<string, SaveBaseline>,
       onDeferredWriteFailed?: (err: unknown) => void
     ): Promise<void> => {
@@ -704,11 +614,9 @@ export const useFirestore = (
         const docRef = doc(dashboardsRef, d.id);
         const baseline = baselines?.get(d.id);
         if (!baseline) {
-          // The whole board supersedes any queued offline save of it.
           deferredSavesRef.current.delete(d.id);
           writes.push({ docRef, dashboard: d });
         } else if (deferredSavesRef.current.has(d.id)) {
-          // Its queued offline saves must land first; this one merges after them.
           deferSave(docRef, d, baseline, updatedAt, onDeferredWriteFailed);
         } else {
           writes.push({ docRef, dashboard: d, baseline });
@@ -716,7 +624,6 @@ export const useFirestore = (
       }
       if (writes.length === 0) return;
 
-      // Only whole writes: a batch queues offline, which a transaction can't.
       if (writes.every((w) => !w.baseline)) {
         const batch = writeBatch(db);
         for (const w of writes)
@@ -736,7 +643,6 @@ export const useFirestore = (
                 chunk.map((w) => w.dashboard.id)
               );
             }
-            // Offline: each board queues on its own and merges once back, so retrying is safe.
             const whole = chunk.filter((w) => !w.baseline);
             for (const w of chunk) {
               if (w.baseline)
@@ -793,13 +699,11 @@ export const useFirestore = (
       callback: (
         dashboards: Dashboard[],
         hasPendingWrites: boolean,
-        // Boards whose own copy carries this tab's unconfirmed writes.
         pendingDashboardIds?: ReadonlySet<string>
       ) => void
     ) => {
       if (isAuthBypass) {
         const unsubscribe = mockStore.addListener(callback);
-        // Initial callback with current state
         callback(mockStore.getDashboards(), false);
         return unsubscribe;
       }
@@ -831,22 +735,12 @@ export const useFirestore = (
       dashboard: Dashboard,
       intendedMode?: SharedBoardIntendedMode,
       hostDisplayName?: string,
-      /**
-       * Phase 6 — when set, tags the resulting `/shared_boards/{id}` doc
-       * with `plcId` so members of that PLC see it on the PLC Dashboard's
-       * Shared Boards tab. Mutating the field post-create is restricted
-       * to the host (rules pin it immutable for collaborators).
-       */
       plcId?: string,
-      /** The `/linked_collections` link this board share belongs to. */
       linkedCollectionId?: string,
-      /** Fixed share id: written only if no share has it yet, so two tabs share a board once. */
       shareId?: string
     ): Promise<string> => {
       assertViewAsCanWrite();
       if (isAuthBypass) {
-        // Stash the host display name on the mock doc under the same field
-        // the live path uses so loadSharedDashboard's mapping works in bypass.
         return mockSharedStore.add(
           {
             ...dashboard,
@@ -861,9 +755,6 @@ export const useFirestore = (
       }
 
       const shareRef = collection(db, 'shared_boards');
-      // Drop link metadata from the snapshot so guests don't inherit the
-      // host's role bookkeeping and so a shared board can never reference
-      // itself as a parent.
       const {
         id: _id,
         linkedShareId: _ls,
@@ -878,7 +769,6 @@ export const useFirestore = (
         ...data,
         ...shareConnectionFields(data, false),
         sharedAt: Date.now(),
-        // Binds item copies to this share instance, so a re-created id can't read an old one's.
         createdNonce: crypto.randomUUID(),
         originalAuthor: userId,
         ...(hostDisplayName ? { originalAuthorName: hostDisplayName } : {}),
@@ -889,19 +779,16 @@ export const useFirestore = (
         updatedAt: Date.now(),
         updatedBy: userId,
       };
-      // A never-shared board is only this teacher's, so its items are their picks; a re-shared one carries its old share's picks.
       const seedPicks = async (id: string) => {
         if (!userId || intendedMode === 'copy') return;
         const oldShareId = dashboard.linkedShareId;
         const own = () => ownBoardItemPicks(dashboard.widgets ?? [], userId);
         if (oldShareId) {
           const old = await readBoardItemPicks(userId, oldShareId);
-          // A collaborator carries only what they picked themselves, so the owner's items are not theirs to publish.
           if (dashboard.linkedShareRole !== 'owner') {
             await recordBoardItemPicks(userId, id, old ?? []);
             return;
           }
-          // A share made before picks existed has none to carry, so the board's own items stand in (legacy only).
           await recordBoardItemPicks(
             userId,
             id,
@@ -909,7 +796,6 @@ export const useFirestore = (
           );
           return;
         }
-        // Every item on a never-shared board is this teacher's, whatever stale stamp a widget carries.
         const all = (dashboard.widgets ?? [])
           .map((w) =>
             boardItemPickOf(
@@ -931,7 +817,6 @@ export const useFirestore = (
             tx.set(ref, payload);
             return true;
           }
-          // A doc someone else wrote at this id is never adopted as this user's share.
           if (existing.data()?.originalAuthor !== userId) {
             throw Object.assign(
               new Error('Missing or insufficient permissions.'),
@@ -952,20 +837,6 @@ export const useFirestore = (
     [userId, legacyPickFallback]
   );
 
-  /**
-   * Write a substitute-mode share. Distinct from `shareDashboard()` because
-   * substitute shares carry extra fields (expiresAt, buildingId, initialState,
-   * subEmails, driveGrants) and have different lifecycle semantics — no live
-   * mirror, no linkedShareId on the host's dashboard, expiration sweeps
-   * remove them.
-   *
-   * `driveGrants` is passed in here (not added via a follow-up updateDoc)
-   * so the share doc lands with the grants atomically. A crash after Drive
-   * grants succeed but before this write would orphan permissions; the
-   * caller is responsible for ordering: grant first, then call this. Even
-   * with that sequencing, the failure window is one network call instead
-   * of two.
-   */
   const shareSubstituteDashboard = useCallback(
     async (params: {
       dashboard: Dashboard;
@@ -998,8 +869,6 @@ export const useFirestore = (
       }
 
       const shareRef = collection(db, 'shared_boards');
-      // Strip link metadata so the frozen snapshot can never reference itself
-      // as a parent, mirroring the regular `shareDashboard` write path.
       const {
         id: _id,
         linkedShareId: _ls,
@@ -1010,11 +879,6 @@ export const useFirestore = (
         ...data
       } = dashboard;
 
-      // The widgets array is captured both at the top level (for renderers
-      // that read `widgets`) and as `initialState` (for the sub-board
-      // "Reset board" action to deep-clone from). Two copies are deliberate
-      // and stay in sync only at creation time — the host can't update
-      // either after the fact.
       const initialState = JSON.parse(
         JSON.stringify(data.widgets ?? [])
       ) as WidgetData[];
@@ -1040,12 +904,6 @@ export const useFirestore = (
     [userId]
   );
 
-  /**
-   * Push the host or collaborator's local dashboard state into the shared
-   * doc. Strips the doc id and link bookkeeping so they don't leak to the
-   * other side. With a baseline, the write folds in a co-teacher's edits the
-   * local copy has not received yet instead of overwriting them.
-   */
   const mirrorSharedBoard = useCallback(
     async (
       shareId: string,
@@ -1095,11 +953,9 @@ export const useFirestore = (
           linkedShareHostName: _lsh,
           linkedShareHostUid: _lshu,
           linkedShareEnded: _lse,
-          // Claims belong to the host's own board doc, like a Run.
           triggerClaims: _tc,
           ...patch
         } = board;
-        // A Run belongs to the device carrying it out, so the share never holds one.
         return {
           ...patch,
           ...shareConnectionFields(board),
@@ -1107,8 +963,6 @@ export const useFirestore = (
           updatedBy: userId,
         };
       };
-      // update (not set) preserves participants/originalAuthor/sharedAt so
-      // guests and host bookkeeping survive across mirrors.
       if (!baseline) {
         await updateDoc(docRef, toPatch(dashboard));
         return dashboard;
@@ -1121,7 +975,6 @@ export const useFirestore = (
           return written;
         });
       } catch (err) {
-        // Offline: queue the plain write, as saveDashboard does.
         if (!isOfflineError(err)) throw err;
         await updateDoc(docRef, toPatch(dashboard));
         return dashboard;
@@ -1147,13 +1000,6 @@ export const useFirestore = (
         });
       }
       const docRef = doc(db, 'shared_boards', shareId);
-      // Capture the unsubscribe so the error path can tear down its own listener
-      // (preventing a stacked listener on re-subscribe). Initialize to a no-op
-      // and reassign once onSnapshot returns: referencing a
-      // `const unsubscribe = onSnapshot(...)` from its own error callback would
-      // be a temporal-dead-zone access if the error ever fired synchronously.
-      // The no-op default keeps the teardown call safe in that theoretical case
-      // (nothing is registered yet) without a non-null assertion.
       let unsubscribe: () => void = () => {
         // no-op until onSnapshot (below) returns the real unsubscribe
       };
@@ -1235,7 +1081,6 @@ export const useFirestore = (
     [userId]
   );
 
-  /** Host-only: tear down the shared doc so guests detect a "share ended" state. */
   const stopSharingBoard = useCallback(
     async (shareId: string): Promise<void> => {
       assertViewAsCanWrite();

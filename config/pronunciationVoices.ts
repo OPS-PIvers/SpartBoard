@@ -1,6 +1,5 @@
 import type { SpeakLanguage } from '@/types';
 
-// Cloud TTS voices whose model readings become extra Speak references (S11a); S11-calibration.md round 2.
 export const PRONUNCIATION_VOICES: Record<SpeakLanguage, readonly string[]> = {
   es: [
     'es-ES-Neural2-A',
@@ -34,6 +33,5 @@ export const PRONUNCIATION_VOICES: Record<SpeakLanguage, readonly string[]> = {
   ],
 };
 
-/** The BCP-47 code a voice name starts with (`es-US-Neural2-A` is `es-US`). */
 export const voiceLanguageCode = (voice: string): string =>
   voice.split('-').slice(0, 2).join('-');

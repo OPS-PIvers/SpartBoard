@@ -17,7 +17,6 @@ type SessionGates = Pick<
   'mediaResponseEnabled' | 'whiteboardResponseEnabled'
 >;
 
-/** The recording block `/quiz` may honour; a whiteboard block needs its own session stamp. */
 export function studentRecordingFor(
   question: Pick<QuizPublicQuestion, 'type' | 'recording'> | undefined,
   session: SessionGates
@@ -34,7 +33,6 @@ export function studentRecordingFor(
   return recording;
 }
 
-/** Which version of the one-per-assignment notice this session needs (D11). */
 export function noticeDrawingForSession(
   session: SessionGates,
   questions: readonly Pick<QuizPublicQuestion, 'type' | 'recording'>[]
@@ -55,7 +53,6 @@ export function noticeDrawingForSession(
   return voice ? 'narrated' : 'draw-only';
 }
 
-/** True when any question this session serves records the student's voice. */
 export function sessionNeedsMic(
   session: SessionGates,
   questions: readonly Pick<QuizPublicQuestion, 'type' | 'recording'>[]
@@ -67,7 +64,6 @@ export function sessionNeedsMic(
   });
 }
 
-/** One take's artifacts in upload order: picture, log, then audio (D19). */
 export function buildWhiteboardTakeArtifacts(
   take: WhiteboardTake,
   storagePathFor: (artifactId: string, mimeType: string) => string,

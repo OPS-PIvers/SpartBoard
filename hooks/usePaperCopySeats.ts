@@ -10,7 +10,6 @@ export type LoadPaperBatch = (
 
 const EMPTY: ReadonlySet<string> = new Set();
 
-/** Roster students holding a printed group copy of this assignment, as `rosterId:studentId` keys. */
 export function usePaperCopySeats(
   teacherUid: string | null | undefined,
   batchIds: readonly string[] | null | undefined,

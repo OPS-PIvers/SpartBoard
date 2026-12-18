@@ -1,4 +1,3 @@
-/** The object path a Storage reference string names in `bucket`, or null when it names another bucket or is malformed. */
 export function storageObjectPath(
   value: string,
   bucket: string
@@ -43,7 +42,6 @@ export function storageObjectPath(
   return path;
 }
 
-/** Storage folders written by admin asset uploads. */
 export const ADMIN_ASSET_PREFIXES = [
   'admin_backgrounds/',
   'admin_weather/',
@@ -52,7 +50,6 @@ export const ADMIN_ASSET_PREFIXES = [
   'global_pdfs/',
 ] as const;
 
-/** Whether a Storage object sits in the signed-in user's own upload folder. */
 export const isOwnUploadPath = (
   path: string,
   uid: string | undefined

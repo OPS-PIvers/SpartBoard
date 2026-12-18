@@ -1,5 +1,3 @@
-// Opens date, time and date-and-time fields with the app's own calendar and time columns instead of the browser's, keeping the native field and its events.
-
 import i18n from '@/i18n';
 import {
   PANEL_CLASS,
@@ -20,7 +18,6 @@ const KINDS = new Set<string>(['date', 'time', 'datetime-local']);
 const ID = 'spart-date-picker';
 const MAX_HEIGHT_PX = 420;
 const MAX_WIDTH_PX = 520;
-// The browser's calendar or clock button sits in this many pixels at the field's right edge.
 const ICON_ZONE_PX = 28;
 
 const NAV_CLASS =
@@ -46,16 +43,13 @@ interface OpenPicker {
   onInput: () => void;
   onChange: (e: Event) => void;
   anchor: HTMLElement | null;
-  // Holds focus and the combobox attributes: the anchor button when there is one, else the field.
   owner: HTMLElement;
-  // The value when the panel opened; change fires on close, as the browser's picker does.
   openedWith: string;
 }
 
 let current: OpenPicker | null = null;
 let installed = false;
 let swallowClickOn: HTMLInputElement | null = null;
-// A press on the button that opened the panel closes it; its click must not reopen it.
 let closedByAnchor: HTMLElement | null = null;
 
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -82,7 +76,6 @@ const nowTime = () => {
 const locale = () =>
   i18n.language ||
   (typeof navigator !== 'undefined' ? navigator.language : 'en-US');
-// The field itself is drawn in the browser's locale, so its hour format and week start come from there.
 const browserLocale = () =>
   typeof navigator !== 'undefined' ? navigator.language : 'en-US';
 const firstWeekday = (): number => {
@@ -125,7 +118,6 @@ const timePart = (p: OpenPicker) =>
     : p.kind === 'time'
       ? p.input.value
       : p.input.value.slice(11);
-// Seconds and fractions the field already holds survive a new hour or minute.
 const secondsOf = (time: string) => time.slice(5);
 
 const outOfRange = (p: OpenPicker, iso: string) => {
@@ -386,7 +378,6 @@ const render = (p: OpenPicker) => {
   p.panel.replaceChildren(...children);
   if (p.kind !== 'time')
     p.owner.setAttribute('aria-activedescendant', `${p.panel.id}-${p.active}`);
-  // Keeps the picked hour and minute in view.
   p.panel
     .querySelectorAll<HTMLElement>('[role="listbox"] [aria-selected="true"]')
     .forEach((el) => {
@@ -452,7 +443,6 @@ const syncView = (p: OpenPicker) => {
   p.active = isoDate(day.y, day.m, day.d);
 };
 
-/** Opens the app's picker for a date, time or date-and-time field; false when it should stay native. */
 export const openDatePicker = (
   input: HTMLInputElement,
   anchor: HTMLElement | null = null
@@ -480,7 +470,6 @@ export const openDatePicker = (
     owner: anchor ?? input,
     openedWith: input.value,
     onChange: (e) => {
-      // Typing fires its own change; only the panel's picks are left for close.
       if (e.isTrusted) p.openedWith = input.value;
     },
     onInput: () => {
@@ -503,7 +492,6 @@ export const openDatePicker = (
   return true;
 };
 
-/** Opens a field's picker from a button of its own: the app's on computers, the system one on phones and tablets. */
 export const openFieldPicker = (
   input: HTMLInputElement | null,
   anchor: HTMLElement | null = null
@@ -580,7 +568,6 @@ const onOpenKey = (e: KeyboardEvent, p: OpenPicker) => {
       closeDatePicker();
     }
   } else if (p.kind === 'time' || e.ctrlKey || e.metaKey || e.altKey) {
-    // Typing and arrows keep editing the field itself; the columns follow it.
     return;
   } else {
     const day = parseDay(p.active);
@@ -687,7 +674,6 @@ const opensPicker = (e: KeyboardEvent) =>
   e.key === 'F4' ||
   (e.key === ' ' && !e.ctrlKey && !e.metaKey && !e.altKey);
 
-/** Installs the app's date and time pickers; returns the uninstaller. Runs before React so its window listeners go first. */
 export const installDatePickers = (): (() => void) => {
   if (installed || !isChromium()) return () => undefined;
   installed = true;
@@ -696,7 +682,6 @@ export const installDatePickers = (): (() => void) => {
     const p = current;
     if (!p || !p.panel.contains(e.target as Node)) return;
     e.stopImmediatePropagation();
-    // Keeps focus (and typing) in the field while the panel is pressed.
     if (e.type === 'mousedown' || e.type === 'contextmenu') e.preventDefault();
     if (e.type !== 'click') return;
     const el =
@@ -732,7 +717,6 @@ export const installDatePickers = (): (() => void) => {
       return;
     }
     if (e.button !== 0 || !isPickerField(input) || touchOnly()) return;
-    // Stops the browser's own calendar, which opens on this click.
     e.preventDefault();
     if (inIconZone(input, e)) openDatePicker(input);
   };
@@ -755,7 +739,6 @@ export const installDatePickers = (): (() => void) => {
     if (current && e.target === current.owner) closeDatePicker();
   };
 
-  // The anchor's click lands in the same task as mouseup, so a press dragged off it clears here.
   const onMouseUp = () => {
     if (closedByAnchor)
       window.setTimeout(() => {

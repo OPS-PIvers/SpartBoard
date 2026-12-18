@@ -14,7 +14,6 @@ export interface ColorPreset {
   hex: string;
 }
 
-// Curated 5-swatch sets for ColorPresetPicker; any other color comes from its custom picker.
 export const SURFACE_COLOR_PRESETS: readonly ColorPreset[] = [
   { name: 'White', hex: '#ffffff' },
   { name: 'Slate', hex: '#f8fafc' },
@@ -47,7 +46,6 @@ export const FRAME_BACKGROUND_PRESETS: readonly ColorPreset[] = [
   { name: 'Charcoal', hex: '#0f172a' },
 ];
 
-// Drawer + Text toolbar sets; TEXT_COLOR_SWATCHES / FRAME_BACKGROUND_PRESETS stay frozen for the legacy panel until wave 10.
 export const FONT_COLOR_PRESETS: readonly ColorPreset[] = [
   { name: 'Black', hex: '#000000' },
   { name: 'White', hex: '#ffffff' },
@@ -64,7 +62,6 @@ export const WINDOW_BACKGROUND_PRESETS: readonly ColorPreset[] = [
   { name: 'Green', hex: '#dcfce7' },
 ];
 
-// Sticky-note tints for the Text widget's note color (toolbar + drawer).
 export const NOTE_COLOR_PRESETS: readonly ColorPreset[] = Object.entries(
   STICKY_NOTE_COLORS
 ).map(([name, hex]) => ({
@@ -72,7 +69,6 @@ export const NOTE_COLOR_PRESETS: readonly ColorPreset[] = Object.entries(
   name: name.charAt(0).toUpperCase() + name.slice(1),
 }));
 
-// Full 28-color palette, still used by widgets with their own inline swatch grids.
 export const TEXT_COLOR_PRESETS = FONT_COLORS;
 
 export const resolveTextPresetMultiplier = (
@@ -84,7 +80,6 @@ export const resolveTextPresetMultiplier = (
   return preset?.multiplier ?? fallback;
 };
 
-// Window text size as a multiplier, matching the Tailwind sizes DraggableWindow applies (text-sm..text-2xl over 16px).
 const BASE_TEXT_SIZE_SCALE: Record<
   NonNullable<WidgetData['baseTextSize']>,
   number
@@ -107,7 +102,6 @@ export const presetFromScale = (scale: number): TextSizePreset => {
   return 'medium';
 };
 
-// Legacy Tailwind-class frame tints still stored on older boards; new selections store a hex.
 export const WINDOW_BACKGROUND_OPTIONS = [
   { label: 'Default', value: '', hex: undefined },
   { label: 'White', value: 'bg-white', hex: '#ffffff' },
@@ -122,7 +116,6 @@ export const WINDOW_BACKGROUND_OPTIONS = [
 
 const HEX_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
-// An explicit hex paints solid (GlassCard forces alpha 1); legacy classes map through the table above.
 export const resolveWindowBackgroundHex = (
   value: string | undefined
 ): string | undefined => {

@@ -1,5 +1,3 @@
-// Live goals for one group (My Groups) plus the member write path.
-
 import { useCallback, useEffect, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -31,7 +29,6 @@ export type PlcGoalProgress = Partial<
   Record<(typeof PLC_GOAL_PROGRESS_KEYS)[number], number>
 >;
 
-/** Optional text pieces of the SMART goal frame. */
 export const PLC_GOAL_TEXT_KEYS = [
   'measure',
   'dueDate',
@@ -40,7 +37,6 @@ export const PLC_GOAL_TEXT_KEYS = [
 ] as const;
 type PlcGoalTextKey = (typeof PLC_GOAL_TEXT_KEYS)[number];
 
-/** A whole percent, 0 to 100. */
 export const isGoalPercent = (v: unknown): v is number =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 100;
 
@@ -76,7 +72,6 @@ export function parsePlcGoal(
   return goal;
 }
 
-/** Order, then oldest first, so new goals land at the bottom. */
 export function sortPlcGoals(goals: PlcGoal[]): PlcGoal[] {
   return [...goals].sort(
     (a, b) => a.order - b.order || a.createdAt - b.createdAt
@@ -90,7 +85,6 @@ export interface PlcGoalDraft {
   dueDate?: string;
   students?: string;
   outcome?: string;
-  /** Absent leaves stored numbers alone; present replaces them, missing keys cleared. */
   progress?: PlcGoalProgress;
   practices: PlcGoalPractice[];
   order: number;

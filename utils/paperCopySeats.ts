@@ -1,11 +1,8 @@
-// Students holding a printed group copy of a device quiz.
 import type { PaperBatch } from '@/types';
 
-/** Roster seat key, `rosterId:studentId`, matching the monitor's roster rows. */
 export const paperSeatKey = (rosterId: string, studentId: string): string =>
   `${rosterId}:${studentId}`;
 
-/** Every roster student holding a seat in one of a device assignment's printed stacks. */
 export function paperCopySeatKeys(
   batches: readonly Pick<PaperBatch, 'seats'>[]
 ): Set<string> {

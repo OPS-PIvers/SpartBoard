@@ -1,20 +1,3 @@
-/**
- * usePendingTeammateQuizCopies — once-per-session sweep that builds the library
- * copies a PLC teammate's delegated print run deferred
- * (docs/plans/shipped/PLC_DELEGATED_PAPER_PRINTING.md D20).
- *
- * When a teammate prints response sheets for a teacher who does not yet hold
- * the quiz, and SpartBoard cannot reach that teacher's Drive, the server writes
- * the batch with a reserved quiz id and a `pendingQuizCopy` marker instead of
- * failing. This sweep runs in that teacher's own session — where their Drive is
- * live — and materializes the copy, which is the only thing the print run was
- * ever waiting on. They open SpartBoard before they can scan the stack, so the
- * copy is always there by the time it matters.
- *
- * Bounded and idempotent: a batch already bound to a copy clears its marker
- * without writing anything, and a failed run leaves the marker for next session.
- */
-
 import { useEffect, useRef } from 'react';
 import {
   collection,
@@ -45,10 +28,8 @@ import { syncedQuizContentFields } from '@/utils/syncedQuizContent';
 const SESSION_KEY_PREFIX = 'spartboard:pendingQuizCopies:';
 const QUIZZES_COLLECTION = 'quizzes';
 
-/** The `saveQuiz` half of the Drive service is all this sweep needs. */
 export type QuizReplicaWriter = Pick<QuizDriveLike, 'saveQuiz'>;
 
-/** What the teacher is told about a copy that landed while they were away. */
 export interface PendingQuizCopyResult {
   title: string;
   requestedByName: string;
@@ -56,17 +37,11 @@ export interface PendingQuizCopyResult {
 
 interface PendingCopiesArgs {
   uid: string | null | undefined;
-  /** This session's live Drive token; absent means Drive is not connected. */
   googleAccessToken: string | null | undefined;
   refreshGoogleToken?: () => Promise<string | null>;
-  /** Called once per copy this sweep added, so the teacher is not surprised. */
   onCopyAdded?: (result: PendingQuizCopyResult) => void;
 }
 
-/**
- * The quiz Drive service, imported only once a deferred copy actually exists —
- * it is a large module and this path is rare.
- */
 async function loadQuizReplicaWriter(
   uid: string,
   googleAccessToken: string | null | undefined,
@@ -100,8 +75,6 @@ export function usePendingTeammateQuizCopies({
     if (didRunRef.current) return;
     didRunRef.current = true;
 
-    // Once per session per uid, and only marked done on success so a failed
-    // sweep is retried rather than swallowed.
     const storageKey = `${SESSION_KEY_PREFIX}${uid}`;
     try {
       if (
@@ -150,8 +123,6 @@ export async function reconcilePendingQuizCopies(
     const pending = batch.pendingQuizCopy;
     if (!pending) continue;
     try {
-      // They may have added the quiz themselves in the meantime; the batch
-      // binds to whichever copy their library actually holds.
       const existing = await getDocs(
         query(
           collection(db, 'users', uid, QUIZZES_COLLECTION),
@@ -165,8 +136,6 @@ export async function reconcilePendingQuizCopies(
         continue;
       }
 
-      // Join first: it is idempotent and leaves nothing local behind if it
-      // fails, so a half-built copy can never outlive a failed membership write.
       const join = await callJoinPlcQuizSyncGroup(
         pending.plcId,
         pending.plcQuizId
@@ -209,7 +178,6 @@ export async function reconcilePendingQuizCopies(
         requestedByName: pending.requestedByName,
       });
     } catch (err) {
-      // One unreachable group must not strand the rest; the marker stays.
       logError('usePendingTeammateQuizCopies.copy', err, {
         uid,
         batchId: batch.id,

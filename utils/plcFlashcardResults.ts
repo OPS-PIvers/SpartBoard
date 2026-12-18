@@ -1,4 +1,3 @@
-// Class-level summary of a flashcard assignment for sharing with a PLC; no student ids.
 import type {
   FlashcardAssignment,
   FlashcardSession,
@@ -77,7 +76,6 @@ export const flashcardAssignmentClassLabel = (
   assignment: Pick<FlashcardAssignment, 'periodNames'>
 ): string => (assignment.periodNames ?? []).join(', ');
 
-/** Stable comparison key so an unchanged summary isn't rewritten. */
 export const plcFlashcardSummaryKey = (
   summary: PlcFlashcardResultSummary
 ): string => JSON.stringify(summary);

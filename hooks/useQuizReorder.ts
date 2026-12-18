@@ -6,8 +6,6 @@ import type { DashboardContextValue } from '@/context/DashboardContextValue';
 
 const QUIZZES_COLLECTION = 'quizzes';
 
-// Persist a new ordering of quizzes. We write `order` onto each metadata
-// doc in a single batch — the Drive blob is untouched.
 export const useQuizReorder = (
   user: { uid: string } | null | undefined,
   addToast: DashboardContextValue['addToast']
@@ -26,9 +24,6 @@ export const useQuizReorder = (
         await batch.commit();
       } catch (err) {
         console.error('[QuizWidget] Failed to persist reorder:', err);
-        // A concurrently-deleted quiz makes batch.update() throw NOT_FOUND.
-        // useSortableReorder catches the re-throw and reverts the visual order;
-        // surface a toast so the teacher knows why their drag snapped back.
         addToast('Could not save the new order. Please try again.', 'error');
         throw err;
       }

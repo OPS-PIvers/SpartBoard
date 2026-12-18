@@ -1,30 +1,3 @@
-/**
- * Live subscription to a PLC's anonymized assessment aggregates (Decisions 6.0
- * + 3.3, §3.6). Each `PlcAssessmentAggregate` is the member-readable,
- * **server-written** rollup for one common assessment, stored at
- * `plcs/{plcId}/aggregates/{assessmentId}` (doc id == the assessment id the
- * `aggregatePlcAssessment` Cloud Function keyed it under). Members read these
- * small docs instead of every teacher's raw `PlcContribution` — this is the
- * FERPA fix (no student names / per-student rows) AND the Meeting-Mode data
- * spine (one cheap doc, not the unbounded contributions stream).
- *
- * Clients NEVER write aggregates (the rule pins `allow create,update,delete:
- * if false`); this hook is read-only.
- *
- * Mirrors the other `usePlc*` subcollection hooks:
- *   - Back-compat (Decision 1.4): reads the deduped `aggregates` slice from a
- *     mounted `PlcProvider` when present, else opens its own `onSnapshot`.
- *   - Parser is tolerant of `serverTimestamp()`-backed `ranAt` AND legacy
- *     plain-number values during rollout (`tsToMillis`), and defensively drops
- *     a doc whose nested arrays are malformed.
- *   - Pass `null` for `plcId` to disable the listener cleanly.
- *
- * Two views are exposed: the full list (`aggregates`, ordered by `assessmentId`
- * for a stable render order) and an `aggregatesById` map for the common
- * "render the rollup for THIS assessment" lookup Meeting Mode + Shared Data
- * need.
- */
-
 import { useEffect, useMemo, useState } from 'react';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db, isAuthBypass } from '@/config/firebase';
@@ -43,24 +16,12 @@ const PLCS_COLLECTION = 'plcs';
 const AGGREGATES_SUBCOLLECTION = 'aggregates';
 
 interface UsePlcAggregatesResult {
-  /** All aggregates for the PLC, ordered by `assessmentId` (stable order). */
   aggregates: PlcAssessmentAggregate[];
-  /** Lookup by `assessmentId` — the map Meeting Mode / Shared Data read. */
   aggregatesById: Record<string, PlcAssessmentAggregate>;
   loading: boolean;
-  /**
-   * Snapshot subscription error. Non-null means the empty list is "couldn't
-   * load," not "no aggregates yet" (a brief state while the function first
-   * runs). Standardized on `Error | null` (Decision 1.4).
-   */
   error: Error | null;
 }
 
-/**
- * Parse one nested `perQuestion` entry, or `null` if malformed. A single bad
- * entry rejects the whole aggregate doc (rather than silently dropping a
- * question) so a partially-parsed rollup never renders as if it were complete.
- */
 function parsePerQuestion(
   q: unknown
 ): PlcAssessmentAggregate['perQuestion'][number] | null {
@@ -94,7 +55,6 @@ function parsePerQuestion(
   };
 }
 
-/** Spread helper: `{ [key]: value }` when `value` is a finite number, else `{}`. */
 function optionalNumber<K extends string>(
   key: K,
   value: unknown
@@ -104,7 +64,6 @@ function optionalNumber<K extends string>(
     : {};
 }
 
-/** Schema 6 score bands; omitted when absent or any band is malformed. */
 function parseScoreDistribution(
   raw: unknown
 ): Pick<PlcAssessmentAggregate, 'scoreDistribution'> {
@@ -126,7 +85,6 @@ function parseScoreDistribution(
   return { scoreDistribution: bands };
 }
 
-/** Tolerant parse of the schema 2 `choiceDistribution` rows; malformed rows are skipped. */
 function parseChoiceDistribution(
   raw: unknown
 ): PlcAssessmentAggregate['perQuestion'][number]['choiceDistribution'] {
@@ -146,7 +104,6 @@ function parseChoiceDistribution(
   return rows;
 }
 
-/** Contributor uids, or `null` if malformed; legacy docs derive them from `perTeacher` (drop with its write). */
 function parseContributorUids(data: Record<string, unknown>): string[] | null {
   if (Array.isArray(data.contributorUids)) {
     return data.contributorUids.every((uid) => typeof uid === 'string')
@@ -202,15 +159,6 @@ function parseTargetRows(raw: unknown): PlcAggregateTargetRow[] | null {
   return rows;
 }
 
-/**
- * Parse a Firestore aggregate doc into the typed `PlcAssessmentAggregate`, or
- * `null` if a required scalar is malformed or any nested entry is bad (the doc
- * is dropped, not partially parsed — a half-rollup would render misleading
- * numbers). The doc `id` is authoritative for `assessmentId` (the function keys
- * the doc on the canonical assessment id). `ranAt` tolerates the
- * `serverTimestamp()`-resolved Timestamp, legacy plain millis, and an
- * unresolved pending sentinel (→ 0, the "updating…" window) via `tsToMillis`.
- */
 export function parsePlcAggregate(
   id: string,
   data: Record<string, unknown>
@@ -242,8 +190,6 @@ export function parsePlcAggregate(
       : parseTargetRows(data.perStandard);
   if (perStandard === null) return null;
   return {
-    // The doc id is the canonical assessment id; prefer it over a (redundant)
-    // stored `assessmentId` so a mismatch can't desync the by-id lookup.
     assessmentId: id,
     schemaVersion: data.schemaVersion,
     teacherCount: data.teacherCount,
@@ -254,7 +200,6 @@ export function parsePlcAggregate(
     ...(perTarget ? { perTarget } : {}),
     ...(perStandard ? { perStandard } : {}),
     ranAt: tsToMillis(data.ranAt),
-    // Schema 2 extras (server recompute); absent on legacy schema 1 docs.
     ...(typeof data.title === 'string' && data.title
       ? { title: data.title }
       : {}),
@@ -284,14 +229,12 @@ export function parsePlcAggregate(
   };
 }
 
-/** Stable ordering for the list view — by `assessmentId` so renders don't churn. */
 function sortAggregates(
   list: PlcAssessmentAggregate[]
 ): PlcAssessmentAggregate[] {
   return [...list].sort((a, b) => a.assessmentId.localeCompare(b.assessmentId));
 }
 
-/** Build the by-id lookup map from the ordered list. */
 function indexAggregates(
   list: PlcAssessmentAggregate[]
 ): Record<string, PlcAssessmentAggregate> {
@@ -300,19 +243,11 @@ function indexAggregates(
   return map;
 }
 
-/**
- * Live subscription to a single PLC's anonymized assessment aggregates. Pass
- * `null` for `plcId` to disable the listener. Mirrors `usePlcAssessments` —
- * same parser-drops-malformed defense, same render-time `prevPlcId` reset, and
- * the same provider back-compat bridge. The aggregates collection is read-only
- * for clients; no mutators are returned.
- */
 export function usePlcAggregate(
   plcId: string | null,
   { flashcards = false }: { flashcards?: boolean } = {}
 ): UsePlcAggregatesResult {
   const { user } = useAuth();
-  // Back-compat (Decision 1.4): read from a mounted PlcProvider when present.
   const fromProvider = usePlcSubcollection(plcId, (s) => s.aggregates);
   const [aggregates, setAggregates] = useState<PlcAssessmentAggregate[]>([]);
   const [loading, setLoading] = useState<boolean>(plcId !== null);
@@ -327,7 +262,6 @@ export function usePlcAggregate(
   }
 
   useEffect(() => {
-    // Provider owns the listener for this plcId — skip the standalone one.
     if (fromProvider) return;
     if (!plcId || !user || isAuthBypass) {
       const t = setTimeout(() => {
@@ -342,9 +276,6 @@ export function usePlcAggregate(
       plcId,
       AGGREGATES_SUBCOLLECTION
     );
-    // No `orderBy` on the query — `ranAt` is serverTimestamp()-backed and a
-    // freshly written doc would be ordered after the timestamp resolves; we sort
-    // by `assessmentId` client-side for a stable render order instead.
     const unsub = onSnapshot(
       ref,
       (snap) => {
@@ -367,7 +298,6 @@ export function usePlcAggregate(
   }, [plcId, user, fromProvider]);
 
   const raw = fromProvider ? fromProvider.data : aggregates;
-  // Flashcards check results show only where a caller opts in.
   const list = useMemo(
     () => (flashcards ? raw : raw.filter((a) => a.kind !== 'flashcard-check')),
     [raw, flashcards]

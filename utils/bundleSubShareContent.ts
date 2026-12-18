@@ -1,12 +1,3 @@
-/**
- * Collects, at share time, the widget data a substitute cannot reach.
- *
- * Runs on the teacher's own client, which is the only place that can read
- * their `users/` tree. Anything that fails to read is reported rather than
- * shipped empty, so the teacher finds out at share time instead of the sub
- * finding out mid-lesson.
- */
-
 import { collection, doc, getDoc, getDocs } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import { logError } from '@/utils/logError';
@@ -70,34 +61,22 @@ export interface SubShareBundleItem {
 export interface SubShareBundleFailure {
   kind: SubShareContentKind;
   itemId: string;
-  /** What to call it in front of the teacher, e.g. "Drawing on Warm up". */
   label: string;
 }
 
 export interface SubShareBundle {
   items: SubShareBundleItem[];
-  /** Answer keys and full activity copies, for `keys/` rather than `content/`. */
   keys: SubShareBundleItem[];
   failures: SubShareBundleFailure[];
 }
 
-/**
- * What the teacher's client can reach and this module cannot. Firestore reads
- * go through `db` directly; a Google API read needs a token only the signed-in
- * teacher's session can mint, so the caller passes the reader in. Omitting one
- * is not an error — the widgets that need it report a bundling failure, which
- * the teacher sees on the share screen.
- */
 export interface SubShareBundleServices {
-  /** Reads one of the teacher's own Google Calendars. */
   readCalendar?: (
     calendarId: string,
     timeMin: string,
     timeMax: string
   ) => Promise<CalendarEvent[]>;
-  /** Reads a video activity's JSON out of the teacher's own Drive. */
   loadVideoActivity?: (driveFileId: string) => Promise<VideoActivityData>;
-  /** Reads a guided learning set's JSON out of the teacher's own Drive. */
   loadGuidedLearningSet?: (driveFileId: string) => Promise<GuidedLearningSet>;
 }
 
@@ -106,7 +85,6 @@ interface DrawingConfig {
   subcollectionMigrated?: boolean;
 }
 
-/** Drawing widgets whose strokes moved to their own subcollection. */
 function migratedDrawings(board: Dashboard): WidgetData[] {
   return (board.widgets ?? []).filter((w) => {
     if (w.type !== 'drawing') return false;
@@ -146,7 +124,6 @@ async function bundleDrawing(
   return { pages: bundled };
 }
 
-/** The notebook each Smart Notebook widget on the board is open on. */
 function openNotebookIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -165,8 +142,6 @@ async function bundleNotebook(
   const snap = await getDoc(doc(db, 'users', hostUid, 'notebooks', notebookId));
   if (!snap.exists()) throw new Error('notebook not found');
   const data = snap.data();
-  // Page images are Storage download URLs, which carry their own token, so the
-  // sub can load them without a rule of their own.
   const notebook: NotebookItem = {
     id: snap.id,
     title: (data.title as string) ?? 'Untitled',
@@ -181,7 +156,6 @@ async function bundleNotebook(
   return { notebook };
 }
 
-/** The custom widget each Custom Widget on the board points at. */
 function customWidgetIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -196,12 +170,9 @@ function customWidgetIds(board: Dashboard): string[] {
 async function bundleCustomWidget(
   id: string
 ): Promise<SubShareCustomWidgetPayload> {
-  // Read as the teacher, who can read a beta-gated widget the sub cannot.
   const snap = await getDoc(doc(db, 'custom_widgets', id));
   if (!snap.exists()) throw new Error('custom widget not found');
   const data = snap.data();
-  // Field by field, not a spread: the raw doc carries `betaUsers`, and
-  // `content/` is readable by any verified district account with the share.
   return {
     doc: {
       id: snap.id,
@@ -214,7 +185,6 @@ async function bundleCustomWidget(
   };
 }
 
-/** The project each Projects widget on the board has open. */
 function openProjectIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -229,7 +199,6 @@ async function bundleProject(
   hostUid: string,
   projectId: string
 ): Promise<SubShareProjectPayload> {
-  // D13 — one run per project, so its id is derivable rather than stored.
   const runId = runIdFor(hostUid, projectId);
   const snap = await getDoc(doc(db, RUNS_COLLECTION, runId));
   if (!snap.exists()) throw new Error('project run not started');
@@ -245,7 +214,6 @@ async function bundleProject(
   );
 }
 
-/** Only what the read-only tracker draws, for a sub share or a shared board's live copy. */
 export function projectShareView(
   run: Partial<ProjectRun> & { id: string },
   projectId: string,
@@ -261,8 +229,6 @@ export function projectShareView(
         ? { classNames: run.classNames }
         : {}),
     },
-    // Field by field, not a spread: a group carries `memberUids` and work links
-    // the tracker never draws, and `content/` is broadly readable.
     groups: groups.map((group): SubShareProjectGroupView => ({
       id: group.id,
       name: group.name ?? 'Group',
@@ -274,7 +240,6 @@ export function projectShareView(
   };
 }
 
-/** The wall each Activity Wall widget on the board has open. */
 function openActivityWallIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -294,13 +259,7 @@ async function bundleActivityWall(
     doc(db, 'users', hostUid, 'activity_wall_activities', activityId)
   );
   if (!snap.exists()) throw new Error('activity wall not found');
-  // Normalized first, so a wall predating the redesign reaches the sub with
-  // the same derived layout and appearance the teacher sees.
   const data = normalizeActivityWallLibraryEntry(snap.id, snap.data());
-  // Then field by field, never the normalizer's own object: it spreads the raw
-  // doc, which carries the ClassLink class and roster ids the wall never draws,
-  // and `content/` is broadly readable. The student posts are not bundled at
-  // all — they are the students' own words.
   const entry: SubShareActivityWallView = {
     id: data.id,
     title: data.title,
@@ -337,12 +296,10 @@ const personalIdsOf = (w: WidgetData): string[] => {
   return Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : [];
 };
 
-/** Calendar widgets with a personal Google Calendar the sub cannot read. */
 function personalCalendarWidgets(board: Dashboard): WidgetData[] {
   return (board.widgets ?? []).filter((w) => personalIdsOf(w).length > 0);
 }
 
-/** Every personal calendar id the boards name, for the host to confirm; a co-teacher may have written them. */
 export function subSharePersonalCalendarIds(boards: Dashboard[]): string[] {
   return [
     ...new Set(
@@ -351,7 +308,6 @@ export function subSharePersonalCalendarIds(boards: Dashboard[]): string[] {
   ];
 }
 
-/** The set each Flashcards widget on the board is presenting. */
 function presentedFlashcardSetIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -362,14 +318,10 @@ function presentedFlashcardSetIds(board: Dashboard): string[] {
   return ids;
 }
 
-/** Only what the player draws, for a sub share or a shared board's live copy. */
 export function flashcardSetShareView(
   id: string,
   data: Partial<FlashcardSet>
 ): SubShareFlashcardSetView {
-  // Field by field, not a spread: the raw doc carries `publicShareId`, a link
-  // anyone holding the share could then open, and `content/` is broadly
-  // readable.
   return {
     id,
     title: data.title ?? 'Untitled set',
@@ -391,10 +343,6 @@ async function bundleFlashcardSet(
   };
 }
 
-/**
- * Whether any board carries a personal-calendar widget, so a share with none
- * does not pay for a token round-trip it will never use.
- */
 export function subShareNeedsCalendar(
   boards: Dashboard[],
   approved?: readonly string[]
@@ -404,7 +352,6 @@ export function subShareNeedsCalendar(
   );
 }
 
-/** Whether any board carries a video activity whose JSON needs a Drive read. */
 export function subShareNeedsDrive(boards: Dashboard[]): boolean {
   return boards.some(
     (board) =>
@@ -413,7 +360,6 @@ export function subShareNeedsDrive(boards: Dashboard[]): boolean {
   );
 }
 
-/** How far ahead a share reaches, per the plan's §3.3 Calendar row. */
 const CALENDAR_BUNDLE_DAYS = 14;
 
 async function bundleCalendar(
@@ -431,12 +377,9 @@ async function bundleCalendar(
   const perCalendar = await Promise.all(
     ids.map((id) => readCalendar(id, start.toISOString(), end.toISOString()))
   );
-  // Which calendar an event came from is the teacher's own business, so the
-  // sub gets one flat list, as the widget already merges them for display.
   return { events: perCalendar.flat() };
 }
 
-/** The quiz each Quiz widget on the board has open. */
 function openQuizIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -447,11 +390,6 @@ function openQuizIds(board: Dashboard): string[] {
   return ids;
 }
 
-/**
- * The teacher's quiz, field by field. The raw doc carries the PLC linkage,
- * sync state and bank slots pointing at banks the sub cannot read, and this
- * one lands in `keys/`, so only what a sub reads off the screen travels.
- */
 async function bundleQuiz(
   hostUid: string,
   quizId: string
@@ -471,7 +409,6 @@ async function bundleQuiz(
   return { quiz };
 }
 
-/** The video activity each Video Activity widget on the board has open. */
 function openVideoActivityIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -483,13 +420,6 @@ function openVideoActivityIds(board: Dashboard): string[] {
   return ids;
 }
 
-/**
- * The teacher's video activity. Firestore holds only metadata, so the
- * questions come from the JSON file in the teacher's own Drive, which is why
- * this one needs a reader passed in. Copied field by field: the raw metadata
- * carries the PLC sync linkage and the folder it sits in, and the raw Drive
- * blob is whatever an older client wrote.
- */
 async function bundleVideoActivity(
   hostUid: string,
   activityId: string,
@@ -515,7 +445,6 @@ async function bundleVideoActivity(
   return { activity };
 }
 
-/** The guided learning set each Guided Learning widget has open in its player. */
 function openGuidedLearningSetIds(board: Dashboard): string[] {
   const ids: string[] = [];
   for (const widget of board.widgets ?? []) {
@@ -526,7 +455,6 @@ function openGuidedLearningSetIds(board: Dashboard): string[] {
   return ids;
 }
 
-/** A step without the teacher-only tour binding or any raw Storage path. */
 function stepForSub(step: GuidedLearningStep): SubShareGuidedLearningStep {
   const {
     tour: _tour,
@@ -547,14 +475,6 @@ function stepForSub(step: GuidedLearningStep): SubShareGuidedLearningStep {
   };
 }
 
-/**
- * The teacher's guided learning set, answers included: it lands in `keys/`,
- * which only the subs this share names may read, and a sub covering the lesson
- * needs to know what is right — the same call the Quiz and Video Activity
- * slices make. Firestore holds only metadata, so the set itself comes from the
- * teacher's Drive. A building set is read here, as the host, because a sub
- * without a district member doc cannot read that collection.
- */
 async function bundleGuidedLearning(
   hostUid: string,
   setId: string,
@@ -574,13 +494,11 @@ async function bundleGuidedLearning(
   const meta = snap.data() as Partial<GuidedLearningSetMetadata>;
   if (!meta.driveFileId)
     throw new Error('guided learning set has no Drive file');
-  // Only a personal set needs Drive; a building set has already returned above.
   if (!loadSet) throw new Error('no Drive reader for guided learning');
   const data = normalizeGuidedLearningSet(await loadSet(meta.driveFileId));
   return { set: guidedLearningShareView(snap.id, data, meta.title) };
 }
 
-/** A set without the author's uid, raw Storage paths, tour bindings or web tour admin notes. */
 export function guidedLearningShareView(
   id: string,
   data: GuidedLearningSet,
@@ -621,7 +539,6 @@ export async function bundleSubShareContent({
   hostUid: string;
   boards: Dashboard[];
   services?: SubShareBundleServices;
-  /** Calendars the host ticked (share-content-safeguards); any other id is never read. Absent: every id, as before. */
   approvedCalendarIds?: readonly string[];
 }): Promise<SubShareBundle> {
   const items: SubShareBundleItem[] = [];
@@ -629,7 +546,6 @@ export async function bundleSubShareContent({
   const failures: SubShareBundleFailure[] = [];
   const bundledAt = Date.now();
 
-  // One item shared by two boards is bundled once.
   const done = new Set<string>();
 
   for (const board of boards) {

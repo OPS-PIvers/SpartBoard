@@ -18,10 +18,6 @@ import { CustomWidgetsContext } from './CustomWidgetsContextValue';
 
 export { CustomWidgetsContext } from './CustomWidgetsContextValue';
 
-// ---------------------------------------------------------------------------
-// Provider
-// ---------------------------------------------------------------------------
-
 export const CustomWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
@@ -29,7 +25,6 @@ export const CustomWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
   const [customWidgets, setCustomWidgets] = useState<CustomWidgetDoc[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Real-time Firestore listener
   useEffect(() => {
     if (!user || !isConfigured || isAuthBypass) {
       const timer = setTimeout(() => {
@@ -39,10 +34,6 @@ export const CustomWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
       return () => clearTimeout(timer);
     }
 
-    // Admins get an unconstrained listener; non-admins split by accessLevel
-    // to match Firestore security rules (a single published+enabled query
-    // would fail if any beta doc is readable by the rule but the user isn't
-    // in betaUsers).
     if (isAdmin) {
       const ref = collection(db, 'custom_widgets');
       const unsub = onSnapshot(
@@ -62,7 +53,6 @@ export const CustomWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
       return unsub;
     }
 
-    // Non-admin: two rule-consistent queries, merged client-side.
     const col = collection(db, 'custom_widgets');
     const publicQuery = query(
       col,
@@ -80,7 +70,6 @@ export const CustomWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
       const filtered = Array.from(byId.values()).filter(
         (w) =>
           w.buildings.length === 0 ||
-          // w.buildings may still hold a legacy long-form id; canonicalize before comparing against selectedBuildings (always canonical).
           canonicalizeBuildingIds(w.buildings).some((b) =>
             selectedBuildings.includes(b)
           )
@@ -135,7 +124,6 @@ export const CustomWidgetsProvider: React.FC<{ children: React.ReactNode }> = ({
     };
   }, [user, isAdmin, selectedBuildings]);
 
-  // Compute dynamic tool metadata for published custom widgets
   const customTools = useMemo<ToolMetadata[]>(() => {
     return customWidgets
       .filter((w) => w.published && w.enabled)

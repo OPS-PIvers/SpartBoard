@@ -11,7 +11,6 @@ vi.mock('@/context/useAuth', () => ({
   useAuth: vi.fn(),
 }));
 
-// Stations used across tests
 const stationAll: MusicStation = {
   id: 'station-all',
   title: 'All Schools Radio',
@@ -72,7 +71,6 @@ const stationEmptyBuildingIds: MusicStation = {
   buildingIds: [],
 };
 
-// Stored with the pre-rename legacy long-form id, as an older/unresaved doc would have.
 const stationLegacyBuildingId: MusicStation = {
   id: 'station-legacy',
   title: 'Legacy High School Radio',
@@ -113,7 +111,7 @@ function setupMocks(
       exists: () => true,
       data: () => ({ stations }),
     });
-    return vi.fn(); // unsubscribe
+    return vi.fn();
   });
 
   (firestore.doc as unknown as ReturnType<typeof vi.fn>).mockReturnValue({});
@@ -139,13 +137,9 @@ describe('useMusicStations – building filter', () => {
     setupMocks(['building-1']);
     const { result } = renderHook(() => useMusicStations());
     const ids = result.current.stations.map((s) => s.id);
-    // No buildingIds restriction → always visible
     expect(ids).toContain('station-all');
-    // Matches building-1
     expect(ids).toContain('station-b1');
-    // Matches building-1 as well
     expect(ids).toContain('station-b1b2');
-    // building-2 only — should be filtered out
     expect(ids).not.toContain('station-b2');
   });
 
@@ -153,7 +147,6 @@ describe('useMusicStations – building filter', () => {
     setupMocks(['building-1']);
     const { result } = renderHook(() => useMusicStations());
     const ids = result.current.stations.map((s) => s.id);
-    // Empty array means "no restriction"
     expect(ids).toContain('station-empty');
   });
 
@@ -168,7 +161,6 @@ describe('useMusicStations – building filter', () => {
     setupMocks(['high'], [stationLegacyBuildingId]);
     const { result } = renderHook(() => useMusicStations());
     const ids = result.current.stations.map((s) => s.id);
-    // 'orono-high-school' and 'high' are the same building; canonicalizing must match them.
     expect(ids).toContain('station-legacy');
   });
 
@@ -179,7 +171,6 @@ describe('useMusicStations – building filter', () => {
     expect(ids).not.toContain('station-b1');
     expect(ids).not.toContain('station-b2');
     expect(ids).not.toContain('station-b1b2');
-    // Unrestricted stations still appear
     expect(ids).toContain('station-all');
     expect(ids).toContain('station-empty');
   });

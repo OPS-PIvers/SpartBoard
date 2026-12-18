@@ -1,5 +1,3 @@
-// Turns a Guided Learning step into what a student's player gets: no answer keys, choices shuffled.
-
 import type {
   GuidedLearningPublicStep,
   GuidedLearningQuestionType,
@@ -15,7 +13,6 @@ function shuffleArray<T>(arr: T[]): T[] {
   return a;
 }
 
-/** Convert a full step to a student-safe public step (strips answer keys, shuffles choices) */
 export function toPublicStep(
   step: GuidedLearningStep
 ): GuidedLearningPublicStep {
@@ -46,7 +43,6 @@ export function toPublicStep(
     calloutAlign: step.calloutAlign,
     calloutBox: step.calloutBox,
     cursor: step.cursor,
-    // Playback fields only; `tour` is teacher-only and never mirrored.
     narration: step.narration
       ? {
           url: step.narration.url,

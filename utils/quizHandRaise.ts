@@ -1,4 +1,3 @@
-// Resolves the admin raise-hand gate + the per-quiz teacher checkbox into one boolean.
 import {
   canonicalBuildingId,
   canonicalizeBuildingKeyedRecord,
@@ -35,12 +34,6 @@ const toIdList = (
   return ids.filter((id) => typeof id === 'string' && id.length > 0);
 };
 
-/**
- * The building set for the gate: the UNION of org-membership buildings and the
- * teacher's Profile filter. A union means adding a permissive building can
- * never remove a `force-off`, and clearing `selectedBuildings` in Profile
- * cannot dodge a membership building's gate.
- */
 export const resolveGateBuildingIds = (
   membershipBuildingIds: readonly string[] | null | undefined,
   selectedBuildings: readonly string[] | string | null | undefined
@@ -52,13 +45,6 @@ export const resolveGateBuildingIds = (
   return [...union];
 };
 
-/**
- * Reads the raise-hand mode off `feature_permissions/quiz.config` across every
- * building the teacher belongs to, most-restrictive-wins: any `force-off`
- * decides, then any `force-on`, else the teacher's choice. Canonicalizes
- * stored keys so legacy building ids still match. With no building at all (a teacher
- * in no org), the default applies — another tenant's gate never leaks across.
- */
 export const readQuizHandRaiseMode = (
   permissions: readonly FeaturePermission[] | null | undefined,
   buildingIds: readonly string[] | string | null | undefined
@@ -81,10 +67,6 @@ export const readQuizHandRaiseMode = (
   return mostRestrictive(modes);
 };
 
-/**
- * `force-on`/`force-off` win outright; otherwise the teacher's per-quiz
- * checkbox decides, and its default is off.
- */
 export const resolveQuizHandRaiseEnabled = (
   mode: QuizHandRaiseMode,
   teacherChoice: boolean | undefined
@@ -94,7 +76,6 @@ export const resolveQuizHandRaiseEnabled = (
   return teacherChoice === true;
 };
 
-/** True when any of the teacher's buildings makes Live view always tell the student. */
 export const readQuizLiveViewAlwaysNotify = (
   permissions: readonly FeaturePermission[] | null | undefined,
   buildingIds: readonly string[] | string | null | undefined

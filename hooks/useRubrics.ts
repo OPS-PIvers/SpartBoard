@@ -1,12 +1,3 @@
-/**
- * useRubrics
- *
- * Real-time bridge to a teacher's rubric library at
- * `/users/{userId}/rubrics/{rubricId}`. Mirrors `useQuiz.ts`'s Firestore
- * metadata pattern but simpler — rubrics have no Drive mirror, the full
- * payload lives in the Firestore doc.
- */
-
 import { useCallback, useEffect, useState } from 'react';
 import { sessionDistrictStamp } from '@/utils/sessionDistrict';
 import {
@@ -39,14 +30,12 @@ export interface UseRubricsResult {
   importSharedRubric: (shareId: string) => Promise<Rubric>;
 }
 
-/** One write to the teacher's Rubrics library, for callers that don't need the live list. */
 export const saveRubricDoc = (userId: string, rubric: Rubric): Promise<void> =>
   setDoc(doc(db, 'users', userId, RUBRICS_COLLECTION, rubric.id), {
     ...rubric,
     updatedAt: Date.now(),
   });
 
-/** The teacher's library rubric with this id, or null when it is not in their library. */
 export const getRubricDoc = async (
   userId: string,
   rubricId: string
@@ -62,7 +51,6 @@ export const useRubrics = (userId: string | undefined): UseRubricsResult => {
   const [loading, setLoading] = useState<boolean>(!!userId);
   const [error, setError] = useState<Error | null>(null);
 
-  // Adjusting-state-while-rendering: synchronously reset on userId transitions.
   const [prevUserId, setPrevUserId] = useState(userId);
   if (prevUserId !== userId) {
     setPrevUserId(userId);

@@ -7,7 +7,6 @@ import { syncPointerWindows } from '@/utils/pointerWindowSync';
 import { QUIZ_SESSIONS_COLLECTION } from '../useQuizSession';
 import { QUIZ_ASSIGNMENTS_COLLECTION } from './writers';
 
-/** Clears a quiz-wide close that has passed, so a pass or a reopen for chosen students lets them in; open class rows keep that close. */
 export async function liftExpiredQuizClose(
   userId: string,
   assignmentId: string,
@@ -35,7 +34,6 @@ export async function liftExpiredQuizClose(
   ])
     batch.update(ref, new FieldPath('closeAt'), null, ...pairs);
   await batch.commit();
-  // Each student's own copy of the close goes with it; a later accommodation close stays.
   await syncPointerWindows(
     setAssignmentTargets,
     {

@@ -1,28 +1,7 @@
-/**
- * Client-side glue for the Spotify OAuth Authorization-Code-with-PKCE flow.
- *
- * Flow:
- * 1. `connectSpotify()` — generates a PKCE verifier + challenge, opens a
- *    centered popup window to Spotify's authorize endpoint, and waits for
- *    the popup to postMessage the resulting authorization code back.
- * 2. The popup lands on `/spotify-callback` (handled by `SpotifyCallback.tsx`),
- *    which extracts `?code=...` and posts it to `window.opener` before closing.
- * 3. `connectSpotify()` calls the `exchangeSpotifyAuthCode` Cloud Function
- *    with the code + PKCE verifier. The server persists the encrypted
- *    refresh_token and returns a fresh access_token.
- *
- * The refresh_token NEVER reaches the browser. Token refresh goes through
- * `refreshAccessToken()` which calls the backend callable.
- *
- * In-memory cache: `getValidAccessToken()` keeps the current access_token
- * with its expiry and refreshes it 60s before expiry. Cleared on disconnect.
- */
-
 import { httpsCallable, FunctionsError } from 'firebase/functions';
 import { functions, isAuthBypass } from '@/config/firebase';
 import { logError } from '@/utils/logError';
 
-/** Spotify OAuth scopes required by the Music widget. Kept in sync with the backend. */
 export const SPOTIFY_SCOPES = [
   'streaming',
   'user-read-email',
@@ -37,7 +16,6 @@ export const SPOTIFY_SCOPES = [
 export const SPOTIFY_AUTHORIZE_ENDPOINT =
   'https://accounts.spotify.com/authorize';
 
-/** Returns the OAuth redirect URI the popup will land on after Spotify consent. */
 export function getSpotifyRedirectUri(): string {
   return `${window.location.origin}/spotify-callback`;
 }
@@ -51,10 +29,6 @@ function getClientId(): string {
   }
   return id;
 }
-
-// ---------------------------------------------------------------------------
-// PKCE helpers (Web Crypto)
-// ---------------------------------------------------------------------------
 
 function base64UrlEncode(bytes: Uint8Array): string {
   let str = '';
@@ -74,11 +48,6 @@ async function s256Challenge(verifier: string): Promise<string> {
   return base64UrlEncode(new Uint8Array(digest));
 }
 
-// ---------------------------------------------------------------------------
-// Popup-based code capture
-// ---------------------------------------------------------------------------
-
-/** Message posted by `/spotify-callback` back to the opener. */
 export interface SpotifyCallbackMessage {
   source: 'spartboard-spotify-callback';
   code?: string;
@@ -122,20 +91,11 @@ function detailsFrom(err: unknown): SpotifyRefreshErrorDetails | null {
   return null;
 }
 
-/** Drive the Spotify consent popup. Returns the PKCE code + verifier, or a cancel/error result. */
 export type PopupOutcome =
   | { kind: 'success'; code: string; codeVerifier: string; redirectUri: string }
   | { kind: 'cancelled' }
   | { kind: 'error'; reason: string };
 
-/**
- * Open the Spotify OAuth popup and wait for the callback.
- *
- * Split from {@link exchangeSpotifyCode} so the caller can re-check the
- * Firebase uid between the popup and the backend exchange. Without that
- * check, a uid switch mid-popup could store user A's refresh token under
- * user B's Firestore path (server uses `req.auth.uid`).
- */
 export async function runSpotifyAuthPopup(): Promise<PopupOutcome> {
   if (isAuthBypass) {
     return { kind: 'error', reason: 'auth-bypass-mode' };
@@ -153,10 +113,6 @@ export async function runSpotifyAuthPopup(): Promise<PopupOutcome> {
   const redirectUri = getSpotifyRedirectUri();
   const codeVerifier = randomVerifier();
   const codeChallenge = await s256Challenge(codeVerifier);
-  // Random CSRF/state value tying the popup callback back to this exact
-  // connect attempt. Sent as the OAuth `state` query parameter and echoed
-  // back by Spotify in the callback URL; the message listener below
-  // verifies the echoed value matches before accepting the code.
   const state = randomVerifier();
 
   const authUrl = new URL(SPOTIFY_AUTHORIZE_ENDPOINT);
@@ -167,15 +123,6 @@ export async function runSpotifyAuthPopup(): Promise<PopupOutcome> {
   authUrl.searchParams.set('code_challenge_method', 'S256');
   authUrl.searchParams.set('code_challenge', codeChallenge);
   authUrl.searchParams.set('state', state);
-  // Force Spotify to show the consent dialog on every connect attempt
-  // (default behavior auto-redirects if the user previously consented).
-  // Without this, a stale cached session at accounts.spotify.com — e.g.
-  // from a prior connect attempt on a different/wrong account — silently
-  // re-consents the same wrong account every time the user clicks Connect,
-  // making the "Try again" loop in PersonalSpotifyPanel impossible to
-  // escape from inside the app. With show_dialog=true the user at least
-  // sees which account is about to be connected and can back out / log
-  // out of Spotify itself.
   authUrl.searchParams.set('show_dialog', 'true');
 
   const popup = openCenteredPopup(authUrl.toString(), 'spotify-auth');
@@ -199,8 +146,6 @@ export async function runSpotifyAuthPopup(): Promise<PopupOutcome> {
       const data = evt.data as SpotifyCallbackMessage | undefined;
       if (!data || data.source !== 'spartboard-spotify-callback') return;
       if (data.state !== state) {
-        // State mismatch — a different connect attempt or a forged message.
-        // Ignore rather than fail, so the real callback can still arrive.
         return;
       }
       resolved = true;
@@ -221,9 +166,6 @@ export async function runSpotifyAuthPopup(): Promise<PopupOutcome> {
 
     window.addEventListener('message', onMessage);
 
-    // The user closing the popup window without finishing consent has to be
-    // detected by polling — there is no `popupclosed` event. 500ms cadence
-    // is the standard tradeoff between latency and CPU.
     const closedCheck = window.setInterval(() => {
       if (resolved) return;
       if (popup.closed) {
@@ -246,15 +188,6 @@ export async function runSpotifyAuthPopup(): Promise<PopupOutcome> {
   };
 }
 
-/**
- * Send the PKCE code to the backend for token exchange. Stores the
- * refresh_token under the calling user's `/users/{uid}/private/spotifyAuth`.
- *
- * IMPORTANT: the server keys the stored token off the current Firebase
- * `request.auth.uid` — never call this without first confirming the uid
- * hasn't switched since the popup opened, or you'll write user A's
- * Spotify refresh_token under user B's path.
- */
 export async function exchangeSpotifyCode(args: {
   code: string;
   codeVerifier: string;
@@ -304,25 +237,13 @@ export async function connectSpotify(): Promise<ConnectOutcome> {
   });
 }
 
-// ---------------------------------------------------------------------------
-// Access-token cache + auto-refresh
-// ---------------------------------------------------------------------------
-
 interface CachedToken {
   token: string;
-  /** Epoch ms when this access_token expires. */
   expiresAt: number;
 }
 
 let cached: CachedToken | null = null;
 let inflightRefresh: Promise<AccessTokenResult> | null = null;
-/**
- * Bumped every time the cache is cleared (sign-out, uid switch, disconnect).
- * Any in-flight refresh started before the bump must check the generation
- * before writing to the cache — otherwise a refresh request issued for user A
- * could resolve after user A's session ended and repopulate the token cache
- * with a stale credential.
- */
 let cacheGeneration = 0;
 
 export function cacheAccessToken(token: string, expiresIn: number): void {
@@ -335,33 +256,16 @@ export function clearAccessTokenCache(): void {
   cacheGeneration += 1;
 }
 
-/**
- * Verbose result of {@link getValidAccessToken}.
- *
- * Distinguishing `transient` from `needs-consent` matters: a 500 from the
- * refresh callable or a Spotify outage is `transient` (the stored refresh
- * token is still valid, the user is still "connected"), whereas
- * `needs-consent` means the stored grant is gone and the user must re-auth.
- * Callers that conflate these into "no token = disconnected" will push
- * teachers into a re-consent flow during any backend hiccup.
- */
 export type AccessTokenResult =
   | { status: 'ok'; token: string }
   | { status: 'needs-consent' }
   | { status: 'transient'; message: string }
   | {
-      status: 'no-cache-bump'; /** swallowed because the cache was cleared mid-refresh */
+      status: 'no-cache-bump';
     };
 
-/**
- * Returns the current access_token, refreshing via the backend if needed.
- *
- * The full {@link AccessTokenResult} discriminator lets callers tell
- * `needs-consent` from `transient` — see the type's docs for why.
- */
 export async function getValidAccessToken(): Promise<AccessTokenResult> {
   if (isAuthBypass) return { status: 'needs-consent' };
-  // 60-second skew so a token never expires mid-API-call.
   if (cached && cached.expiresAt - 60_000 > Date.now()) {
     return { status: 'ok', token: cached.token };
   }
@@ -375,9 +279,6 @@ export async function getValidAccessToken(): Promise<AccessTokenResult> {
         { accessToken: string; expiresIn: number }
       >(functions, 'refreshSpotifyAccessToken');
       const res = await refresh({});
-      // Drop the result if the cache was invalidated mid-flight (sign-out,
-      // disconnect, or uid switch). Without this guard, the stale refresh
-      // would repopulate the cache after the caller intended it cleared.
       if (cacheGeneration !== generationAtStart) {
         return { status: 'no-cache-bump' };
       }
@@ -398,8 +299,6 @@ export async function getValidAccessToken(): Promise<AccessTokenResult> {
             : String(err);
       return { status: 'transient', message };
     } finally {
-      // Only clear the inflight pointer if it's still ours — a cache reset
-      // (which nulls inflightRefresh) may have already happened.
       if (cacheGeneration === generationAtStart) {
         inflightRefresh = null;
       }
@@ -408,11 +307,6 @@ export async function getValidAccessToken(): Promise<AccessTokenResult> {
   return inflightRefresh;
 }
 
-/**
- * Thin wrapper for callers that don't care to distinguish failure modes
- * (e.g. fire-and-forget search, single play attempt). Returns the token or
- * null on any non-`ok` outcome.
- */
 export async function getValidAccessTokenOrNull(): Promise<string | null> {
   const result = await getValidAccessToken();
   return result.status === 'ok' ? result.token : null;
@@ -420,18 +314,6 @@ export async function getValidAccessTokenOrNull(): Promise<string | null> {
 
 export type DisconnectOutcome = { ok: true } | { ok: false; message: string };
 
-/**
- * Disconnects the current user's Spotify integration.
- *
- * Returns `{ ok: false, message }` when the backend revoke fails — the
- * caller must surface this rather than silently flipping the UI to a
- * disconnected state, otherwise the stored refresh_token survives on the
- * server and the next page load silently reconnects.
- *
- * The local cache is cleared in both branches: even on backend failure the
- * client-side credential is gone, which limits exposure if the user hits
- * disconnect because they no longer trust this browser.
- */
 export async function disconnectSpotify(): Promise<DisconnectOutcome> {
   clearAccessTokenCache();
   if (isAuthBypass) return { ok: true };
@@ -457,11 +339,6 @@ export async function disconnectSpotify(): Promise<DisconnectOutcome> {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Connect-error message prettification (shared between hook & UI)
-// ---------------------------------------------------------------------------
-
-/** Translates a raw `ConnectOutcome.reason` string into user-facing copy. */
 export function prettifyConnectErrorReason(reason: string): string {
   switch (reason) {
     case 'popup-blocked':
@@ -477,10 +354,6 @@ export function prettifyConnectErrorReason(reason: string): string {
   }
 }
 
-// ---------------------------------------------------------------------------
-// Spotify Web API helpers used by the widget
-// ---------------------------------------------------------------------------
-
 export interface SpotifyUserProfile {
   id: string;
   email?: string;
@@ -495,11 +368,6 @@ export async function fetchSpotifyProfile(
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   if (!res.ok) {
-    // Spotify returns a JSON error body with a `message` field that's far
-    // more actionable than a bare status code. 403 in particular has
-    // several distinct causes (User Management allowlist mismatch in
-    // Development Mode, region/age restrictions, scope/grant problems);
-    // the body tells us which one.
     let detail = '';
     try {
       const body = (await res.json()) as {
@@ -532,16 +400,10 @@ export async function fetchSpotifyProfile(
 
 export type SpotifyResourceType = 'track' | 'album' | 'playlist' | 'artist';
 
-/**
- * Thrown when the server returns 403 specifically because the token lacks a
- * scope. The browse face catches this distinctly to show a "Reconnect to
- * unlock playlists and recents" banner instead of a generic error.
- */
 export class SpotifyScopeError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'SpotifyScopeError';
-    // Restore the prototype chain when targeting older transpile targets.
     Object.setPrototypeOf(this, SpotifyScopeError.prototype);
   }
 }
@@ -571,24 +433,12 @@ export interface SpotifySearchResult {
   imageUrl?: string;
 }
 
-/**
- * Returns `https://open.spotify.com/{type}/{id}` for any input that
- * `parseSpotifyResource` accepts. Useful for the embed iframe, which only
- * understands https URLs — `spotify:` URIs would break it.
- */
 export function spotifyOpenUrlFromInput(input: string): string | null {
   const parsed = parseSpotifyResource(input);
   if (!parsed) return null;
   return `https://open.spotify.com/${parsed.type}/${parsed.id}`;
 }
 
-/**
- * Extracts `{ type, id }` from any Spotify URL or URI. Supports:
- *   - https://open.spotify.com/track/{id}
- *   - https://open.spotify.com/playlist/{id}?si=...
- *   - spotify:track:{id}
- * Returns null for anything else (including invalid types like `user`).
- */
 export function parseSpotifyResource(
   input: string
 ): { type: SpotifyResourceType; id: string; uri: string } | null {
@@ -623,7 +473,6 @@ export function parseSpotifyResource(
       return null;
     }
     const segments = url.pathname.split('/').filter(Boolean);
-    // Spotify URLs may be locale-prefixed: /intl-de/track/{id}
     const typeIdx = segments.findIndex((s) =>
       ['track', 'album', 'playlist', 'artist'].includes(s)
     );
@@ -637,10 +486,6 @@ export function parseSpotifyResource(
   }
 }
 
-// Spotify's search API is known to return literal `null` entries inside
-// `items[]` — most often in `playlists.items` for deleted/private playlists,
-// but it has been observed in tracks/albums too. Type all three as nullable
-// and skip null entries at the call site.
 interface SpotifySearchApiResponse {
   tracks?: {
     items: Array<{
@@ -737,14 +582,6 @@ interface SpotifyPlaylistsApiResponse {
   } | null>;
 }
 
-/**
- * GET /me/playlists for the connected user. Returns up to 50 playlists.
- * Tolerates Spotify's documented null-item quirk in items[].
- *
- * Throws SpotifyScopeError on 403/insufficient_scope so the browse face
- * can surface the dedicated reconnect banner; throws a generic Error on
- * any other non-2xx so the surrounding tab can render a retry affordance.
- */
 export async function fetchUserPlaylists(
   accessToken: string,
   signal?: AbortSignal
@@ -796,13 +633,6 @@ interface SpotifyRecentlyPlayedApiResponse {
   } | null>;
 }
 
-/**
- * GET /me/player/recently-played for the connected user. Returns up to 20
- * tracks. Tolerates null `items[]` entries and null `items[].track`
- * (Spotify omits the track when it has been removed from the catalog).
- *
- * Throws SpotifyScopeError on 403/insufficient_scope.
- */
 export async function fetchRecentlyPlayed(
   accessToken: string,
   signal?: AbortSignal
@@ -849,27 +679,6 @@ export async function fetchRecentlyPlayed(
   return out;
 }
 
-/**
- * Activate a Web Playback SDK device in Spotify Connect by transferring
- * playback to it. A freshly-`ready` SDK device is registered locally but is
- * often not yet a valid REST `play?device_id=` target — `PUT /me/player`
- * with the device id makes Spotify treat it as the active device. We pass
- * `play: false` so this only activates without forcing a resume; the caller
- * issues the real `play` (with the desired context/tracks) right after.
- *
- * Error policy
- * ------------
- * - 403 → throw 'spotify-premium-required'. The transfer endpoint returns
- *   403 for non-Premium accounts; if we surface the raw status, togglePlay's
- *   exact-string fallback misses it and the UI never swaps to the embed
- *   iframe. The 403 here means the same thing as a 403 on the play endpoint.
- * - Other non-2xx (transient 5xx, 429, 401, 404) → return silently. The
- *   caller (`putWithDeviceActivation`) will still retry the original PUT
- *   after the activation wait, and the retry's own error message is more
- *   actionable than a generic "transfer returned X." Pre-PR this helper
- *   swallowed all responses; preserving that recovery path for transient
- *   errors avoids breaking flows that historically self-healed.
- */
 async function transferPlaybackToDevice(
   accessToken: string,
   deviceId: string
@@ -889,14 +698,6 @@ async function transferPlaybackToDevice(
   // surface the real error. res.ok already covers 200-299 (including 204).
 }
 
-/**
- * Lists Spotify Connect devices visible to the access token's user.
- *
- * Used by `waitForDeviceRegistration` to confirm that a freshly-`ready` Web
- * Playback SDK device has propagated server-side before the UI starts
- * targeting it via REST. Returns an empty list on any non-2xx so the caller
- * just keeps polling — a transient 5xx shouldn't burn the registration wait.
- */
 export async function fetchSpotifyDevices(
   accessToken: string
 ): Promise<Array<{ id: string; name: string }>> {
@@ -906,15 +707,9 @@ export async function fetchSpotifyDevices(
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   } catch {
-    // Network failure (offline, DNS, CORS error) — return empty so the
-    // polling loop keeps trying instead of rejecting up through .then().
     return [];
   }
   if (!res.ok) return [];
-  // Spotify edge/CDN occasionally serves a 200 + HTML error page during
-  // incidents (and captive portals do the same). Wrap json() so a parse
-  // failure doesn't reject the whole helper — `waitForDeviceRegistration`
-  // would then escape past the hook's .then() as an unhandled rejection.
   try {
     const body = (await res.json()) as {
       devices?: Array<{ id: string; name: string }>;
@@ -925,30 +720,10 @@ export async function fetchSpotifyDevices(
   }
 }
 
-/**
- * Backoff schedule (ms before each attempt) for `waitForDeviceRegistration`.
- * Front-loaded so the common case (registration completes in <1s) resolves
- * fast; tail extended to ~15s for slow-propagating accounts. Exported for
- * the unit test so it doesn't have to hard-code the timing.
- */
 export const DEVICE_REGISTRATION_POLL_DELAYS_MS: ReadonlyArray<number> = [
   0, 300, 600, 1000, 1500, 2500, 4000, 5000,
 ];
 
-/**
- * Polls `GET /v1/me/player/devices` until the given device id appears in the
- * caller's Spotify Connect device list, or until `isCancelled()` returns true.
- *
- * The Web Playback SDK's `ready` event fires the instant the local device
- * object exists — but Spotify Connect's server-side registration lags by
- * 1-3 seconds. Calling `play?device_id=` (or `transfer`) before registration
- * completes returns 404 "Device not found"; the existing transfer-then-retry
- * self-heal can't recover when the underlying device hasn't propagated
- * because transfer 404s for the same reason.
- *
- * Polling the devices endpoint until the id is visible is the canonical fix.
- * Returns true once the device appears, false on timeout or cancellation.
- */
 export async function waitForDeviceRegistration(
   getAccessToken: () => Promise<string | null>,
   deviceId: string,
@@ -969,16 +744,6 @@ export async function waitForDeviceRegistration(
   return false;
 }
 
-/**
- * Issue a PUT to a Spotify player endpoint that targets a specific device,
- * self-healing the "Device not found" (404) case: a freshly-`ready` Web
- * Playback SDK device is registered locally but is often not yet a valid
- * Spotify Connect target. On 404 we transfer playback to the device to
- * activate it, give Spotify ~400ms to register it, then retry the PUT once.
- *
- * Shared by playOnDevice / setRepeatMode / setShuffle so the activation
- * dance lives in exactly one place.
- */
 async function putWithDeviceActivation(
   url: string,
   accessToken: string,
@@ -1001,15 +766,6 @@ async function putWithDeviceActivation(
   return res;
 }
 
-/**
- * Issue `play` on the given device. Pass either a context URI (album/playlist/artist)
- * via `contextUri`, or a list of track URIs via `uris`, but not both.
- *
- * Self-heals the common "Device not found" (404) case: when a just-created
- * SDK device hasn't been activated in Spotify Connect yet, the first
- * `play?device_id=` returns 404. We then transfer playback to the device to
- * activate it and retry the play once.
- */
 export async function playOnDevice(
   accessToken: string,
   deviceId: string,
@@ -1019,8 +775,6 @@ export async function playOnDevice(
   if (payload.contextUri) body.context_uri = payload.contextUri;
   if (payload.uris) body.uris = payload.uris;
 
-  // 404 (device not yet an active Connect target) self-heals via
-  // putWithDeviceActivation: transfer playback to the device, then retry once.
   const res = await putWithDeviceActivation(
     `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`,
     accessToken,
@@ -1031,7 +785,6 @@ export async function playOnDevice(
     }
   );
 
-  // 204 is success; some non-Premium accounts return 403.
   if (res.status === 403) {
     throw new Error('spotify-premium-required');
   }
@@ -1040,18 +793,6 @@ export async function playOnDevice(
   }
 }
 
-/**
- * Set the repeat mode on the given device.
- *   - 'off'     → no repeat
- *   - 'track'   → repeat the current track
- *   - 'context' → repeat the current context (playlist/album)
- *
- * Mirrors playOnDevice's fetch/error style: 204 is success, 403 means the
- * account isn't Premium, any other non-2xx throws. Self-heals the same 404
- * "device not yet an active Connect target" case as playOnDevice via
- * putWithDeviceActivation (transfer → retry once) — a just-`ready` SDK device
- * otherwise silently 404s here and the toggle does nothing.
- */
 export async function setRepeatMode(
   accessToken: string,
   deviceId: string,
@@ -1070,11 +811,6 @@ export async function setRepeatMode(
   }
 }
 
-/**
- * Toggle native Spotify shuffle on the given device. Same fetch/error style as
- * setRepeatMode (204 success, 403 → premium-required, other non-2xx throws),
- * including the 404 transfer-then-retry self-heal for a freshly-ready device.
- */
 export async function setShuffle(
   accessToken: string,
   deviceId: string,
@@ -1093,7 +829,6 @@ export async function setShuffle(
   }
 }
 
-/** Build the Spotify resource URI (track/album/playlist) for a given input. */
 export function spotifyUriFromInput(input: string): string | null {
   return parseSpotifyResource(input)?.uri ?? null;
 }

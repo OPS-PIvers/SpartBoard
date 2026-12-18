@@ -4,10 +4,8 @@ import { questionHasRecordingSlot } from '@/utils/mediaGrading';
 import { dedupeQuestionsById } from '@/utils/quizMaxPoints';
 import { modifiedPartsFor } from '@/utils/quizModificationLevels';
 
-/** Doc id of the answer key under `users/{uid}/quiz_assignments/{id}/key/`. */
 export const SCORE_ON_SUBMIT_KEY_DOC = 'answers';
 
-/** One question of the server-only answer key `scoreQuizOnSubmitV1` grades with. */
 export interface ScoreOnSubmitKeyQuestion {
   id: string;
   type: QuizQuestion['type'];
@@ -17,27 +15,22 @@ export interface ScoreOnSubmitKeyQuestion {
   alternateAnswers?: string[];
   blankAlternates?: QuizQuestion['blankAlternates'];
   allowPartialCredit?: boolean;
-  /** A recording slot needs a teacher grade, so the server never scores it. */
   recording?: true;
-  /** Random-number FIB: the formula the server grades each student's numbers with. */
   calc?: QuizQuestion['calc'];
 }
 
-/** True when this question needs a teacher grade; Review skips these (plan D19). */
 export function questionNeedsManualGrading(
   q: Pick<QuizQuestion, 'type' | 'recording'>
 ): boolean {
   return isFreeResponseType(q.type) || questionHasRecordingSlot(q);
 }
 
-/** True when any question needs a teacher grade, so scores can't show on submit. */
 export function quizNeedsManualGrading(
   questions: readonly Pick<QuizQuestion, 'type' | 'recording'>[]
 ): boolean {
   return questions.some(questionNeedsManualGrading);
 }
 
-/** The answer key fields the server grader reads, first-wins on duplicate ids. */
 export function buildScoreOnSubmitKey(
   questions: QuizQuestion[]
 ): ScoreOnSubmitKeyQuestion[] {
@@ -59,7 +52,6 @@ export function buildScoreOnSubmitKey(
   }));
 }
 
-/** Swaps in the given questions' keys by id; entries for questions not given are kept as they are. */
 export function mergeScoreOnSubmitKey(
   existing: unknown,
   questions: QuizQuestion[]
@@ -74,7 +66,6 @@ export function mergeScoreOnSubmitKey(
   });
 }
 
-/** The key keeps each level's typed answer only while that level's prompt has typed numbers. */
 function calcForKey(
   calc: CalcSpec,
   q: Pick<

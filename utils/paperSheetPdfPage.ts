@@ -1,15 +1,5 @@
-/**
- * One page of a PDF, turned into a PNG the answer sheet can print
- * (docs/plans/shipped/QUIZ_PAPER_SHEET_STIMULI.md D7).
- *
- * Rendering happens here, once, when the teacher picks the page, so printing
- * never loads pdf.js: by the time a sheet goes out, the stimulus is an
- * ordinary image in their Drive.
- */
-
 import { pageContentBounds } from './pageContentBounds';
 
-/** pdf.js viewport scale is relative to 72 dpi; 200 dpi is what a copier wants. */
 export const PDF_RENDER_DPI = 200;
 const PDF_SCALE = PDF_RENDER_DPI / 72;
 
@@ -22,12 +12,10 @@ export interface RenderedPdfPage {
 export interface PdfPages {
   pageCount: number;
   render: (pageNumber: number) => Promise<RenderedPdfPage>;
-  /** The page cut to its inked part, for a printed copy; null when the page is blank. */
   renderTrimmed: (pageNumber: number) => Promise<RenderedPdfPage | null>;
   close: () => void;
 }
 
-/** What the stimulus is called once a page of `fileName` becomes one. */
 export function pdfPageLabel(
   fileName: string,
   pageNumber: number,
@@ -37,7 +25,6 @@ export function pdfPageLabel(
   return pageCount === 1 ? stem : `${stem} — page ${pageNumber}`;
 }
 
-/** The file name the page is uploaded under; Drive keeps no PDF of its own. */
 export function pdfPageFileName(fileName: string, pageNumber: number): string {
   const stem = fileName.replace(/\.pdf$/i, '').replace(/[^\w.-]+/g, '_');
   return `${stem}-p${pageNumber}.png`;
@@ -47,10 +34,8 @@ export function isPdf(file: Blob & { name?: string }): boolean {
   return file.type === 'application/pdf' || /\.pdf$/i.test(file.name ?? '');
 }
 
-/** Paper kept around a trimmed page, about 3mm at the render size. */
 const TRIM_PAD_PX = Math.round((PDF_RENDER_DPI / 25.4) * 3);
 
-/** The page cut to its inked part on white; null when the page is blank. */
 function trimmedCanvas(
   canvas: HTMLCanvasElement,
   ctx: CanvasRenderingContext2D
@@ -69,7 +54,6 @@ function trimmedCanvas(
   return out;
 }
 
-/** Open a PDF for page picking. The caller closes it when the modal goes. */
 export async function openPdfPages(file: Blob): Promise<PdfPages> {
   const bytes = await file.arrayBuffer();
   const pdfjs = await import('pdfjs-dist');
@@ -77,7 +61,6 @@ export async function openPdfPages(file: Blob): Promise<PdfPages> {
     'pdfjs-dist/build/pdf.worker.min.mjs',
     import.meta.url
   ).toString();
-  // Scanners emit CCITT/JBIG2 pages, which pdf.js decodes in wasm served here.
   const task = pdfjs.getDocument({ data: bytes, wasmUrl: '/pdfjs-wasm/' });
   const doc = await task.promise;
 

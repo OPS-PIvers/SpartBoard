@@ -191,7 +191,6 @@ describe('planRubricPages', () => {
       'c',
       'd',
     ]);
-    // High first: the left cell is the top level.
     expect(page.criteria[1].levels.map((l) => l.points)).toEqual([10, 8, 5, 0]);
     for (const c of page.criteria) {
       for (const l of c.levels) {
@@ -199,7 +198,6 @@ describe('planRubricPages', () => {
         const cell = l.cellMm as RectMm;
         const bubble = rubricBubbleRectMm(l);
         expect(inside(cell, bubble)).toBe(true);
-        // Bottom-right: within a bubble and a half of the cell's right and bottom edges.
         expect(cell.x + cell.w - (bubble.x + bubble.w)).toBeLessThan(
           RUBRIC_BUBBLE_MM / 2
         );
@@ -210,7 +208,6 @@ describe('planRubricPages', () => {
           expect(overlaps(w, bubble)).toBe(false);
       }
     }
-    // Rows stack with no gaps under the header.
     let y = page.tableMm.y + page.headerMm;
     for (const c of page.criteria) {
       expect(c.rowMm.y).toBeCloseTo(y);

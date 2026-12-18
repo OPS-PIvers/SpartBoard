@@ -1,4 +1,3 @@
-// Pure pieces shared by the recognizer and its Worker: the message protocol, confidence and voiced time.
 import type { CtcToken } from './ctcDecode';
 import type { SpeakLogProbs } from './likelihood';
 import type { ModelLoadFailure } from './modelCache';
@@ -24,7 +23,6 @@ export type WorkerResponse =
     }
   | { type: 'recognize-error'; id: number; message: string };
 
-/** Mean max-posterior (softmax) over frames whose argmax is not the CTC blank; 0 when every frame is blank. */
 export function meanNonBlankConfidence(
   logits: Float32Array,
   frameCount: number,
@@ -55,10 +53,8 @@ export function meanNonBlankConfidence(
 
 const FRAME_SECONDS = 0.02;
 const PEAK_RATIO = 10 ** (-30 / 20);
-// About -60 dBFS: below this the take is silence whatever its shape.
 const ABSOLUTE_FLOOR = 0.001;
 
-/** Milliseconds of 20 ms frames loud enough to be speech, on trimSilence's threshold plus an absolute floor. */
 export function measureVoicedMs(
   audio: Float32Array,
   sampleRate = MODEL_SAMPLE_RATE

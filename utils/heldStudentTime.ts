@@ -10,22 +10,18 @@ import type { HeldPass, PassHold } from '@/types';
 import type { PeriodAccessPatch } from '@/hooks/usePeriodAccess';
 import type { AssignmentClassCollections } from '@/hooks/useAssignmentClassActions';
 
-/** Where one run's passes live: its session doc and the teacher's assignment doc. */
 export interface PassDocs {
   sessionCollection: string;
   sessionId: string;
-  /** Under `users/{teacherUid}`. */
   assignmentCollection: string;
   assignmentId: string;
   teacherUid: string;
-  /** Set for a kind only the server writes (Writing): passes go through it, and it moves the hold itself. */
   server?: (
     patch: PeriodAccessPatch,
     holdIfAllClosed: boolean
   ) => Promise<unknown>;
 }
 
-/** Where a run's passes live, from its kind's class collections. */
 export function runPassDocs(
   c: Pick<
     AssignmentClassCollections,
@@ -65,7 +61,6 @@ const serverPatch = (
   };
 };
 
-/** A quiz's session and assignment share the assignment id. */
 export const quizPassDocs = (
   teacherUid: string,
   assignmentId: string
@@ -88,7 +83,6 @@ const refsOf = (d: PassDocs) => ({
   ),
 });
 
-/** The hold after one student's time changes; with no pass left its until is now, so the sweep ends the run. */
 export function nextHold(
   hold: PassHold | null | undefined,
   uid: string,
@@ -102,7 +96,6 @@ export function nextHold(
   return { until: untils.length > 0 ? Math.max(...untils) : nowMs, students };
 }
 
-/** Changes or removes one held student's scheduled time on the session, and the hold on both docs. */
 export async function setHeldStudentTime(
   docs: PassDocs,
   hold: PassHold | null | undefined,
@@ -129,7 +122,6 @@ export async function setHeldStudentTime(
   await batch.commit();
 }
 
-/** M4: gives students their own window; with `hold` the run is already closed, so it records the hold too. */
 export async function scheduleStudents(
   docs: PassDocs,
   times: Readonly<Record<string, { from: number; until: number }>>,
@@ -138,7 +130,6 @@ export async function scheduleStudents(
   await writePasses(docs, times, hold);
 }
 
-/** Takes back passes written by `scheduleStudents` when the teacher cancels before the close. */
 export async function unscheduleStudents(
   docs: PassDocs,
   uids: readonly string[]
@@ -146,7 +137,6 @@ export async function unscheduleStudents(
   await writePasses(docs, Object.fromEntries(uids.map((u) => [u, null])));
 }
 
-/** The passes these students hold now (null for none), read before a Schedule overwrites them. */
 export async function readPasses(
   docs: PassDocs,
   uids: readonly string[]
@@ -168,7 +158,6 @@ export async function readPasses(
   );
 }
 
-/** Puts back what `readPasses` saw, so a cancel keeps a pass the student already had. */
 export async function restorePasses(
   docs: PassDocs,
   prior: Readonly<Record<string, HeldPass | null>>
@@ -184,7 +173,6 @@ async function writePasses(
   const entries = Object.entries(times);
   if (entries.length === 0) return;
   if (docs.server) {
-    // A Schedule on a closed run asks the server to hold the run for it, as the client kinds do below.
     await docs.server(serverPatch(times), !!hold);
     return;
   }

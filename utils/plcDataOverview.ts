@@ -1,5 +1,3 @@
-// Pure view-models for the PLC Data overview (TEAMS_REDESIGN T16–T19); team-level only, never per class or teacher.
-
 import type {
   LearningTarget,
   LearningTargetKind,
@@ -23,34 +21,25 @@ import { SCORE_DISTRIBUTION_BANDS } from '@/utils/scoreColor';
 export type PlcAggregateQuestion =
   PlcAssessmentAggregate['perQuestion'][number];
 
-/** Below this many served attempts a question is hidden, matching the assessment detail page. */
 export const MIN_SERVED_FOR_QUESTION = 5;
-/** Below this many graded answers a target row has no mastery band. */
 export const MIN_ATTEMPTED_FOR_MASTERY = 5;
 export const DEFAULT_RETEACH_LIMIT = 3;
 
 const clampPercent = (value: number): number =>
   Math.min(100, Math.max(0, value));
 
-// Item analysis (T19)
-
 export interface DominantWrongAnswer {
-  /** Answer-option text (never student text). */
   label: string;
   count: number;
-  /** Share of answering students who picked it, 0-100. */
   percent: number;
 }
 
 export interface ItemAnalysisQuestion {
   questionId: string;
   text: string;
-  /** 1-based position in the assessment, kept when re-sorted. */
   number: number;
   scoring: 'points' | 'binary';
-  /** `pending` until scores are published; `correctPercent` is then null, never 0. */
   status: 'scored' | 'pending';
-  /** Percent correct, or average percent of points for `points` questions. */
   correctPercent: number | null;
   answered: number;
   dominantWrong?: DominantWrongAnswer;
@@ -58,15 +47,12 @@ export interface ItemAnalysisQuestion {
 }
 
 export interface ParticipationSummary {
-  /** Null on legacy aggregates that predate scored-student counts. */
   scoredStudents: number | null;
   totalStudents: number;
-  /** scoredStudents / totalStudents, 0-100; null when either is unknown or zero. */
   percent: number | null;
 }
 
 export interface ItemAnalysisHeadline {
-  /** Null until any scores are published. */
   teamAveragePercent: number | null;
   participation: ParticipationSummary;
   contributorCount: number;
@@ -74,27 +60,22 @@ export interface ItemAnalysisHeadline {
 
 export interface ItemAnalysis {
   headline: ItemAnalysisHeadline;
-  /** Reteach questions first, then the rest by lowest percent; pending last in quiz order. */
   questions: ItemAnalysisQuestion[];
   reteachCount: number;
-  /** Questions hidden because too few students were served them. */
   hiddenLowSampleCount: number;
 }
 
 export interface ItemAnalysisOptions {
   reteachLimit?: number;
-  /** Only questions below this percent are flagged for reteach. */
   reteachBelowPercent?: number;
 }
 
-/** Pending when graded answers are explicitly zero; schema 1 docs carry neither field and count as scored. */
 export function isQuestionPending(question: PlcAggregateQuestion): boolean {
   if (question.incorrectPercent === null) return true;
   if (question.incorrectPercent === undefined) return question.graded === 0;
   return false;
 }
 
-/** Most-picked incorrect option; omitted when no option is known correct or nobody chose a wrong one. */
 export function dominantWrongAnswer(
   question: PlcAggregateQuestion
 ): DominantWrongAnswer | undefined {
@@ -156,7 +137,6 @@ function compareItems(a: ItemAnalysisQuestion, b: ItemAnalysisQuestion) {
   );
 }
 
-/** T19 hero: per-question percent correct with the dominant wrong answer, reteach questions first. */
 export function buildItemAnalysis(
   aggregate: PlcAssessmentAggregate,
   options: ItemAnalysisOptions = {}
@@ -211,27 +191,19 @@ export function buildItemAnalysis(
   };
 }
 
-// Score distribution
-
 export interface ScoreHistogramBand {
   min: number;
-  /** Inclusive upper bound; the top band is open-ended (bonus scores over 100). */
   max: number;
   label: string;
   count: number;
-  /** count / total, 0-1. */
   share: number;
-  /** Rounded share, 0-100. */
   percent: number;
 }
 
 export interface ScoreDistribution {
-  /** `empty`: nothing scored yet; `pending`: scored but the aggregate predates bands. */
   status: 'ready' | 'pending' | 'empty';
-  /** Low to high, so a histogram reads left to right. */
   bands: ScoreHistogramBand[];
   total: number;
-  /** Largest share across bands, for scaling the y axis. */
   maxShare: number;
 }
 
@@ -273,17 +245,13 @@ export function buildScoreDistribution(
   };
 }
 
-// Dating aggregates
-
 export interface DatedAggregate {
   aggregate: PlcAssessmentAggregate;
   assessment: PlcCommonAssessment | null;
   date: number;
-  /** `ranAt` only when the assessment record is missing; it moves on every recompute. */
   dateSource: 'assessment' | 'ranAt';
 }
 
-/** Joins aggregates to their assessment for a date, oldest first; drops trashed and undatable ones. */
 export function dateAggregates(
   aggregates: readonly PlcAssessmentAggregate[],
   assessments: readonly PlcCommonAssessment[]
@@ -320,8 +288,6 @@ function titleOf(entry: DatedAggregate): string {
   return firstNonEmpty([entry.assessment?.title, entry.aggregate.title]) ?? '';
 }
 
-// Team trend
-
 export interface TeamTrendPoint {
   assessmentId: string;
   title: string;
@@ -329,11 +295,9 @@ export interface TeamTrendPoint {
   dateSource: DatedAggregate['dateSource'];
   teamAveragePercent: number;
   scoredStudents: number | null;
-  /** Points versus the previous plotted assessment; null on the first. */
   change: number | null;
 }
 
-/** Team average across common assessments, oldest first, skipping ones nobody has scored. */
 export function buildTeamTrend(
   aggregates: readonly PlcAssessmentAggregate[],
   assessments: readonly PlcCommonAssessment[]
@@ -359,22 +323,17 @@ export function buildTeamTrend(
   return points;
 }
 
-// Participation
-
 export interface ParticipationRow {
   assessmentId: string;
   title: string;
   date: number;
-  /** Counts only: how many teachers ran it, never which. */
   teachersRan: number;
   teachersExpected: number;
   students: ParticipationSummary;
 }
 
 export interface Participation {
-  /** Newest first. */
   rows: ParticipationRow[];
-  /** Assessments at least one teacher has run. */
   assessmentsRun: number;
   totalScoredStudents: number;
 }
@@ -382,13 +341,10 @@ export interface Participation {
 export interface BuildParticipationInput {
   aggregates: readonly PlcAssessmentAggregate[];
   assessments: readonly PlcCommonAssessment[];
-  /** Uids of members who teach (viewers excluded by the caller). */
   teacherUids: readonly string[];
-  /** Only assessments dated on or after this ms timestamp. */
   since?: number;
 }
 
-/** Per common assessment: how many teachers ran it and how many students were scored. */
 export function buildParticipation(
   input: BuildParticipationInput
 ): Participation {
@@ -422,8 +378,6 @@ export function buildParticipation(
   };
 }
 
-// Mastery by learning target / standard
-
 export interface MasteryPoint {
   assessmentId: string;
   date: number;
@@ -437,15 +391,11 @@ export interface MasteryRow {
   kind: LearningTargetKind;
   code?: string;
   label: string;
-  /** Attempt-weighted across assessments; null when nothing is graded yet. */
   correctPercent: number | null;
   attempted: number;
   lowSample: boolean;
-  /** Null while low-sample or ungraded. */
   band: MasteryBand | null;
-  /** True when the PLC has since archived the target. */
   archived: boolean;
-  /** Oldest first, for a per-target trend. */
   points: MasteryPoint[];
 }
 
@@ -459,7 +409,6 @@ export type MasteryByTarget =
     };
 
 export interface MasteryByTargetOptions {
-  /** For dating and dropping trashed assessments; without it aggregates date by `ranAt`. */
   assessments?: readonly PlcCommonAssessment[];
   cutoffs?: MasteryCutoffs;
 }
@@ -530,7 +479,6 @@ function rollupMastery(
   return rows.sort(compareMastery);
 }
 
-/** Mastery per target and per standard across assessments; `{ tagged: false }` when nothing is tagged. */
 export function buildMasteryByTarget(
   aggregates: readonly PlcAssessmentAggregate[],
   targets: readonly LearningTarget[],
@@ -552,7 +500,6 @@ export function buildMasteryByTarget(
         );
   const cutoffs = options.cutoffs ?? DEFAULT_MASTERY_CUTOFFS;
   const targetsById = new Map(targets.map((t) => [t.id, t]));
-  // Standards appear in perStandard too, so perTarget keeps only PLC and personal targets.
   const targetRows = rollupMastery(
     dated,
     (a) => a.perTarget?.filter((row) => row.kind !== 'standard'),

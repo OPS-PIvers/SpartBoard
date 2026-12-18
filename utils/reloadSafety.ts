@@ -1,9 +1,7 @@
 import type { ReloadBlockReason } from './reloadBlockers';
 
-// A hidden tab reloads after this long hidden; a visible one after this long with no input.
 export const HIDDEN_RELOAD_AFTER_MS = 60_000;
 export const IDLE_RELOAD_AFTER_MS = 15 * 60_000;
-// One forced reload per minimum build per tab within this window, so a stale CDN can't loop it.
 export const RELOAD_RETRY_WINDOW_MS = 10 * 60_000;
 
 export interface ReloadMomentInput {
@@ -15,7 +13,6 @@ export interface ReloadMomentInput {
   editingFocused: boolean;
   fullscreen: boolean;
   mediaPlaying: boolean;
-  /** Embeds can play video we can't see, so a visible page with one only reloads when hidden. */
   hasEmbed: boolean;
 }
 
@@ -42,7 +39,6 @@ export const reloadMomentVerdict = (
     : { safe: false, reason: 'in-use' };
 };
 
-/** True when this tab already force-reloaded for `minBuild` recently. */
 export const reloadedRecently = (
   lastAttempt: { minBuild: number; at: number } | null,
   minBuild: number,
@@ -52,7 +48,6 @@ export const reloadedRecently = (
   lastAttempt.minBuild === minBuild &&
   now - lastAttempt.at < RELOAD_RETRY_WINDOW_MS;
 
-/** A build must reload when the served minimum build is above the one it was built with. */
 export const isBelowMinBuild = (
   ownMinBuild: number,
   servedMinBuild: unknown

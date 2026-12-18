@@ -1,4 +1,3 @@
-// A sent rubric (IMPORT D22) as a Rubric Library rubric: levels low to high, within SpartBoard's level limits.
 import type { Rubric, RubricCriterion, RubricLevel } from '@/types';
 import { RUBRIC_MAX_LEVELS, RUBRIC_MIN_LEVELS } from '@/utils/rubricPoints';
 import type { ImportRubric } from './contract';
@@ -13,7 +12,6 @@ export interface RubricFromSend {
 const pointsLabel = (points: number): string =>
   points === 1 ? '1 point' : `${points} points`;
 
-/** Never calls AI; anything SpartBoard can't hold is skipped and named in `warnings`. */
 export function rubricFromSend(
   sent: ImportRubric,
   title: string

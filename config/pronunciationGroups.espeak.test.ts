@@ -14,7 +14,6 @@ const VOICES: Record<SpeakLanguage, Array<keyof typeof samples>> = {
   en: ['en'],
 };
 
-// Tokens espeak actually emits per language, with `$` marking a word-final occurrence.
 function emitted(language: SpeakLanguage): Set<string> {
   const seen = new Set<string>();
   for (const voice of VOICES[language]) {

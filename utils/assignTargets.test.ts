@@ -235,7 +235,6 @@ describe('buildMixedTargetsPayload', () => {
     );
     const payload = buildMixedTargetsPayload(previous, current);
     expect(payload.studentTargetClassIds).toEqual([]);
-    // A re-edit keeps stored targets (as class mode does today); the class channel now reaches everyone.
     expect(payload.remove).toEqual([]);
     expect(payloadRequiresCall(payload)).toBe(true);
   });

@@ -3,7 +3,6 @@ import { useStandardsCatalog } from '@/hooks/useStandardsCatalog';
 import { useLearningTargetSources } from '@/hooks/useLearningTargets';
 import type { GradebookTargetTag } from '@/utils/gradebook/gradebookCore';
 
-/** Labels for standard benchmark and learning target ids that reach the gradebook without a tag. */
 export function useTargetLookup(): (
   id: string
 ) => GradebookTargetTag | undefined {
@@ -22,7 +21,6 @@ export function useTargetLookup(): (
           id: t.id,
           kind: source.kind,
           ...(source.ownerId ? { ownerId: source.ownerId } : {}),
-          // A target with no code reads by its label, never its id.
           code: t.code ?? t.label,
           label: t.label,
         });

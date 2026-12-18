@@ -28,7 +28,6 @@ describe('collectDescendantIds', () => {
     expect(collectDescendantIds('root', nodes, getParentId)).toEqual([]);
   });
 
-  // Regression: a concurrent cross-device move can land a mutual cycle despite each move's own stale-state check passing.
   it('terminates on a cyclic parent graph instead of recursing forever', () => {
     const nodes: Node[] = [
       { id: 'A', parentId: 'B' },

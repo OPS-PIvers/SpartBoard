@@ -23,7 +23,6 @@ import {
 } from '@/hooks/useQuizSession';
 import { ANY_LOCALE } from '@/utils/quizFibAnswers';
 
-/** Adds a typed answer to this assignment's key and re-scores each current response; earlier attempts keep their scores. */
 export async function acceptFibAnswer(opts: {
   sessionId: string;
   questionId: string;
@@ -66,9 +65,7 @@ export async function acceptFibAnswer(opts: {
           const data = fresh.data() as QuizResponse | undefined;
           if (!data || typeof data.score !== 'number') return;
           const graded = gradeResponseForPublish(data, ctx, d.id);
-          // A slot still owed a grade keeps the saved score until the teacher grades it.
           if (graded.score === null) return;
-          // Verdicts follow the new key only where the teacher's publish shows them.
           const answers = verdictsPatch(
             data,
             graded,

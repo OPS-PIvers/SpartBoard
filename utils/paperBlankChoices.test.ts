@@ -70,7 +70,6 @@ describe('paperBlankBanks', () => {
       'two',
     ]);
     expect(paperBlankBanks(q, EN)[0].words).toEqual(bank.words);
-    // Shuffled the same whatever order the teacher typed the words in.
     const reordered = fib({
       ...q,
       wordBank: [...(q.wordBank ?? [])].reverse(),

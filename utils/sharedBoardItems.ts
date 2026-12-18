@@ -1,5 +1,3 @@
-// Read-only copies of library items that board members can't reach in the owner's library (co-teaching plan slices 4-5).
-
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import {
@@ -20,7 +18,6 @@ import type {
 } from '@/types';
 import { videoActivityPlayback } from '@/utils/videoActivityClip';
 
-/** Kinds mirrored under a board share; firestore.rules `sbItemCollection` maps each to its library collection. */
 export type SharedBoardItemKind =
   | 'quiz'
   | 'videoActivity'
@@ -29,15 +26,12 @@ export type SharedBoardItemKind =
   | 'notebook'
   | 'project';
 
-/** A `shared_boards/{shareId}/items/{kind}_{ownerUid}_{itemId}` doc. */
 export interface SharedBoardItemDoc<T = unknown> {
   kind: SharedBoardItemKind;
   itemId: string;
   ownerUid: string;
   title: string;
-  /** Publisher-chosen; a write is skipped while the stored version matches. */
   version: string;
-  /** The share's `createdNonce` when written; absent on copies from before it existed. */
   shareNonce?: string;
   publishedAt: number;
   payload: T;
@@ -45,7 +39,6 @@ export interface SharedBoardItemDoc<T = unknown> {
 
 export interface SharedBoardQuizPayload {
   quiz: SubShareQuizView;
-  /** Bank draws can't travel: the banks are the owner's. */
   hasBankSlots: boolean;
 }
 
@@ -57,12 +50,10 @@ export interface SharedBoardGuidedLearningPayload {
   set: SubShareGuidedLearningView;
 }
 
-/** Flashcards, Notebook and Projects carry the same views a sub share bundles. */
 export type SharedBoardFlashcardPayload = SubShareFlashcardPayload;
 export type SharedBoardNotebookPayload = SubShareNotebookPayload;
 export type SharedBoardProjectPayload = SubShareProjectPayload;
 
-/** A version for content with no updatedAt of its own: a hash of its JSON with sorted keys. */
 export function contentVersion(value: unknown): string {
   const json = JSON.stringify(value, (_key, v: unknown) =>
     v && typeof v === 'object' && !Array.isArray(v)
@@ -73,7 +64,6 @@ export function contentVersion(value: unknown): string {
         )
       : v
   );
-  // Two FNV-1a passes with different seeds, so a collision needs both to collide.
   let a = 0x811c9dc5;
   let b = 0x01000193;
   for (let i = 0; i < json.length; i++) {
@@ -86,7 +76,6 @@ export function contentVersion(value: unknown): string {
 
 export const SHARED_BOARD_ITEMS = 'items';
 
-/** The owner is part of the id, so no other member can claim an item id first. */
 export function sharedBoardItemDocId(
   kind: SharedBoardItemKind,
   ownerUid: string,
@@ -95,7 +84,6 @@ export function sharedBoardItemDocId(
   return `${kind}_${ownerUid}_${itemId}`;
 }
 
-/** The id a member's linked copy takes in their own library, so Assign twice reuses it. */
 export function sharedBoardCopyId(itemId: string): string {
   return `${itemId}-copy`;
 }
@@ -114,15 +102,12 @@ const itemRef = (
     sharedBoardItemDocId(kind, ownerUid, itemId)
   );
 
-/** `current`: the stored copy is this version; `unpicked`: no copy yet and the owner never put the item on this board. */
 export type SharedBoardPublishResult = 'written' | 'current' | 'unpicked';
 
-/** Writes the owner's copy unless the stored one is already this version. A first copy needs the owner's own pick. */
 export async function publishSharedBoardItem<T>(
   shareId: string,
   item: Omit<SharedBoardItemDoc<T>, 'publishedAt' | 'payload'>,
   buildPayload: () => Promise<T>,
-  /** False under `share-content-safeguards`: a share's widgets are collaborator-writable, so never seeded from. */
   legacySeed = true
 ): Promise<SharedBoardPublishResult> {
   const ref = itemRef(shareId, item.kind, item.ownerUid, item.itemId);
@@ -139,7 +124,6 @@ export async function publishSharedBoardItem<T>(
   }
   if (!existing.exists()) {
     const key = boardItemPickKey(item.kind, item.itemId);
-    // A share made before picks existed is seeded once from its board, then asked again.
     const picked =
       (await isBoardItemPicked(item.ownerUid, shareId, key)) ||
       (legacySeed &&
@@ -160,7 +144,6 @@ export async function publishSharedBoardItem<T>(
 
 export { itemRef as sharedBoardItemRef };
 
-/** The quiz field by field: PLC linkage, sync state and bank slots stay with the owner. */
 export function sharedBoardQuizPayload(data: QuizData): SharedBoardQuizPayload {
   return {
     quiz: {
@@ -202,7 +185,6 @@ const LIBRARY_COLLECTION: Record<SharedBoardItemKind, string> = {
   project: 'projects',
 };
 
-/** Whether the viewer already holds the linked copy, so Assign never overwrites their edits to it. */
 export async function hasSharedBoardCopy(
   uid: string,
   kind: SharedBoardItemKind,

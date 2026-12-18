@@ -1,4 +1,3 @@
-// View as tab session: token handoff, custom-token sign-in, renew/unlock/end (docs/plans/shipped/ADMIN_VIEW_AS.md D4).
 import { signInWithCustomToken, signOut } from 'firebase/auth';
 import { httpsCallable } from 'firebase/functions';
 import { auth, functions } from '@/config/firebase';
@@ -71,7 +70,6 @@ function endOnPageHide(): void {
 
 let bootPromise: Promise<void> | null = null;
 
-/** Runs once per page load, so StrictMode's double effect never sends a second ready. */
 export function bootViewAsTab(): Promise<void> {
   bootPromise ??= (async () => {
     const session = await awaitHandoff();
@@ -94,7 +92,6 @@ export function bootViewAsTab(): Promise<void> {
 
 export async function finishSession(callServer: boolean): Promise<void> {
   if (getViewAsTabState().ended) return;
-  // Unmount the app first so its listeners don't error on sign-out.
   updateViewAsTabState({ ended: true });
   window.removeEventListener('pagehide', endOnPageHide);
   if (callServer) {
@@ -105,7 +102,6 @@ export async function finishSession(callServer: boolean): Promise<void> {
   await signOut(auth).catch(() => undefined);
 }
 
-/** Exit: ends the session server-side, signs the tab out and closes it. */
 export async function endViewAsSession(): Promise<void> {
   await finishSession(true);
   window.close();

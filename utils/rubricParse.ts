@@ -1,4 +1,3 @@
-// Rebuilds rubric data read from Firestore field by field; malformed shapes return null.
 import type { Rubric, RubricCriterion } from '@/types';
 
 function parseLevels(raw: unknown): RubricCriterion['levels'] | null {
@@ -60,7 +59,6 @@ export function parseRubricCriteria(raw: unknown): RubricCriterion[] | null {
   return criteria;
 }
 
-/** A stored rubric's Total points and Scale, each kept only when well formed. */
 export function parseRubricScoring(
   rec: Record<string, unknown>
 ): Pick<Rubric, 'totalPoints' | 'scale'> {

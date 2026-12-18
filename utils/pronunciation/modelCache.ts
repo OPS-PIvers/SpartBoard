@@ -1,4 +1,3 @@
-// Downloads, verifies and caches the pinned model (F27). Runs in the recognizer Worker; caches is injectable for tests.
 import { Md5 } from './md5';
 
 export const MODEL_CACHE_NAME = 'spartboard-pronunciation-models';
@@ -37,7 +36,6 @@ export function defaultModelCacheDeps(): ModelCacheDeps {
   };
 }
 
-// Written only after the bytes pass the size and md5 check, so a half-verified entry is never trusted.
 const verifiedKey = (url: string) => `${url}#verified`;
 
 async function openCache(deps: ModelCacheDeps): Promise<Cache | null> {
@@ -49,7 +47,6 @@ async function openCache(deps: ModelCacheDeps): Promise<Cache | null> {
   }
 }
 
-/** The first of `urls` with a verified cached copy, without reading its body. */
 export async function findCachedModel(
   urls: readonly string[],
   deps: ModelCacheDeps = defaultModelCacheDeps()
@@ -198,7 +195,6 @@ async function downloadOne(
   if (!cache) return downloadToMemory(url, pin, deps, onProgress);
   const tracked = track(await open(url, deps), pin.bytes, onProgress);
   try {
-    // Streams straight into Cache Storage so the 240 MB is never held twice.
     await cache.put(
       url,
       new Response(tracked.stream, {
@@ -217,7 +213,6 @@ async function downloadOne(
         `${url}: ${err instanceof Error ? err.message : String(err)}`
       );
     }
-    // The cache is full: download again into memory for this page only.
     return downloadToMemory(url, pin, deps, onProgress);
   }
   try {
@@ -231,7 +226,6 @@ async function downloadOne(
   return bytes ?? downloadToMemory(url, pin, deps, onProgress);
 }
 
-/** Reads the first verified cached copy, else downloads each URL in turn until one passes the pin. */
 export async function loadModel(
   urls: readonly string[],
   pin: ModelPin,
@@ -255,14 +249,12 @@ export async function loadModel(
         err instanceof ModelLoadError
           ? err
           : new ModelLoadError('download-failed', String(err));
-      // An integrity failure outranks a plain network failure in the final report.
       if (!failure || next.reason === 'integrity') failure = next;
     }
   }
   throw failure ?? new ModelLoadError('download-failed', 'No model URL');
 }
 
-/** Deletes every cached model copy on this device. */
 export async function clearModelCache(
   deps: ModelCacheDeps = defaultModelCacheDeps()
 ): Promise<void> {

@@ -1,13 +1,10 @@
-/** One node of a dictated passage as it sits in the editor. */
 export type DictatedPiece = { node: Text; text: string } | { node: Element };
 
-/** A dictated passage: its text as committed and the nodes that hold it. */
 export interface DictatedPassage {
   text: string;
   pieces: DictatedPiece[];
 }
 
-/** Text nodes and line breaks for `text`, one text node per line. */
 export function buildDictatedPassage(
   doc: Document,
   text: string
@@ -20,7 +17,6 @@ export function buildDictatedPassage(
   return { text, pieces };
 }
 
-/** True while every node of the passage is still in the box with its words unedited. */
 export function passageIntact(root: Node, passage: DictatedPassage): boolean {
   return (
     passage.pieces.length > 0 &&
@@ -46,7 +42,6 @@ function boundary(piece: DictatedPiece, end: boolean): Range {
 const samePoint = (a: Range, b: Range): boolean =>
   a.startContainer === b.startContainer && a.startOffset === b.startOffset;
 
-/** True when `caret` sits right after the last piece, so it should follow a replacement. */
 export function caretEndsPassage(
   caret: Range | null,
   pieces: readonly DictatedPiece[]
@@ -60,7 +55,6 @@ export function caretEndsPassage(
   return !('text' in last) || last.node.data.endsWith(last.text);
 }
 
-/** Takes the pieces out and returns the spot where they began. */
 export function removePieces(pieces: readonly DictatedPiece[]): Range {
   const start = boundary(pieces[0], false);
   for (const p of pieces) {
@@ -75,7 +69,6 @@ export function removePieces(pieces: readonly DictatedPiece[]): Range {
   return start;
 }
 
-/** Swaps the pieces for `next` in place; returns the spot right after the new text. */
 export function replacePieces(
   pieces: readonly DictatedPiece[],
   next: DictatedPassage
@@ -101,7 +94,6 @@ function adjacent(a: DictatedPassage, b: DictatedPassage): boolean {
   return !('text' in first) || first.node.data.startsWith(first.text);
 }
 
-/** The newest dictated passage plus the intact ones that run straight into it, oldest first. */
 export function latestDictatedRun(
   root: Node,
   passages: readonly DictatedPassage[],

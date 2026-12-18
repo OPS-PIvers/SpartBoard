@@ -2,7 +2,6 @@ import type { VideoActivityQuestion } from '@/types';
 import { normalizeVideoActivityAnswer } from '@/utils/videoActivityGrading';
 
 export interface FillInAnswerGroup {
-  /** The most common spelling in the group, or the key's wording for the correct group. */
   label: string;
   count: number;
   isCorrect: boolean;
@@ -10,12 +9,10 @@ export interface FillInAnswerGroup {
 
 export interface FillInAnswerGroups {
   groups: FillInAnswerGroup[];
-  /** Answers outside the top groups. */
   otherCount: number;
   totalAnswered: number;
 }
 
-/** Groups fill-in answers by normalized text, ranked by count, with an "Other" bucket (D16). */
 export function groupFillInAnswers(
   answers: string[],
   question: Pick<VideoActivityQuestion, 'correctAnswer' | 'acceptableVariants'>,

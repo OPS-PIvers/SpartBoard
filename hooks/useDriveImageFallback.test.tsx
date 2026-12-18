@@ -64,7 +64,6 @@ describe('useDriveImageFallback', () => {
       'https://www.googleapis.com/drive/v3/files/abc_DEF-123?alt=media',
       expect.objectContaining({ headers: { Authorization: 'Bearer tok' } })
     );
-    // A failing blob does not start another download.
     fireEvent.error(img);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });

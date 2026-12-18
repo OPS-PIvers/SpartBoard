@@ -1,5 +1,3 @@
-// Streaming MD5 (RFC 1321) for the model integrity check; Web Crypto has no MD5 and no incremental digest.
-
 const S = [
   7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5,
   9, 14, 20, 5, 9, 14, 20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11,

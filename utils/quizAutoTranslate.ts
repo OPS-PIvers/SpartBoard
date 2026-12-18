@@ -1,4 +1,3 @@
-// Assign-time translation: makes each language a targeted student needs ready to serve, with no teacher step.
 import type {
   QuestionTranslation,
   QuizQuestion,
@@ -30,7 +29,6 @@ export interface AutoTranslateDeps {
     payload: QuizTranslation,
     existingFileId?: string
   ): Promise<string>;
-  /** Calls `translateQuizV1`; no ids means the whole quiz, with its full budget and title. */
   translate(
     locale: string,
     questionIds?: string[]
@@ -40,7 +38,6 @@ export interface AutoTranslateDeps {
   now?: () => number;
 }
 
-/** One language: translates what's missing or out of date, approves it, saves it to Drive and the index. */
 export async function autoTranslateLocale(
   quiz: AutoTranslateQuiz,
   locale: string,
@@ -82,7 +79,6 @@ export async function autoTranslateLocale(
     generatedAt: previous?.generatedAt ?? now,
     updatedAt: now,
   };
-  // Every fresh question serves; a teacher can still edit it in the Languages tab.
   merged.reviewedQuestionIds = translatable
     .filter((q) => isFresh(merged, q.id))
     .map((q) => q.id);
@@ -99,7 +95,6 @@ export async function autoTranslateLocale(
   try {
     await deps.writeIndex(locale, entry);
   } catch (err) {
-    // A new file the index never recorded would sit in Drive unused.
     if (!existing?.driveFileId)
       await deps.deleteTranslation(fileId).catch(() => undefined);
     throw err;
@@ -107,7 +102,6 @@ export async function autoTranslateLocale(
   return entry;
 }
 
-/** Every targeted language the index can't serve yet, translated in parallel; a failure keeps English. */
 export async function autoTranslateForAssign(
   quiz: AutoTranslateQuiz,
   index: Record<string, QuizTranslationIndexEntry> | undefined,

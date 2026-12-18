@@ -74,10 +74,8 @@ export interface PlcTeamItemResult {
   id?: string;
 }
 
-/** Most ids one archiveTodos call takes (the server's MAX_TODO_IDS). */
 export const PLC_TODO_ARCHIVE_CHUNK = 100;
 
-/** Same text Firestore showed when the rules refused one of these writes. */
 const REFUSED = 'Missing or insufficient permissions.';
 
 const ACTION_COLLECTION: Record<PlcTeamItemRequest['action'], string> = {
@@ -95,7 +93,6 @@ const ACTION_COLLECTION: Record<PlcTeamItemRequest['action'], string> = {
   logActivity: 'activity',
 };
 
-/** The docs a request writes, as the View as guard and audit see them. */
 function viewAsWrites(req: PlcTeamItemRequest): ViewAsRawWrite[] {
   const base = `plcs/${req.plcId}/${ACTION_COLLECTION[req.action]}`;
   const op = req.action.startsWith('delete') ? 'delete' : 'set';
@@ -116,7 +113,6 @@ function viewAsWrites(req: PlcTeamItemRequest): ViewAsRawWrite[] {
   }));
 }
 
-/** Runs one PLC team item write on the server (updates, goals, links, tasks, to-dos, activity). */
 export async function callPlcTeamItems(
   req: PlcTeamItemRequest
 ): Promise<PlcTeamItemResult> {

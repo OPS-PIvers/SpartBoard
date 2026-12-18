@@ -91,7 +91,6 @@ describe('useTeacherSharedAccommodations', () => {
     });
     await waitFor(() => expect(language(board.result.current)).toBe('es'));
 
-    // A case manager on another computer changed it since the board loaded.
     calls.get.mockResolvedValueOnce(setsWith('fr'));
     const editClass = renderHook(
       () => useTeacherSharedAccommodations('teacher', { fresh: true }),
@@ -133,7 +132,6 @@ describe('useTeacherSharedAccommodations', () => {
     );
     await waitFor(() => expect(language(result.current)).toBe('es'));
 
-    // Coming straight back does not reload.
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });

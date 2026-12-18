@@ -13,16 +13,6 @@ import {
 } from './smartNotebook';
 import { normalizeHiddenPages } from './notebookPages';
 
-/**
- * Client-side SMART Notebook -> .spartnb converter. The browser counterpart of
- * scripts/smart2spart/smart2spart.py: parse the manifest for true page order +
- * lesson sections, downscale/recompress + inline every image, repair SVG
- * namespaces, and emit an optimized, self-contained .spartnb bundle. Runs
- * entirely in the browser (no upload, no server cost) so it can handle the big
- * decks the in-widget importer caps out on.
- */
-
-/** Optimizes one image's bytes and returns a data URI. Injectable for tests. */
 export type ImageOptimizer = (
   bytes: Uint8Array,
   mime: string,
@@ -31,15 +21,10 @@ export type ImageOptimizer = (
 ) => Promise<string>;
 
 export interface ConvertOptions {
-  /** Cap the longest edge of embedded images, px. 0 disables resizing. */
   maxEdge?: number;
-  /** WebP quality 0..1 for lossy re-encode. */
   quality?: number;
-  /** Override the image optimizer (tests pass a canvas-free stub). */
   optimizeImage?: ImageOptimizer;
-  /** Progress callback, fired after each page is written. */
   onProgress?: (done: number, total: number) => void;
-  /** 0-based page indices to flag hidden in the bundle's manifest.json. */
   hiddenPages?: number[];
 }
 
@@ -62,11 +47,6 @@ const blobToDataUrl = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-/**
- * Default optimizer: decode with createImageBitmap, downscale on a canvas, and
- * re-encode as WebP. Keeps the original bytes if WebP isn't smaller or the
- * browser can't encode it. Falls back to inlining the original on any failure.
- */
 export const canvasOptimizeImage: ImageOptimizer = async (
   bytes,
   mime,
@@ -134,19 +114,13 @@ export const convertNotebookToBundle = async (
 
   const out = new JSZip();
   const manifestPages: { file: string; width: number; height: number }[] = [];
-  // Map original filename → output page index so SMART shortcut targets can
-  // be resolved to the .spartnb's own indexing rather than the source order.
   const filenameToIndex = new Map<string, number>();
   plan.order.forEach((name, i) => filenameToIndex.set(name, i));
   const collectedLinks: NotebookObjectLink[] = [];
 
-  // Sequential page loop keeps peak memory bounded and progress meaningful.
   for (let index = 0; index < plan.order.length; index++) {
     const entry = zip.file(plan.order[index]);
     if (!entry) {
-      // plan.order is filtered against the archive's pages, so a miss here
-      // means a genuine archive inconsistency — surface it rather than
-      // silently shrinking the page count.
       console.warn(
         `smart→spart: page "${plan.order[index]}" is referenced but missing from the archive; skipping.`
       );
@@ -154,8 +128,6 @@ export const convertNotebookToBundle = async (
     }
     let svgText = await entry.async('string');
 
-    // Resolve every distinct image href to an optimized data URI (cached, so
-    // an image reused across pages is decoded/encoded only once).
     const hrefs = new Set<string>();
     for (const match of svgText.matchAll(imageHrefRegex())) hrefs.add(match[2]);
 
@@ -191,24 +163,16 @@ export const convertNotebookToBundle = async (
 
     const { width, height } = svgDimensions(svgText);
 
-    // Pull out SMART page-jump shortcuts before writing the SVG so the
-    // bundle's manifest.json carries the link records and the linked
-    // element gets a stable data-edit-id stamped on it for the editor.
     const extraction = extractShortcutLinks(svgText, index, { width, height });
     svgText = extraction.svg;
     for (const link of extraction.links) {
       const targetPage = filenameToIndex.get(link.targetFile);
-      // Targets pointing at a page the manifest doesn't include become
-      // orphaned references — log and drop rather than emit a broken
-      // hotspot that does nothing in the viewer.
       if (targetPage === undefined) {
         console.warn(
           `smart→spart: shortcut on page ${index} targets "${link.targetFile}" which is not in the page order; dropping link.`
         );
         continue;
       }
-      // Self-referential shortcuts ("page jumps to itself") are useless
-      // and would visually distract teachers, so drop them too.
       if (targetPage === index) continue;
       collectedLinks.push({
         id: link.objectId,
@@ -244,8 +208,6 @@ export const convertNotebookToBundle = async (
         pageCount: manifestPages.length,
         pages: manifestPages,
         sections,
-        // Only include the field when there's actually data to write —
-        // keeps existing converted bundles diff-clean and parsers happy.
         ...(collectedLinks.length > 0 ? { objectLinks: collectedLinks } : {}),
         ...(hiddenPages.length > 0 ? { hiddenPages } : {}),
       },

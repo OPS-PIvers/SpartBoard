@@ -1,28 +1,14 @@
-/**
- * Turns the pictures a Word test carried into quiz stimuli
- * (docs/plans/shipped/QUIZ_DOCUMENT_IMPORT.md D13, D14).
- *
- * Between the read and the save, a question's `stimulusIds` hold the
- * reader's own image ids. This swaps them for the ids of real uploaded
- * stimuli, and it runs at save rather than at read so a teacher who backs
- * out of the wizard leaves nothing behind in their Drive.
- */
-
 import type { QuizData, QuizQuestion, QuizStimulus } from '@/types';
 import { driveImageUrl } from '@/utils/quizStimuli';
 import type { ExtractedImage } from './types';
 
-/** Puts one picture somewhere students can open it, and takes it back. */
 export interface StimulusUploader {
-  /** Resolves with the stored file's Drive id and viewable URL. */
   upload: (
     image: ExtractedImage
   ) => Promise<{ driveFileId: string; url: string }>;
-  /** Best-effort delete, used to clean up after a failed batch. */
   remove: (driveFileId: string) => Promise<void>;
 }
 
-/** The reader's image ids that questions still point at. */
 function referencedImageIds(quiz: QuizData): Set<string> {
   const ids = new Set<string>();
   for (const q of quiz.questions) {
@@ -31,7 +17,6 @@ function referencedImageIds(quiz: QuizData): Set<string> {
   return ids;
 }
 
-/** The reader's image ids that picture choices still point at. */
 function choiceImageIds(quiz: QuizData): Set<string> {
   const ids = new Set<string>();
   for (const q of quiz.questions) {
@@ -42,7 +27,6 @@ function choiceImageIds(quiz: QuizData): Set<string> {
   return ids;
 }
 
-/** A picture-only choice whose picture was lost goes back to its printed letter. */
 function lettered(
   q: QuizQuestion,
   lost: ReadonlySet<string>,
@@ -53,7 +37,6 @@ function lettered(
     q.type === 'MA' ? q.correctAnswer.split('|') : [q.correctAnswer]
   ).filter(Boolean);
   const all = [...right, ...q.incorrectAnswers];
-  // Without a stored printed order, the pictures' own order is it only when every choice is a picture.
   const fromPictures =
     printed.length === all.length && printed.every((t) => all.includes(t))
       ? printed.map((t) => all.indexOf(t))
@@ -79,7 +62,6 @@ function lettered(
   };
 }
 
-/** Points picture choices at their uploads; one with no upload loses its picture. */
 function withChoiceUrls(
   quiz: QuizData,
   urlByImageId: ReadonlyMap<string, string>
@@ -115,11 +97,9 @@ function withChoiceUrls(
   };
 }
 
-/** Stimuli already on the quiz (a shared passage), which no upload replaces. */
 const existingIds = (quiz: QuizData): Set<string> =>
   new Set((quiz.stimuli ?? []).map((s) => s.id));
 
-/** Keeps only pointers in `keep`, dropping a passage whose questions were all unticked. */
 function pruneStimuli(quiz: QuizData, keep: ReadonlySet<string>): QuizData {
   const questions = quiz.questions.map((q): QuizQuestion => {
     const ids = (q.stimulusIds ?? []).filter((id) => keep.has(id));
@@ -141,20 +121,10 @@ function pruneStimuli(quiz: QuizData, keep: ReadonlySet<string>): QuizData {
   };
 }
 
-/** Drops pointers to pictures that are not becoming stimuli. */
 function withoutStimulusIds(quiz: QuizData): QuizData {
   return pruneStimuli(quiz, existingIds(quiz));
 }
 
-/**
- * Upload the pictures the surviving questions use and point those questions
- * at them. A picture two questions share is uploaded once and linked twice
- * (D14). Questions the teacher unticked in the review table are already gone
- * from `quiz`, so their pictures are never uploaded.
- *
- * Throws if any upload fails, having first removed the ones that succeeded —
- * a half-attached quiz is worse than none, and the teacher can retry.
- */
 export async function attachDocumentImages(
   quiz: QuizData,
   images: readonly ExtractedImage[],
@@ -209,8 +179,6 @@ export async function attachDocumentImages(
       ),
     })),
   };
-  // A pointer with no upload behind it would dangle, so only the ids
-  // that actually became stimuli survive.
   for (const id of stimulusIdByImageId.values()) keep.add(id);
   return pruneStimuli(withUploads, keep);
 }

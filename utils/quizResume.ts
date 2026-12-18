@@ -1,6 +1,5 @@
 import type { QuizResponseAnswer } from '@/types';
 
-/** Where a self-paced student restarts: the saved question, else the first with no submitted answer, else the last. */
 export function resumeQuestionIndex(
   questionIds: readonly string[],
   storedId: string | null,

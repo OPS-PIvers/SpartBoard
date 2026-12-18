@@ -1,7 +1,5 @@
-// Draws a rubric page (docs/plans/QUIZ_PAPER_RUBRIC_PAGES.md D1-D4) from its page map item.
 import type { PaperRectMm, Rubric, RubricCriterion } from '@/types';
 
-/** What a rubric page prints from a rubric: its categories and levels. */
 export type RubricWords = Pick<Rubric, 'criteria'>;
 import {
   LANDSCAPE_HEADER_RECT_MM,
@@ -33,7 +31,6 @@ const pts = (n: number): string =>
 const text = (value: string | undefined): string =>
   escapeHtml((value ?? '').trim());
 
-/** Corner marks sit 12 mm in from each corner, where the portrait marks are on the turned page. */
 const MARK_INSET_MM = 12;
 
 export const RUBRIC_PAGE_STYLES = `
@@ -57,7 +54,6 @@ export const RUBRIC_PAGE_STYLES = `
 
 export interface RubricPageHtmlInput {
   item: RubricItem;
-  /** The rubric the item was planned from; absent draws the grid and bubbles without words. */
   rubric?: RubricWords;
   batchId: string;
   seat: number;
@@ -66,12 +62,9 @@ export interface RubricPageHtmlInput {
   isKeySheet: boolean;
   displayName: string;
   quizTitle: string;
-  /** Header line parts before "Page N of M": teacher, version, class. */
   metaParts: readonly (string | undefined)[];
-  /** A reprint: levels to fill by category id, and no scan marks (D23 of the results print plan). */
   filledLevels?: Readonly<Record<string, string>>;
   reprint?: boolean;
-  /** The Spartron band, already placed at `LANDSCAPE_FOOTER_RECT_MM`. */
   footerHtml: string;
 }
 
@@ -158,7 +151,6 @@ function bubbleHtml(
   )};width:${mm(RUBRIC_BUBBLE_MM)};height:${mm(RUBRIC_BUBBLE_MM)};font-size:${size}pt">${escapeHtml(String(points))}</div>`;
 }
 
-/** One landscape rubric page; reprints leave off the corner marks and page code so they never scan back in. */
 export function rubricPageHtml(input: RubricPageHtmlInput): string {
   const { item, rubric } = input;
   const table = item.tableMm;
@@ -174,7 +166,6 @@ export function rubricPageHtml(input: RubricPageHtmlInput): string {
     ...levelRows.map((c) => c.levels.length)
   );
   const columnMm = (table.x + table.w - levelX) / columns;
-  // Header labels follow each category's printed order, read off the first full row.
   const firstRow = item.criteria.find((c) => c.levels[0]?.cellMm);
   const orderedRows = item.criteria
     .filter((c) => c.levels[0]?.cellMm)

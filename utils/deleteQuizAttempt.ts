@@ -1,7 +1,6 @@
 import { httpsCallable } from 'firebase/functions';
 import { functions } from '@/config/firebase';
 
-/** Deletes one of a student's quiz attempts on the server; deleting the latest brings back the one before it. */
 export async function deleteQuizAttempt(
   sessionId: string,
   responseKey: string,

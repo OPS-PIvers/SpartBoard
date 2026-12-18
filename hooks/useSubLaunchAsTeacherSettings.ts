@@ -1,5 +1,3 @@
-/** Live view of `admin_settings/sub_launch_as_teacher`; the default (off) stands in until the doc exists. */
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -27,8 +25,6 @@ export function useSubLaunchAsTeacherSettings(
             ? normalizeSubLaunchAsTeacherSettings(snap.data())
             : DEFAULT_SUB_LAUNCH_AS_TEACHER_SETTINGS
         ),
-      // Hiding Launch is the safe failure: the callable checks the same switch
-      // itself, so an unreadable doc costs a button, not correctness.
       () => setSettings(DEFAULT_SUB_LAUNCH_AS_TEACHER_SETTINGS)
     );
   }, [enabled]);

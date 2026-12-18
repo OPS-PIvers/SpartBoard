@@ -16,7 +16,6 @@ describe('widgetDragFlag', () => {
       beginWidgetDrag();
       beginWidgetDrag();
       expect(document.body.classList.contains('is-dragging-widget')).toBe(true);
-      // Ensure no duplicates in classList if possible, though classList.add handles it
       expect(document.body.className).toBe('is-dragging-widget');
     });
   });

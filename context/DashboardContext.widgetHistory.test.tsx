@@ -5,13 +5,6 @@ import { DashboardProvider } from './DashboardContext';
 import { useDashboard } from './useDashboard';
 import { Dashboard, WidgetData } from '@/types';
 
-// ---------------------------------------------------------------------------
-// Mocks (mirrors DashboardContext.immediate.test.tsx)
-// ---------------------------------------------------------------------------
-
-// Stable singleton — see firestoreMock note. Returning a fresh object/fns each
-// render churns identity-sensitive deps (driveService memo, load effect) and
-// keeps `loading` pinned true.
 const authMock = {
   user: {
     uid: 'test-user',
@@ -45,16 +38,8 @@ vi.mock('@/hooks/useGoogleDrive', () => ({
 
 type SnapshotCb = (dashboards: Dashboard[], hasPendingWrites: boolean) => void;
 let capturedSnapshotCb: SnapshotCb | null = null;
-// Latest dashboards pushed via the snapshot. Replayed synchronously on every
-// (re)subscribe, mirroring real Firestore — without this the load effect's
-// re-subscriptions leave `loading` stuck true (no snapshot to clear it).
 const saveDashboardMock = vi.fn().mockResolvedValue(Date.now());
 
-// IMPORTANT: the mock returns a STABLE singleton object. The DashboardProvider
-// load effect depends on `subscribeToDashboards`, so returning fresh function
-// identities each render (as a naive `() => ({...})` mock does) would make that
-// effect re-run every render, re-calling `setLoading(true)` forever and
-// trapping the auto-save effect behind its `loading` guard.
 const firestoreMock = {
   saveDashboard: saveDashboardMock,
   saveDashboards: vi.fn().mockResolvedValue(undefined),
@@ -142,10 +127,6 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     serverTimestamp: vi.fn(() => ({ __serverTimestamp: true })),
   };
 });
-
-// ---------------------------------------------------------------------------
-// Test consumer
-// ---------------------------------------------------------------------------
 
 interface ContextSnapshot {
   dashboards: Dashboard[];
@@ -247,8 +228,6 @@ async function pushSnapshot(dashboards: Dashboard[]): Promise<void> {
   });
 }
 
-// Deliver the snapshot and let effects flush so `loading` lands on false and
-// an active dashboard is selected before the auto-save assertions run.
 async function settleSnapshot(
   stateRef: { current: ContextSnapshot | null },
   dashboards: Dashboard[]
@@ -313,7 +292,6 @@ describe('DashboardContext widget undo/redo', () => {
   it('coalesces a burst of updates to one widget and bumps version on undo', async () => {
     const stateRef = setup();
     await settleSnapshot(stateRef, [makeDashboard([makeWidget('w1')])]);
-    // Viewport hydration may shift the loaded position; undo restores that.
     const initialX = stateRef.current?.activeDashboard?.widgets[0].x;
 
     for (const x of [100, 200, 300]) {
@@ -349,7 +327,6 @@ describe('DashboardContext widget undo/redo', () => {
     act(() => stateRef.current?.removeWidget('w1'));
     expect(stateRef.current?.canUndo).toBe(true);
 
-    // Let the local-edit window and save debounce pass.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
@@ -364,14 +341,12 @@ describe('DashboardContext widget undo/redo', () => {
     act(() => stateRef.current?.updateWidget('w1', { x: 999 }));
     expect(stateRef.current?.canUndo).toBe(true);
 
-    // Let the local-edit window and save debounce pass.
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
 
     const current = stateRef.current?.activeDashboard?.widgets[0];
     if (!current) throw new Error('missing widget');
-    // Firestore does not preserve field insertion order — same content, every key reinserted in reverse order.
     const currentAsRecord = current as unknown as Record<string, unknown>;
     const reordered = Object.keys(current)
       .reverse()
@@ -392,7 +367,6 @@ describe('DashboardContext widget undo/redo', () => {
     const initialX = stateRef.current?.activeDashboard?.widgets[0].x;
 
     act(() => stateRef.current?.updateWidget('w1', { x: 300 }));
-    // w2 is already top of the z-order, so this move changes nothing.
     act(() => stateRef.current?.moveWidgetLayer('w2', 'up'));
 
     act(() => stateRef.current?.undoWidgets());
@@ -415,7 +389,6 @@ describe('DashboardContext widget undo/redo', () => {
     ]);
     const before = stateRef.current?.activeDashboard?.widgets.map((w) => w.x);
 
-    // Mirrors a group drag: one snapshot, then leader + follower commits.
     act(() => stateRef.current?.recordWidgetSnapshot());
     act(() =>
       stateRef.current?.updateWidget('w1', { x: 400 }, { joinHistory: true })
@@ -459,7 +432,6 @@ describe('DashboardContext widget undo/redo', () => {
     const initialX = xOf(stateRef, 'w1');
 
     act(() => stateRef.current?.updateWidget('w1', { x: 300 }));
-    // A running timer writes its state outside history.
     act(() =>
       stateRef.current?.updateWidget(
         'timer',
@@ -552,7 +524,6 @@ describe('DashboardContext widget undo/redo', () => {
     await settleSnapshot(stateRef, [makeDashboard([timerWidget()])]);
     const initialX = xOf(stateRef, 'timer');
     act(() => stateRef.current?.updateWidget('timer', { x: 100 }));
-    // The timer expires mid-drag.
     act(() =>
       stateRef.current?.updateWidget(
         'timer',

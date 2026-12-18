@@ -1,5 +1,3 @@
-/** The run's writes, shared by both faces: two copies drift out of the `lastStepChange` rule. */
-
 import {
   addDoc,
   arrayRemove,
@@ -26,18 +24,15 @@ import { logError } from '@/utils/logError';
 
 export const RUNS_COLLECTION = 'project_runs';
 
-/** D13 — exactly one run per project, so the id is derivable, not stored. */
 export const runIdFor = (teacherUid: string, projectId: string): string =>
   `${teacherUid}_${projectId}`;
 
 const groupRef = (db: Firestore, runId: string, groupId: string) =>
   doc(db, RUNS_COLLECTION, runId, 'groups', groupId);
 
-/** D40 — the group's work links, readable by its members and the run teacher only. */
 export const groupWorkRef = (db: Firestore, runId: string, groupId: string) =>
   doc(db, RUNS_COLLECTION, runId, 'groups', groupId, 'private', 'work');
 
-/** D24 — a failed log entry must never roll back the change it describes. */
 export async function logProjectEvent(
   db: Firestore,
   runId: string,
@@ -67,8 +62,6 @@ export async function writeStepState(
 ): Promise<void> {
   await updateDoc(groupRef(db, runId, groupId), {
     [`stepStates.${stepId}`]: state,
-    // The rules check this claim against the real diff, which is what makes
-    // the per-step approval ceiling enforceable — see `pjStudentStepWrite`.
     lastStepChange: { stepId, at: Date.now() },
     updatedAt: Date.now(),
   });
@@ -81,7 +74,6 @@ export async function writeStepState(
   });
 }
 
-/** D40 — adds to `private/work`; `legacySeed` carries the old group-doc links across on the first write. */
 export async function writeWorkLink(
   db: Firestore,
   runId: string,
@@ -106,7 +98,6 @@ export async function writeWorkLink(
   });
 }
 
-/** Removes a link from `private/work`; `legacySeed` as in `writeWorkLink`. */
 export async function removeWorkLinkWrite(
   db: Firestore,
   runId: string,
@@ -126,7 +117,6 @@ export async function removeWorkLinkWrite(
   );
 }
 
-/** Opening and closing a run is the whole In Progress ↔ Archive lifecycle (R2). */
 export async function setRunAcceptingUpdates(
   db: Firestore,
   runId: string,
@@ -138,11 +128,6 @@ export async function setRunAcceptingUpdates(
   });
 }
 
-/**
- * D12/D13 — the run holds a snapshot of the project, so editing a launched
- * project has to push title, steps and rubric onto it. updateDoc cannot clear
- * a key by omitting it, so anything the teacher removed is deleteField()ed.
- */
 export async function syncRunFromProject(
   db: Firestore,
   run: ProjectRun,
@@ -166,13 +151,11 @@ export async function syncRunFromProject(
 
   if (project.dueAt !== undefined) payload.dueAt = project.dueAt;
   else if (run.dueAt !== undefined) payload.dueAt = deleteField();
-  // A closed run never gains submissions, so its groups stay Turned in rather than Missing.
   if (run.acceptingUpdates) payload.studentSubmit = true;
 
   await updateDoc(doc(db, RUNS_COLLECTION, run.id), payload);
 }
 
-/** Submits for the whole group; the server checks membership and sets Late. */
 export async function submitProjectGroup(
   runId: string,
   groupId: string
@@ -184,7 +167,6 @@ export async function submitProjectGroup(
   return (await call({ runId, groupId })).data;
 }
 
-/** Teacher Reopen: clears the submission so the group can edit and submit again. */
 export async function reopenProjectGroup(
   db: Firestore,
   runId: string,

@@ -1,12 +1,9 @@
-// Who hosts a Synced or View-Only board share, and its members' names, read once per share id.
-
 import { useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 
 interface ShareInfo {
   hostUid: string | null;
-  /** Display names by uid: the host's and each participant's that has one (never an email). */
   names: Record<string, string>;
 }
 
@@ -15,7 +12,6 @@ const EMPTY_INFO: ShareInfo = { hostUid: null, names: {} };
 const infoByShareId = new Map<string, Promise<ShareInfo>>();
 const reread = new Set<string>();
 
-// Names fall back to the email when an account has no display name; never show one on a board.
 const displayable = (name: unknown): string | null =>
   typeof name === 'string' && name.trim() && !name.includes('@')
     ? name.trim()
@@ -54,7 +50,6 @@ const loadShareInfo = (shareId: string, fresh = false): Promise<ShareInfo> => {
   return pending;
 };
 
-/** The share's `originalAuthor` uid, or null while loading, unreadable or when `shareId` is null. */
 export function useLinkedShareHost(shareId: string | null): string | null {
   const [resolved, setResolved] = useState<{
     shareId: string;
@@ -75,7 +70,6 @@ export function useLinkedShareHost(shareId: string | null): string | null {
   return shareId && resolved?.shareId === shareId ? resolved.hostUid : null;
 }
 
-/** `uid`'s display name on the share, or null while loading or when it has none. */
 export function useLinkedShareMemberName(
   shareId: string | null,
   uid: string | null
@@ -91,7 +85,6 @@ export function useLinkedShareMemberName(
     let cancelled = false;
     void (async () => {
       let info = await loadShareInfo(shareId);
-      // Someone who joined after the share was first read: read it again, once per session.
       if (!(uid in info.names) && !reread.has(key)) {
         reread.add(key);
         info = await loadShareInfo(shareId, true);

@@ -1,13 +1,7 @@
-// The one answer to "can this student work right now?" for every assignment kind. Mirrored byte-for-byte below the marker in functions/src/studentAccess.ts; both are checked against functions/src/studentAccess.cases.json.
-// ---- shared body ----
-
-/** Whether the student can get in: the teacher-facing Not open yet, Open, Paused and Closed. */
 export type DoorState = 'not-open-yet' | 'open' | 'paused' | 'closed';
 
-/** Where this student's own attempt stands. */
 export type AttemptState = 'not-started' | 'working' | 'submitted';
 
-/** The one gate that decided the door, so every screen can say the same thing. */
 export type AccessReason =
   | 'open'
   | 'let-in'
@@ -26,28 +20,18 @@ export type AccessReason =
   | 'absent'
   | 'password';
 
-/** One student's attempt, normalized by the caller from its kind's response doc. */
 export interface AccessAttempt {
-  /** Begun: answered anything or moved past joining. */
   started?: boolean;
-  /** Submitted and not reopened by the teacher. */
   submitted?: boolean;
-  /** The teacher unlocked or reopened it and the student hasn't submitted again. */
   unlocked?: boolean;
-  /** A submitted attempt may start another: attempts left, the window open. */
   canStartAgain?: boolean;
-  /** Epoch ms a teacher or Support staff paused this one student; absent when not paused. */
   pausedAt?: number | null;
 }
 
 export interface StudentAccessInput {
-  /** The session doc as stored; unknown fields are ignored. */
   session: Record<string, unknown>;
-  /** The student's auth uid; null for a teacher preview. */
   uid: string | null;
-  /** The session's class keys this student is in; for a written attempt, its own `classId`. */
   classKeys: readonly string[];
-  /** The student's own Opens and Closes from their pointer. */
   own?: { openAt?: unknown; closeAt?: unknown } | null;
   attempt?: AccessAttempt | null;
   now: number;
@@ -57,9 +41,7 @@ export interface StudentAccess {
   door: DoorState;
   reason: AccessReason;
   attempt: AttemptState;
-  /** The door is open and there is an attempt to work on or start. */
   canWork: boolean;
-  /** Epoch ms of the next time this answer can change by the clock alone; null when none. */
   nextChangeAt: number | null;
 }
 
@@ -71,7 +53,6 @@ const recOf = (raw: unknown): Record<string, unknown> =>
     ? (raw as Record<string, unknown>)
     : {};
 
-/** A Let in now or Schedule for later pass running now; mirrors the rules' `studentLetInU`. */
 export function passRunning(
   session: Record<string, unknown>,
   uid: string | null,
@@ -84,10 +65,8 @@ export function passRunning(
   return from === null || from <= now;
 }
 
-/** unlockedAt is the teacher's clock; this much slack covers a device running behind the server. */
 export const UNLOCK_CLOCK_SLACK_MS = 30_000;
 
-/** No sweep or close submits a handed-back attempt: a Reopen, a running pass, or an unlock made after the close. */
 export function handedBack(
   session: Record<string, unknown>,
   response: Record<string, unknown>,
@@ -106,7 +85,6 @@ export function handedBack(
   );
 }
 
-/** A quiz password applies and the student hasn't entered it; mirrors the rules' `pwOk`. */
 export function needsPasswordFor(
   session: Record<string, unknown>,
   uid: string | null
@@ -117,7 +95,6 @@ export function needsPasswordFor(
   return required && !(uid in recOf(session.passwordPassed));
 }
 
-/** The class close the run holds for students without their own: undoes a widen for one student's extension. */
 function runCloseAt(session: Record<string, unknown>): number | null {
   const bound = numOf(session.closeAt);
   const marker = session.studentWindows;
@@ -145,7 +122,6 @@ const ROW_RANK: Record<RowState, number> = {
   closed: 3,
 };
 
-/** The best of the student's class rows: open, then opening later, then paused, then closed. */
 function classGate(
   session: Record<string, unknown>,
   keys: readonly string[],
@@ -163,7 +139,6 @@ function classGate(
   return best;
 }
 
-/** Every future time on the session, the student's rows and passes that can change the answer. */
 function nextEdge(input: StudentAccessInput): number | null {
   const { session, uid, classKeys, own, now } = input;
   const times: unknown[] = [
@@ -198,7 +173,6 @@ function attemptOf(a: AccessAttempt | null | undefined): AttemptState {
   return a.started || a.unlocked ? 'working' : 'not-started';
 }
 
-/** The door alone, in the rules' order: the run, the student's own holds, a pass, then the windows and the class. */
 function doorOf(
   input: StudentAccessInput,
   attempt: AttemptState
@@ -232,7 +206,6 @@ function doorOf(
   if (ownOpen === null && runOpen !== null && now < runOpen)
     return { door: 'not-open-yet', reason: 'run-not-open' };
   const ownClose = numOf(own?.closeAt);
-  // An unlocked attempt writes past the run's close (not past its class's).
   const unlocked = a?.unlocked === true && attempt === 'working';
   if (!unlocked) {
     if (ownClose !== null && now >= ownClose)
@@ -252,7 +225,6 @@ function doorOf(
   return { door: 'open', reason: 'open' };
 }
 
-/** Can this student work right now, and if not, which gate says no. */
 export function studentAccess(input: StudentAccessInput): StudentAccess {
   const attempt = attemptOf(input.attempt);
   const { door, reason } = doorOf(input, attempt);

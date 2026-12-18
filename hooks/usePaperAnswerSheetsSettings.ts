@@ -1,5 +1,3 @@
-/** Live view of `admin_settings/paper_answer_sheets`; the default (off) stands in until the doc exists. */
-
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '@/config/firebase';
@@ -27,7 +25,6 @@ export function usePaperAnswerSheetsSettings(
             ? normalizePaperAnswerSheetsSettings(snap.data())
             : DEFAULT_PAPER_ANSWER_SHEETS_SETTINGS
         ),
-      // An unreadable doc must hide the feature, never strand it half-on.
       () => setSettings(DEFAULT_PAPER_ANSWER_SHEETS_SETTINGS)
     );
   }, [enabled]);

@@ -28,7 +28,6 @@ function playNotes(notes: Note[]) {
   }
 }
 
-/** A struck note with a quieter overtone, for bell and mallet timbres. */
 const struck = (
   freq: number,
   at: number,

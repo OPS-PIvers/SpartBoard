@@ -20,9 +20,7 @@ import {
 } from '@/utils/plcRecording';
 import { logError } from '@/utils/logError';
 
-// Stop waits this long for in-flight uploads; anything later still lands via the late-segment merge (MR-D8).
 export const STOP_FLUSH_MS = 15_000;
-// Chrome defaults Opus to ~128 kbps (58 MB an hour); speech needs a quarter of that.
 export const SPEECH_BITS_PER_SECOND = 32_000;
 export const MIC_STORAGE_KEY = 'spartboard.meetingRecorder.micId';
 
@@ -120,12 +118,9 @@ export interface UseMeetingRecorderResult {
   isSupported: boolean;
   phase: MeetingRecorderPhase;
   recordingId: string | null;
-  /** Recorded time; paused time does not count (MR-D6). */
   elapsedMs: number;
   lengthWarning: boolean;
-  /** The chosen mic went away and recording moved to the default one (MR-D22). */
   micFallback: boolean;
-  /** Segments uploading now or waiting in the retry queue. */
   pendingUploads: number;
   error: MeetingRecorderError | null;
   mics: MicOption[];
@@ -222,7 +217,6 @@ export function useMeetingRecorder(
     ];
   }, [deps]);
 
-  // Write-ahead: the segment sits in IndexedDB until Storage confirms it, so a reload mid-upload loses nothing.
   const upload = useCallback(
     (path: string, blob: Blob) => {
       if (inflightRef.current.has(path)) return;
@@ -240,7 +234,6 @@ export function useMeetingRecorder(
           },
           async (err: unknown) => {
             if (isPermanentUploadError(err)) {
-              // Create-only rule: the object already exists, or this user may no longer upload here.
               queuedRef.current.delete(path);
               await deps.queue.remove(path).catch(() => undefined);
             }
@@ -317,7 +310,6 @@ export function useMeetingRecorder(
 
   const openPart = useCallback(
     (stream: MediaStream): boolean => {
-      // A stream that resolves after unmount would otherwise leave the mic on with nothing to stop it.
       if (!mountedRef.current) {
         stopTracks(stream);
         return false;
@@ -355,7 +347,6 @@ export function useMeetingRecorder(
         part.endedAt ??= deps.now();
         resolveClosed?.();
       };
-      // A recorder error ends the part the same way a lost mic does.
       recorder.onerror = () => onTrackEndedRef.current?.(part);
       const track = stream.getAudioTracks()[0];
       track?.addEventListener('ended', () => onTrackEndedRef.current?.(part));
@@ -435,7 +426,6 @@ export function useMeetingRecorder(
         setRecordingId(null);
         let stream: MediaStream;
         try {
-          // Mic permission comes before the doc so a refusal leaves nothing behind.
           stream = await acquireStream(micRef.current);
         } catch (err) {
           setPhase('idle');
@@ -580,7 +570,6 @@ export function useMeetingRecorder(
     [finalize, flushUploads, runExclusive]
   );
 
-  // Switching mic mid-recording closes the part and opens a new one on the new device (MR-D7).
   const selectMic = useCallback(
     (deviceId: string | null) =>
       runExclusive(async () => {
@@ -625,7 +614,6 @@ export function useMeetingRecorder(
       try {
         stream = await deps.getStream(null);
       } catch {
-        // No mic left at all: hold the recording paused so it can resume or stop.
         setPhase('paused');
         setError('mic-lost');
         await writeRecording({
@@ -646,7 +634,6 @@ export function useMeetingRecorder(
     });
   };
 
-  // Elapsed clock and the 60-minute auto-stop.
   useEffect(() => {
     if (phase !== 'recording') return;
     const id = window.setInterval(() => {
@@ -657,7 +644,6 @@ export function useMeetingRecorder(
     return () => clearInterval(id);
   }, [phase, totalMs]);
 
-  // Heartbeat only while recording; pause writes one and stops (server contract).
   useEffect(() => {
     if (phase !== 'recording') return;
     const id = window.setInterval(() => {
@@ -688,7 +674,6 @@ export function useMeetingRecorder(
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [unsafeToLeave]);
 
-  // Segments left by a dropped connection or an earlier tab go up on mount and whenever the network returns.
   useEffect(() => {
     const onOnline = () => void drainQueue();
     void drainQueue();
@@ -705,7 +690,6 @@ export function useMeetingRecorder(
       navigator.mediaDevices.removeEventListener('devicechange', onChange);
   }, [isSupported, refreshMics]);
 
-  // Leaving mid-recording keeps the final segment; the server finalizes once heartbeats stop (MR-D8).
   useEffect(() => {
     mountedRef.current = true;
     return () => {

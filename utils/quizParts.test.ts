@@ -68,7 +68,6 @@ describe('quizParts', () => {
         partGrantKeys(pinJoiner)
       )
     ).toBe(2);
-    // A grant written before the change still opens the part.
     expect(
       openedPartFor(
         { students: { 'pin-P1-1234': 3 } },

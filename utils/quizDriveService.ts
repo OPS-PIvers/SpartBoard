@@ -1,14 +1,3 @@
-/**
- * Quiz Drive Service
- *
- * Handles all Google Drive and Google Sheets API interactions for the quiz widget:
- * - Saving quiz JSON files to Google Drive ("SpartBoard/Quizzes/" folder)
- * - Loading quiz data from Drive
- * - Deleting quiz files from Drive
- * - Importing questions from a Google Sheet (using the Sheets API)
- * - Exporting quiz results to a new Google Sheet
- */
-
 import { csvDataRows, withoutHeaderRow } from '@/utils/csv';
 import { questionForResponse } from '@/utils/quizCalcResponse';
 import { plainMathText, plainPromptText } from '@/utils/promptMath';
@@ -50,16 +39,6 @@ import { normalizeQuizData } from '@/utils/quizQuestionNormalize';
 import { normalizeQuizTranslation } from '@/utils/quizTranslationNormalize';
 import { displayFibAnswer, fibKeyFromSheetCell } from '@/utils/quizFibBlanks';
 
-/**
- * Quiz's grader wrapper for `buildResultsSheetData`. Routes per-question
- * manual grades (written types only) from the response's top-level
- * `grading` map into `gradeAnswer`. Without this, `short`/`essay`
- * questions would always export as 0 points regardless of what the
- * teacher graded them.
- *
- * Defined at module scope so it has stable identity — `buildResultsSheetData`
- * is allocation-sensitive on big PLC exports.
- */
 export function makeQuizGradeFn(fibGrading?: FibGradingContext | null) {
   return (
     question: QuizQuestion,
@@ -86,12 +65,10 @@ export function makeQuizGradeFn(fibGrading?: FibGradingContext | null) {
 
 const quizGradeFnWithManualGrades = makeQuizGradeFn(null);
 
-/** A stalled Drive GET must never hold a publish open (§4.2). */
 const TRANSLATION_FETCH_TIMEOUT_MS = 15000;
 
 const SHEETS_API_URL = 'https://sheets.googleapis.com/v4/spreadsheets';
 
-/** Column indices in the teacher's Google Sheet (0-based) */
 const COL_TIME_LIMIT = 0;
 const COL_QUESTION_TEXT = 1;
 const COL_QUESTION_TYPE = 2;
@@ -100,7 +77,6 @@ const COL_INCORRECT_1 = 4;
 const COL_INCORRECT_4 = 7;
 
 const QUESTION_TYPE_CODES = ['MC', 'FIB', 'MATCHING', 'ORDERING', 'MA'];
-/** A first row whose column C isn't a question type is a header. */
 const isQuestionRow = (row: string[]): boolean =>
   QUESTION_TYPE_CODES.includes(
     (row[COL_QUESTION_TYPE] ?? '').toUpperCase().trim()
@@ -121,14 +97,6 @@ interface SheetsValueRange {
   values?: string[][];
 }
 
-/**
- * One parsed row out of a shared PLC results sheet, returned by
- * `readPlcSheet`. Mirrors the column layout written by
- * `buildResultsSheetData`'s PLC branch: identity columns first, then
- * per-question correctness as `questionAnswers[i]`. Each question cell
- * is either '' (unanswered), '0' (incorrect), or a positive number
- * string (correct). Newer sheets interleave a "Qn Answer" text cell after each.
- */
 export interface PlcSheetRow {
   timestamp: string;
   teacher: string;
@@ -144,13 +112,6 @@ export interface PlcSheetRow {
   questionAnswers: string[];
 }
 
-/**
- * Thrown by `appendToExistingSheet` when the shared PLC sheet is either
- * missing (404) or the caller has lost access (403). Callers catch this
- * to clear the cached `sharedSheetUrl` on `plcs/{id}` and regenerate a
- * fresh sheet before retrying the append, rather than surfacing the
- * raw API error to students mid-submission.
- */
 export class PlcSheetMissingError extends Error {
   constructor(
     message: string,
@@ -161,15 +122,6 @@ export class PlcSheetMissingError extends Error {
   }
 }
 
-/**
- * Thrown by `appendToExistingSheet` when the existing sheet's header row
- * does not match the headers the current code produces. This prevents
- * silently appending column-shifted rows underneath an old-schema header
- * (the most likely cause: a sheet created before the "Period" column was
- * dropped). Carries the `existingHeaders` and `expectedHeaders` so the
- * caller can render a precise message telling the teacher to recreate
- * the sheet.
- */
 export class PlcSheetSchemaMismatchError extends Error {
   constructor(
     message: string,
@@ -205,7 +157,6 @@ export class QuizDriveService {
     ]);
   }
 
-  // On dev, a file synced from the live site can't be written, so the save makes a dev copy and the caller repoints to it.
   private async patchExisting(
     fileId: string,
     content: string
@@ -226,9 +177,6 @@ export class QuizDriveService {
     }
   }
 
-  // ─── Quiz CRUD ──────────────────────────────────────────────────────────────
-
-  /** Rewrites that one file; never looks a file up by name or creates one, and throws on any failure. */
   async patchQuiz(quiz: QuizData, fileId: string): Promise<void> {
     const res = await this.session.request(
       `${UPLOAD_API_URL}/files/${fileId}?uploadType=media`,
@@ -241,29 +189,20 @@ export class QuizDriveService {
     if (!res.ok) throw new Error('Failed to upload quiz content to Drive');
   }
 
-  /**
-   * Save a quiz to Google Drive.
-   * If quizData.id already has a driveFileId (passed separately), updates that file.
-   * Returns the Drive file ID.
-   */
   async saveQuiz(
     quiz: QuizData | VideoActivityData,
     existingFileId?: string
   ): Promise<string> {
     const folderId = await this.getQuizFolderId();
-    // Embed a stable quiz ID prefix so two quizzes with the same title never
-    // fall back to the same Drive file.
     const fileName = `${sanitizeDriveFileName(quiz.title)}.${quiz.id.slice(0, 8)}.quiz.json`;
     const content = JSON.stringify(quiz, null, 2);
 
-    // Try to update existing file
     if (existingFileId) {
       const updated = await this.patchExisting(existingFileId, content);
       if (updated) return existingFileId;
       // Fall through to create if update fails (e.g., file deleted from Drive)
     }
 
-    // Check if a file with the same name already exists in the folder
     const existingRes = await this.session.request(
       `${DRIVE_API_URL}/files?q=${encodeURIComponent(
         `name = '${driveQueryEscape(fileName)}' and '${folderId}' in parents and trashed = false`
@@ -290,7 +229,6 @@ export class QuizDriveService {
       }
     }
 
-    // Create new file
     const metaRes = await this.session.request(`${DRIVE_API_URL}/files`, {
       method: 'POST',
       headers: this.jsonHeaders,
@@ -301,7 +239,6 @@ export class QuizDriveService {
       }),
     });
     if (!metaRes.ok) {
-      // A stale cached folder (deleted by the teacher) is looked up again next save.
       this.session.forgetFolders();
       throw new Error('Failed to create quiz file in Drive');
     }
@@ -320,7 +257,6 @@ export class QuizDriveService {
     return meta.id;
   }
 
-  /** Load full quiz data from a Drive file */
   async loadQuiz(fileId: string): Promise<QuizData> {
     const res = await this.session.request(
       `${DRIVE_API_URL}/files/${fileId}?alt=media`,
@@ -335,7 +271,6 @@ export class QuizDriveService {
     return normalizeQuizData((await res.json()) as QuizData);
   }
 
-  /** Delete a quiz file from Google Drive */
   async deleteQuizFile(fileId: string): Promise<void> {
     const res = await this.session.request(`${DRIVE_API_URL}/files/${fileId}`, {
       method: 'DELETE',
@@ -346,9 +281,6 @@ export class QuizDriveService {
     }
   }
 
-  // ─── Translation sidecars ───────────────────────────────────────────────────
-
-  /** Sidecar file name for one locale, mirroring `saveQuiz`'s quiz-id prefix. */
   static translationFileName(
     quizId: string,
     quizTitle: string,
@@ -357,10 +289,6 @@ export class QuizDriveService {
     return `${sanitizeDriveFileName(quizTitle)}.${quizId.slice(0, 8)}.${locale}.tr.json`;
   }
 
-  /**
-   * Save one language's translation payload beside the quiz. Returns the Drive
-   * file id; mirrors `saveQuiz`'s update → name-collision → create fallback.
-   */
   async saveTranslation(
     quizId: string,
     quizTitle: string,
@@ -434,7 +362,6 @@ export class QuizDriveService {
     return meta.id;
   }
 
-  /** Load one language's translation payload from its Drive sidecar. */
   async loadTranslation(fileId: string): Promise<QuizTranslation> {
     const res = await this.session.request(
       `${DRIVE_API_URL}/files/${fileId}?alt=media`,
@@ -452,7 +379,6 @@ export class QuizDriveService {
     return normalizeQuizTranslation(await res.json());
   }
 
-  /** Delete a translation sidecar; a missing file is not an error. */
   async deleteTranslation(fileId: string): Promise<void> {
     const res = await this.session.request(`${DRIVE_API_URL}/files/${fileId}`, {
       method: 'DELETE',
@@ -463,31 +389,11 @@ export class QuizDriveService {
     }
   }
 
-  // ─── Google Sheet import ────────────────────────────────────────────────────
-
-  /**
-   * Extract the Google Sheet ID from a sheet URL.
-   * Supports /spreadsheets/d/{id}, /spreadsheets/u/0/d/{id}, and /edit variants.
-   */
   static extractSheetId(url: string): string | null {
     const match = url.match(/\/spreadsheets(?:\/u\/\d+)?\/d\/([a-zA-Z0-9_-]+)/);
     return match ? match[1] : null;
   }
 
-  /**
-   * Import questions from a Google Sheet.
-   * Expected column layout (1-based in UI, 0-based here):
-   *   A: Time Limit (seconds, blank = no limit)
-   *   B: Question Text
-   *   C: Question Type (MC | FIB | Matching | Ordering | MA)
-   *   D: Correct Answer
-   *   E-H: Incorrect 1-4 (MC and MA)
-   *
-   * For Matching: D = "term1:def1|term2:def2|term3:def3"
-   * For Ordering: D = "item1|item2|item3" (in correct order)
-   * For MA (choose all that apply): D = "right1|right2", E-H = wrong options
-   * For FIB with several ___ blanks: D = "blank1|blank2", one answer per blank
-   */
   async importFromGoogleSheet(
     sheetId: string,
     sheetName?: string
@@ -559,12 +465,6 @@ export class QuizDriveService {
     return questions;
   }
 
-  // ─── CSV import ────────────────────────────────────────────────────────────
-
-  /**
-   * Parse a raw CSV string into an array of QuizQuestion objects.
-   * Matches the Google Sheet column layout (A=Time, B=Text, C=Type, D=Correct, E-H=Incorrect).
-   */
   static parseCSVQuestions(csvContent: string): QuizQuestion[] {
     const rows = csvDataRows(csvContent, isQuestionRow).map((r) => r.cells);
 
@@ -617,15 +517,6 @@ export class QuizDriveService {
     return questions;
   }
 
-  // ─── Results export ─────────────────────────────────────────────────────────
-
-  /**
-   * Build the headers + data rows for the results sheet WITHOUT touching
-   * the network. Delegates to the shared `buildResultsSheetData` helper.
-   * Used internally by `regeneratePlcSheet`; `exportResultsToSheet` calls
-   * the shared helper directly so it can thread the grader through.
-   * Side-effect-free.
-   */
   private buildResultsSheetData(
     responses: QuizResponse[],
     questions: QuizQuestion[],
@@ -650,24 +541,6 @@ export class QuizDriveService {
     );
   }
 
-  /**
-   * Clear-and-rewrite a PLC sheet with the owner teacher's responses,
-   * preserving every peer teacher's rows in their original cell format.
-   * Used by the Re-export Sheet button when there's no append-delta —
-   * lets the owner force a clean rebuild of THEIR contribution to the
-   * sheet without destroying peers' data.
-   *
-   * The owner reconciliation: rows whose Teacher column matches the
-   * `teacherName` option (after the same trim/fallback rules as
-   * `buildResultsSheetData`) are dropped from the sheet and re-emitted
-   * from `responses`. All other rows are preserved verbatim.
-   *
-   * Why this matters: client-side `responses` is the current teacher's
-   * Firestore session only — PLC peers' responses live in their own
-   * `quiz_sessions/{sessionId}` documents and are not visible here. A
-   * naïve rebuild that wrote only the local responses would silently
-   * destroy every peer's data.
-   */
   async regeneratePlcSheet(
     sheetUrl: string,
     responses: QuizResponse[],
@@ -684,20 +557,9 @@ export class QuizDriveService {
       (options?.teacherName?.trim() ? options.teacherName.trim() : null) ??
       'Unknown Teacher';
 
-    // Read the existing sheet so peer rows can be preserved. If the
-    // read fails (404/403), `readPlcSheet` throws PlcSheetMissingError
-    // and the caller falls through to the create-fresh-sheet recovery.
     const { headers: existingHeaders, rows: existingRows } =
       await this.readPlcSheet(sheetUrl);
 
-    // Convert peer PlcSheetRows back to the same string[] cell shape
-    // that `buildResultsSheetData` produces. Identity columns first, then
-    // the per-question correctness cells (preserved verbatim — number of
-    // question columns may differ from the current quiz definition if a
-    // teacher has since edited the quiz; we preserve the historical
-    // shape rather than reshape it). Owner rows (Teacher matches
-    // `ownerName`) are dropped here and re-emitted below from local
-    // responses.
     const preservedPeerRows: string[][] = existingRows
       .filter((r) => r.teacher !== ownerName)
       .map((r) => [
@@ -715,7 +577,6 @@ export class QuizDriveService {
         ...r.questionAnswers,
       ]);
 
-    // Peer rows are kept verbatim, so a pre-answer-column sheet with peers keeps its layout.
     const includeAnswerText =
       preservedPeerRows.length === 0 ||
       headersHaveAnswerColumns(existingHeaders);
@@ -726,8 +587,6 @@ export class QuizDriveService {
       includeAnswerText
     );
 
-    // Combine and re-sort by Student column (index 3) so the union has
-    // the same ordering invariant as a fresh export.
     const allRows = [...preservedPeerRows, ...dataRows].sort(
       compareExportRowsByStudent
     );
@@ -735,75 +594,44 @@ export class QuizDriveService {
     return this.clearAndRewritePlcSheet(sheetUrl, headers, allRows);
   }
 
-  /**
-   * Export quiz results to a Google Sheet.
-   * In solo mode (default), creates a new spreadsheet.
-   * In PLC mode, appends rows to the shared sheet at plcSheetUrl.
-   * Returns the URL of the spreadsheet.
-   */
   async exportResultsToSheet(
     quizTitle: string,
     responses: QuizResponse[],
     questions: QuizQuestion[],
     options?: {
       pinToName?: Record<string, string>;
-      /**
-       * ClassLink name lookup for SSO `studentRole` joiners (no PIN). Keyed
-       * by `response.studentUid`. Optional — when omitted (legacy code+PIN
-       * sessions), SSO rows fall back to the generic `Student` label.
-       */
       byStudentUid?: Map<string, { givenName: string; familyName: string }>;
       teacherName?: string;
       plcMode?: boolean;
       plcSheetUrl?: string;
-      /**
-       * Optional grader override. Defaults to Quiz's wrapper that threads
-       * per-response manual grades through (for `short`/`essay`). Video
-       * Activity passes `gradeVideoActivityAnswer` so MA / FIB-with-variants
-       * grade correctly in the export — VA's grader signature ignores the
-       * optional third `response` argument it receives.
-       */
       gradeFn?: (
         question: QuizQuestion,
         studentAnswer: string,
         response?: QuizResponse
       ) => import('@/types').GradeResult;
-      /** Translated FIB answer keys + served-locale overrides (quiz only). */
       fibGrading?: FibGradingContext | null;
-      /** "Time Away" column; ignored in PLC mode, whose sheets are read by column position. */
       timeAway?: boolean;
-      /** Live video activity questions the class was never asked. */
       notAskedQuestionIds?: string[];
-      /** Hybrid paper quiz: unscanned written answers leave the row totals. */
       paperWrittenQuestionIds?: readonly string[];
-      /** Answer-text columns for a caller-supplied grader (Guided Learning); solo sheets only. */
       formatAnswer?: BuildResultsSheetDataOptions<
         QuizQuestion,
         QuizResponse
       >['formatAnswer'];
-      /** One column after the questions, such as Final score or Words. */
       extraColumn?: BuildResultsSheetDataOptions<
         QuizQuestion,
         QuizResponse
       >['extraColumn'];
-      /** Quiz attempt history, solo sheets only: an Attempts column and an "Every attempt" tab. */
       attempts?: {
         countFor: (response: QuizResponse) => string;
-        /** Every finished attempt as a response; `completedAttempts` is its number. */
         everyAttempt: QuizResponse[];
       };
     }
   ): Promise<string> {
-    // Quiz's grader threads per-response manual grades through for
-    // `short` / `essay` types; callers that pass their own `gradeFn`
-    // (Video Activity) opt out automatically since their wrapper ignores
-    // the optional third argument.
     const gradeFn =
       options?.gradeFn ??
       (options?.fibGrading
         ? makeQuizGradeFn(options.fibGrading)
         : quizGradeFnWithManualGrades);
-    // A caller-supplied grader (Video Activity) keeps its points-only layout.
     const includeAnswerText = !options?.gradeFn;
     const attempts = options?.plcMode ? undefined : options?.attempts;
     const rowOptions = options?.plcMode
@@ -825,7 +653,6 @@ export class QuizDriveService {
       );
     const { headers, dataRows } = buildRows(includeAnswerText);
 
-    // PLC mode: append to existing shared sheet
     if (options?.plcMode) {
       if (!options.plcSheetUrl) {
         throw new Error(
@@ -833,20 +660,10 @@ export class QuizDriveService {
         );
       }
       const layouts = [{ headers, dataRows }];
-      // Sheets created before answer columns existed keep their layout.
       if (includeAnswerText) layouts.push(buildRows(false));
       return this.appendToExistingSheet(options.plcSheetUrl, layouts);
     }
 
-    // Solo mode: create a new spreadsheet with full results + stats
-
-    // Deduplicate by question id before all stats math. Drive-sync duplication
-    // and arrayUnion races can write the same question id twice into `questions`.
-    // Without this guard the Question Analysis section emits a duplicate row per
-    // dup id — the same bug `buildResultsSheetDataShared` already guards against
-    // in the grade-data section (where it rebinds the local `questions` variable).
-    // The stats block runs against the original caller-supplied array, so it needs
-    // its own fence. Mirrors the identical dedup in `buildResultsSheetDataShared`.
     const seenStatsIds = new Set<string>();
     const dedupedQuestions = questions.filter((q) => {
       if (seenStatsIds.has(q.id)) return false;
@@ -854,7 +671,6 @@ export class QuizDriveService {
       return true;
     });
 
-    // Question-level stats
     const statsRows: string[][] = [];
     statsRows.push([]);
     statsRows.push(['Question Analysis']);
@@ -868,8 +684,6 @@ export class QuizDriveService {
       '% Correct',
       'Avg %',
     ]);
-    // Same fold the results screen uses; a question with a manually graded
-    // part reports its average earned percent instead of an all-or-nothing count.
     const statsMap = computeQuestionStats(
       dedupedQuestions,
       responses,
@@ -921,7 +735,6 @@ export class QuizDriveService {
         )
       : null;
 
-    // Create the spreadsheet
     const createRes = await this.session.request(SHEETS_API_URL, {
       method: 'POST',
       headers: this.jsonHeaders,
@@ -965,26 +778,6 @@ export class QuizDriveService {
     return sheet.spreadsheetUrl;
   }
 
-  /**
-   * Read every data row out of an existing PLC results sheet for the
-   * cross-teacher aggregation tab. Pulls the FIRST tab's full range and
-   * parses rows into a typed shape that mirrors `buildResultsSheetData`'s
-   * column layout. Question columns are exposed as a parallel string
-   * array keyed by `questionAnswers[i]` — the consumer maps positionally
-   * against `quiz.questions` (the columns are written in question order
-   * by the export path; new questions added after the sheet was created
-   * appear as missing trailing cells, which is fine).
-   *
-   * Cell semantics for question columns (matching buildResultsSheetData):
-   *   - empty string → unanswered
-   *   - '0' → answered, incorrect
-   *   - any positive number string → answered, correct (value = points
-   *     awarded; consumer treats anything non-empty and non-'0' as correct)
-   *
-   * Throws `PlcSheetMissingError` for 404/403 so callers can clear the
-   * cached URL and regenerate, mirroring `appendToExistingSheet`'s
-   * recovery contract.
-   */
   async readPlcSheet(sheetUrl: string): Promise<{
     headers: string[];
     rows: PlcSheetRow[];
@@ -1038,7 +831,6 @@ export class QuizDriveService {
     const dataRows: PlcSheetRow[] = [];
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i];
-      // Defensive padding — Sheets API trims trailing empty cells.
       dataRows.push({
         timestamp: r[0] ?? '',
         teacher: r[1] ?? '',
@@ -1058,17 +850,6 @@ export class QuizDriveService {
     return { headers, rows: dataRows };
   }
 
-  /**
-   * Clear every data row on an existing PLC sheet and write a fresh set
-   * from scratch. Preserves the sheet URL (so PLC peers keep their
-   * bookmarks) but replaces all content. Used by the "Re-export Sheet"
-   * button on the Results page when the teacher wants to regenerate the
-   * sheet without going through the create-new-sheet recovery path.
-   *
-   * Throws `PlcSheetMissingError` for 404/403 — same recovery contract as
-   * `appendToExistingSheet` so the caller can fall through to creating
-   * a fresh sheet if the original is gone entirely.
-   */
   async clearAndRewritePlcSheet(
     sheetUrl: string,
     headers: string[],
@@ -1096,12 +877,6 @@ export class QuizDriveService {
 
     const encodedTitle = encodeURIComponent(sheetTitle);
 
-    // Step 1: clear the entire range. `values:clear` is range-scoped, so
-    // we use the bare tab name to wipe every row including headers — we
-    // re-write them in step 2. Body-less POST: use `authHeaders` (no
-    // Content-Type) rather than `jsonHeaders`, because some proxies and
-    // strict API implementations reject a Content-Type: application/json
-    // declaration on a request with no body.
     const clearRes = await this.session.request(
       `${SHEETS_API_URL}/${spreadsheetId}/values/${encodedTitle}:clear`,
       { method: 'POST', headers: this.authHeaders }
@@ -1120,9 +895,6 @@ export class QuizDriveService {
       );
     }
 
-    // Step 2: write headers + data in one update call. Using
-    // `values:update` with `valueInputOption=RAW` so cells render exactly
-    // what we send (matching the original export path's escaping rules).
     const allRows = [headers, ...dataRows];
     const writeRes = await this.session.request(
       `${SHEETS_API_URL}/${spreadsheetId}/values/${encodedTitle}!A1?valueInputOption=RAW`,
@@ -1133,11 +905,6 @@ export class QuizDriveService {
       }
     );
     if (!writeRes.ok) {
-      // Mirror the clear-step's 404/403 handling: if the sheet was
-      // deleted or access revoked between clear and write, the caller
-      // needs `PlcSheetMissingError` to fall through to the
-      // create-fresh-sheet recovery path. Bubbling a generic Error here
-      // would strand the teacher with an unrecoverable state.
       if (writeRes.status === 404 || writeRes.status === 403) {
         throw new PlcSheetMissingError(
           'Shared PLC sheet is missing or inaccessible.',
@@ -1152,12 +919,6 @@ export class QuizDriveService {
     return `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
   }
 
-  /**
-   * Append rows to an existing Google Sheet (used for PLC mode).
-   * If the sheet is empty, writes headers first, then appends data rows.
-   * If the sheet already has data, appends only data rows (skips headers).
-   * `layouts` are tried in order against the existing header; the first is used for an empty sheet.
-   */
   private async appendToExistingSheet(
     sheetUrl: string,
     layouts: { headers: string[]; dataRows: string[][] }[]
@@ -1166,7 +927,6 @@ export class QuizDriveService {
     const spreadsheetId = QuizDriveService.extractSheetId(sheetUrl);
     if (!spreadsheetId) throw new Error('Invalid Google Sheets URL');
 
-    // Discover the first sheet's actual title (handles renamed tabs)
     let sheetTitle = 'Sheet1';
     try {
       const metaRes = await this.session.request(
@@ -1186,12 +946,6 @@ export class QuizDriveService {
 
     const encodedTitle = encodeURIComponent(sheetTitle);
 
-    // Read row 1 (header row) to (a) detect whether the sheet is empty and
-    // (b) if not, validate that its existing schema matches what we're
-    // about to append. Without this guard, dropping or reordering a column
-    // in the export would silently shift every subsequent column on PLC
-    // sheets created with an older schema — wrong student names, wrong
-    // PINs, wrong answers — with no API error.
     const checkRes = await this.session.request(
       `${SHEETS_API_URL}/${spreadsheetId}/values/${encodedTitle}!1:1`,
       { headers: this.authHeaders }
@@ -1200,11 +954,6 @@ export class QuizDriveService {
     if (!checkRes.ok) {
       const err = await checkRes.text();
       console.error('Sheets read error:', err);
-      // 404 = sheet was deleted in Drive. 403 = caller lost access (e.g.
-      // the creator revoked the share, or the sheet's owner transferred
-      // ownership to a domain that refuses external writers). Either way,
-      // signal the caller to clear the cached URL and regenerate rather
-      // than bubbling a raw API failure to a student mid-submission.
       if (checkRes.status === 404 || checkRes.status === 403) {
         throw new PlcSheetMissingError(
           'Shared PLC sheet is missing or inaccessible.',
@@ -1221,16 +970,10 @@ export class QuizDriveService {
     };
     const existingHeaderRow = checkData.values?.[0] ?? [];
 
-    // Trim trailing empties — the Sheets API can pad with `''`, `null`, or
-    // `undefined` depending on how a cell was last cleared. Treat all three
-    // as "no value here" so a sheet whose last column was deleted in the
-    // UI doesn't trigger a false-positive schema mismatch.
     const trimmed: string[] = existingHeaderRow.map((c) => c ?? '');
     while (trimmed.length > 0 && trimmed[trimmed.length - 1] === '') {
       trimmed.pop();
     }
-    // After trimming, an effectively-empty header row (`[]` or `['']`)
-    // means the sheet was never written. Append cleanly with our headers.
     const sheetIsEmpty = trimmed.length === 0;
 
     let layout = layouts[0];
@@ -1251,12 +994,10 @@ export class QuizDriveService {
       }
     }
 
-    // Build rows to append: include headers if sheet is empty
     const rowsToAppend = sheetIsEmpty
       ? [layout.headers, ...layout.dataRows]
       : layout.dataRows;
 
-    // Append via Sheets API
     const appendRes = await this.session.request(
       `${SHEETS_API_URL}/${spreadsheetId}/values/${encodedTitle}!A1:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`,
       {
@@ -1285,20 +1026,6 @@ export class QuizDriveService {
     return `https://docs.google.com/spreadsheets/d/${spreadsheetId}`;
   }
 
-  // ─── PLC shared-sheet provisioning ─────────────────────────────────────────
-
-  /**
-   * Create a new Google Sheet owned by the caller as the per-assignment
-   * shared export destination for a PLC quiz, and grant `writer` permission
-   * to every email in `memberEmailsToShareWith`. The caller's own email
-   * must NOT appear in the list — they already own the sheet.
-   *
-   * Each PLC assignment gets its own fresh sheet — this is no longer
-   * cached on the PLC doc. Permission-grant failures are logged and
-   * swallowed individually so that one teammate with an invalid email
-   * doesn't block the sheet from being created — reconciliation on
-   * invite-accept will retry missing grants.
-   */
   async createPlcSheetAndShare(args: {
     plcName: string;
     quizTitle: string;
@@ -1310,8 +1037,6 @@ export class QuizDriveService {
       headers: this.jsonHeaders,
       body: JSON.stringify({
         properties: { title },
-        // Start with a blank Results tab — headers are written on the
-        // first appendToExistingSheet call when dataRows arrive.
         sheets: [{ properties: { title: 'Results' } }],
       }),
     });
@@ -1330,9 +1055,6 @@ export class QuizDriveService {
       spreadsheetUrl: string;
     };
 
-    // Grant writer permission to every teammate email. Best-effort: we
-    // don't let a single failed grant abort the whole flow, since the
-    // sheet itself is already created and usable by the owner.
     const unique = new Set(
       args.memberEmailsToShareWith
         .map((e) => e.trim().toLowerCase())
@@ -1349,15 +1071,6 @@ export class QuizDriveService {
     return { url: sheet.spreadsheetUrl, spreadsheetId: sheet.spreadsheetId };
   }
 
-  /**
-   * Low-level helper: grant a single `writer` permission on a Drive file
-   * by email, used by `createPlcSheetAndShare`.
-   *
-   * `sendNotificationEmail=false` because the sheet URL is surfaced inside
-   * SpartBoard — a separate Drive-generated email would be noise. Drive
-   * rejects the argument silently when the caller lacks the scope, so we
-   * still rely on the response check below to detect failure.
-   */
   private async grantSheetWriterPermission(
     spreadsheetId: string,
     email: string
@@ -1382,10 +1095,6 @@ export class QuizDriveService {
     }
   }
 
-  /**
-   * Create a template Google Sheet for Video Activity imports.
-   * Returns the URL of the newly created spreadsheet.
-   */
   async createVideoActivityTemplate(title: string): Promise<string> {
     const headers = [
       'Timestamp (MM:SS)',
@@ -1440,11 +1149,6 @@ export class QuizDriveService {
       sheets?: { properties?: { sheetId?: number } }[];
     };
 
-    // Force column A (Timestamp) to plain-text format. Sheets' default
-    // auto-format treats "01:30" as a duration value and strips the leading
-    // zero on display (and can further mutate the value on CSV export),
-    // confusing teachers building the template. Plain-text preserves
-    // exactly what the user typed.
     const sheetId = sheet.sheets?.[0]?.properties?.sheetId;
     if (sheetId === undefined) {
       throw new Error(
@@ -1484,8 +1188,6 @@ export class QuizDriveService {
 
     return sheet.spreadsheetUrl;
   }
-
-  // ─── Quiz template ──────────────────────────────────────────────────────────
 
   private static readonly QUIZ_TEMPLATE_HEADERS = [
     'Time Limit (seconds)',
@@ -1541,10 +1243,6 @@ export class QuizDriveService {
     ],
   ];
 
-  /**
-   * Return a TSV string of the quiz import template (headers + example rows).
-   * Static — no auth or Drive access needed. Suitable for clipboard copy.
-   */
   static getQuizTemplateTSV(): string {
     return [
       QuizDriveService.QUIZ_TEMPLATE_HEADERS,
@@ -1554,10 +1252,6 @@ export class QuizDriveService {
       .join('\n');
   }
 
-  /**
-   * Create a template Google Sheet for quiz imports in the user's Drive.
-   * Returns the URL of the newly created spreadsheet.
-   */
   async createQuizTemplate(): Promise<string> {
     const allRows = [
       QuizDriveService.QUIZ_TEMPLATE_HEADERS,

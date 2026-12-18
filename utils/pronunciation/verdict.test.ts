@@ -542,7 +542,6 @@ describe('tally', () => {
   });
 });
 
-// Seeded generator instead of a fast-check dependency; same property, reproducible.
 function mulberry32(seed: number) {
   let a = seed;
   return () => {
@@ -638,7 +637,6 @@ describe('property: forgiving never hurts, requiring never helps', () => {
 describe('likelihood segments (S11c)', () => {
   const VOCAB: Record<string, number> = vocab;
   const V = Object.keys(VOCAB).length;
-  // Each frame strongly favours one symbol; '-' is the CTC blank.
   const spokenAs = (frames: string[]) => {
     const logits = new Float32Array(frames.length * V);
     frames.forEach((f, t) => {
@@ -654,7 +652,6 @@ describe('likelihood segments (S11c)', () => {
 
   it('judges segments from the log-probabilities, not the greedy tokens', () => {
     const logProbs = spokenAs(['-', 'o', 'o', '-', 'l', '-', 'a', 'a', '-']);
-    // The greedy tokens say "ole"; the frames say "ola".
     const r = judge([ref(OLA)], ['o', 'l', 'e'], { logProbs });
     expect(r.verdict).toBe('exact');
     const wrong = judge([ref(OLA)], OLA, {
@@ -687,10 +684,8 @@ describe('likelihood segments (S11c)', () => {
       source: 'voice',
     };
     const r = judge([letters, voice], ['a', 'x', 'b', 'd']);
-    // Voice e lines up with espeak c, so the mark names the letters' sound.
     expect(r.verdict).toBe('wrong');
     const error = r.entries.find((e) => e.kind === 'error');
-    // Voice position 4 (c) sits on espeak position 3.
     expect(error).toMatchObject({
       position: 3,
       targetIPA: 'c',

@@ -1,5 +1,3 @@
-/** `QuizMetadata.translations` upkeep: the index is a cache, the sidecar is the authority (plan §9). */
-
 import type {
   QuizQuestion,
   QuizTranslation,
@@ -8,14 +6,12 @@ import type {
 import { isTranslatableQuestionType } from '@/config/quizTranslation';
 import { hashQuestionForTranslation } from './quizTranslationHash';
 
-/** Index counts live over the translatable subset (all types since PR4). */
 export function translatableQuestions(
   questions: QuizQuestion[]
 ): QuizQuestion[] {
   return questions.filter((q) => isTranslatableQuestionType(q.type));
 }
 
-/** Ids whose live hash no longer matches the hash captured at translation time. */
 export async function staleQuestionIds(
   questions: QuizQuestion[],
   sourceHashes: Record<string, string>
@@ -28,11 +24,6 @@ export async function staleQuestionIds(
   return stale;
 }
 
-/**
- * Carries an existing index forward against the in-memory quiz body, recomputing
- * `staleCount` and `questionCount` over the translatable subset. Returns undefined when there is nothing to
- * carry, so a quiz with no translations never gains an empty `translations` key.
- */
 export async function recomputeTranslationIndex(
   existing: Record<string, QuizTranslationIndexEntry> | undefined,
   questions: QuizQuestion[]
@@ -51,7 +42,6 @@ export async function recomputeTranslationIndex(
   return next;
 }
 
-/** Index row for a freshly written sidecar. */
 export async function buildTranslationIndexEntry(
   driveFileId: string,
   payload: QuizTranslation,
@@ -72,10 +62,6 @@ export async function buildTranslationIndexEntry(
   };
 }
 
-/**
- * Per-locale sets of question ids whose live hash still matches the hash the
- * sidecar recorded. Feeds `selectQuestionTranslations`'s freshness gate (§4.3).
- */
 export async function freshQuestionIdsByLocale(
   questions: QuizQuestion[],
   translations: Record<string, QuizTranslation> | undefined

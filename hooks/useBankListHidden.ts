@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 const BANK_HIDDEN_KEY = 'spartboard.commentBankListHidden';
 
-/** Whether the highlight popover's Comment bank list is hidden, remembered in this browser. */
 export const useBankListHidden = (): [boolean, (hidden: boolean) => void] => {
   const [hidden, setHidden] = useState(() => {
     try {

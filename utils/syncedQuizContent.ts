@@ -1,6 +1,5 @@
 import type { SyncedQuizGroup } from '@/types';
 
-/** Quiz content a synced group mirrors besides title and questions. */
 export type SyncedQuizContentFields = Pick<
   SyncedQuizGroup,
   | 'stimuli'
@@ -11,7 +10,6 @@ export type SyncedQuizContentFields = Pick<
   | 'sections'
 >;
 
-/** The non-empty content fields of a quiz or canonical doc, so bank draws travel with it. */
 export function syncedQuizContentFields(
   source: SyncedQuizContentFields
 ): SyncedQuizContentFields {

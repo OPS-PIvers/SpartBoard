@@ -1,4 +1,3 @@
-// View as student recording handoff: the student tab records, the admin's own tab saves.
 import type { TourRecording } from '@/components/widgets/GuidedLearning/components/recorder/useTourCapture';
 
 export const STUDENT_TOUR_PROBE = 'spart-student-tour-probe';
@@ -6,7 +5,6 @@ export const STUDENT_TOUR_READY = 'spart-student-tour-ready';
 export const STUDENT_TOUR_RECORDING = 'spart-student-tour-recording';
 export const STUDENT_TOUR_RECEIVED = 'spart-student-tour-received';
 
-/** The admin's own tab: the opener of the teacher View as tab that opened this student tab. */
 export function adminTabOf(win: Window = window): Window | null {
   try {
     const teacher = win.opener as Window | null;
@@ -16,7 +14,6 @@ export function adminTabOf(win: Window = window): Window | null {
   }
 }
 
-/** True when `source` is a student tab this admin tab opened through a teacher View as tab. */
 export function isMyStudentTab(
   source: MessageEventSource | null,
   self: Window = window

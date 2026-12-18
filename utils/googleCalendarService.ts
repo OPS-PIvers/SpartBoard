@@ -33,7 +33,6 @@ const localDateKey = (dateTime: string): string => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
 
-// Google returns event descriptions as HTML; the details modal shows plain text.
 export const stripHtml = (html: string): string => {
   const withBreaks = html
     .replace(/<br\s*\/?>/gi, '\n')
@@ -44,7 +43,6 @@ export const stripHtml = (html: string): string => {
 
 const DAY_MS = 86_400_000;
 
-// An all-day event's end.date is exclusive; list each day it covers within the window.
 const allDayDates = (
   start: string,
   end: string | undefined,
@@ -56,7 +54,6 @@ const allDayDates = (
   if (isNaN(first) || isNaN(last) || last - first <= DAY_MS) return [start];
   const lo = Date.parse(`${localDateKey(timeMin)}T00:00:00Z`);
   const hi = Date.parse(`${localDateKey(timeMax)}T00:00:00Z`);
-  // timeMax is exclusive, so a bound at local midnight excludes its own day.
   const maxD = new Date(timeMax);
   const hiExclusive =
     !isNaN(maxD.getTime()) &&
@@ -110,9 +107,6 @@ export class GoogleCalendarService {
     }
   }
 
-  /**
-   * Fetch events for a specific calendar ID within a date range.
-   */
   async getEvents(
     calendarId: string,
     timeMin: string,
@@ -162,9 +156,7 @@ export class GoogleCalendarService {
     } while (pageToken && pages < MAX_PAGES);
 
     return items.flatMap((item) => {
-      // Use date for all-day events, otherwise use dateTime
       const startValue = item.start.date ?? item.start.dateTime ?? '';
-      // Timed events use the viewer's local day so date and clock time agree.
       const dateOnly = item.start.date ? startValue : localDateKey(startValue);
       const dates = item.start.date
         ? allDayDates(item.start.date, item.end?.date, timeMin, timeMax)
@@ -195,7 +187,6 @@ export class GoogleCalendarService {
   }
 }
 
-/** True for a calendar id the sync may read with an admin's token: never `primary` or the admin's own calendar. */
 export function isSyncableCalendarId(
   id: string,
   adminEmail: string | null | undefined

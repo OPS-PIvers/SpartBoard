@@ -1,9 +1,3 @@
-/**
- * Opens a bare window, writes an HTML document into it and prints it — the
- * repo's print path (`exportCanvas.ts`), shared by the paper answer sheets and
- * the paper test. No PDF library: the OS print dialog offers "Save as PDF".
- */
-
 export const escapeHtml = (value: string): string =>
   value
     .replace(/&/g, '&amp;')
@@ -20,31 +14,13 @@ export interface PrintableDocument {
   title: string;
   styles: string;
   body: string;
-  /**
-   * Decode every `<img>` before opening the print dialog. Without it the
-   * browser prints whatever has loaded by the time `print()` runs, which for
-   * an image is usually an empty box.
-   */
   awaitImages?: boolean;
-  /**
-   * Called once every image is decoded and the dialog is about to open, or
-   * immediately when there is nothing to wait for. A caller whose `<img>`
-   * sources are object URLs it owns uses this to know when it may free them.
-   */
   onImagesReady?: () => void;
-  /**
-   * Page margins drawn by the document instead of `@page`, so the browser has
-   * no margin to print its own header and footer (the "about:blank" URL) in.
-   */
   marginMm?: { vertical: number; horizontal: number };
-  /** HTML repeated in the bottom margin of every page; needs `marginMm`. */
   footer?: string;
-  /** Runs after fonts load and images decode, just before the dialog opens; may reflow the page. */
   beforePrint?: (win: Window) => void | Promise<void>;
 }
 
-// Chrome repeats a table's thead and tfoot on every printed page, which gives
-// each page its top and bottom margin once `@page` has none.
 export const marginStyles = (m: {
   vertical: number;
   horizontal: number;
@@ -59,7 +35,6 @@ export const marginStyles = (m: {
 export const withDrawnMargins = (body: string, footer = ''): string =>
   `<table class="page-margins"><thead><tr><td></td></tr></thead><tfoot><tr><td>${footer}</td></tr></tfoot><tbody><tr><td>${body}</td></tr></tbody></table>`;
 
-/** Throws the same pop-up message as `exportPdf` when the window is blocked. */
 export function printHtmlDocument(
   doc: PrintableDocument,
   openWindow: OpenWindow = defaultOpenWindow
@@ -81,8 +56,6 @@ export function printHtmlDocument(
 </html>`);
   printWindow.document.close();
 
-  // Set before print(): Chrome fires onafterprint whether the teacher printed
-  // or cancelled. The timeout covers browsers that do not fire it at all.
   let closed = false;
   const closeOnce = () => {
     if (closed) return;
@@ -109,8 +82,6 @@ export function printHtmlDocument(
   const fonts = doc.beforePrint
     ? printWindow.document.fonts?.ready.catch(() => undefined)
     : undefined;
-  // A failed decode still prints: the modal has already blocked a stimulus it
-  // could not fetch, so the alternative here is a dialog that never opens.
   void Promise.all([
     fonts,
     ...images.map((img) => img.decode().catch(() => undefined)),

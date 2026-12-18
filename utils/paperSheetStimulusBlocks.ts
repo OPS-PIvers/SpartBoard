@@ -1,4 +1,3 @@
-// Question stimuli drawn on a response sheet with question text, and the resource pages that go with it.
 import { escapeHtml } from './printHtmlDocument';
 import type { QuizQuestion, QuizStimulus } from '@/types';
 import {
@@ -12,29 +11,22 @@ import {
 } from './paperTestStimuli';
 import { ENGLISH_PRINT_WORDS, type PaperPrintWords } from './paperPrintWords';
 
-/** A stimulus block as the sheet prints it: fixed width, measured height. */
 export interface SheetStimulusBlock {
   html: string;
   heightMm: number;
 }
 
-/** One printed resource page: what its header says and the content under it. */
 export interface SheetResourcePage {
   title: string;
   html: string;
 }
 
-/** Tallest a question's own stimuli may print on the sheet; taller ones print as resources. */
 export const MAX_INLINE_STIMULUS_MM = 120;
-/** Gap between a stimulus block and the stem above or the answers below it. */
 export const BLOCK_GAP_MM = 1.5;
-/** Content area of a resource page: inside the corner windows, under the header. */
-/** A stimulus page's centered title sits above its body. */
 export const RESOURCE_TITLE_TOP_MM = 48;
 export const RESOURCE_BODY_MM = { x: 35, y: 62, w: 146, h: 201 } as const;
 
 const IMAGE_MAX_H_MM = 100;
-/** A picture prints no bigger than about 150 dpi, so a small one is not blown up. */
 const IMAGE_PX_PER_MM = 150 / 25.4;
 const PAGE_MAX_H_MM = 190;
 const PX_TO_MM = 25.4 / 96;
@@ -60,7 +52,6 @@ export const SHEET_BLOCK_STYLES = `
 
 const mm = (n: number): string => `${n.toFixed(2)}mm`;
 
-/** A picture's printed size: no wider than the block or 150 dpi, no taller than `maxH`. */
 function fitPicture(
   widthPx: number | undefined,
   heightPx: number | undefined,
@@ -77,7 +68,6 @@ function fitPicture(
   return { w, h };
 }
 
-/** A file page at its original size, shrunk to the block's width and `maxH`. */
 function fitPage(
   pg: PaperTestPage,
   widthMm: number,
@@ -97,7 +87,6 @@ function imgHtml(src: string, size: { w: number; h: number }): string {
   return `<img class="sb-img" src="${escapeHtml(src)}" alt="" style="width:${mm(size.w)};height:${mm(size.h)}">`;
 }
 
-/** One stimulus as sheet HTML at `widthMm`; `maxH` caps a picture or page. */
 export function sheetStimulusItemHtml(
   item: PaperTestStimulus,
   widthMm: number,
@@ -136,10 +125,8 @@ export function sheetStimulusItemHtml(
   }
 }
 
-/** Height in mm of block HTML laid out at `widthMm`. */
 export type BlockMeasure = (html: string, widthMm: number) => number;
 
-/** Measures in a hidden box with the sheet's own styles; null where layout does not run (tests). */
 export function browserBlockMeasure(): BlockMeasure | null {
   if (typeof document === 'undefined') return null;
   const host = document.createElement('div');
@@ -152,7 +139,6 @@ export function browserBlockMeasure(): BlockMeasure | null {
   box.className = 'sb';
   box.style.position = 'relative';
   host.append(style, box);
-  // The box joins the page only while it measures, so no hidden node outlives the dialog.
   const heightOf = (html: string): number => {
     document.body.append(host);
     box.innerHTML = html;
@@ -161,7 +147,6 @@ export function browserBlockMeasure(): BlockMeasure | null {
     host.remove();
     return h;
   };
-  // jsdom lays nothing out, so every height reads 0.
   if (heightOf('<div class="sb-text">x</div>') === 0) return null;
   return (html, widthMm) => {
     box.style.width = `${widthMm}mm`;
@@ -169,7 +154,6 @@ export function browserBlockMeasure(): BlockMeasure | null {
   };
 }
 
-/** A rough, generous height for when nothing can lay the block out. */
 export function estimateBlockMm(html: string, widthMm: number): number {
   const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
   const charsPerLine = Math.max(1, Math.floor((widthMm - 6) / 1.9));
@@ -179,7 +163,6 @@ export function estimateBlockMm(html: string, widthMm: number): number {
   return h;
 }
 
-/** Each item's measured height, at the block width, in mm. */
 export function measureItems(
   items: readonly PaperTestStimulus[],
   widthMm: number,
@@ -190,10 +173,8 @@ export function measureItems(
   );
 }
 
-/** Width every question's stimulus block prints at: the stem's width. */
 export const BLOCK_WIDTH_MM = 144;
 
-/** The block a question prints: its own stimuli, then the resources it points to. */
 export function sheetStimulusBlock(
   items: readonly PaperTestStimulus[],
   resources: readonly string[],
@@ -208,7 +189,6 @@ export function sheetStimulusBlock(
   return { html, heightMm: Math.ceil(measure(html, BLOCK_WIDTH_MM)) + 1 };
 }
 
-/** A section's title, directions and choose line, printed above its first question. */
 export function sheetSectionHeading(
   section: { title: string; directions?: string; chooseLine?: string },
   measure: BlockMeasure
@@ -227,20 +207,12 @@ export function sheetSectionHeading(
   };
 }
 
-/** What a response sheet with question text prints for stimuli. */
 export interface SheetStimuliPlan {
-  /** By question id: the block between its stem and its answers. */
   blocks: Map<string, SheetStimulusBlock>;
   resourcePages: SheetResourcePage[];
-  /** By question id: pages printed just before it, for a stimulus the teacher put with the question that is too tall to share its page. */
   pagesBefore: Map<string, SheetResourcePage[]>;
 }
 
-/**
- * Places a printed set's stimuli on its response sheet. A question keeps its
- * own stimuli while they fit `MAX_INLINE_STIMULUS_MM`; the rest print as
- * resources, as shared ones do.
- */
 export function planSheetStimuli(
   printed: readonly PrintedQuestionRef[],
   questionsById: ReadonlyMap<string, Pick<QuizQuestion, 'id' | 'stimulusIds'>>,
@@ -264,7 +236,6 @@ export function planSheetStimuli(
     heights.set(id, h);
     return h;
   };
-  // The teacher's "With the question" keeps a tall one by the question, on a page before it; the default makes it a resource.
   const tooTall = new Set<string>();
   const ownPage = new Set<string>();
   for (const ids of first.inlineIds.values()) {
@@ -314,15 +285,9 @@ export function planSheetStimuli(
   };
 }
 
-/** Paragraphs of a passage, each with the blank line that ended it. */
 const paragraphsOf = (text: string): string[] =>
   text.split(/(?<=\n\s*\n)/).filter((p) => p.length > 0);
 
-/**
- * Lays resources onto pages of the resource body. Each resource starts a page;
- * a long passage continues by paragraph, then by word; a picture or file page is
- * shrunk to fit one page.
- */
 export function paginateResources(
   resources: readonly PaperTestResource[],
   measure: BlockMeasure,
@@ -335,7 +300,6 @@ export function paginateResources(
   );
 }
 
-/** Lays titled stimuli onto pages, as `paginateResources` does. */
 export function paginateStimuli(
   entries: readonly { title: string; item: PaperTestStimulus }[],
   measure: BlockMeasure,
@@ -365,7 +329,6 @@ export function paginateStimuli(
       pages.push({ title, html: sheetStimulusItemHtml(item, w, h - 8) });
       continue;
     }
-    // A passage fills pages by paragraph, splitting a paragraph by words only when it alone overflows.
     const pieces = paragraphsOf(item.text);
     let current = '';
     let first = true;
@@ -407,7 +370,6 @@ export function paginateStimuli(
         queue.unshift(next);
         continue;
       }
-      // One paragraph taller than a page: take as many words as fit.
       const words = next.split(/(?<=\s)/);
       let lo = 1;
       let hi = words.length;

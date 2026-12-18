@@ -9,7 +9,6 @@ const INITIAL_SIZE: WindowSize = { width: 0, height: 0 };
 
 const noop = (): void => undefined;
 
-// Singleton store to manage a single event listener and shared state
 export const windowSizeStore = {
   snapshot:
     typeof window !== 'undefined'
@@ -40,7 +39,6 @@ export const windowSizeStore = {
   },
   getSnapshot() {
     if (typeof window === 'undefined') return INITIAL_SIZE;
-    // Ensure we have the latest values even if called during render without an event
     const { innerWidth: width, innerHeight: height } = window;
     if (this.snapshot.width !== width || this.snapshot.height !== height) {
       this.snapshot = { width, height };
@@ -50,16 +48,9 @@ export const windowSizeStore = {
   getServerSnapshot: () => INITIAL_SIZE,
 };
 
-// Bind methods so they can be passed as bare functions
 windowSizeStore.subscribe = windowSizeStore.subscribe.bind(windowSizeStore);
 windowSizeStore.getSnapshot = windowSizeStore.getSnapshot.bind(windowSizeStore);
 
-/**
- * Hook that returns the current window dimensions.
- * @param enabled - Whether to actively listen for resize events. Defaults to true.
- *                  Optimization: pass false when the component doesn't need to respond
- *                  to resizes (e.g. when not maximized).
- */
 export const useWindowSize = (enabled: boolean = true): WindowSize => {
   const disabledSnapshotRef = useRef<WindowSize | null>(null);
 
@@ -77,7 +68,6 @@ export const useWindowSize = (enabled: boolean = true): WindowSize => {
       disabledSnapshotRef.current = latest;
       return latest;
     }
-    // If disabled, freeze the snapshot to the last known value.
     disabledSnapshotRef.current ??= latest;
     return disabledSnapshotRef.current;
   }, [enabled]);

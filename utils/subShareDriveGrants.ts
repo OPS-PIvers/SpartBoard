@@ -1,19 +1,5 @@
-/**
- * Granting a sub read access to the roster files a share needs.
- *
- * Drive's `permissions.create` is idempotent — the same (file, email) returns
- * the SAME permissionId — so an existing grant is reused rather than duplicated.
- * That is what lets the expiry sweep refcount a permission across overlapping
- * shares instead of revoking one another share still depends on.
- *
- * Failures are collected rather than thrown: a share whose roster grant partly
- * failed is still worth creating, and the caller tells the teacher which subs
- * missed out.
- */
-
 import type { SubstituteShareDriveGrant, SubstituteShareRoster } from '@/types';
 
-/** The slice of `GoogleDriveService` this needs. */
 export interface RosterGrantingDrive {
   listFilePermissions: (
     fileId: string
@@ -25,7 +11,6 @@ export interface RosterGrantingDrive {
 
 export interface ResolvedDriveGrants {
   driveGrants: SubstituteShareDriveGrant[];
-  /** (email, file) pairs that could not be granted. */
   failedPairs: Array<{ email: string; fileId: string }>;
 }
 
@@ -38,7 +23,6 @@ export async function resolveSubShareDriveGrants({
   driveService: RosterGrantingDrive | null | undefined;
   fileIds: string[];
   emails: string[];
-  /** Log prefix, e.g. 'shareSubstituteCollection'. */
   scope: string;
 }): Promise<ResolvedDriveGrants> {
   const driveGrants: SubstituteShareDriveGrant[] = [];
@@ -47,8 +31,6 @@ export async function resolveSubShareDriveGrants({
     return { driveGrants, failedPairs };
   }
   if (!driveService) {
-    // Sharing was asked for but the teacher has no live Drive service (no
-    // token / disconnected). Every requested pair fails.
     for (const fileId of fileIds) {
       for (const email of emails) failedPairs.push({ email, fileId });
     }
@@ -97,7 +79,6 @@ export async function resolveSubShareDriveGrants({
   return { driveGrants, failedPairs };
 }
 
-/** Only rosters with a landed grant are loadable by the sub. */
 export function grantedRosters(
   rosters: SubstituteShareRoster[] | undefined,
   grants: SubstituteShareDriveGrant[]
@@ -109,7 +90,6 @@ export function grantedRosters(
   return granted.length > 0 ? granted : undefined;
 }
 
-/** Share-time warnings: collected for the dialog that asked for them, otherwise toasted. */
 export function subShareWarner(
   onWarnings: ((messages: string[]) => void) | undefined,
   toast: (message: string, type: 'warning' | 'error') => void

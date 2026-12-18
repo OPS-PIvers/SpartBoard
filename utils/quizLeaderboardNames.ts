@@ -1,13 +1,10 @@
 import type { QuizLeaderboardEntry } from '@/types';
 
-/** Subcollection and doc under `quiz_sessions/{id}` holding leaderboard names; only seated students read it. */
 export const LIVE_LEADERBOARD_COLLECTION = 'live';
 export const LIVE_LEADERBOARD_DOC = 'leaderboard';
 
-/** Names by studentUid, kept off the session doc that any signed-in user can get. */
 export type LeaderboardNames = Record<string, string>;
 
-/** Splits broadcast entries into the nameless rows for the session doc and the names map. */
 export function splitLeaderboardNames(entries: QuizLeaderboardEntry[]): {
   entries: QuizLeaderboardEntry[];
   names: LeaderboardNames;
@@ -20,7 +17,6 @@ export function splitLeaderboardNames(entries: QuizLeaderboardEntry[]): {
   return { entries: rows, names };
 }
 
-/** The names map from a stored doc, dropping anything that isn't a string. */
 export function readLeaderboardNames(data: unknown): LeaderboardNames {
   const raw = (data as { names?: unknown } | undefined)?.names;
   if (!raw || typeof raw !== 'object') return {};
@@ -31,7 +27,6 @@ export function readLeaderboardNames(data: unknown): LeaderboardNames {
   return names;
 }
 
-/** Puts names back on the rows; a row already carrying one (an older broadcast) keeps it. */
 export function withLeaderboardNames(
   entries: QuizLeaderboardEntry[],
   names: LeaderboardNames | null

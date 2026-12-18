@@ -32,31 +32,18 @@ const DOCS_SUBCOLLECTION = 'docs';
 interface UsePlcDocsResult {
   docs: PlcDoc[];
   loading: boolean;
-  /**
-   * Snapshot subscription error. Non-null means the empty `docs` array
-   * is "couldn't load," not "no items yet."
-   */
   error: Error | null;
-  /** Create a new doc. Returns the new doc id. */
   createDoc: (input: { title: string; url: string }) => Promise<string>;
-  /** Patch title/url/action items; bumps updatedAt. */
   updateDoc: (
     docId: string,
     patch: {
       title?: string;
       url?: string;
       actionItems?: PlcActionItem[];
-      /** The saved items these edits started from; a teammate's edits since then are kept. */
       actionItemsBase?: PlcActionItem[];
     }
   ) => Promise<void>;
-  /**
-   * Soft-delete a doc (Decision 3.1): writes a `deletedAt` tombstone rather
-   * than hard-deleting, so the item drops out of the live list but stays
-   * restorable from Trash. Restore with `restoreDoc`.
-   */
   deleteDoc: (docId: string) => Promise<void>;
-  /** Restore a soft-deleted doc by clearing its `deletedAt` tombstone. */
   restoreDoc: (docId: string) => Promise<void>;
 }
 
@@ -72,8 +59,6 @@ export function parseDoc(
   ) {
     return null;
   }
-  // createdAt / updatedAt are serverTimestamp()-backed on write (Decision
-  // 1.3); legacy docs carry plain millis numbers. `tsToMillis` tolerates both.
   const plcDoc: PlcDoc = {
     id,
     title: data.title,
@@ -83,9 +68,6 @@ export function parseDoc(
     createdAt: tsToMillis(data.createdAt),
     updatedAt: tsToMillis(data.updatedAt),
   };
-  // Soft-delete tombstone (Decision 3.1): optional so legacy docs parse cleanly;
-  // a pending serverTimestamp resolves to 0 (still != null → filtered from the
-  // live list).
   if (typeof data.deletedAt === 'number') {
     plcDoc.deletedAt = data.deletedAt;
   } else if (data.deletedAt != null) {
@@ -99,14 +81,8 @@ export function parseDoc(
   return plcDoc;
 }
 
-/**
- * Live subscription to a PLC's shared Google Docs. Returns docs ordered
- * newest-first by `createdAt`. Pass `null` for `plcId` to skip the
- * listener (e.g. while the dashboard is closed).
- */
 export const usePlcDocs = (plcId: string | null): UsePlcDocsResult => {
   const { user } = useAuth();
-  // Back-compat (Decision 1.4): read from a mounted PlcProvider when present.
   const fromProvider = usePlcSubcollection(plcId, (s) => s.docs);
   const [docs, setDocs] = useState<PlcDoc[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,8 +112,6 @@ export const usePlcDocs = (plcId: string | null): UsePlcDocsResult => {
         const list: PlcDoc[] = [];
         snap.forEach((d) => {
           const parsed = parseDoc(d.id, d.data());
-          // Soft-deleted docs (Decision 3.1) drop out of the live list — they
-          // live in Trash until restored or GC'd.
           if (parsed && parsed.deletedAt == null) list.push(parsed);
         });
         setDocs(list);
@@ -159,10 +133,6 @@ export const usePlcDocs = (plcId: string | null): UsePlcDocsResult => {
       const ref = doc(
         collection(db, PLCS_COLLECTION, plcId, DOCS_SUBCOLLECTION)
       );
-      // serverTimestamp() for the time fields (Decision 1.3); the typed
-      // `PlcDoc.createdAt/updatedAt: number` is the read-side shape after
-      // `parseDoc` resolves the Timestamp. The write payload can't be the
-      // typed `PlcDoc` (the sentinel isn't a number).
       await setPlcContentDoc(plcId, DOCS_SUBCOLLECTION, ref.id, {
         id: ref.id,
         title: input.title,
@@ -188,11 +158,6 @@ export const usePlcDocs = (plcId: string | null): UsePlcDocsResult => {
       }
     ): Promise<void> => {
       if (!plcId || !user) throw new Error('Not signed in');
-      // Patch-only updates so a teammate's concurrent edit on the *other*
-      // field isn't reverted by our stale local snapshot. The rule's
-      // `keys.hasOnly(...)` check applies to the post-merge doc, so a
-      // partial `updateDoc` passes — `id`/`createdBy`/`createdByName`/`createdAt`
-      // stay immutable because they're untouched.
       const { actionItems, actionItemsBase } = patch;
       if (patch.title !== undefined || patch.url !== undefined) {
         const renamed: Record<string, unknown> = { updatedAt: PLC_SERVER_TIME };
@@ -201,7 +166,6 @@ export const usePlcDocs = (plcId: string | null): UsePlcDocsResult => {
         await updatePlcContentDoc(plcId, DOCS_SUBCOLLECTION, docId, renamed);
         if (actionItems === undefined) return;
       }
-      // Action items stay a direct write: they save as typing pauses and rebase in a client transaction.
       const fields: Record<string, unknown> = {
         updatedAt: serverTimestamp(),
       };
@@ -225,10 +189,6 @@ export const usePlcDocs = (plcId: string | null): UsePlcDocsResult => {
     [plcId, user]
   );
 
-  // Soft-delete (Decision 3.1): write a `deletedAt` tombstone instead of
-  // hard-deleting. The post-merge doc still passes the rule's
-  // `keys().hasOnly([...])` (deletedAt is in the widened key set) and
-  // `plcSubDeletedAtOk()`; identity/createdBy/createdAt stay untouched.
   const deleteDoc = useCallback(
     async (docId: string): Promise<void> => {
       if (!plcId || !user) throw new Error('Not signed in');

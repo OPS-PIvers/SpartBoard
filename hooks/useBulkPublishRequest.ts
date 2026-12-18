@@ -1,6 +1,5 @@
 import { useCallback, useRef } from 'react';
 
-/** Wraps a bulk-publish dialog setter so the opener learns whether it was confirmed. */
 export const useBulkPublishRequest = <T>(
   setTargets: (list: T[] | null) => void
 ) => {

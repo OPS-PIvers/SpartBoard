@@ -1,5 +1,3 @@
-/** Which bubble rows of a scanned sheet the teacher must settle before import. */
-
 import type { QuizSessionSection } from '@/types';
 import {
   isBlankAnswer,
@@ -8,13 +6,11 @@ import {
 } from './paperImportAssemble';
 import { effectiveChooseCount, sectionOfQuestion } from './quizSections';
 
-/** Why a row is listed for the teacher: the reader's doubt, or no mark found. */
 export type RowCheck = 'multiple' | 'unclear' | 'blank';
 
 const hasMark = (a: SheetAnswer): boolean =>
   a.choice !== null || !!a.marked?.length;
 
-/** Questions a choose-N section no longer needs: the student already answered N of it. */
 function chooseNDone(
   sheet: AssembledSheet,
   rowIds: readonly string[],
@@ -38,7 +34,6 @@ function chooseNDone(
   return done;
 }
 
-/** The check a row still needs, or null once it is settled or needs none. */
 export function rowCheckOf(
   a: SheetAnswer,
   skipBlank: boolean
@@ -51,17 +46,10 @@ export function rowCheckOf(
 
 export interface ReviewRow {
   answer: SheetAnswer;
-  /** Null once the teacher settled the row; it stays listed so a pick never makes it vanish. */
   check: RowCheck | null;
-  /** What the reader saw, for the row's label. */
   reason: RowCheck;
 }
 
-/**
- * Rows the review lists for one sheet: every doubt, every row read as blank
- * on a sheet with ink, and every row the teacher already settled. A blank
- * sheet imports nothing, and a choose-N section that is already met is skipped.
- */
 export function reviewRowsOf(
   sheet: AssembledSheet,
   rowIds: readonly string[],
@@ -82,7 +70,6 @@ export function reviewRowsOf(
   });
 }
 
-/** Rows on sheets that will import and still wait on the teacher. */
 export function rowsToCheckCount(
   sheets: readonly AssembledSheet[],
   imports: (sheet: AssembledSheet) => boolean,
@@ -98,6 +85,5 @@ export function rowsToCheckCount(
   );
 }
 
-/** The label a row keeps once settled. */
 export const reasonOf = (a: SheetAnswer): RowCheck =>
   a.reason ?? rowCheckOf(a, false) ?? 'unclear';

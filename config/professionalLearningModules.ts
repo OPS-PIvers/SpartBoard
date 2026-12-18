@@ -1,9 +1,7 @@
-// Professional Learning modules (docs/plans/PROFESSIONAL_LEARNING.md L7-L12): types, labels and the parser.
 import type { BuildingType } from '@/types/organization';
 
 export const PL_MODULES_COLLECTION = 'pl_modules';
 
-/** PELSB clock-hour categories, Minn. R. 8710.7200 subp. 3 items A-I. */
 export const PELSB_CATEGORIES = [
   { id: 'A', label: 'Coursework' },
   { id: 'B', label: 'Workshops and conferences' },
@@ -17,7 +15,6 @@ export const PELSB_CATEGORIES = [
 ] as const;
 export type PelsbCategory = (typeof PELSB_CATEGORIES)[number]['id'];
 
-/** The eight topics every Minnesota renewal must cover. */
 export const MANDATORY_TOPICS = [
   { id: 'pbis', label: 'Positive behavior intervention' },
   { id: 'curricula', label: 'Accommodating and modifying curricula' },
@@ -44,10 +41,8 @@ export const BUILDING_LEVELS: readonly { id: BuildingType; label: string }[] = [
   { id: 'other', label: 'Other' },
 ];
 
-/** Activity Parts picked from the author's Library. */
 export type ActivityPartKind =
   'quiz' | 'video-activity' | 'guided-learning' | 'mini-app' | 'flashcards';
-/** Parts written in the module itself. */
 export type StaffPartKind = 'link' | 'upload' | 'reflection' | 'event';
 export type PartKind = ActivityPartKind | StaffPartKind;
 
@@ -77,7 +72,6 @@ export const PART_KIND_LABELS: Record<PartKind, string> = {
   event: 'Event',
 };
 
-/** Requirements a Part's kind can carry (L8). */
 export interface RequirementOptions {
   view: boolean;
   submit: boolean;
@@ -102,13 +96,10 @@ export type PartRequirement =
   | {
       kind: 'score';
       minPercent: number;
-      /** Attempts a learner gets; absent is unlimited (L15). */
       maxAttempts?: number;
-      /** Hours a learner waits after a missed score. */
       waitHours?: number;
     };
 
-/** The attempt caps and waits an author can pick (L15). */
 export const ATTEMPT_CHOICES = [0, 1, 2, 3, 4, 5] as const;
 export const WAIT_HOUR_CHOICES = [0, 1, 4, 24, 48, 72] as const;
 
@@ -116,11 +107,8 @@ export interface ModulePart {
   id: string;
   kind: PartKind;
   title: string;
-  /** The Library item an activity Part uses. */
   itemId?: string;
-  /** A link Part's address. */
   url?: string;
-  /** What a reflection or upload Part asks for, or when and where an Event meets. */
   prompt?: string;
   requirement: PartRequirement;
 }
@@ -134,7 +122,6 @@ export interface LearningModule {
   title: string;
   objective: string;
   hours: number;
-  /** Shortest time on task, in minutes; 0 for none (L11). */
   minMinutes: number;
   category: PelsbCategory | '';
   topics: MandatoryTopic[];
@@ -144,9 +131,7 @@ export interface LearningModule {
   tags: string[];
   parts: ModulePart[];
   status: ModuleStatus;
-  /** Listed in the Catalog once published (L13). */
   catalog: boolean;
-  /** Made from an Assign to staff link (L30): any district staff may take it. */
   staffLink?: boolean;
   version: number;
   createdAt: number;
@@ -237,7 +222,6 @@ function parsePart(raw: unknown): ModulePart | null {
   return part;
 }
 
-/** A stored module, with anything malformed dropped or reset. */
 export function parseModule(id: string, data: unknown): LearningModule {
   const d: Record<string, unknown> =
     data && typeof data === 'object' ? { ...data } : {};
@@ -297,7 +281,6 @@ export function parseModule(id: string, data: unknown): LearningModule {
   };
 }
 
-/** A blank module for its author. */
 export function newModule(
   id: string,
   ownerEmail: string,
@@ -327,7 +310,6 @@ export function newModule(
   };
 }
 
-/** What still stops a module from being saved, in the order the editor shows its fields. */
 export function moduleProblems(m: LearningModule): string[] {
   const out: string[] = [];
   if (!m.title) out.push('Add a title.');
@@ -344,7 +326,6 @@ export function moduleProblems(m: LearningModule): string[] {
   return out;
 }
 
-/** Adds or drops one of the allowed ids; anything else leaves the list as it is. */
 export const toggle = <T extends string>(
   list: readonly T[],
   allowed: readonly T[],

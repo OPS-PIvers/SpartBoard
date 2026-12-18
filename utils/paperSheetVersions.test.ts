@@ -176,15 +176,12 @@ describe('planPaperVersions', () => {
       expect(v.servedQuestionIds[0]).toBe('q1');
     }
     expect(plan?.template.exclusions).toEqual([]);
-    // More sheets add forms after the ones already drawn.
     const more = planPaperVersions(random, r, {}, { count: 6, seed: 's' });
     expect(more?.records.slice(0, 4)).toEqual(plan?.records);
-    // One sheet needs no label.
     expect(
       planPaperVersions(random, r, {}, { count: 1, seed: 's' })?.records[0]
         .label
     ).toBe('');
-    // Never more forms than a stack can hold.
     expect(
       planPaperVersions(random, r, {}, { count: 90, seed: 's' })?.records
     ).toHaveLength(26);
@@ -415,7 +412,6 @@ describe('prompt pages', () => {
     const box = pages.pageMaps[1].items[0];
     expect(box.kind).toBe('written');
     if (box.kind !== 'written') return;
-    // A Full box takes every row the prompt leaves on its page.
     expect(box.lines).toBe(ownPageLines(promptRows.vA));
     expect(box.headerMm.h).toBe(promptRows.vA * 8 - 3);
   });
@@ -484,7 +480,6 @@ describe('print-time dealing', () => {
       8: 0,
       9: 1,
     });
-    // One answer key per version.
     expect(sheets.filter((s) => s.isKeySheet).map((s) => s.seat)).toEqual([
       8, 9,
     ]);

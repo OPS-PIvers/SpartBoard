@@ -1,4 +1,3 @@
-/** Content areas a teacher can mark as taught; admin-editable in `admin_settings/subjects`. */
 export interface Subject {
   id: string;
   label: string;
@@ -12,7 +11,6 @@ export interface SubjectsDoc {
 
 export const SUBJECTS_DOC = 'subjects';
 
-/** Subject ids the standards catalog is keyed on; admins can rename but never archive them. */
 export const CATALOG_SUBJECT_IDS = [
   'ela',
   'social-studies',
@@ -39,7 +37,6 @@ export const DEFAULT_SUBJECTS: Subject[] = [
 export const isCatalogSubjectId = (id: string): boolean =>
   (CATALOG_SUBJECT_IDS as readonly string[]).includes(id);
 
-/** Lowercase kebab id from a label; returns '' when nothing usable remains. */
 export const subjectIdFromLabel = (label: string): string =>
   label
     .trim()
@@ -47,7 +44,6 @@ export const subjectIdFromLabel = (label: string): string =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-/** Parses a Firestore doc; absent or malformed data falls back to the defaults. */
 export function normalizeSubjectsDoc(raw: unknown): SubjectsDoc {
   if (!raw || typeof raw !== 'object') {
     return { subjects: DEFAULT_SUBJECTS, updatedAt: 0 };
@@ -74,7 +70,6 @@ export function normalizeSubjectsDoc(raw: unknown): SubjectsDoc {
   if (subjects.length === 0) {
     return { subjects: DEFAULT_SUBJECTS, updatedAt: 0 };
   }
-  // Catalog subjects must always exist so the standards tree has a home.
   for (const id of CATALOG_SUBJECT_IDS) {
     if (!seen.has(id)) {
       const fallback = DEFAULT_SUBJECTS.find((s) => s.id === id);

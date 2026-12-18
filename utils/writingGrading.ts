@@ -1,4 +1,3 @@
-// Teacher grading of Writing assignments (WRITING_ASSIGNMENT.md D12-D14): result rows, scores and feedback payloads.
 import type {
   WritingFeedback,
   WritingGrade,
@@ -26,7 +25,6 @@ export const WRITING_ROW_LABELS: Record<WritingRowState, string> = {
 
 export interface WritingResultRow {
   studentUid: string;
-  /** "Last, First", or a fallback when the roster has no name for this student. */
   name: string;
   sortKey: string;
   state: WritingRowState;
@@ -39,7 +37,6 @@ export const isGradable = (row: WritingResultRow): boolean =>
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base' });
 
-/** "Last, First"; either half may be missing. */
 export function writingStudentLabel(name: WritingStudentName | undefined): {
   label: string;
   sortKey: string;
@@ -53,7 +50,6 @@ export function writingStudentLabel(name: WritingStudentName | undefined): {
   };
 }
 
-/** Every named student plus every response, sorted by last name; unnamed responses go last. */
 export function buildWritingRows(
   responses: readonly WritingResponse[],
   names: ReadonlyMap<string, WritingStudentName>
@@ -76,11 +72,9 @@ export function buildWritingRows(
   return rows.sort((a, b) => collator.compare(a.sortKey, b.sortKey));
 }
 
-/** The total a score is out of, as the server counts it; null when ungraded. */
 export const writingMaxPoints = (grading: WritingGrading): number | null =>
   writingGradingMax(grading);
 
-/** "18 / 20", "Excused", or null when there is no score. */
 export function formatWritingScore(
   grade:
     | Pick<WritingGrade, 'pointsAwarded' | 'excused' | 'rubricScores'>
@@ -101,14 +95,12 @@ export type WritingFeedbackPayload = Omit<
   'gradedBy' | 'gradedAt'
 >;
 
-/** Copies newest first; the order the student page lists them in. */
 export function sortDraftsNewestFirst<
   T extends { number: number; seq?: number },
 >(drafts: readonly T[]): T[] {
   return [...drafts].sort((a, b) => (b.seq ?? b.number) - (a.seq ?? a.number));
 }
 
-/** Why a feedback or return call was refused, from the callable error's details. */
 export function writingCallReason(err: unknown): string | null {
   const details = (err as { details?: unknown } | null)?.details;
   const reason = (details as { reason?: unknown } | null)?.reason;

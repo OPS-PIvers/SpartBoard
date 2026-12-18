@@ -1,4 +1,3 @@
-// View as board working copy and pending changes (docs/plans/shipped/ADMIN_VIEW_AS.md D11, D12).
 import type { Dashboard, WidgetData } from '@/types';
 import { LAYOUT_FIELDS, STYLE_FIELDS } from '@/utils/widgetMergeFields';
 import { scrubWidgetsPII } from '@/utils/dashboardPII';
@@ -13,10 +12,8 @@ export interface PendingChange {
   widgetId: string;
   widget: WidgetData;
   kind: PendingKind;
-  /** Changed top-level widget fields; a key missing from one side means absent. */
   before: Record<string, unknown>;
   after: Record<string, unknown>;
-  /** The widget (or its board) is gone from their latest board, so it can't be approved. */
   stale: boolean;
 }
 
@@ -28,11 +25,8 @@ type LocalWriter = (
 ) => void;
 
 interface WorkingCopyState {
-  /** Their board as this tab last adopted it, plus any approved fields. */
   baselines: ReadonlyMap<string, Dashboard>;
-  /** Their latest board from the listener. */
   server: ReadonlyMap<string, Dashboard>;
-  /** This tab's boards (the working copy). */
   local: readonly Dashboard[];
 }
 
@@ -62,7 +56,6 @@ export function publishViewAsLocalBoards(local: readonly Dashboard[]): void {
   if (local !== state.local) emit({ ...state, local });
 }
 
-/** DashboardContext registers how Discard puts a field back on the working copy. */
 export function registerViewAsLocalWriter(next: LocalWriter | null): void {
   writer = next;
 }
@@ -80,11 +73,6 @@ const comparableBoard = (d: Dashboard): string =>
     ),
   });
 
-/**
- * Snapshot reconcile for the view-as tab: a board with no local edits follows
- * their latest copy; an edited board keeps the working copy. Boards added or
- * deleted in the tab stay that way (D12).
- */
 export function reconcileViewAsSnapshot(
   serverBoards: Dashboard[],
   local: readonly Dashboard[]
@@ -137,7 +125,6 @@ const pickChanged = (
 const hasKeys = (a: FieldPatch, b: FieldPatch) =>
   Object.keys(a).length > 0 || Object.keys(b).length > 0;
 
-/** D11: layout and config edits to widgets on both sides become pending items; everything else stays local. */
 export function diffViewAsBoards(s: WorkingCopyState): PendingChange[] {
   const out: PendingChange[] = [];
   for (const board of s.local) {
@@ -199,13 +186,11 @@ const patchFrom = (change: PendingChange, side: FieldPatch): FieldPatch => {
   return patch;
 };
 
-/** After an approve, their copy holds `after`, so the item drops out of the diff. */
 export function markViewAsChangeApproved(change: PendingChange): void {
   const base = state.baselines.get(change.boardId);
   if (!base) return;
   const patch = patchFrom(change, change.after);
   if (change.kind === 'config' && 'config' in patch) {
-    // Keep PII fields from the baseline so the scrubbed copy doesn't read as a change.
     patch.config = change.widget.config;
   }
   if (change.kind === 'config') patch.version = change.widget.version;
@@ -219,7 +204,6 @@ export function markViewAsChangeApproved(change: PendingChange): void {
   emit({ ...state, baselines });
 }
 
-/** Discard: put the working copy's fields back to what their board held. */
 export function discardViewAsChange(change: PendingChange): void {
   const base = state.baselines
     .get(change.boardId)

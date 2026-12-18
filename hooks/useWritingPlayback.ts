@@ -10,7 +10,6 @@ import {
   readInputSignSettings,
 } from '@/utils/inputSignalSettings';
 
-/** Whether this viewer sees writing playback, and which signs inside it stay hidden. */
 export const useWritingPlaybackAccess = () => {
   const auth = useContext(AuthContext);
   const signs = readInputSignSettings(auth?.globalPermissions);
@@ -26,7 +25,6 @@ export const useWritingPlaybackAccess = () => {
   };
 };
 
-/** One written answer's edit log for the grader, or null when this viewer can't see playback or none was recorded. */
 export const useAnswerWritingLog = (
   signals: InputSignals | undefined,
   attempt: number,

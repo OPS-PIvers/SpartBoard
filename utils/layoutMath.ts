@@ -8,24 +8,20 @@ export const SNAP_LAYOUT_CONSTANTS = {
 };
 
 export const calculateSnapBounds = (zone: SnapZone) => {
-  // SSR Guard: return a safe fallback if window is not available
   if (typeof window === 'undefined') {
     return { x: 0, y: 0, w: 0, h: 0 };
   }
 
   const { PADDING, GAP } = SNAP_LAYOUT_CONSTANTS;
-  // Allow widgets to snap all the way to the bottom, with the dock floating above them
   const safeWidth = Math.max(0, window.innerWidth - PADDING * 2);
   const safeHeight = Math.max(0, window.innerHeight - PADDING * 2);
 
-  // Calculate absolute positions
   const rawX = PADDING + zone.x * safeWidth;
   const rawY = PADDING + zone.y * safeHeight;
   const rawW = zone.w * safeWidth;
   const rawH = zone.h * safeHeight;
 
   return {
-    // Add gap logic so adjacent widgets don't overlap
     x: Math.round(rawX + (zone.x > 0 ? GAP / 2 : 0)),
     y: Math.round(rawY + (zone.y > 0 ? GAP / 2 : 0)),
     w: Math.round(
