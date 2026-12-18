@@ -1,3 +1,4 @@
+import { TextLinkButton } from '@/components/common/TextLinkButton';
 /**
  * QuizAssignmentImportSetupModal — minimal "pick classes" prompt that
  * appears immediately after a teacher pastes a shared-assignment URL.
@@ -146,17 +147,19 @@ export const QuizAssignmentImportSetupModal: React.FC<
       footer={
         <div className="flex items-center justify-between gap-3">
           {onEditAllSettings ? (
-            <button
-              type="button"
-              {...tourTypeAttr('quiz-import.setup-edit-all-settings', 'quiz')}
+            <TextLinkButton
+              anchor={tourTypeAttr(
+                'quiz-import.setup-edit-all-settings',
+                'quiz'
+              )}
               onClick={handleEditAllSettings}
               disabled={saving}
-              className="text-xs font-medium text-brand-blue-primary hover:text-brand-blue-dark disabled:opacity-50 disabled:cursor-not-allowed"
+              tone="brand"
             >
               {t('quizAssignmentImportSetupModal.editAllSettings', {
                 defaultValue: 'Edit all settings…',
               })}
-            </button>
+            </TextLinkButton>
           ) : (
             <span />
           )}

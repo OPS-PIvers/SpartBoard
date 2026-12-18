@@ -122,7 +122,7 @@ const TYPE_BADGE: Record<QuizStimulusType, string> = {
   audio: 'bg-amber-100 text-amber-800',
   video: 'bg-blue-100 text-blue-700',
   youtube: 'bg-rose-100 text-rose-700',
-  'gdoc-embed': 'bg-emerald-100 text-emerald-700',
+  'gdoc-embed': 'bg-cyan-100 text-cyan-800',
   text: 'bg-slate-200 text-slate-700',
   'word-bank': 'bg-sky-100 text-sky-800',
   calculator: 'bg-teal-100 text-teal-700',

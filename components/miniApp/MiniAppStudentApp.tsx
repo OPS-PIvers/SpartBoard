@@ -1,3 +1,4 @@
+import { Button } from '@/components/common/Button';
 /**
  * MiniAppStudentApp — student-facing MiniApp experience.
  * Accessible at /miniapp/:sessionId.
@@ -1029,12 +1030,15 @@ export const AppViewer: React.FC<{
           Hidden for view-only shares (no submissions tracked) and once the
           student has submitted (via app or this button). */}
       {!isViewOnly && !hasSubmitted && !paused && (
-        <button
-          type="button"
+        <Button
           onClick={() => void markDone()}
           disabled={status.kind === 'submitting'}
           aria-label="Mark this assignment as done"
-          className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-white text-slate-900 text-xs font-semibold hover:bg-slate-50 border border-slate-200 shadow-lg transition-all disabled:opacity-50 select-none"
+          variant="outline"
+          size="sm"
+          textCase="sentence"
+          shape="xl"
+          className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20 shadow-lg select-none"
         >
           {status.kind === 'submitting' ? (
             <>
@@ -1047,7 +1051,7 @@ export const AppViewer: React.FC<{
               I&apos;m Done
             </>
           )}
-        </button>
+        </Button>
       )}
       {hasSubmitted && status.kind !== 'submitting' && (
         <div className="fixed bottom-4 right-4 [html[data-student-help]_&]:bottom-20 z-20">

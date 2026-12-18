@@ -5572,21 +5572,25 @@ export const ActiveQuiz: React.FC<{
                               </>
                             )
                           ) : !submitted ? (
-                            <button
+                            <Button
                               {...tourAttr('student.quiz.submit-answer')}
                               onClick={() =>
                                 submittableAnswer &&
                                 void handleSubmit(submittableAnswer)
                               }
                               disabled={!submittableAnswer || submitting}
-                              className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-light disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                              variant="primary"
+                              size="lg"
+                              textCase="sentence"
+                              fullWidth
+                              className="rounded-2xl text-base"
                             >
                               {submitting ? (
                                 <Spinner size="md" />
                               ) : (
                                 t('quizStudent.nav.submitAnswer')
                               )}
-                            </button>
+                            </Button>
                           ) : (
                             <div className="space-y-3">
                               <AnswerFeedbackBanner
@@ -5796,7 +5800,7 @@ export const ActiveQuiz: React.FC<{
                           </>
                         )
                       ) : !submitted ? (
-                        <button
+                        <Button
                           {...tourAttr('student.quiz.submit-answer')}
                           onClick={() =>
                             cleanBlankAnswer(submittableAnswer ?? '') &&
@@ -5808,14 +5812,18 @@ export const ActiveQuiz: React.FC<{
                             !cleanBlankAnswer(submittableAnswer ?? '') ||
                             submitting
                           }
-                          className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-light disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                          variant="primary"
+                          size="lg"
+                          textCase="sentence"
+                          fullWidth
+                          className="rounded-2xl text-base"
                         >
                           {submitting ? (
                             <Spinner size="md" />
                           ) : (
                             t('quizStudent.nav.submitAnswer')
                           )}
-                        </button>
+                        </Button>
                       ) : (
                         <div className="space-y-3">
                           <AnswerFeedbackBanner
@@ -6090,7 +6098,7 @@ export const ActiveQuiz: React.FC<{
                           // enabled. The button re-enables once the student types or the
                           // saved answer loads and seeds the cache.
                           <>
-                            <button
+                            <Button
                               {...tourAttr('student.quiz.submit-answer')}
                               onClick={() =>
                                 void handleSubmit(submittableAnswer ?? '')
@@ -6106,14 +6114,18 @@ export const ActiveQuiz: React.FC<{
                                   ? 'word-limit-status'
                                   : undefined
                               }
-                              className="w-full py-4 bg-brand-blue-primary hover:bg-brand-blue-light disabled:opacity-50 text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-colors"
+                              variant="primary"
+                              size="lg"
+                              textCase="sentence"
+                              fullWidth
+                              className="rounded-2xl text-base"
                             >
                               {submitting ? (
                                 <Spinner size="md" />
                               ) : (
                                 t('quizStudent.nav.submitResponse')
                               )}
-                            </button>
+                            </Button>
                             {writtenLimit?.message && (
                               <p
                                 id="word-limit-status"
@@ -6331,15 +6343,15 @@ const StructuredQuestionInput: React.FC<{
           {isStudentPaced && saveError && (
             <SaveErrorBanner message={saveError} />
           )}
-          <button
+          <Button
             {...tourAttr('student.quiz.submit-answer')}
             onClick={handleSubmitStructured}
             disabled={(!canSubmit && !(isStudentPaced && onSkip)) || submitting}
-            className={`w-full py-4 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-2xl flex items-center justify-center gap-2 transition-all ${
-              isStudentPaced
-                ? 'bg-brand-blue-primary hover:bg-brand-blue-dark font-black shadow-lg active:scale-95'
-                : 'bg-brand-blue-primary hover:bg-brand-blue-light'
-            }`}
+            variant="primary"
+            size="lg"
+            textCase="sentence"
+            fullWidth
+            className="rounded-2xl text-base font-black shadow-lg"
           >
             {submitting ? (
               <Spinner size="md" />
@@ -6360,7 +6372,7 @@ const StructuredQuestionInput: React.FC<{
             ) : (
               t('quizStudent.nav.submitAnswer')
             )}
-          </button>
+          </Button>
         </>
       ) : (
         <div className="animate-in fade-in slide-in-from-bottom-2">
@@ -6447,14 +6459,15 @@ const QuizCompleteCard: React.FC<{ session: AudienceSessionFields }> = ({
 const ReloadButton: React.FC = () => {
   const { t } = useTranslation();
   return (
-    <button
+    <Button
       {...tourAttr('student.quiz.reload')}
-      type="button"
       onClick={() => window.location.reload()}
-      className="inline-flex min-h-[44px] items-center px-5 py-2.5 text-sm font-bold rounded-full transition-colors bg-brand-blue-primary text-white hover:bg-brand-blue-dark"
+      textCase="sentence"
+      shape="pill"
+      className="min-h-[44px] px-5 text-sm"
     >
       {t('quizSubmit.tryAgain')}
-    </button>
+    </Button>
   );
 };
 
