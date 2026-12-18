@@ -175,18 +175,16 @@ export const TeamShell: React.FC<{
         />
         {fullBleed ? (
           <div
-            role="tabpanel"
+            role="region"
             id={`plc-panel-${activePage}`}
-            aria-labelledby={`plc-tab-${activePage}`}
             className="flex min-w-0 flex-1 flex-col overflow-hidden bg-white"
           >
             {children}
           </div>
         ) : (
           <div
-            role="tabpanel"
+            role="region"
             id={`plc-panel-${activePage}`}
-            aria-labelledby={`plc-tab-${activePage}`}
             className="min-w-0 flex-1 overflow-y-auto bg-white"
             data-scroll-root
           >

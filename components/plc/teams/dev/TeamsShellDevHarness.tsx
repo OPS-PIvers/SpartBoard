@@ -174,6 +174,7 @@ function readParams() {
     lead: params.get('role') !== 'member',
     live: params.get('live') === '1',
     capture: params.get('capture') === '1',
+    menu: params.get('menu') === '1',
     type: (params.get('type') ?? 'plc') as PlcGroupType,
   };
 }
@@ -296,6 +297,7 @@ export const TeamsShellDevHarness: React.FC = () => {
           }
           onPage={(id) => setScreen(id === 'targets' ? 'targets' : 'plc')}
           onClose={() => undefined}
+          showMobileMenu={initial.menu}
           panelId="dataOverview"
           banner={
             initial.live ? (

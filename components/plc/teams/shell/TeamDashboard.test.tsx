@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import type { Plc } from '@/types';
 import { BUILT_IN_TEAM_TYPE_PRESETS } from '@/config/teamTypePresets';
 import { TeamDashboard } from './TeamDashboard';
@@ -155,7 +155,9 @@ describe('TeamDashboard', () => {
   it('lists Learning Targets on the rail after Assessments', () => {
     mocks.spaNavigate.mockClear();
     render(<TeamDashboard plc={plc()} activeSection="home" {...props} />);
-    const tabs = screen.getAllByRole('tab');
+    const tabs = within(
+      screen.getByRole('navigation', { name: 'Sections' })
+    ).getAllByRole('button');
     const at = tabs.findIndex((tab) =>
       tab.textContent?.includes('Learning Targets')
     );

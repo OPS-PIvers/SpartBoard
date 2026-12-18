@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import {
   ArrowLeft,
   Bell,
-  ChevronRight,
   Inbox,
   Search,
   Settings as SettingsIcon,
@@ -270,34 +269,12 @@ export const TeamShellView: React.FC<TeamShellViewProps> = ({
           activeSection={activePage ?? ''}
           onSelect={onPage}
           visibleSections={pages}
+          showOnPhone={showMobileMenu}
         />
-        {showMobileMenu && (
-          <nav className="flex flex-1 flex-col overflow-y-auto py-2 pb-8 md:hidden">
-            {pages.map((page) => (
-              <button // no-tour-anchor: mobile-only control, tours run on the board
-                key={page.id}
-                type="button"
-                onClick={() => onPage(page.id)}
-                className="flex min-h-[60px] w-full items-center justify-between border-b border-slate-100 p-4 text-left transition-colors last:border-b-0 hover:bg-slate-100 active:bg-slate-200"
-              >
-                <span className="flex items-center gap-4">
-                  <page.icon className="h-5 w-5 text-slate-500" />
-                  <span className="text-base font-semibold text-slate-700">
-                    {page.label}
-                  </span>
-                </span>
-                <ChevronRight
-                  className="h-5 w-5 text-slate-400"
-                  aria-hidden="true"
-                />
-              </button>
-            ))}
-          </nav>
-        )}
         <div
-          role="tabpanel"
+          role="region"
           id={`plc-panel-${panelId}`}
-          aria-labelledby={activePage ? `plc-tab-${activePage}` : undefined}
+          aria-label={activeLabel}
           className={`${panelClass} ${showMobileMenu ? (fullBleed ? 'hidden md:flex' : 'hidden md:block') : ''}`}
           data-scroll-root={fullBleed ? undefined : true}
         >

@@ -69,7 +69,11 @@ Permanent helper text was cut across the app in September 2026 (`docs/plans/ship
 
 ## Tab strips
 
-- Page, editor and side-nav tabs are `EditorTabs` (`variant` filled, underline or side); a pill strip is `SegmentedControl` (`role="tablist"`, with `size`, `tone`, `scrollable`); a container-scaled library header is `SegmentedTabs`. One shared key handler (`radioGroupKeyNav`) drives them all. `tests/tabStripGuard.static.test.ts` fails on a new `role="tab"` outside `components/common`; its baseline only shrinks.
+- Page, editor and dialog side tabs are `EditorTabs` (`variant` filled, underline or side); a pill strip is `SegmentedControl` (`role="tablist"`, with `size`, `tone`, `scrollable`); a container-scaled library header is `SegmentedTabs`. One shared key handler (`radioGroupKeyNav`) drives them all. `tests/tabStripGuard.static.test.ts` fails on a new `role="tab"` outside `components/common`; its baseline only shrinks.
+
+## Page sidebars
+
+- The left rail of a full page (Library, Professional Learning, Caseload, Student Supports, PLC) is `PageNavRail` with `PageNavButton` rows and `PageNavSeparator` (`components/common/PageNavRail.tsx`). `phone="strip"` scrolls the rows sideways on a phone; `phone="column"` makes the rail the phone's first screen. Extend it when a page needs more; never copy its classes. `tests/pageRailGuard.static.test.ts` fails on a new `<nav>`, `<aside>` or bordered fixed-width `<div>` rail and on a new `EditorTabs variant="side"`; its baseline only shrinks, and a real non-page panel takes `allow-rail: reason`.
 
 ## Menus
 
