@@ -37,6 +37,7 @@ import { db } from '@/config/firebase';
 
 import { mapLegacyClassIdsToRosterIds } from '@/utils/resolveAssignmentTargets';
 
+import { useActiveAppHtml } from './useActiveAppHtml';
 import { MiniAppEditorModal } from './components/MiniAppEditorModal';
 
 import { MiniAppAssignmentMonitor } from './components/MiniAppAssignmentMonitor';
@@ -78,7 +79,7 @@ import {
 
 import { useTourMaterialEditor } from '@/components/tours/tourMaterials';
 import { stampSubmitCheck } from '@/utils/miniAppSubmitCheck';
-import { useMiniAppHtml } from '@/hooks/useMiniAppHtml';
+import { useMiniAppHtml, type MiniAppHtmlState } from '@/hooks/useMiniAppHtml';
 import { useMiniAppHtmlStore } from '@/hooks/useMiniAppHtmlStore';
 import { MiniAppHtmlGate } from '@/components/miniApp/MiniAppHtmlGate';
 import { injectStorageShim } from '@/utils/miniAppHelper';
@@ -105,8 +106,14 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const claudeReview = useClaudeReview('miniapps');
   const { saveSavedWidget } = useSavedWidgets();
   const config = (widget.config ?? {}) as MiniAppConfig;
-  const activeApp = config.activeApp ?? null;
-  const activeHtml = useMiniAppHtml(activeApp);
+  const { app: activeApp, loading: activeAppLoading } = useActiveAppHtml(
+    config.activeApp ?? null,
+    user?.uid
+  );
+  const driveHtml = useMiniAppHtml(activeApp);
+  const activeHtml: MiniAppHtmlState = activeAppLoading
+    ? { status: 'loading' }
+    : driveHtml;
   const activeRaw = activeHtml.status === 'ready' ? activeHtml.html : '';
   const activeDoc = useMemo(() => injectStorageShim(activeRaw), [activeRaw]);
   const storeHtml = useMiniAppHtmlStore();
