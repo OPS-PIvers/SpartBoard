@@ -29,8 +29,12 @@ import {
 import {
   RosterPauseButton,
   RosterRow,
+  StudentActionMenu,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
 import { isPausedAlone } from '@/hooks/useStudentPause';
+import { useServerNow } from '@/hooks/useServerNow';
+import { needsLetInToResume } from '@/utils/perClassConversion';
+import { doorClosedFor, studentRowAction } from '@/utils/studentRowAction';
 import {
   ItemDetailView,
   ItemResultsList,
@@ -88,8 +92,16 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   onClose: () => void;
   /** The assignment page's Students / Results switch, under the header. */
   pageViews?: React.ReactNode;
-  /** Pause or Resume one student, by their submission id. */
-  onPause?: (studentUid: string, paused: boolean) => void;
+  /** A submission id's student sign-in uid; null when unknown. */
+  uidOf?: (id: string) => string | null;
+  /** Pause or Resume one student, by their sign-in uid. */
+  onPause?: (
+    studentUid: string,
+    paused: boolean,
+    classId: string | null
+  ) => void;
+  /** Reopen or Let in now for one student whose class is shut. */
+  onLetIn?: (studentUid: string) => void;
 }> = ({
   session,
   assignmentName,
@@ -103,14 +115,20 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   orgId,
   onClose,
   pageViews,
+  uidOf = () => null,
   onPause,
+  onLetIn,
 }) => {
-  const pauseButton = (uid: string, name: string, field: string) =>
-    onPause ? (
+  const now = useServerNow(onLetIn ? 30_000 : null);
+  const pauseButton = (id: string, name: string, field: string) => {
+    const uid = uidOf(id);
+    return onPause && uid ? (
       <RosterPauseButton
         name={name}
         paused={isPausedAlone(session, uid)}
-        onToggle={() => onPause(uid, !isPausedAlone(session, uid))}
+        onToggle={() =>
+          onPause(uid, !isPausedAlone(session, uid), shownClassId)
+        }
         anchor={
           isPausedAlone(session, uid)
             ? tourFieldAttr(
@@ -126,6 +144,44 @@ export const MiniAppSubmissionsMonitor: React.FC<{
         }
       />
     ) : null;
+  };
+  // Reopen or Let in now for a not-started student whose shown class is shut.
+  const actionMenu = (id: string, name: string, field: string) => {
+    const uid = uidOf(id);
+    const action =
+      onLetIn && uid && shownClassId
+        ? (() => {
+            const shut = needsLetInToResume(session, shownClassId, uid, now);
+            return studentRowAction({
+              submitted: false,
+              focusLocked: false,
+              doorShut: shut,
+              doorClosed:
+                shut && doorClosedFor({ ...session }, uid, shownClassId, now),
+              canUnlock: false,
+              canUnsubmit: false,
+              canLetIn: true,
+            });
+          })()
+        : null;
+    return uid && onLetIn ? (
+      <StudentActionMenu
+        name={name}
+        action={action}
+        onAction={() => onLetIn(uid)}
+        triggerAnchor={tourFieldAttr(
+          'assignment-monitor.row-actions',
+          'miniApp',
+          field
+        )}
+        itemAnchor={tourFieldAttr(
+          'assignment-monitor.student-action',
+          'miniApp',
+          field
+        )}
+      />
+    ) : null;
+  };
   const { rosters } = useDashboard();
   const [selected, setSelected] = useState('');
   const [openBucket, setOpenBucket] = useState<BucketKey | null>('done');
@@ -156,6 +212,10 @@ export const MiniAppSubmissionsMonitor: React.FC<{
   if (selected && !classes.some((c) => c.key === selected)) setSelected('');
 
   const classFilter = resolvable(selected) ? selected : '';
+  // The one class a row belongs to: the picked class, or the only class.
+  const periodKeys = periodAccess ? Object.keys(periodAccess) : [];
+  const shownClassId =
+    selected || (periodKeys.length === 1 ? periodKeys[0] : null);
   const classNames = useAssignmentPseudonymsMulti(
     classFilter ? session.id : null,
     classFilter ? [classFilter] : null,
@@ -371,6 +431,11 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                           muted
                         >
                           {pauseButton(
+                            id,
+                            formatStudentName(name),
+                            `not-started-${i + 1}`
+                          )}
+                          {actionMenu(
                             id,
                             formatStudentName(name),
                             `not-started-${i + 1}`

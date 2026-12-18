@@ -358,6 +358,16 @@ export const TOUR_ANCHOR_SURFACES: Readonly<Record<string, readonly string[]>> =
       'library.video-activity.live',
       'widgets.writing.monitor',
     ],
+    'assignment-monitor.row-actions': [
+      'guidedLearning.results',
+      'library.mini-app.submissions',
+      'widgets.writing.monitor',
+    ],
+    'assignment-monitor.student-action': [
+      'guidedLearning.results',
+      'library.mini-app.submissions',
+      'widgets.writing.monitor',
+    ],
     'assign-step.classes': ['library.assign-stepper'],
     'assign-step.modifications': ['library.assign-stepper'],
     'assign-step.when': ['library.assign-stepper'],

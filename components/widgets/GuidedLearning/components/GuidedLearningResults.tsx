@@ -1,5 +1,14 @@
 import { isPausedAlone, useStudentPause } from '@/hooks/useStudentPause';
-import { RosterPauseButton } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import {
+  RosterPauseButton,
+  StudentActionMenu,
+} from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import {
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
+import { doorClosedFor, studentRowAction } from '@/utils/studentRowAction';
+import { getServerNow } from '@/utils/serverTime';
 import React, { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { staffResultsLabel } from '@/utils/staffAudience';
 import { BarChart2, X, Eye } from 'lucide-react';
@@ -374,6 +383,26 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
     letIn: perPeriod ? periodActions.letIn : undefined,
     logTag: 'GuidedLearningResults',
   });
+  // Reopen or Let in now for one unfinished student whose class is shut (flag student-let-in).
+  const glRowAction = (
+    uid: string,
+    classId: string | null,
+    completed: boolean,
+    now: number
+  ) => {
+    if (!pauseOn || !perPeriod || !periodSession || completed) return null;
+    const s = { ...periodSession, closeAt: sessionOwner?.closeAt ?? null };
+    const doorShut = needsLetInToResume(s, classId, uid, now);
+    return studentRowAction({
+      submitted: false,
+      focusLocked: false,
+      doorShut,
+      doorClosed: doorShut && doorClosedFor({ ...s }, uid, classId, now),
+      canUnlock: false,
+      canUnsubmit: false,
+      canLetIn: true,
+    });
+  };
   const showStudentProgress = !viewOnly;
   const progressByUid = useGuidedLearningStudentProgress(
     sessionId,
@@ -782,6 +811,33 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                     }
                   />
                 )}
+              <StudentActionMenu
+                name={row.name}
+                action={glRowAction(
+                  r.studentAnonymousId,
+                  r.classId ?? null,
+                  typeof r.completedAt === 'number',
+                  statusNow
+                )}
+                onAction={() =>
+                  void runPeriod(() =>
+                    periodActions.letIn(
+                      r.studentAnonymousId,
+                      resumePassUntil(getServerNow())
+                    )
+                  )
+                }
+                triggerAnchor={tourFieldAttr(
+                  'assignment-monitor.row-actions',
+                  'guided-learning',
+                  `row-${rowIndex + 1}`
+                )}
+                itemAnchor={tourFieldAttr(
+                  'assignment-monitor.student-action',
+                  'guided-learning',
+                  `row-${rowIndex + 1}`
+                )}
+              />
               <ViewAsStudentButton
                 kind="guided-learning"
                 sessionId={sessionId}

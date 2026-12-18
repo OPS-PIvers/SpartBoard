@@ -52,8 +52,21 @@ import {
   RosterIdleChip,
   RosterPauseButton,
   RosterRow,
+  StudentActionMenu,
   ToggleChip,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
+import { useDialog } from '@/context/useDialog';
+import { getServerNow } from '@/utils/serverTime';
+import { returnWriting } from '@/hooks/useWritingResults';
+import {
+  needsLetInToResume,
+  resumePassUntil,
+} from '@/utils/perClassConversion';
+import {
+  doorClosedFor,
+  studentRowAction,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import { hasPeriodAccess } from '@/utils/periodAccess';
 import {
   buildWritingMonitorRows,
@@ -198,7 +211,7 @@ export const WritingMonitor: React.FC<{
     targeted,
     excluded,
   ]);
-  const { rosters } = useDashboard();
+  const { rosters, addToast } = useDashboard();
   const perPeriod = hasPeriodAccess(record);
   const commit = useCallback(
     (patch: PeriodAccessPatch) => updateWritingSession({ sessionId, ...patch }),
@@ -247,6 +260,38 @@ export const WritingMonitor: React.FC<{
     auth?.canAccessFeature?.('student-let-in') === true &&
     session?.status === 'active' &&
     auth?.user?.uid === session.teacherUid;
+  const { showConfirm } = useDialog();
+  // One row action (flag student-let-in): Unsubmit, Reopen or Let in now, each past any close for the day.
+  const handleRowAction = async (
+    row: WritingMonitorRow,
+    action: StudentRowAction
+  ) => {
+    if (action === 'let-in' || action === 'reopen') {
+      await runPeriod(() =>
+        periods.letIn(row.key, resumePassUntil(getServerNow()))
+      );
+      return;
+    }
+    if (action !== 'unsubmit' || !session) return;
+    const ok = await showConfirm(
+      'This student will be able to change their writing and submit again.',
+      { title: 'Unsubmit writing?', confirmLabel: 'Unsubmit' }
+    );
+    if (!ok) return;
+    try {
+      await returnWriting({ sessionId, studentUid: row.key }, true);
+      const now = getServerNow();
+      if (
+        perPeriod &&
+        needsLetInToResume(session, row.response?.classId, row.key, now)
+      )
+        await periods.letIn(row.key, resumePassUntil(now));
+      addToast(`Unsubmitted ${row.name}.`, 'success');
+    } catch (err) {
+      logError('WritingMonitor.rowAction', err);
+      addToast('Could not unsubmit the writing. Try again.', 'error');
+    }
+  };
   const [peerOpen, setPeerOpen] = useState(false);
   const peerStudents = useMemo(
     () => peerStudentList(rosterUids, all.byStudentUid),
@@ -326,6 +371,10 @@ export const WritingMonitor: React.FC<{
       onClassChange={setClassId}
       onBack={onBack}
       pageViews={pageViews}
+      onRowAction={
+        pauseOn ? (row, action) => void handleRowAction(row, action) : undefined
+      }
+      canLetIn={perPeriod}
       onPause={
         pauseOn
           ? (row, paused) =>
@@ -359,8 +408,14 @@ export const WritingMonitorView: React.FC<{
   pageViews?: React.ReactNode;
   /** Pause or Resume one student still writing. */
   onPause?: (row: WritingMonitorRow, paused: boolean) => void;
+  /** One Unsubmit, Reopen or Let in now per row. */
+  onRowAction?: (row: WritingMonitorRow, action: StudentRowAction) => void;
+  /** Per-class assignments can let one student in. */
+  canLetIn?: boolean;
 }> = ({
   session,
+  onRowAction,
+  canLetIn = false,
   periodBar = null,
   showWordCounts = false,
   onShowWordCounts,
@@ -513,6 +568,10 @@ export const WritingMonitorView: React.FC<{
             <WritingRosterList
               session={session}
               onPause={onPause}
+              onRowAction={onRowAction}
+              actionFor={(row) =>
+                writingRowAction(row, session, now, canLetIn, classId)
+              }
               showWordCounts={showWordCounts}
               rows={rows.filter((r) => r.bucket === openBucket)}
               watchable={watchable}
@@ -568,8 +627,19 @@ const WritingRosterList: React.FC<{
   onLiveView?: (key: string) => void;
   /** Pause or Resume one student still writing. */
   onPause?: (row: WritingMonitorRow, paused: boolean) => void;
+  onRowAction?: (row: WritingMonitorRow, action: StudentRowAction) => void;
+  actionFor: (row: WritingMonitorRow) => StudentRowAction | null;
   showWordCounts: boolean;
-}> = ({ session, rows, watchable, onLiveView, onPause, showWordCounts }) => {
+}> = ({
+  session,
+  rows,
+  watchable,
+  onLiveView,
+  onPause,
+  onRowAction,
+  actionFor,
+  showWordCounts,
+}) => {
   if (rows.length === 0)
     return (
       <p
@@ -665,9 +735,54 @@ const WritingRosterList: React.FC<{
                 />
               </button>
             )}
+            {onRowAction && (
+              <StudentActionMenu
+                name={row.name}
+                action={actionFor(row)}
+                onAction={(action) => onRowAction(row, action)}
+                triggerAnchor={tourFieldAttr(
+                  'assignment-monitor.row-actions',
+                  TYPE,
+                  `row-${index + 1}`
+                )}
+                itemAnchor={tourFieldAttr(
+                  'assignment-monitor.student-action',
+                  TYPE,
+                  `row-${index + 1}`
+                )}
+              />
+            )}
           </RosterRow>
         );
       })}
     </div>
   );
+};
+
+/** Unsubmit for submitted writing; Reopen or Let in now for a student whose class is shut. */
+const writingRowAction = (
+  row: WritingMonitorRow,
+  session: WritingAssignmentSession | null,
+  now: number,
+  canLetIn: boolean,
+  shownClassId: string
+): StudentRowAction | null => {
+  if (!session || session.status === 'ended') return null;
+  const submitted = row.status === 'turned-in' || row.status === 'returned';
+  // Without a known class a not-started row can't say whether its class is shut.
+  const classId = row.response?.classId ?? (shownClassId || null);
+  const doorShut =
+    !submitted &&
+    !!classId &&
+    needsLetInToResume(session, classId, row.key, now);
+  return studentRowAction({
+    submitted,
+    focusLocked: false,
+    doorShut,
+    doorClosed:
+      doorShut && doorClosedFor({ ...session }, row.key, classId, now),
+    canUnlock: false,
+    canUnsubmit: true,
+    canLetIn,
+  });
 };

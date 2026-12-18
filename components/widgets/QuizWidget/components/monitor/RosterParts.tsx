@@ -17,6 +17,10 @@ import {
   type OverflowMenuItem,
 } from '@/components/common/OverflowMenu';
 import { tourTypeAttr, type TourAnchorAttrs } from '@/config/tourAnchors';
+import {
+  STUDENT_ROW_ACTION_LABEL,
+  type StudentRowAction,
+} from '@/utils/studentRowAction';
 import type { BucketKey } from './StatusBuckets';
 import type { MonitorFilterBy, MonitorSortBy } from './monitorUtils';
 import {
@@ -342,6 +346,29 @@ const pauseIconSize = {
   width: 'min(14px, 4.5cqmin)',
   height: 'min(14px, 4.5cqmin)',
 };
+
+/** A row's one Unlock, Unsubmit, Reopen or Let in now in the shared row menu; nothing when there is none. */
+export const StudentActionMenu: React.FC<{
+  name: string;
+  action: StudentRowAction | null;
+  onAction: (action: StudentRowAction) => void;
+  triggerAnchor: TourAnchorAttrs;
+  itemAnchor: TourAnchorAttrs;
+}> = ({ name, action, onAction, triggerAnchor, itemAnchor }) =>
+  action ? (
+    <RosterRowMenu
+      ariaLabel={`Actions for ${name}`}
+      triggerAnchor={triggerAnchor}
+      items={[
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour: itemAnchor,
+          closes: true,
+          onClick: () => onAction(action),
+        },
+      ]}
+    />
+  ) : null;
 
 /** One-tap Pause or Resume for one student, beside the row's other buttons. */
 export const RosterPauseButton: React.FC<{

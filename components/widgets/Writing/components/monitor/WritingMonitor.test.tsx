@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
-import { WritingMonitor } from './WritingMonitor';
+import { WritingMonitor, WritingMonitorView } from './WritingMonitor';
 import { AuthContext, type AuthContextType } from '@/context/AuthContextValue';
-import type { WritingAssignmentSession } from '@/types';
+import type { WritingAssignmentSession, WritingResponse } from '@/types';
 
 const state = vi.hoisted((): { session: unknown } => ({ session: null }));
 
@@ -77,5 +77,86 @@ describe('WritingMonitor peer review control', () => {
   it('shows the control with the flag', () => {
     renderMonitor(true, session());
     expect(screen.getByText('Peer review')).toBeInTheDocument();
+  });
+});
+
+describe('WritingMonitorView row actions', () => {
+  const view = (
+    over: Partial<WritingAssignmentSession>,
+    status: string,
+    canLetIn: boolean
+  ) => {
+    const onRowAction = vi.fn();
+    render(
+      <WritingMonitorView
+        session={{ ...session(), ...over }}
+        fallbackClasses={{ classIds: ['c1'], periodNames: ['P1'] }}
+        responses={
+          [
+            {
+              studentUid: 'u1',
+              classId: 'c1',
+              status,
+              draftCount: 1,
+              saveCount: 1,
+            },
+          ] as unknown as WritingResponse[]
+        }
+        names={new Map([['u1', { givenName: 'Ava', familyName: 'Ng' }]])}
+        rosterUids={['u1']}
+        loading={false}
+        missing={false}
+        classId=""
+        onClassChange={vi.fn()}
+        onBack={vi.fn()}
+        onRowAction={onRowAction}
+        canLetIn={canLetIn}
+      />
+    );
+    return onRowAction;
+  };
+
+  it('offers Unsubmit on submitted writing', () => {
+    const onRowAction = view({}, 'turned-in', false);
+    fireEvent.click(screen.getByRole('button', { name: /Submitted/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Actions for/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Unsubmit/ }));
+    expect(onRowAction).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'u1' }),
+      'unsubmit'
+    );
+  });
+
+  it('offers Let in now to a writer whose class is paused', () => {
+    const onRowAction = view(
+      {
+        periodAccess: {
+          c1: {
+            state: 'paused',
+            openAt: null,
+            closeAt: null,
+            bellPeriodId: null,
+            verified: false,
+            label: 'P1',
+          },
+        },
+      },
+      'draft',
+      true
+    );
+    fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
+    fireEvent.click(screen.getByRole('button', { name: /Actions for/ }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /Let in now/ }));
+    expect(onRowAction).toHaveBeenCalledWith(
+      expect.objectContaining({ key: 'u1' }),
+      'let-in'
+    );
+  });
+
+  it('offers nothing to a writer whose class is open', () => {
+    view({}, 'draft', true);
+    fireEvent.click(screen.getByRole('button', { name: /In progress/ }));
+    expect(screen.getByText('Ava Ng')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Actions for/ })).toBeNull();
   });
 });
