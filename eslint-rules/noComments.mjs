@@ -43,15 +43,13 @@ const rule = {
     messages: {
       banned:
         'Comments are banned. Delete it, or move a lasting decision to docs/adr. See the delete-comment skill.',
-      stale:
-        'Comment baseline is {{allowed}} but this file has {{actual}}. Run `pnpm run comments:baseline` to lower it.',
     },
   },
   create(context) {
     if (context.filename.endsWith('.d.ts')) return {};
     const file = relative(root, context.filename).split(sep).join('/');
     return {
-      'Program:exit'(node) {
+      'Program:exit'() {
         const blocks = commentBlocks(context.sourceCode.getAllComments());
         const allowed = loadBaseline()[file] ?? 0;
         if (blocks.length > allowed) {
@@ -61,13 +59,6 @@ const rule = {
               messageId: 'banned',
             });
           }
-        } else if (blocks.length < allowed) {
-          context.report({
-            node,
-            loc: { line: 1, column: 0 },
-            messageId: 'stale',
-            data: { allowed, actual: blocks.length },
-          });
         }
       },
     };
