@@ -168,11 +168,19 @@ async function fire(event: Event): Promise<void> {
   });
 }
 
+// Settles chained promises so the retry backoff is stamped at the tick that started it.
+async function settle(): Promise<void> {
+  await act(async () => {
+    for (let i = 0; i < 20; i++) await vi.advanceTimersByTimeAsync(0);
+  });
+}
+
 // GIS fails and the backend says needs-consent, so the startup refresh latches.
 async function mountLatched(): Promise<void> {
   backend.mockResolvedValue({ status: 'needs-consent', cause: 'no-token' });
   await mountSignedIn();
   await advance(MINUTE);
+  await settle();
   expect(backend).toHaveBeenCalledTimes(1);
 }
 
@@ -227,6 +235,7 @@ describe('AuthContext — backend needs-consent latch', () => {
 
     const gisCallsBefore = requestAccessToken.mock.calls.length;
     await advance(6 * MINUTE);
+    await settle();
     const gisCalls = `GIS calls ${gisCallsBefore} -> ${requestAccessToken.mock.calls.length}, backend calls ${backend.mock.calls.length}`;
 
     expect(getCtx().googleAccessToken, gisCalls).toBe('gis-token');
@@ -399,6 +408,7 @@ describe('AuthContext — backend needs-consent latch', () => {
 
     const gisCallsBefore = requestAccessToken.mock.calls.length;
     await advance(6 * MINUTE);
+    await settle();
     const gisCalls = `GIS calls ${gisCallsBefore} -> ${requestAccessToken.mock.calls.length}, backend calls ${backend.mock.calls.length}`;
 
     expect(getCtx().googleAccessToken, gisCalls).toBe('gis-token');
