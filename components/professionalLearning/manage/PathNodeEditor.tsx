@@ -1,10 +1,11 @@
 import React from 'react';
-import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
+import { Plus, Trash2, X } from 'lucide-react';
 import { tourFieldAttr } from '@/config/tourAnchors';
 import { Button } from '@/components/common/Button';
 import { ChecklistSelect } from '@/components/common/ChecklistSelect';
 import { FieldShell } from '@/components/common/FieldShell';
 import { IconButton } from '@/components/common/IconButton';
+import { OverflowMenu } from '@/components/common/OverflowMenu';
 import { SectionLabel } from '@/components/common/SectionLabel';
 import { Select } from '@/components/common/Select';
 import { DraftNumberField } from '@/components/admin/DraftNumberField';
@@ -19,7 +20,12 @@ import {
 import {
   FINISH,
   MAX_BRANCHES,
+  changeKind,
+  removeHealing,
+  routeLines,
+  routeTargets,
   scoredParts,
+  tidyPath,
   type PathNext,
   type PathNextKind,
   type PathNode,
@@ -28,29 +34,43 @@ import {
 
 const LEVEL_IDS = BUILDING_LEVELS.map((b) => b.id);
 
+const KINDS: { value: PathNextKind; label: string }[] = [
+  { value: 'go', label: 'Continue' },
+  { value: 'score', label: 'Split by score' },
+  { value: 'position', label: 'Split by position' },
+  { value: 'level', label: 'Split by building level' },
+];
+
 interface Props {
   node: PathNode;
   index: number;
   nodes: readonly PathNode[];
   modules: readonly LearningModule[];
   config: LearningConfig;
+  positionName: (id: string) => string;
   onChange: (node: PathNode) => void;
-  onMove: (to: number) => void;
-  onRemove: () => void;
+  /** Takes the module out; a split keeps the route that leads to `keep`. */
+  onRemove: (keep?: PathTarget) => void;
 }
 
 const titleText = (m: LearningModule | undefined) =>
   m ? m.title || 'Untitled module' : 'Removed module';
 
-/** The selected module on a path and the route that leaves it (L20, L21). */
+/** "A", "A and B", "A, B and C". */
+const andList = (names: readonly string[]) =>
+  names.length < 2
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/** The selected module on a path and the routes that leave it (L20, L21). */
 export const PathNodeEditor: React.FC<Props> = ({
   node,
   index,
   nodes,
   modules,
   config,
+  positionName,
   onChange,
-  onMove,
   onRemove,
 }) => {
   const n = index + 1;
@@ -60,78 +80,82 @@ export const PathNodeEditor: React.FC<Props> = ({
   const usedElsewhere = new Set(
     nodes.filter((x) => x.id !== node.id).map((x) => x.moduleId)
   );
-  const later = nodes.slice(index + 1);
-  const following: PathTarget = later[0]?.id ?? FINISH;
   const scored = scoredParts(module);
   const next = node.next;
   const setNext = (value: PathNext) => onChange({ ...node, next: value });
+  const nodeTitle = (id: PathTarget) =>
+    titleText(byId.get(nodes.find((x) => x.id === id)?.moduleId ?? ''));
 
-  const targets = [
-    { value: FINISH, label: 'Finish the path' },
-    ...later.map((x) => ({
-      value: x.id,
-      label: `Go to ${titleText(byId.get(x.moduleId))}`,
-    })),
-  ];
-  // A target that no longer leads forward still shows, so the editor can fix it.
+  const targets = routeTargets(nodes, node.id).map((t) => ({
+    value: t,
+    label: t === FINISH ? 'Finish the path' : nodeTitle(t),
+  }));
+  // A route that loops back still shows, so the author can fix it.
   const targetOptions = (current: PathTarget) =>
     targets.some((t) => t.value === current)
       ? targets
       : [...targets, { value: current, label: 'An earlier module' }];
 
-  const startKind = (kind: PathNextKind) => {
-    if (kind === 'go') setNext({ kind: 'go', to: following });
-    if (kind === 'score')
-      setNext({
-        kind: 'score',
-        partId: scored[0]?.id ?? '',
-        minPercent: 80,
-        pass: following,
-        otherwise: following,
-      });
-    if (kind === 'position')
-      setNext({
-        kind: 'position',
-        branches: [{ ids: [], to: following }],
-        otherwise: following,
-      });
-    if (kind === 'level')
-      setNext({
-        kind: 'level',
-        branches: [{ ids: [], to: following }],
-        otherwise: following,
-      });
-  };
+  const targetSelect = (
+    value: PathTarget,
+    onPick: (to: PathTarget) => void,
+    label: string,
+    anchor: ReturnType<typeof tourFieldAttr>
+  ) => (
+    <Select
+      value={value}
+      onChange={onPick}
+      options={targetOptions(value)}
+      aria-label={label}
+      anchor={anchor}
+    />
+  );
 
-  const thenValue = next.kind === 'go' ? `go:${next.to}` : next.kind;
-  const thenOptions = [
-    ...targetOptions(next.kind === 'go' ? next.to : FINISH).map((t) => ({
-      value: `go:${t.value}`,
-      label: t.label,
-    })),
-    { value: 'score', label: 'Route by score' },
-    { value: 'position', label: 'Route by position' },
-    { value: 'level', label: 'Route by building level' },
-  ];
-  const onThen = (value: string) => {
-    if (value.startsWith('go:')) {
-      setNext({ kind: 'go', to: value.slice(3) });
-    } else if (value === 'score' || value === 'position' || value === 'level') {
-      if (next.kind !== value) startKind(value);
-    }
-  };
-
-  const otherwise =
-    next.kind === 'go' ? null : (
-      <FieldShell label="Otherwise">
-        <Select
-          value={next.otherwise}
-          onChange={(to) => setNext({ ...next, otherwise: to })}
-          options={targetOptions(next.otherwise)}
-          aria-label={`Otherwise route from module ${n}`}
-          anchor={tourFieldAttr('learning.path-otherwise', 'learning', key)}
-        />
-      </FieldShell>
+  // Removing a split asks which route stays; each choice names what goes with it.
+  const lines = routeLines(node, byId, positionName);
+  const keepChoices = [...new Map(lines.map((l) => [l.to, l])).values()];
+  const removeLabel = `Remove module ${n}`;
+  const removeButton =
+    keepChoices.length > 1 ? (
+      <OverflowMenu
+        ariaLabel={removeLabel}
+        triggerIcon={Trash2}
+        triggerTitle={removeLabel}
+        triggerClassName="rounded-lg text-slate-500 hover:bg-red-50 hover:text-brand-red-primary"
+        triggerStyle={{ width: 32, height: 32 }}
+        triggerAnchor={tourFieldAttr(
+          'learning.path-module-remove',
+          'learning',
+          key
+        )}
+        items={keepChoices.map((l, i) => {
+          const dropped = tidyPath(removeHealing(nodes, node.id, l.to)).dropped;
+          return {
+            id: `keep-${i + 1}`,
+            label: `Keep ${l.label}`,
+            description: dropped.length
+              ? `Also removes ${andList(dropped.map((d) => titleText(byId.get(d.moduleId))))}`
+              : 'Removes only this module',
+            destructive: true,
+            onClick: () => onRemove(l.to),
+            anchor: tourFieldAttr(
+              'learning.path-module-keep',
+              'learning',
+              `${n}-${i + 1}`
+            ),
+          };
+        })}
+        destructiveLast={false}
+      />
+    ) : (
+      <IconButton
+        icon={<Trash2 className="h-4 w-4" />}
+        label={removeLabel}
+        variant="danger-hover"
+        size="sm"
+        onClick={() => onRemove()}
+        {...tourFieldAttr('learning.path-module-remove', 'learning', key)}
+      />
     );
 
   const branchRows = (() => {
@@ -168,16 +192,17 @@ export const PathNodeEditor: React.FC<Props> = ({
       if (next.kind === 'level')
         setNext({ ...next, branches: next.branches.filter((_, j) => j !== i) });
     };
+    // A new route joins Everyone else until a module goes on it.
     const addBranch = () => {
       if (next.kind === 'position')
         setNext({
           ...next,
-          branches: [...next.branches, { ids: [], to: following }],
+          branches: [...next.branches, { ids: [], to: next.otherwise }],
         });
       if (next.kind === 'level')
         setNext({
           ...next,
-          branches: [...next.branches, { ids: [], to: following }],
+          branches: [...next.branches, { ids: [], to: next.otherwise }],
         });
     };
     const allowed = isPosition ? options.map((o) => o.id) : LEVEL_IDS;
@@ -225,18 +250,13 @@ export const PathNodeEditor: React.FC<Props> = ({
                   )}
                 />
               </FieldShell>
-              <FieldShell label="Then">
-                <Select
-                  value={b.to}
-                  onChange={(to) => setBranch(i, { to })}
-                  options={targetOptions(b.to)}
-                  aria-label={`Where route ${i + 1} from module ${n} goes`}
-                  anchor={tourFieldAttr(
-                    'learning.path-branch-to',
-                    'learning',
-                    bKey
-                  )}
-                />
+              <FieldShell label="Goes to">
+                {targetSelect(
+                  b.to,
+                  (to) => setBranch(i, { to }),
+                  `Where route ${i + 1} from module ${n} goes`,
+                  tourFieldAttr('learning.path-branch-to', 'learning', bKey)
+                )}
               </FieldShell>
             </div>
           );
@@ -255,6 +275,14 @@ export const PathNodeEditor: React.FC<Props> = ({
             </Button>
           </div>
         )}
+        <FieldShell label="Everyone else goes to">
+          {targetSelect(
+            next.otherwise,
+            (to) => setNext({ ...next, otherwise: to }),
+            `Where everyone else goes after module ${n}`,
+            tourFieldAttr('learning.path-otherwise', 'learning', key)
+          )}
+        </FieldShell>
       </div>
     );
   })();
@@ -271,32 +299,7 @@ export const PathNodeEditor: React.FC<Props> = ({
         <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-900">
           Module {n}
         </p>
-        <IconButton
-          icon={<ArrowUp className="h-4 w-4" />}
-          label={`Move module ${n} up`}
-          variant="ghost"
-          size="sm"
-          disabled={index === 0}
-          onClick={() => onMove(index - 1)}
-          {...tourFieldAttr('learning.path-module-up', 'learning', key)}
-        />
-        <IconButton
-          icon={<ArrowDown className="h-4 w-4" />}
-          label={`Move module ${n} down`}
-          variant="ghost"
-          size="sm"
-          disabled={index === nodes.length - 1}
-          onClick={() => onMove(index + 1)}
-          {...tourFieldAttr('learning.path-module-down', 'learning', key)}
-        />
-        <IconButton
-          icon={<Trash2 className="h-4 w-4" />}
-          label={`Remove module ${n}`}
-          variant="danger-hover"
-          size="sm"
-          onClick={onRemove}
-          {...tourFieldAttr('learning.path-module-remove', 'learning', key)}
-        />
+        {removeButton}
       </div>
 
       <FieldShell label="Module">
@@ -321,15 +324,30 @@ export const PathNodeEditor: React.FC<Props> = ({
           anchor={tourFieldAttr('learning.path-module', 'learning', key)}
         />
       </FieldShell>
-      <FieldShell label="Then">
+      <FieldShell label="After this module">
         <Select
-          value={thenValue}
-          onChange={onThen}
-          options={thenOptions}
+          value={next.kind}
+          onChange={(kind) => {
+            const found = KINDS.find((k) => k.value === kind);
+            if (found)
+              setNext(changeKind(next, found.value, scored[0]?.id ?? ''));
+          }}
+          options={KINDS}
           aria-label={`What comes after module ${n}`}
           anchor={tourFieldAttr('learning.path-next', 'learning', key)}
         />
       </FieldShell>
+
+      {next.kind === 'go' && (
+        <FieldShell label="Goes to">
+          {targetSelect(
+            next.to,
+            (to) => setNext({ kind: 'go', to }),
+            `Where module ${n} goes`,
+            tourFieldAttr('learning.path-to', 'learning', key)
+          )}
+        </FieldShell>
+      )}
 
       {next.kind === 'score' && (
         <>
@@ -369,20 +387,26 @@ export const PathNodeEditor: React.FC<Props> = ({
               />
             </FieldShell>
           </div>
-          <FieldShell label={`${next.minPercent}% or more`}>
-            <Select
-              value={next.pass}
-              onChange={(pass) => setNext({ ...next, pass })}
-              options={targetOptions(next.pass)}
-              aria-label={`Route from module ${n} at ${next.minPercent}% or more`}
-              anchor={tourFieldAttr('learning.path-pass', 'learning', key)}
-            />
+          <FieldShell label={`Scored ${next.minPercent}% or more goes to`}>
+            {targetSelect(
+              next.pass,
+              (pass) => setNext({ ...next, pass }),
+              `Where module ${n} goes at ${next.minPercent}% or more`,
+              tourFieldAttr('learning.path-pass', 'learning', key)
+            )}
+          </FieldShell>
+          <FieldShell label={`Scored under ${next.minPercent}% goes to`}>
+            {targetSelect(
+              next.otherwise,
+              (otherwise) => setNext({ ...next, otherwise }),
+              `Where module ${n} goes under ${next.minPercent}%`,
+              tourFieldAttr('learning.path-otherwise', 'learning', key)
+            )}
           </FieldShell>
         </>
       )}
 
       {branchRows}
-      {otherwise}
     </section>
   );
 };

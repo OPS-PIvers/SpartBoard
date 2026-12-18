@@ -16,9 +16,11 @@ import {
   MAP_CARD_W,
   mapRows,
   routeLines,
+  type PathLine,
   type PathNextKind,
   type PathNode,
   type PathNodeState,
+  type RouteLine,
 } from '@/config/professionalLearningPaths';
 import { hoursText } from '@/config/professionalLearningDelivery';
 
@@ -35,6 +37,12 @@ interface Props {
   cardAttrs?: (index: number) => TourAnchorAttrs;
   /** A card-sized control shown in its own row above Finish. */
   addTile?: React.ReactNode;
+  /** Replaces each line's label with a control, e.g. to add a module there. */
+  lineControl?: (
+    line: PathLine,
+    route: RouteLine | null,
+    active: boolean
+  ) => React.ReactNode;
 }
 
 const CARD_W = MAP_CARD_W;
@@ -44,6 +52,11 @@ const ROW_GAP = 76;
 const MARK_W = 104;
 const MARK_H = 34;
 const PAD = 20;
+const CHIP_H = 24;
+const CHIP_GAP = 8;
+const CHIP_MAX = 170;
+/** How far below a card its route chips sit, to their middle. */
+const BAND = 30;
 
 const KIND: Record<
   Exclude<PathNextKind, 'go'>,
@@ -64,8 +77,8 @@ const CARD_STATE: Record<PathNodeState | 'plain', string> = {
 
 interface Edge {
   d: string;
-  label: string;
-  full: string;
+  route: RouteLine | null;
+  line: PathLine;
   lx: number;
   ly: number;
   lw: number;
@@ -83,21 +96,45 @@ export const PathMap: React.FC<Props> = ({
   onSelect,
   cardAttrs,
   addTile,
+  lineControl,
 }) => {
   const arrowId = useId();
+  const plus = lineControl !== undefined;
+  // A label's chip width, estimated from its text; a bare line gets a small round button.
+  const chipW = (r: RouteLine) =>
+    r.label
+      ? Math.min(CHIP_MAX, Math.round(r.label.length * 6.2) + (plus ? 40 : 20))
+      : plus
+        ? CHIP_H
+        : 0;
+  const linesOf = new Map(
+    nodes.map((n) => [n.id, routeLines(n, modules, positionName)])
+  );
+  const bandW = (id: string) => {
+    const ws = (linesOf.get(id) ?? []).map(chipW).filter((w) => w > 0);
+    return (
+      ws.reduce((a, b) => a + b, 0) + Math.max(0, ws.length - 1) * CHIP_GAP
+    );
+  };
+  const slotW = (id: string) => Math.max(CARD_W, bandW(id));
+
   const rows = mapRows(nodes);
-  const widest = Math.max(1, ...rows.map((r) => r.length));
-  const width = widest * CARD_W + (widest - 1) * GAP_X + PAD * 2;
+  const rowWidth = (row: readonly PathNode[]) =>
+    row.reduce((a, n) => a + slotW(n.id), 0) + (row.length - 1) * GAP_X;
+  const widest = Math.max(CARD_W, ...rows.map(rowWidth));
+  const width = widest + PAD * 2;
   const centerX = width / 2;
   const index = new Map(nodes.map((n, i) => [n.id, i]));
 
   const pos = new Map<string, { x: number; y: number }>();
   let y = PAD + MARK_H + ROW_GAP;
   for (const row of rows) {
-    const rowW = row.length * CARD_W + (row.length - 1) * GAP_X;
-    row.forEach((node, k) => {
-      pos.set(node.id, { x: (width - rowW) / 2 + k * (CARD_W + GAP_X), y });
-    });
+    let x = (width - rowWidth(row)) / 2;
+    for (const node of row) {
+      const w = slotW(node.id);
+      pos.set(node.id, { x: x + (w - CARD_W) / 2, y });
+      x += w + GAP_X;
+    }
     y += CARD_H + ROW_GAP;
   }
   const addY = addTile ? y : null;
@@ -105,54 +142,73 @@ export const PathMap: React.FC<Props> = ({
   const finishY = y;
   const height = finishY + MARK_H + PAD;
 
-  const curve = (sx: number, sy: number, tx: number, ty: number) => {
-    const c = Math.max(28, (ty - sy) / 2);
-    return `M ${sx} ${sy} C ${sx} ${sy + c}, ${tx} ${ty - c}, ${tx} ${ty - 2}`;
+  const bend = (sx: number, sy: number, tx: number, ty: number) => {
+    const c = Math.max(20, (ty - sy) / 2);
+    return `C ${sx} ${sy + c}, ${tx} ${ty - c}, ${tx} ${ty - 2}`;
   };
+  const curve = (sx: number, sy: number, tx: number, ty: number) =>
+    `M ${sx} ${sy} ${bend(sx, sy, tx, ty)}`;
 
   const edges: Edge[] = [];
   const first = nodes[0] ? pos.get(nodes[0].id) : undefined;
   if (first) {
+    const tx = first.x + CARD_W / 2;
     edges.push({
-      d: curve(centerX, PAD + MARK_H, first.x + CARD_W / 2, first.y),
-      label: '',
-      full: '',
-      lx: 0,
-      ly: 0,
-      lw: 0,
+      d: curve(centerX, PAD + MARK_H, tx, first.y),
+      route: null,
+      line: { from: null, outlet: 'to' },
+      lx: (centerX + tx) / 2,
+      ly: (PAD + MARK_H + first.y) / 2,
+      lw: CHIP_MAX,
       from: '',
     });
   }
   for (const node of nodes) {
     const at = pos.get(node.id);
     if (!at) continue;
-    const ends = routeLines(node, modules, positionName)
+    const ends = (linesOf.get(node.id) ?? [])
       .map((line) => {
         const target = line.to === FINISH ? undefined : pos.get(line.to);
         return {
           line,
+          w: chipW(line),
           tx: target ? target.x + CARD_W / 2 : centerX,
           ty: target ? target.y : finishY,
         };
       })
       .sort((a, b) => a.tx - b.tx);
-    const gap = CARD_W / (ends.length + 1);
-    ends.forEach(({ line, tx, ty }, k) => {
-      const sx = at.x + gap * (k + 1);
-      const sy = at.y + CARD_H;
-      // A route to the next row is labelled halfway; a longer one just below its card.
-      const near = ty - sy <= ROW_GAP + 1;
-      const stagger = ends.length > 3 ? (k % 2) * 22 : 0;
+    const sy = at.y + CARD_H;
+    const total = bandW(node.id);
+    let cx = at.x + CARD_W / 2 - total / 2;
+    for (const { line, w, tx, ty } of ends) {
+      if (w === 0) {
+        edges.push({
+          d: curve(at.x + CARD_W / 2, sy, tx, ty),
+          route: line,
+          line: { from: node.id, outlet: line.outlet },
+          lx: 0,
+          ly: 0,
+          lw: 0,
+          from: node.id,
+        });
+        continue;
+      }
+      // The line drops to its chip just under the card, then on to where it leads.
+      const chipX = cx + w / 2;
+      cx += w + CHIP_GAP;
+      const sx = Math.min(Math.max(chipX, at.x + 14), at.x + CARD_W - 14);
+      const top = sy + BAND - CHIP_H / 2;
+      const bottom = sy + BAND + CHIP_H / 2;
       edges.push({
-        d: curve(sx, sy, tx, ty),
-        label: line.label,
-        full: line.full,
-        lx: near ? (sx + tx) / 2 : sx,
-        ly: near ? (sy + ty) / 2 + stagger / 2 : sy + 18 + stagger,
-        lw: near ? 140 : Math.max(56, gap * (ends.length > 3 ? 2 : 1) - 6),
+        d: `M ${sx} ${sy} C ${sx} ${sy + 8}, ${chipX} ${top - 8}, ${chipX} ${top} L ${chipX} ${bottom} ${bend(chipX, bottom, tx, ty)}`,
+        route: line,
+        line: { from: node.id, outlet: line.outlet },
+        lx: chipX,
+        ly: sy + BAND,
+        lw: w,
         from: node.id,
       });
-    });
+    }
   }
 
   const marker = (
@@ -224,25 +280,35 @@ export const PathMap: React.FC<Props> = ({
           'border border-slate-300 bg-white text-slate-700'
         )}
 
-        {edges
-          .filter((e) => e.label)
-          .map((e, i) => {
-            const on = selectedId !== undefined && e.from === selectedId;
+        {edges.map((e, i) => {
+          const on = selectedId !== undefined && e.from === selectedId;
+          if (lineControl) {
             return (
-              <span
+              <div
                 key={i}
-                title={e.full}
-                className={`absolute -translate-x-1/2 -translate-y-1/2 truncate rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-4 ${
-                  on
-                    ? 'border-brand-blue-primary/40 bg-brand-blue-lighter text-brand-blue-dark'
-                    : 'border-slate-200 bg-white text-slate-600'
-                }`}
+                className="absolute flex -translate-x-1/2 -translate-y-1/2 justify-center"
                 style={{ left: e.lx, top: e.ly, maxWidth: e.lw }}
               >
-                {e.label}
-              </span>
+                {lineControl(e.line, e.route, on)}
+              </div>
             );
-          })}
+          }
+          if (!e.route?.label) return null;
+          return (
+            <span
+              key={i}
+              title={e.route.full}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 truncate rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-4 ${
+                on
+                  ? 'border-brand-blue-primary/40 bg-brand-blue-lighter text-brand-blue-dark'
+                  : 'border-slate-200 bg-white text-slate-600'
+              }`}
+              style={{ left: e.lx, top: e.ly, maxWidth: e.lw }}
+            >
+              {e.route.label}
+            </span>
+          );
+        })}
 
         {nodes.map((node) => {
           const at = pos.get(node.id);

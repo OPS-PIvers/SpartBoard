@@ -11,7 +11,13 @@ import {
   parsePath,
   pathDoc,
   pathProblems,
-  retarget,
+  changeKind,
+  insertOnLine,
+  lineTarget,
+  orderNodes,
+  removeHealing,
+  routeTargets,
+  tidyPath,
   mapRows,
   moduleFacts,
   pathNodeStates,
@@ -273,24 +279,60 @@ describe('pathProblems', () => {
 });
 
 describe('route helpers', () => {
-  it('points routes at a removed module to Finish', () => {
-    expect(retarget(scoreNodes[0].next, 'n3')).toEqual({
-      ...scoreNodes[0].next,
-      pass: FINISH,
-    });
-  });
-
-  it('labels each route the way the map shows it', () => {
+  it('labels each route in plain words', () => {
     expect(
       routeLines(scoreNodes[0], modules, () => '').map((l) => [
         l.label,
         l.full,
         l.to,
+        l.outlet,
       ])
     ).toEqual([
-      ['80% or more', '80% or more on Pretest quiz', 'n3'],
-      ['Otherwise', 'Otherwise', 'n2'],
+      [
+        'Scored 80% or more',
+        'Scored 80% or more on Pretest quiz',
+        'n3',
+        'pass',
+      ],
+      [
+        'Scored under 80%',
+        'Scored under 80% on Pretest quiz',
+        'n2',
+        'otherwise',
+      ],
     ]);
+    const level: PathNode = {
+      id: 'x',
+      moduleId: 'full',
+      next: {
+        kind: 'level',
+        branches: [
+          { ids: ['elementary'], to: 'a' },
+          { ids: ['middle', 'high', 'other'], to: 'b' },
+          { ids: [], to: 'c' },
+        ],
+        otherwise: FINISH,
+      },
+    };
+    expect(routeLines(level, modules, () => '').map((l) => l.label)).toEqual([
+      'Elementary staff',
+      'Middle, High or Other staff',
+      'Select building levels',
+      'Everyone else',
+    ]);
+    const position: PathNode = {
+      ...level,
+      next: {
+        kind: 'position',
+        branches: [{ ids: ['t', 'p'], to: 'a' }],
+        otherwise: FINISH,
+      },
+    };
+    expect(
+      routeLines(position, modules, (id) =>
+        id === 't' ? 'Teacher' : 'Para'
+      ).map((l) => l.label)
+    ).toEqual(['Teacher or Para', 'Everyone else']);
   });
 
   it('puts each module one row below every module that leads to it', () => {
@@ -416,5 +458,137 @@ describe('learner path helpers', () => {
       b: 'ahead',
       c: 'off-route',
     });
+  });
+});
+
+const go = (id: string, to: string, moduleId = id): PathNode => ({
+  id,
+  moduleId,
+  next: { kind: 'go', to },
+});
+const ids = (nodes: readonly PathNode[]) => nodes.map((n) => n.id);
+
+describe('building a path on the map', () => {
+  const line = [go('a', 'b'), go('b', 'c'), go('c', FINISH)];
+
+  it('inserts a module on any line, Start and Finish included', () => {
+    const mid = orderNodes(
+      insertOnLine(line, { from: 'a', outlet: 'to' }, 'm', 'x')
+    );
+    expect(ids(mid)).toEqual(['a', 'x', 'b', 'c']);
+    expect(lineTarget(mid, { from: 'a', outlet: 'to' })).toBe('x');
+    expect(lineTarget(mid, { from: 'x', outlet: 'to' })).toBe('b');
+
+    const first = insertOnLine(line, { from: null, outlet: 'to' }, 'm', 'x');
+    expect(ids(first)).toEqual(['x', 'a', 'b', 'c']);
+    expect(lineTarget(first, { from: null, outlet: 'to' })).toBe('x');
+    expect(first[0].next).toEqual({ kind: 'go', to: 'a' });
+
+    const last = insertOnLine(line, { from: 'c', outlet: 'to' }, 'm', 'x');
+    expect(last.find((n) => n.id === 'x')?.next).toEqual({
+      kind: 'go',
+      to: FINISH,
+    });
+
+    expect(insertOnLine([], { from: null, outlet: 'to' }, 'm', 'x')).toEqual([
+      go('x', FINISH, 'm'),
+    ]);
+  });
+
+  it('inserts on one route of a split', () => {
+    const nodes = insertOnLine(
+      scoreNodes,
+      { from: 'n1', outlet: 'otherwise' },
+      'm',
+      'x'
+    );
+    expect(lineTarget(nodes, { from: 'n1', outlet: 'otherwise' })).toBe('x');
+    expect(lineTarget(nodes, { from: 'n1', outlet: 'pass' })).toBe('n3');
+    expect(lineTarget(nodes, { from: 'x', outlet: 'to' })).toBe('n2');
+  });
+
+  it('heals the path around a removed module', () => {
+    expect(removeHealing(line, 'b')).toEqual([go('a', 'c'), go('c', FINISH)]);
+    expect(removeHealing(line, 'a')).toEqual([go('b', 'c'), go('c', FINISH)]);
+    expect(removeHealing(line, 'c')).toEqual([go('a', 'b'), go('b', FINISH)]);
+    expect(removeHealing([go('a', FINISH)], 'a')).toEqual([]);
+  });
+
+  it('keeps the selected route of a removed split and drops what only the others reached', () => {
+    const split: PathNode[] = [
+      {
+        id: 'a',
+        moduleId: 'pre',
+        next: {
+          kind: 'score',
+          partId: 'q',
+          minPercent: 80,
+          pass: 'd',
+          otherwise: 'b',
+        },
+      },
+      go('b', 'c'),
+      go('c', 'd'),
+      go('d', FINISH),
+    ];
+    const kept = tidyPath(removeHealing(split, 'a', 'd'));
+    expect(ids(kept.nodes)).toEqual(['d']);
+    expect(ids(kept.dropped)).toEqual(['b', 'c']);
+    const other = tidyPath(removeHealing(split, 'a', 'b'));
+    expect(ids(other.nodes)).toEqual(['b', 'c', 'd']);
+    expect(other.dropped).toEqual([]);
+  });
+
+  it('orders modules by their routes, the start first', () => {
+    expect(
+      ids(orderNodes([go('a', 'c'), go('c', FINISH), go('b', 'c')]))
+    ).toEqual(['a', 'b', 'c']);
+    expect(ids(orderNodes([go('a', 'c'), go('b', 'a'), go('c', 'b')]))).toEqual(
+      ['a', 'c', 'b']
+    );
+    expect(ids(orderNodes(scoreNodes))).toEqual(['n1', 'n3', 'n2']);
+    expect(orderNodes([])).toEqual([]);
+  });
+
+  it('changes a route kind with each new route joining where an old one led', () => {
+    const toScore = changeKind({ kind: 'go', to: 'b' }, 'score', 'q');
+    expect(toScore).toEqual({
+      kind: 'score',
+      partId: 'q',
+      minPercent: 80,
+      pass: 'b',
+      otherwise: 'b',
+    });
+    expect(changeKind(toScore, 'position', '')).toEqual({
+      kind: 'position',
+      branches: [{ ids: [], to: 'b' }],
+      otherwise: 'b',
+    });
+    expect(changeKind(scoreNodes[0].next, 'go', '')).toEqual({
+      kind: 'go',
+      to: 'n2',
+    });
+    expect(
+      changeKind(
+        {
+          kind: 'position',
+          branches: [{ ids: ['t'], to: 'x' }],
+          otherwise: 'y',
+        },
+        'level',
+        ''
+      )
+    ).toEqual({
+      kind: 'level',
+      branches: [{ ids: [], to: 'x' }],
+      otherwise: 'y',
+    });
+  });
+
+  it('offers only targets that lead on, never back', () => {
+    const nodes = [go('a', 'b'), go('b', 'c'), go('c', FINISH)];
+    expect(routeTargets(nodes, 'b')).toEqual([FINISH, 'c']);
+    expect(routeTargets(nodes, 'a')).toEqual([FINISH, 'b', 'c']);
+    expect(routeTargets(nodes, 'c')).toEqual([FINISH]);
   });
 });
