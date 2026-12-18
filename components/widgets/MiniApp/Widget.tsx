@@ -106,14 +106,19 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
   const claudeReview = useClaudeReview('miniapps');
   const { saveSavedWidget } = useSavedWidgets();
   const config = (widget.config ?? {}) as MiniAppConfig;
-  const { app: activeApp, loading: activeAppLoading } = useActiveAppHtml(
-    config.activeApp ?? null,
-    user?.uid
-  );
+  const {
+    app: activeApp,
+    loading: activeAppLoading,
+    error: activeAppError,
+    retry: retryActiveApp,
+  } = useActiveAppHtml(config.activeApp ?? null, user?.uid);
   const driveHtml = useMiniAppHtml(activeApp);
+  const activeAppPending = activeAppLoading || activeAppError;
   const activeHtml: MiniAppHtmlState = activeAppLoading
     ? { status: 'loading' }
-    : driveHtml;
+    : activeAppError
+      ? { status: 'error', retry: retryActiveApp }
+      : driveHtml;
   const activeRaw = activeHtml.status === 'ready' ? activeHtml.html : '';
   const activeDoc = useMemo(() => injectStorageShim(activeRaw), [activeRaw]);
   const storeHtml = useMiniAppHtmlStore();
@@ -612,7 +617,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
         assignLabel="Assign"
         onLibrary={inShare ? undefined : handleCloseActive}
         onSave={
-          config.activeAppUnsaved && canAuthor
+          config.activeAppUnsaved && canAuthor && !activeAppPending
             ? () => {
                 setPendingSaveTitle(
                   activeApp.title !== 'Untitled App' ? activeApp.title : ''
@@ -622,7 +627,7 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             : undefined
         }
         onAssign={
-          canAuthor && assignmentMode !== 'view-only'
+          canAuthor && !activeAppPending && assignmentMode !== 'view-only'
             ? () => handleOpenAssign(activeApp)
             : undefined
         }
@@ -633,11 +638,13 @@ export const MiniAppWidget: React.FC<WidgetComponentProps> = ({
             : undefined
         }
         onQrShare={
-          canAuthor && user ? () => void handleCreateQrShare() : undefined
+          canAuthor && user && !activeAppPending
+            ? () => void handleCreateQrShare()
+            : undefined
         }
         qrBusy={isCreatingQrShare}
         onSaveAsWidget={
-          canAuthor && user && !config.activeAppUnsaved
+          canAuthor && user && !activeAppPending && !config.activeAppUnsaved
             ? () => setShowSaveAsWidget(true)
             : undefined
         }

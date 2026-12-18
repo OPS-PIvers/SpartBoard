@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { getDoc } from 'firebase/firestore';
 import { useActiveAppHtml } from './useActiveAppHtml';
@@ -38,7 +38,11 @@ describe('useActiveAppHtml', () => {
   it('leaves an inline activeApp alone and reads nothing', () => {
     const inline = app({ html: '<p>inline</p>' });
     const { result } = renderHook(() => useActiveAppHtml(inline, 'u1'));
-    expect(result.current).toEqual({ app: inline, loading: false });
+    expect(result.current).toMatchObject({
+      app: inline,
+      loading: false,
+      error: false,
+    });
     expect(getDoc).not.toHaveBeenCalled();
   });
 
@@ -56,5 +60,48 @@ describe('useActiveAppHtml', () => {
     const { result } = renderHook(() => useActiveAppHtml(app(), 'u1'));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.app?.html).toBe('');
+  });
+
+  it('carries a Drive file from the library doc', async () => {
+    const htmlFile = { driveFileId: 'f1', bytes: 9 } as MiniAppItem['htmlFile'];
+    vi.mocked(getDoc).mockResolvedValue(snap({ html: '', htmlFile }));
+    const { result } = renderHook(() => useActiveAppHtml(app(), 'u1'));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.app?.htmlFile).toEqual(htmlFile);
+  });
+
+  it('flags an error when the read rejects, and retry reads again', async () => {
+    vi.mocked(getDoc).mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() => useActiveAppHtml(app(), 'u1'));
+    await waitFor(() => expect(result.current.error).toBe(true));
+    expect(result.current.loading).toBe(false);
+    vi.mocked(getDoc).mockResolvedValue(snap({ html: '<p>ok</p>' }));
+    act(() => result.current.retry());
+    await waitFor(() => expect(result.current.app?.html).toBe('<p>ok</p>'));
+    expect(result.current.error).toBe(false);
+  });
+
+  it('never shows an old id result after the app changes mid-flight', async () => {
+    let resolveOld: (v: never) => void = () => undefined;
+    vi.mocked(getDoc)
+      .mockReturnValueOnce(new Promise((r) => (resolveOld = r)))
+      .mockResolvedValueOnce(snap({ html: '<p>new</p>' }));
+    const { result, rerender } = renderHook(
+      ({ a }) => useActiveAppHtml(a, 'u1'),
+      { initialProps: { a: app({ id: 'old' }) } }
+    );
+    rerender({ a: app({ id: 'new' }) });
+    await waitFor(() => expect(result.current.app?.html).toBe('<p>new</p>'));
+    await act(() => {
+      resolveOld(snap({ html: '<p>old</p>' }));
+      return Promise.resolve();
+    });
+    expect(result.current.app?.html).toBe('<p>new</p>');
+  });
+
+  it('reads nothing when there is no uid', () => {
+    const { result } = renderHook(() => useActiveAppHtml(app(), undefined));
+    expect(result.current.loading).toBe(false);
+    expect(getDoc).not.toHaveBeenCalled();
   });
 });

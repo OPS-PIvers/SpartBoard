@@ -1,20 +1,30 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { doc, getDoc } from 'firebase/firestore';
 import { db } from '@/config/firebase';
 import type { MiniAppItem } from '@/types';
 import { logError } from '@/utils/logError';
 
-type Fetched = { key: string; html: string };
+type Fetched =
+  | { key: string; html: string; htmlFile?: MiniAppItem['htmlFile'] }
+  | { key: string; failed: true };
+
+export interface ActiveAppHtml {
+  app: MiniAppItem | null;
+  loading: boolean;
+  error: boolean;
+  retry: () => void;
+}
 
 /** A slim `activeApp` (an id, no html and no Drive file) gets its html from the owner's library, read once. */
 export function useActiveAppHtml(
   activeApp: MiniAppItem | null,
   uid: string | undefined
-): { app: MiniAppItem | null; loading: boolean } {
+): ActiveAppHtml {
   const id = activeApp?.id;
   const slim = !!activeApp && !!id && !activeApp.html && !activeApp.htmlFile;
   const key = slim && uid ? `${uid}/${id}` : null;
   const [fetched, setFetched] = useState<Fetched | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (!key || !uid || !id) return;
@@ -22,19 +32,40 @@ export function useActiveAppHtml(
     getDoc(doc(db, 'users', uid, 'miniapps', id)).then(
       (snap) => {
         const data = snap.exists() ? (snap.data() as Partial<MiniAppItem>) : {};
-        if (live) setFetched({ key, html: data.html ?? '' });
+        if (live)
+          setFetched({
+            key,
+            html: data.html ?? '',
+            ...(data.htmlFile ? { htmlFile: data.htmlFile } : {}),
+          });
       },
       (err) => {
         logError('useActiveAppHtml', err);
-        if (live) setFetched({ key, html: '' });
+        if (live) setFetched({ key, failed: true });
       }
     );
     return () => {
       live = false;
     };
-  }, [key, uid, id]);
+  }, [key, uid, id, attempt]);
 
-  if (!key || !activeApp) return { app: activeApp, loading: false };
-  if (fetched?.key !== key) return { app: activeApp, loading: true };
-  return { app: { ...activeApp, html: fetched.html }, loading: false };
+  const retry = useCallback(() => {
+    setFetched(null);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  const base = { retry };
+  if (!key || !activeApp)
+    return { ...base, app: activeApp, loading: false, error: false };
+  if (fetched?.key !== key)
+    return { ...base, app: activeApp, loading: true, error: false };
+  if ('failed' in fetched)
+    return { ...base, app: activeApp, loading: false, error: true };
+  const { html, htmlFile } = fetched;
+  return {
+    ...base,
+    app: { ...activeApp, html, ...(htmlFile ? { htmlFile } : {}) },
+    loading: false,
+    error: false,
+  };
 }
