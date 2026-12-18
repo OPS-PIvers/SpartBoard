@@ -58,3 +58,17 @@ describe('resolveBuildingContent with a partial set', () => {
     });
   });
 });
+
+describe('resolveBuildingContent with its own categories', () => {
+  it('returns a set that only holds Arts & Letters categories', () => {
+    const categories = [
+      { id: 'c', label: 'Listen', color: '#000000', icon: 'Ear', stems: [] },
+    ];
+    expect(
+      resolveBuildingContent(
+        { schumann: { starters: [], signals: [], categories } },
+        ['schumann']
+      )
+    ).toEqual({ starters: [], signals: [], categories });
+  });
+});
