@@ -51888,6 +51888,77 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
     ]
   },
   {
+    "id": "learning.module-event-codes",
+    "label": "Event codes button on a published module with an Event Part on the Manage tab of Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.event-codes-back",
+    "label": "Back button on the Event codes screen on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.event-codes-part",
+    "label": "Event select on the Event codes screen, for a module with more than one Event Part",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.event-codes-stage",
+    "label": "Check-in and Check-out switch on the Event codes screen on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.event-codes-new",
+    "label": "New codes button on the Event codes screen on Professional Learning",
+    "scope": "board",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
     "id": "learning.path-report",
     "label": "Report button on a published path on the Manage tab of Professional Learning",
     "scope": "field",
@@ -52818,6 +52889,35 @@ export const TOUR_ANCHOR_LIST = JSON.parse(String.raw`[
   {
     "id": "learning.part-open-link",
     "label": "A Link Part's Open link button in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "persists": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-event-code",
+    "label": "An Event Part's check-in or check-out code box in an open module on Professional Learning",
+    "scope": "field",
+    "panel": true,
+    "routes": [
+      {
+        "surface": "board.professional-learning",
+        "kind": "page",
+        "url": "/learning",
+        "path": []
+      }
+    ]
+  },
+  {
+    "id": "learning.part-event-submit",
+    "label": "An Event Part's Check in or Check out button in an open module on Professional Learning",
     "scope": "field",
     "panel": true,
     "persists": true,
