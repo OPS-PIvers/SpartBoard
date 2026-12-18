@@ -5423,3 +5423,13 @@ rather than "no data") is also still open.
 - Fixes pushed: none
 - Reviews posted: 1
   - Needs changes (release sequencing): #7203. Unchanged since 695e28fb. CI is green and it still merges cleanly into `dev-paul`. `lunch-count-server-send` is still `admin` on both branches; tracked as PT-388 and PT-386.
+
+## 2026-12-18
+
+- PRs reviewed: #7882 Student Discourse: restyle Arts & Letters stems with optional pictures; #7203 Lunch Count mirror strip (release 2 of 2)
+- Comments processed: 1 needing action (the failed Validation run on #7882). 1 fixed, 0 explained. #7203 has nothing new since the Dec 17 review.
+- Fixes pushed:
+  - #7882 `feat/student-discourse-al` (5dd780c3): moved the `fieldGuardBaseline.json` entry from `TalkingToolConfigurationPanel.tsx` to `TalkingToolCategoriesEditor.tsx`, because the label input moved files unchanged.
+- Reviews posted: 2
+  - Ready with minor notes: #7882, once CI is green on 5dd780c3. Notes: a stem picture can't be removed, and the description doesn't mention the per-building Arts & Letters set.
+  - Needs changes (release sequencing): #7203. Unchanged since 695e28fb. `lunch-count-server-send` is still `admin` on both branches (PT-388, PT-386).
