@@ -24,12 +24,13 @@ export function useStaffCopy(on: boolean): void {
   useEffect(() => {
     if (!on || listening) return;
     listening = true;
+    // Re-emitting languageChanged re-renders useTranslation without saving or switching the language.
+    const rerender = () => i18n.emit('languageChanged', i18n.language);
     i18n.on('languageChanged', (lng: string) => {
-      if (applyStaffCopy(lng)) void i18n.changeLanguage(lng);
+      if (applyStaffCopy(lng)) rerender();
     });
-    const current = i18n.resolvedLanguage ?? 'en';
     const base = applyStaffCopy('en');
-    const picked = applyStaffCopy(current);
-    if (base || picked) void i18n.changeLanguage(current);
+    const picked = applyStaffCopy(i18n.resolvedLanguage ?? 'en');
+    if (base || picked) rerender();
   }, [on]);
 }
