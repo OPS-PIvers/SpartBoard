@@ -185,7 +185,7 @@ const PartRow: React.FC<PartProps> = ({
           : 'border-slate-200'
       }`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3">
         <span
           aria-hidden
           className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
@@ -198,8 +198,8 @@ const PartRow: React.FC<PartProps> = ({
         >
           {state === 'done' ? <Check className="h-4 w-4" /> : index + 1}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-semibold text-slate-900">
+        <span className="flex min-w-40 flex-1 flex-col">
+          <span className="text-sm font-semibold break-words text-slate-900">
             <span className="sr-only">{`Part ${index + 1}: `}</span>
             {part.title || PART_KIND_LABELS[part.kind]}
           </span>
