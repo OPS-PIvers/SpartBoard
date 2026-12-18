@@ -42,7 +42,14 @@ export const TalkingToolDiscourseEditor: React.FC<Props> = ({
             onChange({
               starters: [],
               signals: [],
-              categories: structuredClone(defaultCategories),
+              categories: defaultCategories.map((cat) => ({
+                ...cat,
+                id: crypto.randomUUID(),
+                stems: cat.stems.map((stem) => ({
+                  ...stem,
+                  id: crypto.randomUUID(),
+                })),
+              })),
             })
           }
           {...tourFieldAttr(
@@ -76,7 +83,7 @@ export const TalkingToolDiscourseEditor: React.FC<Props> = ({
         <TalkingToolCategoriesEditor
           categories={content.categories}
           onChange={(categories) =>
-            onChange({ starters: [], signals: [], categories })
+            onChange({ ...content, categories })
           }
         />
         <Button

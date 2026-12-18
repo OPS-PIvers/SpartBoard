@@ -95,7 +95,13 @@ describe('TalkingToolDiscourseEditor', () => {
       starters: [],
       signals: [],
       categories: [
-        { id: 'c', label: 'Listen', color: '#000000', icon: 'Ear', stems: [] },
+        {
+          id: expect.not.stringMatching(/^c$/) as string,
+          label: 'Listen',
+          color: '#000000',
+          icon: 'Ear',
+          stems: [],
+        },
       ],
     });
   });
