@@ -404,7 +404,7 @@ describe('ResultsPageGuards', () => {
       />
     );
     expect(
-      screen.getByRole('heading', { name: 'This activity uses fullscreen' })
+      screen.getByRole('heading', { name: 'Viewing results uses fullscreen' })
     ).toBeInTheDocument();
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Start' }));

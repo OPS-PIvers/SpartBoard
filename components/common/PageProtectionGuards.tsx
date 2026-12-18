@@ -96,9 +96,11 @@ const PopOutCover: React.FC = () => {
 let fullscreenHolds = 0;
 
 /** Covers the page until the student is in fullscreen; skipped where fullscreen isn't available. */
-export const FullscreenCover: React.FC<{ required: boolean }> = ({
-  required,
-}) => {
+export const FullscreenCover: React.FC<{
+  required: boolean;
+  /** Published results wording instead of the activity's. */
+  results?: boolean;
+}> = ({ required, results = false }) => {
   const isFullscreen = useSyncExternalStore(
     subscribeFullscreen,
     isFullscreenNow,
@@ -146,11 +148,17 @@ export const FullscreenCover: React.FC<{ required: boolean }> = ({
         id="fullscreen-cover-title"
         className="text-2xl font-black text-slate-800"
       >
-        {started ? 'Return to fullscreen' : 'This activity uses fullscreen'}
+        {started
+          ? 'Return to fullscreen'
+          : results
+            ? 'Viewing results uses fullscreen'
+            : 'This activity uses fullscreen'}
       </h2>
       <p className="max-w-sm text-sm text-slate-600">
         {started
-          ? 'Your teacher asked for fullscreen during this activity.'
+          ? results
+            ? 'Your teacher asked for fullscreen while you view results.'
+            : 'Your teacher asked for fullscreen during this activity.'
           : 'Select Start to open it in fullscreen.'}
       </p>
       {failed && (
@@ -240,7 +248,10 @@ export const ResultsPageGuards: React.FC<{
   schoolProfile: boolean;
 }> = ({ protection, schoolProfile }) => (
   <>
-    <FullscreenCover required={protection?.fullscreenRequired === true} />
+    <FullscreenCover
+      required={protection?.fullscreenRequired === true}
+      results
+    />
     <SchoolProfileCover required={schoolProfile} />
   </>
 );
