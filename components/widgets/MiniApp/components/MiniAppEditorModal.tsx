@@ -137,8 +137,14 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
   const [fileName, setFileName] = useState<string | null>(null);
   const [aiMode, setAiMode] = useState<'edit' | 'draft'>('edit');
   // The code before the last AI change, until the teacher types or undoes it.
-  const [beforeAi, setBeforeAi] = useState<string | null>(null);
+  const [beforeAi, setBeforeAi] = useState<{
+    html: string;
+    collectsResults: boolean;
+    rows: MiniAppQuestionDraft[];
+  } | null>(null);
   const canEditWithAi = aiOn && html.trim() !== '';
+  // With results on, AI drafts come with questions and an answer key.
+  const aiGraded = resultsOn && canAccessFeature('mini-app-ai-graded');
   const editing = canEditWithAi && aiMode === 'edit';
 
   // --- Reset state when app prop identity changes ---
@@ -298,12 +304,29 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
         fileContext,
         fileName
       );
+      // The saved key loads first, so a graded draft never mixes with old answers.
+      if (aiGraded && keyStatus !== 'ready')
+        throw new Error('The answer key has not loaded.');
+      const current = {
+        collectsResults,
+        manifest: draft.manifest,
+        answerKey: draft.key,
+      };
       const result = editing
-        ? await editMiniAppCode(html, fullPrompt)
-        : await generateMiniAppCode(fullPrompt);
+        ? await (aiGraded
+            ? editMiniAppCode(html, fullPrompt, current)
+            : editMiniAppCode(html, fullPrompt))
+        : await (aiGraded
+            ? generateMiniAppCode(fullPrompt, true)
+            : generateMiniAppCode(fullPrompt));
       if (!editing || !title.trim()) setTitle(result.title);
-      setBeforeAi(html);
+      setBeforeAi({ html, collectsResults, rows });
       setHtml(result.html);
+      if (result.results) {
+        setCollectsResults(result.results.collectsResults);
+        if (result.results.collectsResults)
+          editRows(toDrafts(result.results.manifest, result.results.answerKey));
+      }
       setView('preview');
       setShowPromptInput(false);
       setPrompt('');
@@ -408,7 +431,11 @@ export const MiniAppEditorModal: React.FC<MiniAppEditorModalProps> = ({
             <Button
               type="button"
               onClick={() => {
-                setHtml(beforeAi);
+                setHtml(beforeAi.html);
+                if (aiGraded) {
+                  setCollectsResults(beforeAi.collectsResults);
+                  editRows(beforeAi.rows);
+                }
                 setBeforeAi(null);
               }}
               variant="outline"

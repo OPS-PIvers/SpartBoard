@@ -165,6 +165,7 @@ export const FEATURE_PACKAGES: Record<GlobalFeature, PackageSlot> = {
   'previous-attempt-answers': 'expanded',
   'video-activity-live': 'expanded',
   'mini-app-student-results': 'expanded',
+  'mini-app-ai-graded': 'ai',
   'import-flashcards': 'expanded',
   'import-activity-wall': 'expanded',
   'import-guided-learning': 'expanded',

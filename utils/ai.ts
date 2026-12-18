@@ -10,6 +10,8 @@ import {
   GuidedLearningInteractionType,
   GuidedLearningTourAction,
   InternalToolType,
+  MiniAppManifest,
+  MiniAppAnswerKey,
 } from '@/types';
 import { TOOLS } from '@/config/tools';
 import { getBoardTemplate } from '@/config/boardTemplates';
@@ -22,7 +24,34 @@ export interface GeneratedMiniApp {
   html: string;
   /** A short, descriptive title for the mini-app */
   title: string;
+  /** Present when the app was built with results on: its questions and answer key. */
+  results?: GeneratedMiniAppResults;
 }
+
+export interface GeneratedMiniAppResults {
+  collectsResults: boolean;
+  manifest: MiniAppManifest;
+  answerKey: MiniAppAnswerKey;
+}
+
+/** The editor's current questions, sent with an edit so the AI keeps them in step with the code. */
+export interface MiniAppResultsContext {
+  collectsResults: boolean;
+  manifest: MiniAppManifest;
+  answerKey: MiniAppAnswerKey;
+}
+
+const readGeneratedResults = (
+  raw: unknown
+): GeneratedMiniAppResults | undefined => {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Partial<GeneratedMiniAppResults>;
+  return {
+    collectsResults: r.collectsResults === true,
+    manifest: { questions: r.manifest?.questions ?? [] },
+    answerKey: { questions: r.answerKey?.questions ?? {} },
+  };
+};
 
 export interface GeneratedWidget {
   type: WidgetType;
@@ -74,6 +103,8 @@ interface AIResponseData {
   /** `flashcards`: the drafted cards. */
   cards?: GeneratedFlashcard[];
   html?: string;
+  /** `mini-app` with results on: the questions and answer key the server read from the model. */
+  results?: unknown;
   title?: string;
   question?: string;
   options?: string[];
@@ -159,6 +190,8 @@ async function callAI(
     source?: AISource;
     /** `mini-app` only: the current code to revise. */
     html?: string;
+    /** `mini-app` only: build a graded app, with the editor's questions on an edit. */
+    results?: true | MiniAppResultsContext;
     /** `dashboard-layout` only: ask for a board template instead of grid cells. */
     layoutMode?: 'templates';
     /** `dashboard-layout` template mode only: the widget types the teacher can use. */
@@ -176,6 +209,7 @@ async function callAI(
         count?: number;
         source?: AISource;
         html?: string;
+        results?: true | MiniAppResultsContext;
         layoutMode?: 'templates';
         allowedWidgets?: string[];
       },
@@ -234,10 +268,16 @@ export async function extractTextWithGemini(
  * @throws Error if the generation fails.
  */
 export async function generateMiniAppCode(
-  prompt: string
+  prompt: string,
+  graded = false
 ): Promise<GeneratedMiniApp> {
   const data = await callAI(
-    { type: 'mini-app', prompt, source: 'mini-app' },
+    {
+      type: 'mini-app',
+      prompt,
+      source: 'mini-app',
+      ...(graded ? { results: true } : {}),
+    },
     'Failed to generate app. Please try again with a different prompt.'
   );
 
@@ -245,19 +285,28 @@ export async function generateMiniAppCode(
     throw new Error('Invalid response format from AI');
   }
 
+  const results = graded ? readGeneratedResults(data.results) : undefined;
   return {
     title: data.title,
     html: data.html,
+    ...(results ? { results } : {}),
   };
 }
 
 /** Revises an existing mini app's code from an instruction. */
 export async function editMiniAppCode(
   html: string,
-  instruction: string
+  instruction: string,
+  results?: MiniAppResultsContext
 ): Promise<GeneratedMiniApp> {
   const data = await callAI(
-    { type: 'mini-app', prompt: instruction, source: 'mini-app', html },
+    {
+      type: 'mini-app',
+      prompt: instruction,
+      source: 'mini-app',
+      html,
+      ...(results ? { results } : {}),
+    },
     'Failed to edit the app. Please try again with a different instruction.'
   );
 
@@ -265,7 +314,12 @@ export async function editMiniAppCode(
     throw new Error('Invalid response format from AI');
   }
 
-  return { title: data.title ?? '', html: data.html };
+  const graded = results ? readGeneratedResults(data.results) : undefined;
+  return {
+    title: data.title ?? '',
+    html: data.html,
+    ...(graded ? { results: graded } : {}),
+  };
 }
 
 export interface GeneratedPoll {
