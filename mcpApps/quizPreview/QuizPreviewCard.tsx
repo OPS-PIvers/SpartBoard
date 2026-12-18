@@ -1,4 +1,3 @@
-// The quiz card Claude shows: every question as students see it, each with its own box to ask Claude for a change.
 import React, { useMemo, useState } from 'react';
 import {
   Check,
@@ -30,7 +29,6 @@ import type { CardActions } from './cardActions';
 import { RubricTable } from './RubricTable';
 import type { QuestionView, QuizView } from './types';
 
-// The student player's light-mode classes (components/quiz/QuizStudentApp.tsx).
 const TYPE_LABEL: Record<string, string> = {
   MC: 'Multiple Choice',
   MA: 'Choose All That Apply',
@@ -70,7 +68,6 @@ export const QuizPreviewCard: React.FC<{
   const [run, setRun] = useState(0);
   const locked = superseded || view.shared_with_plc;
 
-  // Shuffled once per card (and per Start over), like a student's attempt.
   const publicById = useMemo(() => {
     void run;
     return new Map(
@@ -445,7 +442,6 @@ const AnswerArea: React.FC<{
   );
 };
 
-/** The correct answer for types the inputs can't mark in place. */
 const KeyNote: React.FC<{ qv: QuestionView }> = ({ qv }) => {
   const rows: { label: string; value: string }[] = [];
   if (qv.type === 'fill_in_blank') {

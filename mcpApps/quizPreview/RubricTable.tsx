@@ -1,4 +1,3 @@
-// A rubric as a criteria-by-levels grid, highest level first, matching the app's rubric builder.
 import React from 'react';
 import type { RubricCardView } from './types';
 

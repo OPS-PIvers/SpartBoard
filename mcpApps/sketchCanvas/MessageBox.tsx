@@ -1,10 +1,8 @@
-// The Message Claude box of the sketch canvas, in the top bar and on the card in the chat.
 import React, { useState } from 'react';
 import { Send } from 'lucide-react';
 import { MAX_CANVAS_ASK } from './canvasMessages';
 
 interface Props {
-  /** Saves, then puts the admin's words in the chat; resolves true when the host took them. */
   send: (text: string) => Promise<boolean>;
   tone: 'dark' | 'light';
 }

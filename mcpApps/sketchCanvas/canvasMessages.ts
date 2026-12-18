@@ -1,4 +1,3 @@
-// Messages the sketch canvas posts as the admin: their own words plus the sketch id, never stored sketch text.
 import { cleanMessage, MAX_ASK } from '../quizPreview/messages';
 
 export const MAX_CANVAS_ASK = MAX_ASK;

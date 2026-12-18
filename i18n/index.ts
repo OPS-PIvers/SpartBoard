@@ -15,7 +15,6 @@ export const SUPPORTED_LANGUAGES = [
 export type SupportedLanguageCode =
   (typeof SUPPORTED_LANGUAGES)[number]['code'];
 
-// Only English ships in the startup bundle; other locales load when picked.
 const LOCALE_LOADERS: Record<string, () => Promise<{ default: object }>> = {
   es: () => import('@/locales/es.json'),
   de: () => import('@/locales/de.json'),
@@ -51,8 +50,6 @@ export const i18nReady = i18n
     react: { useSuspense: false },
     fallbackLng: 'en',
     supportedLngs: ['en', 'es', 'de', 'fr'],
-    // Only use localStorage to persist user choice.
-    // Default to 'en' if no choice is made to avoid browser-language surprises.
     detection: {
       order: ['localStorage'],
       lookupLocalStorage: 'spart_language',

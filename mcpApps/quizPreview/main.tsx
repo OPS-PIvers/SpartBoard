@@ -1,4 +1,3 @@
-// Entry for the connector's preview card: connects to Claude and redraws on each tool result.
 /* eslint-disable react-refresh/only-export-components -- an entry file, never hot-swapped as a module */
 import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
@@ -19,7 +18,6 @@ type CardState =
   | { kind: 'message'; text: string }
   | { kind: 'view'; view: PreviewView };
 
-// The app's global CSS pins html and body to the frame, so the card reports its own height.
 const app = new App(
   { name: 'SpartBoard preview', version: '2.0.0' },
   { availableDisplayModes: ['inline', 'fullscreen'] },

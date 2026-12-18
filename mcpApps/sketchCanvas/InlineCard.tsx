@@ -1,4 +1,3 @@
-// The sketch canvas when it sits in the chat's flow: the sketch's Frames and a way into the full screen editor.
 import React from 'react';
 import { Star } from 'lucide-react';
 import type { Sketch } from '@/types/sketch';

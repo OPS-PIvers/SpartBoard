@@ -12,10 +12,6 @@ export const meta = {
   ],
 };
 
-// ───────────────────────────────────────────────────────────────────────────
-// SpartBoard repo contract — injected into every agent so findings/fixes match
-// house rules. Keep in sync with CLAUDE.md.
-// ───────────────────────────────────────────────────────────────────────────
 const REPO = `SpartBoard — React 19 + TypeScript + Vite classroom dashboard. Firebase (Auth/Firestore/Storage), i18next, Tailwind.
 
 STRUCTURE: FLAT — there is NO src/ directory. All code is in root-level dirs (components/, context/, hooks/, config/, utils/, functions/). Path alias '@/' maps to the ROOT, not src/.
@@ -37,9 +33,6 @@ HOUSE RULES (hard constraints — a fix that breaks any of these is invalid):
   - Firestore is a school-district cost line: justify every added read/write/listener; prefer fewer, narrower queries and cleaned-up onSnapshot listeners.
   - Match surrounding code style, comment density, and naming. Reference code as file:line.`;
 
-// ───────────────────────────────────────────────────────────────────────────
-// Schemas
-// ───────────────────────────────────────────────────────────────────────────
 const FINDING = {
   type: 'object',
   additionalProperties: false,
@@ -139,9 +132,6 @@ const IMPLEMENT_SCHEMA = {
   },
 };
 
-// ───────────────────────────────────────────────────────────────────────────
-// Dimensions for the explore fan-out. Override via args.dimensions.
-// ───────────────────────────────────────────────────────────────────────────
 const DIMENSIONS = [
   {
     key: 'ux-a11y',
@@ -170,13 +160,7 @@ const DIMENSIONS = [
   },
 ];
 
-// ───────────────────────────────────────────────────────────────────────────
-// Helpers
-// ───────────────────────────────────────────────────────────────────────────
 
-// Union items into groups where any two items sharing a file land together,
-// so parallel implementers in a wave NEVER edit the same file. Handles the
-// bridging case (an item that overlaps two existing groups merges them).
 function groupByFileOverlap(items) {
   let groups = [];
   for (const item of items) {
@@ -193,16 +177,8 @@ function groupByFileOverlap(items) {
   return groups;
 }
 
-// Normalize args: the runtime may deliver the Workflow `args` global as a JSON
-// string rather than a parsed object. Parse it once so ARGS.phase / ARGS.wave /
-// ARGS.items resolve regardless of delivery form.
 const ARGS = typeof args === 'string' ? (args.trim() ? JSON.parse(args) : {}) : (args ?? {});
 
-// ───────────────────────────────────────────────────────────────────────────
-// PHASE: explore — read-only fan-out → (optional critic) → impact-ranked list
-// args: { phase:'explore', dimensions?: string[], depth?: 'normal'|'thorough', scope?: string }
-// Returns: { ranked: [...] }  — orchestrator presents this and STOPS for review.
-// ───────────────────────────────────────────────────────────────────────────
 async function runExplore() {
   const depth = ARGS.depth || (budget.total && budget.total > 600_000 ? 'thorough' : 'normal');
   const scope = ARGS.scope ? `\n\nSCOPE LIMIT: Restrict analysis to: ${ARGS.scope}` : '';
@@ -273,11 +249,6 @@ ${JSON.stringify(findings)}`,
   return synthesis;
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// PHASE: plan — bin APPROVED items into file-disjoint, impact-sequenced waves
-// args: { phase:'plan', items: RankedItem[] }   (items = the subset you approved)
-// Returns: { waves: [...] }
-// ───────────────────────────────────────────────────────────────────────────
 async function runPlan() {
   const items = ARGS.items;
   if (!Array.isArray(items) || !items.length) {
@@ -300,7 +271,6 @@ ${JSON.stringify(items)}`,
     { label: 'plan-waves', phase: 'Plan', schema: WAVE_PLAN_SCHEMA }
   );
 
-  // Defensive re-check: split any accidental intra-wave file collisions.
   for (const w of plan.waves) {
     const groups = groupByFileOverlap(w.items);
     const collided = groups.filter((g) => g.items.length > 1);
@@ -312,13 +282,6 @@ ${JSON.stringify(items)}`,
   return plan;
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// PHASE: implement — build ONE wave. File-owned parallel agents, no collisions.
-// args: { phase:'implement', wave: { name, items: [{id,title,files,fix}] } }
-// Returns: { results: [...] }
-// NOTE: This does NOT verify/commit. The orchestrator runs validate+build,
-//       fixes fallout, commits, and pushes between waves (per the runbook).
-// ───────────────────────────────────────────────────────────────────────────
 async function runImplement() {
   const wave = ARGS.wave;
   if (!wave?.items?.length) {
@@ -326,7 +289,6 @@ async function runImplement() {
   }
   phase('Implement');
 
-  // Bundle file-overlapping items so each parallel agent owns a disjoint file set.
   const groups = groupByFileOverlap(wave.items);
   log(`Wave "${wave.name || 'unnamed'}": ${wave.items.length} items → ${groups.length} file-disjoint agent(s).`);
 
@@ -366,9 +328,6 @@ Then report exactly what you changed.`,
   return { results: out };
 }
 
-// ───────────────────────────────────────────────────────────────────────────
-// Dispatch
-// ───────────────────────────────────────────────────────────────────────────
 const requestedPhase = ARGS.phase || 'explore';
 log(`optimize-pass: phase="${requestedPhase}"`);
 
