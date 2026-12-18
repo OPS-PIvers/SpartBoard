@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useEffect, useEffectEvent, useState } from 'react';
 import { AuthContext } from '@/context/AuthContextValue';
 import { Checkbox } from '@/components/common/Checkbox';
 import {
@@ -36,6 +36,14 @@ export const ResultsProtectionFieldset: React.FC<
   // Read via context so a provider-less host denies instead of throwing.
   const fullscreenOn =
     useContext(AuthContext)?.canAccessFeature?.('results-fullscreen') === true;
+  const staleFullscreen = !fullscreenOn && value.fullscreenRequired === true;
+  // A saved choice the teacher can no longer see is cleared, so it isn't published hidden.
+  const clearStale = useEffectEvent(() =>
+    onChange({ ...value, fullscreenRequired: false })
+  );
+  useEffect(() => {
+    if (staleFullscreen) clearStale();
+  }, [staleFullscreen]);
 
   const handleThresholdChange = (raw: string) => {
     setThresholdText(raw);

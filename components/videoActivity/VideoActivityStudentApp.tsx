@@ -933,6 +933,7 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
     return (
       <ResultsProtectionGate
         protection={showScore ? published.protection : undefined}
+        guards={!isViewOnly}
         publishedAt={published.publishedAt}
         responseDocPath={
           session && responseDocId
@@ -945,7 +946,6 @@ const JoinAndPlay: React.FC<JoinAndPlayProps> = ({
         pin={myResponse?.pin}
         schoolProfile={
           showScore &&
-          !isViewOnly &&
           resultsRequireSchoolProfile(
             session?.sessionOptions ?? {},
             pointer?.override

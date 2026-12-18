@@ -21,6 +21,8 @@ interface ResultsProtectionGateProps {
   backHref?: string;
   /** The results open only in a school Chrome profile (resultsRequireSchoolProfile). */
   schoolProfile?: boolean;
+  /** False skips the fullscreen and school profile covers (view-only sessions). */
+  guards?: boolean;
   children: React.ReactNode;
 }
 
@@ -35,6 +37,7 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
   light = false,
   backHref,
   schoolProfile = false,
+  guards = true,
   children,
 }) => {
   const [mountedAt] = useState(() => Date.now());
@@ -92,10 +95,12 @@ export const ResultsProtectionGate: React.FC<ResultsProtectionGateProps> = ({
 
   return (
     <>
-      <ResultsPageGuards
-        protection={protection}
-        schoolProfile={schoolProfile}
-      />
+      {guards && (
+        <ResultsPageGuards
+          protection={protection}
+          schoolProfile={schoolProfile}
+        />
+      )}
       {protection?.watermarkEnabled === true && (
         <ResultsWatermark
           studentName={studentName}

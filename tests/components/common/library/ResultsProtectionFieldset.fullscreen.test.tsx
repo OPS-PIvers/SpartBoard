@@ -45,4 +45,18 @@ describe('ResultsProtectionFieldset Require fullscreen', () => {
       fullscreenRequired: true,
     });
   });
+
+  it('clears a saved Require fullscreen once the teacher can no longer see it', () => {
+    const onChange = vi.fn<(next: ResultsProtection) => void>();
+    render(
+      <ResultsProtectionFieldset
+        value={{ ...RESULTS_PROTECTION_DEFAULTS, fullscreenRequired: true }}
+        onChange={onChange}
+      />
+    );
+    expect(onChange).toHaveBeenCalledWith({
+      ...RESULTS_PROTECTION_DEFAULTS,
+      fullscreenRequired: false,
+    });
+  });
 });
