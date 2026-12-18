@@ -1,4 +1,4 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) the path report (?view=path-report) and the district report (?view=district-report), at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) a learner's path (?view=learner-path) the path report (?view=path-report) the district report (?view=district-report) and the certificate check page (?view=certificate-check), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
@@ -9,6 +9,7 @@ import type {
   PathReport as PathReportData,
 } from '@/config/professionalLearningReports';
 import { DistrictReport } from '@/components/professionalLearning/manage/DistrictReport';
+import { CertificateCheckPage } from '@/components/professionalLearning/check/CertificateCheckPage';
 import { PathView } from '@/components/professionalLearning/learn/PathView';
 import { newPath, type LearningPath } from '@/config/professionalLearningPaths';
 import {
@@ -217,6 +218,24 @@ const group = (
   assigned,
   finished,
 });
+const readSampleCertificate = (code: string) =>
+  Promise.resolve(
+    code === 'ABCDEFGHJKMN'
+      ? {
+          participant: 'Tess Teacher',
+          title: 'Mandated reporter training',
+          provider: 'Orono Public Schools',
+          hours: 2,
+          category: 'C',
+          topics: ['suicide'],
+          objective: 'Recognize and report suspected abuse or neglect.',
+          sponsor: 'Pat Author',
+          completedAt: Date.UTC(2026, 9, 14, 15),
+          kind: 'module' as const,
+          moduleTitles: [],
+        }
+      : null
+  );
 const loadSampleDistrictReport = (): Promise<DistrictReportData> =>
   Promise.resolve({
     schoolYear: 2026,
@@ -390,6 +409,9 @@ export const LearningModuleDevHarness: React.FC = () => {
         </main>
       </div>
     );
+  }
+  if (params.get('view') === 'certificate-check') {
+    return <CertificateCheckPage read={readSampleCertificate} />;
   }
   if (params.get('view') === 'district-report') {
     return (

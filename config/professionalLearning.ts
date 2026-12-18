@@ -3,6 +3,26 @@
 /** The standalone page (L5). */
 export const PROFESSIONAL_LEARNING_PATH = '/learning';
 
+/** The public page that confirms a certificate is genuine (L24). */
+export const CERTIFICATE_CHECK_PATH = '/learning/check';
+
+/** Where a certificate's QR code and printed link lead. */
+export const certificateCheckUrl = (origin: string, code: string): string =>
+  `${origin}${CERTIFICATE_CHECK_PATH}/${encodeURIComponent(code)}`;
+
+/** Certificate code letters; mirrors CODE_ALPHABET in functions/src/plProgressLogic.ts. */
+const CODE_PATTERN = /^[23456789ABCDEFGHJKMNPQRSTVWXYZ]{12}$/;
+
+/** A typed or scanned certificate code in its stored form, or '' when it can't be one. */
+export function readCertificateCode(raw: string): string {
+  const code = raw.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return CODE_PATTERN.test(code) ? code : '';
+}
+
+/** A QR picture of a link, from the service the board's QR codes use. */
+export const qrImageUrl = (data: string, size = 240): string =>
+  `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&margin=0&data=${encodeURIComponent(data)}`;
+
 /** Author and Manager grants (L17), one doc per district email. */
 export const PL_ROLES_COLLECTION = 'pl_roles';
 

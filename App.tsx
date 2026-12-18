@@ -37,7 +37,10 @@ import { ViewAsGate } from './context/ViewAsContext';
 import { ViewAsBanner } from './components/viewAs/ViewAsBanner';
 import { StudentPreviewGate } from './components/viewAs/StudentPreviewGate';
 import { StudentTours } from './components/student/tours/StudentTours';
-import { PROFESSIONAL_LEARNING_PATH } from './config/professionalLearning';
+import {
+  CERTIFICATE_CHECK_PATH,
+  PROFESSIONAL_LEARNING_PATH,
+} from './config/professionalLearning';
 
 // Lazy load heavy components for code splitting
 // Using named export pattern: import(...).then(module => ({ default: module.ExportName }))
@@ -220,6 +223,11 @@ const WebToursGate = lazy(() =>
   import('./components/tours/web/WebToursGate').then((module) => ({
     default: module.WebToursGate,
   }))
+);
+const CertificateCheckPage = lazy(() =>
+  import('./components/professionalLearning/check/CertificateCheckPage').then(
+    (module) => ({ default: module.CertificateCheckPage })
+  )
 );
 const ProfessionalLearningGate = lazy(() =>
   import('./components/professionalLearning/ProfessionalLearningGate').then(
@@ -1536,6 +1544,18 @@ const App: React.FC = () => {
         </AuthProvider>
         <DialogContainer />
       </DialogProvider>
+    );
+  }
+
+  // A certificate's public check page (PROFESSIONAL_LEARNING.md L24): anonymous, no providers.
+  if (
+    pathname === CERTIFICATE_CHECK_PATH ||
+    pathname.startsWith(`${CERTIFICATE_CHECK_PATH}/`)
+  ) {
+    return (
+      <Suspense fallback={<FullPageLoader />}>
+        <CertificateCheckPage />
+      </Suspense>
     );
   }
 
