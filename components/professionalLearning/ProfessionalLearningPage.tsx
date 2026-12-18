@@ -259,7 +259,7 @@ export const ProfessionalLearningPage: React.FC = () => {
           aria-label={tabs.find((t) => t.key === shown)?.label}
           className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-24"
         >
-          <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 pt-6 sm:px-6">
+          <div className="flex w-full flex-col gap-6 px-4 py-5 md:px-8">
             {shown === 'reports' ? (
               <DistrictReport
                 scope={role === 'manager' ? 'district' : 'building'}
