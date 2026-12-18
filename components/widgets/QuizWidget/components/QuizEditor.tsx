@@ -1226,7 +1226,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
       <div className="flex-1 overflow-y-auto custom-scrollbar px-5 py-4 space-y-4">
         {/* Question prompt */}
         <QuestionPromptField
-          key={q.id}
+          key={`${q.id}:prompt`}
           question={q}
           onChange={(updates) => updateQuestion(q.id, updates)}
           onBlur={() =>
@@ -1447,7 +1447,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           </div>
         ) : q.type === 'Matching' ? (
           <MatchingAnswerEditor
-            key={q.id}
+            key={`${q.id}:matching`}
             correctAnswer={q.correctAnswer}
             answerImages={q.answerImages}
             termImages={q.matchingTermImages}
@@ -1460,7 +1460,7 @@ export const QuizEditorDetailPane = React.memo(function QuizEditorDetailPane({
           />
         ) : q.type === 'Ordering' ? (
           <OrderingAnswerEditor
-            key={q.id}
+            key={`${q.id}:ordering`}
             correctAnswer={q.correctAnswer}
             orderingImages={q.orderingImages}
             imageOnlyAnswers={q.imageOnlyAnswers}
