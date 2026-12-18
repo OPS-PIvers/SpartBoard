@@ -1,4 +1,4 @@
-// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path) and a learner's path (?view=learner-path), at /learning-module-dev, for screenshots.
+// DEV-only: a Professional Learning module page with every activity Part kind, the Completed tab (?view=completed), the path editor (?view=path, or empty with ?view=new-path) and a learner's path (?view=learner-path), at /learning-module-dev, for screenshots.
 import React from 'react';
 import { ModuleParts } from '@/components/professionalLearning/learn/ModuleView';
 import { CompletedList } from '@/components/professionalLearning/learn/CompletedList';
@@ -265,13 +265,26 @@ export const LearningModuleDevHarness: React.FC = () => {
       </div>
     );
   }
-  if (params.get('view') === 'path') {
+  if (params.get('view') === 'path' || params.get('view') === 'new-path') {
+    const fresh = params.get('view') === 'new-path';
     return (
       <div className="h-screen [height:100dvh] overflow-y-auto bg-slate-50 pb-16">
         <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
           <PathEditor
-            initial={samplePath}
-            isNew={false}
+            initial={
+              fresh
+                ? {
+                    ...newPath(
+                      'new-path',
+                      'author@orono.k12.mn.us',
+                      'Author',
+                      1
+                    ),
+                    title: 'New teacher onboarding',
+                  }
+                : samplePath
+            }
+            isNew={fresh}
             config={{
               positions: [
                 { id: 'teacher', name: 'Teacher' },

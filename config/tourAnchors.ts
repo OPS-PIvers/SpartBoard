@@ -12530,21 +12530,42 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'learning.path-next': {
-    label: "A module's Then picker in the path editor on Professional Learning",
+    label:
+      "A module's After this module picker in the path editor on Professional Learning",
     panel: true,
     perField: true,
   },
-  'learning.path-module-up': {
+  'learning.path-to': {
     label:
-      "A module's move up button in the path editor on Professional Learning",
+      "A module's Goes to picker in the path editor on Professional Learning",
     panel: true,
     perField: true,
   },
-  'learning.path-module-down': {
+  'learning.path-module-keep': {
     label:
-      "A module's move down button in the path editor on Professional Learning",
+      'A route to keep when removing a split module in the path editor on Professional Learning',
     panel: true,
     perField: true,
+    destructive: true,
+  },
+  'learning.path-insert': {
+    label:
+      'Add module button on a line of the map in the path editor on Professional Learning',
+    panel: true,
+    perField: true,
+  },
+  'learning.path-undo': {
+    label: 'Undo button in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-redo': {
+    label: 'Redo button in the path editor on Professional Learning',
+    panel: true,
+  },
+  'learning.path-notice-undo': {
+    label:
+      'Undo button on the removed modules notice in the path editor on Professional Learning',
+    panel: true,
   },
   'learning.path-module-remove': {
     label:
@@ -12567,13 +12588,13 @@ export const TOUR_ANCHORS = {
   },
   'learning.path-pass': {
     label:
-      "A score route's or-more picker in the path editor on Professional Learning",
+      "A score route's or more Goes to picker in the path editor on Professional Learning",
     panel: true,
     perField: true,
   },
   'learning.path-otherwise': {
     label:
-      "A route's Otherwise picker in the path editor on Professional Learning",
+      "A split's under the score or Everyone else Goes to picker in the path editor on Professional Learning",
     panel: true,
     perField: true,
   },
@@ -12584,7 +12605,8 @@ export const TOUR_ANCHORS = {
     perField: true,
   },
   'learning.path-branch-to': {
-    label: "A route's Go to picker in the path editor on Professional Learning",
+    label:
+      "A route's Goes to picker in the path editor on Professional Learning",
     panel: true,
     perField: true,
   },

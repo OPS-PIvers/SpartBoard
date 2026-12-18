@@ -213,27 +213,249 @@ export function nextTargets(next: PathNext): PathTarget[] {
   }
 }
 
-/** Points every route at a removed node to finish the path instead. */
-export function retarget(next: PathNext, removed: string): PathNext {
-  const fix = (t: PathTarget) => (t === removed ? FINISH : t);
+/** One outgoing route of a node: `to` for Continue, `pass` and `otherwise` for a score, a branch's index. */
+export type Outlet = 'to' | 'pass' | 'otherwise' | number;
+
+/** A line on the map: from Start (null) or a node, through one of its routes. */
+export interface PathLine {
+  from: string | null;
+  outlet: Outlet;
+}
+
+/** Where a line leads now. */
+export function lineTarget(
+  nodes: readonly PathNode[],
+  line: PathLine
+): PathTarget {
+  if (line.from === null) return nodes[0]?.id ?? FINISH;
+  const next = nodes.find((n) => n.id === line.from)?.next;
+  if (!next) return FINISH;
+  return outletsOf(next).find((o) => o.outlet === line.outlet)?.to ?? FINISH;
+}
+
+/** Each route of a node with its outlet, in map order. */
+export function outletsOf(
+  next: PathNext
+): { outlet: Outlet; to: PathTarget }[] {
   switch (next.kind) {
     case 'go':
-      return { ...next, to: fix(next.to) };
+      return [{ outlet: 'to', to: next.to }];
     case 'score':
-      return { ...next, pass: fix(next.pass), otherwise: fix(next.otherwise) };
+      return [
+        { outlet: 'pass', to: next.pass },
+        { outlet: 'otherwise', to: next.otherwise },
+      ];
     case 'position':
+    case 'level':
+      return [
+        ...next.branches.map((b, i) => ({ outlet: i, to: b.to })),
+        { outlet: 'otherwise' as const, to: next.otherwise },
+      ];
+  }
+}
+
+/** The same routes with one outlet pointed somewhere else. */
+export function setOutlet(
+  next: PathNext,
+  outlet: Outlet,
+  to: PathTarget
+): PathNext {
+  switch (next.kind) {
+    case 'go':
+      return outlet === 'to' ? { ...next, to } : next;
+    case 'score':
+      if (outlet === 'pass') return { ...next, pass: to };
+      return outlet === 'otherwise' ? { ...next, otherwise: to } : next;
+    case 'position':
+      if (outlet === 'otherwise') return { ...next, otherwise: to };
       return {
         ...next,
-        branches: next.branches.map((b) => ({ ...b, to: fix(b.to) })),
-        otherwise: fix(next.otherwise),
+        branches: next.branches.map((b, i) =>
+          i === outlet ? { ...b, to } : b
+        ),
+      };
+    case 'level':
+      if (outlet === 'otherwise') return { ...next, otherwise: to };
+      return {
+        ...next,
+        branches: next.branches.map((b, i) =>
+          i === outlet ? { ...b, to } : b
+        ),
+      };
+  }
+}
+
+/** Every route that led to `from` leads to `to` instead. */
+function redirect(next: PathNext, from: string, to: PathTarget): PathNext {
+  return outletsOf(next).reduce(
+    (acc, o) => (o.to === from ? setOutlet(acc, o.outlet, to) : acc),
+    next
+  );
+}
+
+/** Puts a module on a line: the line leads to it and it continues where the line went. */
+export function insertOnLine(
+  nodes: readonly PathNode[],
+  line: PathLine,
+  moduleId: string,
+  id: string
+): PathNode[] {
+  const added: PathNode = {
+    id,
+    moduleId,
+    next: { kind: 'go', to: lineTarget(nodes, line) },
+  };
+  if (line.from === null) return [added, ...nodes];
+  return [
+    ...nodes.map((n) =>
+      n.id === line.from
+        ? { ...n, next: setOutlet(n.next, line.outlet, id) }
+        : n
+    ),
+    added,
+  ];
+}
+
+/** The distinct places a node's routes lead, in map order. */
+export function healTargets(node: PathNode): PathTarget[] {
+  return [...new Set(nextTargets(node.next))];
+}
+
+/** Takes a module out and joins the routes into it to `keep`, one of its own targets. */
+export function removeHealing(
+  nodes: readonly PathNode[],
+  id: string,
+  keep?: PathTarget
+): PathNode[] {
+  const removed = nodes.find((n) => n.id === id);
+  const to = keep ?? (removed ? healTargets(removed)[0] : FINISH);
+  const rest = nodes
+    .filter((n) => n.id !== id)
+    .map((n) => ({ ...n, next: redirect(n.next, id, to) }));
+  if (nodes[0]?.id !== id) return rest;
+  // The module it led to starts the path now.
+  const start = rest.find((n) => n.id === to);
+  return start ? [start, ...rest.filter((n) => n !== start)] : [];
+}
+
+/** A node's routes as another kind, each new route joining where an old one led. */
+export function changeKind(
+  next: PathNext,
+  kind: PathNextKind,
+  partId: string
+): PathNext {
+  if (next.kind === kind) return next;
+  const outs = outletsOf(next);
+  const first = outs[0].to;
+  const rest = outs[outs.length - 1].to;
+  switch (kind) {
+    case 'go':
+      return { kind: 'go', to: rest };
+    case 'score':
+      return {
+        kind: 'score',
+        partId,
+        minPercent: 80,
+        pass: first,
+        otherwise: rest,
+      };
+    case 'position':
+      return {
+        kind: 'position',
+        branches: outs.slice(0, -1).map((o) => ({ ids: [], to: o.to })),
+        otherwise: rest,
       };
     case 'level':
       return {
-        ...next,
-        branches: next.branches.map((b) => ({ ...b, to: fix(b.to) })),
-        otherwise: fix(next.otherwise),
+        kind: 'level',
+        branches: outs.slice(0, -1).map((o) => ({ ids: [], to: o.to })),
+        otherwise: rest,
       };
   }
+}
+
+/** Node ids that lead to `id` through any route. */
+function ancestors(nodes: readonly PathNode[], id: string): Set<string> {
+  const out = new Set<string>();
+  const queue = [id];
+  while (queue.length > 0) {
+    const target = queue.shift() ?? '';
+    for (const n of nodes) {
+      if (!out.has(n.id) && nextTargets(n.next).includes(target)) {
+        out.add(n.id);
+        queue.push(n.id);
+      }
+    }
+  }
+  return out;
+}
+
+/** Where a node's routes may lead without looping back: Finish, then the modules that don't lead to it. */
+export function routeTargets(
+  nodes: readonly PathNode[],
+  id: string
+): PathTarget[] {
+  const before = ancestors(nodes, id);
+  return [
+    FINISH,
+    ...nodes.filter((n) => n.id !== id && !before.has(n.id)).map((n) => n.id),
+  ];
+}
+
+/** Nodes in route order: the start first, each module after every module that leads to it, routes left to right. */
+export function orderNodes(nodes: readonly PathNode[]): PathNode[] {
+  const index = new Map(nodes.map((n, i) => [n.id, i]));
+  const outs = nodes.map((n, i) =>
+    [...new Set(nextTargets(n.next))]
+      .map((t) => index.get(t))
+      .filter((j): j is number => j !== undefined && j !== i && j !== 0)
+  );
+  // Ties go to the module met first walking out from the start, route by route.
+  const rank = nodes.map(() => Infinity);
+  const queue = nodes.length > 0 ? [0] : [];
+  let seen = 0;
+  while (queue.length > 0) {
+    const i = queue.shift() ?? 0;
+    if (rank[i] !== Infinity) continue;
+    rank[i] = seen++;
+    queue.push(...outs[i]);
+  }
+  const before = (a: number, b: number) =>
+    rank[a] !== rank[b] ? rank[a] < rank[b] : a < b;
+  const indegree = nodes.map(() => 0);
+  for (const list of outs) for (const j of list) indegree[j] += 1;
+  const placed = new Set<number>();
+  const order: number[] = [];
+  const ready = new Set(
+    nodes.flatMap((_, i) => (indegree[i] === 0 ? [i] : []))
+  );
+  while (ready.size > 0) {
+    let i = -1;
+    for (const r of ready) if (i < 0 || before(r, i)) i = r;
+    ready.delete(i);
+    placed.add(i);
+    order.push(i);
+    for (const j of outs[i]) {
+      indegree[j] -= 1;
+      if (indegree[j] === 0 && !placed.has(j)) ready.add(j);
+    }
+  }
+  nodes.forEach((_, i) => {
+    if (!placed.has(i)) order.push(i);
+  });
+  return order.map((i) => nodes[i]);
+}
+
+/** Drops the modules no route reaches any more and puts the rest in route order. */
+export function tidyPath(nodes: readonly PathNode[]): {
+  nodes: PathNode[];
+  dropped: PathNode[];
+} {
+  const reached = reachable(nodes);
+  return {
+    nodes: orderNodes(nodes.filter((n) => reached.has(n.id))),
+    dropped: nodes.filter((n) => !reached.has(n.id)),
+  };
 }
 
 /** Parts whose score a route can read: Quiz or Video Activity Parts that need a submission or score. */
@@ -446,18 +668,19 @@ export interface RouteLine {
   /** The label with the scored Part named, for a tooltip. */
   full: string;
   to: PathTarget;
+  outlet: Outlet;
 }
 
 const levelName = (id: string) =>
   BUILDING_LEVELS.find((b) => b.id === id)?.label ?? id;
 
-const line = (label: string, to: PathTarget, full = label): RouteLine => ({
-  label,
-  full,
-  to,
-});
+/** "A", "A or B", "A, B or C". */
+const orList = (names: readonly string[]) =>
+  names.length < 2
+    ? (names[0] ?? '')
+    : `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}`;
 
-/** The routes leaving a node, labelled for the map (L21). */
+/** The routes leaving a node, labelled in plain words for the map (L21). */
 export function routeLines(
   node: PathNode,
   modules: ReadonlyMap<string, LearningModule>,
@@ -466,31 +689,50 @@ export function routeLines(
   const next = node.next;
   switch (next.kind) {
     case 'go':
-      return [line('', next.to)];
+      return [{ label: '', full: '', to: next.to, outlet: 'to' }];
     case 'score': {
       const part = modules
         .get(node.moduleId)
         ?.parts.find((p) => p.id === next.partId);
-      const pass = `${next.minPercent}% or more`;
+      const on = part?.title ? ` on ${part.title}` : '';
+      const pass = `Scored ${next.minPercent}% or more`;
+      const fail = `Scored under ${next.minPercent}%`;
       return [
-        line(pass, next.pass, part?.title ? `${pass} on ${part.title}` : pass),
-        line('Otherwise', next.otherwise),
+        { label: pass, full: pass + on, to: next.pass, outlet: 'pass' },
+        {
+          label: fail,
+          full: fail + on,
+          to: next.otherwise,
+          outlet: 'otherwise',
+        },
       ];
     }
     case 'position':
+    case 'level': {
+      const lines = next.branches.map((b, i): RouteLine => {
+        const names: string[] =
+          next.kind === 'position'
+            ? b.ids.map(positionName)
+            : b.ids.map(levelName);
+        const label = !names.length
+          ? next.kind === 'position'
+            ? 'Select positions'
+            : 'Select building levels'
+          : next.kind === 'position'
+            ? orList(names)
+            : `${orList(names)} staff`;
+        return { label, full: label, to: b.to, outlet: i };
+      });
       return [
-        ...next.branches.map((b) =>
-          line(b.ids.map(positionName).join(', ') || 'No positions', b.to)
-        ),
-        line('Otherwise', next.otherwise),
+        ...lines,
+        {
+          label: 'Everyone else',
+          full: 'Everyone else',
+          to: next.otherwise,
+          outlet: 'otherwise',
+        },
       ];
-    case 'level':
-      return [
-        ...next.branches.map((b) =>
-          line(b.ids.map(levelName).join(', ') || 'No building levels', b.to)
-        ),
-        line('Otherwise', next.otherwise),
-      ];
+    }
   }
 }
 
