@@ -620,6 +620,7 @@ describe('studentSessionView', () => {
         createdAt: { toMillis: () => 42 },
         studentAccess: { me: 100, other: 200 },
         absentUntil: { other: 300 },
+        pausedStudents: { me: 400, other: 500 },
         sessionOptions: { seconds: 5 },
       },
       'me'
@@ -628,6 +629,7 @@ describe('studentSessionView', () => {
       status: 'active',
       createdAt: 42,
       studentAccess: { [CASELOAD_STUDENT_KEY]: 100 },
+      pausedStudents: { [CASELOAD_STUDENT_KEY]: 400 },
     });
   });
 

@@ -883,6 +883,7 @@ const PER_STUDENT_MAPS = [
   'studentAccessFrom',
   'studentLetIn',
   'absentUntil',
+  'pausedStudents',
 ] as const;
 
 /** Focus mode options and the attempt cap: the only sub-keys the student's page reads (useStudentAssignments). */
