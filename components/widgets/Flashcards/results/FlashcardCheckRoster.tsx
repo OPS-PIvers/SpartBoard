@@ -185,6 +185,9 @@ export const FlashcardCheckRoster: React.FC<{
               />
             )}
             {showScores && <RosterScorePill score={rounded} suffix="%" />}
+            {letInFor(s.studentUid)?.note && (
+              <RosterDoorNote text={letInFor(s.studentUid)?.note ?? ''} />
+            )}
             {onPause && bucket !== 'done' && (
               <RosterPauseButton
                 name={name}
@@ -206,9 +209,6 @@ export const FlashcardCheckRoster: React.FC<{
                       )
                 }
               />
-            )}
-            {letInFor(s.studentUid)?.note && (
-              <RosterDoorNote text={letInFor(s.studentUid)?.note ?? ''} />
             )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}

@@ -28,6 +28,7 @@ import {
 } from '@/components/widgets/QuizWidget/components/monitor/StatusBuckets';
 import {
   RosterPauseButton,
+  RosterDoorNote,
   RosterRow,
   StudentActionMenu,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
@@ -168,28 +169,31 @@ export const MiniAppSubmissionsMonitor: React.FC<{
             });
           })()
         : null;
-    return uid && onLetIn ? (
-      <StudentActionMenu
-        name={name}
-        action={action}
-        note={
-          action && shownClassId
-            ? doorNote({ ...session }, uid, shownClassId, now)
-            : null
-        }
-        onAction={() => onLetIn(uid)}
-        triggerAnchor={tourFieldAttr(
-          'assignment-monitor.row-actions',
-          'miniApp',
-          field
-        )}
-        itemAnchor={tourFieldAttr(
-          'assignment-monitor.student-action',
-          'miniApp',
-          field
-        )}
-      />
-    ) : null;
+    const note =
+      action && shownClassId
+        ? doorNote({ ...session }, uid, shownClassId, now)
+        : null;
+    if (!uid || !onLetIn) return { note: null, menu: null };
+    return {
+      note: note ? <RosterDoorNote text={note} /> : null,
+      menu: (
+        <StudentActionMenu
+          name={name}
+          action={action}
+          onAction={() => onLetIn(uid)}
+          triggerAnchor={tourFieldAttr(
+            'assignment-monitor.row-actions',
+            'miniApp',
+            field
+          )}
+          itemAnchor={tourFieldAttr(
+            'assignment-monitor.student-action',
+            'miniApp',
+            field
+          )}
+        />
+      ),
+    };
   };
   const { rosters } = useDashboard();
   const [selected, setSelected] = useState('');
@@ -439,16 +443,25 @@ export const MiniAppSubmissionsMonitor: React.FC<{
                           name={formatStudentName(name)}
                           muted
                         >
+                          {
+                            actionMenu(
+                              id,
+                              formatStudentName(name),
+                              `not-started-${i + 1}`
+                            ).note
+                          }
                           {pauseButton(
                             id,
                             formatStudentName(name),
                             `not-started-${i + 1}`
                           )}
-                          {actionMenu(
-                            id,
-                            formatStudentName(name),
-                            `not-started-${i + 1}`
-                          )}
+                          {
+                            actionMenu(
+                              id,
+                              formatStudentName(name),
+                              `not-started-${i + 1}`
+                            ).menu
+                          }
                         </RosterRow>
                       ))
                     )}

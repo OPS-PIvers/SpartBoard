@@ -1,5 +1,6 @@
 import { isPausedAlone, useStudentPause } from '@/hooks/useStudentPause';
 import {
+  RosterDoorNote,
   RosterPauseButton,
   StudentActionMenu,
 } from '@/components/widgets/QuizWidget/components/monitor/RosterParts';
@@ -791,6 +792,23 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                   triggerClassName="rounded-md text-brand-gray-primary hover:bg-brand-gray-lightest hover:text-brand-blue-dark"
                 />
               )}
+              {glRowAction(
+                r.studentAnonymousId,
+                r.classId ?? null,
+                typeof r.completedAt === 'number',
+                statusNow
+              ).note && (
+                <RosterDoorNote
+                  text={
+                    glRowAction(
+                      r.studentAnonymousId,
+                      r.classId ?? null,
+                      typeof r.completedAt === 'number',
+                      statusNow
+                    ).note ?? ''
+                  }
+                />
+              )}
               {pauseOn &&
                 monitorStatus !== 'ended' &&
                 typeof r.completedAt !== 'number' && (
@@ -821,12 +839,14 @@ const GuidedLearningResultsBody: React.FC<Props> = ({
                 )}
               <StudentActionMenu
                 name={row.name}
-                {...glRowAction(
-                  r.studentAnonymousId,
-                  r.classId ?? null,
-                  typeof r.completedAt === 'number',
-                  statusNow
-                )}
+                action={
+                  glRowAction(
+                    r.studentAnonymousId,
+                    r.classId ?? null,
+                    typeof r.completedAt === 'number',
+                    statusNow
+                  ).action
+                }
                 onAction={() =>
                   void runPeriod(() =>
                     periodActions.letIn(

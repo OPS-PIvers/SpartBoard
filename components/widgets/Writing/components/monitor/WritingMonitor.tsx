@@ -51,6 +51,7 @@ import {
 import {
   RosterIdleChip,
   RosterPauseButton,
+  RosterDoorNote,
   RosterRow,
   StudentActionMenu,
   ToggleChip,
@@ -693,6 +694,9 @@ const WritingRosterList: React.FC<{
                 {row.wordCount} {row.wordCount === 1 ? 'word' : 'words'}
               </span>
             )}
+            {onRowAction && actionFor(row).note && (
+              <RosterDoorNote text={actionFor(row).note ?? ''} />
+            )}
             {onPause &&
               (row.status === 'draft' || row.status === 'revising') && (
                 <RosterPauseButton
@@ -743,7 +747,6 @@ const WritingRosterList: React.FC<{
               <StudentActionMenu
                 name={row.name}
                 action={actionFor(row).action}
-                note={actionFor(row).note}
                 onAction={(action) => onRowAction(row, action)}
                 triggerAnchor={tourFieldAttr(
                   'assignment-monitor.row-actions',

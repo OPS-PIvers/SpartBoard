@@ -341,6 +341,15 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 awaitingGrade={s.awaitingGrade}
               />
             )}
+            {onRowAction &&
+              (() => {
+                const act = rowAction(s, session, now, !!onLetIn, !!onUnlock);
+                const note =
+                  act === 'let-in' || act === 'reopen'
+                    ? doorNote({ ...session }, r.studentUid, r.classId, now)
+                    : null;
+                return note ? <RosterDoorNote text={note} /> : null;
+              })()}
             {onPause && s.bucket !== 'done' && (
               <RosterPauseButton
                 name={s.name}
@@ -367,15 +376,6 @@ export const VaRosterList: React.FC<VaRosterListProps> = ({
                 }
               />
             )}
-            {onRowAction &&
-              (() => {
-                const act = rowAction(s, session, now, !!onLetIn, !!onUnlock);
-                const note =
-                  act === 'let-in' || act === 'reopen'
-                    ? doorNote({ ...session }, r.studentUid, r.classId, now)
-                    : null;
-                return note ? <RosterDoorNote text={note} /> : null;
-              })()}
             <RosterRowMenu
               ariaLabel={`Actions for ${s.name}`}
               triggerAnchor={tourFieldAttr(

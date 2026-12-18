@@ -360,6 +360,9 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
               score={Math.round(row.masteredPercent)}
               suffix="%"
             />
+            {letInFor(row.studentUid)?.note && (
+              <RosterDoorNote text={letInFor(row.studentUid)?.note ?? ''} />
+            )}
             {onPause && (
               <RosterPauseButton
                 name={name}
@@ -384,9 +387,6 @@ export const FlashcardMonitor: React.FC<FlashcardMonitorProps> = ({
                       )
                 }
               />
-            )}
-            {letInFor(row.studentUid)?.note && (
-              <RosterDoorNote text={letInFor(row.studentUid)?.note ?? ''} />
             )}
             <RosterRowMenu
               ariaLabel={`Actions for ${name}`}

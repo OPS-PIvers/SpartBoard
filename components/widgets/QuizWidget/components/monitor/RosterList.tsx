@@ -376,13 +376,8 @@ const RowMenu: React.FC<{
       onClick: () => onRemove(student.key),
     });
 
-  const note =
-    onLetInNow && (action === 'let-in' || action === 'reopen')
-      ? doorNote({ ...session }, r.studentUid, r.classId, now)
-      : null;
   return (
     <>
-      {note && <RosterDoorNote text={note} />}
       <RosterRowMenu
         ariaLabel={`Actions for ${student.name}`}
         triggerAnchor={tourFieldAttr(
@@ -823,6 +818,20 @@ export const RosterList: React.FC<RosterListProps> = ({
                 points={s.points}
               />
             )}
+            {onLetInNow &&
+              onLetIn &&
+              r.status !== 'completed' &&
+              !!r.studentUid &&
+              needsLetInToResume(session, r.classId, r.studentUid, now) &&
+              (() => {
+                const note = doorNote(
+                  { ...session },
+                  r.studentUid,
+                  r.classId,
+                  now
+                );
+                return note ? <RosterDoorNote text={note} /> : null;
+              })()}
             {onPauseStudent && r.status !== 'completed' && (
               <RosterPauseButton
                 name={s.name}

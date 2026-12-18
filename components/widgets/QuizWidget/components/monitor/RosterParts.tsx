@@ -354,27 +354,20 @@ export const StudentActionMenu: React.FC<{
   onAction: (action: StudentRowAction) => void;
   triggerAnchor: TourAnchorAttrs;
   itemAnchor: TourAnchorAttrs;
-  /** Why the student can't get in, beside Reopen or Let in now. */
-  note?: string | null;
-}> = ({ name, action, onAction, triggerAnchor, itemAnchor, note }) =>
+}> = ({ name, action, onAction, triggerAnchor, itemAnchor }) =>
   action ? (
-    <>
-      {note && (action === 'let-in' || action === 'reopen') && (
-        <RosterDoorNote text={note} />
-      )}
-      <RosterRowMenu
-        ariaLabel={`Actions for ${name}`}
-        triggerAnchor={triggerAnchor}
-        items={[
-          {
-            label: STUDENT_ROW_ACTION_LABEL[action],
-            tour: itemAnchor,
-            closes: true,
-            onClick: () => onAction(action),
-          },
-        ]}
-      />
-    </>
+    <RosterRowMenu
+      ariaLabel={`Actions for ${name}`}
+      triggerAnchor={triggerAnchor}
+      items={[
+        {
+          label: STUDENT_ROW_ACTION_LABEL[action],
+          tour: itemAnchor,
+          closes: true,
+          onClick: () => onAction(action),
+        },
+      ]}
+    />
   ) : null;
 
 /** A short gray reason a student can't get in right now, e.g. "Class paused". */
