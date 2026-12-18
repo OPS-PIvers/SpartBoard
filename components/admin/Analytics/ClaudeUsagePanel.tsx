@@ -30,6 +30,8 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
   board: 'Boards',
   folder: 'Folders',
   writing_assignment: 'Writing assignments',
+  learning_module: 'Learning modules',
+  learning_path: 'Learning paths',
 };
 
 const ChangesTooltip = ({
