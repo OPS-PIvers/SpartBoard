@@ -21,9 +21,12 @@ type Lookup =
 const codeFromPath = (): string => {
   const prefix = `${CERTIFICATE_CHECK_PATH}/`;
   const path = window.location.pathname;
-  return path.startsWith(prefix)
-    ? decodeURIComponent(path.slice(prefix.length))
-    : '';
+  if (!path.startsWith(prefix)) return '';
+  try {
+    return decodeURIComponent(path.slice(prefix.length));
+  } catch {
+    return '';
+  }
 };
 
 /** The public certificate check page (L24): confirms a certificate is genuine and shows its printed fields only. */

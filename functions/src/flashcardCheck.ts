@@ -8,7 +8,7 @@ import * as admin from './firebaseAdmin';
 import './functionsInit';
 import { ALLOWED_ORIGINS } from './classlinkShared';
 import { matchFlashcardAnswer } from './flashcardMatch';
-import { isPeriodFrozen } from './quizSessionContent';
+import { isPeriodFrozen, isStudentPaused } from './quizSessionContent';
 import { assertViewAsAllowed } from './viewAsGuard';
 import { verifiedStaffIdentity, type StaffIdentity } from './staffAudience';
 import { isForeignPointer } from './pointerOwnership';
@@ -417,6 +417,8 @@ async function loadOpenCheck(
   if (openAt !== null && nowMs < openAt - WINDOW_GRACE_MS)
     throw new HttpsError('failed-precondition', 'This assignment is not open.');
   // Per-period sessions: the student's seat names their period, which must be open.
+  if (isStudentPaused(session, caller.uid, nowMs))
+    throw new HttpsError('failed-precondition', 'Stopped for now.');
   if (session.periodAccess && typeof session.periodAccess === 'object') {
     const seatSnap = await sessionRef.collection('seats').doc(caller.uid).get();
     const seat: Record<string, unknown> = seatSnap.exists
