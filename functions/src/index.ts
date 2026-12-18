@@ -154,6 +154,7 @@ export { setAssignmentTargetsV1 } from './setAssignmentTargets';
 export { plProgressV1 } from './plProgress';
 export { plPublishModuleV1 } from './plSessions';
 export { plModuleReportV1, plPathReportV1 } from './plReports';
+export { plDistrictReportV1 } from './plDistrict';
 export {
   plFoldQuizSession,
   plFoldVideoSession,

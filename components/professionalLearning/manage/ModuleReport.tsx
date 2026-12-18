@@ -90,13 +90,12 @@ export const ModuleReport: React.FC<{
   const title = module.title || 'Untitled module';
   return (
     <ReportFrame
-      backLabel="Modules"
+      back={{ label: 'Modules', onClose }}
       title={title}
       loaded={report !== null}
       loadError={error}
       sheet={() => (report ? moduleReportSheet(title, report) : null)}
       logId={{ moduleId: module.id }}
-      onClose={onClose}
     >
       {report && (
         <>

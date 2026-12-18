@@ -3,6 +3,7 @@ import { tourAttr } from '@/config/tourAnchors';
 import { headerBar } from '@/components/common/lightChrome';
 import { EditorTabs, type EditorTab } from '@/components/common/EditorTabs';
 import { useLearningRole } from './useLearningRole';
+import { DistrictReport } from './manage/DistrictReport';
 import { ManageModules } from './manage/ManageModules';
 import { useLearnerData, type LearnerData } from './useLearnerData';
 import { RequiredList } from './learn/RequiredList';
@@ -12,7 +13,7 @@ import { ModuleView } from './learn/ModuleView';
 import { PathView } from './learn/PathView';
 import { Spinner } from '@/components/common/Spinner';
 
-type LearningTab = 'required' | 'catalog' | 'completed' | 'manage';
+type LearningTab = 'required' | 'catalog' | 'completed' | 'manage' | 'reports';
 const TABS: readonly EditorTab<LearningTab>[] = [
   {
     key: 'required',
@@ -35,6 +36,12 @@ const MANAGE_TAB: EditorTab<LearningTab> = {
   key: 'manage',
   label: 'Manage',
   anchor: tourAttr('learning.tab-manage'),
+};
+
+const REPORTS_TAB: EditorTab<LearningTab> = {
+  key: 'reports',
+  label: 'Reports',
+  anchor: tourAttr('learning.tab-reports'),
 };
 
 /** Professional Learning (docs/plans/PROFESSIONAL_LEARNING.md L5, L6): a staff member's required work, the catalog and their record. */
@@ -62,7 +69,7 @@ const dueFor = (data: LearnerData, moduleId: string): number | null => {
 
 /** The learner tabs and the open module; mounted only while one of them shows. */
 const LearnerArea: React.FC<{
-  tab: Exclude<LearningTab, 'manage'>;
+  tab: Exclude<LearningTab, 'manage' | 'reports'>;
   opened: Opened;
   onOpen: (next: Opened) => void;
 }> = ({ tab, opened, onOpen }) => {
@@ -146,8 +153,12 @@ export const ProfessionalLearningPage: React.FC = () => {
   const [tab, setTab] = useState<LearningTab>('required');
   const [opened, setOpened] = useState<Opened>(openedFromUrl);
   const { role } = useLearningRole();
-  const tabs = role ? [...TABS, MANAGE_TAB] : TABS;
-  const shown: LearningTab = tab === 'manage' && !role ? 'required' : tab;
+  const tabs = !role
+    ? TABS
+    : role === 'manager'
+      ? [...TABS, MANAGE_TAB, REPORTS_TAB]
+      : [...TABS, MANAGE_TAB];
+  const shown: LearningTab = tabs.some((t) => t.key === tab) ? tab : 'required';
 
   useEffect(() => {
     const onPop = () => setOpened(openedFromUrl());
@@ -194,7 +205,9 @@ export const ProfessionalLearningPage: React.FC = () => {
           role="tabpanel"
           aria-label={tabs.find((t) => t.key === shown)?.label}
         >
-          {shown === 'manage' ? (
+          {shown === 'reports' ? (
+            <DistrictReport />
+          ) : shown === 'manage' ? (
             role && <ManageModules role={role} />
           ) : (
             <LearnerArea tab={shown} opened={opened} onOpen={open} />

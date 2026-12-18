@@ -12263,6 +12263,10 @@ export const TOUR_ANCHORS = {
   'learning.tab-manage': {
     label: 'Manage tab on the Professional Learning page',
   },
+  'learning.tab-reports': {
+    label:
+      'Reports tab on Professional Learning, for Managers, with the district report',
+  },
   'learning.module-new': {
     label: 'New module button on the Manage tab of Professional Learning',
     panel: true,
@@ -12428,6 +12432,16 @@ export const TOUR_ANCHORS = {
       'Export to Sheets button on a module or path report on Professional Learning',
     panel: true,
     creates: true,
+  },
+  'learning.report-year': {
+    label: 'School year select on the district report on Professional Learning',
+    panel: true,
+  },
+  'learning.report-required': {
+    label:
+      'Required training row on the district report on Professional Learning, which opens its counts by building and position',
+    perField: true,
+    panel: true,
   },
   'learning.report-open': {
     label:

@@ -25,14 +25,16 @@ export interface PlModuleCounts {
   others: PlStatusCounts;
 }
 
-/** Everyone the module's assignments reach; a named email counts even without a member record. */
+/** Everyone the module's assignments reach; a named email counts even without a member record, unless that member has left. */
 export function assignedPeople(
   assignments: readonly PlAssignment[],
-  members: readonly PlMember[]
+  staff: { members: readonly PlMember[]; left?: ReadonlySet<string> }
 ): Set<string> {
   const out = new Set<string>();
-  for (const a of assignments) for (const e of a.emails) out.add(e);
-  for (const m of members) {
+  for (const a of assignments) {
+    for (const e of a.emails) if (!staff.left?.has(e)) out.add(e);
+  }
+  for (const m of staff.members) {
     if (assignments.some((a) => assignmentReaches(a, m))) out.add(m.email);
   }
   return out;

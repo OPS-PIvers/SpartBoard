@@ -82,23 +82,28 @@ export const StatusCards: React.FC<{ counts: ReportCounts }> = ({ counts }) => {
 
 /** A report page: Back, the title, Export to Sheets, then the report once it loads. */
 export const ReportFrame: React.FC<{
-  backLabel: string;
+  /** The Back button's label and action; a report on its own tab has none. */
+  back?: { label: string; onClose: () => void };
   title: string;
+  /** The exported sheet's name; the title plus "report" when left out. */
+  sheetName?: string;
+  /** Controls beside Export, such as a school year. */
+  actions?: React.ReactNode;
   loaded: boolean;
   loadError: string | null;
   /** The sheet's tabs, once the report has loaded. */
   sheet: () => SheetTab[] | null;
   logId: Record<string, string>;
-  onClose: () => void;
   children: React.ReactNode;
 }> = ({
-  backLabel,
+  back,
   title,
+  sheetName,
+  actions,
   loaded,
   loadError,
   sheet,
   logId,
-  onClose,
   children,
 }) => {
   const auth = useContext(AuthContext);
@@ -117,7 +122,9 @@ export const ReportFrame: React.FC<{
         interactive: true,
       });
       if (!token) throw new Error('no-token');
-      setSheetUrl(await createReportSheet(token, `${title} report`, tabs));
+      setSheetUrl(
+        await createReportSheet(token, sheetName ?? `${title} report`, tabs)
+      );
     } catch (err) {
       logError('ProfessionalLearning report export', err, logId);
       setExportError("The sheet couldn't be made. Try again.");
@@ -129,18 +136,21 @@ export const ReportFrame: React.FC<{
   return (
     <div className="flex flex-col gap-6 pb-8">
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          variant="quiet"
-          textCase="sentence"
-          icon={<ArrowLeft className="h-4 w-4" />}
-          onClick={onClose}
-          {...tourAttr('learning.report-back')}
-        >
-          {backLabel}
-        </Button>
+        {back && (
+          <Button
+            variant="quiet"
+            textCase="sentence"
+            icon={<ArrowLeft className="h-4 w-4" />}
+            onClick={back.onClose}
+            {...tourAttr('learning.report-back')}
+          >
+            {back.label}
+          </Button>
+        )}
         <h2 className="min-w-0 flex-1 truncate text-lg font-bold text-slate-900">
           {title}
         </h2>
+        {actions}
         {sheetUrl ? (
           <a
             href={sheetUrl}
