@@ -1766,7 +1766,7 @@
   },
   "collectionMenu": {
     "share": "Partager le dossier",
-    "saveAsTemplate": "Enregistrer comme Modèle…",
+    "saveAsTemplate": "Enregistrer comme Modèle",
     "stopSharing": "Arrêter le partage",
     "stopSharingConfirm": "Arrêter de partager ce dossier ? Les enseignants synchronisés gardent leur propre copie. Les enseignants en lecture seule la perdent.",
     "leaveShared": "Quitter le dossier partagé",

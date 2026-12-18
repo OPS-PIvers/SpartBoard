@@ -130,19 +130,20 @@ export const DriveStudentPhotosProvider: React.FC<{
     [driveService]
   );
 
+  const enqueue = useCallback(<T,>(key: string, task: () => Promise<T>) => {
+    const prev = saveChains.current.get(key) ?? Promise.resolve();
+    const run = prev.catch(() => undefined).then(task);
+    saveChains.current.set(key, run);
+    return run;
+  }, []);
+
   const save = useCallback(
-    (key: string, image: Blob, nameHint: string) => {
-      const prev = saveChains.current.get(key) ?? Promise.resolve();
-      const run = prev
-        .catch(() => undefined)
-        .then(() => saveNow(key, image, nameHint));
-      saveChains.current.set(key, run);
-      return run;
-    },
-    [saveNow]
+    (key: string, image: Blob, nameHint: string) =>
+      enqueue(key, () => saveNow(key, image, nameHint)),
+    [enqueue, saveNow]
   );
 
-  const remove = useCallback(
+  const removeNow = useCallback(
     async (key: string) => {
       const old = entriesRef.current?.get(key);
       if (!old || !driveService) return;
@@ -154,6 +155,11 @@ export const DriveStudentPhotosProvider: React.FC<{
       forget(old);
     },
     [driveService]
+  );
+
+  const remove = useCallback(
+    (key: string) => enqueue(key, () => removeNow(key)),
+    [enqueue, removeNow]
   );
 
   const api = useMemo<StudentPhotosApi>(

@@ -8,6 +8,7 @@ import { useStudentPhotos } from '@/components/studentPhotos/photoUtils';
 const drive = vi.hoisted(() => ({
   files: new Map<string, string>(),
   next: 0,
+  failNext: false,
   service: {},
 }));
 
@@ -21,6 +22,10 @@ vi.mock('@/utils/driveAssetUpload', () => ({
     opts: { appProperties: Record<string, string> }
   ) => {
     await new Promise((r) => setTimeout(r, 10));
+    if (drive.failNext) {
+      drive.failNext = false;
+      throw new Error('upload failed');
+    }
     const id = `file-${++drive.next}`;
     drive.files.set(id, opts.appProperties[PHOTO_PROP]);
     return { id };
@@ -37,6 +42,7 @@ describe('DriveStudentPhotosProvider save', () => {
   beforeEach(() => {
     drive.files.clear();
     drive.next = 0;
+    drive.failNext = false;
     drive.service = {
       listAppFolderFiles: () => Promise.resolve([]),
       downloadFile: () =>
@@ -66,5 +72,46 @@ describe('DriveStudentPhotosProvider save', () => {
     });
     expect([...drive.files.values()]).toEqual(['stu-1']);
     expect(drive.files.size).toBe(1);
+  });
+
+  const setup = async () => {
+    render(
+      <DriveStudentPhotosProvider enabled>
+        <Probe />
+      </DriveStudentPhotosProvider>
+    );
+    await waitFor(() => expect(api.status).toBe('ready'));
+    return new Blob(['a'], { type: 'image/jpeg' });
+  };
+
+  it('saves again after a first save fails', async () => {
+    const img = await setup();
+    drive.failNext = true;
+    await act(async () => {
+      const first = api.save('stu-1', img, 'Ada');
+      const second = api.save('stu-1', img, 'Ada');
+      await expect(first).rejects.toThrow('upload failed');
+      await second;
+    });
+    expect([...drive.files.values()]).toEqual(['stu-1']);
+  });
+
+  it('keeps one file per student when different students save together', async () => {
+    const img = await setup();
+    await act(async () => {
+      await Promise.all([
+        api.save('stu-1', img, 'Ada'),
+        api.save('stu-2', img, 'Bo'),
+      ]);
+    });
+    expect([...drive.files.values()].sort()).toEqual(['stu-1', 'stu-2']);
+  });
+
+  it('removes the photo when remove is called during a save', async () => {
+    const img = await setup();
+    await act(async () => {
+      await Promise.all([api.save('stu-1', img, 'Ada'), api.remove('stu-1')]);
+    });
+    expect(drive.files.size).toBe(0);
   });
 });
